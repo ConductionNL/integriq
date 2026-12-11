@@ -554,4 +554,94 @@ class IntegriqAgentToolsTest extends TestCase {
 		$this->assertSame('event', $event['results'][0]['store']);
 		$this->assertNull($event['results'][0]['error']);
 	}
+	// ---- Edges: refusals of shape, missing objects and failing targets.
+
+	public function testASourceTheServiceCannotFindIsRefused(): void {
+		$this->objects = new class extends InMemoryObjects {
+			public function find($id, ObjectFindOptions|PublishedObjectFindOptions|null $options = null, bool $_rbac = true, bool $_multitenancy = true): ?ObjectEntity {
+				return null;
+			}
+		};
+		$this->sourceTest->expects($this->never())->method('run');
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('Not found: ' . self::SOURCE);
+		$this->tools()->testSource(sourceId: self::SOURCE, agentId: self::AGENT);
+	}
+
+	public function testAFailingTargetIsReportedAndTheRestOfTheBatchStillRuns(): void {
+		$tools  = $this->tools();
+		$staged = $tools->replayDeadLetters(ids: [self::DL_A, self::DL_B], agentId: self::AGENT);
+		$this->approve(staged: $staged, approvalId: 'appr-f');
+		$this->syncDeadLetters->expects($this->exactly(2))->method('replayMessage')
+			->willReturnCallback(static function (string $id): ObjectEntity {
+				if ($id === self::DL_A) {
+					throw new \RuntimeException('upstream refused');
+				}
+
+				return new ObjectEntity();
+			});
+
+		$done = $tools->replayDeadLetters(ids: [self::DL_A, self::DL_B], agentId: self::AGENT, proposalId: $staged['proposal'], approvalId: 'appr-f');
+
+		$this->assertSame(['id' => self::DL_A, 'outcome' => 'failed', 'message' => 'upstream refused'], $done['results'][0]);
+		$this->assertSame(['id' => self::DL_B, 'outcome' => 'done'], $done['results'][1]);
+	}
+
+	public function testNoSignedInUserIsForbidden(): void {
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$config = $this->createMock(IAppConfig::class);
+		$tools = new IntegriqAgentTools(
+			userSession: $session,
+			actionAuth: new ActionAuthService(appConfig: $config, groupManager: $this->createMock(IGroupManager::class)),
+			objectService: $this->objects,
+			synchronization: $this->synchronization,
+			sourceTest: $this->sourceTest,
+			syncDeadLetters: $this->syncDeadLetters,
+			events: $this->events,
+			store: new AgentActionStore(objectService: $this->objects),
+			gate: new AgentBatchGate(
+				store: new AgentActionStore(objectService: $this->objects),
+				verifier: new ApprovalVerdictVerifier(client: $this->hermiq, appConfig: $config)
+			),
+			projection: new DeadLetterProjection()
+		);
+
+		try {
+			$tools->listDeadLetters();
+			$this->fail('An anonymous caller listed dead letters.');
+		} catch (OCSForbiddenException $e) {
+			$this->assertSame('Not signed in', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->objects->actions());
+	}
+
+	public function testACallerWithoutAnAgentIsRecordedAsUnidentified(): void {
+		$this->tools()->listDeadLetters(agentId: '  ');
+
+		$actions = $this->objects->actions();
+		$this->assertCount(1, $actions);
+		$this->assertSame(IntegriqAgentTools::UNIDENTIFIED, $actions[0]['agent']);
+	}
+
+	public function testAnEmptyOrOversizedBatchIsRefused(): void {
+		foreach ([[], array_map(static fn (int $i): string => 'id-' . $i, range(0, IntegriqAgentTools::BATCH_CAP))] as $ids) {
+			try {
+				$this->tools()->discardDeadLetters(ids: $ids, agentId: self::AGENT);
+				$this->fail('A batch of ' . count($ids) . ' ids was accepted.');
+			} catch (InvalidArgumentException $e) {
+				$this->assertSame('Pass between 1 and ' . IntegriqAgentTools::BATCH_CAP . ' ids.', $e->getMessage());
+			}
+		}
+
+		$this->assertSame([], $this->objects->actions());
+	}
+
+	public function testAnUnknownStoreIsRefused(): void {
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('store is sync or event.');
+		$this->tools()->listDeadLetters(store: 'mail');
+	}
 }

@@ -15,7 +15,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -27,11 +27,22 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\ApplyMappingNode;
 use OCA\Integriq\Flow\ApprovalRequestNode;
+use OCA\Integriq\Flow\AvgBsnPolicyNode;
+use OCA\Integriq\Flow\CompositeFanoutNode;
 use OCA\Integriq\Flow\ContractCommitNode;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
+use OCA\Integriq\Flow\DownloadNode;
 use OCA\Integriq\Flow\EventEmitNode;
+use OCA\Integriq\Flow\ExtendExternalInputNode;
 use OCA\Integriq\Flow\FetchFileNode;
+use OCA\Integriq\Flow\FilePartsCreateNode;
+use OCA\Integriq\Flow\FilePartUploadNode;
+use OCA\Integriq\Flow\DsoAdviesverzoekNode;
+use OCA\Integriq\Flow\IBabsAgendaItemNode;
+use OCA\Integriq\Flow\ReferenceNumberNode;
+use OCA\Integriq\Flow\ResolveReferencesNode;
+use OCA\Integriq\Flow\SelfUrlHalNode;
 use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Flow\SynchronizationRunNode;
@@ -48,12 +59,23 @@ use ReflectionNamedType;
  * Recorded palette metadata per node and operation class.
  *
  * @covers \OCA\Integriq\Flow\ApplyMappingNode
+ * @covers \OCA\Integriq\Flow\ResolveReferencesNode
  * @covers \OCA\Integriq\Flow\ApprovalRequestNode
  * @covers \OCA\Integriq\Flow\ContractCommitNode
  * @covers \OCA\Integriq\Flow\ContractMatchNode
  * @covers \OCA\Integriq\Flow\ContractSweepNode
  * @covers \OCA\Integriq\Flow\EventEmitNode
+ * @covers \OCA\Integriq\Flow\IBabsAgendaItemNode
+ * @covers \OCA\Integriq\Flow\DsoAdviesverzoekNode
+ * @covers \OCA\Integriq\Flow\DownloadNode
+ * @covers \OCA\Integriq\Flow\ExtendExternalInputNode
  * @covers \OCA\Integriq\Flow\FetchFileNode
+ * @covers \OCA\Integriq\Flow\AvgBsnPolicyNode
+ * @covers \OCA\Integriq\Flow\CompositeFanoutNode
+ * @covers \OCA\Integriq\Flow\ReferenceNumberNode
+ * @covers \OCA\Integriq\Flow\SelfUrlHalNode
+ * @covers \OCA\Integriq\Flow\FilePartsCreateNode
+ * @covers \OCA\Integriq\Flow\FilePartUploadNode
  * @covers \OCA\Integriq\Flow\SourceCallNode
  * @covers \OCA\Integriq\Flow\SourcePaginateNode
  * @covers \OCA\Integriq\Flow\SynchronizationRunNode
@@ -71,8 +93,19 @@ class PaletteMetadataGoldenTest extends TestCase {
 		ContractCommitNode::class,
 		ContractMatchNode::class,
 		ContractSweepNode::class,
+		DownloadNode::class,
 		EventEmitNode::class,
+		ExtendExternalInputNode::class,
 		FetchFileNode::class,
+		FilePartsCreateNode::class,
+		FilePartUploadNode::class,
+		IBabsAgendaItemNode::class,
+		DsoAdviesverzoekNode::class,
+		AvgBsnPolicyNode::class,
+		CompositeFanoutNode::class,
+		ReferenceNumberNode::class,
+		ResolveReferencesNode::class,
+		SelfUrlHalNode::class,
 		SourceCallNode::class,
 		SourcePaginateNode::class,
 		SynchronizationRunNode::class,

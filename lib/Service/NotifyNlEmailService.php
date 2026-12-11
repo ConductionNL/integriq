@@ -324,7 +324,7 @@ class NotifyNlEmailService implements NotifyNlEmailServiceInterface {
 	 */
 	private function sourceConfiguration(?string $sourceSlug): array {
 		$query = ActiveSourceLookup::enabledQuery(sourceType: SmsDispatchService::SOURCE_TYPE, limit: self::SOURCE_LIMIT);
-		foreach (ActiveSourceLookup::resultsOf(matches: $this->objectService->findAll(config: $query)) as $candidate) {
+		foreach (ActiveSourceLookup::resultsOf(matches: $this->objectService->findAll(config: $query, _rbac: false)) as $candidate) {
 			if (self::isNotifyNlSource(source: $candidate, sourceSlug: $sourceSlug) === true) {
 				$configuration = ($this->rawSourceResolver->resolveRaw(source: $candidate)->getObject()['configuration'] ?? []);
 				return (array)$configuration;

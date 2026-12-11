@@ -27,7 +27,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Exception;
 /**
  * Signals that a directory run stopped before writing, and says what it hit.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
  */
 class DirectorySyncRefusalException extends Exception {
 
@@ -49,7 +49,7 @@ class DirectorySyncRefusalException extends Exception {
 	 * @param string $message The refusal, naming what it refused.
 	 * @param array<string,mixed> $context The machine-readable detail for the run record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-the-directory-to-group-mapping-is-declared-not-coded-req-ds-002
 	 */
 	public function __construct(
 		string $message,
@@ -64,7 +64,7 @@ class DirectorySyncRefusalException extends Exception {
 	 *
 	 * @return array<string,mixed> The context.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-every-run-says-what-it-changed-req-ds-006
 	 */
 	public function getContext(): array {
 		return $this->context;

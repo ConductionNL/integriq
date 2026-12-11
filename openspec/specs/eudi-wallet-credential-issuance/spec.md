@@ -370,3 +370,53 @@ bit and the callback are new state.
 - **THEN** the response SHALL be HTTP 403
 - **AND** the status-list bit SHALL remain unchanged
 
+
+### Requirement: Issuance reports the claim to the offering consumer (REQ-EUDI-010)
+
+When `POST /api/eudi/credential` issues the credential of an offer (the
+wallet presented a valid access token and proof of possession, REQ-EUDI-007),
+the system MUST report the claim to the consumer that created the offer, in
+two ways. It MUST dispatch `OCA\Integriq\Event\WalletOfferConcludedEvent`
+with the offer uuid as `getExternalReference()`, the offer's `consumerId`,
+status `claimed` and the issued format, so an app on the same instance can
+record the claim. When the offer named a `callbackUrl`, it MUST also post a
+status callback `{type: "nl.conduction.eudi.credential.claimed", offerId,
+status: "claimed"}`, signed as the revocation callback is (REQ-EUDI-009).
+Both are best-effort: a failing listener or callback is logged and the
+wallet still receives its credential. A replayed presentation, which is
+refused (REQ-EUDI-007), reports nothing.
+
+@e2e exclude backend issuance callback (wallet-facing API, no browser UI) — covered by PHPUnit
+
+#### Scenario: a claimed offer is reported to its consumer
+
+- **GIVEN** an offer created by consumer `acme-co` with a callback URL
+- **WHEN** a wallet exchanges the offer's code and presents a valid proof at the credential endpoint
+- **THEN** the wallet receives the credential
+- **AND** a `WalletOfferConcludedEvent` with status `claimed` and the offer uuid is dispatched
+- **AND** a signed callback with type `nl.conduction.eudi.credential.claimed` is posted to `acme-co`'s URL
+
+#### Scenario: a failing callback does not withhold the credential
+
+- **GIVEN** an offer whose callback URL does not answer
+- **WHEN** the wallet presents a valid proof
+- **THEN** the wallet receives the credential and the failure is logged
+
+### Requirement: An administrator sees and rotates the issuer key from the settings page
+
+The admin settings page SHALL carry an "EUDI issuer key" section beside
+Authenticatie (REQ-EUDI-002) that shows the active key's fingerprint (`kid`)
+and algorithm for the active organisation (`GET /api/admin/eudi/keys`, which
+creates the first key when there is none) and rotates the key through
+`POST /api/admin/eudi/keys/rotate` only after the administrator confirms. After
+a rotation the new fingerprint is shown; a failed read or rotation is said in
+plain words and leaves the shown key unchanged. Source: integriq#2174.
+
+#### Scenario: Rotate after confirming
+
+- **GIVEN** an administrator on the Government services tab with key `kid-old`
+- **WHEN** they press Rotate key and then Rotate now
+- **THEN** the key is rotated and the section shows the new fingerprint
+- **AND** pressing Rotate key alone sends nothing
+
+@e2e exclude settings section covered by vitest:eudiIssuerKeySettings.spec.js; a live click needs an admin stack

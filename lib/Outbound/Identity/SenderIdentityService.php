@@ -22,13 +22,14 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Outbound\Identity;
 
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -42,7 +43,7 @@ use Throwable;
 /**
  * Resolves which identity a message leaves under.
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 class SenderIdentityService implements SenderIdentityServiceInterface {
 
@@ -89,13 +90,9 @@ class SenderIdentityService implements SenderIdentityServiceInterface {
 	/**
 	 * The app id every credential minted by this app is allowed for.
 	 *
-	 * `openconnector` rather than `integriq`: every credential minted so far
-	 * carries it, and renaming it fails every brokered resolve CLOSED. Correcting
-	 * it is its own migration.
-	 *
 	 * @var string
 	 */
-	private const BROKER_APP_ID = 'openconnector';
+	private const BROKER_APP_ID = BrokeredCallServiceInterface::APP_ID;
 
 	/**
 	 * Quote nothing of the case history.

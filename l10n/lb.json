@@ -235,7 +235,7 @@
         "Configure where data comes from.": "Konfiguréiert, vu wou d'Donnéeë kommen.",
         "Configure where data is written to.": "Konfiguréiert, wou d'Donnéeë geschriwwe ginn.",
         "Content path (optional)": "Inhaltspad (optional)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Entscheet, wéi eng Nextcloud-Gruppen all Integriq-Aktioun ausléise kënnen (ADR-023). Administrateure passéieren ëmmer. All Aktioun ass standardméisseg nëmmen fir Admin — hakt eng Grupp un, fir se ze erweideren.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Entscheet, wéi eng Nextcloud-Gruppen all Integriq-Aktioun ausléise kënnen (ADR-023). Administrateure passéieren ëmmer. All Aktioun ass standardméisseg nëmmen fir Admin: hakt eng Grupp un, fir se ze erweideren.",
         "Discard": "Verwerfen",
         "Dot-path to the id field in each record": "Punkt-Pad zum id-Feld an all Datesaz",
         "Dot-path to the id field in the API response": "Punkt-Pad zum id-Feld an der API-Äntwert",
@@ -244,7 +244,7 @@
         "Duration (seconds, default 3600)": "Dauer (Sekonnen, Standard 3600)",
         "e.g. body.status": "z.B. body.status",
         "e.g. user.email": "z.B. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "All Mapping-Regel mappt eng Zil-Eegeschaft op eng Twig-Schabloun, déi hire Wäert aus dem Input-Objet produzéiert. Zitt um Hänkel, fir d'Reiefolleg vun de Regelen z'änneren — d'Reiefolleg ass wichteg fir kaskadéierend Transformatiounen.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "All Mapping-Regel mappt eng Zil-Eegeschaft op eng Twig-Schabloun, déi hire Wäert aus dem Input-Objet produzéiert. Zitt um Hänkel, fir d'Reiefolleg vun de Regelen z'änneren: d'Reiefolleg ass wichteg fir kaskadéierend Transformatiounen.",
         "Edit": "Änneren",
         "Edit conditions as raw JSON": "Bedéngungen als rohen JSON änneren",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Ännert d'JSON Logic direkt. Gëtt exakt esou wéi getippt an d'Feld vun de Regelbedéngunge gespäichert.",
@@ -315,7 +315,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping, dee benotzt gëtt, fir de Quell-Hash fir d'Ännerungserkennung ze berechnen.",
         "Max file size (MB)": "Max Dateigréisst (MB)",
         "merge expects a JSON array": "merge erwaart e JSON-Array",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Nach kee maassgeschneidert Formulaire fir dësen Aktiounstyp. Ännert fir de Moment de rohen JSON — en gëtt als configuration.{type} zréckgeschriwwen.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Nach kee maassgeschneidert Formulaire fir dësen Aktiounstyp. Ännert fir de Moment de rohen JSON: en gëtt als configuration.{type} zréckgeschriwwen.",
         "No conditions yet": "Nach keng Bedéngungen",
         "No description": "Keng Beschreiwung",
         "No follow-ups linked yet.": "Nach keng Suivie verlinkt.",
@@ -324,10 +324,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Notiz: De Backend-Handler fir den Upload steet nach aus. D'Konfiguratioun gëtt gespäichert, sou datt se aktivéiert gëtt, soubal den Dispatcher-Fall ukënnt.",
         "Object filter (optional)": "Objetsfilter (optional)",
         "Object ID path (optional)": "Objet-ID-Pad (optional)",
-        "Only needed when changes flow back from target to source.": "Nëmmen néideg, wann Ännerunge vum Zil zréck zur Quell fléissen.",
         "Operator": "Operator",
-        "Optional — change detection": "Optional — Ännerungserkennung",
-        "Optional — for bidirectional sync": "Optional — fir bidirektional Sync",
+        "Optional: change detection": "Optional: Ännerungserkennung",
         "Order": "Reiefolleg",
         "Origin ID path (optional)": "Hierkonfts-ID-Pad (optional)",
         "Origin id:": "Hierkonfts-id:",
@@ -417,7 +415,6 @@
         "Synchronization test failed": "Synchronisatiounstest feelgeschloen",
         "Synchronizations to trigger when this one completes.": "Synchronisatiounen, déi auszeléisen sinn, wann dës hei fäerdeg ass.",
         "Tags (comma-separated)": "Tags (kommagetrennt)",
-        "Target → Source mapping": "Zil → Quell Mapping",
         "Target Type": "Zil-Typ",
         "Template": "Schabloun",
         "Test connection": "Verbindung testen",
@@ -490,7 +487,119 @@
         "What each synchronisation moved, skipped or refused.": "Wat all Synchronisatioun geréckelt, iwwersprongen oder refuséiert huet.",
         "Events published and delivered, with their outcome.": "Publizéiert an zougestallt Evenementer, mat hirem Resultat.",
         "Reports": "Berichter",
-        "Pick a report to open it.": "Wielt e Bericht fir en opzemaachen."
+        "Pick a report to open it.": "Wielt e Bericht fir en opzemaachen.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n Regel zum Endpunkt dobäigesat.",
+            "%n Regelen zum Endpunkt dobäigesat."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n Message verschafft",
+            "%n Messagen verschafft"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "%n Message verwerfen?",
+            "%n Messagen verwerfen?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "%n Message elo nei schécken?",
+            "%n Messagen elo nei schécken?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Fäerdeg: {processed} Logbuch gelies, {updated} mat neiem Oflafdatum.",
+            "Fäerdeg: {processed} Logbicher gelies, {updated} mat neiem Oflafdatum."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Leeft: {processed} Logbuch gelies, {updated} mat neiem Oflafdatum.",
+            "Leeft: {processed} Logbicher gelies, {updated} mat neiem Oflafdatum."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n Element verschafft",
+            "%n Elementer verschafft"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "%n Element verwerfen?",
+            "%n Elementer verwerfen?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "%n Element elo nei schécken?",
+            "%n Elementer elo nei schécken?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n Endpunkt dobäigesat",
+            "%n Endpunkten dobäigesat"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Nei synchroniséiert. %n Androung geännert.",
+            "Nei synchroniséiert. %n Androungen geännert."
+        ],
+        "_%n day_::_%n days_": [
+            "%n Dag",
+            "%n Deeg"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n Stonn",
+            "%n Stonnen"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n Minutt",
+            "%n Minutten"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n Sekonn",
+            "%n Sekonnen"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n Opruff méi lues wéi 1 s",
+            "%n Oprufer méi lues wéi 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "{count} Operatioun importéieren",
+            "{count} Operatiounen importéieren"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} Endpunkt konnt net erstallt ginn.",
+            "{count} Endpunkten konnten net erstallt ginn."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} Endpunkt erstallt.",
+            "{count} Endpunkten erstallt."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} Operatioun iwwersprongen, well hir Route scho bedéngt gëtt.",
+            "{count} Operatiounen iwwersprongen, well hir Routen scho bedéngt ginn."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Den API-Produkt kann net aktivéiert ginn: %n Feeler géint eng Designregel ass op. Behieft de Feeler oder setzt en mat enger Begrënnung aus.",
+            "Den API-Produkt kann net aktivéiert ginn: %n Feeler géint Designregele sinn op. Behieft d'Feeler oder setzt se mat enger Begrënnung aus."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n Message weidergeleet",
+            "%n Messagen weidergeleet"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n waart nach",
+            "%n waarden nach"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "%n Message nach eng Kéier weiderleeden",
+            "%n Messagen nach eng Kéier weiderleeden"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "%n Opruff nei schécken",
+            "%n Oprufer nei schécken"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} Aktivitéit koum ouni imow-id oder Aktivitéits-ID un a kann net zougeuerdent ginn.",
+            "{count} Aktivitéite koumen ouni imow-id oder Aktivitéits-ID un a kënnen net zougeuerdent ginn."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox-Bréif waart zënter méi wéi 24 Stonnen op e Resultat vu Logius. Säi Status bleift „geschéckt“; kontrolléiert den ebMS-Adapter an de Leveranciersportaal.",
+            "%n Berichtenbox-Bréiwer waarden zënter méi wéi 24 Stonnen op e Resultat vu Logius. Hire Status bleift „geschéckt“; kontrolléiert den ebMS-Adapter an de Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} Kont ass an dësem Grupp.",
+            "{count} Konten sinn an dësem Grupp."
+        ]
     },
     "plurals": {}
 }

@@ -92,6 +92,12 @@ sanitised user payload plus session cookie hints. All responses carry security h
 - WHEN `POST /api/user/login` is called
 - THEN the failed attempt is recorded and HTTP 401 returns a generic "Invalid username or password" message (no indication whether the username exists)
 
+#### Scenario: A refused correct password answers like a wrong one
+
+- GIVEN the correct password for an account that is disabled, or that has or must have a second factor (an enabled two-factor provider, or the instance's two-factor enforcement)
+- WHEN `POST /api/user/login` is called
+- THEN no session is created, the failed attempt is recorded, the real reason is only logged, and the response (HTTP 401, the generic "Invalid username or password" message, headers, throttling under `integriq_api_login`) is the same as for a wrong password
+
 #### Scenario: Lockout after repeated failures
 
 - GIVEN `RATE_LIMIT_ATTEMPTS` failed attempts for a username within the window
@@ -119,17 +125,24 @@ session via `IUserSession::logout()` and returns `{ "logout": true }`.
 
 The system MUST answer CORS preflights for `/api/user/me` and `/api/user/login`
 (`preflightedCorsMe()` / `preflightedCorsLogin()` → `buildCorsPreflightResponse()`) and
-attach CORS headers to credentialed JSON responses (`addCorsHeaders()`). Both reflect the
-request `Origin` header into `Access-Control-Allow-Origin`, set
-`Access-Control-Allow-Credentials: true`, and advertise the configured methods/headers/
-max-age. When no `Origin` header is present (server-side tooling) the origin defaults to
-`http://localhost:3000`.
+attach CORS headers to credentialed JSON responses (`addCorsHeaders()`). Both grant only an
+origin listed in the app setting `user_api_allowed_origins` (comma or whitespace separated,
+compared case-insensitively, empty by default): that origin goes into
+`Access-Control-Allow-Origin` with `Vary: Origin`, `Access-Control-Allow-Credentials: true`
+and the configured methods/headers/max-age. A request without an `Origin` header, or with an
+origin that is not listed, gets no CORS headers at all.
 
 #### Scenario: Preflight returns credentialed CORS headers
 
-- GIVEN an OPTIONS request to `/api/user/login` with an `Origin` header
+- GIVEN an OPTIONS request to `/api/user/login` with an `Origin` header listed in `user_api_allowed_origins`
 - WHEN `preflightedCorsLogin()` runs
 - THEN the response reflects that origin, sets `Access-Control-Allow-Credentials: true`, and advertises the allowed methods and headers
+
+#### Scenario: An unlisted origin gets no CORS grant
+
+- GIVEN a request to `/api/user/me` or `/api/user/login` whose `Origin` is not listed, or that has no `Origin`
+- WHEN the response is built
+- THEN it carries no `Access-Control-Allow-*` headers, so a browser on another site cannot read it
 
 ### Requirement: Sanitise input and harden responses (REQ-005)
 

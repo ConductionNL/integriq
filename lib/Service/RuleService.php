@@ -39,6 +39,7 @@ use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCA\OpenRegister\Service\RegisterResolverService;
 use OCP\AppFramework\Http\JSONResponse;
+use Psr\Log\LoggerInterface;
 
 /**
  * Service for handling Rule processing in the Integriq app.
@@ -71,6 +72,8 @@ class RuleService {
 	 *                                                       identifiers; nullable so unit tests that don't
 	 *                                                       exercise the catalogue rule path can omit the
 	 *                                                       dependency.
+	 * @param LoggerInterface|null $logger Logs the internal reason a rule step failed, which the
+	 *                                     endpoint caller does not get to see.
 	 *
 	 * @return void
 	 */
@@ -82,6 +85,7 @@ class RuleService {
 		private readonly ORObjectService $orObjectService,
 		private readonly EndpointRulePluginRegistryInterface $pluginRegistry,
 		private readonly ?RegisterResolverService $registerResolver = null,
+		private readonly ?LoggerInterface $logger = null,
 	) {
 	}//end __construct()
 
@@ -159,6 +163,12 @@ class RuleService {
 		// The auto-created source carries NO credentials, which is the point: an
 		// engine-created source can only ever call an unauthenticated URL. Anything that
 		// needs a secret must be configured by an admin and reference a broker credential.
+		// Judge the URL first, so a refused one leaves no source behind (integriq#970).
+		$refusal = $this->callService->egressRefusalFor(url: $url);
+		if ($refusal !== null) {
+			throw new Exception(message: "The object on $url may not be fetched: " . $refusal);
+		}
+
 		$matches = $this->orObjectService->findAll(
 			config: ['filters' => ['register' => 'integriq', 'schema' => 'source', 'location' => $url]],
 			_rbac: false,
@@ -175,11 +185,20 @@ class RuleService {
 					'location' => $url,
 					'name' => basename($url),
 					'type' => 'api',
-					'isEnabled' => true,
+					// A read never opens a new outbound integration on its own
+					// (integriq#970). The source is recorded disabled; an administrator
+					// enables it once, and the rule fetches from then on.
+					'isEnabled' => false,
 				],
 				options: RegisterSave::options(register: 'integriq', schema: 'source'),
 				_rbac: false,
 				_multitenancy: false
+			);
+		}
+
+		if ($this->sourceIsEnabled(source: $source) === false) {
+			throw new Exception(
+				message: "The source for $url is not enabled. An administrator enables it before this rule fetches from it."
 			);
 		}
 
@@ -206,6 +225,21 @@ class RuleService {
 
 		throw new ValidationException(message: 'Fetched object cannot be validated', code: 400, errors: $validatedResult->error());
 	}//end getExternalObject()
+
+	/**
+	 * Whether a found or created source may be called.
+	 *
+	 * @param mixed $source The source entity, or its array form.
+	 *
+	 * @return bool
+	 */
+	private function sourceIsEnabled(mixed $source): bool {
+		if ($source instanceof ObjectEntity) {
+			$source = $source->getObject();
+		}
+
+		return (is_array($source) === true && ($source['isEnabled'] ?? false) === true);
+	}//end sourceIsEnabled()
 
 	/**
 	 * Extend an object with an external url.
@@ -246,6 +280,8 @@ class RuleService {
 							$url
 						)
 					);
+					// A list is done; falling through would pass the array as one URL.
+					continue;
 				}
 
 				$extendedParameters->add(
@@ -259,7 +295,15 @@ class RuleService {
 			} catch (ValidationException $exception) {
 				return $this->invalidInput(error: 'The object referenced in field ' . $property['property'] . ' is not valid', field: $propName);
 			} catch (Exception $exception) {
-				return $this->invalidInput(error: $exception->getMessage(), field: $propName);
+				// The message comes from the outbound fetch of a caller-supplied URL and
+				// can carry internal host names, upstream bodies or SQL text: log it, and
+				// give the endpoint caller the generic answer (ADR-050).
+				$this->logger?->warning(
+					'Rule extend_external_input could not retrieve the referenced object',
+					['property' => $property['property'], 'exception' => $exception->getMessage()]
+				);
+
+				return $this->invalidInput(error: 'The object referenced in field ' . $property['property'] . ' could not be retrieved', field: $propName);
 			}//end try
 		}//end foreach
 

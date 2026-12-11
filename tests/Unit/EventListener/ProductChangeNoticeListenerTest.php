@@ -163,4 +163,19 @@ class ProductChangeNoticeListenerTest extends TestCase {
 		$listener->handle(new ObjectUpdatedEvent(self::object(data: ['status' => 'retired']), null));
 		$this->addToAssertionCount(1);
 	}//end testAFailingNoticeRunDoesNotFailTheSave()
+
+	/**
+	 * An object whose register or schema cannot be resolved is not treated as a product.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableRegisterIsNoProduct(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->once())->method('find')->willThrowException(new \RuntimeException('no such register'));
+		$notices = $this->createMock(ProductChangeNoticeService::class);
+		$notices->expects($this->never())->method('notifyNewVersion');
+		$listener = new ProductChangeNoticeListener($notices, $registerMapper, $this->createMock(SchemaMapper::class), new NullLogger());
+
+		$listener->handle(new ObjectCreatedEvent(self::object(data: ['productSlug' => 'zaken-api'])));
+	}//end testAnUnresolvableRegisterIsNoProduct()
 }//end class

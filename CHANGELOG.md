@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 ### Security
+- Call records written before secret response headers were masked (#2786)
+  kept raw `Set-Cookie`, `Authorization` and token headers. The upgrade masks
+  them in place (#2844). The values were readable by administrators until
+  then: if a source sets a session cookie or hands out tokens, consider
+  rotating that source's credentials.
 - A JWT consumer whose HMAC secret is shorter than the algorithm's hash output
   (32 bytes for HS256, 48 for HS384, 64 for HS512; RFC 7518 §3.2) is refused
   again. The web-token verifier this app used before the OpenRegister
@@ -26,6 +31,12 @@
   does. Install or update OpenRegister first.
 
 ### Added
+- Script rules: a rule of type `script` reshapes a request or an answer with a
+  few lines of JavaScript, run in OpenRegister's `flow-code-runner` app, never
+  in Nextcloud. No network, no credentials, time and memory limits capped per
+  instance (`script_max_timeout_ms`, `script_max_memory_mb`), a call log entry
+  per run. Offered only when `flow-code-runner` is installed; see
+  `docs/features/rules.md`.
 - An install guide for the ZGW consumer sets (`docs/features/zgw-sets.md`), and
   the installer's refusals in Dutch and English. A schema bound to a ZGW store
   holds the store's own shape: the sets no longer name a translator.

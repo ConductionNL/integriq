@@ -167,7 +167,7 @@ final class RemoteFileClientTest extends TestCase {
 	 */
 	public function testAListingKeepsMatchingFilesSortedByName(): void {
 		$this->broker->expects($this->once())->method('resolveInjectable')
-			->with('cred-1', 'openconnector', null, 'org-1')
+			->with('cred-1', 'integriq', null, 'org-1')
 			->willReturn('geheim');
 		$this->egress->expects($this->once())->method('assertAllowed')->with('https://sftp.example.nl:22/');
 		$this->factory->expects($this->once())->method('open')->with($this->anything(), 'geheim');

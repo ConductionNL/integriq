@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
 
 declare(strict_types=1);
@@ -28,6 +28,7 @@ namespace OCA\Integriq\Auth\Idp;
 
 namespace OCA\Integriq\Auth\Idp;
 
+use OCA\Integriq\Exception\IdpAssertionException;
 use OCA\Integriq\Exception\IdpRegistrationConflictException;
 use OCA\Integriq\Exception\IdpSecretRefusedException;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -38,7 +39,7 @@ use OCP\App\IAppManager;
 /**
  * The idpRegistration objects and their readiness (design D2, D6).
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
 class IdpRegistrationService {
 
@@ -81,7 +82,7 @@ class IdpRegistrationService {
 	 *
 	 * @return list<IdpRegistration>
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 	 */
 	public function all(): array {
 		$objects = $this->objectService->findAll(
@@ -116,7 +117,7 @@ class IdpRegistrationService {
 	 *
 	 * @return list<IdpRegistration>
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function findAll(string $organisation, string $provider): array {
 		if (trim($organisation) === '' || trim($provider) === '') {
@@ -160,7 +161,7 @@ class IdpRegistrationService {
 	 *
 	 * @return IdpRegistration|null
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function find(string $organisation, string $provider): ?IdpRegistration {
 		return ($this->findAll(organisation: $organisation, provider: $provider)[0] ?? null);
@@ -177,7 +178,7 @@ class IdpRegistrationService {
 	 *
 	 * @throws IdpRegistrationConflictException When another registration exists for the organisation and provider.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function save(array $data, ?string $uuid = null): IdpRegistration {
 		$candidate = new IdpRegistration(id: (string)$uuid, data: $data);
@@ -207,27 +208,25 @@ class IdpRegistrationService {
 	/**
 	 * Whether a registration can serve logins, and why not (design D6).
 	 *
-	 * Checked in order: disabled, incomplete, Keepiq missing, a required
-	 * secret missing, the broker flag off. Reasons name properties and
+	 * Checked in order: disabled, incomplete (an unknown Yivi trust
+	 * included), Keepiq missing, a required secret missing, the broker flag
+	 * off. Reasons name properties and
 	 * credential roles, never values.
 	 *
 	 * @param IdpRegistration $registration The registration.
 	 *
 	 * @return IdpReadiness
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
 	 */
 	public function readiness(IdpRegistration $registration): IdpReadiness {
 		if ($registration->isEnabled() === false) {
 			return new IdpReadiness(status: IdpReadiness::DISABLED, reasons: ['The registration is not enabled.']);
 		}
 
-		$missing = $registration->missingProperties();
-		if ($missing !== []) {
-			return new IdpReadiness(
-				status: IdpReadiness::INCOMPLETE,
-				reasons: array_map(static fn (string $key): string => 'Missing: ' . $key . '.', $missing)
-			);
+		$incomplete = self::incomplete(registration: $registration);
+		if ($incomplete !== null) {
+			return $incomplete;
 		}
 
 		if ($this->appManager->isEnabledForAnyone(IdpSecretSeam::KEEPIQ_APP_ID) === false) {
@@ -263,6 +262,34 @@ class IdpRegistrationService {
 		return new IdpReadiness(status: IdpReadiness::READY);
 
 	}//end readiness()
+
+	/**
+	 * Incomplete readiness for a registration missing a required property or
+	 * carrying a Yivi trust the mapper does not know; null when complete.
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return IdpReadiness|null
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	private static function incomplete(IdpRegistration $registration): ?IdpReadiness {
+		$reasons = array_map(static fn (string $key): string => 'Missing: ' . $key . '.', $registration->missingProperties());
+		if ($reasons === [] && $registration->provider() === TrustLevelMapper::PROVIDER_YIVI) {
+			try {
+				(new TrustLevelMapper())->map(provider: TrustLevelMapper::PROVIDER_YIVI, level: $registration->yiviTrust());
+			} catch (IdpAssertionException) {
+				$reasons = ['Unknown value: yiviTrust.'];
+			}
+		}
+
+		if ($reasons === []) {
+			return null;
+		}
+
+		return new IdpReadiness(status: IdpReadiness::INCOMPLETE, reasons: $reasons);
+
+	}//end incomplete()
 
 	/**
 	 * A registration from an OpenRegister object, or null for anything else.

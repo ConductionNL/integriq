@@ -47,6 +47,19 @@ webpackConfig.entry = {
 		import: path.join(__dirname, 'src', 'settings.js'),
 		filename: appId + '-adminSettings.js',
 	},
+	// The Outlook task pane (messaging-intake-routing-rules task 6): plain
+	// JavaScript for templates/outlook-pane.php, no Vue, so the pane Outlook
+	// frames stays small.
+	outlookPane: {
+		import: path.join(__dirname, 'src', 'outlook', 'pane.js'),
+		filename: appId + '-outlookPane.js',
+	},
+	// The Word and Excel task pane (office-document-intake-pane): the same plain
+	// JavaScript pane, reading the open document instead of the open mail.
+	officePane: {
+		import: path.join(__dirname, 'src', 'office', 'pane.js'),
+		filename: appId + '-officePane.js',
+	},
 	// NC-core Dashboard API widget entries (jobQueueWidget / recentCallsWidget
 	// / sourceSyncWidget) removed alongside lib/Dashboard/*Widget.php: the
 	// widgets were never registered in appinfo/info.xml or Application.php,
@@ -128,14 +141,15 @@ webpackConfig.resolve = {
 		// above, and the reason v6 (a vue@2.7 package) had been kept: it still
 		// had a main, so the directory alias worked and nobody noticed a Vue 2
 		// package was being bundled into a Vue 3 app. Point at the explicit
-		// entry file, and alias the one subpath the library imports.
+		// entry file. v8 imports its own CSS and dropped ./style.css, so a
+		// stray import of that subpath gets dist/assets/index.css.
 		'@nextcloud/dialogs$': path.resolve(
 			__dirname,
 			'node_modules/@nextcloud/dialogs/dist/index.mjs',
 		),
 		'@nextcloud/dialogs/style.css$': path.resolve(
 			__dirname,
-			'node_modules/@nextcloud/dialogs/dist/style.css',
+			'node_modules/@nextcloud/dialogs/dist/assets/index.css',
 		),
 		'@nextcloud/axios$': path.resolve(
 			__dirname,

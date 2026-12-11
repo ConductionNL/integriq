@@ -24,7 +24,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use OCP\Security\ISecureRandom;
 /**
  * Normalises a recipient per channel.
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
  */
 class RecipientKey implements RecipientKeyInterface {
 
@@ -124,7 +124,7 @@ class RecipientKey implements RecipientKeyInterface {
 	 *
 	 * @return string|null The key.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
 	 */
 	public function normalise(string $channel, string $address): ?string {
 		$address = trim($address);
@@ -164,7 +164,7 @@ class RecipientKey implements RecipientKeyInterface {
 	 *
 	 * @return string `bsn:` plus the HMAC.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-a-digital-post-recipient-is-never-stored-as-a-plain-bsn-req-ooa-008
 	 */
 	public function hashBsn(string $bsn): string {
 		return self::BSN_PREFIX . hash_hmac('sha256', trim($bsn), $this->secret());
@@ -181,7 +181,7 @@ class RecipientKey implements RecipientKeyInterface {
 	 *
 	 * @return string `h:` plus the HMAC, or the key when it is already hashed or empty.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
 	 */
 	public function hashKey(string $key): string {
 		$key = trim($key);
@@ -211,13 +211,22 @@ class RecipientKey implements RecipientKeyInterface {
 
 	/**
 	 * A recipient whose channel is not named: an email address, a phone
-	 * number or an opaque handle.
+	 * number, a BSN or an opaque handle.
+	 *
+	 * A bare nine-digit address is a BSN and is keyed exactly as the
+	 * digital-post channel keys it. Kept raw, an instance-wide opt-out
+	 * recorded without a channel never matched a digital-post send, and the
+	 * BSN sat in the table in the clear.
 	 *
 	 * @param string $address The address.
 	 *
 	 * @return string The key.
 	 */
 	private function guess(string $address): string {
+		if (preg_match('/^\d{9}$/', $address) === 1) {
+			return $this->hashBsn(bsn: $address);
+		}
+
 		if (str_contains($address, '@') === true) {
 			return strtolower($address);
 		}

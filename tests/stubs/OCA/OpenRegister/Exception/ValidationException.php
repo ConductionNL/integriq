@@ -37,7 +37,12 @@ class ValidationException extends Exception {
 		string $message = 'Validation failed',
 		int $code = 400,
 		?Throwable $previous = null,
+		private readonly mixed $errors = null,
 	) {
 		parent::__construct($message, $code, $previous);
+	}
+
+	public function getErrors(): mixed {
+		return $this->errors;
 	}
 }

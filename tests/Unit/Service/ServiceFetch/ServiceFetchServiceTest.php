@@ -116,6 +116,20 @@ class ServiceFetchServiceTest extends TestCase {
 	private array $savedLogs = [];
 
 	/**
+	 * The logger the next service() gets; a fresh mock when null.
+	 *
+	 * @var (LoggerInterface&MockObject)|null
+	 */
+	private ?LoggerInterface $logger = null;
+
+	/**
+	 * What reading the stored call log throws, if anything.
+	 *
+	 * @var \Throwable|null
+	 */
+	private ?\Throwable $callLogFailure = null;
+
+	/**
 	 * Build the mocks.
 	 *
 	 * @return void
@@ -168,6 +182,10 @@ class ServiceFetchServiceTest extends TestCase {
 				}
 
 				if ($schema === 'call_log') {
+					if ($this->callLogFailure !== null) {
+						throw $this->callLogFailure;
+					}
+
 					return ObjectServiceMockBuilder::objectEntity(
 						$this,
 						[
@@ -200,7 +218,7 @@ class ServiceFetchServiceTest extends TestCase {
 			$this->calls,
 			$this->mappings,
 			$factory,
-			$this->createMock(LoggerInterface::class)
+			($this->logger ?? $this->createMock(LoggerInterface::class))
 		);
 	}//end service()
 
@@ -504,4 +522,124 @@ class ServiceFetchServiceTest extends TestCase {
 		$this->assertSame(['status' => 200, 'body' => ['eigenaar' => null]], $unmapped['raw']);
 		$this->assertNull($unmapped['outputs']);
 	}//end testATestRunNamesItsRefusal()
+
+	/**
+	 * An unexpected failure is logged with the app and the fetch and answered as `source-unavailable`.
+	 *
+	 * @return void
+	 */
+	public function testAnUnexpectedFailureIsRefusedAsSourceUnavailable(): void {
+		$this->objects->method('findAll')->willThrowException(new RuntimeException('database gone'));
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->logger->expects($this->once())->method('warning')->with(
+			'integriq: service fetch failed',
+			['app' => 'portaliq', 'fetch' => 'kadaster-eigenaar', 'error' => 'database gone']
+		);
+		$this->calls->expects($this->never())->method('call');
+
+		$event = $this->dispatch(service: $this->service());
+
+		$this->assertSame('source-unavailable', $event->getRefusal());
+	}//end testAnUnexpectedFailureIsRefusedAsSourceUnavailable()
+
+	/**
+	 * A declared output without a name is passed over.
+	 *
+	 * @return void
+	 */
+	public function testAnOutputWithoutANameIsPassedOver(): void {
+		$fetch = self::FETCH;
+		$fetch['outputs'] = [['name' => '', 'required' => true], ['type' => 'string'], ['name' => 'isEigenaar', 'type' => 'boolean']];
+		$this->calls->method('call')->willReturn($this->answer(status: 200, body: '{}'));
+		$this->mappings->method('executeMapping')->willReturn(['' => 'nameless', 'isEigenaar' => true]);
+
+		$result = $this->dispatch(service: $this->service([$fetch]))->getResult();
+
+		$this->assertTrue($result['ok']);
+		$this->assertSame(['isEigenaar' => true], $result['outputs']);
+	}//end testAnOutputWithoutANameIsPassedOver()
+
+	/**
+	 * A call log without a uuid is not looked up or rewritten.
+	 *
+	 * @return void
+	 */
+	public function testACallLogWithoutAUuidIsNotMarked(): void {
+		$this->calls->method('call')->willReturn(
+			ObjectServiceMockBuilder::objectEntity($this, ['response' => ['statusCode' => 200, 'body' => '{}']], '')
+		);
+		$this->mappings->method('executeMapping')->willReturn(['isEigenaar' => true]);
+		$this->callLogFailure = new RuntimeException('the call log must not be read');
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->logger->expects($this->never())->method('warning');
+
+		$result = $this->dispatch(service: $this->service())->getResult();
+
+		$this->assertTrue($result['ok']);
+		$this->assertSame([], $this->savedLogs);
+	}//end testACallLogWithoutAUuidIsNotMarked()
+
+	/**
+	 * A call log that cannot be marked is logged; the app still gets its outputs.
+	 *
+	 * @return void
+	 */
+	public function testACallLogThatCannotBeMarkedDoesNotFailTheFetch(): void {
+		$this->calls->method('call')->willReturn($this->answer(status: 200, body: '{}'));
+		$this->mappings->method('executeMapping')->willReturn(['isEigenaar' => true]);
+		$this->callLogFailure = new RuntimeException('call log gone');
+		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->logger->expects($this->once())->method('warning')->with(
+			'integriq: could not mark the service fetch call log',
+			['fetch' => 'kadaster-eigenaar', 'error' => 'call log gone']
+		);
+
+		$result = $this->dispatch(service: $this->service())->getResult();
+
+		$this->assertTrue($result['ok']);
+		$this->assertSame(['isEigenaar' => true], $result['outputs']);
+		$this->assertSame([], $this->savedLogs);
+	}//end testACallLogThatCannotBeMarkedDoesNotFailTheFetch()
+
+	/**
+	 * A base64-logged body is decoded before it is read as JSON; a body that is not text is passed as is.
+	 *
+	 * @return void
+	 */
+	public function testTheMappingGetsTheBodyDecoded(): void {
+		$this->calls->method('call')->willReturnOnConsecutiveCalls(
+			ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['response' => ['statusCode' => 200, 'body' => base64_encode('{"eigenaar":true}'), 'encoding' => 'base64']],
+				'log-1'
+			),
+			ObjectServiceMockBuilder::objectEntity($this, ['response' => ['statusCode' => 200, 'body' => ['eigenaar' => false]]], 'log-2'),
+			ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['response' => ['statusCode' => 200, 'body' => base64_encode('plain text'), 'encoding' => 'base64']],
+				'log-3'
+			)
+		);
+		$inputs = [];
+		$this->mappings->method('executeMapping')->willReturnCallback(
+			static function (string $mapping, array $input) use (&$inputs): array {
+				$inputs[] = $input;
+				return ['isEigenaar' => true];
+			}
+		);
+		$service = $this->service();
+
+		for ($i = 0; $i < 3; $i++) {
+			$this->assertTrue($this->dispatch(service: $service)->getResult()['ok']);
+		}
+
+		$this->assertSame(
+			[
+				['status' => 200, 'body' => ['eigenaar' => true]],
+				['status' => 200, 'body' => ['eigenaar' => false]],
+				['status' => 200, 'body' => 'plain text'],
+			],
+			$inputs
+		);
+	}//end testTheMappingGetsTheBodyDecoded()
 }//end class

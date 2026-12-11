@@ -159,7 +159,10 @@ class KissSyncService implements KissSyncServiceInterface {
 					'type' => self::SOURCE_TYPE,
 					'isEnabled' => true,
 				],
-			]
+			],
+			// Engine read: the hourly KissPullJob runs with nobody signed in, and `source` is admin-only.
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -246,7 +249,8 @@ class KissSyncService implements KissSyncServiceInterface {
 
 			$this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_SOURCE, uuid: $source->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_SOURCE, uuid: $source->getUuid()),
+				_rbac: false
 			);
 		}
 
@@ -600,13 +604,17 @@ class KissSyncService implements KissSyncServiceInterface {
 		if ($existing !== null) {
 			return $this->objectService->saveObject(
 				object: $record,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_KLANTCONTACT, uuid: $existing->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_KLANTCONTACT, uuid: $existing->getUuid()),
+				_rbac: false
 			);
 		}
 
+		// System write: the pull job has no user, and the agent who pushes holds kiss.push, not admin
+		// (99-kiss-klantcontact-lockdown.json).
 		return $this->objectService->saveObject(
 			object: $record,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_KLANTCONTACT)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_KLANTCONTACT),
+			_rbac: false
 		);
 
 	}//end upsertKlantcontact()
@@ -627,7 +635,9 @@ class KissSyncService implements KissSyncServiceInterface {
 					'kissId' => $kissId,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 

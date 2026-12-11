@@ -18,7 +18,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
+ * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -33,7 +33,7 @@ use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The authorization blocks of dso_verzoek and openformulieren_submission.
+ * The authorization blocks of the intake records (dso_verzoek, intake_message, verdict).
  */
 class IntakeRecordAuthorizationTest extends TestCase {
 
@@ -50,15 +50,6 @@ class IntakeRecordAuthorizationTest extends TestCase {
 					'create' => [IntakeGroups::DSO_INTAKE],
 					'read' => [IntakeGroups::DSO_HANDLERS],
 					'update' => [IntakeGroups::DSO_INTAKE, IntakeGroups::DSO_HANDLERS],
-					'delete' => [],
-				],
-			],
-			'openformulieren_submission' => [
-				'openformulieren_submission',
-				[
-					'create' => [IntakeGroups::OPEN_FORMULIEREN_INTAKE],
-					'read' => [IntakeGroups::OPEN_FORMULIEREN_HANDLERS],
-					'update' => [IntakeGroups::OPEN_FORMULIEREN_INTAKE, IntakeGroups::OPEN_FORMULIEREN_HANDLERS],
 					'delete' => [],
 				],
 			],
@@ -114,7 +105,7 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @dataProvider blocks
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
 	public function testTheRegisterCarriesTheBlock(string $slug, array $block): void {
 		$schema = RegisterSchemaValidator::descriptor()['components']['schemas'][$slug];
@@ -133,7 +124,7 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @dataProvider blocks
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
 	public function testTheDemoRegisterCarriesTheSameBlock(string $slug, array $block): void {
 		$mock = json_decode(
@@ -156,7 +147,7 @@ class IntakeRecordAuthorizationTest extends TestCase {
 	 *
 	 * @dataProvider blocks
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-ordinary-account-gets-nothing
 	 */
 	public function testNoRuleGrantsAPseudoGroup(string $slug, array $block): void {
 		$schema = RegisterSchemaValidator::descriptor()['components']['schemas'][$slug];

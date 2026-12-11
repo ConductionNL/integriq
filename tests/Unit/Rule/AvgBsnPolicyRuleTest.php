@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for the AVG BSN policy rule: 11-proef validation, SHA-256 hashing
  * inbound, and the outbound raw-BSN guard.
  *
- * @spec openspec/changes/vng-klantinteracties-adapter/specs/vng-klantinteracties-adapter/spec.md#req-003
+ * @spec openspec/changes/archive/2026-07-12-vng-klantinteracties-adapter/specs/vng-klantinteracties-adapter/spec.md#req-003
  */
 class AvgBsnPolicyRuleTest extends TestCase {
 

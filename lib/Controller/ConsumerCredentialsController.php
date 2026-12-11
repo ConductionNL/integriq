@@ -39,7 +39,7 @@ use OCP\IUserSession;
  *
  * There is no route that returns a key after it was generated.
  *
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
  */
 class ConsumerCredentialsController extends Controller {
 
@@ -78,7 +78,7 @@ class ConsumerCredentialsController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function index(string $id): JSONResponse {
@@ -102,7 +102,7 @@ class ConsumerCredentialsController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function create(string $id): JSONResponse {
@@ -195,7 +195,7 @@ class ConsumerCredentialsController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 	 */
 	private function pinCertificate(ObjectEntity $consumer, string $label, ?string $expiresAt): JSONResponse {
 		$certificate = $this->credentials->certificateOf(pem: $this->stringParam(name: 'certificate'));
@@ -258,7 +258,7 @@ class ConsumerCredentialsController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function destroy(string $id, string $credentialId): JSONResponse {

@@ -65,6 +65,12 @@ exactly these:
 | `"brp-beheer"` | A bare group id. **This is the form every block in this repo uses.** |
 | `{"group": "brp-beheer"}` | The same thing, object form. Note **`group`, singular**. |
 | `{"group": "…", "match": {…}}` | Conditional — granted only when the object matches. |
+| `"user:<uid>"` | Grants that one account, whatever groups it is in (case-type delegation, `rbac-zaaktype`). |
+| `{"user": "<uid>", "match": {…}}` | The same, granted only when the object matches. |
+
+The two `user` forms are checked first, before the group forms. On a sensitive source such an
+entry should be absent; where one is needed, keep it deliberate and visible, because it lets
+that one person run the lookup.
 
 Anything else falls through every branch and the loop ends in `return false`, so the
 entry grants nothing and the action is denied to everyone but the two bypasses below.

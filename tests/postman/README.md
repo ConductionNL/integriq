@@ -1,0 +1,75 @@
+
+## integriq-api-read and integriq-api-write-guards (route reach)
+
+These two collections call every `/api` route in `appinfo/routes.php` (358 of 358)
+plus the non-page routes outside `/api` (`.well-known`, the ZGW catalogi and
+klantinteracties APIs, short links, unsubscribe, the Outlook manifest); the SPA page
+routes are left out. Measured 7 Dec 2026 on a clean NC34 + PG16 with openregister
+main, seeded by `SEED_SCOPE=register tests/e2e/ci-seed.sh`. `00 setup` creates the
+non-admin user `newman-reach-user` and an app password per user; `99 teardown`
+revokes them. Per route:
+
+- **read (GET)**: the admin answer (status and body shape; a made-up id gives the
+  404/400 error path), an anonymous call that must be refused (401/403) and return
+  no data (public routes assert their anonymous answer), and the non-admin answer
+  (403 where admin-only).
+- **write (POST, PUT, PATCH, DELETE, OPTIONS)**: an anonymous call with an empty
+  body that must be refused, or the public route's 400/404/503 (the inbound
+  webhooks answer 503 while their source is not configured); a non-admin call with
+  an empty body (403, or its 400/404); and, where the route takes an id, the admin
+  call with a made-up id asserting the error path (made twice, same answer). A
+  write without an id is never called as admin, and a write that succeeded when
+  probed is left out.
+
+Regenerate both from a probe of a live instance rather than editing them by hand.
+
+### Bugs found and fixed (7 Dec 2026)
+
+The 12 admin calls that answered 500/502 to a made-up id now answer 404 and are
+in the collections: `ApiContractMiddleware::afterException` answers an unknown
+OpenRegister object (`DoesNotExistException`) on the API with a 404 problem
+response instead of Nextcloud's HTML 500 page; the catch-alls in the document
+generation and Open Formulieren controllers let it through instead of turning it
+into a 500/502; an unknown PSD2 connection is a missing record (404), not an
+aggregator failure (502). No call in `integriq-api-read` or
+`integriq-api-write-guards` answers 500 on a clean instance.
+
+For a made-up id, `PUT /api/events/subscriptions/{subscriptionId}` upserted a new
+subscription past `subscribe()`'s checks, the `DELETE` on the same path then answered 200,
+and `POST /api/outbound/messages/{id}/retry` answered 200 with a failed item. All three now
+answer 404 and their admin calls are in `integriq-api-write-guards` (the DELETE runs after the
+PUT, so it also proves the PUT created nothing). `POST /api/configurations/{id}/export` still
+answers 200 with empty components: a configuration id is a tag on the components, not a
+record, so an unused tag is an empty configuration, not a missing one.
+
+## integriq-scim-paging (#2116)
+
+Pages the SCIM list routes the way a real client does. Setup seeds five accounts over the
+provisioning API, creates a consumer with the `scim` scope and issues it an API key. It then
+asks `count=0` for the real `totalResults` and reads `/Users` two at a time with `startIndex`
+until that total is read, asserting every account comes back exactly once and a
+`startIndex` past the end answers an empty page. It also checks a filtered count probe,
+`/Groups` paging, `attributes` / `excludedAttributes`, the 400 `invalidValue` for a
+non-numeric `count`, and the three discovery routes with and without a credential.
+Teardown deletes the consumer and the accounts.
+
+Measured 9 Dec 2026 on NC 34.0.6 + PostgreSQL 16 with openregister main: 33 requests,
+75 assertions, 0 failed. With `requestedStartIndex()` patched to answer 1 (the bug #2116
+started from) the same run fails 15 assertions, so the regression cannot come back silently.
+
+`MAX_PAGE_SIZE` (200) stays: with paging it bounds one page, not the estate, and
+`/ServiceProviderConfig` advertises it as `filter.maxResults`.
+
+## integriq-api-route-gaps
+
+This collection covers routes that the reach collections could not reach, because their made-up parameters fail the route requirements (`[a-z]+` providers, `zgw-[a-z]+` slugs), or never called:
+
+- **SCIM discovery** (`ServiceProviderConfig`, `ResourceTypes`, `Schemas`) with a consumer key. It is refused with a wrong key, with a Nextcloud login and anonymously.
+- **Office intake**: no file gives 400, and a user without the grant gets 403.
+- **The public SMS status callback**: a provider without a connection answers 503.
+- **The IdP broker** start and callbacks: without a broker session or signed state they answer a 400 refusal page and do not redirect.
+- **Served endpoints**: the PUT, PATCH and DELETE verbs.
+- **The PDOK lookup by query**: a missing query gives 400, and a non-admin gets 403.
+- **The ZGW set install**: an unpackaged set is refused, a non-admin gets 403 and anonymous gets 401.
+
+The collection seeds its own user, consumer and key. Teardown removes them and checks that the key stops working.

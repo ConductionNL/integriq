@@ -27,6 +27,9 @@
         <file name="tests/stubs/OCA/OpenRegister/Service/AuthorizationService.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerSource.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerIdentity.php" />
+        <!-- platform-connector-set-sharing: the shareable configuration type contract and its event. -->
+        <file name="tests/stubs/OCA/OpenRegister/Service/Config/IShareableConfigType.php" />
+        <file name="tests/stubs/OCA/OpenRegister/Service/Config/RegisterShareableConfigTypesEvent.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ConsumerAuthorization.php" />
         <file name="tests/stubs/OCA/OpenRegister/Service/Consumer/ResolvedConsumer.php" />
     </stubs>
@@ -121,6 +124,9 @@
                 <referencedClass name="OCA\OpenRegister\Service\Handoff\HandoffService"/>
                 <referencedClass name="OCA\OpenRegister\Exception\HandoffException"/>
                 <referencedClass name="OCA\OpenRegister\Exception\NotAuthorizedException"/>
+                <!-- REQ-021: a contract claimed with failIfExists throws this when
+                     another run claimed the same source object first. -->
+                <referencedClass name="OCA\OpenRegister\Exception\ObjectExistsException"/>
                 <referencedClass name="OCA\OpenRegister\Mcp\IMcpToolProvider"/>
                 <!-- ADR-078 actor-forwarded deferral contract. ViewDeletedEventListener
                      hands its cascade to DeferredViewCascadeJob through

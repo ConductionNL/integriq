@@ -11,7 +11,7 @@
  * authenticated account on the instance.
  *
  * Closing them is not this test's job and cannot be done blind — who should read
- * `iwmo_ijw_message` or `openformulieren_submission` is a functional decision,
+ * `iwmo_ijw_message` is a functional decision,
  * tracked from ConductionNL/integriq#2105. What this test does is stop the
  * number going the wrong way: a NEW schema that ships without a block fails
  * here, and a schema that LOSES its block fails here. Both are one-line changes
@@ -51,34 +51,72 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	private const CLOSED = [
 		'addresses',
 		'agent_action',
+		'api_product_subscription',
 		'app_connection',
+		'bankfeed_batch',
+		'bankfeed_connection',
 		'call_log',
+		'cardfeed_account',
+		'cardfeed_batch',
 		'column_mapping',
 		'connection_alert',
 		'consumer',
 		'digitalPostMessage',
+		'documentGenerationJob',
+		'dso_message',
 		'dso_verzoek',
+		'endpoint',
+		'environment',
+		'eudi_credential_offer',
+		'eudi_issuance_session',
+		'eudi_status_list',
 		'event',
+		'event_message',
+		'event_subscription',
+		'execution_trace',
+		'flow_run',
+		'flow_run_log',
+		'fsc_call',
+		'fsc_service',
 		'intake_message',
 		'intake_routing_rule',
+		'iwmo_ijw_message',
+		'job',
+		'job_log',
+		'lti_deployment',
+		'lti_identity_link',
 		'lti_platform',
 		'lti_tool',
 		'mail_message',
+		'mapping',
 		'mapping_version',
 		'message_schema',
+		'notificaties_abonnement',
 		'objecten_token',
 		'objecttype',
-		'openformulieren_submission',
+		'openformulieren_form_mapping',
+		'oso_message',
 		'outbound_message',
 		'payment_intent',
 		'peppol_inbound_document',
+		'promotion_audit',
 		'recipient_key',
-		'recipient_opt_out',
+		'rod_message',
 		'rule',
 		'sender_identity',
+		'sms_message',
 		'source',
 		'stuf_message',
+		'sync_item_dead_letter',
+		'synchronization',
+		'synchronization_contract',
+		'synchronization_contract_log',
+		'synchronization_log',
+		'synchronization_run',
+		'uwlr_eduv_message',
 		'verdict',
+		'verzuim_message',
+		'zgw_version_translation_log',
 	];
 
 	/**
@@ -95,7 +133,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	 *
 	 * The closed schemas NOT listed here (app_connection, consumer, event,
 	 * lti_platform, lti_tool, rule, source, and the intake records dso_verzoek,
-	 * openformulieren_submission, intake_message and verdict) grant deliberately
+	 * intake_message and verdict) grant deliberately
 	 * and are covered by `CLOSED` only.
 	 *
 	 * @var array<int,string>
@@ -106,7 +144,6 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		'mapping_version',
 		'payment_intent',
 		'recipient_key',
-		'recipient_opt_out',
 		'sender_identity',
 	];
 
@@ -120,55 +157,12 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	 * @var array<int,string>
 	 */
 	private const KNOWN_OPEN = [
+		// Object rights are set on the action-rights screen (ObjectRightsService::SCHEMAS, seed rows
+		// object.api_product.*), which writes the block at runtime; the register ships none (#2145).
 		'api_product',
-		'api_product_subscription',
-		'approval_request',
-		'bankfeed_batch',
-		'bankfeed_connection',
-		'cardfeed_account',
-		'cardfeed_batch',
-		'catalog_item',
-		'documentGenerationJob',
-		'dso_message',
-		'endpoint',
-		'environment',
-		'eol_cycle',
-		'eol_product',
-		'eudi_credential_offer',
-		'eudi_issuance_session',
-		'eudi_status_list',
-		'event_message',
-		'event_subscription',
-		'execution_trace',
-		'flow',
-		'flow_run',
-		'flow_run_log',
-		'fsc_call',
-		'fsc_service',
-		'iwmo_ijw_message',
-		'job',
-		'job_log',
-		'kiss_klantcontact',
-		'lti_deployment',
-		'lti_identity_link',
-		'mapping',
-		'notificaties_abonnement',
-		'openformulieren_form_mapping',
-		'oso_message',
-		'peppol_transmission',
-		'promotion_audit',
+		// No writer inside integriq (RISPollJob only reads it): waits for the RIS writer to name its
+		// principal before it gets a block (NOTE to the RIS/decidiq owner, #2145).
 		'ris_sync_record',
-		'rod_message',
-		'sms_message',
-		'sync_item_dead_letter',
-		'synchronization',
-		'synchronization_contract',
-		'synchronization_contract_log',
-		'synchronization_log',
-		'synchronization_run',
-		'uwlr_eduv_message',
-		'verzuim_message',
-		'zgw_version_translation_log',
 	];
 
 	/**
@@ -364,7 +358,7 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
 	 */
 	public function testOnlyAdministratorsMayCreateAnEvent(): void {
 		$block = (array)($this->schemas()['event']['authorization'] ?? []);
@@ -376,4 +370,121 @@ class SchemaAuthorizationRatchetTest extends TestCase {
 		}
 
 	}//end testOnlyAdministratorsMayCreateAnEvent()
+	/**
+	 * Run records are written by the engine only.
+	 *
+	 * `job_log`, `synchronization_run`, `execution_trace`, `flow_run` and
+	 * `flow_run_log` are what an operator reads to learn what a job, a
+	 * synchronization, a flow or an endpoint call did. Through the generic
+	 * object API any signed-in account could create, edit or delete them
+	 * (integriq#2145). Writes are admin-only now; the
+	 * engine writes with `_rbac: false`. Read stays open to signed-in accounts,
+	 * because the log, progress and trace screens read through it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#requirement-trace-persistence-as-one-execution_trace-object-per-execution-req-004
+	 */
+	public function testRunRecordsAreWrittenByTheEngineOnly(): void {
+		$schemas = $this->schemas();
+
+		$runRecords = [
+			'job_log',
+			'synchronization_run',
+			'synchronization_log',
+			'synchronization_contract_log',
+			'execution_trace',
+			'flow_run',
+			'flow_run_log',
+		];
+		foreach ($runRecords as $name) {
+			$block = (array)($schemas[$name]['authorization'] ?? []);
+			foreach (['create', 'update', 'delete'] as $action) {
+				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");
+			}
+
+			$this->assertSame(expected: ['authenticated'], actual: ($block['read'] ?? null), message: "`$name.read` must stay open to signed-in accounts.");
+		}
+
+	}//end testRunRecordsAreWrittenByTheEngineOnly()
+
+	/**
+	 * Audit records are written by the engine only.
+	 *
+	 * `sync_item_dead_letter`, `fsc_call`, `promotion_audit` and
+	 * `zgw_version_translation_log` record what went wrong or what was done:
+	 * a failed synchronization item, a call over FSC, a configuration
+	 * promotion, a ZGW version translation. Through the generic object API any
+	 * signed-in account could create, edit or delete them (integriq#2145).
+	 * Writes are admin-only now; the engine writes with `_rbac: false`. Read
+	 * stays open to signed-in accounts, as for the run records.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-manual-replay-of-a-dead-lettered-sync-item-req-dlr-009
+	 */
+	public function testAuditRecordsAreWrittenByTheEngineOnly(): void {
+		$schemas = $this->schemas();
+
+		foreach (['sync_item_dead_letter', 'fsc_call', 'promotion_audit', 'zgw_version_translation_log'] as $name) {
+			$block = (array)($schemas[$name]['authorization'] ?? []);
+			foreach (['create', 'update', 'delete'] as $action) {
+				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");
+			}
+
+			$this->assertSame(expected: ['authenticated'], actual: ($block['read'] ?? null), message: "`$name.read` must stay open to signed-in accounts.");
+		}
+
+	}//end testAuditRecordsAreWrittenByTheEngineOnly()
+	/**
+	 * The exchange message logs are written by the engine only.
+	 *
+	 * `dso_message`, `iwmo_ijw_message`, `oso_message`, `rod_message`,
+	 * `uwlr_eduv_message` and `verzuim_message` record each message integriq
+	 * exchanged with an outside party. Through the generic object API any
+	 * signed-in account could create, edit or delete them (integriq#2145).
+	 * Writes are admin-only now; the adapters write with `_rbac: false`, so the
+	 * inbound connection accounts need no right on them. Read stays open to
+	 * signed-in accounts, as for the other audit records.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-message-is-not-readable-by-everyone-who-can-log-in-req-mail-010
+	 */
+	public function testExchangeMessageLogsAreWrittenByTheEngineOnly(): void {
+		$schemas = $this->schemas();
+
+		foreach (['dso_message', 'iwmo_ijw_message', 'oso_message', 'rod_message', 'uwlr_eduv_message', 'verzuim_message'] as $name) {
+			$block = (array)($schemas[$name]['authorization'] ?? []);
+			foreach (['create', 'update', 'delete'] as $action) {
+				$this->assertSame(expected: ['admin'], actual: ($block[$action] ?? null), message: "`$name.$action` must be admin-only.");
+			}
+
+			$this->assertSame(expected: ['authenticated'], actual: ($block['read'] ?? null), message: "`$name.read` must stay open to signed-in accounts.");
+		}
+
+	}//end testExchangeMessageLogsAreWrittenByTheEngineOnly()
+	/**
+	 * Document generation is for administrators and the document generation group.
+	 *
+	 * Ruben's decision on integriq#2126: a `documentGenerationJob` carries the
+	 * template, the requester and the document reference, so only the
+	 * `documentgeneratie` group creates, reads and updates jobs, delete is
+	 * admin-only, and the status sweep reads as the engine.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-message-is-not-readable-by-everyone-who-can-log-in-req-mail-010
+	 */
+	public function testDocumentGenerationIsForTheGroupOnly(): void {
+		$block = (array)($this->schemas()['documentGenerationJob']['authorization'] ?? []);
+
+		foreach (['create', 'read', 'update'] as $action) {
+			$this->assertSame(expected: ['documentgeneratie'], actual: ($block[$action] ?? null), message: "`documentGenerationJob.$action` is the group's.");
+		}
+
+		$this->assertSame(expected: [], actual: ($block['delete'] ?? null), message: '`documentGenerationJob.delete` is admin-only.');
+		$this->assertContains(needle: 'documentgeneratie', haystack: \OCA\Integriq\Service\Intake\IntakeGroupsInterface::ALL, message: 'the repair step creates the group');
+
+	}//end testDocumentGenerationIsForTheGroupOnly()
 }//end class

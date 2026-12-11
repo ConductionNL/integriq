@@ -24,12 +24,15 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Flow;
 
+use DateTime;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowOwner;
+use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\IUser;
@@ -40,12 +43,20 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\Uid\Uuid;
 use UnexpectedValueException;
 
 /**
  * Tests for the contract-match flow node.
  */
 class ContractMatchNodeTest extends TestCase {
+
+	/**
+	 * Warnings the node logged.
+	 *
+	 * @var string[]
+	 */
+	private array $warnings = [];
 
 	/**
 	 * The contract store double.
@@ -69,6 +80,13 @@ class ContractMatchNodeTest extends TestCase {
 	private ContractMatchNode $node;
 
 	/**
+	 * Translations double, kept to rebuild the node with a mapping service.
+	 *
+	 * @var IL10N&MockObject
+	 */
+	private $l10n;
+
+	/**
 	 * Build the node with doubles for everything it delegates to.
 	 *
 	 * @return void
@@ -90,10 +108,30 @@ class ContractMatchNodeTest extends TestCase {
 			}
 		);
 
+		$this->l10n = $l10n;
+		$this->node = $this->nodeWith(mappingService: null);
+
+	}//end setUp()
+
+	/**
+	 * Build the node, optionally with a mapping service for `hashMapping`.
+	 *
+	 * @param MappingServiceInterface|null $mappingService The mapping service double.
+	 *
+	 * @return ContractMatchNode The node.
+	 */
+	private function nodeWith(?MappingServiceInterface $mappingService): ContractMatchNode {
+		$l10n = $this->l10n;
 		$urlGenerator = $this->createMock(IURLGenerator::class);
 		$urlGenerator->method('imagePath')->willReturn('/apps/integriq/img/flow-synchronization-run.svg');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string $message): void {
+				$this->warnings[] = $message;
+			}
+		);
 
-		$this->node = new ContractMatchNode(
+		return new ContractMatchNode(
 			synchronizationContractService: $this->contractService,
 			flowOwner: new FlowOwner(
 				userManager: $this->userManager,
@@ -102,10 +140,11 @@ class ContractMatchNodeTest extends TestCase {
 			),
 			l10n: $l10n,
 			urlGenerator: $urlGenerator,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $logger,
+			mappingService: $mappingService
 		);
 
-	}//end setUp()
+	}//end nodeWith()
 
 	/**
 	 * The palette metadata is present and app-namespaced.
@@ -130,7 +169,7 @@ class ContractMatchNodeTest extends TestCase {
 	 */
 	public function testConfigVocabularyIsPinned(): void {
 		$this->assertSame(
-			['synchronization', 'idPosition', 'hashPosition', 'output', 'onError'],
+			['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'matchByOriginIdOnly', 'output', 'onError'],
 			$this->node->configKeys()
 		);
 
@@ -289,6 +328,14 @@ class ContractMatchNodeTest extends TestCase {
 		$changedJson = ['id' => 'o-2', 'value' => 'new'];
 		$newJson = ['id' => 'o-3', 'value' => 'fresh'];
 
+		$claimed = [];
+		$this->contractService->method('claim')->willReturnCallback(
+			static function (array $contract) use (&$claimed): array {
+				$claimed[] = $contract;
+				return $contract;
+			}
+		);
+
 		$filtersSeen = [];
 		$this->contractService->expects($this->once())
 			->method('findAllObjects')
@@ -339,7 +386,9 @@ class ContractMatchNodeTest extends TestCase {
 			$filtersSeen
 		);
 
-		$this->assertCount(4, $out);
+		// The id-less item is left out: written without a contract it would
+		// become a new object on every run.
+		$this->assertCount(3, $out);
 
 		$this->assertSame('skip', $out[0]['json']['contract']['outcome']);
 		$this->assertSame('c-1', $out[0]['json']['contract']['contractUuid']);
@@ -349,13 +398,84 @@ class ContractMatchNodeTest extends TestCase {
 		$this->assertSame('update', $out[1]['json']['contract']['outcome']);
 		$this->assertSame('c-2', $out[1]['json']['contract']['contractUuid']);
 
+		// The new item's contract is claimed BEFORE the write, carrying the
+		// random target uuid the write will create the object under.
 		$this->assertSame('create', $out[2]['json']['contract']['outcome']);
 		$this->assertSame('o-3', $out[2]['json']['contract']['originId']);
-		$this->assertArrayNotHasKey('contractUuid', $out[2]['json']['contract']);
-
-		$this->assertSame('invalid', $out[3]['json']['contract']['outcome']);
+		$this->assertCount(1, $claimed);
+		$this->assertSame(SynchronizationContractService::deriveContractUuid('demo-sync', 'o-3'), $out[2]['json']['contract']['contractUuid']);
+		$this->assertSame($claimed[0]['uuid'], $out[2]['json']['contract']['contractUuid']);
+		$this->assertSame($claimed[0]['targetId'], $out[2]['json']['contract']['targetId']);
+		$this->assertTrue(Uuid::isValid($out[2]['json']['contract']['targetId']));
+		$this->assertSame('claimed', $claimed[0]['targetLastAction']);
+		$this->assertSame('o-3', $claimed[0]['originId']);
 
 	}//end testOneBulkLookupDecidesTheWholePage()
+
+	/**
+	 * Regression coverage: every item already gets a decision stamped on it
+	 * (`outcome`), but nothing tallied the page's split, so a flow run's log
+	 * carried no way to know how many records were valid versus skipped or
+	 * invalid.
+	 *
+	 * @return void
+	 */
+	public function testItReportsTheOutcomeTallyForThePage(): void {
+		$this->givenOwner();
+
+		$unchangedJson = ['id' => 'o-1', 'b' => 2, 'a' => 1];
+
+		$this->contractService->method('findAllObjects')->willReturn(
+			[
+				$this->contractObject(
+					uuid: 'c-1',
+					payload: [
+						'uuid' => 'c-1',
+						'originId' => 'o-1',
+						'originHash' => $this->hashOf($unchangedJson),
+						'targetId' => 't-1',
+						'targetHash' => 'th-1',
+					]
+				),
+				$this->contractObject(
+					uuid: 'c-2',
+					payload: [
+						'uuid' => 'c-2',
+						'originId' => 'o-2',
+						'originHash' => 'stale-hash',
+						'targetId' => 't-2',
+						'targetHash' => 'th-2',
+					]
+				),
+			]
+		);
+
+		$report = new FlowStepReport();
+
+		$this->node->execute(new FlowNodeCall(
+			[
+				['json' => $unchangedJson],
+				['json' => ['id' => 'o-2', 'value' => 'new']],
+				['json' => ['id' => 'o-3', 'value' => 'fresh']],
+				['json' => ['value' => 'no id here']],
+			],
+			['synchronization' => 'demo-sync'],
+			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
+		));
+
+		$this->assertSame(
+			[
+				'contract' => [
+					'create' => ['count' => 1],
+					'update' => ['count' => 1],
+					'skip' => ['count' => 1],
+					'invalid' => ['count' => 1],
+				],
+			],
+			$report->take()
+		);
+
+	}//end testItReportsTheOutcomeTallyForThePage()
 
 	/**
 	 * An equal hash on a contract without a completed target side is `update`.
@@ -510,6 +630,131 @@ class ContractMatchNodeTest extends TestCase {
 	}//end testHashPositionScopesTheHash()
 
 	/**
+	 * `hashMapping` hashes the mapping's OUTPUT, as the legacy `mapHashObject()`
+	 * does: a field the mapping drops cannot force an update, and a contract
+	 * whose hash the legacy engine wrote compares equal.
+	 *
+	 * @return void
+	 */
+	public function testHashMappingHashesTheMappedValue(): void {
+		$this->givenOwner();
+
+		$mapping = new ObjectEntity();
+		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings->expects($this->once())->method('findMapping')->with('tender-hash')->willReturn($mapping);
+		$mappings->method('executeMapping')->willReturnCallback(
+			static function ($used, array $input) use ($mapping): array {
+				TestCase::assertSame($mapping, $used);
+				unset($input['daysLeft']);
+				return $input;
+			}
+		);
+
+		$this->contractService->method('findAllObjects')->willReturn(
+			[
+				$this->contractObject(
+					uuid: 'c-1',
+					payload: [
+						'uuid' => 'c-1',
+						'originId' => 'o-1',
+						'originHash' => $this->hashOf(['id' => 'o-1', 'x' => 1]),
+						'targetId' => 't-1',
+						'targetHash' => 'th-1',
+					]
+				),
+			]
+		);
+
+		// o-2 is new: its contract is claimed before the write.
+		$this->contractService->method('claim')->willReturnArgument(0);
+
+		$out = $this->nodeWith(mappingService: $mappings)->execute(new FlowNodeCall(
+			[
+				['json' => ['source' => ['id' => 'o-1', 'x' => 1, 'daysLeft' => 6]]],
+				['json' => ['source' => ['id' => 'o-2', 'x' => 2, 'daysLeft' => 3]]],
+			],
+			['synchronization' => 'demo-sync', 'idPosition' => 'source.id', 'hashPosition' => 'source', 'hashMapping' => 'tender-hash'],
+			$this->context()
+		));
+
+		$this->assertSame('skip', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('create', $out[1]['json']['contract']['outcome']);
+		$this->assertSame($this->hashOf(['id' => 'o-2', 'x' => 2]), $out[1]['json']['contract']['originHash']);
+
+	}//end testHashMappingHashesTheMappedValue()
+
+	/**
+	 * An edited target mapping re-maps an unchanged object: a contract last
+	 * checked before the mapping's `updated` decides `update`, one checked
+	 * after it still skips.
+	 *
+	 * @return void
+	 */
+	public function testAnEditedTargetMappingForcesAnUpdate(): void {
+		$this->givenOwner();
+
+		$mapping = new ObjectEntity();
+		$mapping->setUpdated(new \DateTime('2026-12-05T12:00:00+00:00'));
+		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings->method('findMapping')->with('tender-map')->willReturn($mapping);
+
+		$contract = static function (string $origin, string $checked): array {
+			return [
+				'uuid' => 'c-' . $origin,
+				'originId' => $origin,
+				'targetId' => 't-' . $origin,
+				'targetHash' => 'th',
+				'sourceLastChecked' => $checked,
+			];
+		};
+		$before = $contract('o-1', '2026-12-05T11:00:00+00:00');
+		$after = $contract('o-2', '2026-12-05T13:00:00+00:00');
+		$before['originHash'] = $this->hashOf(['id' => 'o-1']);
+		$after['originHash'] = $this->hashOf(['id' => 'o-2']);
+
+		$this->contractService->method('findAllObjects')->willReturn(
+			[
+				$this->contractObject(uuid: 'c-o-1', payload: $before),
+				$this->contractObject(uuid: 'c-o-2', payload: $after),
+			]
+		);
+
+		$out = $this->nodeWith(mappingService: $mappings)->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-1']], ['json' => ['id' => 'o-2']]],
+			['synchronization' => 'demo-sync', 'mapping' => 'tender-map'],
+			$this->context()
+		));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('skip', $out[1]['json']['contract']['outcome']);
+
+	}//end testAnEditedTargetMappingForcesAnUpdate()
+
+	/**
+	 * A hash mapping that does not resolve fails the step instead of hashing
+	 * the raw record, which would stamp `update` on every unchanged row.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvedHashMappingFailsTheStep(): void {
+		$this->givenOwner();
+
+		$mappings = $this->createMock(MappingServiceInterface::class);
+		$mappings->method('findMapping')->willReturn(null);
+		$this->contractService->expects($this->never())->method('findAllObjects');
+
+		$this->expectException(FlowNodeException::class);
+		$this->expectExceptionMessage('tender-hash');
+
+		$this->nodeWith(mappingService: $mappings)->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-1']]],
+			['synchronization' => 'demo-sync', 'hashMapping' => 'tender-hash'],
+			$this->context()
+		));
+
+	}//end testAnUnresolvedHashMappingFailsTheStep()
+
+	/**
 	 * A page with no usable ids performs no lookup at all.
 	 *
 	 * @return void
@@ -525,9 +770,123 @@ class ContractMatchNodeTest extends TestCase {
 			$this->context()
 		));
 
-		$this->assertSame('invalid', $out[0]['json']['contract']['outcome']);
+		$this->assertSame([], $out);
 
 	}//end testPageWithoutIdsPerformsNoLookup()
+
+	/**
+	 * Another run claimed the same new object first and is still writing it:
+	 * the item follows that contract's target and is not written twice.
+	 */
+	public function testANewObjectClaimedByAnotherRunIsSkippedOnItsTarget(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$this->contractService->method('claim')->willReturn(null);
+		$this->contractService->method('findObject')->willReturn(
+			$this->contractObject(
+				uuid: 'c-held',
+				payload: [
+					'uuid' => 'c-held',
+					'originId' => 'o-9',
+					'targetId' => 't-held',
+					'targetLastAction' => 'claimed',
+					'sourceLastChecked' => (new DateTime())->format(DateTime::ATOM),
+				]
+			)
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => ['id' => 'o-9']]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('skip', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('t-held', $out[0]['json']['contract']['targetId']);
+		$this->assertTrue($out[0]['json']['contract']['heldByOtherRun']);
+
+	}//end testANewObjectClaimedByAnotherRunIsSkippedOnItsTarget()
+
+	/**
+	 * A claim left by a run that died long ago is taken over as an update of
+	 * the same target, never as a new object.
+	 */
+	public function testAStaleClaimIsTakenOverOnTheSameTarget(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$this->contractService->method('claim')->willReturn(null);
+		$this->contractService->method('findObject')->willReturn(
+			$this->contractObject(
+				uuid: 'c-old',
+				payload: [
+					'uuid' => 'c-old',
+					'originId' => 'o-9',
+					'targetId' => 't-old',
+					'targetLastAction' => 'claimed',
+					'sourceLastChecked' => '2020-01-01T00:00:00+00:00',
+				]
+			)
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => ['id' => 'o-9']]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('t-old', $out[0]['json']['contract']['targetId']);
+		$this->assertSame('c-old', $out[0]['json']['contract']['contractUuid']);
+
+	}//end testAStaleClaimIsTakenOverOnTheSameTarget()
+
+	/**
+	 * An item whose contract cannot be saved is left out of the write, with
+	 * its reason, and the rest of the page goes on.
+	 */
+	public function testAFailedClaimLeavesOnlyThatItemOut(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$this->contractService->method('claim')->willReturnCallback(
+			static function (array $contract): array {
+				if ($contract['originId'] === 'o-bad') {
+					throw new RuntimeException('Incorrect datetime value');
+				}
+
+				return $contract;
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-bad']], ['json' => ['id' => 'o-good']]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+
+		$this->assertCount(1, $out);
+		$this->assertSame('o-good', $out[0]['json']['contract']['originId']);
+		$this->assertCount(1, $this->warnings);
+		$this->assertStringContainsString('"o-bad"', $this->warnings[0]);
+		$this->assertStringContainsString('Incorrect datetime value', $this->warnings[0]);
+
+	}//end testAFailedClaimLeavesOnlyThatItemOut()
+
+	/**
+	 * A contract without a target uuid gets one saved into it before the write.
+	 */
+	public function testAContractWithoutTargetGetsOneBeforeTheWrite(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn(
+			[$this->contractObject(uuid: 'c-1', payload: ['uuid' => 'c-1', 'originId' => 'o-1', 'originHash' => 'old'])]
+		);
+		$persisted = [];
+		$this->contractService->expects($this->once())->method('persist')->willReturnCallback(
+			static function (array $contract) use (&$persisted): array {
+				$persisted[] = $contract;
+				return $contract;
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => ['id' => 'o-1']]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertTrue(Uuid::isValid($out[0]['json']['contract']['targetId']));
+		$this->assertSame($persisted[0]['targetId'], $out[0]['json']['contract']['targetId']);
+		$this->assertSame('c-1', $out[0]['json']['contract']['contractUuid']);
+
+	}//end testAContractWithoutTargetGetsOneBeforeTheWrite()
 
 	/**
 	 * A run context naming an owner and a step.
@@ -591,4 +950,52 @@ class ContractMatchNodeTest extends TestCase {
 
 		return md5(serialize($sort($json)));
 	}//end hashOf()
+
+	/**
+	 * `matchByOriginIdOnly` drops the synchronization from the lookup, as the
+	 * legacy `findContractByOriginIdOnly` does (#1968).
+	 *
+	 * @return void
+	 */
+	public function testMatchByOriginIdOnlyLooksAcrossSynchronizations(): void {
+		$this->givenOwner();
+
+		$filtersSeen = [];
+		$this->contractService->method('findAllObjects')->willReturnCallback(
+			function (array $filters) use (&$filtersSeen): array {
+				$filtersSeen[] = $filters;
+
+				return [
+					$this->contractObject(
+						uuid: 'c-other',
+						payload: ['uuid' => 'c-other', 'originId' => 'o-1', 'originHash' => 'stale', 'targetId' => 't-1', 'targetHash' => 'th-1']
+					),
+				];
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['id' => 'o-1', 'value' => 'new']]],
+			['synchronization' => 'demo-sync', 'matchByOriginIdOnly' => true],
+			$this->context()
+		));
+
+		$this->assertSame([['originId' => ['o-1']]], $filtersSeen);
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('c-other', $out[0]['json']['contract']['contractUuid']);
+
+	}//end testMatchByOriginIdOnlyLooksAcrossSynchronizations()
+
+	/**
+	 * `matchByOriginIdOnly` is a literal boolean.
+	 *
+	 * @return void
+	 */
+	public function testMatchByOriginIdOnlyMustBeABoolean(): void {
+		$this->node->validateConfig(['synchronization' => 'demo-sync', 'matchByOriginIdOnly' => false]);
+
+		$this->expectException(\UnexpectedValueException::class);
+		$this->node->validateConfig(['synchronization' => 'demo-sync', 'matchByOriginIdOnly' => 'yes']);
+
+	}//end testMatchByOriginIdOnlyMustBeABoolean()
 }//end class

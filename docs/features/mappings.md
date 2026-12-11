@@ -131,13 +131,15 @@ The mapping engine provides custom Twig functions and filters beyond standard Tw
 
 ## OpenRegister Delegation
 
-The MappingService in Integriq delegates execution to OpenRegister's `MappingService` when OpenRegister is installed. This provides a shared, maintained mapping engine across the Conduction app suite. Integriq falls back to its own implementation when OpenRegister is not available.
+OpenRegister evaluates every Integriq mapping. Integriq's `MappingService` finds the mapping in register `integriq`, schema `mapping`, and hands it to OpenRegister's `MappingService`. There is one mapping engine, with OpenRegister's sandbox and template cache. Integriq has no engine of its own, so it needs OpenRegister.
+
+The functions that need Integriq's services (`callSource`, `uuidFor`, `getFiles`, `getFileContents`, the contract id lookups, `lookup`, `lookupAll`) reach that engine through `RegisterMappingFunctionsEvent`.
 
 ## Implementation
 
-- `lib/Service/MappingService.php` — Twig-based mapping engine, delegation to OpenRegister
+- `lib/Service/MappingService.php`: mapping lookup, evaluation by OpenRegister
 - `lib/Controller/MappingsController.php` — REST CRUD API
 - `lib/Db/Mapping.php` — Entity
 - `lib/Db/MappingMapper.php` — Database mapper
-- `lib/Twig/MappingExtension.php` — Custom Twig functions
-- `lib/Twig/MappingRuntimeLoader.php` — Runtime loader for lazy-loaded Twig services
+- `lib/Twig/MappingFunctionRegistrationListener.php`: contributes Integriq's functions to OpenRegister's engine
+- `lib/Twig/MappingRuntime.php`, `lib/Twig/MappingListRuntime.php`: what those functions run

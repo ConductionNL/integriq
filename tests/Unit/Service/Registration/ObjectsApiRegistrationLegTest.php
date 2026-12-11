@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Registration;
 
 use OCA\Integriq\Service\CaseSystem\CallServiceCaseSystemTransport;
+use OCA\Integriq\Service\CaseSystem\CaseSystemRefusal;
 use OCA\Integriq\Service\Registration\ObjectsApiRegistrationLeg;
 use OCA\Integriq\Service\Registration\RegistrationRefusal;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -131,4 +132,46 @@ class ObjectsApiRegistrationLegTest extends TestCase {
 
 		$this->leg(400, ['type' => ['invalid']])->register(target: self::TARGET, mapped: [], handover: [], steps: []);
 	}//end testARefusalFromTheObjectsApiIsOutsideRefused()
+
+	/**
+	 * The leg's kind is objects-api.
+	 *
+	 * @return void
+	 */
+	public function testTheKindIsObjectsApi(): void {
+		$this->assertSame('objects-api', $this->leg(201, [])->kind());
+	}//end testTheKindIsObjectsApi()
+
+	/**
+	 * A missing source is refused as source-unavailable, not retryable, with the transport's message.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSourceIsRefusedAsUnavailable(): void {
+		$transport = $this->createMock(CallServiceCaseSystemTransport::class);
+		$transport->expects($this->once())->method('send')->willThrowException(new CaseSystemRefusal(status: 404, message: 'The source obj-src does not exist.'));
+
+		try {
+			(new ObjectsApiRegistrationLeg($transport))->register(target: self::TARGET, mapped: [], handover: [], steps: []);
+			$this->fail('A missing source must be refused');
+		} catch (RegistrationRefusal $refusal) {
+			$this->assertSame(['source-unavailable', false], [$refusal->getReason(), $refusal->isRetryable()]);
+			$this->assertSame('The source obj-src does not exist.', $refusal->getMessage());
+		}
+	}//end testAMissingSourceIsRefusedAsUnavailable()
+
+	/**
+	 * A 2xx answer without a decoded body gives an empty reference, and an
+	 * unreadable submission date falls back to today.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyAnswerAndAnUnreadableDate(): void {
+		$result = $this->leg(204, null, $calls)
+			->register(target: self::TARGET, mapped: [], handover: ['submittedAt' => 'not a date at all'], steps: []);
+
+		$this->assertSame(['', ''], [$result['externalReference'], $result['externalUrl']]);
+		$this->assertSame([['step' => 'object', 'reference' => '', 'url' => '']], $result['steps']);
+		$this->assertSame(date('Y-m-d'), $calls[0][3]['json']['record']['startAt']);
+	}//end testAnEmptyAnswerAndAnUnreadableDate()
 }//end class

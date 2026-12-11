@@ -24,7 +24,10 @@ use OCA\Integriq\Service\RecordProvenanceService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\IGroupManager;
 use OCP\IL10N;
+use OCP\IUser;
+use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
@@ -43,16 +46,27 @@ final class RecordProvenanceServiceTest extends TestCase {
 	private array $store = [];
 
 	/**
+	 * Whether the object service's find() fails.
+	 *
+	 * @var boolean
+	 */
+	private bool $findThrows = false;
+
+	/**
 	 * Build the service over the fake store.
 	 *
 	 * @return RecordProvenanceService
 	 */
-	private function makeService(): RecordProvenanceService {
+	private function makeService(?bool $admin = null): RecordProvenanceService {
 		$objects = $this->createMock(OrObjectService::class);
 		$objects->method('find')->willReturnCallback(
 			function (string|int $id, ?ObjectFindOptions $options = null): ?ObjectEntity {
 				$register = $options?->register;
 				$schema = $options?->schema;
+				if ($this->findThrows === true) {
+					throw new \RuntimeException('OpenRegister refused the read');
+				}
+
 				foreach (($this->store[$schema] ?? []) as $entity) {
 					if ($entity->getUuid() === $id) {
 						return $entity;
@@ -87,8 +101,42 @@ final class RecordProvenanceServiceTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(fn (string $text, array $params = []): string => vsprintf($text, $params));
 
-		return new RecordProvenanceService($objects, $l10n);
+		if ($admin === null) {
+			return new RecordProvenanceService($objects, $l10n);
+		}
+
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('caller');
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		$groups = $this->createMock(IGroupManager::class);
+		$groups->method('isAdmin')->with('caller')->willReturn($admin);
+
+		return new RecordProvenanceService($objects, $l10n, $session, $groups);
 	}//end makeService()
+
+	/**
+	 * A record reader sees when each log entry ran and its result; only an admin also sees the
+	 * message, which can carry upstream error text (#2847). Without a session nobody does.
+	 *
+	 * @return void
+	 */
+	public function testOnlyAnAdminSeesTheLogMessage(): void {
+		$this->store['source'] = [ObjectServiceMockBuilder::objectEntity($this, ['name' => 'BRP'], 'src-1')];
+		$this->store['synchronization'] = [ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Personen', 'sourceId' => 'src-1'], 'sync-1')];
+		$this->store['synchronization_contract'] = [ObjectServiceMockBuilder::objectEntity($this, ['targetId' => 'person-7', 'synchronization' => 'sync-1'], 'contract-7')];
+		$this->store['synchronization_contract_log'] = [
+			ObjectServiceMockBuilder::objectEntity($this, ['synchronizationContractId' => 'contract-7', 'targetResult' => 'error', 'created' => '2026-12-08T10:00:00+00:00', 'message' => 'GET https://brp.internal/x failed: 500 <html>'], 'log-1'),
+		];
+
+		$reader = $this->makeService(admin: false)->provenance(recordId: 'person-7')['recent'][0];
+		$this->assertSame(['id' => 'log-1', 'created' => '2026-12-08T10:00:00+00:00', 'result' => 'error'], $reader);
+
+		$this->assertArrayNotHasKey('message', $this->makeService()->provenance(recordId: 'person-7')['recent'][0]);
+
+		$admin = $this->makeService(admin: true)->provenance(recordId: 'person-7')['recent'][0];
+		$this->assertSame('GET https://brp.internal/x failed: 500 <html>', $admin['message']);
+	}//end testOnlyAnAdminSeesTheLogMessage()
 
 	/**
 	 * A case written by a synchronization names its source, origin id and five newest log entries.
@@ -169,4 +217,26 @@ final class RecordProvenanceServiceTest extends TestCase {
 	public function testARecordNoSynchronizationWroteIsNotSynced(): void {
 		$this->assertSame(['synced' => false, 'none' => true], $this->makeService()->provenance(recordId: 'case-1'));
 	}//end testARecordNoSynchronizationWroteIsNotSynced()
+
+	/**
+	 * A contract without a synchronization, or one whose synchronization cannot
+	 * be read, still answers: synced, from an unknown source.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSynchronizationLeavesTheSourceUnknown(): void {
+		$this->store['synchronization_contract'] = [ObjectServiceMockBuilder::objectEntity($this, ['targetId' => 'person-7'], 'contract-7')];
+
+		$answer = $this->makeService()->provenance(recordId: 'person-7');
+		$this->assertTrue($answer['synced']);
+		$this->assertSame('Unknown source', $answer['sourceName']);
+		$this->assertSame(['id' => null, 'name' => null], $answer['synchronization']);
+
+		$this->store['synchronization_contract'] = [ObjectServiceMockBuilder::objectEntity($this, ['targetId' => 'person-7', 'synchronization' => 'sync-1'], 'contract-7')];
+		$this->findThrows = true;
+
+		$answer = $this->makeService()->provenance(recordId: 'person-7');
+		$this->assertSame('Unknown source', $answer['sourceName']);
+		$this->assertSame(['id' => null, 'name' => null], $answer['synchronization']);
+	}//end testAnUnreadableSynchronizationLeavesTheSourceUnknown()
 }//end class

@@ -25,7 +25,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ namespace OCA\Integriq\Auth\Idp\Adapter;
 /**
  * Admits the toolkit's bundled schemas to libxml, and puts the loader back.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
  */
 final class SamlSchemaLoader {
 
@@ -46,7 +46,7 @@ final class SamlSchemaLoader {
 	 *
 	 * @return callable(): void Puts the previous loader back.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
 	 */
 	public function allowBundledSchemas(string $schemaDirectory): callable {
 		$previous = libxml_get_external_entity_loader();
@@ -79,7 +79,7 @@ final class SamlSchemaLoader {
 	 *
 	 * @return string|null The real path, or null.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
 	 */
 	public static function resolve(string|false $root, string $systemId, array $context = []): ?string {
 		if (str_starts_with($systemId, 'file://') === true) {

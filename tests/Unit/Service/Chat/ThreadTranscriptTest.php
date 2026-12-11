@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
  */
 
 declare(strict_types=1);
@@ -70,4 +70,12 @@ class ThreadTranscriptTest extends TestCase {
 
 		self::assertSame('chat-19-a1b2c3-thread-v2.txt', (new ThreadTranscript())->answer(thread: $thread, fetchedAt: 'now')['fileName']);
 	}//end testAConversationIdIsMadeSafeForAFileName()
+	public function testANonArrayMessageIsSkipped(): void {
+		$content = (new ThreadTranscript())->render(
+			thread: ['platform' => 'teams', 'conversation' => ['name' => 'Ops', 'kind' => 'channel'], 'messages' => ['not a message', 42]],
+			fetchedAt: 'now'
+		);
+
+		self::assertSame("Platform: teams\nConversation: Ops (channel)\nParticipants: \nFetched at: now\n\n", $content);
+	}//end testANonArrayMessageIsSkipped()
 }//end class

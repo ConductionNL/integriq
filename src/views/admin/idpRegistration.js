@@ -9,7 +9,7 @@
  * and IdpRegistrationService will, and turn a draft back into the payload
  * OpenRegister stores. A draft holds credential ids only, never a secret.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
 
 import { translate as t } from '@nextcloud/l10n'
@@ -44,7 +44,7 @@ export const SUBJECT_FIELDS = [
  * The providers whose login discloses attributes rather than an identity.
  * Each is reached over an OIDC bridge only, so its protocol is fixed.
  *
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 export const ATTRIBUTE_PROVIDERS = ['yivi']
 
@@ -55,7 +55,7 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '')
  *
  * @param {string} provider The provider id.
  * @return {boolean} True for an attribute provider.
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 export function isAttributeProvider(provider) {
 	return ATTRIBUTE_PROVIDERS.includes(provider)
@@ -281,7 +281,7 @@ export function draftFromObject(object) {
  *
  * @param {object} draft The draft; changed in place.
  * @return {object} The same draft.
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 export function fixedForProvider(draft) {
 	if (isAttributeProvider(draft.provider)) {
@@ -297,7 +297,7 @@ export function fixedForProvider(draft) {
  *
  * @param {Array<object>} attributes The draft's attribute lines.
  * @return {Array<object>} The `yiviAttributes` entries.
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 export function attributeEntries(attributes) {
 	return (Array.isArray(attributes) ? attributes : [])
@@ -402,7 +402,7 @@ export function draftProblems(draft) {
  *
  * @param {object} draft The draft.
  * @return {string[]} The problems.
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 function attributeProblems(draft) {
 	if (!isAttributeProvider(draft.provider)) {
@@ -481,7 +481,7 @@ export function payloadFromDraft(draft) {
  *
  * @param {object} draft The draft.
  * @return {object} The payload.
- * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
  */
 function attributePayload(draft) {
 	const fixed = fixedForProvider({ ...draft })
@@ -562,6 +562,30 @@ export function credentialOptions(data) {
 			}
 		})
 		.filter((option) => option !== null)
+}
+
+/**
+ * The trust a login through a registration carries, for the table: a Yivi
+ * login its registration's own trust, a government provider the floor by
+ * the scheme's own name (board IqManageConnections, Betrouwbaarheid).
+ *
+ * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+ * @param {{level: string, floor: boolean, label: string}|undefined} trust The row's trust.
+ * @return {string} The text.
+ */
+export function trustText(trust) {
+	if (!trust || typeof trust !== 'object') {
+		return ''
+	}
+	if (trust.floor) {
+		return t('integriq', '{level} and higher', { level: text(trust.label) })
+	}
+	const labels = {
+		low: t('integriq', 'Trust low'),
+		substantial: t('integriq', 'Trust substantial'),
+		high: t('integriq', 'Trust high'),
+	}
+	return labels[trust.level] || text(trust.level)
 }
 
 /**

@@ -188,23 +188,22 @@ const MANIFEST_PAGES: ManifestPage[] = [
 		type: 'custom',
 		component: 'NotificatiesAbonnementenPage',
 	},
-	{ id: 'Jobs', route: '/jobs', type: 'index' },
+	// The Jobs, Mappings, Rules and Synchronizations index pages left the
+	// manifest on 7 Dec 2026 (#4431, flow-native-synchronization 3.4); their
+	// detail, log, contract and run pages stay.
 	{ id: 'JobLogs', route: '/jobs/logs', type: 'logs' },
-	{ id: 'Mappings', route: '/mappings', type: 'index' },
 	{
 		id: 'MappingDetail',
 		route: '/mappings/:id',
 		type: 'custom',
 		component: 'MappingDetailPage',
 	},
-	{ id: 'Rules', route: '/rules', type: 'index' },
 	{
 		id: 'RuleDetail',
 		route: '/rules/:id',
 		type: 'custom',
 		component: 'RuleDetailPage',
 	},
-	{ id: 'Synchronizations', route: '/synchronizations', type: 'index' },
 	{
 		id: 'SynchronizationContracts',
 		route: '/synchronizations/contracts',
@@ -252,7 +251,9 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	// Evidence surfaces for the adapters, plus the flow counterpart of Sync
 	// runs. Every one of these schemas was written by lib/ and read by nothing
 	// in src/, so a failed message was invisible in the product.
-	{ id: 'FlowRuns', route: '/flow-runs', type: 'logs' },
+	// FlowRuns is an index over OpenRegister's `flowRuns` source: the runs
+	// live in its run table, not in an integriq schema.
+	{ id: 'FlowRuns', route: '/flow-runs', type: 'index' },
 	{ id: 'StufMessages', route: '/messages/stuf', type: 'logs' },
 	{ id: 'PeppolTransmissions', route: '/messages/peppol', type: 'logs' },
 	{ id: 'IwmoMessages', route: '/messages/iwmo', type: 'logs' },
@@ -260,9 +261,10 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'FscCalls', route: '/messages/fsc', type: 'logs' },
 	{ id: 'ZgwTranslations', route: '/messages/zgw-translations', type: 'logs' },
 	{ id: 'RisSyncRecords', route: '/messages/ris', type: 'logs' },
-	{ id: 'FormSubmissions', route: '/messages/form-submissions', type: 'logs' },
+	{ id: 'DsoVerzoeken', route: '/messages/dso', type: 'logs' },
 	{ id: 'Store', route: '/store', type: 'index' },
 	{ id: 'DirectoryRuns', route: '/directory-runs', type: 'logs' },
+	{ id: 'Promotions', route: '/promotions', type: 'logs' },
 	// The saved column mappings a delivered file is read through.
 	{ id: 'Migrations', route: '/migrations', type: 'index' },
 	{

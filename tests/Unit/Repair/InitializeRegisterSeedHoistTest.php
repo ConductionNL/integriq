@@ -31,6 +31,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * OpenRegister seeds only `components.objects`; a schema's `x-openregister-seed` is dropped as unknown.
+ *
+ * @covers \OCA\Integriq\Repair\SchemaSeedHoist
+ * @covers \OCA\Integriq\Repair\InitializeRegister
  */
 final class InitializeRegisterSeedHoistTest extends TestCase {
 
@@ -119,6 +122,30 @@ final class InitializeRegisterSeedHoistTest extends TestCase {
 	}//end testASeedWithoutSlugIsLeftOut()
 
 	/**
+	 * A seed block that is not a list hoists nothing, and an already listed
+	 * object that is not an array stays listed as it was.
+	 *
+	 * @return void
+	 */
+	public function testASeedBlockThatIsNoListHoistsNothing(): void {
+		$descriptor = [
+			'components' => [
+				'objects' => ['opaque'],
+				'schemas' => [
+					'notificaties_abonnement' => ['x-openregister-seed' => 'not a list'],
+					'plain' => 'not a schema',
+				],
+			],
+		];
+
+		$hoisted = (new SchemaSeedHoist())->hoist(descriptor: $descriptor);
+
+		$this->assertSame(expected: ['opaque'], actual: $hoisted['components']['objects']);
+		$this->assertSame(expected: [], actual: $hoisted['components']['schemas']['notificaties_abonnement']);
+		$this->assertSame(expected: 'not a schema', actual: $hoisted['components']['schemas']['plain']);
+	}//end testASeedBlockThatIsNoListHoistsNothing()
+
+	/**
 	 * A descriptor without schemas is returned unchanged.
 	 *
 	 * @return void
@@ -126,6 +153,32 @@ final class InitializeRegisterSeedHoistTest extends TestCase {
 	public function testADescriptorWithoutSchemasIsUnchanged(): void {
 		$this->assertSame(expected: ['openapi' => '3.0.0'], actual: (new SchemaSeedHoist())->hoist(descriptor: ['openapi' => '3.0.0']));
 	}//end testADescriptorWithoutSchemasIsUnchanged()
+
+	/**
+	 * A seed whose schema merged first still follows the seed it references; a self-reference and a cycle keep their order.
+	 *
+	 * @return void
+	 */
+	public function testAReferencingSeedFollowsItsTarget(): void {
+		$subscription = ['@self' => ['schema' => 'subscription', 'slug' => 's1'], 'product' => '@ref:product:p2'];
+		$product1     = ['@self' => ['schema' => 'product', 'slug' => 'p1'], 'self' => '@ref:product:p1'];
+		$product2     = ['@self' => ['schema' => 'product', 'slug' => 'p2'], 'outside' => '@ref:endpoint:unlisted'];
+		$cycleA       = ['@self' => ['schema' => 'loop', 'slug' => 'a'], 'next' => '@ref:loop:b'];
+		$cycleB       = ['@self' => ['schema' => 'loop', 'slug' => 'b'], 'next' => '@ref:loop:a'];
+		$descriptor   = [
+			'components' => [
+				'schemas' => [
+					'subscription' => ['x-openregister-seed' => [$subscription]],
+					'product'      => ['x-openregister-seed' => [$product1, $product2]],
+					'loop'         => ['x-openregister-seed' => [$cycleA, $cycleB]],
+				],
+			],
+		];
+
+		$hoisted = (new SchemaSeedHoist())->hoist(descriptor: $descriptor);
+
+		$this->assertSame(expected: [$product1, $product2, $subscription, $cycleA, $cycleB], actual: $hoisted['components']['objects']);
+	}//end testAReferencingSeedFollowsItsTarget()
 
 	/**
 	 * The shipped descriptor hands every seed reference target to the import before the seed that references it.

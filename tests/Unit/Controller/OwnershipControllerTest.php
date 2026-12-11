@@ -263,4 +263,41 @@ class OwnershipControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame('markEnded', $response->getData()['policy']);
 	}//end testAnAcceptedPolicyPasses()
+
+	/**
+	 * A delete without a schema is refused before anything is written.
+	 *
+	 * @return void
+	 */
+	public function testADeleteWithoutASchemaIsABadRequest(): void {
+		$objectService = $this->createMock(OrObjectService::class);
+		$objectService->expects($this->never())->method('deleteObject');
+
+		$response = $this->controller($this->owned(), $objectService, $this->user())
+			->destroy('obj-1', 'integriq', '', 'duplicate row');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame('A schema is required to delete an object.', $response->getData()['error']);
+	}//end testADeleteWithoutASchemaIsABadRequest()
+
+	/**
+	 * An unreadable object still gets the override written; a failing delete is a 500 naming the error.
+	 *
+	 * @return void
+	 */
+	public function testAFailingDeleteIsAServerError(): void {
+		$objectService = $this->createMock(OrObjectService::class);
+		$objectService->method('find')->willThrowException(new \RuntimeException('not readable'));
+		$objectService->expects($this->once())->method('saveObject')->with(
+			$this->callback(static fn (array $object): bool => array_keys($object) === [\OCA\Integriq\Service\Ownership\LocalDeleteGuardInterface::OVERRIDE_KEY]),
+			$this->anything()
+		);
+		$objectService->method('deleteObject')->willThrowException(new \RuntimeException('storage down'));
+
+		$response = $this->controller($this->owned(), $objectService, $this->user())
+			->destroy('obj-1', 'integriq', 'contact', 'duplicate row');
+
+		$this->assertSame(Http::STATUS_INTERNAL_SERVER_ERROR, $response->getStatus());
+		$this->assertSame('storage down', $response->getData()['error']);
+	}//end testAFailingDeleteIsAServerError()
 }//end class

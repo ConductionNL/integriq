@@ -235,7 +235,7 @@
         "Configure where data comes from.": "Конфигуришите одакле подаци долазе.",
         "Configure where data is written to.": "Конфигуришите где се подаци уписују.",
         "Content path (optional)": "Путања садржаја (опционо)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Одлучите које Nextcloud групе могу позивати сваку Integriq радњу (ADR-023). Администратори увек пролазе. Свака радња је подразумевано само за администраторе — означите групу да бисте је проширили.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Одлучите које Nextcloud групе могу позивати сваку Integriq радњу (ADR-023). Администратори увек пролазе. Свака радња је подразумевано само за администраторе: означите групу да бисте је проширили.",
         "Discard": "Одбаци",
         "Dot-path to the id field in each record": "Dot-путања до id поља у сваком запису",
         "Dot-path to the id field in the API response": "Dot-путања до id поља у API одзиву",
@@ -244,7 +244,7 @@
         "Duration (seconds, default 3600)": "Трајање (секунде, подразумевано 3600)",
         "e.g. body.status": "нпр. body.status",
         "e.g. user.email": "нпр. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Свако правило Mapping-а мапира циљно својство на Twig шаблон који производи његову вредност из улазног објекта. Превуците ручицу да промените редослед правила — редослед је важан за каскадне трансформације.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Свако правило Mapping-а мапира циљно својство на Twig шаблон који производи његову вредност из улазног објекта. Превуците ручицу да промените редослед правила: редослед је важан за каскадне трансформације.",
         "Edit": "Уреди",
         "Edit conditions as raw JSON": "Уреди услове као сирови JSON",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Уредите JSON Logic директно. Чува се у поље услова правила тачно онако како је откуцано.",
@@ -315,7 +315,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping који се користи за израчунавање хеша на страни извора за откривање промена.",
         "Max file size (MB)": "Максимална величина датотеке (MB)",
         "merge expects a JSON array": "merge очекује JSON низ",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Још нема прилагођеног обрасца за овај тип радње. Уредите сирови JSON за сада — он се уписује назад као configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Још нема прилагођеног обрасца за овај тип радње. Уредите сирови JSON за сада: он се уписује назад као configuration.{type}.",
         "No conditions yet": "Још нема услова",
         "No description": "Нема описа",
         "No follow-ups linked yet.": "Још нема повезаних накнадних радњи.",
@@ -324,10 +324,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Напомена: позадински руковалац за отпремање је још у обради. Конфигурација је сачувана тако да се активира када се случај диспечера примени.",
         "Object filter (optional)": "Филтер објеката (опционо)",
         "Object ID path (optional)": "Путања ID-а објекта (опционо)",
-        "Only needed when changes flow back from target to source.": "Потребно само када промене теку назад од одредишта ка извору.",
         "Operator": "Оператор",
-        "Optional — change detection": "Опционо — откривање промена",
-        "Optional — for bidirectional sync": "Опционо — за двосмерну синхронизацију",
+        "Optional: change detection": "Опционо: откривање промена",
         "Order": "Редослед",
         "Origin ID path (optional)": "Путања ID-а порекла (опционо)",
         "Origin id:": "ID порекла:",
@@ -417,7 +415,6 @@
         "Synchronization test failed": "Тест синхронизације није успео",
         "Synchronizations to trigger when this one completes.": "Синхронизације за покретање када се ова заврши.",
         "Tags (comma-separated)": "Ознаке (раздвојене зарезима)",
-        "Target → Source mapping": "Одредиште → Извор Mapping",
         "Target Type": "Тип одредишта",
         "Template": "Шаблон",
         "Test connection": "Тестирај везу",
@@ -490,7 +487,148 @@
         "What each synchronisation moved, skipped or refused.": "Шта је свака синхронизација преместила, прескочила или одбила.",
         "Events published and delivered, with their outcome.": "Објављени и испоручени догађаји са исходом.",
         "Reports": "Извештаји",
-        "Pick a report to open it.": "Изаберите извештај да бисте га отворили."
+        "Pick a report to open it.": "Изаберите извештај да бисте га отворили.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "Крајњој тачки додато је %n правило.",
+            "Крајњој тачки додата су %n правила.",
+            "Крајњој тачки додато је %n правила."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "Обрађена је %n порука",
+            "Обрађене су %n поруке",
+            "Обрађено је %n порука"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Одбацити %n поруку?",
+            "Одбацити %n поруке?",
+            "Одбацити %n порука?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Поново послати %n поруку сада?",
+            "Поново послати %n поруке сада?",
+            "Поново послати %n порука сада?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Готово: прочитан је {processed} дневник, {updated} са новим роком истека.",
+            "Готово: прочитана су {processed} дневника, {updated} са новим роком истека.",
+            "Готово: прочитано је {processed} дневника, {updated} са новим роком истека."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "У току: прочитан је {processed} дневник, {updated} са новим роком истека.",
+            "У току: прочитана су {processed} дневника, {updated} са новим роком истека.",
+            "У току: прочитано је {processed} дневника, {updated} са новим роком истека."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "Обрађена је %n ставка",
+            "Обрађене су %n ставке",
+            "Обрађено је %n ставки"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Одбацити %n ставку?",
+            "Одбацити %n ставке?",
+            "Одбацити %n ставки?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Поново послати %n ставку сада?",
+            "Поново послати %n ставке сада?",
+            "Поново послати %n ставки сада?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "Додата је %n крајња тачка",
+            "Додате су %n крајње тачке",
+            "Додато је %n крајњих тачака"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Поново синхронизовано. Промењен је %n запис.",
+            "Поново синхронизовано. Промењена су %n записа.",
+            "Поново синхронизовано. Промењено је %n записа."
+        ],
+        "_%n day_::_%n days_": [
+            "%n дан",
+            "%n дана",
+            "%n дана"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n сат",
+            "%n сата",
+            "%n сати"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n минут",
+            "%n минута",
+            "%n минута"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n секунда",
+            "%n секунде",
+            "%n секунди"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n позив спорији од 1 s",
+            "%n позива спорија од 1 s",
+            "%n позива споријих од 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Увези {count} операцију",
+            "Увези {count} операције",
+            "Увези {count} операција"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "Није могуће направити {count} крајњу тачку.",
+            "Није могуће направити {count} крајње тачке.",
+            "Није могуће направити {count} крајњих тачака."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "Направљена је {count} крајња тачка.",
+            "Направљене су {count} крајње тачке.",
+            "Направљено је {count} крајњих тачака."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "Прескочена је {count} операција јер се њена рута већ опслужује.",
+            "Прескочене су {count} операције јер се њихове руте већ опслужују.",
+            "Прескочено је {count} операција јер се њихове руте већ опслужују."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "API производ није могуће активирати: отворена је %n грешка правила дизајна. Исправите је или је изузмите уз образложење.",
+            "API производ није могуће активирати: отворене су %n грешке правила дизајна. Исправите их или их изузмите уз образложење.",
+            "API производ није могуће активирати: отворено је %n грешака правила дизајна. Исправите их или их изузмите уз образложење."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "Усмерена је %n порука",
+            "Усмерене су %n поруке",
+            "Усмерено је %n порука"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n још чека",
+            "%n још чекају",
+            "%n још чека"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Поново усмери %n поруку",
+            "Поново усмери %n поруке",
+            "Поново усмери %n порука"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Поново пошаљи %n позив",
+            "Поново пошаљи %n позива",
+            "Поново пошаљи %n позива"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} активност је стигла без imow-id или id активности и не може се мапирати.",
+            "{count} активности су стигле без imow-id или id активности и не могу се мапирати.",
+            "{count} активности је стигло без imow-id или id активности и не могу се мапирати."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox писмо чека резултат од Logius-а више од 24 сата. Његов статус остаје послато; проверите ebMS адаптер и Leveranciersportaal.",
+            "%n Berichtenbox писма чекају резултат од Logius-а више од 24 сата. Њихов статус остаје послато; проверите ebMS адаптер и Leveranciersportaal.",
+            "%n Berichtenbox писама чека резултат од Logius-а више од 24 сата. Њихов статус остаје послато; проверите ebMS адаптер и Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "У овој групи је {count} налог.",
+            "У овој групи су {count} налога.",
+            "У овој групи је {count} налога."
+        ]
     },
-    "plurals": {}
+    "plurals": {},
+    "pluralForm": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);"
 }

@@ -28,7 +28,6 @@ use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationApprovalGate;
 use OCA\Integriq\Service\SynchronizationLogService;
 use OCA\Integriq\Service\SynchronizationService;
-use OCA\Integriq\Service\Format\MappingOutput;
 use OCA\OpenRegister\Db\Mapping;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -113,9 +112,6 @@ class SynchronizationTargetOutputFormatTest extends TestCase {
 				$entity->setObject(self::MAPPINGS[$reference]);
 				return $entity;
 			}
-		);
-		$mapping->method('renderOutput')->willReturnCallback(
-			static fn (ObjectEntity $map, array $result): array => (new MappingOutput())->render(mapping: $map->getObject(), result: $result)
 		);
 		$mapping->method('getMapping')->willReturnCallback(static fn (string $id): Mapping => (new Mapping())->hydrate(['name' => $id]));
 		$mapping->method('executeMapping')->willReturnCallback(static fn ($map, array $input): array => $input);

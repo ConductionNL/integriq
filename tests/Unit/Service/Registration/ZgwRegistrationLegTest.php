@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 
 declare(strict_types=1);
@@ -586,6 +586,31 @@ class ZgwRegistrationLegTest extends TestCase {
 			self::assertSame('No source src-zaken.', $e->getMessage());
 		}
 	}//end testAMissingSourceIsNotRetryable()
+
+	public function testACreateTheSourceCannotTakeIsNotRetryable(): void {
+		$this->transport = $this->createMock(CallServiceCaseSystemTransport::class);
+		$this->transport->method('send')->willReturnCallback(
+			function (string $sourceId, string $method, string $address, array $options = []): array {
+				if ($method === 'POST') {
+					throw new CaseSystemRefusal(status: 404, message: 'No source src-zaken for POST.');
+				}
+
+				return self::listed([]);
+			}
+		);
+		$time = $this->createMock(ITimeFactory::class);
+		$time->method('getDateTime')->willReturn(new DateTime('2026-11-14'));
+		$leg = new ZgwRegistrationLeg($this->transport, $time);
+
+		try {
+			$leg->register(target: self::TARGET, mapped: [], handover: self::HANDOVER, steps: []);
+			self::fail('A refused create registered.');
+		} catch (RegistrationRefusal $e) {
+			self::assertSame(RegistrationRefusal::SOURCE_UNAVAILABLE, $e->getReason());
+			self::assertFalse($e->isRetryable());
+			self::assertSame('No source src-zaken for POST.', $e->getMessage());
+		}
+	}//end testACreateTheSourceCannotTakeIsNotRetryable()
 
 	public function testACaseWithoutAUrlIsRefused(): void {
 		$leg = $this->leg([self::created(['identificatie' => 'ZAAK-1'])]);

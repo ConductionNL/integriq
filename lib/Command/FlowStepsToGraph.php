@@ -32,7 +32,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Migrates (or rolls back) live flow objects between steps and graph shape.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
  */
 class FlowStepsToGraph extends Command {
 
@@ -100,7 +100,7 @@ class FlowStepsToGraph extends Command {
 	 *
 	 * @return integer 0 when every flow migrated or was already done; 1 when any flow was refused.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$io = new SymfonyStyle($input, $output);
@@ -141,7 +141,7 @@ class FlowStepsToGraph extends Command {
 	 *
 	 * @return array<int, array{id: string, name: string, action: string, reasons: array<int, string>}> One row per flow.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function reportFor(InputInterface $input, bool $apply): array {
 		if ($input->getOption('rollback') === true) {

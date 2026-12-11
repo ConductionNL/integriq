@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
@@ -83,6 +83,33 @@ class FlowsControllerTest extends TestCase {
 		);
 
 	}//end setUp()
+
+	/**
+	 * Without a logged-in user the run is refused with 401 and nothing runs.
+	 *
+	 * @return void
+	 */
+	public function testRunWithoutAUserIsUnauthorized(): void {
+		$userSession = $this->createMock(originalClassName: IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$l10n = $this->createMock(originalClassName: IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$this->engineFlowRunner->expects($this->never())->method('runManually');
+		$this->actionAuth->expects($this->never())->method('requireAction');
+
+		$controller = new FlowsController(
+			appName: 'integriq',
+			request: $this->createMock(originalClassName: IRequest::class),
+			engineFlowRunner: $this->engineFlowRunner,
+			actionAuth: $this->actionAuth,
+			userSession: $userSession,
+			l: $l10n,
+		);
+		$response = $controller->run('flow-1');
+
+		$this->assertSame(401, $response->getStatus());
+		$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+	}//end testRunWithoutAUserIsUnauthorized()
 
 	/**
 	 * TC-17: the Run action answers the run the engine runner reports, with its status,

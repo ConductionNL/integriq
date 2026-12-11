@@ -10,7 +10,7 @@
   /api/consumers/{id}/credentials, which only an administrator may call; no
   route answers a key after it was generated.
 
-  @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+  @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 -->
 <template>
 	<!-- The wrapper takes the attributes the detail page's body section passes
@@ -43,7 +43,7 @@ export default {
 		 * The consumer's id, from the detail page the panel sits on.
 		 *
 		 * @return {string} the id, or '' while it is not loaded
-		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 		 */
 		consumerId() {
 			return sectionObjectId(this.cnSectionContext)
@@ -53,7 +53,7 @@ export default {
 		 * The consumer's credential route.
 		 *
 		 * @return {string} the URL
-		 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+		 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 		 */
 		credentialsUrl() {
 			return consumerCredentialsUrl(this.consumerId)

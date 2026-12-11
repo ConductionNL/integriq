@@ -44,6 +44,7 @@ use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationFlowGenerator;
 use OCA\Integriq\Service\SynchronizationSemanticRefusals;
 use OCA\Integriq\Service\SynchronizationService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\Mapping as OrMapping;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IL10N;
@@ -258,7 +259,6 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				'openregister.set-fields',
 				ContractCommitNode::NODE_ID,
 				ContractSweepNode::NODE_ID,
-				'openregister.end',
 			],
 			array_column($flow['nodes'], 'type')
 		);
@@ -561,6 +561,30 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 	}//end testContractStepUsesTheConfiguredIdPosition()
 
 	/**
+	 * A synchronization with a hash mapping generates: the contract step runs
+	 * the same mapping before the hash, as the legacy engine does, and the
+	 * generated config passes the node's own validation.
+	 *
+	 * @return void
+	 */
+	public function testAHashMappingReachesTheContractStep(): void {
+		$synchronization = $this->synchronization(overrides: ['sourceHashMapping' => 'tender-hash']);
+
+		$this->assertSame([], $this->generator->refusalsFor(synchronization: $synchronization));
+
+		$config = $this->node(
+			flow: $this->generator->generateFrom(synchronization: $synchronization),
+			id: 'contract'
+		)['config'];
+
+		$this->assertSame('tender-hash', $config['hashMapping']);
+		$this->assertSame($synchronization['sourceTargetMapping'], $config['mapping']);
+		$this->assertSame('source', $config['hashPosition']);
+		$this->nodesUnderTest()[ContractMatchNode::NODE_ID]->validateConfig(config: $config);
+
+	}//end testAHashMappingReachesTheContractStep()
+
+	/**
 	 * An unset `idPosition` falls back to the legacy default.
 	 *
 	 * @return void
@@ -626,17 +650,35 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				['syncMode' => 'incremental'],
 				'syncMode "incremental"',
 			],
-			'a hash computed through a mapping' => [
-				['sourceHashMapping' => 'tender-hash'],
-				'sourceHashMapping',
+			// 'a hash computed through a mapping' is gone: the contract step runs
+			// the hash mapping itself (`hashMapping`), see the test below.
+			// 'a reverse mapping' is gone: targetSourceMapping is retired (#2172),
+			// a synchronization runs one way and sending changes back is a flow.
+			// Plain per-pass conditions are no refusal any more: they become a
+			// drop gate (integriq#1968). What the gate cannot carry still is.
+			'conditions reading the legacy flow token' => [
+				['conditions' => [['==' => [['var' => 'flowToken.user'], 'x']]]],
+				'"flowToken.user"',
 			],
-			'a reverse mapping' => [
-				['targetSourceMapping' => 'tender-to-tenderned'],
-				'targetSourceMapping',
+			'conditions rebinding var' => [
+				['conditions' => ['some' => [['var' => 'lots'], ['==' => [['var' => 'open'], true]]]]],
+				'some',
 			],
-			'per-pass conditions' => [
-				['conditions' => [['==' => ['status', 'open']]]],
-				'conditions',
+			'conditions that are not an expression' => [
+				['conditions' => ['open']],
+				'not a JsonLogic expression',
+			],
+			'a source message schema' => [
+				['sourceConfig' => ['validation' => ['messageSchema' => 'tender-message']]],
+				'sourceConfig.validation',
+			],
+			'a dotted target message schema' => [
+				['targetConfig' => ['validation.messageSchema' => 'tender-body']],
+				'targetConfig.validation',
+			],
+			'conditions judging extra data fetched before them' => [
+				['conditions' => ['==' => [['var' => 'status'], 'open']], 'sourceConfig' => ['fetchExtraDataBeforeConditions' => true]],
+				'fetchExtraDataBeforeConditions',
 			],
 			// `actions` is no longer refused wholesale — a fetch_file/after
 			// rule is a step now. What is still refused is a rule whose
@@ -659,12 +701,14 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 				['sourceConfig' => ['requiresApproval' => true]],
 				'sourceConfig.requiresApproval',
 			],
-			'origin-id rewriting' => [
-				['sourceConfig' => ['originIdsToReplace' => ['a' => 'b']]],
+			// Origin-id rewriting is a step now (#1968); only a shape the step
+			// cannot read is still refused.
+			'origin-id rewriting as a list' => [
+				['sourceConfig' => ['originIdsToReplace' => ['parent']]],
 				'sourceConfig.originIdsToReplace',
 			],
-			'target-id rewriting before rules' => [
-				['sourceConfig' => ['idsToReplaceWithTargetIdsBeforeRules' => ['a' => 'b']]],
+			'target-id rewriting before rules as dotted keys' => [
+				['sourceConfig' => ['idsToReplaceWithTargetIdsBeforeRules.parent' => 'true']],
 				'sourceConfig.idsToReplaceWithTargetIdsBeforeRules',
 			],
 			// 'no mapping to enumerate' is DELIBERATELY GONE: object-write gained
@@ -1058,4 +1102,146 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 		$this->assertArrayNotHasKey('payloadFrom', $write['config']);
 		$this->assertSame('target', $commit['config']['targetHashPosition']);
 	}//end testAMappedSynchronizationIsUnchanged()
+
+	/**
+	 * Conditions become a drop gate on the first per-item step (integriq#1968).
+	 *
+	 * The legacy engine screens the bare source object before mapping and
+	 * contract, and keeps an item unless the expression is strictly false; the
+	 * gate reads the same object under `json.source` and says `!== false`.
+	 *
+	 * @return void
+	 */
+	public function testConditionsBecomeADropGateOnTheFirstPerItemStep(): void {
+		$synchronization = $this->synchronization(
+			overrides: ['conditions' => [['==' => [['var' => 'status'], 'open']], ['var' => ['lot.0.id', null]]]]
+		);
+
+		$this->assertSame([], $this->generator->refusalsFor(synchronization: $synchronization));
+
+		$flow = $this->generator->generateFrom(synchronization: $synchronization);
+		$map  = $this->node(flow: $flow, id: 'map');
+
+		$this->assertSame('drop', $map['conditionMode']);
+		$this->assertSame(
+			[
+				'and' => [
+					['!==' => [['==' => [['var' => 'json.source.status'], 'open']], false]],
+					['!==' => [['var' => ['json.source.lot.0.id', null]], false]],
+				],
+			],
+			$map['condition']
+		);
+
+		// Only that step is gated; the config the node reads is untouched.
+		$this->assertArrayNotHasKey('condition', $map['config']);
+		$this->assertArrayNotHasKey('condition', $this->node(flow: $flow, id: 'contract'));
+
+	}//end testConditionsBecomeADropGateOnTheFirstPerItemStep()
+
+	/**
+	 * Without a map step the gate sits on the contract step, still before anything is matched.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmappedSynchronizationGatesTheContractStep(): void {
+		$synchronization = $this->synchronization(
+			overrides: ['sourceTargetMapping' => '', 'conditions' => ['==' => [['var' => 'status'], 'open']]]
+		);
+
+		$contract = $this->node(flow: $this->generator->generateFrom(synchronization: $synchronization), id: 'contract');
+
+		$this->assertSame('drop', $contract['conditionMode']);
+		$this->assertSame(['!==' => [['==' => [['var' => 'json.source.status'], 'open']], false]], $contract['condition']);
+
+	}//end testAnUnmappedSynchronizationGatesTheContractStep()
+
+	/**
+	 * A synchronization without conditions gates nothing.
+	 *
+	 * @return void
+	 */
+	public function testNoConditionsMeansNoGate(): void {
+		foreach ($this->generator->generateFrom(synchronization: $this->synchronization())['nodes'] as $node) {
+			$this->assertArrayNotHasKey('condition', $node);
+			$this->assertArrayNotHasKey('conditionMode', $node);
+		}
+
+	}//end testNoConditionsMeansNoGate()
+
+	/**
+	 * The legacy `findContractByOriginIdOnly` reaches the contract step instead of being dropped (#1968).
+	 *
+	 * @return void
+	 */
+	public function testFindContractByOriginIdOnlyReachesTheContractStep(): void {
+		$plain = $this->node(flow: $this->generator->generateFrom(synchronization: $this->synchronization()), id: 'contract');
+		$this->assertArrayNotHasKey('matchByOriginIdOnly', $plain['config']);
+
+		$synchronization = $this->synchronization(
+			overrides: ['sourceConfig' => ['idPosition' => 'id', 'findContractByOriginIdOnly' => 'true']]
+		);
+		$contract = $this->node(flow: $this->generator->generateFrom(synchronization: $synchronization), id: 'contract');
+
+		$this->assertTrue($contract['config']['matchByOriginIdOnly']);
+
+	}//end testFindContractByOriginIdOnlyReachesTheContractStep()
+
+	/**
+	 * Origin-id rewriting becomes reference steps on the written object, in the
+	 * legacy order, between the target uuid and the write (#1968).
+	 *
+	 * @return void
+	 */
+	public function testOriginIdRewritingBecomesReferenceStepsBeforeTheWrite(): void {
+		$synchronization = $this->synchronization(
+			overrides: ['sourceConfig' => [
+				'idPosition' => 'id',
+				'originIdsToReplace' => ['documents' => ['url' => 'true']],
+				'idsToReplaceWithTargetIdsBeforeRules' => ['parent' => 'true'],
+			]]
+		);
+
+		$this->assertSame([], $this->generator->refusalsFor(synchronization: $synchronization));
+
+		$flow = $this->generator->generateFrom(synchronization: $synchronization);
+		$ids  = array_column($flow['nodes'], 'id');
+		$at   = array_search('target-uuid', $ids, true);
+
+		$this->assertSame(['target-uuid', 'references-before-rules', 'references', 'write'], array_slice($ids, $at, 4));
+		$this->assertSame(
+			['position' => 'target', 'references' => ['parent' => 'true'], 'replaceId' => true],
+			$this->node(flow: $flow, id: 'references-before-rules')['config']
+		);
+		$this->assertSame(
+			['position' => 'target', 'references' => ['documents' => ['url' => 'true']], 'replaceId' => false],
+			$this->node(flow: $flow, id: 'references')['config']
+		);
+		$this->assertSame('openconnector.resolve-references', $this->node(flow: $flow, id: 'references')['type']);
+
+	}//end testOriginIdRewritingBecomesReferenceStepsBeforeTheWrite()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * On an OpenRegister without step conditions a synchronization with conditions is refused: the gate would be ignored.
+	 *
+	 * @return void
+	 */
+	public function testConditionsAreRefusedWhereTheEngineHasNoStepConditions(): void {
+		$synchronization = $this->synchronization(overrides: ['conditions' => ['==' => [['var' => 'status'], 'open']]]);
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => $args[0] === 'OCA\\OpenRegister\\Service\\Flow\\FlowStepCondition' ? false : $real(...$args)
+		);
+
+		$this->assertSame(
+			['conditions: this OpenRegister does not apply step conditions yet, so the gate would be ignored.'],
+			$this->generator->refusalsFor(synchronization: $synchronization)
+		);
+
+	}//end testConditionsAreRefusedWhereTheEngineHasNoStepConditions()
 }//end class

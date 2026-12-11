@@ -21,7 +21,7 @@
  *
  * @link https://github.com/ConductionNL/integriq
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use OCP\IRequest;
 /**
  * Serves the unmapped DSO activities, admin only.
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
  */
 class DsoActivityMappingController extends Controller {
 
@@ -64,7 +64,7 @@ class DsoActivityMappingController extends Controller {
 	 *
 	 * @return JSONResponse `{activities, withoutIdentifier, scanned, limit}`.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.2
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function unmapped(): JSONResponse {
@@ -76,7 +76,7 @@ class DsoActivityMappingController extends Controller {
 	 *
 	 * @return JSONResponse `{results}`.
 	 *
-	 * @spec openspec/changes/dso-activity-overview/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/tasks.md#task-2
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function overview(): JSONResponse {

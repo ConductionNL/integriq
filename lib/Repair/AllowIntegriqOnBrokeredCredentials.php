@@ -1,0 +1,204 @@
+<?php
+
+/**
+ * Integriq AllowIntegriqOnBrokeredCredentials repair step.
+ *
+ * @category Repair
+ * @package  OCA\Integriq\Repair
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Repair;
+
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCP\Migration\IOutput;
+use OCP\Migration\IRepairStep;
+use Psr\Container\ContainerInterface;
+use Throwable;
+
+/**
+ * Adds `integriq` to the allowedApps of every brokered credential that allows
+ * the old app id `openconnector`.
+ *
+ * Integriq presented itself to OpenRegister's credential broker as
+ * `openconnector`, so every credential minted so far allows only that id. The
+ * app now presents itself as `integriq` (#2435); without this step each of
+ * those credentials would refuse every brokered call. `openconnector` stays in
+ * the list, so nothing that still calls under the old id loses access.
+ *
+ * Idempotent: a credential that already allows `integriq` is left alone.
+ * Never throws: it runs under `<install>` too, where an escaping exception
+ * aborts the install. A failure is reported and retried on the next upgrade.
+ *
+ * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+ */
+class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
+
+	/**
+	 * OpenRegister's object service, resolved only when OpenRegister is present.
+	 */
+	private const OR_OBJECT_SERVICE = 'OCA\\OpenRegister\\Service\\ObjectService';
+
+	/**
+	 * The register and schema of OpenRegister's brokered credentials.
+	 */
+	public const REGISTER = 'credential-broker';
+
+	public const SCHEMA = 'brokeredcredential';
+
+	/**
+	 * The app id integriq used with the broker before #2435.
+	 */
+	public const OLD_APP_ID = 'openconnector';
+
+	/**
+	 * Credentials read per page.
+	 */
+	private const PAGE_SIZE = 200;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param ContainerInterface $container Resolves OpenRegister's object service.
+	 */
+	public function __construct(
+		private readonly ContainerInterface $container,
+	) {
+	}//end __construct()
+
+	/**
+	 * Repair-step name.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 */
+	public function getName(): string {
+		return 'Allow integriq on brokered credentials that allow its old app id';
+	}//end getName()
+
+	/**
+	 * Add the app id to every credential that allows the old one.
+	 *
+	 * @param IOutput $output Repair output channel.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 */
+	public function run(IOutput $output): void {
+		if (class_exists('\\' . self::OR_OBJECT_SERVICE) === false) {
+			$output->info('Integriq: OpenRegister not available; brokered credentials left for the next upgrade.');
+			return;
+		}
+
+		try {
+			$objectService = $this->container->get(self::OR_OBJECT_SERVICE);
+			$updated = $this->allowEverywhere(objectService: $objectService);
+		} catch (Throwable $e) {
+			$output->warning('Integriq: could not update the allowedApps of brokered credentials: ' . get_class($e));
+			return;
+		}
+
+		$output->info(sprintf('Integriq: allowed integriq on %d brokered credential(s).', $updated));
+	}//end run()
+
+	/**
+	 * Page through every credential and update the ones that need it.
+	 *
+	 * The updates are collected first and saved after the last page, so a save
+	 * cannot shift the paging.
+	 *
+	 * @param object $objectService OpenRegister's object service.
+	 *
+	 * @return int How many credentials were updated.
+	 */
+	private function allowEverywhere(object $objectService): int {
+		$pending = [];
+		$offset = 0;
+		do {
+			$found = $objectService->findAll(
+				config: [
+					'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
+					'limit' => self::PAGE_SIZE,
+					'offset' => $offset,
+				],
+				_rbac: false,
+				_multitenancy: false
+			);
+			$rows = ($found['results'] ?? $found);
+			if (is_array($rows) === false) {
+				$rows = [];
+			}
+
+			foreach ($rows as $credential) {
+				$update = $this->updated(credential: $credential);
+				if ($update !== null) {
+					$pending[$update['uuid']] = $update['data'];
+				}
+			}
+
+			$offset += self::PAGE_SIZE;
+		} while (count($rows) === self::PAGE_SIZE);
+
+		foreach ($pending as $uuid => $data) {
+			$objectService->saveObject(
+				object: $data,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+					uuid: (string)$uuid
+				),
+				_rbac: false,
+				_multitenancy: false
+			);
+		}
+
+		return count($pending);
+	}//end allowEverywhere()
+
+	/**
+	 * The credential's data with the app id added, or null when it needs no change.
+	 *
+	 * @param mixed $credential One row from the register.
+	 *
+	 * @return array{uuid: string, data: array<string, mixed>}|null
+	 */
+	private function updated(mixed $credential): ?array {
+		if (is_object($credential) === false || method_exists($credential, 'getObject') === false) {
+			return null;
+		}
+
+		$data = $credential->getObject();
+		if (is_array($data) === false) {
+			return null;
+		}
+
+		$allowed = ($data['allowedApps'] ?? null);
+		if (is_array($allowed) === false
+			|| in_array(self::OLD_APP_ID, $allowed, true) === false
+			|| in_array(BrokeredCallServiceInterface::APP_ID, $allowed, true) === true
+		) {
+			return null;
+		}
+
+		$uuid = (string)$credential->getUuid();
+		if ($uuid === '') {
+			return null;
+		}
+
+		$data['allowedApps'] = array_values([...$allowed, BrokeredCallServiceInterface::APP_ID]);
+		return ['uuid' => $uuid, 'data' => $data];
+	}//end updated()
+}//end class

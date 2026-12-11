@@ -21,7 +21,7 @@
  *
  * @version GIT: <git_id>
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -47,7 +47,7 @@ use UnexpectedValueException;
 /**
  * Tests for the fetch-file step.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 class FetchFileNodeTest extends TestCase {
 
@@ -239,6 +239,28 @@ class FetchFileNodeTest extends TestCase {
 	}//end testARecordWithNoWrittenObjectIsSkipped()
 
 	/**
+	 * A record an earlier step failed on is passed on unfetched, error intact.
+	 *
+	 * @return void
+	 */
+	public function testARecordAnEarlierStepFailedOnIsSkipped(): void {
+		$this->givenOwner();
+
+		$this->synchronizations->expects($this->never())->method('runFetchFileRule');
+
+		$error = ['step' => 'write', 'message' => 'invalid object'];
+		$items = $this->node->execute(new FlowNodeCall(
+			[$this->item(['syncedId' => 'obj-1', '__error' => $error])],
+			['rule' => 'grab-docs'],
+			$this->context()
+		));
+
+		$this->assertCount(1, $items);
+		$this->assertSame($error, $items[0]['json']['__error']);
+
+	}//end testARecordAnEarlierStepFailedOnIsSkipped()
+
+	/**
 	 * The object id path is configurable, and defaults to what the write sets.
 	 *
 	 * @return void
@@ -323,6 +345,30 @@ class FetchFileNodeTest extends TestCase {
 		));
 
 	}//end testUnderStopAFailureEndsTheRun()
+
+	/**
+	 * A FlowNodeException from the rule is rethrown as-is, not wrapped again.
+	 *
+	 * @return void
+	 */
+	public function testANodeFailureIsRethrownUnwrapped(): void {
+		$this->givenOwner();
+
+		$original = new \OCA\Integriq\Flow\FlowNodeException('already a node failure', ['status' => 502]);
+		$this->synchronizations->method('runFetchFileRule')->willThrowException($original);
+
+		try {
+			$this->node->execute(new FlowNodeCall(
+				items: [$this->item(['syncedId' => 'obj-1'])],
+				config: ['rule' => 'grab-docs', 'onError' => 'stop'],
+				context: $this->context()
+			));
+			$this->fail('the failure must end the run');
+		} catch (\OCA\Integriq\Flow\FlowNodeException $thrown) {
+			$this->assertSame($original, $thrown);
+		}
+
+	}//end testANodeFailureIsRethrownUnwrapped()
 
 	/**
 	 * An empty page produces no items and touches nothing.

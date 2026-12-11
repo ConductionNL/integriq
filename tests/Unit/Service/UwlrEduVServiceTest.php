@@ -29,6 +29,7 @@ use OCA\Integriq\Service\UwlrEduV\EduVExportEnvelopeTranslator;
 use OCA\Integriq\Service\UwlrEduV\EntreeContentSyncTranslator;
 use OCA\Integriq\Service\UwlrEduV\LogUwlrEduVProvider;
 use OCA\Integriq\Service\UwlrEduV\UwlrEduVAcknowledgementTranslator;
+use OCA\Integriq\Service\UwlrEduV\UwlrEduVProviderInterface;
 use OCA\Integriq\Service\UwlrEduV\UwlrEduVProviderRegistry;
 use OCA\Integriq\Service\UwlrEduV\UwlrExportEnvelopeTranslator;
 use OCA\Integriq\Service\UwlrEduVService;
@@ -331,4 +332,107 @@ class UwlrEduVServiceTest extends TestCase {
 		$this->assertSame('sent', $this->saved[UwlrEduVService::SCHEMA_MESSAGE][0]['object']['status']);
 
 	}//end testRetryFailedRetriesOnlyFailedRows()
+
+	/**
+	 * A service over the test's object service with the given provider and logger.
+	 *
+	 * @param UwlrEduVProviderInterface $provider The provider the source names.
+	 * @param LoggerInterface           $logger   The logger.
+	 *
+	 * @return UwlrEduVService
+	 */
+	private function serviceWith(UwlrEduVProviderInterface $provider, LoggerInterface $logger): UwlrEduVService {
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+
+		return new UwlrEduVService(
+			$this->objectService,
+			new UwlrEduVProviderRegistry([$provider]),
+			new UwlrExportEnvelopeTranslator(),
+			new EduVExportEnvelopeTranslator(),
+			new BasispoortSyncTranslator(),
+			new EntreeContentSyncTranslator(),
+			new UwlrEduVAcknowledgementTranslator(),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+	}//end serviceWith()
+
+	/**
+	 * A provider whose every send fails with the given message.
+	 *
+	 * @param string $message The failure.
+	 *
+	 * @return UwlrEduVProviderInterface
+	 */
+	private function failingProvider(string $message): UwlrEduVProviderInterface {
+		$provider = $this->createMock(UwlrEduVProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('log');
+		$provider->method('send')->willThrowException(new UwlrEduVProviderException(message: $message));
+		return $provider;
+	}//end failingProvider()
+
+	/**
+	 * A failed send is persisted as a failed record (with the error) and then rethrown.
+	 *
+	 * @return void
+	 */
+	public function testAFailedSendPersistsAFailedRecordAndThrows(): void {
+		$this->sources[] = $this->sourceEntity();
+		$service = $this->serviceWith(provider: $this->failingProvider(message: 'Edu-V answered 503'), logger: $this->createMock(LoggerInterface::class));
+
+		try {
+			$service->sendUwlrExport('k-fail', 'pupil', ['eckId' => 'eck-009', 'schoolBrin' => '12AB']);
+			$this->fail('A failed send must throw.');
+		} catch (UwlrEduVProviderException $exception) {
+			$this->assertSame('Edu-V answered 503', $exception->getMessage());
+		}
+
+		$this->assertCount(1, $this->saved[UwlrEduVService::SCHEMA_MESSAGE]);
+		$record = $this->saved[UwlrEduVService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame('failed', $record['status']);
+		$this->assertSame('Edu-V answered 503', $record['error']);
+		$this->assertSame('k-fail', $record['ref']);
+		$this->assertSame('eck-009', $record['eckId']);
+	}//end testAFailedSendPersistsAFailedRecordAndThrows()
+
+	/**
+	 * A retry that fails again is logged and skipped; the sweep goes on and does not count it.
+	 *
+	 * @return void
+	 */
+	public function testARetryThatFailsAgainIsLoggedAndSkipped(): void {
+		$this->sources[] = $this->sourceEntity();
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['target' => 'uwlr', 'kenmerk' => 'k-1', 'status' => 'failed', 'ref' => 'r-1'],
+			'msg-1'
+		);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['target' => 'edu-v', 'kenmerk' => 'k-2', 'status' => 'failed', 'ref' => 'r-2'],
+			'msg-2'
+		);
+		$warnings = [];
+		$logger   = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context) use (&$warnings): void {
+				$warnings[] = [$message, $context];
+			}
+		);
+		$service = $this->serviceWith(provider: $this->failingProvider(message: 'still down'), logger: $logger);
+
+		$this->assertSame(0, $service->retryFailed());
+
+		$this->assertSame([], ($this->saved[UwlrEduVService::SCHEMA_MESSAGE] ?? []));
+		$this->assertSame(
+			[
+				['UWLR/Edu-V retry failed for one message; skipped, sweep continues', ['ref' => 'r-1', 'exception' => 'still down']],
+				['UWLR/Edu-V retry failed for one message; skipped, sweep continues', ['ref' => 'r-2', 'exception' => 'still down']],
+			],
+			$warnings
+		);
+	}//end testARetryThatFailsAgainIsLoggedAndSkipped()
 }//end class

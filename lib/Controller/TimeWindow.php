@@ -17,7 +17,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ namespace OCA\Integriq\Controller;
  * A window with an optional lower and upper bound (ISO 8601). Without either
  * bound every timestamp, even a missing one, falls inside it.
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
  */
 final class TimeWindow {
 
@@ -51,7 +51,7 @@ final class TimeWindow {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-3
 	 */
 	public function contains(?string $timestamp): bool {
 		if (self::isBlank(value: $this->from) === true && self::isBlank(value: $this->to) === true) {

@@ -78,7 +78,7 @@ class SynchronizationHandlerLookupKeyTest extends TestCase {
 			actual: $this->call(method: 'importSlugList', args: [['a-slug', 8.9, true], $slugToId])
 		);
 		$this->assertSame(
-			expected: ['sourceTargetMapping' => 8.9, 'targetSourceMapping' => 4],
+			expected: ['sourceTargetMapping' => 8.9],
 			actual: $this->call(
 				method: 'importMappingSlugs',
 				args: [['sourceTargetMapping' => 8.9, 'targetSourceMapping' => 'a-slug'], $slugToId]

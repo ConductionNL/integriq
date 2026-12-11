@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/iwmo-ijw-adapter/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
  * Tests for the scheduled iWMO/iJW outbound retry background job — proves the
  * job actually invokes IwmoIjwSyncService::retryFailed() (orphaned-capability rule).
  *
- * @spec openspec/changes/iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#requirement-per-message-audit-persistence-and-isolated-retry-req-005
+ * @spec openspec/changes/archive/2026-07-14-iwmo-ijw-adapter/specs/iwmo-ijw-adapter/spec.md#requirement-per-message-audit-persistence-and-isolated-retry-req-005
  */
 class IwmoIjwRetryJobTest extends TestCase {
 

@@ -76,7 +76,7 @@ class PaymentSourceResolver {
 	 *
 	 * @throws PaymentProviderException When no matching/active payment source is configured.
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
 	 */
 	public function source(?string $sourceSlug): ObjectEntity {
 		$filters = [
@@ -126,7 +126,7 @@ class PaymentSourceResolver {
 	 *
 	 * @return array<int,mixed> The matches.
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/specs/live-payment-providers/spec.md#requirement-a-log-provider-payment-is-settled-on-the-sandbox-checkout-req-lpp-010
 	 */
 	private function findPaymentSources(array $filters): array {
 		$matches = $this->objectService->findAll(

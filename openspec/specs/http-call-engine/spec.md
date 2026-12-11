@@ -25,7 +25,12 @@ failure it MUST persist a synthetic `call_log` (status 409) and return that enti
 without an outbound HTTP call. When the source's rate-limit window is exhausted
 (`rateLimitRemaining <= 0`), the method MUST persist a synthetic 429 `call_log` and
 return. The method MUST flatten dotted config keys via `applyConfigDot`, render every
-templated config value via `renderConfiguration` (Twig over `{{ ... }}`), invoke
+templated value the source itself authored via `renderConfiguration` (Twig over
+`{{ ... }}`), and MUST NOT render request data passed with the call (`query`,
+`headers`, `json`, `body`, `form_params`, `multipart`, the `callerInput` key, and
+the pagination page value): that data is merged into the rendered config
+unrendered, the per-call value winning over the source's for the same key and the
+`callerInput` value losing to it. It MUST invoke
 `getCertificate` to materialise any inline cert/ssl_key/verify blobs to temp files,
 strip every config key whose name (case-insensitively) contains `authentication`
 before dispatch, and resolve the effective HTTP method via `decideMethod` from
@@ -609,6 +614,37 @@ a guess.
 - **AND** no outbound request SHALL be dispatched
 - @e2e exclude backend config validation — covered by PHPUnit
 
+### Requirement: A credential placeholder may configure any field of a source (REQ-SBC-005)
+
+A `{"credentialRef": {...}}` placeholder MUST be accepted anywhere in a Source's
+`configuration`, not only under `authentication`, and MAY name the credential field
+it reads with `field` (`url`, `login`, `key`, or a field a secret request filled;
+default `key`). Placeholders under `authentication`, `cert` and `ssl_key` MAY read any
+field. Everywhere else the engine MUST only substitute a field the credential store
+marks readable (`secret: false`) and MUST refuse a secret field with a synthetic 409
+config error. A `configuration.location` placeholder MUST supply the source's base URL,
+and the source's own `location` MAY then be empty. A credential MUST be read at most
+once per call and never reused across calls. A broker without the field read MUST
+fail closed with a 409 naming the missing capability (integriq#2103).
+
+#### Scenario: one credential supplies the URL, client id and secret
+
+- **GIVEN** a source with an empty `location`, `configuration.location =
+  {"credentialRef": {"credentialId": "<uuid>", "field": "url"}}` and authentication
+  placeholders reading `login` and `key` of the same credential
+- **WHEN** `CallService::call(...)` runs
+- **THEN** the request SHALL go to the credential's URL with its login and secret
+- **AND** the credential's fields SHALL be read once for the readable placeholders
+- @e2e exclude backend credential resolution — covered by PHPUnit
+
+#### Scenario: a secret field outside the secret positions is refused
+
+- **GIVEN** `configuration.query.apiKey = {"credentialRef": {"credentialId": "<uuid>", "field": "key"}}`
+- **WHEN** `call(...)` runs
+- **THEN** a synthetic 409 `call_log` SHALL name `configuration.query.apiKey` and the secret field
+- **AND** no outbound request SHALL be dispatched and the secret SHALL NOT appear in the log
+- @e2e exclude backend config validation — covered by PHPUnit
+
 ### Requirement: Brokered dispatch through CredentialBrokerService (REQ-SBC-002)
 
 `CallService::dispatchRequest()` MUST route a source whose merged
@@ -898,33 +934,50 @@ re-derive redaction from the pre-redaction config.
 
 ### Requirement: A source logs in with the login it declares (REQ-SDL-001)
 
-When a source declares `auth: basic` with a username, integriq MUST send the username and password as HTTP Basic credentials on every call to it. When a source declares `auth: apikey` with a key, integriq MUST send the key in the header the source names in `authorizationHeader`, or in `Authorization` when it names none. The call log MUST NOT hold the password or the key.
+A source's request settings MUST come from `configuration` only: headers
+(`headers.<name>`, or a nested `headers` object), query parameters, an HTTP Basic
+login (`auth: [username, password]`) and, for OAuth, JWT and other token flows,
+`configuration.authentication`, whose token a header uses through Twig
+(`Authorization: Bearer {{ oauthToken(source) }}`). A credential held by the
+OpenRegister credential broker (`configuration.authentication.credentialRef`) MAY
+replace the embedded secret once the broker is usable. The call log MUST NOT hold a
+password or key.
 
-#### Scenario: an administrator sets up a source with a username and password
-- GIVEN a source with `auth` basic, username `koppeling` and a password
+The deprecated top-level fields (`headers`, `auth`, `apikey`, `authorizationHeader`,
+`username`, `password`) MUST NOT be read when a call is built, and the source form
+MUST NOT offer them. Values stored in them are moved into `configuration` once, by a
+repair step (REQ-SDL-002).
+
+#### Scenario: an administrator sets up a source with an API key header
+- GIVEN a source whose configuration has the header `API-KEY` with a key
 - WHEN integriq calls the source
-- THEN the request carries HTTP Basic credentials for `koppeling`, and the call log shows the call with the credentials replaced by a placeholder
+- THEN the request carries the key in `API-KEY`, and the call log does not show it
 - @e2e exclude outbound request shape; covered by PHPUnit on CallService
 
-#### Scenario: an administrator sets up a source with an API key
-- GIVEN a source with `auth` apikey, `authorizationHeader` `X-Api-Key` and a key
+#### Scenario: a deprecated field is ignored
+- GIVEN a source with `auth` apikey and a key in the deprecated `apikey` field, and nothing in configuration
 - WHEN integriq calls the source
-- THEN the request carries the key in `X-Api-Key`, and the call log does not show it
+- THEN the request carries no key
 - @e2e exclude outbound request shape; covered by PHPUnit on CallService
 
-### Requirement: An explicit login and the broker win (REQ-SDL-002)
+### Requirement: Logins in deprecated fields are moved into configuration (REQ-SDL-002)
 
-A source whose `configuration.auth` is set, whose headers already carry the header the key would go in, or that holds a broker `credentialRef`, MUST be called exactly as before this requirement.
+On upgrade, a repair step MUST move what a source holds in the deprecated fields into
+`configuration`, without overwriting anything `configuration` already sets: `headers`
+into `configuration.headers`; `auth: basic` with a username into `configuration.auth`;
+`auth: apikey` with a key into the header named by `authorizationHeader` (or
+`Authorization`). It MUST then clear the moved values, MUST be idempotent, and MUST NOT
+log a secret.
 
-#### Scenario: a source that already works keeps working
-- GIVEN a source that sends its key through a hand-written header `{{ source.apikey }}`
-- WHEN integriq calls the source
-- THEN the request carries that header once, as rendered from the hand-written template
-- @e2e exclude outbound request shape; covered by PHPUnit on CallService
+#### Scenario: an existing API key source keeps working after the upgrade
+- GIVEN a source with `auth` apikey, `authorizationHeader` `X-Api-Key` and a key, and no such header in configuration
+- WHEN the repair step runs
+- THEN `configuration.headers.X-Api-Key` holds the key, the deprecated fields are empty, and a call sends the key
+- @e2e exclude repair step; covered by PHPUnit
 
 ### Requirement: Templated call values are rendered at call time (REQ-SCB-001)
 
-Integriq MUST render every value in a source call's headers, query and body that is written as a template, just before it sends the call. The template MUST see the source's own data. Rendering MUST run in a sandbox that allows only the functions integriq declares.
+Integriq MUST render every value in a source's own configuration and headers that is written as a template, just before it sends the call. The template MUST see the source's own data. Rendering MUST run in a sandbox that allows only the functions integriq declares. Request data passed with the call (its query, headers, body, a proxy caller's input, a paging cursor) MUST be sent as written and never rendered, and a template found there MUST be logged as a warning that names the source and the keys but not the values.
 
 #### Scenario: a header carries a value from the source's settings
 - GIVEN a source with header `X-Tenant: {{ source.configuration.tenant }}` and tenant `zuiddrecht`
@@ -933,10 +986,16 @@ Integriq MUST render every value in a source call's headers, query and body that
 - @e2e exclude outbound request rendering; covered by PHPUnit on CallService
 
 #### Scenario: a body field is worked out per call
-- GIVEN a call whose body holds a field written as a template
+- GIVEN a source whose configured body holds a field written as a template
 - WHEN integriq sends the call
 - THEN the body carries the rendered value, not the template text
 - @e2e exclude outbound request rendering; covered by PHPUnit on CallService
+
+#### Scenario: data passed with a call is never rendered
+- GIVEN a consumer calling a proxy endpoint with the query `q={{ source.configuration.authentication.password }}`
+- WHEN integriq forwards the call to the source
+- THEN the source receives the literal text, the source's credentials stay out of the request, and the consumer's cookies and Authorization header are not forwarded
+- @e2e exclude outbound request rendering; covered by PHPUnit on CallService (CallServiceCallerInputTest)
 
 ### Requirement: Calls to a source are spaced to stay under its limit (REQ-RLPC-001)
 

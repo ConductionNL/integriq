@@ -37,7 +37,7 @@ use ZipArchive;
  * entries, macOS resource forks and members outside the configured name
  * pattern are skipped rather than parsed.
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
 class ZipArchiveMembers {
 
@@ -70,7 +70,7 @@ class ZipArchiveMembers {
 	 *
 	 * @return bool True when the bytes look like a zip archive.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	public function looksLikeZip(string $bytes): bool {
 		return str_starts_with($bytes, "PK\x03\x04") === true;
@@ -86,7 +86,7 @@ class ZipArchiveMembers {
 	 *
 	 * @throws RuntimeException When the archive cannot be opened or a limit is exceeded.
 	 *
-	 * @spec openspec/changes/native-data-gathering-provider/tasks.md
+	 * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
 	 */
 	public function read(string $bytes, ?string $pattern=null): array {
 		if (class_exists(ZipArchive::class) === false) {

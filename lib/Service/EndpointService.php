@@ -24,6 +24,9 @@
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Script\ScriptRule;
+use OCA\Integriq\Service\Script\ScriptRunFailedException;
+use OCA\Integriq\Service\Script\ScriptRunnerInterface;
 use Adbar\Dot;
 use DateTime;
 use Exception;
@@ -197,6 +200,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *                                   (`ORObjectService`), so a string lookup hid a dependency that was
 	 *                                   never optional in the first place.
 	 * @param ORFileService $orFileService OpenRegister file service, injected for the same reason.
+	 * @param ScriptRule|null $scriptRule Runs a `script` rule in the flow-code-runner ExApp (REQ-GTP-004).
 	 * @param ExecutionTraceService|null $executionTraceService Assembles/persists the per-execution trace
 	 *                                                          (execution-trace REQ-001/REQ-004).
 	 *                                                          Nullable + defaulted so pre-existing
@@ -224,6 +228,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *                                                         token-protected endpoint (REQ-TOKV-004);
 	 *                                                         without it the 401 carries no challenge.
 	 * @param ConnectAccountPrompt|null $connectPrompt The connect prompt; built from the URL generator when not injected.
+	 * @param VngQuery|null             $vngQuery      VNG filter translation and expand; built from the OpenRegister object service when not injected.
 	 *
 	 * @return void
 	 */
@@ -260,7 +265,10 @@ class EndpointService implements EndpointServiceInterface {
 		private readonly ?ClientCertificateReader $certificateReader = null,
 		private readonly ?ProtectedResourceMetadata $resourceMetadata = null,
 		?ConnectAccountPrompt $connectPrompt = null,
+		?VngQuery $vngQuery = null,
+		private readonly ?ScriptRule $scriptRule = null,
 	) {
+		$this->vngQuery = ($vngQuery ?? new VngQuery(objectService: $orObjectService));
 		$this->connectPrompt = ($connectPrompt ?? new ConnectAccountPrompt(urlGenerator: $urlGenerator));
 		$this->productPolicy = $productPolicyService;
 		$this->upstreamRouter = $upstreamRouter;
@@ -406,6 +414,15 @@ class EndpointService implements EndpointServiceInterface {
 	private bool $callerAuthenticated = false;
 
 	/**
+	 * Whether a `flow` rule ran a flow to its end for the current request. An
+	 * endpoint without a target whose flow rule ran answers that run instead
+	 * of the no-target error (buildiq REQ-BQTR-003: a webhook starts a flow).
+	 *
+	 * @var bool
+	 */
+	private bool $flowRuleRan = false;
+
+	/**
 	 * The API product policy (subscription, tier, counter key, deprecation), shared with product channels.
 	 *
 	 * @var ProductPolicyService|null
@@ -418,6 +435,13 @@ class EndpointService implements EndpointServiceInterface {
 	 * @var ConnectAccountPrompt
 	 */
 	private readonly ConnectAccountPrompt $connectPrompt;
+
+	/**
+	 * VNG list-query semantics: filter operators and `expand=`.
+	 *
+	 * @var VngQuery
+	 */
+	private readonly VngQuery $vngQuery;
 
 	/**
 	 * Routes an endpoint with several targets; built from this service's own collaborators when not injected.
@@ -638,6 +662,7 @@ class EndpointService implements EndpointServiceInterface {
 		$this->deprecationHeaders = [];
 		$this->proxiedAnswer = false;
 		$this->callerAuthenticated = false;
+		$this->flowRuleRan = false;
 		$startTime = microtime(true);
 
 		// Resolve the endpoint's api_product (if any) once, up front, so both
@@ -749,7 +774,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return ExecutionTraceContext The trace context.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	private function mintEndpointTrace(ObjectEntity $endpoint, IRequest $request): ExecutionTraceContext {
 		$inbound = (new TraceParent())->parse(header: $request->getHeader(TraceParent::HEADER));
@@ -1242,6 +1267,11 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}
 
+		// A webhook that only starts a flow: the flow rule ran, so its run is the answer.
+		if ($targetType === '' && $this->flowRuleRan === true) {
+			return new JSONResponse(data: ['status' => 'completed'], statusCode: Http::STATUS_OK);
+		}
+
 		// Invalid endpoint configuration.
 		throw new Exception('Endpoint must specify either a schema or source connection');
 	}//end dispatchAfterBeforeRules()
@@ -1282,8 +1312,8 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return bool True when the endpoint proxies to a source.
 	 *
-	 * @spec openspec/changes/gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private function isSourceTarget(string $targetType): bool {
 		return in_array($targetType, ['api', A2aAgentCardRewriter::TARGET_TYPE, GraphqlProxyHandler::TARGET_TYPE], true);
@@ -1933,7 +1963,9 @@ class EndpointService implements EndpointServiceInterface {
 						'schema' => 'api_product',
 					],
 					'limit' => 500,
-				]
+				],
+				_rbac: false,
+				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
 			$this->logger->warning('integriq: failed to resolve api_product for endpoint: ' . $e->getMessage());
@@ -1992,7 +2024,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md#requirement-inbound-observability-logging-for-api-product-scoped-endpoints-req-ep-009
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 * @spec openspec/changes/archive/2026-11-24-gateway-usage-per-consumer-and-endpoint/specs/api-product-gateway/spec.md#requirement-product-usage-is-split-per-consumer-and-per-endpoint-req-apgu-001
 	 */
 	public function recordInboundCallLog(ObjectEntity $endpoint, ObjectEntity $product, int $statusCode, float $durationMs): void {
@@ -2058,7 +2090,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @return void
 	 *
 	 * @spec openspec/specs/consumer-management/spec.md — Requirement: Rate-limit rejections are observable (REQ-CON-RL-004)
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function recordInboundThrottle(ObjectEntity $consumer, RateLimitDecision $decision): void {
 		try {
@@ -2391,7 +2423,9 @@ class EndpointService implements EndpointServiceInterface {
 						'endpointRegex' => $parsedPath,
 						'method' => 'GET',
 					],
-				]
+				],
+				_rbac: false,
+				_multitenancy: false
 			);
 			$epEntities = $epMatches['results'] ?? $epMatches;
 
@@ -2593,8 +2627,12 @@ class EndpointService implements EndpointServiceInterface {
 			'count' => $result['total'],
 		];
 
+		// OpenRegister pages on `_page`; a plain `page` is read as a property
+		// filter, so a link carrying it answered an empty page (integriq#1075).
+		unset($parameters['page']);
+
 		if ($result['page'] < $result['pages']) {
-			$parameters['page'] = $result['page'] + 1;
+			$parameters['_page'] = $result['page'] + 1;
 			$parameters['_path'] = implode('/', $pathParams);
 
 			$returnArray['next'] = $this->urlGenerator->getAbsoluteURL(
@@ -2606,7 +2644,7 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		if ($result['page'] > 1) {
-			$parameters['page'] = $result['page'] - 1;
+			$parameters['_page'] = $result['page'] - 1;
 			$parameters['_path'] = implode('/', $pathParams);
 
 			$returnArray['previous'] = $this->urlGenerator->getAbsoluteURL(
@@ -2812,7 +2850,7 @@ class EndpointService implements EndpointServiceInterface {
 
 		$lookupFilters = array_filter($parameters, fn ($key) => str_starts_with($key, '_') === false, ARRAY_FILTER_USE_KEY);
 		$systemFilters = array_diff_key($parameters, $lookupFilters);
-		$context->parameters = array_merge($systemFilters, $this->mappingService->translateVngFilterOperators(filters: $lookupFilters));
+		$context->parameters = array_merge($systemFilters, $this->vngQuery->translateVngFilterOperators(filters: $lookupFilters));
 
 		return $expand;
 	}//end translateVngParameters()
@@ -2834,14 +2872,14 @@ class EndpointService implements EndpointServiceInterface {
 
 		if (isset($objects['results']) === true && is_array($objects['results']) === true) {
 			$objects['results'] = array_map(
-				fn (array $result) => $this->mappingService->expandRelations(data: $result, expand: $expand),
+				fn (array $result) => $this->vngQuery->expandRelations(data: $result, expand: $expand),
 				$objects['results']
 			);
 			return $objects;
 		}
 
 		if (is_array($objects) === true && isset($objects['error']) === false) {
-			return $this->mappingService->expandRelations(data: $objects, expand: $expand);
+			return $this->vngQuery->expandRelations(data: $objects, expand: $expand);
 		}
 
 		return $objects;
@@ -3033,6 +3071,73 @@ class EndpointService implements EndpointServiceInterface {
 	}//end getHeaders()
 
 	/**
+	 * Inbound headers that are never forwarded to the upstream of a proxy endpoint.
+	 *
+	 * Credentials (the caller's Nextcloud session cookies, the Basic password or
+	 * consumer key a rule authenticated, a CSRF token) belong to this hop, and
+	 * the hop-by-hop and routing headers describe this connection, not the
+	 * upstream one.
+	 *
+	 * @var array<int, string>
+	 */
+	private const NON_FORWARDED_HEADERS = [
+		'authorization',
+		'proxy_authorization',
+		'cookie',
+		'requesttoken',
+		'host',
+		'connection',
+		'keep_alive',
+		'proxy_connection',
+		'te',
+		'trailer',
+		'transfer_encoding',
+		'upgrade',
+		'content_length',
+		'expect',
+		'forwarded',
+		'x_real_ip',
+		'x_original_uri',
+		'origin',
+		'referer',
+	];
+
+	/**
+	 * Drop credential, session and hop-by-hop headers before proxying (iq-a-f4).
+	 *
+	 * The upstream (often a third party) used to receive every inbound header,
+	 * including Nextcloud session cookies and the caller's Authorization header,
+	 * which for a Basic-authenticated rule is the user's Nextcloud password.
+	 * A deny-list rather than an allow-list, because sources legitimately need
+	 * arbitrary protocol headers from the caller (Haal Centraal's
+	 * x-doelbinding/x-verwerking, Accept-Crs, If-Match, ...); any header whose
+	 * name looks like a credential is dropped as well. The source's own
+	 * configured headers and credentials are added later by CallService.
+	 *
+	 * @param array<string, mixed> $headers Inbound headers, keys lower-case with underscores as getHeaders() returns them.
+	 *
+	 * @return array<string, mixed> The headers that may be forwarded.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 */
+	public static function forwardableHeaders(array $headers): array {
+		return array_filter(
+			$headers,
+			static function (mixed $name): bool {
+				$name = strtolower(str_replace('-', '_', (string)$name));
+				if (in_array($name, self::NON_FORWARDED_HEADERS, true) === true
+					|| str_starts_with($name, 'x_forwarded') === true
+				) {
+					return false;
+				}
+
+				return preg_match('/(auth|token|secret|password|passwd|api_?key|session|cookie|csrf)/', $name) !== 1;
+			},
+			ARRAY_FILTER_USE_KEY
+		);
+	}//end forwardableHeaders()
+
+	/**
 	 * Check conditions for using an endpoint.
 	 *
 	 * @param ObjectEntity $endpoint The endpoint for which the checks should be done.
@@ -3083,7 +3188,7 @@ class EndpointService implements EndpointServiceInterface {
 		array $validationFindings = [],
 	): JSONResponse {
 		$endpointData = $endpoint->getObject();
-		$headers = $this->getHeaders(server: $_SERVER);
+		$headers = self::forwardableHeaders(headers: $this->getHeaders(server: $_SERVER));
 		$rawBody = $this->getRawContent();
 
 		// A graphql endpoint reads the operation and refuses it here, before
@@ -3354,7 +3459,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return GraphqlOperation|JSONResponse|null The operation to forward, the refusal, or null for another target type.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private function governGraphql(ObjectEntity $endpoint, IRequest $request, string $rawBody): GraphqlOperation|JSONResponse|null {
 		$endpointData = $endpoint->getObject();
@@ -3434,7 +3539,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return string `consumer:<uuid>` or `ip:<address>`.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private function graphqlCallerKey(IRequest $request): string {
 		$consumer = $this->consumerField()['consumer'] ?? '';
@@ -3451,7 +3556,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return bool True for an administrator; false for a consumer or when it cannot be told.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private function callerIsAdmin(): bool {
 		try {
@@ -3474,7 +3579,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private function recordGraphqlOperation(ObjectEntity $callLog, ?GraphqlOperation $operation): void {
 		$uuid = (string)$callLog->getUuid();
@@ -3498,7 +3603,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
 	 */
 	private function writeGraphqlOperation(string $uuid, GraphqlOperation $operation): void {
 		// System context: the call log is admin-only, and the gateway caller may be anonymous.
@@ -3564,7 +3669,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @throws PerUserAccountNotConnectedException When a per-user source's caller has no connected account.
 	 *
-	 * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
 	 */
 	private function proxyCall(
 		bool $routed,
@@ -3596,9 +3701,13 @@ class EndpointService implements EndpointServiceInterface {
 			endpoint: $upstreamPath,
 			method: $request->getMethod(),
 			config: [
-				'query' => $request->getParams(),
-				'headers' => $headers,
-				'body' => $rawBody,
+				// Caller input travels unrendered (iq-a-f2): the call config is
+				// a Twig template rendered with the source's secrets in context.
+				CallServiceInterface::CALLER_INPUT => [
+					'query' => $request->getParams(),
+					'headers' => $headers,
+					'body' => $rawBody,
+				],
 				// A gateway call is live: it waits only briefly for a paced turn (REQ-RLPC-002).
 				'pacing' => 'live',
 			],
@@ -3617,7 +3726,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return array The answer, its card body rewritten.
 	 *
-	 * @spec openspec/changes/gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
+	 * @spec openspec/changes/archive/2026-11-17-gateway-a2a-agent-card/specs/endpoint-runtime/spec.md#requirement-an-a2a-agents-card-points-at-the-gateway-req-a2a-001
 	 */
 	private function pointAgentCardAtGateway(array $answer, ?ObjectEntity $source, string $path): array {
 		$rewriter = new A2aAgentCardRewriter();
@@ -3647,7 +3756,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *
 	 * @return bool False when the source belongs to another organisation.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function sharesOrganisation(ObjectEntity $endpoint, ?ObjectEntity $source): bool {
 		return $this->sameOrganisation(first: $this->organisationOf(object: $endpoint), second: $this->organisationOf(object: $source));
@@ -3839,7 +3948,9 @@ class EndpointService implements EndpointServiceInterface {
 					'targetId' => $target,
 					'method' => 'GET',
 				],
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$endpoints = $epMatches['results'] ?? $epMatches;
 
@@ -4227,6 +4338,7 @@ class EndpointService implements EndpointServiceInterface {
 				dryRun: $context->dryRun
 			),
 			'javascript' => fn () => $this->processJavaScriptRule(rule: $rule, data: $data),
+			'script' => fn () => $this->processScriptRule(context: $context, data: $data),
 			'fileparts_create' => fn () => $this->processFilePartRule(context: $context, data: $data),
 			'filepart_upload' => fn () => $this->processFilePartUploadRule(context: $context, data: $data),
 			'download' => fn () => $this->processDownloadRule(context: $context, data: $data),
@@ -4355,7 +4467,8 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param ObjectEntity $rule The `flow` rule whose conditions passed.
 	 * @param array $data The current pipeline data, passed as the flow's initial input.
 	 *
-	 * @return array The unmodified `$data` (a flow rule never rewrites pipeline data).
+	 * @return array|JSONResponse The unmodified `$data` (a flow rule never rewrites pipeline data),
+	 *                            or the 401 when nobody authenticated the call: no run starts then.
 	 *
 	 * @throws Exception When `configuration.flow` is missing/unresolvable, or the flow
 	 *                   run ends `failed`/`stopped`/`dead_letter` — surfaced through
@@ -4365,9 +4478,9 @@ class EndpointService implements EndpointServiceInterface {
 	 *                   (no authenticated consumer, not the consumer's flow, unpublished).
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	private function processFlowRule(ObjectEntity $rule, array $data): array {
+	private function processFlowRule(ObjectEntity $rule, array $data): array|JSONResponse {
 		$config = $rule->getObject()['configuration'] ?? [];
 		$flowId = trim((string)($config['flow'] ?? ''));
 
@@ -4377,7 +4490,13 @@ class EndpointService implements EndpointServiceInterface {
 
 		// The endpoint's authentication already made the consumer's account the
 		// session user, so the flow runs as that consumer (decision 30 Nov 2026,
-		// option (b)); an unauthenticated call has none, and the engine refuses.
+		// option (b)). An unauthenticated call has none: it is refused here with a
+		// 401, before the engine is asked, so no run starts (REQ-RULE-009).
+		$refusal = $this->flowCallerRefusal(data: $data);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
 		$answer = $this->engineFlowRunner->run(flowId: $flowId, triggerSource: 'endpoint', subject: $data);
 		$status = (int)($answer['status'] ?? 0);
 
@@ -4394,8 +4513,90 @@ class EndpointService implements EndpointServiceInterface {
 			throw new Exception('flow rule: flow run refused: ' . (string)($answer['reason'] ?? ($answered['error'] ?? $status)));
 		}
 
+		$this->flowRuleRan = true;
+
 		return $data;
 	}//end processFlowRule()
+
+	/**
+	 * The 401 for a call to a `flow` rule that runs as nobody, or null when it
+	 * runs as an account: a consumer the endpoint's authentication resolved, a
+	 * signed-in session user, or the consumer whose key or token the call
+	 * carries in its Authorization header (as a declared feed resolves its
+	 * caller), so a webhook endpoint needs no separate authentication rule.
+	 *
+	 * @param array $data The pipeline data, with the request `headers`.
+	 *
+	 * @return JSONResponse|null The 401, or null to run the flow.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 */
+	private function flowCallerRefusal(array $data): ?JSONResponse {
+		if ($this->authorizationService->getResolvedConsumer() !== null || $this->hasSessionUser() === true) {
+			return null;
+		}
+
+		$header = self::authorizationHeaderOf(headers: (array)($data['headers'] ?? []));
+		if ($header === '') {
+			return new JSONResponse(
+				data: ['error' => 'unauthorized', 'details' => 'This endpoint starts a flow and needs an authenticated caller'],
+				statusCode: Http::STATUS_UNAUTHORIZED
+			);
+		}
+
+		try {
+			if (str_starts_with($header, 'Bearer ') === true && substr_count($header, '.') === 2) {
+				$this->authorizationService->authorizeJwt(authorization: $header);
+				return null;
+			}
+
+			$this->authorizationService->authorizeApiKey(header: $header, keys: []);
+		} catch (AuthenticationException $exception) {
+			return $this->unauthenticated(exception: $exception);
+		}
+
+		return null;
+	}//end flowCallerRefusal()
+
+	/**
+	 * The Authorization header of the pipeline's request headers, whatever its case; '' when absent.
+	 *
+	 * @param array $headers The request headers, a value or a list of values per name.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 */
+	private static function authorizationHeaderOf(array $headers): string {
+		foreach ($headers as $name => $value) {
+			if (strtolower((string)$name) !== 'authorization') {
+				continue;
+			}
+
+			if (is_array($value) === true) {
+				$value = ($value[array_key_first($value)] ?? '');
+			}
+
+			return trim((string)$value);
+		}
+
+		return '';
+	}//end authorizationHeaderOf()
+
+	/**
+	 * Whether a Nextcloud user is signed in for this call.
+	 *
+	 * @return bool False for an anonymous call, or when the session cannot be read.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 */
+	private function hasSessionUser(): bool {
+		try {
+			return $this->containerInterface->get(IUserSession::class)->getUser() !== null;
+		} catch (\Throwable) {
+			return false;
+		}
+	}//end hasSessionUser()
 
 	/**
 	 * Get a rule by its ID using OR ObjectService
@@ -4523,15 +4724,25 @@ class EndpointService implements EndpointServiceInterface {
 	private function processAuthenticationRule(ObjectEntity $rule, array $data, string $endpointPath = ''): array|JSONResponse {
 		$configuration = $rule->getObject()['configuration'] ?? [];
 
-		// Normalise all incoming header keys to lowercase once so all subsequent
-		// lookups are case-insensitive without multiple fallback variants.
+		// Normalise all incoming header keys once (lowercase, `-` folded to `_`)
+		// so all subsequent lookups are case- and separator-insensitive. The
+		// configured header name is folded the same way in authenticateOne(),
+		// so both sides of the lookup share one shape whichever producer built
+		// the bag: getHeaders() keys underscored, a mapping rule may key hyphenated.
 		$normalisedHeaders = [];
 		foreach (($data['headers'] ?? []) as $key => $value) {
-			$normalisedHeaders[strtolower((string)$key)] = $value;
+			$normalisedHeaders[str_replace(search: '-', replace: '_', subject: strtolower((string)$key))] = $value;
 		}
 
-		if (isset($configuration['authentication']) === false) {
-			return $data;
+		// An authentication rule that configures no authentication fails closed
+		// (integriq#1065): it used to pass every call, so a forgotten block left
+		// an endpoint anonymous while it looked protected.
+		$authentication = ($configuration['authentication'] ?? null);
+		if (is_array($authentication) === false || $authentication === []) {
+			return new JSONResponse(
+				['error' => 'forbidden', 'details' => 'This endpoint has an authentication rule without configuration, so it admits nobody.'],
+				Http::STATUS_FORBIDDEN
+			);
 		}
 
 		$this->callerAuthenticated = true;
@@ -4570,13 +4781,13 @@ class EndpointService implements EndpointServiceInterface {
 	 * its own, so moving a method into `anyOf` never drops a scope check.
 	 *
 	 * @param array $methods           The `anyOf` list of method configurations.
-	 * @param array $normalisedHeaders The request headers, keys lowercased.
+	 * @param array $normalisedHeaders The request headers, keys lowercased with `-` folded to `_`.
 	 * @param array $data              The request data.
 	 * @param mixed $requiredScopes    The rule's own `requiredScopes`, if any.
 	 *
 	 * @return array|JSONResponse The unchanged data, or the 401.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-accepts-any-one-of-several-login-methods-req-cred-005
 	 */
 	private function authenticateAnyOf(array $methods, array $normalisedHeaders, array $data, mixed $requiredScopes=null): array|JSONResponse {
 		$reasons = [];
@@ -4624,7 +4835,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * configuration's `requiredScopes` asks for this HTTP method is refused.
 	 *
 	 * @param array  $authentication    The method configuration (`type`, `header`, `keys`, `users`, `groups`, `requiredScopes`).
-	 * @param array  $normalisedHeaders The request headers, keys lowercased.
+	 * @param array  $normalisedHeaders The request headers, keys lowercased with `-` folded to `_`.
 	 * @param string $method            The request's HTTP method, for `requiredScopes`.
 	 * @param string $endpointPath      The endpoint's path, for the metadata address a token-protected 401 names (REQ-TOKV-004).
 	 *
@@ -5657,81 +5868,14 @@ class EndpointService implements EndpointServiceInterface {
 		$registerId = $targetId[0];
 		$superSchemaId = $targetId[1];
 
-		$sizeLocation = $config['sizeLocation'];
-		$schemaId = $config['schemaId'];
-		$filenameLocation = $config['filenameLocation'] ?? 'filename';
-		$filePartLocation = $config['filePartLocation'] ?? 'fileParts';
-
-		$mapping = null;
-		if (isset($config['mappingId']) === true) {
-			$mapping = $this->mappingService->getMapping($config['mappingId']);
-		}
-
-		$openRegister = $this->objectService->getOpenRegisters();
-		$openRegister->setRegister($registerId);
-		$openRegister->setSchema($superSchemaId);
-
-		$object = $openRegister->find(id: $objectId);
-		// $location = $object->getFolder();
-		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
-		$location = $fileService->getObjectFolder($object)->getPath();
-
-		$dataDot = new Dot($data);
-		$size = $dataDot[$sizeLocation];
-		$filename = $dataDot[$filenameLocation];
-
-		$fileParts = $this->storageService->createUpload($location, $filename, $size, $objectId);
-
-		$fileParts = array_map(
-			function ($filePart) use ($mapping, $registerId, $schemaId, $openRegister) {
-
-				if ($mapping !== null) {
-					$formatted = $this->mappingService->executeMapping(mapping: $mapping, input: $filePart);
-				} else {
-					$formatted = $filePart;
-				}
-
-				try {
-					$options = RegisterSave::options(register: $registerId, schema: $schemaId, uuid: $formatted['id']);
-					$object = $this->objectService->getOpenRegisters()->saveObject(object: $formatted, options: $options);
-					return $this->replaceInternalReferences(mapper: $openRegister, object: $object);
-				} catch (ValidationException $exception) {
-					return $this->objectService->getOpenRegisters()->handleValidationException($exception);
-				}
-
-			},
-			$fileParts
+		return $this->filePartRules()->createParts(
+			config: $config,
+			data: $data,
+			objectId: $objectId,
+			registerId: $registerId,
+			superSchemaId: $superSchemaId,
+			present: fn ($mapper, ObjectEntity $object): array => $this->replaceInternalReferences(mapper: $mapper, object: $object)
 		);
-
-		$errors = array_filter(
-			$fileParts,
-			function ($part) {
-				if ($part instanceof JSONResponse) {
-					return true;
-				}
-			}
-		);
-
-		if (count($errors) > 0) {
-			return array_shift($errors);
-		}
-
-		$dataDot[$filePartLocation] = $fileParts;
-
-		$filepartIds = array_map(
-			function ($filePart) {
-				return $filePart['id'];
-			},
-			$fileParts
-		);
-
-		$saveObject = clone $dataDot;
-		$saveObject[$filePartLocation] = $filepartIds;
-
-		$target = new ObjectFindTarget(register: $registerId, schema: $schemaId);
-		$openRegister->saveObject(object: $saveObject->jsonSerialize(), options: new ObjectSaveOptions(target: $target));
-
-		return $dataDot->jsonSerialize();
 	}//end processFilePartRule()
 
 	/**
@@ -5759,36 +5903,24 @@ class EndpointService implements EndpointServiceInterface {
 
 		$config = $ruleConfig['filepart_upload'];
 
-		$mappedData = $data;
-
-		if (isset($config['mappingId']) === true) {
-			$mapping = $this->mappingService->getMapping($config['mappingId']);
-			$mappedData = $this->mappingService->executeMapping(mapping: $mapping, input: $mappedData);
-		}
-
-		$mappedData['successful'] = $this->storageService->writePart(
-			partId: $mappedData['order'],
-			partUuid: $mappedData['id'],
-			data: $mappedData['data']
-		);
-
-		unset($data['data']);
-
-		if (isset($config['mappingOutId']) === true) {
-			$mappedData = $this->mappingService->executeMapping(
-				mapping: $this->mappingService->getMapping(mappingId: $config['mappingOutId']),
-				input: $mappedData
-			);
-		}
-
-		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find($context->objectId);
-		$object->setObject($mappedData);
-		$this->objectService->getOpenRegisters()->getMapper('objectEntity')->update($object);
-
-		$data['body'] = $mappedData;
-
-		return $data;
+		return $this->filePartRules()->uploadPart(config: $config, data: $data, objectId: $context->objectId);
 	}//end processFilePartUploadRule()
+
+	/**
+	 * The fileparts_create / filepart_upload work, shared with their flow nodes.
+	 *
+	 * @return FilePartRules The rules.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function filePartRules(): FilePartRules {
+		return new FilePartRules(
+			objectService: $this->objectService,
+			mappingService: $this->mappingService,
+			storageService: $this->storageService,
+			containerInterface: $this->containerInterface
+		);
+	}//end filePartRules()
 
 	/**
 	 * Refuse a JavaScript rule. Integriq runs no scripts: tenant-written code
@@ -5817,6 +5949,144 @@ class EndpointService implements EndpointServiceInterface {
 	}//end processJavaScriptRule()
 
 	/**
+	 * Run a `script` rule in the flow-code-runner ExApp, never in this process.
+	 *
+	 * The script sees the request parts as data without credential headers and
+	 * may change only the parameters (its `query`), the headers and the body;
+	 * a run over its limits or without the runner fails the request.
+	 *
+	 * @param EndpointRuleDispatch $context The rule being dispatched.
+	 * @param array                $data    The pipeline data.
+	 *
+	 * @return array The pipeline data with the parts the script changed.
+	 *
+	 * @throws Exception When the rule has no source, its limits exceed the ceilings, or the run fails.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+	 */
+	private function processScriptRule(EndpointRuleDispatch $context, array $data): array {
+		$rule = $context->rule;
+		$config = (array)($rule->getObject()['configuration'] ?? []);
+		$source = trim((string)($config['source'] ?? ''));
+		$name = (string)($rule->getObject()['name'] ?? $rule->getUuid());
+		if ($source === '') {
+			throw new Exception(sprintf("The script rule '%s' has no source.", $name));
+		}
+
+		$timeoutMs = (int)($config['timeoutMs'] ?? ScriptRule::DEFAULT_TIMEOUT_MS);
+		$memoryMb = (int)($config['memoryMb'] ?? ScriptRule::DEFAULT_MEMORY_MB);
+		if ($this->scriptRule === null) {
+			throw new Exception(sprintf("The script rule '%s' was not run: the script runtime is not wired.", $name));
+		}
+
+		$ceilings = $this->scriptRule->ceilings();
+		$refusal = ScriptRule::refuseLimits(
+			timeoutMs: $timeoutMs,
+			memoryMb: $memoryMb,
+			ceilingTimeout: $ceilings['timeoutMs'],
+			ceilingMemory: $ceilings['memoryMb']
+		);
+		if ($refusal !== null) {
+			throw new Exception(sprintf("The script rule '%s' was not run: %s", $name, $refusal));
+		}
+
+		$request = [
+			'timing'  => $context->timing,
+			'method'  => (string)($data['method'] ?? ''),
+			'path'    => (string)($data['path'] ?? ''),
+			'query'   => (array)($data['parameters'] ?? []),
+			'headers' => (array)($data['headers'] ?? []),
+			'body'    => $data['body'] ?? null,
+		];
+
+		$started = microtime(true);
+		try {
+			$result = $this->scriptRule->run(source: $source, request: $request, timeoutMs: $timeoutMs, memoryMb: $memoryMb);
+		} catch (ScriptRunFailedException $e) {
+			$this->recordScriptRun(
+				context: $context,
+				name: $name,
+				run: [
+					'statusCode' => Http::STATUS_INTERNAL_SERVER_ERROR,
+					'message'    => $e->getMessage(),
+					'durationMs' => (int)round((microtime(true) - $started) * 1000),
+					'sourceHash' => hash('sha256', $source),
+					'logs'       => [],
+				]
+			);
+			throw new Exception(sprintf("The script rule '%s' failed: %s", $name, $e->getMessage()), 0, $e);
+		}
+
+		$this->recordScriptRun(
+			context: $context,
+			name: $name,
+			run: [
+				'statusCode' => Http::STATUS_OK,
+				'message'    => sprintf("Script rule '%s' ran", $name),
+				'durationMs' => (int)$result['durationMs'],
+				'sourceHash' => $result['sourceHash'],
+				'logs'       => $result['logs'],
+			]
+		);
+
+		$data['parameters'] = $result['request']['query'];
+		$data['headers'] = $result['request']['headers'];
+		$data['body'] = $result['request']['body'];
+
+		return $data;
+	}//end processScriptRule()
+
+	/**
+	 * Leave a call log row for one script run: duration, outcome, source hash
+	 * and the script's log lines (REQ-GTP-004). Best-effort: a logging failure
+	 * never changes the request's outcome.
+	 *
+	 * @param EndpointRuleDispatch $context The rule being dispatched.
+	 * @param string               $name    The rule's name.
+	 * @param array                $run     `{statusCode, message, durationMs, sourceHash, logs}`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004
+	 */
+	private function recordScriptRun(EndpointRuleDispatch $context, string $name, array $run): void {
+		if ($context->dryRun === true) {
+			return;
+		}
+
+		try {
+			// System write, unscoped: the call_log schema is admin-only (REQ-OCD-012); the caller is not.
+			$this->orObjectService->saveObject(
+				object: [
+					'statusCode'    => (int)$run['statusCode'],
+					'statusMessage' => mb_substr((string)$run['message'], 0, 1000),
+					'direction'     => 'outbound',
+					'kind'          => 'triggered',
+					'target'        => ScriptRunnerInterface::APP_ID,
+					'durationMs'    => (int)$run['durationMs'],
+					'request'       => [
+						'rule'       => (string)$context->rule->getUuid(),
+						'name'       => $name,
+						'timing'     => $context->timing,
+						'endpoint'   => (string)$context->endpoint->getUuid(),
+						'sourceHash' => (string)$run['sourceHash'],
+					],
+					'response'      => [
+						'status' => (int)$run['statusCode'],
+						'logs'   => array_slice(array_map('strval', (array)$run['logs']), 0, 100),
+					],
+					'created'       => (new DateTime())->format('c'),
+				] + $this->organisationSelf(object: $context->endpoint),
+				options: RegisterSave::options(register: 'integriq', schema: 'call_log'),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable $e) {
+			$this->logger->warning('integriq: failed to record script rule call_log: '.$e->getMessage());
+		}
+	}//end recordScriptRun()
+
+	/**
 	 * Downloads a file based upon configuration
 	 *
 	 * @param EndpointRuleDispatch $context The pipeline run, with the rule configuration and the id of the requested object.
@@ -5842,58 +6112,13 @@ class EndpointService implements EndpointServiceInterface {
 
 		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find(identifier: $objectId);
 
-		if (isset($data['parameters']['filename']) === true) {
-			$filename = $data['parameters']['filename'];
-		}
+		$file = (new DownloadRuleFile(files: $this->orFileService))->find(
+			object: $object,
+			config: $config,
+			parameters: (array)($data['parameters'] ?? [])
+		);
 
-		if (isset($config['filenamePosition']) === true) {
-			$dot = new Dot($object->jsonSerialize());
-			$filename = $dot->get($config['filenamePosition']);
-		}
-
-		$files = $this->orFileService->getFiles(object: $object, sharedFilesOnly: false);
-
-		// Try to get filename from object its files (only works when object has 1 file).
-		if (isset($filename) === false && count($object->getFiles()) === 1) {
-			$filename = $object->getFiles()[0]['title'];
-		}
-
-		// Try to get filename from files found with fileservice (only works when object has 1 file).
-		if (isset($filename) === false && count($files) === 1) {
-			$filename = $files[0]->getName();
-		}
-
-		if (isset($filename) === false) {
-			throw new Exception('File could not be determined');
-		}
-
-		if (isset($data['parameters']['version']) === true) {
-			/*
-			 * @var File $file
-			 */
-
-			// OpenRegister beta FileService::getFile() has no version argument yet.
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		} elseif (isset($data['parameters']['versie']) === true) {
-			/*
-			 * @var File $file
-			 *
-			 * @TODO: This can be nicer by mapping, but let's first get something sure.
-			 */
-
-			// OpenRegister beta FileService::getFile() has no versie argument yet.
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		} else {
-			/*
-			 * @var File $file
-			 */
-
-			$file = $this->orFileService->getFile(object: $object, file: $filename);
-		}//end if
-
-		$response = new DataDownloadResponse(data: $file->getContent(), filename: $file->getName(), contentType: $file->getMimeType());
-
-		return $response;
+		return new DataDownloadResponse(data: $file->getContent(), filename: $file->getName(), contentType: $file->getMimeType());
 	}//end processDownloadRule()
 
 	/**

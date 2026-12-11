@@ -148,6 +148,108 @@ XML;
 	}//end testCallSoapSourceRefusesASourceWithoutAWsdlAndRestoresTheNullEntityLoader()
 
 	/**
+	 * A WSDL the SOAP client cannot parse surfaces as the SoapFault it raised.
+	 *
+	 * @return void
+	 */
+	public function testAnUnparsableWsdlRethrowsTheSoapFault(): void {
+		$this->expectException(\SoapFault::class);
+		$this->expectExceptionMessage('Parsing WSDL');
+
+		(new SOAPService(cookieJar: new CookieJar()))->setupEngine(
+			source: $this->source(['wsdl' => 'https://soap.example.test/broken?wsdl', 'soapVersion' => '1.1', 'permanentWsdl' => false]),
+			passedConfig: $this->config(wsdl: 'this is no wsdl')
+		);
+	}//end testAnUnparsableWsdlRethrowsTheSoapFault()
+
+	/**
+	 * The dynamic dataset of a query result is read down to its QueryExecResult, NewDataSet named DocumentElement.
+	 *
+	 * @return void
+	 */
+	public function testTheDynamicDatasetIsReadDownToItsQueryExecResult(): void {
+		$result = $this->parseDynamicXsd(
+			'<NewDataSet><QueryExecResult><naam>Jansen</naam><nummer>7</nummer></QueryExecResult></NewDataSet>'
+		);
+
+		$this->assertInstanceOf(\SimpleXMLElement::class, $result);
+		$this->assertSame(['naam' => 'Jansen', 'nummer' => '7'], json_decode(json_encode($result), true));
+	}//end testTheDynamicDatasetIsReadDownToItsQueryExecResult()
+
+	/**
+	 * A dataset without a DocumentElement, or XML that does not parse, reads as null.
+	 *
+	 * @return void
+	 */
+	public function testADatasetWithoutADocumentElementOrUnparsableXmlIsNull(): void {
+		$this->assertNull($this->parseDynamicXsd('<Other><x>1</x></Other>'));
+		$this->assertNull($this->parseDynamicXsd('<unclosed>'));
+	}//end testADatasetWithoutADocumentElementOrUnparsableXmlIsNull()
+
+	/**
+	 * A SOAP call loads the WSDL from its local copy (libxml passes a null public id for a file), answers
+	 * with the decoded result, and leaves the entity loader pinned to null afterwards.
+	 *
+	 * @return void
+	 */
+	public function testCallSoapSourceLoadsTheWsdlAndAnswersTheDecodedResult(): void {
+		$response = (new SOAPService(cookieJar: new CookieJar()))->callSoapSource(
+			source: $this->source(configuration: ['wsdl' => 'https://soap.example.test/echo?wsdl', 'soapVersion' => '1.1', 'permanentWsdl' => false]),
+			soapAction: 'Echo',
+			config: array_merge($this->config(), ['body' => '[{"text":"hallo"}]'])
+		);
+
+		$this->assertSame(expected: 200, actual: $response->getStatusCode());
+		$this->assertSame(expected: ['result' => 'hallo terug'], actual: json_decode(json: (string)$response->getBody(), associative: true));
+		$this->assertStringContainsString(needle: '>hallo</', haystack: (string)end($this->history)['request']->getBody());
+
+		$loader = libxml_get_external_entity_loader();
+		$this->assertIsCallable(actual: $loader);
+		$this->assertNull(actual: $loader(null, 'file:///etc/hostname', []));
+	}//end testCallSoapSourceLoadsTheWsdlAndAnswersTheDecodedResult()
+
+	/**
+	 * Start every test from libxml's default entity loader: callSoapSource (here or in an earlier test
+	 * class) leaves it pinned to null, and ext-soap then cannot read the local WSDL copy.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+		libxml_set_external_entity_loader(null);
+	}//end setUp()
+
+	/**
+	 * Reset libxml's entity loader to its default, which callSoapSource leaves pinned to null.
+	 *
+	 * @return void
+	 */
+	protected function tearDown(): void {
+		libxml_set_external_entity_loader(null);
+		libxml_clear_errors();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Run the private parseDynamicXsd.
+	 *
+	 * @param string $xml The `any` XML of the result.
+	 *
+	 * @return \SimpleXMLElement|null
+	 */
+	private function parseDynamicXsd(string $xml): ?\SimpleXMLElement {
+		$method = new \ReflectionMethod(SOAPService::class, 'parseDynamicXsd');
+
+		// The self-validation always warns "Invalid Schema": the dataset is not an XSD. That warning is not under test.
+		set_error_handler(static fn (int $errno, string $message): bool => str_contains($message, 'Invalid Schema'), E_WARNING);
+		try {
+			return $method->invoke(new SOAPService(cookieJar: new CookieJar()), $xml);
+		} finally {
+			restore_error_handler();
+		}
+	}//end parseDynamicXsd()
+
+	/**
 	 * A SOAP source.
 	 *
 	 * @param array<string, mixed> $configuration The source configuration.
@@ -165,17 +267,18 @@ XML;
 	 * The client config: a mocked handler serving the WSDL, then the answer.
 	 *
 	 * @param string $answer The SOAP answer.
+	 * @param string $wsdl   The WSDL served.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function config(string $answer = self::ANSWER_11): array {
+	private function config(string $answer = self::ANSWER_11, string $wsdl = self::WSDL): array {
 		$this->history = [];
 		// Answered by URL, not by order: a permanent WSDL is cached on disk and
 		// is then not fetched again.
 		$stack = HandlerStack::create(
-			static function (RequestInterface $request) use ($answer): PromiseInterface {
+			static function (RequestInterface $request) use ($answer, $wsdl): PromiseInterface {
 				if (str_ends_with((string)$request->getUri(), '?wsdl') === true) {
-					return Create::promiseFor(new Response(200, ['Content-Type' => 'text/xml'], self::WSDL));
+					return Create::promiseFor(new Response(200, ['Content-Type' => 'text/xml'], $wsdl));
 				}
 
 				return Create::promiseFor(new Response(200, ['Content-Type' => 'text/xml; charset=utf-8'], $answer));
@@ -184,4 +287,24 @@ XML;
 		$stack->push(Middleware::history($this->history));
 		return ['handler' => $stack];
 	}//end config()
+
+	/**
+	 * While a WSDL resolves its imports, only the WSDL's own http(s) host may be
+	 * loaded; a local file, another scheme or another host loads nothing (integriq#960).
+	 *
+	 * @return void
+	 */
+	public function testTheEntityLoaderOnlyReachesTheWsdlHost(): void {
+		$host = 'wsdl.example.test';
+
+		$this->assertSame('https://wsdl.example.test/types.xsd', SOAPService::allowedEntity(system: 'https://wsdl.example.test/types.xsd', wsdlHost: $host));
+		$this->assertSame('http://WSDL.example.test/a.xsd', SOAPService::allowedEntity(system: 'http://WSDL.example.test/a.xsd', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: 'file:///etc/passwd', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: '/etc/passwd', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: 'php://filter/resource=/etc/passwd', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: 'http://169.254.169.254/latest/meta-data/', wsdlHost: $host));
+		$this->assertNull(SOAPService::allowedEntity(system: 'https://wsdl.example.test/x.xsd', wsdlHost: null));
+		$this->assertSame('/tmp/abc.wsdl', SOAPService::allowedEntity(system: '/tmp/abc.wsdl', wsdlHost: $host, localWsdl: '/tmp/abc.wsdl'));
+		$this->assertNull(SOAPService::allowedEntity(system: '/tmp/other.xsd', wsdlHost: $host, localWsdl: '/tmp/abc.wsdl'));
+	}//end testTheEntityLoaderOnlyReachesTheWsdlHost()
 }//end class

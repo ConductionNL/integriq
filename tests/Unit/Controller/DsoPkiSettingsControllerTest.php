@@ -224,7 +224,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testAChosenAccountJoinsTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['dso-intake' => ['create', 'update']];
@@ -244,7 +244,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testARefusedAccountDoesNotStayInTheIntakeGroup(): void {
 		$this->addAccount(uid: 'reader', grants: ['read']);
@@ -262,7 +262,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/dso-omgevingsloket/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testThePreviousAccountLeavesTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['dso-intake' => ['create', 'update']];
@@ -284,7 +284,7 @@ class DsoPkiSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
 	 */
 	public function testGetReportsWhetherTheHandlerGroupIsEmpty(): void {
 		$this->addDsoConsumer(userId: 'dso-intake');
@@ -302,4 +302,84 @@ class DsoPkiSettingsControllerTest extends TestCase {
 		$this->assertSame(['id' => 'dso-behandelaars', 'empty' => false], $data['handlerGroup']);
 
 	}//end testGetReportsWhetherTheHandlerGroupIsEmpty()
+
+	/**
+	 * PKIoverheid mode with an unusable chain is refused with the chain errors,
+	 * and nothing is written.
+	 *
+	 * @return void
+	 */
+	public function testAnUnusablePkiChainIsRefused(): void {
+		$this->params = ['mode' => 'pkioverheid', 'signingCertificate' => 'not a pem', 'rootCa' => '', 'userId' => 'dso-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertNotEmpty($response->getData()['errors']);
+		$this->assertContainsOnly('string', $response->getData()['errors']);
+		$this->assertSame([[], []], [$this->worldConsumers, $this->worldWrites]);
+
+	}//end testAnUnusablePkiChainIsRefused()
+
+	/**
+	 * A save OpenRegister refuses answers 400 with the reason.
+	 *
+	 * @return void
+	 */
+	public function testARefusedSaveAnswers400(): void {
+		$this->worldRefuseWritesTo = ['consumer'];
+		$this->params = ['mode' => 'hmac', 'hmacSecret' => 's', 'userId' => ''];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(
+			['errors' => ['The DSO connection was not saved: OpenRegister refused the create on consumer']],
+			$response->getData()
+		);
+		$this->assertSame([], $this->worldConsumers);
+
+	}//end testARefusedSaveAnswers400()
+
+	/**
+	 * Rights that cannot be checked save with a warning instead of a refusal.
+	 *
+	 * @return void
+	 */
+	public function testUncheckableRightsSaveWithAWarning(): void {
+		$this->worldHasPermissionHandler = false;
+		$this->params = ['mode' => 'hmac', 'hmacSecret' => 's', 'userId' => 'dso-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(
+			['The rights of account dso-intake could not be checked. Pushes are refused until they can be.'],
+			$response->getData()['warnings']
+		);
+		$this->assertSame('dso-intake', array_values($this->worldConsumers)[0]['userId']);
+
+	}//end testUncheckableRightsSaveWithAWarning()
+
+	/**
+	 * Two DSO connections are ambiguous: reading and saving both answer 409.
+	 *
+	 * @return void
+	 */
+	public function testTwoConnectionsAreAConflict(): void {
+		$this->addDsoConsumer(userId: 'dso-intake');
+		$this->addDsoConsumer(userId: 'dso-intake', uuid: 'consumer-dso-2');
+		$this->params = ['mode' => 'hmac', 'hmacSecret' => 's', 'userId' => ''];
+
+		foreach ([$this->controller()->getConfig(), $this->controller()->setConfig()] as $response) {
+			$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+			$this->assertSame(
+				['errors' => ['More than one DSO connection exists. Remove all but one on the Consumers page.']],
+				$response->getData()
+			);
+		}
+
+		$this->assertSame([], $this->worldWrites);
+
+	}//end testTwoConnectionsAreAConflict()
 }//end class

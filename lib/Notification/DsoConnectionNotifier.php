@@ -144,7 +144,7 @@ class DsoConnectionNotifier implements INotifier {
 	 *
 	 * @return string The parsed subject.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
 	 */
 	private function openFormulierenSubject(IL10N $l, string $reason): string {
 		return match ($reason) {
@@ -174,7 +174,7 @@ class DsoConnectionNotifier implements INotifier {
 	 *
 	 * @return string The parsed subject.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
 	 */
 	private function digitalPostSubject(IL10N $l, string $reason): string {
 		return match ($reason) {
@@ -195,7 +195,7 @@ class DsoConnectionNotifier implements INotifier {
 	 *
 	 * @return string The subject.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-connection-without-a-usable-account-refuses-with-503
 	 */
 	private function webhookSubject(IL10N $l, string $label, string $reason): string {
 		return match ($reason) {

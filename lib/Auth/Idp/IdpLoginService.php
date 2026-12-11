@@ -63,7 +63,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @var string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	public const ERROR_ASSURANCE_BELOW_FLOOR = 'assurance_below_floor';
 
@@ -75,7 +75,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @var string
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public const ERROR_ATTRIBUTES_NOT_DISCLOSED = 'attributes_not_disclosed';
 
@@ -142,7 +142,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @throws IdpAssertionException When anything about the request or the broker is not in order.
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-a-login-starts-at-integriq-with-a-signed-single-use-state-req-idp-001
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function start(string $provider, array $params): string {
 		$login = new IdpLoginStart(provider: $provider, organisation: strtolower(trim((string)($params['organisation'] ?? ''))));
@@ -182,7 +182,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @throws IdpAssertionException When the adapter gave no request to follow.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	private function beginAt(GovernmentIdpAdapterInterface $adapter, IdpLoginStart $login): array {
 		$context = [
@@ -217,7 +217,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	private function storeState(IdpLoginStart $login, string $requestId): void {
 		$this->states->store(
@@ -257,8 +257,8 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @throws IdpAssertionException When the response answers no stored state (an IdP-initiated flow included).
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-the-callback-returns-the-browser-with-a-one-time-code-req-idp-002
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function callback(string $provider, array $callback, ?int $now = null): string {
 		$relay = self::relayOf(callback: $callback);
@@ -331,7 +331,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @throws IdpAssertionException On any failure.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	private function finish(IdpLoginCallback $login): string {
 		if ($login->state['provider'] !== $login->provider) {
@@ -383,7 +383,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @return string The relay state, or '' when the callback carries none.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
 	 */
 	private static function relayOf(array $callback): string {
 		foreach (['RelayState', 'state'] as $name) {
@@ -410,8 +410,8 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
 	 */
 	private function expectedAudience(IdpRegistration $registration): string {
 		if ($registration->kind() === IdpRegistration::KIND_OIDC) {
@@ -431,7 +431,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @throws IdpAssertionException When the organisation has no enabled registration for the provider.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
 	 */
 	private function registrationFor(IdpLoginCallback $login): IdpRegistration {
 		$registration = $this->registrations->find(organisation: $login->state['organisation'], provider: $login->provider);
@@ -484,23 +484,33 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * The trust the assertion carries, when it meets the trust the login asked for.
 	 *
 	 * The identity provider's own spellings are read through the registration's
-	 * `assuranceMapping`.
+	 * `assuranceMapping`. A Yivi login's level is the registration's `yiviTrust`.
 	 *
 	 * @param IdpLoginCallback $login        The login being finished.
 	 * @param IdpRegistration  $registration The organisation's registration.
 	 *
 	 * @return string The mapped trust.
 	 *
-	 * @throws IdpAssuranceBelowFloorException When the assurance level is below the floor, whatever the start asked.
+	 * @throws IdpAssuranceBelowFloorException When a government provider's level is below the floor, whatever the start asked.
 	 * @throws IdpAssertionException When the assurance level is below the trust asked for.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	private function sufficientTrust(IdpLoginCallback $login, IdpRegistration $registration): string {
 		$level = (string)($login->assertion['assuranceLevel'] ?? '');
 		$aliases = $registration->stringMap(key: 'assuranceMapping');
+		if ($login->provider === TrustLevelMapper::PROVIDER_YIVI) {
+			// A disclosure has no assurance level: the registration says what
+			// it is worth, and the floor does not apply to it (design D5).
+			$level = $registration->yiviTrust();
+			$aliases = [];
+		}
+
 		$trust = $this->trustMapper->map(provider: $login->provider, level: $level, aliases: $aliases);
-		if ($this->trustMapper->meetsFloor(trust: $trust) === false) {
+		if ($this->trustMapper->floorApplies(provider: $login->provider) === true
+			&& $this->trustMapper->meetsFloor(trust: $trust) === false
+		) {
 			throw new IdpAssuranceBelowFloorException(
 				provider: $login->provider,
 				levelUsed: $this->trustMapper->canonicalLevel(level: $level, aliases: $aliases)
@@ -526,7 +536,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @throws IdpAssertionException When the subject or the branch is unusable.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	private function envelopeFor(IdpLoginCallback $login, IdpConsumer $consumer, IdpRegistration $registration): SubjectEnvelope {
 		if ($login->provider === TrustLevelMapper::PROVIDER_YIVI) {
@@ -557,7 +567,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @return AttributeEnvelopeFactory
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	private function attributeEnvelopes(): AttributeEnvelopeFactory {
 		return new AttributeEnvelopeFactory(pseudonyms: $this->pseudonyms);
@@ -618,7 +628,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @throws IdpAssertionException When the registration is polymorphic or its salt cannot be read.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
 	 */
 	private function saltFor(IdpRegistration $registration): string {
 		if ($registration->isPolymorphic() === true) {
@@ -702,7 +712,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 *
 	 * @throws IdpAssertionException When a parameter is unusable.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
 	 */
 	private function assertStartParameters(IdpLoginStart $login): void {
 		$knownTrust = [TrustLevelMapper::TRUST_LOW, TrustLevelMapper::TRUST_SUBSTANTIAL, TrustLevelMapper::TRUST_HIGH];
@@ -710,7 +720,9 @@ class IdpLoginService implements IdpLoginServiceInterface {
 			throw new IdpAssertionException(message: 'The login names no organisation or no known trust level.');
 		}
 
-		if ($this->trustMapper->meetsFloor(trust: $login->trust) === false) {
+		if ($this->trustMapper->floorApplies(provider: $login->provider) === true
+			&& $this->trustMapper->meetsFloor(trust: $login->trust) === false
+		) {
 			throw new IdpAssertionException(message: 'The login asks for a trust level below the floor of substantial, so no login starts.');
 		}
 
@@ -734,7 +746,7 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @throws IdpAssertionException When the organisation has no enabled registration for the provider, or the list
 	 *                               is empty or names an attribute the registration does not allow.
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	private function disclosureFor(IdpLoginStart $login, string $requested): ?AttributeDisclosureRequest {
 		if ($login->provider !== TrustLevelMapper::PROVIDER_YIVI) {

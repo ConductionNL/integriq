@@ -18,7 +18,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+ * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
  */
 
 declare(strict_types=1);
@@ -28,7 +28,7 @@ namespace OCA\Integriq\Service\Registration;
 /**
  * The settings and steps of one ZGW registration.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+ * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
  */
 final class ZgwRegistrationRun {
 
@@ -38,7 +38,7 @@ final class ZgwRegistrationRun {
 	 * @param array<string,mixed>            $settings The target's ZGW settings.
 	 * @param array<int,array<string,mixed>> $steps    The steps done, oldest first.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function __construct(
 		public readonly array $settings,
@@ -53,7 +53,7 @@ final class ZgwRegistrationRun {
 	 *
 	 * @return array<string,mixed>|null
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function done(string $step): ?array {
 		foreach ($this->steps as $done) {
@@ -72,7 +72,7 @@ final class ZgwRegistrationRun {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function record(array $step): void {
 		$this->steps[] = $step;
@@ -83,7 +83,7 @@ final class ZgwRegistrationRun {
 	 *
 	 * @return array<int,array<string,mixed>>
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function steps(): array {
 		return $this->steps;

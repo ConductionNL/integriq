@@ -41,20 +41,21 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCP\IL10N;
 use UnexpectedValueException;
 
 /**
  * Reads the step id and the `onError` policy a node needs but is not handed.
  *
- * @spec openspec/changes/integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
  */
 final class FlowNodeSupport {
 
@@ -96,7 +97,7 @@ final class FlowNodeSupport {
 	 *
 	 * @return string The step id, or the node id when the step is unnamed.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function stepId(array $config, array $context, string $nodeId): string {
 		$candidates = [
@@ -126,7 +127,7 @@ final class FlowNodeSupport {
 	 *
 	 * @return string One of `stop`, `continue`, `dead_letter`.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function onErrorPolicy(array $config, array $context): string {
 		$candidates = [
@@ -162,7 +163,7 @@ final class FlowNodeSupport {
 	 *
 	 * @throws UnexpectedValueException When the value is not a known policy.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function assertOnError(array $config, IL10N $l10n): void {
 		if (array_key_exists('onError', $config) === false) {
@@ -188,7 +189,7 @@ final class FlowNodeSupport {
 	 *
 	 * @return array<string, string> The field definition.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function onErrorField(IL10N $l10n): array {
 		return [
@@ -217,7 +218,7 @@ final class FlowNodeSupport {
 	 *
 	 * @throws UnexpectedValueException When the reference is inline or empty.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function assertReference(array $config, string $key, IL10N $l10n): void {
 		$reference = ($config[$key] ?? null);
@@ -241,4 +242,30 @@ final class FlowNodeSupport {
 		}
 
 	}//end assertReference()
+
+	/**
+	 * Write a node's own summary for this hop onto the run log.
+	 *
+	 * The engine hands a {@see FlowStepReport} through the context and drains
+	 * it onto the step's log entry after each hop. Silently a no-op when the
+	 * handle is absent: a run from before this handle existed, or a caller
+	 * that never wired one. The report must stay small and JSON-serialisable;
+	 * the run log is kept for months.
+	 *
+	 * @param array $context The run context.
+	 * @param string $key The entry's key within the step's `report` map.
+	 * @param array $report The summary, in `{bucket: {count: n}}` shape.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	public static function report(array $context, string $key, array $report): void {
+		$handle = ($context[FlowStepReport::CONTEXT_KEY] ?? null);
+		if (($handle instanceof FlowStepReport) === false) {
+			return;
+		}
+
+		$handle->put(key: $key, value: $report);
+	}//end report()
 }//end class

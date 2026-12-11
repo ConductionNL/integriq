@@ -11,7 +11,7 @@
  * than on a live instance.
  *
  * Spec coverage:
- * openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md (REQ-SREG-001)
+ * openspec/specs/submission-registration/spec.md (REQ-SREG-001)
  * openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md (REQ-IRT-001)
  */
 

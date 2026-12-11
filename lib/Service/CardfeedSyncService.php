@@ -170,7 +170,8 @@ class CardfeedSyncService implements CardfeedSyncServiceInterface {
 
 			$this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_ACCOUNT, uuid: $existing->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_ACCOUNT, uuid: $existing->getUuid()),
+				_rbac: false
 			);
 
 			return [
@@ -191,7 +192,8 @@ class CardfeedSyncService implements CardfeedSyncServiceInterface {
 				'seenTransactionIds' => [],
 				'lifecycleState' => 'active',
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_ACCOUNT)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_ACCOUNT),
+			_rbac: false
 		);
 
 		return [
@@ -225,7 +227,8 @@ class CardfeedSyncService implements CardfeedSyncServiceInterface {
 					'register' => self::REGISTER,
 					'schema' => self::SCHEMA_ACCOUNT,
 				],
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -309,7 +312,8 @@ class CardfeedSyncService implements CardfeedSyncServiceInterface {
 
 		$this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_ACCOUNT, uuid: $account->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_ACCOUNT, uuid: $account->getUuid()),
+			_rbac: false
 		);
 
 		// Keep the in-memory entity in step for callers holding the reference.
@@ -410,7 +414,8 @@ class CardfeedSyncService implements CardfeedSyncServiceInterface {
 					'transactionCount' => count($pull['transactions']),
 					'transactions' => $pull['transactions'],
 				],
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_BATCH)
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_BATCH),
+				_rbac: false
 			);
 
 			$this->eventService->emitCloudEvent(
@@ -562,7 +567,8 @@ class CardfeedSyncService implements CardfeedSyncServiceInterface {
 					'cardfeedSourceSlug' => $sourceSlug,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 

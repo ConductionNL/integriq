@@ -18,18 +18,17 @@
   the readable mirror SubscriptionSigningDefaultListener writes on save:
   `protocolSettings` is writeOnly, so it never reaches this page.
 
-  @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+  @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
   @spec openspec/specs/webhook-signing/spec.md#requirement-the-subscription-page-states-what-a-receiver-must-compute-req-sow-002
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="subscription-signing"
+		:name="t('integriq', 'Webhook signing')"
+		size="normal"
 		data-testid="subscription-signing-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="signing">
-			<h2>{{ t('integriq', 'Webhook signing') }}</h2>
-
 			<p class="signing__intro">
 				{{
 					t(
@@ -75,15 +74,16 @@
 				</ul>
 			</section>
 		</div>
-	</NcModal>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 
 // Vue's text interpolation escapes already; letting translate() escape too
 // would print `&lt;t&gt;` where the recipe says `<t>`.
@@ -92,7 +92,7 @@ const NO_ESCAPE = { escape: false }
 export default {
 	name: 'SubscriptionSigningModal',
 
-	components: { NcModal, NcButton },
+	components: { CnDialog, NcButton },
 
 	props: {
 		open: {
@@ -197,7 +197,7 @@ export default {
 		 * Reset reveal state and recompute hasSecret when opened.
 		 *
 		 * @param {boolean} next The new open value.
-		 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 		 */
 		open(next) {
 			if (next) {
@@ -215,7 +215,7 @@ export default {
 		 * Resolve the subscription UUID for the API path.
 		 *
 		 * @return {string|undefined}
-		 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 		 */
 		subId() {
 			return this.subscription?.uuid || this.subscription?.id
@@ -224,7 +224,7 @@ export default {
 		/**
 		 * Generate a fresh signing secret.
 		 *
-		 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 		 */
 		async generate() {
 			await this.call(
@@ -236,7 +236,7 @@ export default {
 		/**
 		 * Rotate the current signing secret.
 		 *
-		 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 		 */
 		async rotate() {
 			await this.call(
@@ -250,7 +250,7 @@ export default {
 		 *
 		 * @param {string} path The endpoint suffix (signing-secret[/rotate]).
 		 * @param {string} successMsg The toast on success.
-		 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 		 */
 		async call(path, successMsg) {
 			const id = this.subId()
@@ -282,7 +282,7 @@ export default {
 		/**
 		 * Copy the revealed secret to the clipboard.
 		 *
-		 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
 		 */
 		copy() {
 			if (navigator?.clipboard && this.revealed) {
@@ -296,7 +296,6 @@ export default {
 
 <style scoped>
 .signing {
-	padding: 20px;
 	min-width: 420px;
 	display: flex;
 	flex-direction: column;

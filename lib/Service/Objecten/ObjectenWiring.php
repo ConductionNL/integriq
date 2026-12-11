@@ -23,7 +23,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ use Psr\Container\ContainerInterface;
 /**
  * The facade's service registrations.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class ObjectenWiring {
 
@@ -47,7 +47,7 @@ class ObjectenWiring {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public static function register(IRegistrationContext $context): void {
 		$context->registerService(

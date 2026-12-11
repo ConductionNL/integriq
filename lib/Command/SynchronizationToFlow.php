@@ -30,7 +30,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use Symfony\Component\Console\Input\InputInterface;
 /**
  * Renders a Synchronization as a disabled, reviewable flow document.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#3-migration--deprecation
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#3-migration--deprecation
  */
 class SynchronizationToFlow extends Command {
 	use GeneratedFlowOutput;
@@ -99,7 +99,7 @@ class SynchronizationToFlow extends Command {
 	 *
 	 * @throws SynchronizationNotMigratableException When the entity cannot be migrated.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	protected function generateFlow(InputInterface $input): array {
 		return $this->generator->generateFor(reference: (string)$input->getArgument('synchronization'));

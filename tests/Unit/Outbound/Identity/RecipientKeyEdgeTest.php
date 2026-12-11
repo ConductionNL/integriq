@@ -151,4 +151,18 @@ class RecipientKeyEdgeTest extends TestCase {
 
 	}//end testAnEmailWithoutAnAtHasNoKey()
 
+	/**
+	 * Without a channel, a bare nine-digit address is a BSN keyed as digital post keys it.
+	 *
+	 * @return void
+	 */
+	public function testABsnWithoutAChannelIsKeyedAsDigitalPostKeysIt(): void {
+		$this->phoneNumbers->expects($this->never())->method('toE164');
+
+		$expected = 'bsn:' . hash_hmac('sha256', '999993653', self::SECRET);
+		$this->assertSame($expected, $this->key->normalise('', ' 999993653 '));
+		$this->assertSame($expected, $this->key->normalise('digital-post', '999993653'));
+
+	}//end testABsnWithoutAChannelIsKeyedAsDigitalPostKeysIt()
+
 }//end class

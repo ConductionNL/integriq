@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Spec coverage: openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md
- * and openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md
+ * and openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md
  *
  * The SMS provider seam as a running instance shows it: the provider picker
  * of an SMS source, a mistyped provider stored as a failure, a signed Twilio

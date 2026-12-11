@@ -22,7 +22,7 @@
  * why InitializeRegister is also declared under <install> in info.xml. There is
  * nothing to drain or drop on a first install, so that is the correct outcome.
  *
- * Cross-ref: openspec/changes/openconnector-register-storage/specs/openconnector-storage-migration/spec.md
+ * Cross-ref: openspec/changes/archive/2026-06-14-openconnector-register-storage/specs/openconnector-storage-migration/spec.md
  * REQ-001/005, local ADR-012 (strangler-fig pattern), GH #820.
  *
  * @category Migration

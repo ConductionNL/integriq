@@ -23,7 +23,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use Exception;
 /**
  * Thrown on any DSO provider/transport or configuration failure.
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
 class DsoProviderException extends Exception {
 }//end class

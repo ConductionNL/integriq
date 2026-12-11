@@ -65,12 +65,14 @@
 		</NcEmptyContent>
 
 		<template v-else>
+			<div class="idp-registrations__scroll">
 			<table class="idp-registrations" data-testid="idp-registrations-table">
 				<thead>
 					<tr>
 						<th scope="col">{{ t('integriq', 'Organisation') }}</th>
 						<th scope="col">{{ t('integriq', 'Provider') }}</th>
 						<th scope="col">{{ t('integriq', 'Protocol') }}</th>
+						<th scope="col">{{ t('integriq', 'Trust') }}</th>
 						<th scope="col">{{ t('integriq', 'Status') }}</th>
 						<th scope="col">{{ t('integriq', 'Metadata URL') }}</th>
 						<th scope="col">{{ t('integriq', 'Actions') }}</th>
@@ -84,6 +86,9 @@
 						<td>{{ organisationName(row) }}</td>
 						<td>{{ labelOf(providers, row.provider) }}</td>
 						<td>{{ labelOf(kinds, row.kind) }}</td>
+						<td data-testid="idp-registration-trust">
+							{{ trustText(row.trust) }}
+						</td>
 						<td>
 							<span data-testid="idp-registration-status">{{
 								statusText(row.status, row.reasons)
@@ -122,7 +127,8 @@
 								{{ t('integriq', 'Copy') }}
 							</NcButton>
 						</td>
-						<td class="idp-registrations__actions">
+						<td>
+							<div class="idp-registrations__actions">
 							<NcButton
 								:disabled="busy === row.id"
 								data-testid="idp-registration-test"
@@ -158,10 +164,12 @@
 								@click="deleting = row">
 								{{ t('integriq', 'Delete') }}
 							</NcButton>
+							</div>
 						</td>
 					</tr>
 				</tbody>
 			</table>
+			</div>
 			<div class="integriq-admin__matrix-actions">
 				<NcButton
 					variant="primary"
@@ -218,6 +226,7 @@ import {
 	REGISTRATIONS_URL,
 	statusText,
 	testUrl,
+	trustText,
 } from './idpRegistration.js'
 
 /**
@@ -226,7 +235,7 @@ import {
  * registrations are OpenRegister objects; integriq only adds the readiness
  * overview and the Test checks, neither of which returns a secret.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
 export default {
 	name: 'IdpRegistrationSettings',
@@ -260,7 +269,7 @@ export default {
 		}
 	},
 
-	/** @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008 */
+	/** @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008 */
 	async mounted() {
 		await Promise.all([this.load(), this.loadOptions()])
 	},
@@ -270,11 +279,12 @@ export default {
 		t,
 		labelOf,
 		statusText,
+		trustText,
 
 		/**
 		 * Read the overview: the flag, Keepiq and every registration's readiness.
 		 *
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		async load() {
 			this.loadError = ''
@@ -299,7 +309,7 @@ export default {
 		 * Read the organisations and the credentials the pickers offer. A
 		 * failure leaves a picker empty; it does not block the table.
 		 *
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		async loadOptions() {
 			const [organisations, credentials] = await Promise.allSettled([
@@ -322,7 +332,7 @@ export default {
 		 *
 		 * @param {object} row The registration row.
 		 * @return {string} The name.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		organisationName(row) {
 			const id = row.organisation || ''
@@ -330,7 +340,7 @@ export default {
 			return row.label ? `${name} (${row.label})` : name
 		},
 
-		/** @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008 */
+		/** @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008 */
 		add() {
 			this.saveError = ''
 			this.editing = emptyDraft()
@@ -340,7 +350,7 @@ export default {
 		 * Open the modal on the stored registration.
 		 *
 		 * @param {object} row The registration row.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		async edit(row) {
 			this.busy = row.id
@@ -359,7 +369,7 @@ export default {
 		 * Store the modal's payload: a new object, or the edited one.
 		 *
 		 * @param {{id: string|null, payload: object}} event The modal's save.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		async save({ id, payload }) {
 			this.saving = true
@@ -388,7 +398,7 @@ export default {
 		 * Switch a registration on or off, keeping everything else as stored.
 		 *
 		 * @param {object} row The registration row.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		async toggle(row) {
 			this.busy = row.id
@@ -412,7 +422,7 @@ export default {
 		 * Run the Test checks and show each one as passed or failed.
 		 *
 		 * @param {object} row The registration row.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		async test(row) {
 			this.busy = row.id
@@ -433,7 +443,7 @@ export default {
 		/**
 		 * Delete the registration the dialog confirmed.
 		 *
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		async remove() {
 			const row = this.deleting
@@ -454,7 +464,7 @@ export default {
 		 * Copy a metadata URL to the clipboard.
 		 *
 		 * @param {string} url The URL.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		async copy(url) {
 			try {
@@ -482,6 +492,15 @@ export default {
 	vertical-align: top;
 }
 
+.idp-registrations__scroll {
+	overflow-x: auto;
+	max-width: 100%;
+}
+
+.idp-registrations__url {
+	max-width: 320px;
+}
+
 .idp-registrations__url code {
 	word-break: break-all;
 }
@@ -490,6 +509,7 @@ export default {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--default-grid-baseline);
+	min-width: 280px;
 }
 
 .idp-registrations__checks {

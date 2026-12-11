@@ -1,6 +1,8 @@
 {
     "translations": {
         "synchronizations": "Synchronisierungen",
+        "Fixed value": "Fester Wert",
+        "Add fixed value": "Festen Wert hinzufügen",
         "A signing secret is configured (hidden).": "Ein Signaturgeheimnis ist konfiguriert (verborgen).",
         "Copied to clipboard": "In die Zwischenablage kopiert",
         "Copy": "Kopieren",
@@ -205,7 +207,7 @@
         "Configure where data comes from.": "Konfigurieren, woher die Daten stammen.",
         "Configure where data is written to.": "Konfigurieren, wohin die Daten geschrieben werden.",
         "Content path (optional)": "Inhaltspfad (optional)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Legen Sie fest, welche Nextcloud-Gruppen jede Integriq-Aktion aufrufen dürfen (ADR-023). Administratoren werden immer zugelassen. Jede Aktion ist standardmäßig nur für Administratoren — wählen Sie eine Gruppe aus, um sie zu erweitern.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Legen Sie fest, welche Nextcloud-Gruppen jede Integriq-Aktion aufrufen dürfen (ADR-023). Administratoren werden immer zugelassen. Jede Aktion ist standardmäßig nur für Administratoren: wählen Sie eine Gruppe aus, um sie zu erweitern.",
         "Discard": "Verwerfen",
         "Dot-path to the id field in each record": "Punkt-Pfad zum ID-Feld in jedem Datensatz",
         "Dot-path to the id field in the API response": "Punkt-Pfad zum ID-Feld in der API-Antwort",
@@ -214,7 +216,7 @@
         "Duration (seconds, default 3600)": "Dauer (Sekunden, Standard 3600)",
         "e.g. body.status": "z. B. body.status",
         "e.g. user.email": "z. B. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Jede Mapping-Regel ordnet eine Zieleigenschaft einer Twig-Vorlage zu, die ihren Wert aus dem Eingabeobjekt erzeugt. Ziehen Sie den Griff, um die Regelreihenfolge zu ändern — die Reihenfolge ist bei kaskadierenden Transformationen wichtig.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Jede Mapping-Regel ordnet eine Zieleigenschaft einer Twig-Vorlage zu, die ihren Wert aus dem Eingabeobjekt erzeugt. Ziehen Sie den Griff, um die Regelreihenfolge zu ändern: die Reihenfolge ist bei kaskadierenden Transformationen wichtig.",
         "Edit": "Bearbeiten",
         "Edit conditions as raw JSON": "Bedingungen als reines JSON bearbeiten",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Bearbeiten Sie die JSON Logic direkt. Wird genau wie eingegeben in das Bedingungsfeld der Regel gespeichert.",
@@ -285,7 +287,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping, das zur Berechnung des quellseitigen Hashs für die Änderungserkennung verwendet wird.",
         "Max file size (MB)": "Maximale Dateigröße (MB)",
         "merge expects a JSON array": "merge erwartet ein JSON-Array",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Noch kein maßgeschneidertes Formular für diesen Aktionstyp. Bearbeiten Sie vorerst das reine JSON — es wird als configuration.{type} zurückgeschrieben.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Noch kein maßgeschneidertes Formular für diesen Aktionstyp. Bearbeiten Sie vorerst das reine JSON: es wird als configuration.{type} zurückgeschrieben.",
         "No conditions yet": "Noch keine Bedingungen",
         "No description": "Keine Beschreibung",
         "No follow-ups linked yet.": "Noch keine Folgeaktionen verknüpft.",
@@ -294,10 +296,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Hinweis: Der Backend-Handler für den Upload steht noch aus. Die Konfiguration wird gespeichert, sodass sie aktiviert wird, sobald der Dispatcher-Fall verfügbar ist.",
         "Object filter (optional)": "Objektfilter (optional)",
         "Object ID path (optional)": "Objekt-ID-Pfad (optional)",
-        "Only needed when changes flow back from target to source.": "Nur erforderlich, wenn Änderungen vom Ziel zur Quelle zurückfließen.",
         "Operator": "Operator",
-        "Optional — change detection": "Optional — Änderungserkennung",
-        "Optional — for bidirectional sync": "Optional — für bidirektionale Synchronisierung",
+        "Optional: change detection": "Optional: Änderungserkennung",
         "Order": "Reihenfolge",
         "Origin ID path (optional)": "Ursprungs-ID-Pfad (optional)",
         "Origin id:": "Ursprungs-ID:",
@@ -387,7 +387,6 @@
         "Synchronization test failed": "Synchronisierungstest fehlgeschlagen",
         "Synchronizations to trigger when this one completes.": "Synchronisierungen, die ausgelöst werden, wenn diese abgeschlossen ist.",
         "Tags (comma-separated)": "Tags (durch Kommas getrennt)",
-        "Target → Source mapping": "Ziel → Quelle-Mapping",
         "Target Type": "Zieltyp",
         "Template": "Vorlage",
         "Test connection": "Verbindung testen",
@@ -490,7 +489,137 @@
         "What each synchronisation moved, skipped or refused.": "Was jede Synchronisation verschob, übersprang oder ablehnte.",
         "Events published and delivered, with their outcome.": "Veröffentlichte und zugestellte Ereignisse, mit Ergebnis.",
         "Reports": "Berichte",
-        "Pick a report to open it.": "Wählen Sie einen Bericht, um ihn zu öffnen."
+        "Pick a report to open it.": "Wählen Sie einen Bericht, um ihn zu öffnen.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n Regel zum Endpunkt hinzugefügt.",
+            "%n Regeln zum Endpunkt hinzugefügt."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n Nachricht verarbeitet",
+            "%n Nachrichten verarbeitet"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "%n Nachricht verwerfen?",
+            "%n Nachrichten verwerfen?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "%n Nachricht jetzt erneut zustellen?",
+            "%n Nachrichten jetzt erneut zustellen?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Fertig: {processed} Protokoll gelesen, {updated} mit neuem Ablaufdatum.",
+            "Fertig: {processed} Protokolle gelesen, {updated} mit neuem Ablaufdatum."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Läuft: {processed} Protokoll gelesen, {updated} mit neuem Ablaufdatum.",
+            "Läuft: {processed} Protokolle gelesen, {updated} mit neuem Ablaufdatum."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n Element verarbeitet",
+            "%n Elemente verarbeitet"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "%n Element verwerfen?",
+            "%n Elemente verwerfen?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "%n Element jetzt erneut zustellen?",
+            "%n Elemente jetzt erneut zustellen?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n Endpunkt hinzugefügt",
+            "%n Endpunkte hinzugefügt"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Neu synchronisiert. %n Eintrag geändert.",
+            "Neu synchronisiert. %n Einträge geändert."
+        ],
+        "_%n day_::_%n days_": [
+            "%n Tag",
+            "%n Tage"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n Stunde",
+            "%n Stunden"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n Minute",
+            "%n Minuten"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n Sekunde",
+            "%n Sekunden"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n Aufruf langsamer als 1 s",
+            "%n Aufrufe langsamer als 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "{count} Operation importieren",
+            "{count} Operationen importieren"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} Endpunkt konnte nicht erstellt werden.",
+            "{count} Endpunkte konnten nicht erstellt werden."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} Endpunkt erstellt.",
+            "{count} Endpunkte erstellt."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} Operation übersprungen, weil ihre Route bereits bedient wird.",
+            "{count} Operationen übersprungen, weil ihre Routen bereits bedient werden."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Das API-Produkt kann nicht aktiviert werden: %n Fehler gegen eine Designregel ist offen. Den Fehler beheben oder mit einer Begründung aussetzen.",
+            "Das API-Produkt kann nicht aktiviert werden: %n Fehler gegen Designregeln sind offen. Die Fehler beheben oder mit einer Begründung aussetzen."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n Nachricht weitergeleitet",
+            "%n Nachrichten weitergeleitet"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n wartet noch",
+            "%n warten noch"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "%n Nachricht erneut weiterleiten",
+            "%n Nachrichten erneut weiterleiten"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "%n Aufruf erneut zustellen",
+            "%n Aufrufe erneut zustellen"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} Aktivität kam ohne imow-id oder Aktivitäts-ID an und kann nicht zugeordnet werden.",
+            "{count} Aktivitäten kamen ohne imow-id oder Aktivitäts-ID an und können nicht zugeordnet werden."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox-Brief wartet seit mehr als 24 Stunden auf ein Ergebnis von Logius. Sein Status bleibt „gesendet“; ebMS-Adapter und Leveranciersportaal prüfen.",
+            "%n Berichtenbox-Briefe warten seit mehr als 24 Stunden auf ein Ergebnis von Logius. Ihr Status bleibt „gesendet“; ebMS-Adapter und Leveranciersportaal prüfen."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} Konto ist in dieser Gruppe.",
+            "{count} Konten sind in dieser Gruppe."
+        ],
+        "Connect a bank account": "Bankkonto verbinden",
+        "You give consent at your bank. After that, Integriq reads the transactions of the accounts you chose.": "Sie geben die Zustimmung bei Ihrer Bank. Danach liest Integriq die Umsätze der gewählten Konten.",
+        "Bank connection source": "Quelle für die Bankverbindung",
+        "There is no enabled source of type PSD2 yet. Add one first.": "Es gibt noch keine aktive Quelle vom Typ PSD2. Legen Sie zuerst eine an.",
+        "Bank identifier": "Bankkennung",
+        "The code of the bank at your bank data provider.": "Der Code der Bank bei Ihrem Bankdatenanbieter.",
+        "Your bank gave consent.": "Ihre Bank hat die Zustimmung erteilt.",
+        "The bank shared no accounts.": "Die Bank hat keine Konten freigegeben.",
+        "Go to the bank": "Zur Bank",
+        "Read the accounts again": "Konten erneut lesen",
+        "The bank connection could not be started.": "Die Bankverbindung konnte nicht gestartet werden.",
+        "The accounts could not be read from the bank.": "Die Konten konnten nicht von der Bank gelesen werden.",
+        "What to export": "Was exportiert werden soll",
+        "A configuration group": "Eine Konfigurationsgruppe",
+        "Everything that writes into one register": "Alles, was in ein Register schreibt",
+        "Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.": "Laden Sie die Endpunkte und Synchronisationen herunter, die in ein Register schreiben, mit den Quellen, Mappings, Regeln und Jobs, die sie verwenden. Zugangsdaten werden immer aus dem Export entfernt.",
+        "Could not load registers": "Register konnten nicht geladen werden",
+        "Register exported": "Register exportiert"
     },
     "plurals": {}
 }

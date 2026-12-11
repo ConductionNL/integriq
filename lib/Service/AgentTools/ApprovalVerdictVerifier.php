@@ -22,7 +22,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
  */
 
 declare(strict_types=1);
@@ -34,7 +34,7 @@ use OCP\IAppConfig;
 /**
  * Verifies one approval against one staged batch.
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
  */
 class ApprovalVerdictVerifier {
 
@@ -82,7 +82,7 @@ class ApprovalVerdictVerifier {
 	 *
 	 * @throws AgentActionRefusedException When the verdict does not hold.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
 	 */
 	public function verify(string $approvalId, string $toolId, string $binding, string $actingAgent): string {
 		if ($approvalId === '' || $actingAgent === '') {
@@ -110,7 +110,7 @@ class ApprovalVerdictVerifier {
 	 *
 	 * @throws AgentActionRefusedException When none is published.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
 	 */
 	private function publicKey(): string {
 		$publicKey = $this->storedPublicKey();
@@ -135,7 +135,7 @@ class ApprovalVerdictVerifier {
 	 *
 	 * @return string|null The raw Ed25519 public key, or null when none or a malformed one is published.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
 	 */
 	private function storedPublicKey(): ?string {
 		$publicKey = base64_decode($this->appConfig->getValueString(app: self::PUBLIC_KEY_APP, key: self::PUBLIC_KEY_NAME), true);
@@ -156,7 +156,7 @@ class ApprovalVerdictVerifier {
 	 *
 	 * @throws AgentActionRefusedException When it is unsigned or the signature fails.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
 	 */
 	private function signedVerdict(array $answer, string $publicKey): array {
 		$verdict   = ($answer['verdict'] ?? null);
@@ -182,7 +182,7 @@ class ApprovalVerdictVerifier {
 	 *
 	 * @throws AgentActionRefusedException When it does not answer this request now.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
 	 */
 	private function assertAnswers(array $verdict, array $request): void {
 		foreach (self::ECHOED as $field) {
@@ -207,7 +207,7 @@ class ApprovalVerdictVerifier {
 	 *
 	 * @throws AgentActionRefusedException When it is not approved, or approved by the agent.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
 	 */
 	private function approver(array $verdict, string $actingAgent): string {
 		if (($verdict['approved'] ?? false) !== true) {
@@ -229,7 +229,7 @@ class ApprovalVerdictVerifier {
 	 *
 	 * @return string The canonical JSON.
 	 *
-	 * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+	 * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
 	 */
 	public static function canonical(array $verdict): string {
 		ksort($verdict);

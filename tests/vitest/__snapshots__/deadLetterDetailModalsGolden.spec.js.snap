@@ -1,9 +1,8 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`event delivery detail > renders an empty row 1`] = `
-"<div class="NcModal" data-testid="event-delivery-detail-modal">
+"<div class="CnDialog" data-testid="event-delivery-detail-modal">
   <div class="deliveryDetail">
-    <h2>Event delivery</h2>
     <div class="deliveryDetail__body">
       <div class="deliveryDetail__meta"><span class="deliveryDetail__badge deliveryDetail__badge--replayed">replayed</span><span class="deliveryDetail__actionBadge" data-testid="detail-action-kind-badge">Action: webhook</span>
         <!--v-if--><span class="deliveryDetail__retry">Attempts: 0</span>
@@ -13,25 +12,21 @@ exports[`event delivery detail > renders an empty row 1`] = `
       <p class="deliveryDetail__empty">No attempts recorded yet</p>
       <h3>Payload</h3><pre class="deliveryDetail__payload" data-testid="payload-viewer">{}</pre>
     </div>
-    <div class="deliveryDetail__actions"><button class="NcButton" disabled="">Replay</button><button class="NcButton" disabled="">Discard</button></div>
-  </div>
+  </div><button class="NcButton" disabled="">Replay</button><button class="NcButton" disabled="">Discard</button>
 </div>"
 `;
 
 exports[`event delivery detail > renders nothing but the actions without a row 1`] = `
-"<div class="NcModal" data-testid="event-delivery-detail-modal">
+"<div class="CnDialog" data-testid="event-delivery-detail-modal">
   <div class="deliveryDetail">
-    <h2>Event delivery</h2>
     <!--v-if-->
-    <div class="deliveryDetail__actions"><button class="NcButton" disabled="">Replay</button><button class="NcButton" disabled="">Discard</button></div>
-  </div>
+  </div><button class="NcButton" disabled="">Replay</button><button class="NcButton" disabled="">Discard</button>
 </div>"
 `;
 
 exports[`event delivery detail > renders the full detail 1`] = `
-"<div class="NcModal" data-testid="event-delivery-detail-modal">
+"<div class="CnDialog" data-testid="event-delivery-detail-modal">
   <div class="deliveryDetail">
-    <h2>Event delivery</h2>
     <div class="deliveryDetail__body">
       <div class="deliveryDetail__meta"><span class="deliveryDetail__badge deliveryDetail__badge--failed">failed</span><span class="deliveryDetail__actionBadge" data-testid="detail-action-kind-badge">Action: n8n</span><span class="deliveryDetail__provenanceBadge" data-testid="detail-provenance-badge">Nextcloud event</span><span class="deliveryDetail__retry">Attempts: 3</span></div>
       <div class="deliveryDetail__audit">
@@ -56,15 +51,13 @@ exports[`event delivery detail > renders the full detail 1`] = `
   }
 }</pre>
     </div>
-    <div class="deliveryDetail__actions"><button class="NcButton">Replay</button><button class="NcButton">Discard</button></div>
-  </div>
+  </div><button class="NcButton">Replay</button><button class="NcButton">Discard</button>
 </div>"
 `;
 
 exports[`sync item detail > renders an empty row 1`] = `
-"<div class="NcModal" data-testid="sync-dead-letter-detail-modal">
+"<div class="CnDialog" data-testid="sync-dead-letter-detail-modal">
   <div class="deadLetterDetail">
-    <h2>Sync dead letter</h2>
     <div class="deadLetterDetail__body">
       <div class="deadLetterDetail__meta"><span class="deadLetterDetail__badge deadLetterDetail__badge--replayed">replayed</span><span class="deadLetterDetail__retry">Attempts: 0</span></div>
       <!--v-if-->
@@ -74,25 +67,21 @@ exports[`sync item detail > renders an empty row 1`] = `
       <p class="deadLetterDetail__empty">No attempts recorded yet</p>
       <h3>Payload</h3><pre class="deadLetterDetail__payload" data-testid="payload-viewer">{}</pre>
     </div>
-    <div class="deadLetterDetail__actions"><button class="NcButton" disabled="">Replay</button><button class="NcButton" disabled="">Discard</button></div>
-  </div>
+  </div><button class="NcButton" disabled="">Replay</button><button class="NcButton" disabled="">Discard</button>
 </div>"
 `;
 
 exports[`sync item detail > renders nothing but the actions without a row 1`] = `
-"<div class="NcModal" data-testid="sync-dead-letter-detail-modal">
+"<div class="CnDialog" data-testid="sync-dead-letter-detail-modal">
   <div class="deadLetterDetail">
-    <h2>Sync dead letter</h2>
     <!--v-if-->
-    <div class="deadLetterDetail__actions"><button class="NcButton" disabled="">Replay</button><button class="NcButton" disabled="">Discard</button></div>
-  </div>
+  </div><button class="NcButton" disabled="">Replay</button><button class="NcButton" disabled="">Discard</button>
 </div>"
 `;
 
 exports[`sync item detail > renders the full detail 1`] = `
-"<div class="NcModal" data-testid="sync-dead-letter-detail-modal">
+"<div class="CnDialog" data-testid="sync-dead-letter-detail-modal">
   <div class="deadLetterDetail">
-    <h2>Sync dead letter</h2>
     <div class="deadLetterDetail__body">
       <div class="deadLetterDetail__meta"><span class="deadLetterDetail__badge deadLetterDetail__badge--failed">failed</span><span class="deadLetterDetail__retry">Attempts: 3</span></div>
       <div class="deadLetterDetail__audit">
@@ -117,7 +106,6 @@ exports[`sync item detail > renders the full detail 1`] = `
   }
 }</pre>
     </div>
-    <div class="deadLetterDetail__actions"><button class="NcButton">Replay</button><button class="NcButton">Discard</button></div>
-  </div>
+  </div><button class="NcButton">Replay</button><button class="NcButton">Discard</button>
 </div>"
 `;

@@ -58,6 +58,9 @@ use OCA\Integriq\Service\Registry\SubscriptionRegistry;
 use OCA\Integriq\Service\Rod\LogRodProvider;
 use OCA\Integriq\Service\Rod\RodEdukoppelingClient;
 use OCA\Integriq\Service\Rod\RodProviderRegistry;
+use OCA\Integriq\Service\Payment\LogPaymentProvider;
+use OCA\Integriq\Service\Payment\MolliePaymentProvider;
+use OCA\Integriq\Service\Payment\PaymentProviderRegistry;
 use OCA\Integriq\Service\ServiceBindings;
 use OCA\Integriq\Service\SettingsService;
 use OCA\Integriq\Service\Tables\TablesClientInterface;
@@ -68,6 +71,7 @@ use OCA\Integriq\Service\UwlrEduV\UwlrEduVProviderRegistry;
 use OCA\Integriq\Service\Verzuimloket\LogVerzuimloketProvider;
 use OCA\Integriq\Service\Verzuimloket\VerzuimloketEdukoppelingClient;
 use OCA\Integriq\Service\Verzuimloket\VerzuimloketProviderRegistry;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
@@ -116,6 +120,10 @@ class ServiceBindingsFactoriesTest extends TestCase {
 		$this->assertRegistryHolds($factories[VerzuimloketProviderRegistry::class]($container), [VerzuimloketEdukoppelingClient::class, LogVerzuimloketProvider::class]);
 		$this->assertRegistryHolds($factories[OsoProviderRegistry::class]($container), [OsoKennisnetClient::class, LogOsoProvider::class]);
 		$this->assertRegistryHolds($factories[UwlrEduVProviderRegistry::class]($container), [UwlrEduVKennisnetClient::class, LogUwlrEduVProvider::class]);
+
+		$payments = $factories[PaymentProviderRegistry::class]($container);
+		$this->assertSame($container->get(MolliePaymentProvider::class), $payments->find(providerId: 'MolliePaymentProvider'));
+		$this->assertSame($container->get(LogPaymentProvider::class), $payments->find(providerId: 'LogPaymentProvider'));
 	}//end testEachProviderRegistryIsBuiltFromItsProviders()
 
 	public function testTheOcsClientsResolveToTheirImplementations(): void {
@@ -167,10 +175,11 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			/**
 			 * @param object $provider The provider.
 			 *
-			 * @return void
+			 * @return bool
 			 */
-			public function addProvider(object $provider): void {
+			public function addProvider(object $provider): bool {
 				$this->added[] = $provider;
+				return true;
 			}
 		};
 		$this->resolved[IntegrationRegistry::class] = $registry;
@@ -216,10 +225,11 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			/**
 			 * @param object $provider The provider.
 			 *
-			 * @return void
+			 * @return bool
 			 */
-			public function addProvider(object $provider): void {
+			public function addProvider(object $provider): bool {
 				$this->added[] = $provider;
+				return true;
 			}
 
 			/**
@@ -281,9 +291,10 @@ class ServiceBindingsFactoriesTest extends TestCase {
 			/**
 			 * @param object $provider The provider.
 			 *
-			 * @return void
+			 * @return bool
 			 */
-			public function addProvider(object $provider): void {
+			public function addProvider(object $provider): bool {
+				return true;
 			}
 		};
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
@@ -410,4 +421,25 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	private function classOf(object $double): string {
 		return (string)array_search($double, $this->resolved, true);
 	}//end classOf()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without OpenRegister's integration registry the boot registers nothing and never touches the container.
+	 *
+	 * @return void
+	 */
+	public function testBootDoesNothingWithoutTheIntegrationRegistry(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === IntegrationRegistry::class ? false : $real(...$args)
+		);
+		$context = $this->createMock(IBootContext::class);
+		$context->expects($this->never())->method('getServerContainer');
+
+		(new ServiceBindings())->boot(context: $context);
+	}
 }//end class

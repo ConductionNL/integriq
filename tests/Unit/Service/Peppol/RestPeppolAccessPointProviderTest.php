@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/peppol-access-point-connector/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -32,7 +32,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the generic REST Peppol Access Point provider (brokered dispatch).
  *
- * @spec openspec/changes/peppol-access-point-connector/specs/peppol-access-point-connector/spec.md#scenario-the-rest-provider-brokers-its-api-key
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/specs/peppol-access-point-connector/spec.md#scenario-the-rest-provider-brokers-its-api-key
  */
 class RestPeppolAccessPointProviderTest extends TestCase {
 

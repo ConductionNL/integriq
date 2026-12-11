@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use JWadhams\JsonLogic;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\LookupAllowlist;
 use OCA\Integriq\Service\MappingLookup;
@@ -125,8 +126,8 @@ final class StaffToUntisSetTest extends TestCase {
 			}
 		);
 
-		$service = new MappingService(
-			loader: new ArrayLoader(templates: []),
+		$service = OpenRegisterMappingEngine::mappingService(
+			test: $this,
 			callService: $this->createMock(originalClassName: CallService::class),
 			fileService: $this->createMock(originalClassName: FileService::class),
 			objectService: $this->createMock(originalClassName: ObjectService::class),
@@ -337,6 +338,9 @@ final class StaffToUntisSetTest extends TestCase {
 	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-a-new-or-departing-employee-reaches-untis-without-a-manual-step-req-hrs-001
 	 */
 	public function testTheAssignmentReadNeedsTheAllowlist(): void {
+		// Outside the try: its skip is a Throwable the catch below would take for the refusal.
+		OpenRegisterMappingEngine::requireEngine();
+
 		try {
 			$this->map(slug: 'staff-to-untis-teacher', input: 'employee-new-teacher.json', allowed: false);
 			$this->fail(message: 'the teacher mapping read assignments off the allowlist');

@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 
 declare(strict_types=1);
@@ -66,7 +66,7 @@ class CatalogiBindingTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function testTheFormerFieldNamesAreStillRead(): void {
 		$legacy = CatalogiBinding::fromObject(row: ['publishedUuid' => 'x', 'register' => 'documents', 'schema' => 'documentType']);
@@ -182,4 +182,17 @@ class CatalogiBindingTest extends TestCase {
 		}
 	}//end testNoAppIdIsNamedInTheFacade()
 
+	/**
+	 * A resource field the field map leaves unmapped reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmappedFieldReadsAsEmpty(): void {
+		$binding = new CatalogiBinding(uuid: 'u', catalog: [], register: 'r', schema: 's', fieldMap: [], clients: []);
+
+		$mapped = $binding->mapType(object: ['id' => 'a', 'name' => 'Besluit', 'active' => true]);
+
+		self::assertSame('', $mapped['omschrijving']);
+		self::assertFalse($mapped['concept']);
+	}//end testAnUnmappedFieldReadsAsEmpty()
 }//end class

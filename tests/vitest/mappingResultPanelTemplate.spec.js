@@ -203,7 +203,7 @@ describe('MappingResultPanel template', () => {
 			},
 		)
 		expect(wrapper.find('.cn-mapping-result__hint').text()).toBe(
-			'Pick a validation schema above — the result is stored against that schema.',
+			'Pick a validation schema above. The result is stored against that schema.',
 		)
 	})
 

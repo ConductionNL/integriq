@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
+ * @spec openspec/changes/archive/2026-11-30-hermiq-ai-tooling/specs/openconnector-mcp-tool-surface/spec.md#requirement-req-mcp-107--run-replay-and-discard-must-be-two-phase-with-a-server-verified-human-approval-bound-to-the-batch
  */
 
 declare(strict_types=1);
@@ -250,6 +250,54 @@ class HermiqVerdictContractTest extends TestCase {
 			$this->assertSame('bad-signature', $e->reason);
 		}
 	}//end testAVerdictUnderAnotherKeyIsRefused()
+
+	/**
+	 * An answer whose signature is not a detached signature is unsigned.
+	 *
+	 * @return void
+	 */
+	public function testAnAnswerWithoutAUsableSignatureIsUnsigned(): void {
+		$this->approval = $this->approval();
+		$verifier       = $this->verifier(
+			onTheWire: fn (array $answer): array => ['verdict' => $answer['verdict'], 'signature' => base64_encode('short')]
+		);
+
+		try {
+			$verifier->verify(approvalId: 'approval-1', toolId: self::TOOL, binding: self::BINDING, actingAgent: self::AGENT);
+			$this->fail('An unsigned verdict must be refused.');
+		} catch (AgentActionRefusedException $e) {
+			$this->assertSame('unsigned-verdict', $e->reason);
+		}
+	}//end testAnAnswerWithoutAUsableSignatureIsUnsigned()
+
+	/**
+	 * A validly signed approval that names nobody as approver is refused as the agent's own.
+	 *
+	 * @return void
+	 */
+	public function testASignedApprovalWithoutAnApproverIsRefused(): void {
+		$this->approval = $this->approval();
+		$keyPair        = sodium_crypto_sign_keypair();
+		$verifier       = $this->verifier(
+			onTheWire: function (array $answer) use ($keyPair): array {
+				$verdict = array_merge($answer['verdict'], ['decidedBy' => '']);
+				$this->config['hermiq/' . ApprovalVerdictVerifier::PUBLIC_KEY_NAME] = base64_encode(sodium_crypto_sign_publickey($keyPair));
+				return [
+					'verdict'   => $verdict,
+					'signature' => base64_encode(
+						sodium_crypto_sign_detached(ApprovalVerdictSigner::canonical(verdict: $verdict), sodium_crypto_sign_secretkey($keyPair))
+					),
+				];
+			}
+		);
+
+		try {
+			$verifier->verify(approvalId: 'approval-1', toolId: self::TOOL, binding: self::BINDING, actingAgent: self::AGENT);
+			$this->fail('An approval without an approver must be refused.');
+		} catch (AgentActionRefusedException $e) {
+			$this->assertSame('approver-is-agent', $e->reason);
+		}
+	}//end testASignedApprovalWithoutAnApproverIsRefused()
 
 	/**
 	 * A verdict Hermiq signed for another request is refused, even though the signature holds.

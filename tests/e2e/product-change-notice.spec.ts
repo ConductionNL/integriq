@@ -371,7 +371,7 @@ test.describe('access-developer-portal-and-subscriptions: a product change reach
 		})
 		// The date is shown as stored; OpenRegister may normalise the time part.
 		await expect(
-			page.getByText(new RegExp(`Deprecated — sunset ${SUNSET_DAY}`)),
+			page.getByText(new RegExp(`Deprecated, sunset ${SUNSET_DAY}`)),
 			'the page shows the product is deprecated',
 		).toBeVisible()
 

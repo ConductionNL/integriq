@@ -419,7 +419,7 @@ class ConnectionRegistryService implements ConnectionRegistryServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	private function copyDeclaredResidency(ConnectionSyncRun $run, array $entry, string $sourceUuid): void {
 		$next = $this->declaredResidency(run: $run, entry: $entry, sourceUuid: $sourceUuid);
@@ -451,7 +451,7 @@ class ConnectionRegistryService implements ConnectionRegistryServiceInterface {
 	 *
 	 * @return array{country: string, basis: string, evidence: string, recordedBy: string}|null
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	private function declaredResidency(ConnectionSyncRun $run, array $entry, string $sourceUuid): ?array {
 		$declared = ($entry['residency'] ?? null);
@@ -476,7 +476,7 @@ class ConnectionRegistryService implements ConnectionRegistryServiceInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	private function keepsResidency(mixed $current, array $next): bool {
 		if (is_array($current) === false) {

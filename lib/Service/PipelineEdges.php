@@ -19,7 +19,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service;
 /**
  * Chains a generated flow's nodes.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 final class PipelineEdges {
 
@@ -40,7 +40,7 @@ final class PipelineEdges {
 	 *
 	 * @return array<int, array<string, string>> The edges.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public static function chain(array $nodes): array {
 		$ids = array_map(static fn (array $node): string => (string)$node['id'], array_values($nodes));

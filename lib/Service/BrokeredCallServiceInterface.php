@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Kernel\AppIdentity;
 use GuzzleHttp\Psr7\Response;
 
 /**
@@ -31,9 +32,13 @@ interface BrokeredCallServiceInterface {
 	/**
 	 * The app id the broker authorises against the credential's allowedApps.
 	 *
+	 * This app's own id (#2435). It was frozen on the old id `openconnector`;
+	 * the AllowIntegriqOnBrokeredCredentials repair step adds `integriq` to every
+	 * credential that allowed only the old id, so none of them fails closed.
+	 *
 	 * @var string
 	 */
-	public const APP_ID = 'openconnector';
+	public const APP_ID = AppIdentity::APP_ID;
 
 	/**
 	 * Returns true when a merged call configuration carries an authentication credentialRef.
@@ -90,6 +95,30 @@ interface BrokeredCallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	public function hasInjectableTlsIdentity(array $config): bool;
+
+	/**
+	 * Whether a configuration carries a credential placeholder outside `authentication`, `cert` and `ssl_key`.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return boolean Whether such a placeholder is present (integriq#2103).
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function hasInjectableConfiguration(array $config): bool;
+
+	/**
+	 * Resolve placeholders outside the secret positions to the readable credential field each names.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return array The configuration with those placeholders resolved.
+	 *
+	 * @throws BrokeredCallConfigurationException On a resolution failure or a secret field outside its positions.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function hydrateInjectableConfiguration(array $config): array;
 
 	/**
 	 * Resolve a configuration's TLS client identity placeholders to their PEM material.

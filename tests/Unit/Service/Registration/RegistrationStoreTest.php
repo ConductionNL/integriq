@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+ * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -75,6 +75,18 @@ class RegistrationStoreTest extends TestCase {
 
 		$this->assertSame(['slug' => 'zgw-milieu', 'kind' => 'zgw'], (new RegistrationStore($objects))->findTarget('zgw-milieu'));
 	}//end testATargetIsFoundBySlug()
+
+	/**
+	 * Only near matches means there is no such target.
+	 *
+	 * @return void
+	 */
+	public function testNoExactSlugMeansNoTarget(): void {
+		$objects = $this->objects(['findAll']);
+		$objects->method('findAll')->willReturn(['results' => [$this->entity('a', ['slug' => 'zgw-milieu-2'])]]);
+
+		$this->assertNull((new RegistrationStore($objects))->findTarget('zgw-milieu'));
+	}//end testNoExactSlugMeansNoTarget()
 
 	/**
 	 * A record matches on target, app and reference all three.

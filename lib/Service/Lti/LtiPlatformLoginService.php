@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
+ * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -45,7 +45,7 @@ use OCP\IUserSession;
  *    id_token carrying the tool's nonce, for the controller to post to the
  *    tool's redirect URI together with the tool's state.
  *
- * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
+ * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
  */
 class LtiPlatformLoginService implements LtiPlatformLoginServiceInterface {
 
@@ -114,7 +114,7 @@ class LtiPlatformLoginService implements LtiPlatformLoginServiceInterface {
 	 *
 	 * @return string The `iss` value a tool registers for this platform.
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
 	 */
 	public function platformIssuer(): string {
 		return rtrim($this->urlGenerator->getAbsoluteURL('/'), '/');
@@ -127,7 +127,7 @@ class LtiPlatformLoginService implements LtiPlatformLoginServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
 	 */
 	public function initiateLogin(LtiLaunchRequestedEvent $event): void {
 		$refusal = $this->refusalFor(event: $event);
@@ -363,7 +363,7 @@ class LtiPlatformLoginService implements LtiPlatformLoginServiceInterface {
 	 *
 	 * @throws LtiValidationException Naming the failed check in `details.check`.
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-the-platform-authorizes-the-tools-login-redirect-and-posts-the-launch-token-req-ltil-002
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-the-platform-authorizes-the-tools-login-redirect-and-posts-the-launch-token-req-ltil-002
 	 */
 	public function authorizeLaunch(array $params, ?string $sessionUid): array {
 		$hintText = (string)($params['lti_message_hint'] ?? ($params['login_hint'] ?? ''));
@@ -501,7 +501,7 @@ class LtiPlatformLoginService implements LtiPlatformLoginServiceInterface {
 	 *
 	 * @return array<string, mixed> Claims merged into the id_token.
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-the-platform-authorizes-the-tools-login-redirect-and-posts-the-launch-token-req-ltil-002
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-the-platform-authorizes-the-tools-login-redirect-and-posts-the-launch-token-req-ltil-002
 	 * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
 	 */
 	private function launchClaims(array $context, array $toolData): array {
@@ -547,7 +547,7 @@ class LtiPlatformLoginService implements LtiPlatformLoginServiceInterface {
 	 *
 	 * @return array{scope: array<int, string>, lineitem: string}|null The claim, or null without a placement.
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
 	 */
 	private function agsEndpointClaim(array $context): ?array {
 		$placementId = (string)($context['placementId'] ?? '');

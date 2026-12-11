@@ -7,8 +7,8 @@ retrofit: true
 
 ## Purpose
 
-Synchronize data between Integriq and external systems in both directions
-(extern→intern pull, intern→extern push), event-driven and on-demand, using the
+Synchronize data between Integriq and external systems, one direction per
+synchronization (extern→intern pull, or intern→extern push), event-driven and on-demand, using the
 ADR-005 Source → Synchronization → SynchronizationContract triad for incremental
 change detection. Covers orchestration, source fetching with pagination and
 rate-limiting, mapping/transformation, target writes with deduplication and
@@ -550,6 +550,16 @@ incomplete fetch by the caller catching it.
   the caller (so the fetch failure is visible without discarding partial
   results)
 
+#### Scenario: a refused page closes the run as failed, not as a success that found nothing
+
+- GIVEN an `api` source synchronization whose first page answers `400` (for example WooCommerce `rest_invalid_param`)
+- WHEN the run closes
+- THEN the run log message is `Source fetch failed: the source answered HTTP 400. Nothing was read.`, never `Success`
+- AND the run log result carries `fetch` with `complete: false`, `failureReason: page_fetch_failed` and the `status` the source gave
+- AND the run's progress record finishes with status `failed`, so the run list offers Run again
+- AND when pages were read before the refused one, the message names how many and says nothing was deleted
+- AND a fetch stopped by the page cap, or a complete fetch, still closes as `Success`
+
 #### Scenario: a natural end of pagination is marked complete
 
 - GIVEN an `api` source synchronization whose last page returns zero objects
@@ -678,6 +688,14 @@ itself (including its `targetLastSynced` timestamp).
 - AND no target object is created or updated
 - AND no contract is created or updated
 
+#### Scenario: a test run stores no contract log
+
+- GIVEN a synchronization whose source object has an existing contract
+- WHEN a test run processes that object
+- THEN no `synchronization_contract_log` row is created or updated
+- AND the contract log the run built (closed with `targetResult: test`) is
+  returned to the caller in the result instead (#1008)
+
 #### Scenario: a test run tolerates the uuid-less contracts it necessarily produces
 
 - GIVEN a synchronization whose source objects have no previously-persisted
@@ -769,11 +787,26 @@ source object finds more than one `SynchronizationContract` for the same
 
 ### Requirement: The contract is persisted before the after-rules run (REQ-021)
 
-The system SHALL persist the `SynchronizationContract` as soon as the target write
-has established a `targetId`, BEFORE the `after`-timed rules (which fetch files)
-run, and SHALL then update that same contract row — matched on its `uuid`, so no
-second row is created — with the rule outcomes and log references once those rules
-complete.
+A synchronization SHALL NEVER write a target object for a source object that
+already has one. To make that structural rather than reportable:
+
+1. **Contract first.** Before a new source object is mapped or written, the system
+   SHALL claim its `SynchronizationContract` under a uuid derived from
+   `(synchronizationId, originId)`, with an insert that fails when that uuid
+   already exists (OpenRegister's `failIfExists` save policy). A run that
+   loses the claim SHALL NOT write the object.
+2. **Target uuid known before the write.** The target uuid is random, but it
+   SHALL be chosen when the contract is claimed and saved with it (marked
+   `targetLastAction: claimed`), before the object is written. A contract without
+   a target uuid (its target was deleted and the source record came back) SHALL
+   be saved with a new random uuid before the write. A contract update lost after
+   the write therefore leads to an update of the same object, never a second one.
+3. **Persist right after the write.** The contract SHALL be persisted with its
+   `targetId` immediately after the target write, BEFORE the `after`-timed rules
+   (which fetch files) run, and updated in place (matched on its `uuid`) with the
+   rule outcomes afterwards.
+4. **No buffered writes.** A target write SHALL NOT be deferred to a later batch
+   flush; a contract MAY NOT be recorded while its target write is pending.
 
 A contract records ONLY that source object X maps to target object A, so that a
 re-run writes X's changes to A instead of creating a second A. It is NOT a record
@@ -801,7 +834,7 @@ impossible rather than merely reportable.
 
 - GIVEN a synchronization whose `after` rules complete without error
 - WHEN a run creates a new target object
-- THEN the contract is written once before the rules and updated once after them
+- THEN the contract is claimed once before the write and updated after it
 - AND exactly one contract row exists for that `(synchronizationId, originId)`
 
 #### Scenario: an unchanged object still skips without writing a contract
@@ -810,6 +843,24 @@ impossible rather than merely reportable.
 - WHEN a run processes it
 - THEN the run returns `skip` before the target write
 - AND no contract write occurs
+
+#### Scenario: a contract that cannot be saved fails the item, not the run
+
+- GIVEN the target write succeeds but saving its contract throws
+- WHEN the run processes that object
+- THEN the item is reported as `invalid` with a reason naming the target object
+- AND the run continues with the next object
+- AND the deletion pass of that run does not delete the written object
+- AND the next run updates that same object, because the claimed contract names it
+
+#### Scenario: a concurrently claimed object is skipped
+
+- GIVEN another run claimed the contract for an `originId` less than an hour ago
+  and has not yet recorded its result
+- WHEN this run processes that object
+- THEN it does not write the object and reports a conflict
+- AND the deletion pass keeps the target that run's contract names
+- AND a claim older than an hour is taken over
 
 ### Requirement: Batch-level approval gate before target writes (REQ-015)
 
@@ -942,6 +993,16 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **THEN** the body is streamed to a temporary file and read one line at a time
 - **AND** memory use does not grow with the size of the file
 - **AND** the temporary file is gone after the run
+
+#### Scenario: a gzip page that is not streamed unpacks within a cap
+
+- **GIVEN** a gzip body read in memory (not a `format: "jsonl"` stream) that
+  unpacks to more than the source's `configuration.decompressMaxBytes`
+  (default 128 MiB)
+- **WHEN** the page is read
+- **THEN** the page fails with a warning naming the endpoint and the cap
+- **AND** the process does not run out of memory, and the fetch is not read
+  as complete (#2434)
 
 #### Scenario: one run reads one batch and the next run resumes
 
@@ -1626,6 +1687,45 @@ silently skip a write.
 - **WHEN** the object is processed
 - **THEN** the run takes the update path rather than skipping
 
+### Requirement: The flow synchronization steps claim the contract before the write (REQ-028)
+
+When a synchronization runs as a flow, the contract step SHALL record each item's
+target uuid in its contract before the item reaches the write, in the same way
+the engine does under REQ-021, and the commit step SHALL record the uuid the
+object was written under.
+
+#### Scenario: the flow steps claim the contract before the write
+
+- GIVEN a synchronization runs as a flow (`openconnector.contract`, then
+  `openregister.object-write`, then `openconnector.contract-commit`)
+- WHEN the contract step meets a source object without a contract
+- THEN it claims the contract under the derived uuid, carrying a random target
+  uuid and `targetLastAction: claimed`, before the item reaches the write
+- AND the write's upsert creates the object under that target uuid
+- AND the commit step updates that same contract with the uuid the object was
+  written under
+- AND a contract without a target uuid gets one saved before the write
+
+#### Scenario: an item the flow cannot secure is not written
+
+- GIVEN an item without an origin id, or whose contract cannot be saved
+- WHEN the contract step runs
+- THEN the item is left out of the write, with its reason in the log
+- AND the other items on the page are written
+
+#### Scenario: an item an earlier step failed on is not committed
+
+- GIVEN the write step failed on an item under `onError: continue`
+- THEN the commit step does not commit it, so its contract stays claimed
+- AND the fetch-file step passes it on without running the rule
+
+#### Scenario: a failed contract commit does not stop the page
+
+- GIVEN the bulk contract commit of a page fails
+- THEN the contracts are committed one by one
+- AND each contract that still fails is stamped on its item with the reason
+- AND under `onError: stop` the step raises that failure; otherwise the run goes on
+
 ### Requirement: A contract is upserted on its own identity (REQ-025)
 
 Persisting a `SynchronizationContract` SHALL key the upsert on the contract's
@@ -1833,3 +1933,184 @@ and MUST NOT fall back to a soft delete.
 - WHEN a purge is attempted
 - THEN the publication stays with its files, and the run lists the refusal with OpenRegister's reason
 - @e2e exclude a referential integrity branch; covered by an integration test against OpenRegister
+
+### Requirement: Run on a register/schema synchronization pushes the ready objects (REQ-RSR-001)
+
+Running a `register/schema` synchronization without an object SHALL send every object of
+that register and schema through the intern-to-extern path a save uses, under one run log.
+An object whose conditions do not hold SHALL be skipped, never withdrawn.
+
+#### Scenario: an object saved before the synchronization existed goes out on Run
+
+- **GIVEN** a `register/schema` synchronization whose conditions require `deliveryStatus = ready_for_writeback`
+- **AND** an object in that state saved before the synchronization was created
+- **WHEN** the synchronization is run
+- **THEN** the object SHALL be pushed to the target
+- **AND** the run log SHALL count it as pushed
+
+#### Scenario: a delivered object is left alone
+
+- **GIVEN** the same synchronization with `targetConfig.deleteWhenConditionsFail: true`
+- **AND** an object in `written_back` whose contract names a target id
+- **WHEN** the synchronization is run
+- **THEN** the object SHALL be skipped
+- **AND** nothing SHALL be deleted at the target
+
+### Requirement: One full run of a synchronization at a time, and a failed run is recorded (REQ-027)
+
+Two runs of one synchronization SHALL NOT write the same object twice, and a run
+that fails SHALL say why:
+
+- **One run at a time.** A full run SHALL hold an exclusive lock per
+  synchronization; an overlapping run SHALL be refused with `already_running`
+  and write nothing. Test runs and single-object runs take no lock.
+- **Contracts are read across tenants.** Contract lookups SHALL NOT be filtered
+  by multitenancy, so an existing contract is always found, whoever started the run.
+- **A failed run is recorded.** A run that throws SHALL save its run log with the
+  exception class, message and place, finish its progress record and trace as
+  `failed`, and release its lock.
+
+#### Scenario: an overlapping run is refused
+
+- **GIVEN** a full run of a synchronization is in progress
+- **WHEN** a second full run of the same synchronization starts
+- **THEN** it returns `already_running` and writes nothing
+- **AND** the cron action reports it as a skip, not a failure
+
+#### Scenario: a failed run is visible
+
+- **GIVEN** a run throws outside per-item isolation
+- **THEN** a run log is saved with the exception class, message and place
+- **AND** the run progress and trace are finished as `failed`
+- **AND** the run lock is released
+
+#### Scenario: a cron run finds the contracts a manual run wrote
+
+- **GIVEN** a manual run in an organisation wrote contracts
+- **WHEN** a cron run with no active organisation runs the same synchronization
+- **THEN** it finds those contracts and does not write their objects again
+
+### Requirement: A synchronization runs one way (#2172)
+
+A synchronization SHALL carry no reverse (target-to-source) mapping. Sending
+changes made in a register back to its source SHALL be a flow, not a field of the
+synchronization (Ruben, 8 Dec 2026). The schema SHALL NOT declare
+`targetSourceMapping`, the editor SHALL NOT offer it, an export SHALL leave a
+stored value out and an import SHALL drop it.
+
+#### Scenario: an older export imports without its reverse mapping
+
+- **GIVEN** an exported synchronization that carries `targetSourceMapping`
+- **WHEN** it is imported
+- **THEN** the imported synchronization has no `targetSourceMapping`
+- **AND** its `sourceTargetMapping` is resolved as before
+
+#### Scenario: the editor offers one mapping direction
+
+- **GIVEN** an admin edits a synchronization
+- **THEN** the mapping tab offers the source-to-target mapping and the hash mapping
+- **AND** no target-to-source mapping
+
+### Requirement: A synchronization's conditions become a drop gate on the generated flow
+
+When `occ integriq:synchronization-to-flow` generates a flow from a
+synchronization that declares `conditions`, the generator SHALL put them on
+the first per-item step after `explode` (the `map` step, or `contract` when
+there is no mapping) as OpenRegister's step-level `condition` with
+`conditionMode: "drop"` (integriq#1969, openregister#14528), instead of
+refusing the synchronization. This mirrors the legacy engine: an item whose
+conditions fail is screened out before mapping and contract, earns no target
+id, and is therefore swept like an item the source no longer returns. Every
+`var` path SHALL be read from the source object on the item
+(`json.source.<path>`), a list of conditions SHALL all have to hold, and each
+SHALL keep the item unless it is strictly `false`, as the legacy engine does.
+
+The generator SHALL still refuse, by name, conditions it cannot carry: a path
+into the legacy flow token or a key with an encoded dot, an operator that
+rebinds `var` (`map`, `filter`, `reduce`, `all`, `some`, `none`), a value that
+is not an expression or a list of them, `sourceConfig.fetchExtraDataBeforeConditions`
+(no generated step fetches that data), and an OpenRegister that does not yet
+apply step conditions (the gate would be ignored). Source: integriq#1968.
+
+#### Scenario: Conditions gate the map step
+
+- **GIVEN** a migratable synchronization with a mapping and `conditions`
+  `[{"==": [{"var": "status"}, "open"]}]`
+- **WHEN** a flow is generated from it
+- **THEN** it is not refused
+- **AND** the `map` step carries `conditionMode: "drop"` and a `condition`
+  reading `json.source.status`
+
+#### Scenario: Conditions the gate cannot carry are refused by name
+
+- **GIVEN** a synchronization whose conditions read `flowToken.user`
+- **WHEN** a flow is generated from it
+- **THEN** generation is refused with a reason naming `"flowToken.user"`
+
+@e2e exclude migration command with no screen of its own; asserted by phpunit:SynchronizationFlowGeneratorTest
+
+### Requirement: A generated flow fetches exactly what the synchronization fetches
+
+The `source-paginate` step of a generated flow SHALL fetch through the legacy
+`getAllObjectsFromApi()` with the whole synchronization record, so every fetch
+and pagination field it reads (`endpoint`, `query`, `headers`, `body`,
+`paginationIn`, `paginationMode`, `paginationQuery`, `paginationFirstPage`,
+`resultsPosition`, `totalPosition`, `usesPagination`, `format`,
+`prefetchConcurrency`, `maxMemoryPercent`) applies unchanged (audited for
+#1968: each is read only on paths reachable from that method). A source with
+`resultsPosition: "_object"` answers with one object, and the step SHALL yield
+that object as one item, as the legacy run wraps it, never its fields as
+separate objects.
+
+Fields read outside the fetch SHALL be refused by name when the generated
+flow does not apply them: a message schema in `sourceConfig.validation` or
+`targetConfig.validation` (REQ-MSV-003, which in mode refuse stops items).
+`formId`/`viewId` (other source types), `cursorField` (incremental mode) and
+`subObjects` are refused with their source type, sync mode or name; `logs` and
+`maxEmbeddedContracts` shape the legacy run log, which a flow run replaces
+with its own.
+
+#### Scenario: A single-object source yields one item
+
+- **GIVEN** a synchronization with `resultsPosition: "_object"` whose source
+  answers `{"id": "only", "name": "The one object"}`
+- **WHEN** the generated flow's fetch step runs
+- **THEN** the page's results are that one object
+
+#### Scenario: A message schema is refused
+
+- **GIVEN** a synchronization with `sourceConfig.validation.messageSchema`
+- **WHEN** a flow is generated from it
+- **THEN** generation is refused with a reason naming `sourceConfig.validation`
+
+@e2e exclude migration command with no screen of its own; asserted by phpunit:SourcePaginateNodeTest and SynchronizationFlowGeneratorTest
+
+### Requirement: Embedded origin references are resolved to target ids in a generated flow
+
+A flow step `openconnector.resolve-references` SHALL rewrite the origin ids
+embedded in the object at its `position` into the target ids their
+synchronization contracts record, through the legacy
+`replaceRelatedOriginIds()` walk: `references` is shaped like the object, a
+field whose value is `"true"` has its id (or the uuid inside its URL)
+replaced, an object descends one level (a list of objects included), and
+`replaceId: true` also replaces the object's own `id` from its `originId`. An
+item without an object at `position` passes unchanged; a failed lookup follows
+the step's `onError`.
+
+When `occ integriq:synchronization-to-flow` generates a flow from a
+synchronization with `sourceConfig.idsToReplaceWithTargetIdsBeforeRules`
+and/or `sourceConfig.originIdsToReplace`, it SHALL emit those steps on the
+written object between `target-uuid` and `write`, in the legacy order (the
+first with `replaceId: true`, then the second), instead of refusing. Only a
+shape the step cannot read stays refused: a list, or dotted top-level keys.
+Source: integriq#1968.
+
+#### Scenario: Both rewrites become steps before the write
+
+- **GIVEN** a synchronization with `idsToReplaceWithTargetIdsBeforeRules`
+  `{"parent": "true"}` and `originIdsToReplace` `{"documents": {"url": "true"}}`
+- **WHEN** a flow is generated from it
+- **THEN** it is not refused, and the steps after `target-uuid` are
+  `references-before-rules` (`replaceId: true`), `references`, then `write`
+
+@e2e exclude migration command with no screen of its own; asserted by phpunit:ResolveReferencesNodeTest and SynchronizationFlowGeneratorTest

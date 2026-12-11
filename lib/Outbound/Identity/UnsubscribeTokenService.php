@@ -37,7 +37,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -55,7 +55,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Mints and verifies unsubscribe tokens.
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 
@@ -164,7 +164,7 @@ class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 	 *
 	 * @return string The token.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function mint(string $address, string $caseRef): string {
 		return $this->mintScoped(address: $address, scope: OptOutRegistry::SCOPE_CASE, channel: '', ref: $caseRef);
@@ -182,8 +182,8 @@ class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 	 *
 	 * @return string The token.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public function mintScoped(string $address, string $scope, string $channel, string $ref, string $purpose = ''): string {
 		$claims = [
@@ -212,7 +212,7 @@ class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 	 * @return array{address:string,caseRef:string}|null What it says, or null when it does not
 	 *         verify or has expired. A token that does not verify is not read at all.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function verify(string $token): ?array {
 		$result = $this->inspect(token: $token);
@@ -234,7 +234,7 @@ class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 	 *
 	 * @return array{status:string,format:string,address:string,caseRef:string,scope:string,channel:string,ref:string,purpose:string} The verdict.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function inspect(string $token): array {
 		$parts = explode('.', trim($token));
@@ -437,7 +437,7 @@ class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 	 *
 	 * @return string|null The link, or null when this category cannot be stopped.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function linkFor(string $address, string $caseRef, string $category, string $baseUrl = ''): ?string {
 		$material = $this->materialFor(
@@ -474,7 +474,7 @@ class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 	 * @return array{url:string,oneClickUrl:string,smsText:string|null,headers:array<string,string>}|null The
 	 *         material, or null when this category cannot be stopped.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function materialFor(
 		string $address,
@@ -526,7 +526,7 @@ class UnsubscribeTokenService implements UnsubscribeTokenServiceInterface {
 	 *
 	 * @return string|null The token.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-unsubscribe-link-fits-the-channel-and-changes-nothing-on-get-req-ooa-006
 	 */
 	public function resolveShort(string $shortId): ?string {
 		if (preg_match('/^[A-Za-z0-9]{' . self::SHORT_ID_LENGTH . '}$/', $shortId) !== 1) {

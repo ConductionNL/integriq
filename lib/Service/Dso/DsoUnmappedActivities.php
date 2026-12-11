@@ -25,7 +25,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 /**
  * Groups the unmapped activities of recent verzoeken by identifier.
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
  */
 class DsoUnmappedActivities implements UnmappedActivitiesInterface {
 
@@ -75,7 +75,7 @@ class DsoUnmappedActivities implements UnmappedActivitiesInterface {
 	 *
 	 * @return array{activities: array<int, array<string, mixed>>, withoutIdentifier: int, scanned: int, limit: int} The list.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.2
 	 */
 	public function list(): array {
 		$index = $this->mapper->index(rows: $this->table->activeRows());

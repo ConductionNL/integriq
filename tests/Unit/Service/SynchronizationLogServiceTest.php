@@ -91,11 +91,11 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$objectService->expects($this->once())
 			->method('saveObject')
 			->willReturnCallback(
-				function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$captured): ObjectEntity {
+				function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $rbac = true) use (&$captured): ObjectEntity {
 					$register = $options->target->register;
 					$schema = $options->target->schema;
 					$uuid = $options->uuid;
-					$captured = ['register' => $register, 'schema' => $schema, 'uuid' => $uuid];
+					$captured = ['register' => $register, 'schema' => $schema, 'uuid' => $uuid, 'rbac' => $rbac];
 					return $this->entity($object);
 				}
 			);
@@ -110,6 +110,9 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$this->assertSame('integriq', $captured['register']);
 		$this->assertSame('synchronization_log', $captured['schema']);
 		$this->assertNull($captured['uuid']);
+		// The schema is admin-only to write (integriq#2145); the engine writes
+		// for whoever triggered the run.
+		$this->assertFalse(condition: $captured['rbac'], message: 'the run log is written past OpenRegister RBAC');
 		$this->assertTrue($log->isPersisted());
 
 	}//end testUpdateWritesRunLogOnceAsCreate()
@@ -204,5 +207,24 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$this->assertSame(['embed-a', 'embed-b'], $captured['result']['_embed']['contracts']);
 
 	}//end testCompactionDropsEmptyStringReferences()
+
+	/**
+	 * Without a session (a background job) the log carries no session id.
+	 *
+	 * @return void
+	 */
+	public function testCreateFromArrayWithoutASessionLeavesTheSessionIdEmpty(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$session = $this->createMock(ISession::class);
+		$session->method('getId')->willThrowException(new \OCP\Session\Exceptions\SessionNotAvailableException('no session'));
+
+		$service = new SynchronizationLogService($this->createMock(OrObjectService::class), $userSession, $session);
+		$log = $service->createFromArray(['message' => 'cron']);
+
+		$this->assertNull($log->jsonSerialize()['sessionId']);
+		$this->assertNull($log->jsonSerialize()['userId']);
+
+	}//end testCreateFromArrayWithoutASessionLeavesTheSessionIdEmpty()
 
 }//end class

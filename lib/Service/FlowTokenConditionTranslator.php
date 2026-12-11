@@ -8,7 +8,7 @@
  *
  * THE TWO DOCUMENTS
  * -----------------
- * `FlowRunnerService` evaluates a branch condition against four FlowToken
+ * The retired step-list runner evaluated a branch condition against four FlowToken
  * slots: `syncInputAmended` and `syncOutputAmended` (both the previous step's
  * result, or the flow's input before any step ran, where `syncOutputAmended`
  * is still empty) and `requestOriginal`/`requestAmended` (the request the run
@@ -53,7 +53,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+ * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
  */
 
 declare(strict_types=1);
@@ -63,7 +63,7 @@ namespace OCA\Integriq\Service;
 /**
  * Translates FlowToken-slot conditions onto the engine's item, and names what it cannot.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+ * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
  */
 final class FlowTokenConditionTranslator {
 
@@ -125,7 +125,7 @@ final class FlowTokenConditionTranslator {
 	 *
 	 * @return array<int, string> One phrase per problem, deduplicated, in the order met.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	public function problemsIn(array $condition, ?string $feed): array {
 		$found = [];
@@ -146,7 +146,7 @@ final class FlowTokenConditionTranslator {
 	 *
 	 * @return mixed The rewritten condition.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	public function translate(mixed $logic, ?string $feed): mixed {
 		if (is_array($logic) === false) {
@@ -173,7 +173,7 @@ final class FlowTokenConditionTranslator {
 	 *
 	 * @return mixed The operand in the same form, path rewritten.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function translatedVar(mixed $operand, ?string $feed): mixed {
 		$path   = $this->pathOf(operand: $operand);
@@ -195,7 +195,7 @@ final class FlowTokenConditionTranslator {
 	 *
 	 * @return string The path.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function pathOf(mixed $operand): string {
 		if (is_array($operand) === true) {
@@ -215,7 +215,7 @@ final class FlowTokenConditionTranslator {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function collect(mixed $logic, ?string $feed, array &$found): void {
 		if (is_array($logic) === false) {
@@ -248,7 +248,7 @@ final class FlowTokenConditionTranslator {
 	 *
 	 * @return array{path?: string, problem?: string} The engine path, or the problem.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function rewrite(string $path, ?string $feed): array {
 		$trimmed  = trim($path);
@@ -283,7 +283,7 @@ final class FlowTokenConditionTranslator {
 	 *
 	 * @return array{path?: string, problem?: string} The engine path, or the problem.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function rewriteResult(string $path, string $slot, array $rest, ?string $feed): array {
 		if ($feed === self::FEED_INPUT && $slot === 'syncOutputAmended') {

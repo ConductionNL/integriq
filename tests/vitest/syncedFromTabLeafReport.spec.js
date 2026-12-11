@@ -10,7 +10,7 @@ import axios from '@nextcloud/axios'
  * leafReport tests cover the mixin over a hand-built report; these cover the
  * component's own mapping of its rows.
  *
- * @spec openspec/changes/leaves-library-card/specs/leaves-library-card/spec.md#requirement-the-sync-leaf-reports-to-the-library-card-and-the-linked-card
+ * @spec openspec/changes/archive/2026-10-30-leaves-library-card/specs/leaves-library-card/spec.md#requirement-the-sync-leaf-reports-to-the-library-card-and-the-linked-card
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
@@ -112,9 +112,9 @@ describe('SyncedFromTab in a linked card (onSummary)', () => {
 				{
 					label: 'Zaken API: read',
 					href: '/apps/integriq/synchronizations/sync-1',
-					icon: 'SyncOutline',
+					icon: 'CloudSyncOutline',
 				},
-				{ label: 'Synchronization', href: '', icon: 'SyncOutline' },
+				{ label: 'Synchronization', href: '', icon: 'CloudSyncOutline' },
 			],
 			actions: [],
 		})

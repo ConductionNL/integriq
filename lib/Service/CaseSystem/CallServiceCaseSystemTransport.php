@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use Psr\Container\ContainerInterface;
  * sent when it lies under the named source's location: a caller cannot point
  * the source's credentials at another host.
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
  */
 class CallServiceCaseSystemTransport {
 
@@ -48,7 +48,7 @@ class CallServiceCaseSystemTransport {
 	 * @param ContainerInterface $container Resolves CallService on first use.
 	 * @param ConnectionStore    $store     Reads the named sources.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -68,7 +68,7 @@ class CallServiceCaseSystemTransport {
 	 *
 	 * @throws CaseSystemRefusal When the source is missing or the address lies outside it.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	public function send(string $sourceId, string $method, string $address, array $options = []): array {
 		$source = $this->store->findSource(uuid: $sourceId);
@@ -98,7 +98,7 @@ class CallServiceCaseSystemTransport {
 	 *
 	 * @throws CaseSystemRefusal When an absolute url lies outside the location.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	public static function endpointOf(string $address, string $location): string {
 		if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $address) !== 1) {
@@ -127,7 +127,7 @@ class CallServiceCaseSystemTransport {
 	 *
 	 * @return array{status:int,data:mixed,raw:string}
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 	 */
 	public static function answerOf(array $log): array {
 		$response = ($log['response'] ?? null);

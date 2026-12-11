@@ -103,6 +103,8 @@ class SmsProviderRegistryTest extends TestCase {
 
 		$this->assertInstanceOf(UnknownSmsProvider::class, $provider);
 		$this->assertSame('twillio', $provider->getProviderId());
+		$this->assertSame('Unknown provider "twillio"', $provider->getProviderName());
+		$this->assertSame(['type' => 'object'], $provider->getConfigSchema());
 
 		try {
 			$provider->send([], '+31612345678', 'x');
@@ -118,4 +120,28 @@ class SmsProviderRegistryTest extends TestCase {
 		$this->expectException(SmsProviderException::class);
 		$provider->fetchStatus([], 'id');
 	}//end testAMistypedValueRefusesToSendNamingIt()
+
+	/**
+	 * Every binding is described, log first, with whether and how it takes status callbacks.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-a-caller-picks-the-sms-source-and-the-form-picks-the-provider-req-smsp-003
+	 */
+	public function testDescribeAllNamesEachBindingAndItsCallbacks(): void {
+		$registry = $this->registry();
+		$described = $registry->describeAll();
+
+		$this->assertSame(['log', 'cmcom', 'messagebird', 'twilio'], array_column($described, 'providerId'));
+		$this->assertSame(
+			['Sandbox / log (no network call)', 'CM.com', 'MessageBird', 'Twilio'],
+			array_column($described, 'name')
+		);
+		$this->assertNull($described[0]['statusCallback'], 'the log binding takes no callbacks');
+		$this->assertSame(['signed' => false], $described[1]['statusCallback']);
+		$this->assertSame(['signed' => true], $described[2]['statusCallback']);
+		$this->assertSame(['signed' => true], $described[3]['statusCallback']);
+		$this->assertSame($registry->resolve(providerId: 'twilio')->getConfigSchema(), $described[3]['configSchema']);
+		$this->assertSame(['type' => 'object', 'properties' => []], $described[0]['configSchema']);
+	}//end testDescribeAllNamesEachBindingAndItsCallbacks()
 }//end class

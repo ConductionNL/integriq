@@ -31,7 +31,7 @@ use ReflectionClass;
  * @covers \OCA\Integriq\Service\SynchronizationService
  * @uses   \OCA\Integriq\Service\Synchronization\WildcardResultsPath
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
 class SynchronizationWildcardPositionTest extends TestCase {
 

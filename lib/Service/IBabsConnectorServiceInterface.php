@@ -37,7 +37,7 @@ interface IBabsConnectorServiceInterface {
 	 *
 	 * @return array{success: bool, message: string} Result with success flag and message.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-1
 	 */
 	public function testConnection(ObjectEntity $source): array;
 
@@ -54,7 +54,7 @@ interface IBabsConnectorServiceInterface {
 	 *
 	 * @return array{success: bool, message: string, vergaderstukId: string|null} Upload result.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-2
 	 */
 	public function pushProposal(ObjectEntity $source, array $proposal): array;
 
@@ -76,7 +76,7 @@ interface IBabsConnectorServiceInterface {
 	 * (REQ-RIS-003) and tested, so it is kept — not deleted and not fake-wired —
 	 * pending that outbound pipeline, tracked as a follow-up issue.
 	 *
-	 * @spec                      openspec/changes/ibabs-notubiz-connector/tasks.md#task-3
+	 * @spec                      openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-3
 	 * @orphaned-write-capability exclude Outbound-push entry point (REQ-RIS-003); its Zaak->iBabs pipeline is unbuilt.
 	 */
 	public function createAgendaItem(
@@ -96,7 +96,7 @@ interface IBabsConnectorServiceInterface {
 	 *
 	 * @return array<int, array{caseId: string, ibabsStatus: string, zaakStatus: string, besluitdatum: string|null}> Besluit records.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
 	 */
 	public function pollDecisions(ObjectEntity $source, array $syncedItems = []): array;
 
@@ -113,7 +113,7 @@ interface IBabsConnectorServiceInterface {
 	 *
 	 * @return array{success: bool, message: string, filePath: string|null} Result with file path.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-5
 	 */
 	public function retrieveBesluitenlijst(
 		ObjectEntity $source,
@@ -129,7 +129,7 @@ interface IBabsConnectorServiceInterface {
 	 *
 	 * @return string The corresponding Procest zaak status.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
 	 */
 	public function mapDecisionStatus(string $ibabsStatus): string;
 }

@@ -7,7 +7,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * The Nextcloud groups the authorization blocks of `dso_verzoek`,
- * `openformulieren_submission`, `intake_message` and `verdict` name. All four
+ * `intake_message` and `verdict` name (and `openformulieren_submission` did,
+ * until open-formulieren-submits-into-its-case 1.4 retired it). They
  * hold what a citizen or a partner sent in (`intake_message` can hold a BSN),
  * so OpenRegister grants them to these groups only (plus administrators):
  *
@@ -36,7 +37,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
+ * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
  */
 
 declare(strict_types=1);
@@ -52,7 +53,7 @@ use Throwable;
 /**
  * Creates the intake and handler groups, and enrols intake accounts.
  *
- * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
+ * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#requirement-submissions-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-008
  */
 class IntakeGroups implements IntakeGroupsInterface {
 
@@ -63,7 +64,7 @@ class IntakeGroups implements IntakeGroupsInterface {
 	 * @param IUserManager    $userManager  Resolves the account to enrol.
 	 * @param LoggerInterface $logger       Records what changed.
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/design.md
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/design.md
 	 */
 	public function __construct(
 		private readonly IGroupManager $groupManager,
@@ -80,7 +81,7 @@ class IntakeGroups implements IntakeGroupsInterface {
 	 *
 	 * @return IGroup|null The group, or null when the group backend refused it.
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function ensure(string $groupId): ?IGroup {
 		$group = $this->groupManager->get($groupId);
@@ -114,7 +115,7 @@ class IntakeGroups implements IntakeGroupsInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function isMember(string $groupId, string $userId): bool {
 		return $this->groupManager->isInGroup($userId, $groupId);
@@ -131,7 +132,7 @@ class IntakeGroups implements IntakeGroupsInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
 	 */
 	public function hasMembers(string $groupId): bool {
 		$group = $this->groupManager->get($groupId);
@@ -150,7 +151,7 @@ class IntakeGroups implements IntakeGroupsInterface {
 	 *
 	 * @return array{id: string, empty: bool}
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
 	 */
 	public function describe(string $groupId): array {
 		return ['id' => $groupId, 'empty' => ($this->hasMembers(groupId: $groupId) === false)];
@@ -165,7 +166,7 @@ class IntakeGroups implements IntakeGroupsInterface {
 	 *
 	 * @return bool True when the account is a member afterwards.
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function enrol(string $groupId, string $userId): bool {
 		$user = $this->userManager->get($userId);
@@ -202,7 +203,7 @@ class IntakeGroups implements IntakeGroupsInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function withdraw(string $groupId, string $userId): void {
 		$user = $this->userManager->get($userId);

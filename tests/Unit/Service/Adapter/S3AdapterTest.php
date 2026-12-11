@@ -126,7 +126,7 @@ XML;
 			->method('request')
 			->with(
 				'cred-uuid-s3',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->stringContains('/my-bucket?list-type=2'),
 				[],
@@ -153,7 +153,7 @@ XML;
 			->method('request')
 			->with(
 				'cred-uuid-s3',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->stringContains('prefix=reports%2F'),
 				[],
@@ -199,7 +199,7 @@ XML;
 			->method('request')
 			->with(
 				'cred-uuid-s3',
-				'openconnector',
+				'integriq',
 				'PUT',
 				'/my-bucket/report.pdf',
 				[],
@@ -224,7 +224,7 @@ XML;
 			->method('request')
 			->with(
 				'cred-uuid-s3',
-				'openconnector',
+				'integriq',
 				'GET',
 				'/my-bucket/folder/sub%20folder/report.pdf',
 				[],
@@ -301,7 +301,7 @@ XML;
 			->method('request')
 			->with(
 				credentialId: 'cred-uuid-s3',
-				appId: 'openconnector',
+				appId: 'integriq',
 				method: 'PUT',
 				path: '/my-bucket/folder/file.txt',
 				headers: [],
@@ -348,7 +348,7 @@ XML;
 			->method('request')
 			->with(
 				credentialId: 'cred-uuid-s3',
-				appId: 'openconnector',
+				appId: 'integriq',
 				method: 'PUT',
 				path: '/my-bucket/folder/file.txt',
 				headers: [],
@@ -444,7 +444,7 @@ XML;
 			->method('request')
 			->with(
 				credentialId: 'cred-uuid-s3',
-				appId: 'openconnector',
+				appId: 'integriq',
 				method: 'PUT',
 				path: '/my-bucket/marker/',
 				headers: [],
@@ -503,4 +503,70 @@ XML;
 		$this->assertSame(self::GOLDEN_WRITES, json_encode($outcomes));
 	}//end testGoldenWriteOutcomesAtEveryBoundary()
 
+
+	/**
+	 * The adapter shows the database icon and needs no other app.
+	 *
+	 * @return void
+	 */
+	public function testIconAndRequiredApp(): void {
+		$this->assertSame('Database', $this->adapter->getIcon());
+		$this->assertNull($this->adapter->getRequiredApp());
+	}//end testIconAndRequiredApp()
+
+	/**
+	 * A listing the upstream refuses is an empty listing, not an error.
+	 *
+	 * @return void
+	 */
+	public function testListObjectsOnAnUpstreamRefusalIsEmpty(): void {
+		$this->credentialBroker->expects($this->once())->method('request')
+			->willReturn(['status' => 403, 'headers' => [], 'body' => '<Error><Code>AccessDenied</Code></Error>']);
+
+		$this->assertSame([], $this->adapter->listObjects('my-bucket'));
+	}//end testListObjectsOnAnUpstreamRefusalIsEmpty()
+
+	/**
+	 * A listing body that is not XML is an empty listing.
+	 *
+	 * @return void
+	 */
+	public function testListObjectsWithAnUnparsableBodyIsEmpty(): void {
+		$this->credentialBroker->method('request')->willReturn(['status' => 200, 'headers' => [], 'body' => 'not <xml']);
+
+		$this->assertSame([], $this->adapter->listObjects('my-bucket'));
+	}//end testListObjectsWithAnUnparsableBodyIsEmpty()
+
+	/**
+	 * `list()` with a bucket filter lists that bucket under the given prefix.
+	 *
+	 * @return void
+	 */
+	public function testListWithABucketFilterListsThatBucketAndPrefix(): void {
+		$xml = '<?xml version="1.0"?><ListBucketResult><Contents><Key>in/a.txt</Key><Size>3</Size></Contents></ListBucketResult>';
+		$this->credentialBroker->expects($this->once())->method('request')
+			->with('cred-uuid-s3', 'integriq', 'GET', $this->logicalAnd(
+				$this->stringContains('/my%20bucket?list-type=2'),
+				$this->stringContains('&prefix=in%2F')
+			))
+			->willReturn(['status' => 200, 'headers' => [], 'body' => $xml]);
+
+		$objects = $this->adapter->list('register', 'schema', 'object-id', ['bucket' => 'my bucket', 'prefix' => 'in/']);
+
+		$this->assertCount(1, $objects);
+		$this->assertSame('in/a.txt', $objects[0]['key']);
+	}//end testListWithABucketFilterListsThatBucketAndPrefix()
+
+	/**
+	 * `get()` of an object the bucket does not hold throws, naming key and bucket.
+	 *
+	 * @return void
+	 */
+	public function testGetOfAMissingObjectThrows(): void {
+		$this->credentialBroker->method('request')->willReturn(['status' => 404, 'headers' => [], 'body' => '']);
+
+		$this->expectException(DoesNotExistException::class);
+		$this->expectExceptionMessage('Object "folder/file.txt" not found in bucket "my-bucket".');
+		$this->adapter->get('register', 'schema', 'object-id', 'my-bucket/folder/file.txt');
+	}//end testGetOfAMissingObjectThrows()
 }//end class

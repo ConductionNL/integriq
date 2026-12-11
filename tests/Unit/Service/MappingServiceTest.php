@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
@@ -66,8 +67,8 @@ class MappingServiceTest extends TestCase {
 		$objectService = $this->createMock(ObjectService::class);
 		$synchronizationContractService = $this->createMock(SynchronizationContractService::class);
 
-		$this->service = new MappingService(
-			$loader,
+		$this->service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$callService,
 			$fileService,
 			$objectService,
@@ -353,145 +354,6 @@ class MappingServiceTest extends TestCase {
 	}//end testCoordinateStringToArrayCollectsMultiplePairs()
 
 	/**
-	 * A double-underscore icontains operator translates to a nested OpenRegister filter fragment.
-	 *
-	 * @return void
-	 */
-	public function testTranslateVngFilterOperatorsHandlesIcontains(): void {
-		$result = $this->service->translateVngFilterOperators(['achternaam__icontains' => 'moulin']);
-
-		$this->assertSame(['achternaam' => ['icontains' => 'moulin']], $result);
-	}//end testTranslateVngFilterOperatorsHandlesIcontains()
-
-	/**
-	 * A key without a `__` suffix passes through as a plain equality filter.
-	 *
-	 * @return void
-	 */
-	public function testTranslateVngFilterOperatorsPassesThroughEquality(): void {
-		$result = $this->service->translateVngFilterOperators(['status' => 'actief']);
-
-		$this->assertSame(['status' => 'actief'], $result);
-	}//end testTranslateVngFilterOperatorsPassesThroughEquality()
-
-	/**
-	 * An unsupported lookup operator is rejected rather than silently dropped.
-	 *
-	 * @return void
-	 */
-	public function testTranslateVngFilterOperatorsRejectsUnknownOperator(): void {
-		$this->expectException(\Exception::class);
-		$this->expectExceptionMessageMatches('/Unsupported VNG filter operator/');
-
-		$this->service->translateVngFilterOperators(['achternaam__bogus' => 'x']);
-	}//end testTranslateVngFilterOperatorsRejectsUnknownOperator()
-
-	/**
-	 * A partijIdentificator codeSoortObjectId/objectId pair for BSN resolves against the stored hash.
-	 *
-	 * @return void
-	 */
-	public function testTranslateVngFilterOperatorsHashesBsnIdentityFilter(): void {
-		$result = $this->service->translateVngFilterOperators(
-			[
-				'partijIdentificator__codeSoortObjectId' => 'bsn',
-				'partijIdentificator__objectId' => '999993653',
-			]
-		);
-
-		$this->assertSame('bsn', $result['partijIdentificator']['codeSoortObjectId']);
-		$this->assertSame(hash('sha256', '999993653'), $result['partijIdentificator']['objectId']);
-		$this->assertNotSame('999993653', $result['partijIdentificator']['objectId']);
-	}//end testTranslateVngFilterOperatorsHashesBsnIdentityFilter()
-
-	/**
-	 * A non-BSN identity filter pair folds without hashing.
-	 *
-	 * @return void
-	 */
-	public function testTranslatePartijIdentificatorFilterPassesThroughNonBsn(): void {
-		$result = $this->service->translatePartyIdentifierFilter('rsin', '123456782');
-
-		$this->assertSame(['codeSoortObjectId' => 'rsin', 'objectId' => '123456782'], $result);
-	}//end testTranslatePartijIdentificatorFilterPassesThroughNonBsn()
-
-	/**
-	 * expand= embeds a named relation inline by resolving it through OpenRegister.
-	 *
-	 * @return void
-	 */
-	public function testExpandRelationsEmbedsNamedRelationInline(): void {
-		$related = new ObjectEntity();
-		$related->setUuid('related-uuid');
-		$related->setObject(['adres' => '0612345678']);
-
-		$this->orObjectService->expects($this->once())
-			->method('find')
-			->willReturnCallback(fn ($id) => ($id === 'related-uuid') ? $related : null);
-
-		$result = $this->service->expandRelations(
-			data: ['id' => 'partij-1', 'digitaleAdressen' => 'related-uuid'],
-			expand: ['digitaleAdressen']
-		);
-
-		$this->assertSame(['adres' => '0612345678'], $result['digitaleAdressen']);
-	}//end testExpandRelationsEmbedsNamedRelationInline()
-
-	/**
-	 * expand= resolves every item of a list-valued relation.
-	 *
-	 * @return void
-	 */
-	public function testExpandRelationsResolvesListOfRelations(): void {
-		$first = new ObjectEntity();
-		$first->setUuid('a');
-		$first->setObject(['adres' => '1']);
-		$second = new ObjectEntity();
-		$second->setUuid('b');
-		$second->setObject(['adres' => '2']);
-
-		$this->orObjectService->method('find')->willReturnCallback(
-			fn ($id) => ($id === 'a') ? $first : $second
-		);
-
-		$result = $this->service->expandRelations(
-			data: ['digitaleAdressen' => ['a', 'b']],
-			expand: ['digitaleAdressen']
-		);
-
-		$this->assertCount(2, $result['digitaleAdressen']);
-		$this->assertSame('1', $result['digitaleAdressen'][0]['adres']);
-		$this->assertSame('2', $result['digitaleAdressen'][1]['adres']);
-	}//end testExpandRelationsResolvesListOfRelations()
-
-	/**
-	 * Expansion beyond the depth cap stops and documents the truncation.
-	 *
-	 * @return void
-	 */
-	public function testExpandRelationsStopsAtDepthCap(): void {
-		$result = $this->service->expandRelations(
-			data: ['digitaleAdressen' => 'some-uuid'],
-			expand: ['digitaleAdressen'],
-			maxDepth: 0
-		);
-
-		$this->assertSame(['digitaleAdressen'], $result['_truncatedExpand']);
-	}//end testExpandRelationsStopsAtDepthCap()
-
-	/**
-	 * A relation key absent from the data is left untouched (no-op).
-	 *
-	 * @return void
-	 */
-	public function testExpandRelationsIgnoresAbsentKey(): void {
-		$data = ['id' => 'partij-1'];
-		$result = $this->service->expandRelations(data: $data, expand: ['digitaleAdressen']);
-
-		$this->assertSame($data, $result);
-	}//end testExpandRelationsIgnoresAbsentKey()
-
-	/**
 	 * A rule reads its mapping unscoped, so a public endpoint's anonymous
 	 * caller is served: in the caller's scope OpenRegister's tenancy hides
 	 * every integriq object from an anonymous request and the call was a 500.
@@ -553,5 +415,46 @@ class MappingServiceTest extends TestCase {
 		$this->expectException(exception: DoesNotExistException::class);
 		$this->service->getRuleMapping(mappingId: 'gone', rule: new ObjectEntity());
 	}//end testAMissingMappingIsNotFoundForTheRule()
+
+	/**
+	 * Without OpenRegister's engine an evaluation fails naming it.
+	 *
+	 * @return void
+	 */
+	public function testExecuteMappingWithoutAnEngineFailsNamingIt(): void {
+		$service = new MappingService(orObjectService: $this->orObjectService);
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('OpenRegister\'s mapping engine is not available');
+		$service->executeMapping(mapping: ['name' => 'm', 'mapping' => ['a' => 'b']], input: []);
+	}//end testExecuteMappingWithoutAnEngineFailsNamingIt()
+
+	/**
+	 * A reference nothing resolves is refused, naming it.
+	 *
+	 * @return void
+	 */
+	public function testExecuteMappingRefusesAnUnresolvableReference(): void {
+		$this->orObjectService->method('find')->willThrowException(new DoesNotExistException('missing'));
+		$this->orObjectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Mapping "no-such-mapping" could not be resolved through OpenRegister.');
+		$this->service->executeMapping(mapping: 'no-such-mapping', input: []);
+	}//end testExecuteMappingRefusesAnUnresolvableReference()
+
+	/**
+	 * Rows that come back as plain arrays are hydrated too.
+	 *
+	 * @return void
+	 */
+	public function testGetMappingsHydratesPlainRows(): void {
+		$this->orObjectService->method('findAll')->willReturn([['name' => 'plain', 'mapping' => []]]);
+
+		$result = $this->service->getMappings();
+
+		$this->assertCount(1, $result);
+		$this->assertSame('plain', $result[0]->getName());
+	}//end testGetMappingsHydratesPlainRows()
 
 }//end class

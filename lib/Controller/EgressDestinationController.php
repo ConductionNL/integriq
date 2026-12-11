@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use OCP\IUserSession;
 /**
  * Data residency endpoints, administrators only.
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 class EgressDestinationController extends Controller {
 
@@ -74,7 +74,7 @@ class EgressDestinationController extends Controller {
 	 *
 	 * @return JSONResponse The list, or 403 for a non-administrator.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+	 * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function index(): JSONResponse {
@@ -90,7 +90,7 @@ class EgressDestinationController extends Controller {
 	 *
 	 * @return JSONResponse The stored state, 409 naming the blocking destinations, or 403.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
+	 * @spec openspec/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function setEuOnly(): JSONResponse {
@@ -128,7 +128,7 @@ class EgressDestinationController extends Controller {
 	 *
 	 * @return JSONResponse The stored residency, 400 for an invalid country, 404, or 403.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+	 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function setSourceResidency(string $id): JSONResponse {

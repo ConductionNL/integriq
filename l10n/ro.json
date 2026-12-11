@@ -235,7 +235,7 @@
         "Configure where data comes from.": "Configurați de unde provin datele.",
         "Configure where data is written to.": "Configurați unde sunt scrise datele.",
         "Content path (optional)": "Cale conținut (opțional)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Decideți care grupuri Nextcloud pot invoca fiecare acțiune Integriq (ADR-023). Administratorii trec întotdeauna. Fiecare acțiune este implicit doar pentru administratori — bifați un grup pentru a o extinde.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Decideți care grupuri Nextcloud pot invoca fiecare acțiune Integriq (ADR-023). Administratorii trec întotdeauna. Fiecare acțiune este implicit doar pentru administratori: bifați un grup pentru a o extinde.",
         "Discard": "Renunță",
         "Dot-path to the id field in each record": "Cale cu punct către câmpul id din fiecare înregistrare",
         "Dot-path to the id field in the API response": "Cale cu punct către câmpul id din răspunsul API",
@@ -244,7 +244,7 @@
         "Duration (seconds, default 3600)": "Durată (secunde, implicit 3600)",
         "e.g. body.status": "de ex. body.status",
         "e.g. user.email": "de ex. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Fiecare regulă de Mapping mapează o proprietate destinație la un șablon Twig care produce valoarea acesteia din obiectul de intrare. Trageți mânerul pentru a schimba ordinea regulilor — ordinea contează pentru transformările în cascadă.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Fiecare regulă de Mapping mapează o proprietate destinație la un șablon Twig care produce valoarea acesteia din obiectul de intrare. Trageți mânerul pentru a schimba ordinea regulilor: ordinea contează pentru transformările în cascadă.",
         "Edit": "Editează",
         "Edit conditions as raw JSON": "Editare condiții ca JSON brut",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Editați direct JSON Logic. Salvat în câmpul condițiilor regulii exact așa cum a fost introdus.",
@@ -315,7 +315,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping utilizat pentru a calcula hash-ul din partea sursei pentru detectarea modificărilor.",
         "Max file size (MB)": "Dimensiune maximă fișier (MB)",
         "merge expects a JSON array": "merge așteaptă un tablou JSON",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Încă niciun formular dedicat pentru acest tip de acțiune. Editați JSON-ul brut deocamdată — este scris înapoi ca configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Încă niciun formular dedicat pentru acest tip de acțiune. Editați JSON-ul brut deocamdată: este scris înapoi ca configuration.{type}.",
         "No conditions yet": "Încă nicio condiție",
         "No description": "Nicio descriere",
         "No follow-ups linked yet.": "Încă nicio acțiune ulterioară asociată.",
@@ -324,10 +324,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Notă: gestionarul backend pentru încărcare este încă în așteptare. Configurația este păstrată astfel încât să se activeze odată ce cazul dispecerului apare.",
         "Object filter (optional)": "Filtru de obiecte (opțional)",
         "Object ID path (optional)": "Cale ID obiect (opțional)",
-        "Only needed when changes flow back from target to source.": "Necesar numai când modificările revin de la destinație la sursă.",
         "Operator": "Operator",
-        "Optional — change detection": "Opțional — detectarea modificărilor",
-        "Optional — for bidirectional sync": "Opțional — pentru sincronizare bidirecțională",
+        "Optional: change detection": "Opțional: detectarea modificărilor",
         "Order": "Ordine",
         "Origin ID path (optional)": "Cale ID origine (opțional)",
         "Origin id:": "ID origine:",
@@ -417,7 +415,6 @@
         "Synchronization test failed": "Testul de sincronizare a eșuat",
         "Synchronizations to trigger when this one completes.": "Sincronizări de declanșat la finalizarea acesteia.",
         "Tags (comma-separated)": "Etichete (separate prin virgulă)",
-        "Target → Source mapping": "Mapping destinație → sursă",
         "Target Type": "Tip destinație",
         "Template": "Șablon",
         "Test connection": "Testare conexiune",
@@ -490,7 +487,148 @@
         "What each synchronisation moved, skipped or refused.": "Ce a mutat, a sărit sau a refuzat fiecare sincronizare.",
         "Events published and delivered, with their outcome.": "Evenimente publicate și livrate, cu rezultatul lor.",
         "Reports": "Rapoarte",
-        "Pick a report to open it.": "Alegeți un raport pentru a-l deschide."
+        "Pick a report to open it.": "Alegeți un raport pentru a-l deschide.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "A fost adăugată %n regulă la punctul final.",
+            "Au fost adăugate %n reguli la punctul final.",
+            "Au fost adăugate %n de reguli la punctul final."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n mesaj procesat",
+            "%n mesaje procesate",
+            "%n de mesaje procesate"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Renunțați la %n mesaj?",
+            "Renunțați la %n mesaje?",
+            "Renunțați la %n de mesaje?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Retrimiteți %n mesaj acum?",
+            "Retrimiteți %n mesaje acum?",
+            "Retrimiteți %n de mesaje acum?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Gata: {processed} jurnal citit, {updated} cu o nouă expirare.",
+            "Gata: {processed} jurnale citite, {updated} cu o nouă expirare.",
+            "Gata: {processed} de jurnale citite, {updated} cu o nouă expirare."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "În curs: {processed} jurnal citit, {updated} cu o nouă expirare.",
+            "În curs: {processed} jurnale citite, {updated} cu o nouă expirare.",
+            "În curs: {processed} de jurnale citite, {updated} cu o nouă expirare."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n element procesat",
+            "%n elemente procesate",
+            "%n de elemente procesate"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Renunțați la %n element?",
+            "Renunțați la %n elemente?",
+            "Renunțați la %n de elemente?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Retrimiteți %n element acum?",
+            "Retrimiteți %n elemente acum?",
+            "Retrimiteți %n de elemente acum?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n punct final adăugat",
+            "%n puncte finale adăugate",
+            "%n de puncte finale adăugate"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Resincronizat. %n intrare modificată.",
+            "Resincronizat. %n intrări modificate.",
+            "Resincronizat. %n de intrări modificate."
+        ],
+        "_%n day_::_%n days_": [
+            "%n zi",
+            "%n zile",
+            "%n de zile"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n oră",
+            "%n ore",
+            "%n de ore"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minut",
+            "%n minute",
+            "%n de minute"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n secundă",
+            "%n secunde",
+            "%n de secunde"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n apel mai lent de 1 s",
+            "%n apeluri mai lente de 1 s",
+            "%n de apeluri mai lente de 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Importați {count} operație",
+            "Importați {count} operații",
+            "Importați {count} de operații"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} punct final nu a putut fi creat.",
+            "{count} puncte finale nu au putut fi create.",
+            "{count} de puncte finale nu au putut fi create."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} punct final creat.",
+            "{count} puncte finale create.",
+            "{count} de puncte finale create."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} operație omisă deoarece ruta ei este deja servită.",
+            "{count} operații omise deoarece rutele lor sunt deja servite.",
+            "{count} de operații omise deoarece rutele lor sunt deja servite."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Produsul API nu poate fi activat: %n eroare de regulă de proiectare este deschisă. Corectați-o sau exceptați-o cu o justificare.",
+            "Produsul API nu poate fi activat: %n erori de reguli de proiectare sunt deschise. Corectați-le sau exceptați-le cu o justificare.",
+            "Produsul API nu poate fi activat: %n de erori de reguli de proiectare sunt deschise. Corectați-le sau exceptați-le cu o justificare."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n mesaj rutat",
+            "%n mesaje rutate",
+            "%n de mesaje rutate"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n încă în așteptare",
+            "%n încă în așteptare",
+            "%n încă în așteptare"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Rutați din nou %n mesaj",
+            "Rutați din nou %n mesaje",
+            "Rutați din nou %n de mesaje"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Retrimiteți %n apel",
+            "Retrimiteți %n apeluri",
+            "Retrimiteți %n de apeluri"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} activitate a sosit fără imow-id sau id de activitate și nu poate fi mapată.",
+            "{count} activități au sosit fără imow-id sau id de activitate și nu pot fi mapate.",
+            "{count} de activități au sosit fără imow-id sau id de activitate și nu pot fi mapate."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n scrisoare Berichtenbox așteaptă de peste 24 de ore un rezultat de la Logius. Starea ei rămâne trimisă; verificați adaptorul ebMS și Leveranciersportaal.",
+            "%n scrisori Berichtenbox așteaptă de peste 24 de ore un rezultat de la Logius. Starea lor rămâne trimisă; verificați adaptorul ebMS și Leveranciersportaal.",
+            "%n de scrisori Berichtenbox așteaptă de peste 24 de ore un rezultat de la Logius. Starea lor rămâne trimisă; verificați adaptorul ebMS și Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} cont este în acest grup.",
+            "{count} conturi sunt în acest grup.",
+            "{count} de conturi sunt în acest grup."
+        ]
     },
-    "plurals": {}
+    "plurals": {},
+    "pluralForm": "nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));"
 }

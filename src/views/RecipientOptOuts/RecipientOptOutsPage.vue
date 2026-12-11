@@ -10,7 +10,7 @@
   from a public request, which OpenRegister refuses. This page reads that
   table through GET /api/outbound/opt-outs (administrators only). Read only.
 
-  @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+  @spec openspec/specs/outbound-sender-identity/spec.md
 -->
 <template>
 	<div class="recipientOptOuts">
@@ -118,7 +118,7 @@ export default {
 		 *
 		 * @param {number} offset How many rows are already shown.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+		 * @spec openspec/specs/outbound-sender-identity/spec.md
 		 */
 		async load(offset) {
 			this.loading = true
@@ -142,7 +142,7 @@ export default {
 		 *
 		 * @param {string} value The ISO 8601 date.
 		 * @return {string}
-		 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+		 * @spec openspec/specs/outbound-sender-identity/spec.md
 		 */
 		formatDate(value) {
 			const date = new Date(value)
@@ -154,7 +154,7 @@ export default {
 		 *
 		 * @param {string} scope `instance` or `case`.
 		 * @return {string}
-		 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+		 * @spec openspec/specs/outbound-sender-identity/spec.md
 		 */
 		scopeLabel(scope) {
 			return scope === 'case'

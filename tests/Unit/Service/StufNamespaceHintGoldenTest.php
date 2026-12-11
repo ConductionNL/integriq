@@ -18,14 +18,13 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/stuf-adapter/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-8
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
-use OCA\Integriq\Service\StUFBGService;
 use OCA\Integriq\Service\StUFZKNService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -57,7 +56,7 @@ final class StufNamespaceHintGoldenTest extends TestCase {
 			'empty map' => [[], 'zkn', ''],
 		];
 		$rows = [];
-		foreach ([StUFBGService::class, StUFZKNService::class] as $class) {
+		foreach ([StUFZKNService::class] as $class) {
 			foreach ($cases as $name => [$namespaces, $hint, $uri]) {
 				$rows[$class . ' ' . $name] = [$class, $namespaces, $hint, $uri];
 			}

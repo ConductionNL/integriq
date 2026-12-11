@@ -53,10 +53,12 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\RejectedPromise;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
+use OCA\Integriq\Exception\EgressRefusedException;
 use OCA\Integriq\Kernel\EndpointContainment;
 use OCA\Integriq\Outbound\Call\BodyCapturePolicyInterface;
 use OCA\Integriq\Service\CaseSystem\CaseSystemOperations;
 use OCA\Integriq\Observability\Otel\TraceParent;
+use OCA\Integriq\Service\Call\CallData;
 use OCA\Integriq\Service\Call\CallPreparation;
 use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\Call\FeedSource;
@@ -66,6 +68,7 @@ use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Residency\EgressResidencyPolicy;
+use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Twig\AuthenticationExtension;
 use OCA\Integriq\Twig\AuthenticationRuntimeLoader;
@@ -106,6 +109,16 @@ class CallService implements CallServiceInterface {
 	use OrganisationBoundary;
 
 	private const BASE_FILENAME_LOCATION = '%s-%s';
+
+	/**
+	 * Refuses a call, or a redirect, to an internal or metadata address (integriq#1004).
+	 *
+	 * Resolved from the server container on first use ({@see self::egressGuard()}),
+	 * not injected, so the constructor keeps its ten parameters. A test sets it directly.
+	 *
+	 * @var EgressGuardInterface|null
+	 */
+	private ?EgressGuardInterface $egressGuard = null;
 
 	// Retention defaults moved to job_log / call_log x-openregister-archival annotations (adr-004).
 
@@ -814,7 +827,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function saveEarlyErrorLog(
 		ObjectEntity $source,
@@ -913,29 +926,24 @@ class CallService implements CallServiceInterface {
 	 * When the source has a non-empty configuration array, it is applied via
 	 * applyConfigDot() and merged (recursively) with the call config.
 	 *
+	 * `configuration` is the ONLY place a source's request settings come from:
+	 * headers (`headers.X` or a nested `headers` object), query parameters, a
+	 * Basic login (`auth`) and, for OAuth/JWT, `authentication`, used from a
+	 * header through Twig (`Bearer {{ oauthToken(source) }}`). The deprecated
+	 * top-level fields (`headers`, `auth`, `apikey`, `authorizationHeader`,
+	 * `username`, `password`) are NOT read; the MigrateSourceLoginToConfiguration
+	 * repair step moved their values into `configuration`.
+	 *
 	 * @param array $config The call-level configuration.
 	 * @param array $sourceData The raw source data array.
 	 *
 	 * @return array The merged configuration.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
 	 */
 	private function mergeSourceConfiguration(array $config, array $sourceData): array {
 		if (empty($sourceData['configuration'] ?? []) === false) {
 			$config = array_merge_recursive($config, $this->applyConfigDot(config: $sourceData['configuration']));
-		}
-
-		// The source's own `headers` column, which until now was write-only in
-		// practice: the schema exposes it, the editor saves it, and nothing ever
-		// read it. A source configured with an Authorization header there looked
-		// correct on every screen while every call it made came back 401 —
-		// measured against the Nextcloud notifications endpoint, where the same
-		// header under `configuration.headers` worked immediately.
-		//
-		// Merged BENEATH what is already set, not over it: `configuration` and
-		// the per-call config are the more specific statements, and a source
-		// default must not overwrite the header a caller deliberately passed.
-		$sourceHeaders = ($sourceData['headers'] ?? null);
-		if (is_array($sourceHeaders) === true && $sourceHeaders !== []) {
-			$config['headers'] = array_merge($sourceHeaders, ($config['headers'] ?? []));
 		}
 
 		return $config;
@@ -1114,7 +1122,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private static function headersForBody(array $config): array {
 		$headers = (array)($config['headers'] ?? []);
@@ -1130,16 +1138,16 @@ class CallService implements CallServiceInterface {
 	}//end headersForBody()
 
 	/**
-	 * Normalise Guzzle request config with TLS and secret-redaction guards.
+	 * Refuse `verify: false` on a source unless that is explicitly allowed.
 	 *
-	 * @param array $config Raw Guzzle config array to normalise.
+	 * @param array $config     The Guzzle config of the call.
 	 * @param array $sourceData Source configuration data.
 	 *
-	 * @return array The normalised config with TLS and secret guards applied.
+	 * @return array The config, with certificate verification forced back on when the override is refused.
 	 *
 	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
 	 */
-	private function normaliseRequestConfig(array $config, array $sourceData): array {
+	private function guardInsecureTls(array $config, array $sourceData): array {
 		// #1011: a source can disable TLS certificate verification by setting
 		// `verify: false` in its configuration. Without a guardrail, Guzzle
 		// honours it silently and the connection is exposed to MITM — which
@@ -1170,14 +1178,53 @@ class CallService implements CallServiceInterface {
 			}
 		}//end if
 
-		// Check if the config has a Content-Type header and overwrite it if it does.
-		if (isset($config['headers']['Content-Type']) === true) {
-			$overwriteContentType = $config['headers']['Content-Type'];
+		return $config;
+	}//end guardInsecureTls()
+
+	/**
+	 * Normalise Guzzle request config with TLS and secret-redaction guards.
+	 *
+	 * Only the source-authored config is rendered. The per-call request data
+	 * and the outside caller's input ({@see CallServiceInterface::CALLER_INPUT})
+	 * are merged in afterwards, unrendered (iq-a-f2, api-f1), and so is the
+	 * pagination page, which can be a cursor a third-party source handed back.
+	 *
+	 * @param array $config Raw Guzzle config array to normalise.
+	 * @param array $sourceData Source configuration data.
+	 * @param array $callData The per-call request data (see CallData::KEYS), merged in unrendered.
+	 *
+	 * @return array The normalised config with TLS and secret guards applied.
+	 *
+	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
+	 */
+	private function normaliseRequestConfig(array $config, array $sourceData, array $callData = []): array {
+		$callerInput = ($config[self::CALLER_INPUT] ?? []);
+		unset($config[self::CALLER_INPUT]);
+
+		$config = $this->guardInsecureTls(config: $config, sourceData: $sourceData);
+
+		$pagination = ($config['pagination'] ?? null);
+		unset($config['pagination']);
+
+		$config = $this->renderConfiguration(configuration: $config, sourceData: $sourceData);
+		$config = CallData::merge(config: $config, callData: $callData);
+
+		if (is_array($pagination) === true) {
+			// Body-based pagination (oc#94): POST-body sources like TED's v3
+			// search take page/query as a static JSON body rather than query
+			// parameters, so this substitutes the page value into the body at
+			// the configured dot-path instead. Defaults to the pre-existing
+			// query-string substitution when `paginationIn` is absent/`query`.
+			if (($pagination['paginationIn'] ?? 'query') === 'body') {
+				$config = $this->applyBodyPagination(config: array_merge($config, ['pagination' => $pagination]));
+				unset($config['pagination']);
+			} else {
+				$config['query'][$pagination['paginationQuery']] = $pagination['page'];
+			}
 		}
 
-		// Decapitalized fall back for content-type.
-		if (isset($config['headers']['content-type']) === true) {
-			$overwriteContentType = $config['headers']['content-type'];
+		if (is_array($callerInput) === true && $callerInput !== []) {
+			$config = CallData::mergeCallerInput(config: $config, callerInput: $callerInput);
 		}
 
 		// Make sure we do not have an array of accept headers but just one value.
@@ -1187,24 +1234,6 @@ class CallService implements CallServiceInterface {
 
 		// The headers array, created when missing, without a Content-Type for a multipart body.
 		$config['headers'] = self::headersForBody(config: $config);
-
-		if (isset($config['pagination']) === true) {
-			// Body-based pagination (oc#94): POST-body sources like TED's v3
-			// search take page/query as a static JSON body rather than query
-			// parameters, so this substitutes the page value into the body at
-			// the configured dot-path instead. Defaults to the pre-existing
-			// query-string substitution when `paginationIn` is absent/`query`
-			// — byte-for-byte unchanged for every source that doesn't opt in.
-			if (($config['pagination']['paginationIn'] ?? 'query') === 'body') {
-				$config = $this->applyBodyPagination(config: $config);
-			} else {
-				$config['query'][$config['pagination']['paginationQuery']] = $config['pagination']['page'];
-			}
-
-			unset($config['pagination']);
-		}
-
-		$config = $this->renderConfiguration(configuration: $config, sourceData: $sourceData);
 
 		// Set authentication if needed.
 		$this->getCertificate(config: $config);
@@ -1230,6 +1259,39 @@ class CallService implements CallServiceInterface {
 
 		return ['config' => $config, 'logBody' => $logBody];
 	}//end normaliseRequestConfig()
+
+	/**
+	 * Warn once per call when per-call request data looks like a Twig template (pp-f1).
+	 *
+	 * Before api-f1 a template in per-call config (a synchronization's
+	 * `sourceConfig` headers or query, a flow step's request config, the
+	 * source test dialog) was rendered with the source in context. It is now
+	 * sent literally, which an admin would otherwise only notice as a 401 or
+	 * an unfiltered result. The warning names the source and the keys, never
+	 * the values: they can be credentials or personal data.
+	 *
+	 * @param ObjectEntity $source   The source being called.
+	 * @param array        $callData The per-call request data, unrendered.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	private function warnAboutUnrenderedTemplates(ObjectEntity $source, array $callData): void {
+		$keys = CallData::templateKeys(callData: $callData);
+		if ($keys === []) {
+			return;
+		}
+
+		$this->logger->warning(
+			'CallService: per-call request data is not rendered as Twig; move the template into the source configuration',
+			[
+				'source' => (string)($source->getUuid() ?? ''),
+				'sourceName' => (string)($source->getObject()['name'] ?? ''),
+				'keys' => $keys,
+			]
+		);
+	}//end warnAboutUnrenderedTemplates()
 
 	/**
 	 * Substitutes the current pagination page value into the JSON request
@@ -1317,6 +1379,13 @@ class CallService implements CallServiceInterface {
 		// Guzzle client is NOT invoked. The broker return is adapted to a
 		// PSR-7 response so buildResponseData() / buildAndPersistCallLog() /
 		// sourceRateLimit() run unchanged (one write path, CallLog parity).
+		// Refuse an internal, metadata or plain-http target (integriq#1004) before
+		// anything is sent, brokered calls included.
+		$refused = $this->refuseEgress(source: $source, url: $url, config: $config, asynchronous: $asynchronous);
+		if ($refused !== null) {
+			return $refused;
+		}
+
 		if ($brokeredCredential !== null) {
 			return $this->brokeredCallService->dispatch(
 				credentialId: (string)$brokeredCredential['credentialId'],
@@ -1374,14 +1443,15 @@ class CallService implements CallServiceInterface {
 			} catch (BadResponseException $e) {
 				$this->removeFiles(config: $config);
 				$response = $e->getResponse();
-			} catch (NetworkExceptionInterface $exception) {
+			} catch (NetworkExceptionInterface | EgressRefusedException $exception) {
 				// PSR-18's network failure, not a Guzzle class: Nextcloud core loads
 				// its own Guzzle, and Guzzle 7's ConnectException and Guzzle 8's
 				// NetworkException both implement it. A refused or reset connection,
 				// a timeout without a response or a proxy refusing the tunnel is the
-				// same unreachable upstream and gets the same 503 log.
+				// same unreachable upstream and gets the same 503 log. A redirect the
+				// egress guard refused answers 403 (integriq#1004).
 				$this->removeFiles(config: $config);
-				$response = new Response(status: 503, body: $exception->getMessage());
+				$response = self::unreachable(exception: $exception);
 			}//end try
 		}//end if
 
@@ -1389,6 +1459,119 @@ class CallService implements CallServiceInterface {
 
 		return $response;
 	}//end dispatchRequest()
+
+	/**
+	 * Why the egress guard refuses this URL, or null when it may be called (integriq#970).
+	 *
+	 * For a caller that must decide before it records a source for the URL.
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string|null The refusal, naming the rule and the host, or null.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	public function egressRefusalFor(string $url): ?string {
+		try {
+			$this->egressGuard()?->assertAllowed(url: $url);
+		} catch (EgressRefusedException $exception) {
+			return $exception->getMessage();
+		}
+
+		return null;
+	}//end egressRefusalFor()
+
+	/**
+	 * The egress guard, from the server container when none was set.
+	 *
+	 * Outside Nextcloud (a unit test that set none) there is no container and no guard.
+	 *
+	 * @return EgressGuardInterface|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\OCP\Server::get()` is the public container accessor.
+	 */
+	private function egressGuard(): ?EgressGuardInterface {
+		if ($this->egressGuard === null && class_exists(\OC::class, false) === true) {
+			try {
+				$this->egressGuard = \OCP\Server::get(EgressGuardInterface::class);
+			} catch (\Throwable) {
+				$this->egressGuard = null;
+			}
+		}
+
+		return $this->egressGuard;
+	}//end egressGuard()
+
+	/**
+	 * Answer a call whose target the egress guard refuses, or null to send it.
+	 *
+	 * Feed and case-system sources are answered in-process and send nothing, so
+	 * they are not judged. The refusal is a 403 response, so the call log
+	 * records it like any other failed call.
+	 *
+	 * @param ObjectEntity $source       The source.
+	 * @param string       $url          The assembled request URL.
+	 * @param array        $config       The request configuration (its temp cert files are removed on refusal).
+	 * @param boolean      $asynchronous Whether the caller expects a promise.
+	 *
+	 * @return ResponseInterface|FulfilledPromise|null The refusal, or null when the call may go out.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private function refuseEgress(ObjectEntity $source, string $url, array $config, bool $asynchronous): ResponseInterface|FulfilledPromise|null {
+		$sourceType = ($source->getObject()['type'] ?? null);
+		$guard = $this->egressGuard();
+		if ($guard === null
+			|| $sourceType === FeedSource::SOURCE_TYPE
+			|| $sourceType === CaseSystemOperations::SOURCE_TYPE
+		) {
+			return null;
+		}
+
+		try {
+			$guard->assertAllowed(url: $url);
+		} catch (EgressRefusedException $exception) {
+			$this->removeFiles(config: $config);
+			$this->logger->warning(
+				'Integriq refused an outbound call: ' . $exception->getMessage(),
+				['app' => 'integriq', 'source' => $source->getUuid()]
+			);
+
+			return $this->inProcessAnswer(response: self::egressRefusal(exception: $exception), asynchronous: $asynchronous);
+		}
+
+		return null;
+	}//end refuseEgress()
+
+	/**
+	 * The response that stands in for a call that never got an answer.
+	 *
+	 * @param \Throwable $exception A network failure, or an egress refusal of a redirect.
+	 *
+	 * @return Response 403 for a refusal, 503 for an unreachable upstream.
+	 */
+	private static function unreachable(\Throwable $exception): Response {
+		if ($exception instanceof EgressRefusedException) {
+			return self::egressRefusal(exception: $exception);
+		}
+
+		return new Response(status: 503, body: $exception->getMessage());
+	}//end unreachable()
+
+	/**
+	 * The 403 response that stands in for a refused call.
+	 *
+	 * @param EgressRefusedException $exception The refusal; its message names the rule and the host, never a credential.
+	 *
+	 * @return Response
+	 */
+	private static function egressRefusal(EgressRefusedException $exception): Response {
+		return new Response(
+			status: 403,
+			headers: ['Content-Type' => 'application/json'],
+			body: (string)json_encode(['message' => 'Egress refused: ' . $exception->getMessage()])
+		);
+	}//end egressRefusal()
 
 	/**
 	 * Answer a source that needs no HTTP request of its own, or null for any other.
@@ -1407,7 +1590,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return mixed A response, a promise, or null when the source goes out over HTTP.
 	 *
-	 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
 	 */
 	private function dispatchInProcess(ObjectEntity $source, string $endpoint, array $config, bool $asynchronous): mixed {
 		$sourceType = ($source->getObject()['type'] ?? null);
@@ -1447,7 +1630,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return ResponseInterface|FulfilledPromise The answer, as a promise for an asynchronous caller.
 	 *
-	 * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-werknl-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
 	 */
 	private function inProcessAnswer(ResponseInterface $response, bool $asynchronous): ResponseInterface|FulfilledPromise {
 		if ($asynchronous === true) {
@@ -1489,8 +1672,43 @@ class CallService implements CallServiceInterface {
 			$config['on_headers'] = $onHeaders;
 		}
 
-		return $config;
+		return $this->guardRedirects(config: $config);
 	}//end buildRequestOptions()
+
+	/**
+	 * Judge every redirect target with the egress guard (integriq#1004).
+	 *
+	 * A public source answering `302 Location: http://169.254.169.254/` would
+	 * otherwise be followed. Redirects stay off when the source turned them
+	 * off; otherwise Guzzle's defaults are kept and each hop is judged before
+	 * it is followed. A refused hop throws, and dispatchRequest() answers 403.
+	 *
+	 * @param array $config The Guzzle request options.
+	 *
+	 * @return array The options with an `on_redirect` check added.
+	 */
+	private function guardRedirects(array $config): array {
+		$redirects = ($config['allow_redirects'] ?? true);
+		$guard = $this->egressGuard();
+		if ($guard === null || $redirects === false) {
+			return $config;
+		}
+
+		if (is_array($redirects) === false) {
+			$redirects = [];
+		}
+
+		$earlier = ($redirects['on_redirect'] ?? null);
+		$redirects['on_redirect'] = static function ($request, $response, $uri) use ($guard, $earlier): void {
+			$guard->assertAllowed(url: (string)$uri);
+			if (is_callable($earlier) === true) {
+				$earlier($request, $response, $uri);
+			}
+		};
+		$config['allow_redirects'] = $redirects;
+
+		return $config;
+	}//end guardRedirects()
 
 	/**
 	 * Snapshot the cert/key/verify file paths from a Guzzle config so a later
@@ -1956,9 +2174,9 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
+	 * @spec openspec/changes/archive/2026-11-25-call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-trace-scoped-call-correlation-via-call-log-sessionid-req-011
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function buildAndPersistCallLog(
 		ObjectEntity $source,
@@ -2238,8 +2456,8 @@ class CallService implements CallServiceInterface {
 			);
 		}
 
-		// Phase 4: Guard — source must have a location.
-		if (empty($sourceData['location'] ?? '') === true) {
+		// Phase 4: Guard — source must have a location, or read it from a credential (integriq#2103).
+		if (empty($sourceData['location'] ?? '') === true && $this->locationFromCredential(sourceData: $sourceData) === false) {
 			return $this->saveEarlyErrorLog(
 				source: $source,
 				statusCode: 409,
@@ -2288,7 +2506,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md
+	 * @spec openspec/specs/data-residency/spec.md
 	 */
 	private function guardEgressAndCircuitBreaker(
 		ObjectEntity $source,
@@ -2316,7 +2534,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md
+	 * @spec openspec/specs/data-residency/spec.md
 	 */
 	private function guardEgressResidency(ObjectEntity $source, array $sourceData, ?\DateTime $errorExpires): ?ObjectEntity {
 		$refusedCountry = (new EgressResidencyPolicy(appConfig: $this->appConfig))->refusedCountry(sourceData: $sourceData);
@@ -2894,11 +3112,81 @@ class CallService implements CallServiceInterface {
 			return true;
 		}
 
+		if ($this->hydrateReadableConfiguration(run: $run) === true) {
+			return true;
+		}
+
 		$run->prepared['brokeredCredential'] = $brokeredCredential;
 
 		return false;
 
 	}//end resolveCredentials()
+
+	/**
+	 * Whether the source reads its base URL from a credential (`configuration.location` placeholder).
+	 *
+	 * @param array $sourceData The source data.
+	 *
+	 * @return bool True when `configuration.location` is a credential placeholder.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	private function locationFromCredential(array $sourceData): bool {
+		$location = ($sourceData['configuration'][BrokeredCallService::LOCATION_KEY] ?? null);
+
+		return is_array($location) === true && array_keys($location) === ['credentialRef'];
+
+	}//end locationFromCredential()
+
+	/**
+	 * Resolve credential placeholders outside the secret positions: URL, client id, any readable field.
+	 *
+	 * A source standardised once and configured per implementation through one secret request
+	 * (integriq#2103) carries `{credentialRef: {credentialId, field}}` placeholders wherever its
+	 * configuration differs per implementation. They are resolved on the source's own
+	 * configuration and on the merged call configuration (merged at Phase 7, before this). A
+	 * `configuration.location` placeholder becomes the source's base URL; the egress guard
+	 * still checks the final URL at dispatch. Only readable fields are accepted here, so a
+	 * resolved value may appear in the call log; any failure is the usual synthetic 409.
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return bool True when the call is short-circuited.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure of a synthetic CallLog.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	private function hydrateReadableConfiguration(CallPreparation $run): bool {
+		$sourceConfiguration = $run->sourceData['configuration'] ?? null;
+		$fromSource          = (is_array($sourceConfiguration) === true
+			&& $this->brokeredCallService->hasInjectableConfiguration(config: $sourceConfiguration) === true);
+		if ($fromSource === false && $this->brokeredCallService->hasInjectableConfiguration(config: $run->config) === false) {
+			return false;
+		}
+
+		$locationFromCredential = $this->locationFromCredential(sourceData: $run->sourceData);
+		try {
+			if ($fromSource === true) {
+				$run->sourceData['configuration'] = $this->brokeredCallService->hydrateInjectableConfiguration(
+					config: $sourceConfiguration
+				);
+			}
+
+			$run->config = $this->brokeredCallService->hydrateInjectableConfiguration(config: $run->config);
+		} catch (BrokeredCallConfigurationException $exception) {
+			return $this->shortCircuit(run: $run, callLog: $this->configErrorLog(run: $run, exception: $exception));
+		}
+
+		if ($locationFromCredential === true) {
+			$run->sourceData['location'] = (string)$run->sourceData['configuration'][BrokeredCallService::LOCATION_KEY];
+			// The base URL is the source's, never a request option.
+			unset($run->config[BrokeredCallService::LOCATION_KEY]);
+		}
+
+		return false;
+
+	}//end hydrateReadableConfiguration()
 
 	/**
 	 * Resolve the app-injected secret placeholders, then the TLS identity ones.
@@ -3262,13 +3550,11 @@ class CallService implements CallServiceInterface {
 	}//end paceCall()
 
 	/**
-	 * Phases 7-7a: merge the source-level configuration and the login the
-	 * source declares on its own fields, then resolve the HTTP method and strip
-	 * the method-override keys.
+	 * Phases 7-7a: merge the source-level configuration, then resolve the HTTP
+	 * method and strip the method-override keys.
 	 *
-	 * The source's auth basic or apikey fields apply where configuration says
-	 * nothing, and a broker source is left to the broker
-	 * (sources-declared-basic-and-apikey-auth). oc#94: the method is decided on
+	 * Only `configuration` says what a call sends (REQ-SDL-001); the deprecated
+	 * login fields on the source itself are not read. oc#94: the method is decided on
 	 * the MERGED configuration, so a Source's own `createMethod`/`updateMethod`/
 	 * `destroyMethod`/`listMethod`/`readMethod` override takes effect exactly as
 	 * documented while a call-time override keeps working, and an override key
@@ -3280,8 +3566,18 @@ class CallService implements CallServiceInterface {
 	 * @return void
 	 */
 	private function mergeConfiguration(CallPreparation $run): void {
+		// Per-call request data is data, not a template (api-f1): it is taken
+		// out before the source configuration is merged in, so only what the
+		// source authored is rendered. A pre/postRequest support call carries
+		// the source's own hook config and stays a template.
+		if ($run->request->runningSupportRequest === false) {
+			$separated = CallData::separate(config: $run->config);
+			$run->config = $separated['config'];
+			$run->callData = $separated['callData'];
+			$this->warnAboutUnrenderedTemplates(source: $run->source, callData: $run->callData);
+		}
+
 		$config = $this->mergeSourceConfiguration(config: $run->config, sourceData: $run->sourceData);
-		$config = (new SourceAuthApplier())->apply(sourceData: $run->sourceData, config: $config);
 
 		$method = $this->decideMethod(default: $run->request->method, configuration: $config, read: $run->request->read);
 		unset($config['createMethod'], $config['updateMethod'], $config['destroyMethod'], $config['listMethod'], $config['readMethod']);
@@ -3306,7 +3602,7 @@ class CallService implements CallServiceInterface {
 		);
 
 		// Phase 9: Normalise headers, pagination, render Twig, filter auth keys, write certs, extract logBody.
-		$normalised = $this->normaliseRequestConfig(config: $run->config, sourceData: $run->sourceData);
+		$normalised = $this->normaliseRequestConfig(config: $run->config, sourceData: $run->sourceData, callData: $run->callData);
 		$run->prepared['config'] = $normalised['config'];
 		$run->prepared['logBody'] = $normalised['logBody'];
 
@@ -3678,7 +3974,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return array The prepared call, with the header and its `spanId`.
 	 *
-	 * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
 	 */
 	private function withTraceParent(array $prepared, ?ExecutionTraceContext $trace): array {
 		if ($trace === null) {

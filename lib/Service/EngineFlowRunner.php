@@ -28,14 +28,13 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use OCA\Integriq\Exception\FlowRunException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\IL10N;
@@ -45,7 +44,7 @@ use Throwable;
 /**
  * Runs OpenRegister flows through `FlowService::run()`, and answers the run with its HTTP status.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
  */
 class EngineFlowRunner implements EngineFlowRunnerInterface {
 
@@ -92,16 +91,14 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface         $container    App container OpenRegister's flow service is resolved from.
-	 * @param FlowRunnerServiceInterface $legacyRunner Runs a legacy integriq `flow` object, until it is retired.
-	 * @param IL10N                      $l10n         Translates the answers integriq words itself.
-	 * @param ActingUser                 $actingUser   Runs a flow as the user an administrator named for it.
+	 * @param ContainerInterface $container  App container OpenRegister's flow service is resolved from.
+	 * @param IL10N              $l10n       Translates the answers integriq words itself.
+	 * @param ActingUser         $actingUser Runs a flow as the user an administrator named for it.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
-		private readonly FlowRunnerServiceInterface $legacyRunner,
 		private readonly IL10N $l10n,
 		private readonly ActingUser $actingUser,
 	) {
@@ -116,7 +113,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return array{status: int, data: array, reason?: string}
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function runManually(string $flowId, array $context = []): array {
 		return $this->run(flowId: $flowId, triggerSource: self::TRIGGER_MANUAL, context: $context);
@@ -129,9 +126,9 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 * The flow runs on OpenRegister's engine as the session's user: a person
 	 * pressing Run, or the user a job runs as. The engine's own rules decide
 	 * whether that user may (ADR-099: no session, no run). `$triggerSource`
-	 * says which Integriq path asked and rides along in the run's context. An
-	 * id the engine does not know is run as a legacy integriq `flow` object
-	 * (transitional, until `FlowRunnerService` is retired).
+	 * says which Integriq path asked and rides along in the run's context.
+	 * Integriq's own step-list runner is retired: an id the engine does not
+	 * know answers 404, and an OpenRegister without the engine answers 503.
 	 *
 	 * @param string $flowId        The OpenRegister flow uuid.
 	 * @param string $triggerSource Which Integriq path asked: `manual`, `cron`, ...
@@ -141,12 +138,21 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 * @return array{status: int, data: array, reason?: string} The HTTP status, the body (the run, or
 	 *                                                           `error`) and, on a failure, the untranslated reason.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function run(string $flowId, string $triggerSource, array $context = [], array $subject = []): array {
+		if (trim($flowId) === '') {
+			return $this->notFound();
+		}
+
 		$flows = $this->flowService();
-		if ($flows === null || trim($flowId) === '') {
-			return $this->runLegacy(flowId: $flowId, triggerSource: $triggerSource, input: $subject);
+		if ($flows === null) {
+			$reason = 'OpenRegister\'s flow engine is not available';
+			return [
+				'status' => Http::STATUS_SERVICE_UNAVAILABLE,
+				'data' => ['error' => $this->l10n->t('OpenRegister\'s flow engine is not available')],
+				'reason' => $reason,
+			];
 		}
 
 		try {
@@ -158,7 +164,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 				trigger: self::TRIGGER_MANUAL
 			);
 		} catch (DoesNotExistException $e) {
-			return $this->runLegacy(flowId: $flowId, triggerSource: $triggerSource, input: $subject);
+			return $this->notFound();
 		} catch (Throwable $e) {
 			return [
 				'status' => $this->refusalStatus(error: $e),
@@ -181,14 +187,14 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 * one that does not exist, refuses the run (422) before the engine is asked.
 	 * The prior identity is restored afterwards.
 	 *
-	 * @param string $flowId        The OpenRegister flow uuid (or a legacy integriq flow id).
+	 * @param string $flowId        The OpenRegister flow uuid.
 	 * @param string $triggerSource Which Integriq path asked: `event`, ...
 	 * @param string $runAs         The uid an administrator set for this path.
 	 * @param array  $subject       What the run is about: the event's payload.
 	 *
 	 * @return array{status: int, data: array, reason?: string}
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	public function runAsUser(string $flowId, string $triggerSource, string $runAs, array $subject = []): array {
 		if (trim($runAs) === '') {
@@ -217,36 +223,16 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	}//end runAsUser()
 
 	/**
-	 * Run a legacy integriq `flow` object of this id.
+	 * Answer a flow id the engine does not know.
 	 *
-	 * @param string $flowId        The integriq flow object's id.
-	 * @param string $triggerSource Which Integriq path asked.
-	 * @param array  $input         The run's initial input.
+	 * @return array{status: int, data: array}
 	 *
-	 * @return array{status: int, data: array, reason?: string}
-	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
-	private function runLegacy(string $flowId, string $triggerSource, array $input = []): array {
-		try {
-			$flow = $this->legacyRunner->findFlow(id: $flowId);
-			$run = $this->legacyRunner->run(flow: $flow, input: $input, triggerSource: $triggerSource);
-		} catch (DoesNotExistException $e) {
-			return ['status' => Http::STATUS_NOT_FOUND, 'data' => ['error' => $this->l10n->t('Flow not found')]];
-		} catch (FlowRunException $e) {
-			// A fatal flow-definition error, e.g. duplicate step order.
-			return ['status' => Http::STATUS_UNPROCESSABLE_ENTITY, 'data' => ['error' => $e->getMessage()], 'reason' => $e->getMessage()];
-		} catch (Throwable $e) {
-			return [
-				'status' => Http::STATUS_INTERNAL_SERVER_ERROR,
-				'data' => ['error' => $this->l10n->t('Failed to run flow: %s', [$e->getMessage()])],
-				'reason' => $e->getMessage(),
-			];
-		}
+	private function notFound(): array {
+		return ['status' => Http::STATUS_NOT_FOUND, 'data' => ['error' => $this->l10n->t('Flow not found')]];
 
-		return $this->finished(run: (array)$run->jsonSerialize());
-
-	}//end runLegacy()
+	}//end notFound()
 
 	/**
 	 * Answer a finished run: 500 when it ended failed, stopped or dead-lettered, else 200.
@@ -255,7 +241,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return array{status: int, data: array}
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function finished(array $run): array {
 		$status = Http::STATUS_OK;
@@ -272,7 +258,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return object|null
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function flowService(): ?object {
 		if (class_exists(self::FLOW_SERVICE_CLASS) === false) {
@@ -303,7 +289,7 @@ class EngineFlowRunner implements EngineFlowRunnerInterface {
 	 *
 	 * @return integer
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function refusalStatus(Throwable $error): int {
 		foreach (self::REFUSALS as $type => $status) {

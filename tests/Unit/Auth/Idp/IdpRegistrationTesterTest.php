@@ -11,7 +11,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
 #[CoversClass(IdpRegistrationTester::class)]
 #[UsesClass(IdpRegistration::class)]
@@ -203,4 +203,16 @@ class IdpRegistrationTesterTest extends TestCase {
 		$this->assertSame('No issuer is set.', $oidc[0]['reason']);
 		$this->assertSame([], $this->fetched);
 	}
+
+	public function testMetadataServedAsAStreamIsReadFromTheStream(): void {
+		$stream = fopen('php://memory', 'r+');
+		fwrite($stream, self::METADATA);
+		rewind($stream);
+		$this->bodies['https://idp.example/metadata'] = $stream;
+
+		$checks = $this->tester()->run(self::saml());
+
+		$this->assertSame(['check' => 'metadata', 'passed' => true, 'reason' => ''], $checks[0]);
+	}
+
 }

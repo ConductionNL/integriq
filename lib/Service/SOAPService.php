@@ -37,6 +37,7 @@ use Soap\ExtSoapEngine\AbusedClient;
 use Soap\ExtSoapEngine\ExtSoapDriver;
 use Soap\ExtSoapEngine\ExtSoapOptions;
 use Soap\ExtSoapEngine\Wsdl\PermanentWsdlLoaderProvider;
+use Soap\ExtSoapEngine\Wsdl\Naming\Md5Strategy;
 use Soap\ExtSoapEngine\Wsdl\TemporaryWsdlLoaderProvider;
 use Soap\Psr18Transport\Psr18Transport;
 use Soap\Psr18Transport\Wsdl\Psr18Loader;
@@ -249,6 +250,71 @@ class SOAPService {
 	}//end parseDynamicXsd()
 
 	/**
+	 * Let libxml load a WSDL's imports from the WSDL's own http(s) host and its downloaded copy, nothing else.
+	 *
+	 * The WSDL provider downloads the WSDL to one temp file named after its URL,
+	 * and ext-soap reads that file through this loader too.
+	 *
+	 * @param ObjectEntity $source The SOAP source.
+	 *
+	 * @return void
+	 */
+	private static function allowWsdlImports(ObjectEntity $source): void {
+		$wsdl = (string)($source->getObject()['configuration']['wsdl'] ?? '');
+		$wsdlHost = self::httpHost(url: $wsdl);
+		$localWsdl = sys_get_temp_dir() . DIRECTORY_SEPARATOR . (new Md5Strategy())($wsdl);
+		libxml_set_external_entity_loader(
+			static function (string|null $public, string $system) use ($wsdlHost, $localWsdl): ?string {
+				return self::allowedEntity(system: $system, wsdlHost: $wsdlHost, localWsdl: $localWsdl);
+			}
+		);
+	}//end allowWsdlImports()
+
+	/**
+	 * The external entity a WSDL may load: an http(s) URI on the WSDL's own host,
+	 * or the one temp file the WSDL provider downloaded the WSDL into.
+	 *
+	 * Everything else, any other local path, `file://`, `php://` or another
+	 * host, is refused by answering null, so libxml loads nothing (integriq#960).
+	 *
+	 * @param string      $system    The entity's system identifier, as libxml resolved it.
+	 * @param string|null $wsdlHost  The WSDL's host, or null when the WSDL is not http(s).
+	 * @param string|null $localWsdl The temp file the WSDL was downloaded into.
+	 *
+	 * @return string|null The URI to load, or null to refuse it.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	public static function allowedEntity(string $system, ?string $wsdlHost, ?string $localWsdl = null): ?string {
+		if ($localWsdl !== null && ($system === $localWsdl || $system === 'file://' . $localWsdl)) {
+			return $system;
+		}
+
+		if ($wsdlHost === null || self::httpHost(url: $system) !== $wsdlHost) {
+			return null;
+		}
+
+		return $system;
+	}//end allowedEntity()
+
+	/**
+	 * The lower-cased host of an http(s) URL, or null for any other URL.
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string|null
+	 */
+	private static function httpHost(string $url): ?string {
+		$scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
+		$host = strtolower((string)parse_url($url, PHP_URL_HOST));
+		if (($scheme !== 'http' && $scheme !== 'https') || $host === '') {
+			return null;
+		}
+
+		return $host;
+	}//end httpHost()
+
+	/**
 	 * Call a SOAP source with provided configuration.
 	 *
 	 * @param ObjectEntity $source The SOAP source ObjectEntity.
@@ -269,15 +335,10 @@ class SOAPService {
 			unset($config['json']);
 		}
 
-		// Allow the SOAP/WSDL engine to resolve schema imports during this call
-		// window only.  The permissive loader is ALWAYS restored in the finally
-		// block so that an exception inside the call cannot leave the process-
-		// global entity loader open (XXE prevention).
-		libxml_set_external_entity_loader(
-			static function (string $public, string $system): string {
-				return $system;
-			}
-		);
+		// Schema imports resolve during this call window only, and only from the
+		// WSDL's own host (integriq#960); the finally block below ALWAYS restores
+		// the null loader, so an exception cannot leave it open.
+		self::allowWsdlImports(source: $source);
 
 		try {
 			/*

@@ -21,8 +21,8 @@
  *
  * FileService is not a published OpenRegister contract. It is resolved
  * lazily from the container, and when it is absent the fetcher logs and
- * leaves every entry `pending`. Mirrors the attachment handling in
- * {@see \OCA\Integriq\Service\OpenFormulierenIntakeService}.
+ * leaves every entry `pending`. The Open Formulieren intake had the same
+ * handling until its staging service was retired.
  *
  * @category Service
  * @package  OCA\Integriq\Service\Dso

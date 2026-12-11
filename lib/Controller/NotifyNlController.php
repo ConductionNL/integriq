@@ -443,7 +443,7 @@ class NotifyNlController extends Controller {
 	 * right, and a write OpenRegister refuses, answer 503 so NotifyNL retries.
 	 *
 	 * @spec openspec/specs/notifynl-sms-channel/spec.md
-	 * @spec openspec/changes/notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-the-status-callback-acts-as-the-notifynl-connections-account-req-020
+	 * @spec openspec/changes/archive/2026-10-07-notifynl-inbound-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-the-status-callback-acts-as-the-notifynl-connections-account-req-020
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]

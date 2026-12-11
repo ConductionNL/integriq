@@ -64,6 +64,9 @@ class StufZdsOutbound implements StufZdsOutboundInterface {
 	 */
 	private const OPERATIONS = [
 		'creeerZaak' => ['berichttype' => 'zakLk01', 'code' => 'Lk01', 'urlKey' => 'ontvangAsynchroonUrl'],
+		'updateZaak' => ['berichttype' => 'zakLk01', 'code' => 'Lk01', 'urlKey' => 'ontvangAsynchroonUrl'],
+		'actualiseerZaakstatus' => ['berichttype' => 'zakLk01', 'code' => 'Lk01', 'urlKey' => 'ontvangAsynchroonUrl'],
+		// Rows written before ZDS 1.2 updates (#2705) may still be retrying their stored zakLk02 envelope.
 		'actualiseerZaak' => ['berichttype' => 'zakLk02', 'code' => 'Lk02', 'urlKey' => 'ontvangAsynchroonUrl'],
 		'geefZaakdetails' => ['berichttype' => 'zakLv01', 'code' => 'Lv01', 'urlKey' => 'beantwoordVraagUrl'],
 		'genereerZaakIdentificatie' => ['berichttype' => 'genereerZaakIdentificatie_Di02', 'code' => 'Di02', 'urlKey' => 'vrijeBerichtenUrl'],
@@ -98,7 +101,7 @@ class StufZdsOutbound implements StufZdsOutboundInterface {
 	}//end __construct()
 
 	/**
-	 * Send a kennisgeving (creeerZaak, actualiseerZaak, vrijBericht) and classify the answer.
+	 * Send a kennisgeving (creeerZaak, updateZaak, actualiseerZaakstatus, vrijBericht) and classify the answer.
 	 *
 	 * @param array                                     $source    The source, `id` set.
 	 * @param string                                    $operation The operation.

@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`EventDeliveriesPage bulk bar > one selected row is counted 1`] = `"<div class="eventDeliveries__bulk" data-testid="bulk-bar"><span>1 selected</span><span>Replay 1 messages now?</span><button class="NcButton">Confirm</button><button class="NcButton">Cancel</button></div>"`;
+exports[`EventDeliveriesPage bulk bar > one selected row is counted 1`] = `"<div class="eventDeliveries__bulk" data-testid="bulk-bar"><span>1 selected</span><span>Replay 1 message now?</span><button class="NcButton">Confirm</button><button class="NcButton">Cancel</button></div>"`;
 
 exports[`EventDeliveriesPage bulk bar > steps through the bulk flow as recorded 1`] = `
 [
@@ -104,7 +104,7 @@ exports[`EventDeliveriesPage bulk bar > steps through the bulk flow as recorded 
 </div>"
 `;
 
-exports[`SyncDeadLetterPage bulk bar > one selected row is counted 1`] = `"<div class="syncDeadLetters__bulk" data-testid="bulk-bar"><span>1 selected</span><span>Replay 1 items now?</span><button class="NcButton">Confirm</button><button class="NcButton">Cancel</button></div>"`;
+exports[`SyncDeadLetterPage bulk bar > one selected row is counted 1`] = `"<div class="syncDeadLetters__bulk" data-testid="bulk-bar"><span>1 selected</span><span>Replay 1 item now?</span><button class="NcButton">Confirm</button><button class="NcButton">Cancel</button></div>"`;
 
 exports[`SyncDeadLetterPage bulk bar > steps through the bulk flow as recorded 1`] = `
 [

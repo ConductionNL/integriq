@@ -104,7 +104,7 @@ interface ObjectenTokenServiceInterface {
 	 *
 	 * @return array<int, string> The reasons any declaration was refused.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function load(array $declarations): array;
 
@@ -115,7 +115,7 @@ interface ObjectenTokenServiceInterface {
 	 *
 	 * @return string The uuid the permissions are keyed by.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function objecttypeFrom(string $reference): string;
 
@@ -128,7 +128,7 @@ interface ObjectenTokenServiceInterface {
 	 *
 	 * @return array{verdict: string, status: int, principal: string} The verdict.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function verdictFor(?string $authorization, string $objecttype, bool $writing = false): array;
 
@@ -144,7 +144,7 @@ interface ObjectenTokenServiceInterface {
 	 *
 	 * @return string|null The key.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function keyFrom(?string $authorization): ?string;
 }

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-intake/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -23,46 +23,36 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 use OCA\Integriq\Controller\OpenFormulierenController;
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Exception\DsoSignatureException;
-use OCA\Integriq\Exception\OpenFormulierenException;
-use OCA\Integriq\Service\ActionAuthService;
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
 use OCA\Integriq\Service\Dso\DsoConnectionAlerts;
 use OCA\Integriq\Service\Dso\DsoIdentity;
+use OCA\Integriq\Service\OpenFormulieren\AttachingSubmitter;
+use OCA\Integriq\Service\OpenFormulieren\AttachmentHandover;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\OpenRegister\Exception\FormSubmitRefusedException;
-use OCA\OpenRegister\Exception\HandoffException;
-use OCA\OpenRegister\Exception\NotAuthorizedException;
 use OCP\AppFramework\Http;
+use OCP\BackgroundJob\IJobList;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
- * Tests for the signed inbound submission webhook, status read, and the
- * authenticated handoff-trigger endpoint.
+ * Tests for the signed inbound submission webhook. The status read and the
+ * handoff trigger went with the staging schema (task 1.4).
  *
- * @spec openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md
+ * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md
  */
 class OpenFormulierenControllerTest extends TestCase {
 
 	/** @var IRequest|\PHPUnit\Framework\MockObject\MockObject */
 	private $request;
 
-	/** @var OpenFormulierenIntakeService|\PHPUnit\Framework\MockObject\MockObject */
-	private $intakeService;
-
 	/** @var OpenFormulierenConnection|\PHPUnit\Framework\MockObject\MockObject */
 	private $connection;
-
-	/** @var IUserSession|\PHPUnit\Framework\MockObject\MockObject */
-	private $userSession;
-
-	/** @var ActionAuthService|\PHPUnit\Framework\MockObject\MockObject */
-	private $actionAuth;
 
 	/** @var IL10N|\PHPUnit\Framework\MockObject\MockObject */
 	private $l;
@@ -78,17 +68,11 @@ class OpenFormulierenControllerTest extends TestCase {
 		parent::setUp();
 
 		$this->request = $this->createMock(IRequest::class);
-		$this->intakeService = $this->createMock(OpenFormulierenIntakeService::class);
 		$this->connection = $this->createMock(OpenFormulierenConnection::class);
 		$this->submitter = $this->createMock(DestinationSubmitterInterface::class);
-		$this->userSession = $this->createMock(IUserSession::class);
-		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->l = $this->createMock(IL10N::class);
 		$this->l->method('t')->willReturnArgument(0);
 		$this->logger = $this->createMock(LoggerInterface::class);
-
-		$user = $this->createMock(IUser::class);
-		$this->userSession->method('getUser')->willReturn($user);
 
 		$this->controller = $this->buildController();
 
@@ -98,14 +82,15 @@ class OpenFormulierenControllerTest extends TestCase {
 		return new OpenFormulierenController(
 			'integriq',
 			$this->request,
-			$this->intakeService,
 			$this->connection,
 			$this->createMock(DsoConnectionAlerts::class),
-			$this->userSession,
-			$this->actionAuth,
 			$this->l,
 			$this->logger,
-			$this->submitter
+			new AttachingSubmitter(
+				submitter: $this->submitter,
+				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
+				userSession: $this->createMock(originalClassName: IUserSession::class)
+			)
 		);
 
 	}//end buildController()
@@ -113,7 +98,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	/**
 	 * No usable Open Formulieren connection answers 503 before any state change.
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-active-source-configured-fails-closed
 	 */
 	public function testInboundWithNoConnectionReturns503(): void {
 		$this->connection->method('authenticate')->willThrowException(
@@ -133,7 +118,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	}//end testInboundWithNoConnectionReturns503()
 
 	/**
-	 * @spec openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-invalid-signature-is-rejected
+	 * @spec openspec/changes/archive/2026-07-14-open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-invalid-signature-is-rejected
 	 */
 	public function testInboundInvalidSignatureReturns401BeforeAnySideEffect(): void {
 		$this->connection->method('authenticate')->willThrowException(new DsoSignatureException('bad'));
@@ -150,14 +135,13 @@ class OpenFormulierenControllerTest extends TestCase {
 	 * A valid submit creates its case as the connection's account and answers 201
 	 * with the case reference; nothing is staged for later.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
 	 */
 	public function testInboundCreatesTheCaseAsTheConnectionAccountAndAnswers201(): void {
 		$identity = $this->signedSubmit();
 		$this->connection->expects($this->once())->method('runAs')
 			->with($identity->account, $this->isType('callable'))
 			->willReturnCallback(static fn ($account, callable $operation): mixed => $operation());
-		$this->intakeService->expects($this->never())->method('ingest');
 		$this->submitter->expects($this->once())
 			->method('submit')
 			->with('vergunning-aanvraag', 'of-sub-1', ['aanvraagType' => 'kapvergunning'], hash('sha256', ''))
@@ -174,7 +158,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	 * A refused submit answers OpenRegister's 422 with its findings, so Open
 	 * Formulieren reports the failure on its side.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function testInboundRefusedSubmitAnswers422WithFindings(): void {
 		$this->signedSubmit();
@@ -193,7 +177,7 @@ class OpenFormulierenControllerTest extends TestCase {
 	/**
 	 * A refusal OpenRegister answers with 503 is "not stored": 503 so the sender retries.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function testInboundUnavailableDestinationAnswers503(): void {
 		$this->signedSubmit();
@@ -251,103 +235,35 @@ class OpenFormulierenControllerTest extends TestCase {
 
 	}//end identity()
 
-	public function testStatusRequiresAuthentication(): void {
-		$this->userSession = $this->createMock(IUserSession::class);
-		$this->userSession->method('getUser')->willReturn(null);
-		$this->controller = $this->buildController();
+	/**
+	 * Nothing is staged, so the controller offers no status read or handoff
+	 * trigger and the routes file declares only the inbound submit.
+	 *
+	 * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md#task-1.4
+	 */
+	public function testOnlyTheInboundSubmitIsOffered(): void {
+		$this->assertFalse(condition: method_exists(OpenFormulierenController::class, 'status'));
+		$this->assertFalse(condition: method_exists(OpenFormulierenController::class, 'handoff'));
 
-		$response = $this->controller->status('sub-1');
+		$routes = (string)file_get_contents(__DIR__ . '/../../../appinfo/routes.php');
+		$this->assertStringContainsString(needle: "'openFormulieren#inbound'", haystack: $routes);
+		$this->assertStringNotContainsString(needle: "'openFormulieren#status'", haystack: $routes);
+		$this->assertStringNotContainsString(needle: "'openFormulieren#handoff'", haystack: $routes);
 
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-
-	}//end testStatusRequiresAuthentication()
-
-	public function testHandoffRequiresAuthentication(): void {
-		$this->userSession = $this->createMock(IUserSession::class);
-		$this->userSession->method('getUser')->willReturn(null);
-		$this->controller = $this->buildController();
-
-		$this->intakeService->expects($this->never())->method('handoff');
-
-		$response = $this->controller->handoff('sub-1');
-
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-
-	}//end testHandoffRequiresAuthentication()
+	}//end testOnlyTheInboundSubmitIsOffered()
 
 	/**
-	 * @spec openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-authenticated-handoff-succeeds
+	 * An unknown OpenRegister object during the submit reaches ApiContractMiddleware (404).
+	 *
+	 * @return void
 	 */
-	public function testHandoffSucceedsUnderCallerSession(): void {
-		$this->intakeService->expects($this->once())
-			->method('handoff')
-			->with('sub-1')
-			->willReturn(['status' => 'executed', 'target' => ['uuid' => 'case-1'], 'correlationId' => 'corr-1']);
+	public function testInboundUnknownObjectReachesTheMiddleware(): void {
+		$this->signedSubmit();
+		$this->connection->method('runAs')->willReturnCallback(static fn ($account, callable $operation): mixed => $operation());
+		$this->submitter->method('submit')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
 
-		$response = $this->controller->handoff('sub-1');
+		$this->expectException(\OCP\AppFramework\Db\DoesNotExistException::class);
+		$this->controller->inbound();
 
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame('executed', $response->getData()['status']);
-
-	}//end testHandoffSucceedsUnderCallerSession()
-
-	/**
-	 * @spec openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-no-ns-case-provider-installed-degrades-to-queued-not-an-error
-	 */
-	public function testHandoffProviderUnavailableMapsToConflict(): void {
-		$this->intakeService->method('handoff')->willThrowException(
-			new HandoffException(errorCode: HandoffException::PROVIDER_UNAVAILABLE, message: 'no provider')
-		);
-
-		$response = $this->controller->handoff('sub-1');
-
-		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
-		$this->assertSame(HandoffException::PROVIDER_UNAVAILABLE, $response->getData()['error']);
-
-	}//end testHandoffProviderUnavailableMapsToConflict()
-
-	public function testHandoffNotDeclaredMapsToNotFound(): void {
-		$this->intakeService->method('handoff')->willThrowException(
-			new HandoffException(errorCode: HandoffException::NOT_DECLARED, message: 'not declared')
-		);
-
-		$response = $this->controller->handoff('sub-1');
-
-		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
-
-	}//end testHandoffNotDeclaredMapsToNotFound()
-
-	/**
-	 * @spec openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md#scenario-handoff-failure-isolates-to-the-triggering-submission
-	 */
-	public function testHandoffRbacRefusalMapsToForbidden(): void {
-		$this->intakeService->method('handoff')->willThrowException(
-			new NotAuthorizedException('not authorized')
-		);
-
-		$response = $this->controller->handoff('sub-1');
-
-		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
-
-	}//end testHandoffRbacRefusalMapsToForbidden()
-
-	public function testHandoffNotReadyMapsToBadRequest(): void {
-		$this->intakeService->method('handoff')->willThrowException(
-			new OpenFormulierenException('not mapped yet')
-		);
-
-		$response = $this->controller->handoff('sub-1');
-
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-
-	}//end testHandoffNotReadyMapsToBadRequest()
-
-	public function testHandoffUnexpectedFailureNeverCrashes(): void {
-		$this->intakeService->method('handoff')->willThrowException(new \RuntimeException('boom'));
-
-		$response = $this->controller->handoff('sub-1');
-
-		$this->assertSame(Http::STATUS_BAD_GATEWAY, $response->getStatus());
-
-	}//end testHandoffUnexpectedFailureNeverCrashes()
+	}//end testInboundUnknownObjectReachesTheMiddleware()
 }//end class

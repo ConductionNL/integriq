@@ -193,12 +193,41 @@ class DsoStamConsumerListenerTest extends TestCase {
 		$this->assertFalse($elsewhere->isPropagationStopped());
 
 	}//end testOtherTypesAndSchemasPass()
+
+	/**
+	 * An unrelated event is ignored, and a second consumer whose schema cannot be
+	 * resolved is not taken for a consumer and passes.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventOrAnUnresolvableSchemaPasses(): void {
+		$this->addDsoConsumer(userId: 'dso-intake', uuid: 'consumer-first');
+		$this->listener()->handle(new \OCP\EventDispatcher\Event());
+
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willThrowException(new \RuntimeException('gone'));
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willReturn($this->slugged('integriq'));
+		$listener = new DsoStamConsumerListener(
+			connection: $this->buildWorldConnection(objectService: $this->buildWorldObjectService()),
+			registerMapper: $registerMapper,
+			schemaMapper: $schemaMapper,
+			l10n: $this->createMock(IL10N::class),
+			logger: new NullLogger(),
+			webhookProfiles: new WebhookProfiles()
+		);
+		$event = new ObjectCreatingEvent($this->consumer('consumer-second'));
+
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnUnrelatedEventOrAnUnresolvableSchemaPasses()
 	/**
 	 * A second open-formulieren consumer is refused the same way.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-a-second-open-formulieren-consumer-is-refused
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-a-second-open-formulieren-consumer-is-refused
 	 */
 	public function testASecondOpenFormulierenConsumerIsRefused(): void {
 		$this->addOpenFormulierenConsumer(userId: 'of-intake', uuid: 'consumer-of-first');
@@ -217,7 +246,7 @@ class DsoStamConsumerListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-a-second-open-formulieren-consumer-is-refused
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/consumer-management/spec.md#scenario-a-second-open-formulieren-consumer-is-refused
 	 */
 	public function testAnOpenFormulierenConsumerNextToADsoConsumerPasses(): void {
 		$this->addDsoConsumer(userId: 'dso-intake', uuid: 'consumer-dso');
@@ -234,7 +263,7 @@ class DsoStamConsumerListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-one-consumer-per-webhook
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-one-consumer-per-webhook
 	 */
 	public function testASecondWebhookConsumerIsRefused(): void {
 		$this->worldConsumers['consumer-peppol'] = ['name' => 'Peppol', 'authorizationType' => 'peppol-webhook', 'userId' => 'p'];

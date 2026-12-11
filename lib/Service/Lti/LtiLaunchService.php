@@ -567,7 +567,7 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 	 * @throws LtiValidationException When the deployment/tool/active key cannot be resolved.
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-the-platform-authorizes-the-tools-login-redirect-and-posts-the-launch-token-req-ltil-002
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-the-platform-authorizes-the-tools-login-redirect-and-posts-the-launch-token-req-ltil-002
 	 */
 	public function initiatePlatformLaunch(
 		string $deploymentUuid,

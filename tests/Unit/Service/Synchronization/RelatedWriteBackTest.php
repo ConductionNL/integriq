@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
+ * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-pull-can-move-the-object-its-written-objects-point-at-req-hrx-004
  */
 
 declare(strict_types=1);
@@ -100,6 +100,10 @@ final class RelatedWriteBackTest extends TestCase {
 		$objects = $this->createMock(originalClassName: OrObjectService::class);
 		$objects->method('find')->willReturnCallback(
 			function ($id, ?ObjectFindOptions $options = null): ?ObjectEntity {
+				if ($id === 'unreadable') {
+					throw new \RuntimeException('read failed');
+				}
+
 				$key = $options->register . '/' . $options->schema . '/' . $id;
 				if (isset($this->store[$key]) === false) {
 					return null;
@@ -225,4 +229,18 @@ final class RelatedWriteBackTest extends TestCase {
 		$this->assertSame(expected: 0, actual: $writeBack->apply(synchronization: $api, targetIds: ['slip-1']));
 		$this->assertSame(expected: [], actual: $this->saves);
 	}//end testNothingHappensWithoutADeclarationOrWrites()
+
+	/**
+	 * A related object that cannot be read is logged and moves nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRelatedObjectIsLoggedAndSkipped(): void {
+		$this->store['humaniq/Payslip/slip-1']['payrollHandoffId'] = 'unreadable';
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'Could not read object unreadable'));
+
+		$this->assertSame(expected: 0, actual: $this->writeBack(logger: $logger)->apply(synchronization: $this->pull(), targetIds: ['slip-1']));
+		$this->assertSame(expected: [], actual: $this->saves);
+	}//end testAnUnreadableRelatedObjectIsLoggedAndSkipped()
 }//end class

@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCP\EventDispatcher\Event;
 /**
  * Typed cross-app command: "a handler put this message on one of your cases".
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 class IntakeMessageAssignedEvent extends Event {
 
@@ -51,7 +51,7 @@ class IntakeMessageAssignedEvent extends Event {
 	 * @param string              $caseRef     The case the handler picked.
 	 * @param string              $messageUuid The integriq `intake_message` uuid.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function __construct(
 		private readonly array $message,
@@ -66,7 +66,7 @@ class IntakeMessageAssignedEvent extends Event {
 	 *
 	 * @return array<string,mixed> The message.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function getMessage(): array {
 		return $this->message;
@@ -77,7 +77,7 @@ class IntakeMessageAssignedEvent extends Event {
 	 *
 	 * @return string The case reference.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function getCaseRef(): string {
 		return $this->caseRef;
@@ -88,7 +88,7 @@ class IntakeMessageAssignedEvent extends Event {
 	 *
 	 * @return string The uuid.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function getMessageUuid(): string {
 		return $this->messageUuid;
@@ -99,7 +99,7 @@ class IntakeMessageAssignedEvent extends Event {
 	 *
 	 * @return array<int,array<string,mixed>> The file metadata.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function getAttachments(): array {
 		$files = [];
@@ -119,7 +119,7 @@ class IntakeMessageAssignedEvent extends Event {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function markLinked(): void {
 		$this->linked = true;
@@ -130,7 +130,7 @@ class IntakeMessageAssignedEvent extends Event {
 	 *
 	 * @return boolean True when a listener answered.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	public function isLinked(): bool {
 		return $this->linked;

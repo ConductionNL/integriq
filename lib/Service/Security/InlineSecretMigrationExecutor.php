@@ -70,6 +70,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Security;
 
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -116,12 +117,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	 *
 	 * @var string
 	 */
-	// Frozen on the old id: this is NOT this app's Nextcloud app id but the identity
-	// OpenRegister's credential broker matches against a stored credential's
-	// `allowedApps` (strict in_array). Every credential minted so far carries
-	// "openconnector"; renaming it fails every brokered resolve CLOSED.
-	// Moves only with a credential re-provisioning pass.
-	public const APP_ID = 'openconnector';
+	public const APP_ID = BrokeredCallServiceInterface::APP_ID;
 
 	/**
 	 * FQCN of the OpenRegister credential broker, resolved lazily — the class

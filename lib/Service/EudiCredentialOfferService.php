@@ -38,6 +38,7 @@ use Jose\Component\Signature\Algorithm\RS256;
 use Jose\Component\Signature\JWSVerifier;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use Jose\Component\Signature\Serializer\JWSSerializerManager;
+use OCA\Integriq\Event\WalletOfferConcludedEvent;
 use OCA\Integriq\Exception\EudiIssuanceException;
 use OCA\Integriq\Service\Helper\RandomUuid;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -46,6 +47,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
@@ -129,6 +131,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 * @param IClientService $clientService Nextcloud HTTP client factory (status callbacks).
 	 * @param ICacheFactory $cacheFactory Cache factory (transient pre-authorized_code holding).
 	 * @param LoggerInterface $logger Logger for lifecycle events (never logs secret material).
+	 * @param IEventDispatcher|null $eventDispatcher Reports a claimed offer to the consuming app (REQ-EUDI-010).
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
@@ -139,6 +142,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		private readonly IClientService $clientService,
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,
+		private readonly ?IEventDispatcher $eventDispatcher=null,
 	) {
 		$this->offerCodeCache = $cacheFactory->createDistributed('openconnector.eudi.offercode');
 
@@ -284,7 +288,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			'expiresAt' => $expiresAt->format('c'),
 		];
 
-		$this->orObjectService->saveObject(
+		$this->saveUnscoped(
 			object: $row,
 			options: $this->offerSaveOptions(uuid: $uuid)
 		);
@@ -364,7 +368,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		// returning the response body, so a concurrent second request that
 		// reads after this write observes the row as already consumed.
 		$data['offerFetchedAt'] = (new DateTime())->format('c');
-		$this->orObjectService->saveObject(
+		$this->saveUnscoped(
 			object: $data,
 			options: $this->offerSaveOptions(uuid: $uuid)
 		);
@@ -443,7 +447,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		// the token, so a concurrent/replayed second request observes a
 		// non-'created' status and is rejected above.
 		$offerData['status'] = 'claimed';
-		$this->orObjectService->saveObject(
+		$this->saveUnscoped(
 			object: $offerData,
 			options: $this->offerSaveOptions(uuid: $entity->getUuid())
 		);
@@ -550,7 +554,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		}
 
 		$offerData['txCodeFailedAttempts'] = ($attempts + 1);
-		$this->orObjectService->saveObject(
+		$this->saveUnscoped(
 			object: $offerData,
 			options: $this->offerSaveOptions(uuid: $offer->getUuid())
 		);
@@ -578,7 +582,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		$nonceExpires = (clone $now)->modify('+' . self::C_NONCE_TTL_SECONDS . ' seconds');
 
 		$sessionUuid = self::generateUuid();
-		$this->orObjectService->saveObject(
+		$this->saveUnscoped(
 			object: [
 				'offerId' => $session['offerId'],
 				'accessTokenHash' => self::hashSecret(value: $accessToken),
@@ -763,13 +767,53 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		// Atomically mark the session consumed — a second presentation
 		// (replay) now finds `consumedAt` set above and is rejected.
 		$sessionData['consumedAt'] = (new DateTime())->format('c');
-		$this->orObjectService->saveObject(
+		$this->saveUnscoped(
 			object: $sessionData,
 			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $session->getUuid())
 		);
 
+		$this->reportClaim(offerId: (string)$offerEntity->getUuid(), offerData: $offerData, format: (string)$format);
+
 		return ['format' => $format, 'credential' => $credential];
 	}//end issueCredential()
+
+	/**
+	 * Tell the offering consumer that the wallet holder claimed the offer.
+	 *
+	 * Dispatches {@see WalletOfferConcludedEvent} for an app on this instance
+	 * and fires the signed status callback when the offer named a callback
+	 * URL. Best-effort, like the revocation callback: the credential is issued
+	 * and the session consumed either way, so a failure is logged and the
+	 * wallet still gets its credential.
+	 *
+	 * @param string $offerId   The offer's uuid.
+	 * @param array  $offerData The offer row.
+	 * @param string $format    The issued credential's format.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-issuance-reports-the-claim-to-the-offering-consumer-req-eudi-010
+	 */
+	private function reportClaim(string $offerId, array $offerData, string $format): void {
+		try {
+			$this->eventDispatcher?->dispatchTyped(
+				new WalletOfferConcludedEvent(
+					offerId: $offerId,
+					consumerId: (string)($offerData['consumerId'] ?? ''),
+					status: WalletOfferConcludedEvent::STATUS_CLAIMED,
+					format: $format
+				)
+			);
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'EudiCredentialOfferService: claim event listener failed',
+				['exception' => $exception->getMessage()]
+			);
+		}
+
+		$this->fireStatusCallback(offerData: $offerData, status: WalletOfferConcludedEvent::STATUS_CLAIMED, offerId: $offerId);
+
+	}//end reportClaim()
 
 	/**
 	 * Mint and sign a fresh SD-JWT VC from claims-shaped credential content.
@@ -878,7 +922,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		$data['status'] = 'revoked';
 		$data['revokedAt'] = (new DateTime())->format('c');
-		$this->orObjectService->saveObject(
+		$this->saveUnscoped(
 			object: $data,
 			options: $this->offerSaveOptions(uuid: $entity->getUuid())
 		);
@@ -894,16 +938,19 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 * Fire an HMAC-signed status callback to the offer's configured
 	 * callback URL (reuses `WebhookSignatureService`'s
 	 * `X-OpenConnector-Signature` scheme, REQ-WHS-001). Best-effort — a
-	 * delivery failure is logged, not surfaced to the revoking consumer
-	 * (the bit flip already succeeded and is the source of truth).
+	 * delivery failure is logged, not surfaced to the caller (the bit flip
+	 * or the issuance already succeeded and is the source of truth).
 	 *
-	 * @param array $offerData The offer row (post-revocation).
+	 * @param array       $offerData The offer row.
+	 * @param string      $status    `revoked` or `claimed`.
+	 * @param string|null $offerId   The offer's uuid, when the row does not carry it.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-revocation-flips-one-status-list-bit-and-fires-a-signed-callback-req-eudi-009
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-issuance-reports-the-claim-to-the-offering-consumer-req-eudi-010
 	 */
-	private function fireStatusCallback(array $offerData): void {
+	private function fireStatusCallback(array $offerData, string $status='revoked', ?string $offerId=null): void {
 		$callbackUrl = ($offerData['callbackUrl'] ?? null);
 		$secret = ($offerData['callbackSigningSecret'] ?? null);
 		if (empty($callbackUrl) === true || empty($secret) === true) {
@@ -912,9 +959,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		$rawBody = json_encode(
 			[
-				'type' => 'nl.conduction.eudi.credential.revoked',
-				'offerId' => ($offerData['uuid'] ?? null),
-				'status' => 'revoked',
+				'type' => 'nl.conduction.eudi.credential.' . $status,
+				'offerId' => ($offerId ?? ($offerData['uuid'] ?? null)),
+				'status' => $status,
 			],
 			JSON_UNESCAPED_SLASHES
 		);
@@ -953,4 +1000,26 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		return RegisterSave::options(register: 'integriq', schema: 'eudi_credential_offer', uuid: $uuid);
 
 	}//end offerSaveOptions()
+	/**
+	 * Save an offer or issuance session as the app, not as the caller.
+	 *
+	 * The OID4VCI paths are anonymous protocol paths: the wallet holds no
+	 * Nextcloud session, so the write carries the app's own authority.
+	 *
+	 * @param array             $object  The object data to save.
+	 * @param ObjectSaveOptions $options Where it is saved.
+	 *
+	 * @return ObjectEntity The saved object.
+	 *
+	 * @spec openspec/specs/authorization-jwt/spec.md#requirement-an-anonymous-protocol-path-acts-with-the-apps-authority-req-010
+	 */
+	private function saveUnscoped(array $object, ObjectSaveOptions $options): ObjectEntity {
+		return $this->orObjectService->saveObject(
+			object: $object,
+			options: $options,
+			_rbac: false,
+			_multitenancy: false
+		);
+
+	}//end saveUnscoped()
 }//end class

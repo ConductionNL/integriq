@@ -15,7 +15,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+ * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
  */
 
 declare(strict_types=1);
@@ -189,7 +189,7 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function testDuoRejectingARodBerichtIsReportedAndStoredAsARejection(): void {
 		$this->job(uuid: '5f0c6a9e-2b1d-4c3e-9a7f-1d2e3f4a5b6c', target: 'bron-rod');
@@ -223,7 +223,7 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function testAnAcceptedVerzuimloketMeldingIsReportedAndStoresNothing(): void {
 		$this->job(uuid: 'job-lp', target: 'leerplicht');
@@ -243,7 +243,7 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function testOsoAndUwlrRetoursReachTheirJobs(): void {
 		$this->job(uuid: 'job-oso', target: 'oso');
@@ -263,7 +263,7 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function testARetourThatAnswersNoExchangeJobChangesNothing(): void {
 		$this->job(uuid: 'job-oso', target: 'oso');
@@ -288,7 +288,7 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
+	 * @spec openspec/changes/archive/2026-11-12-connectors-data-exchange-dispatch/specs/exchange-jobs/spec.md#requirement-req-013-the-authority-acknowledgement-for-a-record-is-reported-against-its-job
 	 */
 	public function testTheListenerIsRegisteredForEveryAdaptersAcknowledgement(): void {
 		$lib = dirname(__DIR__, 3) . '/lib';
@@ -345,4 +345,19 @@ class ExchangeAcknowledgementListenerTest extends TestCase {
 		);
 
 	}//end testAFailureWhileReportingIsLoggedNotThrown()
+
+	/**
+	 * A job whose target no adapter carries is not answered by any acknowledgement.
+	 *
+	 * @return void
+	 */
+	public function testAJobWithAnUnknownTargetIsNotAnswered(): void {
+		$this->job(uuid: 'job-unknown', target: 'no-such-target');
+
+		$this->listener->handle(new RodAcknowledgementReceivedEvent('job-unknown:lp-1', 'BRON-102', 'x', false));
+
+		$this->assertSame([], $this->dispatched);
+		$this->assertSame([], $this->rejections());
+
+	}//end testAJobWithAnUnknownTargetIsNotAnswered()
 }//end class

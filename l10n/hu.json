@@ -235,7 +235,7 @@
         "Configure where data comes from.": "Adja meg, honnan származnak az adatok.",
         "Configure where data is written to.": "Adja meg, hová íródnak az adatok.",
         "Content path (optional)": "Tartalomútvonal (opcionális)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Adja meg, mely Nextcloud-csoportok hívhatják meg az egyes Integriq műveleteket (ADR-023). A rendszergazdák mindig átmennek. Minden művelet alapértelmezetten csak rendszergazdai – jelöljön be egy csoportot a bővítéséhez.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Adja meg, mely Nextcloud-csoportok hívhatják meg az egyes Integriq műveleteket (ADR-023). A rendszergazdák mindig átmennek. Minden művelet alapértelmezetten csak rendszergazdai – jelöljön be egy csoportot a bővítéséhez.",
         "Discard": "Elvetés",
         "Dot-path to the id field in each record": "Pontozott útvonal az egyes rekordokban lévő azonosító mezőhöz",
         "Dot-path to the id field in the API response": "Pontozott útvonal az API-válaszban lévő azonosító mezőhöz",
@@ -244,7 +244,7 @@
         "Duration (seconds, default 3600)": "Időtartam (másodperc, alapértelmezett 3600)",
         "e.g. body.status": "pl. body.status",
         "e.g. user.email": "pl. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Minden mapping szabály egy céltulajdonságot egy Twig sablonhoz rendel, amely a bemeneti objektumból állítja elő annak értékét. Húzza a fogantyút a szabályok sorrendjének módosításához – a sorrend számít a kaszkádolt átalakításoknál.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Minden mapping szabály egy céltulajdonságot egy Twig sablonhoz rendel, amely a bemeneti objektumból állítja elő annak értékét. Húzza a fogantyút a szabályok sorrendjének módosításához – a sorrend számít a kaszkádolt átalakításoknál.",
         "Edit": "Szerkesztés",
         "Edit conditions as raw JSON": "Feltételek szerkesztése nyers JSON-ként",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Szerkessze közvetlenül a JSON Logicot. Pontosan a beírt formában kerül mentésre a szabály feltételei mezőbe.",
@@ -315,7 +315,7 @@
         "Mapping used to compute the source-side hash for change detection.": "A forrásoldali hash kiszámításához használt mapping a változások észleléséhez.",
         "Max file size (MB)": "Maximális fájlméret (MB)",
         "merge expects a JSON array": "a merge JSON-tömböt vár",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Ehhez a művelettípushoz még nincs egyedi űrlap. Egyelőre szerkessze a nyers JSON-t – ez configuration.{type} formában íródik vissza.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Ehhez a művelettípushoz még nincs egyedi űrlap. Egyelőre szerkessze a nyers JSON-t – ez configuration.{type} formában íródik vissza.",
         "No conditions yet": "Még nincsenek feltételek",
         "No description": "Nincs leírás",
         "No follow-ups linked yet.": "Még nincs követés összekapcsolva.",
@@ -324,10 +324,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Megjegyzés: a feltöltés háttérkezelője még függőben van. A konfiguráció megmarad, így aktiválódik, amint a diszpécser esete megérkezik.",
         "Object filter (optional)": "Objektumszűrő (opcionális)",
         "Object ID path (optional)": "Objektumazonosító útvonala (opcionális)",
-        "Only needed when changes flow back from target to source.": "Csak akkor szükséges, ha a változások a célból a forrás felé áramlanak vissza.",
         "Operator": "Operátor",
-        "Optional — change detection": "Opcionális – változásészlelés",
-        "Optional — for bidirectional sync": "Opcionális – kétirányú szinkronizáláshoz",
+        "Optional: change detection": "Opcionális – változásészlelés",
         "Order": "Sorrend",
         "Origin ID path (optional)": "Eredetazonosító útvonala (opcionális)",
         "Origin id:": "Eredetazonosító:",
@@ -417,7 +415,6 @@
         "Synchronization test failed": "A szinkronizálás tesztelése sikertelen",
         "Synchronizations to trigger when this one completes.": "A jelen szinkronizálás befejeződésekor elindítandó szinkronizálások.",
         "Tags (comma-separated)": "Címkék (vesszővel elválasztva)",
-        "Target → Source mapping": "Cél → Forrás mapping",
         "Target Type": "Céltípus",
         "Template": "Sablon",
         "Test connection": "Kapcsolat tesztelése",
@@ -490,7 +487,119 @@
         "What each synchronisation moved, skipped or refused.": "Mit mozgatott, hagyott ki vagy utasított el minden szinkronizálás.",
         "Events published and delivered, with their outcome.": "Közzétett és kézbesített események, eredményükkel.",
         "Reports": "Jelentések",
-        "Pick a report to open it.": "Válasszon egy jelentést a megnyitáshoz."
+        "Pick a report to open it.": "Válasszon egy jelentést a megnyitáshoz.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n szabály hozzáadva a végponthoz.",
+            "%n szabály hozzáadva a végponthoz."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n üzenet feldolgozva",
+            "%n üzenet feldolgozva"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Elveti a(z) %n üzenetet?",
+            "Elveti a(z) %n üzenetet?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Újraküldi most a(z) %n üzenetet?",
+            "Újraküldi most a(z) %n üzenetet?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Kész: {processed} napló beolvasva, {updated} új lejáratot kapott.",
+            "Kész: {processed} napló beolvasva, {updated} új lejáratot kapott."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Folyamatban: {processed} napló beolvasva, {updated} új lejáratot kapott.",
+            "Folyamatban: {processed} napló beolvasva, {updated} új lejáratot kapott."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n elem feldolgozva",
+            "%n elem feldolgozva"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Elveti a(z) %n elemet?",
+            "Elveti a(z) %n elemet?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Újraküldi most a(z) %n elemet?",
+            "Újraküldi most a(z) %n elemet?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n végpont hozzáadva",
+            "%n végpont hozzáadva"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Újraszinkronizálva. %n bejegyzés módosult.",
+            "Újraszinkronizálva. %n bejegyzés módosult."
+        ],
+        "_%n day_::_%n days_": [
+            "%n nap",
+            "%n nap"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n óra",
+            "%n óra"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n perc",
+            "%n perc"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n másodperc",
+            "%n másodperc"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n hívás lassabb 1 s-nál",
+            "%n hívás lassabb 1 s-nál"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "{count} művelet importálása",
+            "{count} művelet importálása"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} végpontot nem sikerült létrehozni.",
+            "{count} végpontot nem sikerült létrehozni."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} végpont létrehozva.",
+            "{count} végpont létrehozva."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} művelet kihagyva, mert az útvonala már ki van szolgálva.",
+            "{count} művelet kihagyva, mert az útvonalaik már ki vannak szolgálva."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Az API-termék nem aktiválható: %n tervezésiszabály-hiba nyitott. Javítás vagy indoklással való mentesítés szükséges.",
+            "Az API-termék nem aktiválható: %n tervezésiszabály-hiba nyitott. Javítás vagy indoklással való mentesítés szükséges."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n üzenet továbbítva",
+            "%n üzenet továbbítva"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n még várakozik",
+            "%n még várakozik"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "%n üzenet ismételt továbbítása",
+            "%n üzenet ismételt továbbítása"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "%n hívás újraküldése",
+            "%n hívás újraküldése"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} tevékenység imow-id és tevékenységazonosító nélkül érkezett, és nem rendelhető hozzá.",
+            "{count} tevékenység imow-id és tevékenységazonosító nélkül érkezett, és nem rendelhetők hozzá."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox-levél több mint 24 órája vár a Logius eredményére. Állapota elküldött marad; az ebMS-adapter és a Leveranciersportaal ellenőrzése szükséges.",
+            "%n Berichtenbox-levél több mint 24 órája vár a Logius eredményére. Állapotuk elküldött marad; az ebMS-adapter és a Leveranciersportaal ellenőrzése szükséges."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} fiók van ebben a csoportban.",
+            "{count} fiók van ebben a csoportban."
+        ]
     },
     "plurals": {}
 }

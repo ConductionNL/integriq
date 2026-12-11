@@ -8,6 +8,7 @@
 namespace Unit\Service;
 
 use OCA\Integriq\Service\DemoDataService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,6 +40,7 @@ class DemoDataServiceTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		FunctionShadow::reset();
 		$file = $this->descriptor();
 		if (is_file($file) === true) {
 			unlink($file);
@@ -288,5 +290,20 @@ class DemoDataServiceTest extends TestCase {
 		$this->assertSame(['objects' => 0, 'registers' => 1, 'schemas' => 0], $result);
 		$this->assertSame(['integriq.demo', ['components' => ['objects' => 'not a list']], '1.2.3', true], $importer->seen);
 	}//end testInstallRefusalsAndTheLoggedImport()
+
+	public function testInstallThrowsWhenTheDescriptorCannotBeRead(): void {
+		file_put_contents($this->descriptor(), json_encode(['components' => ['objects' => [['a' => 1]]]]));
+		$descriptor = $this->descriptor();
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => $args[0] === $descriptor ? false : $real(...$args)
+		);
+		$this->container->expects($this->never())->method('get');
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('The demo dataset could not be read: ' . $descriptor);
+
+		$this->service()->install();
+	}
 }
 

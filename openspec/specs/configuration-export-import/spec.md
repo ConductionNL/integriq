@@ -26,7 +26,9 @@ security-relevant (slug fallback, credential redaction by substring match), the
 requirement Notes record it rather than silently "fixing" it. See ADR-015
 (slug-translation contract) and ADR-007 (Source credentials stored plaintext)
 for the governing decisions.
+
 ## Requirements
+
 ### Requirement: REQ-001 — Export a configuration set as a slug-referenced OAS document
 
 The system SHALL export every Integriq entity tagged with a given
@@ -316,6 +318,13 @@ Notes: This requirement adds reachability only; it does not change REQ-001–REQ
 - THEN the request is rejected with `OCSForbiddenException` and no file is produced
 - @e2e exclude API-level action-matrix denial (no UI surface for an unmapped user) — covered by PHPUnit `ConfigurationControllerTest::testExportDeniedForUnmappedNonAdmin`
 
+#### Scenario: Exporting what writes into one register from the UI
+- GIVEN an operator with the `configuration.export` action permission in the Export configuration dialog
+- WHEN they choose "Everything that writes into one register", pick a register and press Export
+- THEN integriq reads `GET /api/registers/{id}/export` and the browser saves `register-<slug>.json`
+- AND the file holds the endpoints and synchronizations that target that register, with the sources, mappings, rules and jobs they use, with source credentials redacted as in REQ-005
+- @e2e exclude covered by tests/vitest/exportRegisterRun.spec.js and a live run; the download itself is the browser's
+
 ### Requirement: REQ-007 — Preview an import before writing anything
 
 The system SHALL expose a non-mutating `POST /api/configurations/import/preview` endpoint that, given an OAS document, computes and returns the same creates/updates/collisions classification that `importConfiguration()` (REQ-003) would perform, plus the set of unresolved slug references (REQ-004's "left verbatim" case) that would result, WITHOUT calling `saveObject()` on any entity. The preview SHALL mirror the existing import pipeline's slug-resolution semantics — the same per-schema slug maps `ConfigurationService::buildSchemaSlugMaps()` builds over the target environment, and the handlers' reference-field vocabulary (top-level `source_id`/`target_id`, endpoint `targetId`/`inputMapping`/`outputMapping`/`rules[]`, and the nested-configuration `<type>`/`<type>Id` key convention) — rather than inventing new resolution rules. (Adjusted at apply time: the handlers expose no dry-run mode and `resetMappings()` is private, so the preview lives in a dedicated read-only `ConfigurationImportPreviewService` that replicates the maps via the same OR `findAll` reads instead of calling the mutating `import()` path.)
@@ -407,7 +416,6 @@ specifically to avoid relying on REQ-009 for this case.
 - WHEN the Source is exported and then imported into an environment where a `source`-type or `register`/`schema` slug map entry happens to also be named `"prod-api-key"`
 - THEN the `credentialRef.credentialName` value is NOT rewritten by REQ-004's translation (it is not a member of the translated field set), and remains the literal string `"prod-api-key"` on both export and import
 
-
 ### Requirement: A connector built by a party other than the supplier ships as a configuration file (REQ-011)
 
 The system SHALL let a party other than the supplier (an implementation partner, a municipality's own staff) build a connector without writing code, by authoring its Sources, Mappings and Synchronizations on integriq's own editor pages (`src/manifest.json` pages at `/sources`, `/mappings` and `/synchronizations`), and SHALL let that party ship the connector to another instance as one configuration file: exported through `POST /api/configurations/{id}/export` (REQ-006, `appinfo/routes.php:637`, `lib/Controller/ConfigurationController.php:97`, opened from the Marketplace page header in `src/dialogs/ExportConfigurationDialog.vue`) and imported on the receiving instance through the preview and confirm pair (REQ-007 and REQ-008, `appinfo/routes.php:640-641`, `src/dialogs/ImportPreviewDialog.vue`). Authoring, export and import MUST require no change to integriq's code and no release by the supplier. Export and import MUST stay gated by the `configuration.export` and `configuration.import` actions (`lib/actions.seed.json:64-65`, seeded `["admin"]`), and the file MUST carry no credentials (REQ-005), so the receiving admin re-enters them (REQ-009).
@@ -426,3 +434,43 @@ Notes: This describes existing behaviour and changes none of REQ-001 to REQ-010.
 - GIVEN a non-admin user whose groups are not mapped to `configuration.import`
 - WHEN that user posts a connector file to the import or preview endpoint
 - THEN the request is refused and no Source, Mapping or Synchronization is written
+
+### Requirement: A connector set is shared through OpenRegister's configuration sharing (REQ-CSHR-001)
+
+Integriq MUST hand a connector set it shares to OpenRegister's configuration sharing.
+Integriq MUST NOT open a sharing connection of its own to another instance, to GitHub or to a marketplace registry.
+
+#### Scenario: sharing hands the set to OpenRegister
+- GIVEN an administrator who selects a connector set to share
+- WHEN integriq prepares the share
+- THEN it passes the set to OpenRegister's sharing service
+- AND integriq's own HTTP client makes no outbound call for the share
+- @e2e exclude backend wiring; covered by PHPUnit asserting the OpenRegister call and no CallService or Guzzle use
+
+### Requirement: Sharing a connector set does not need GitHub (REQ-CSHR-002)
+
+Sharing a connector set with another instance MUST work on an instance that has no GitHub token and no route to github.com.
+
+#### Scenario: an instance without GitHub shares a set
+- GIVEN an instance with no GitHub token configured
+- WHEN an administrator shares a connector set with a peer instance
+- THEN the share completes without any request to github.com or api.github.com
+- @e2e exclude needs two federated instances; covered by an integration test with outbound GitHub hosts blocked
+
+### Requirement: Credentials never travel with a shared set (REQ-CSHR-003)
+
+A shared connector set MUST carry the same redactions as an export.
+Secrets MUST be redacted, and a `credentialRef` MUST pass through unresolved.
+
+#### Scenario: a source with a secret is shared
+- GIVEN a source with a stored API key and a source with a `credentialRef`
+- WHEN the connector set is shared
+- THEN the shared payload holds no API key value
+- AND the `credentialRef` is present unresolved
+- @e2e exclude payload content; covered by PHPUnit on the shareable type's serialiser
+
+#### Scenario: the receiver re-enters credentials
+- GIVEN a shared set installed on another instance
+- WHEN its administrator opens the imported sources
+- THEN each source with a redacted credential is flagged for re-entry
+- @e2e exclude reuses configuration-export-import REQ-009 coverage

@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use ReflectionProperty;
 /**
  * Picks, checks and saves the account; the setup check reads the same state.
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  */
 class DigitalPostAccountSettingsControllerTest extends TestCase {
 	use DsoConnectionWorld;
@@ -175,7 +175,7 @@ class DigitalPostAccountSettingsControllerTest extends TestCase {
 	/**
 	 * The setup check warns when a digital post source exists without a usable account.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
 	 *
 	 * @return void
 	 */
@@ -191,6 +191,22 @@ class DigitalPostAccountSettingsControllerTest extends TestCase {
 		$this->assertSame('success', $this->check()->run()->getSeverity());
 
 	}//end testTheSetupCheckFollowsTheAccount()
+
+	/**
+	 * Reading the config describes the account set earlier, the same as the save answered.
+	 *
+	 * @return void
+	 */
+	public function testGetConfigDescribesTheSavedAccount(): void {
+		$saved = $this->controller(userId: 'digitalepost')->setConfig();
+		$read = $this->controller(userId: 'digitalepost')->getConfig();
+
+		$this->assertSame(Http::STATUS_OK, $read->getStatus());
+		$this->assertSame('ok', $read->getData()['account']['state']);
+		$this->assertSame($saved->getData()['account'], $read->getData()['account']);
+		$this->assertArrayNotHasKey('warnings', $read->getData());
+
+	}//end testGetConfigDescribesTheSavedAccount()
 
 	/**
 	 * The setup check over the world.

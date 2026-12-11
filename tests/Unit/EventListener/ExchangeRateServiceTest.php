@@ -185,6 +185,21 @@ class ExchangeRateServiceTest extends TestCase {
 	}//end testAnEmptyStoreRefusesWithoutANewestDate()
 
 	/**
+	 * A paged answer whose results are not a list reads as an empty store.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedPagedAnswerReadsAsEmpty(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('findAll')->willReturn(['results' => 'not-a-list']);
+
+		$answer = (new ExchangeRateService(objectService: $objectService))->quote(baseCurrency: 'EUR', quoteCurrency: 'USD', asOf: '2026-09-27', maxAgeDays: 0);
+
+		$this->assertSame('no-rate', $answer['refusal']['code']);
+		$this->assertNull($answer['refusal']['newestDate']);
+	}//end testAMalformedPagedAnswerReadsAsEmpty()
+
+	/**
 	 * A currency the ECB does not publish is a `no-rate`, not a rate of zero.
 	 *
 	 * @return void

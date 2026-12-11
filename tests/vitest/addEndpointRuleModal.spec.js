@@ -15,10 +15,25 @@ const showError = vi.fn()
 const showSuccess = vi.fn()
 vi.mock('@nextcloud/axios', () => ({ default: { get, patch } }))
 vi.mock('@nextcloud/dialogs', () => ({ showError, showSuccess }))
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnDialog: defineComponent({
+			name: 'CnDialog',
+			props: ['name', 'size', 'noClose'],
+			emits: ['closing'],
+			render() {
+				return h('div', { class: 'CnDialog' }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: {},
 	NcLoadingIcon: {},
-	NcModal: {},
 	NcNoteCard: {},
 	NcSelect: {},
 }))
@@ -186,7 +201,7 @@ describe('onSave', () => {
 			{ rules: ['7', '8', 'r-9'] },
 		)
 		expect(form).toMatchObject({ success: true, saving: false, error: '' })
-		expect(showSuccess).toHaveBeenCalledWith('Rule(s) added to endpoint.')
+		expect(showSuccess).toHaveBeenCalledWith('1 rule added to the endpoint.')
 	})
 
 	it('does nothing without a picked rule or an endpoint id', async () => {

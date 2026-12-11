@@ -14,7 +14,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 
 declare(strict_types=1);
@@ -87,6 +87,19 @@ final class WatchedFolderListenerTest extends TestCase {
 		$orphan->method('getParent')->willThrowException(new NotFoundException('gone'));
 		$listener->handle(new NodeCreatedEvent($orphan));
 	}//end testAFileOutsideAWatchedFolderIsIgnored()
+
+	/**
+	 * An event that is neither a create nor a write is ignored before the folder map is asked.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventIsIgnored(): void {
+		$folders = $this->createMock(originalClassName: WatchedFolderMap::class);
+		$folders->expects($this->never())->method('watching');
+		$folders->expects($this->never())->method('queue');
+
+		(new WatchedFolderListener(folders: $folders))->handle(new \OCP\EventDispatcher\Event());
+	}//end testAnUnrelatedEventIsIgnored()
 
 	/**
 	 * A file in a folder.

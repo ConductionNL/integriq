@@ -12,7 +12,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
+ * @spec openspec/specs/document-cms-connectors/spec.md#requirement-nextcloud-talk-is-a-searchable-source-as-the-requesting-person-req-dcc-011
  */
 
 declare(strict_types=1);
@@ -335,10 +335,66 @@ class TalkMessageSourceTest extends TestCase {
 		self::assertSame(ISearchQuery::SORT_DATE_DESC, $query->getSortOrder());
 		self::assertNull($query->getFilter('since'));
 		self::assertCount(0, $query->getFilters());
+		self::assertSame(0, $query->getFilters()->count());
 		self::assertFalse($query->getFilters()->has('term'));
 		self::assertNull($query->getFilters()->get('term'));
-		self::assertSame([], iterator_to_array($query->getFilters()));
-		self::assertSame('', $query->getRoute());
-		self::assertSame([], $query->getRouteParameters());
+		self::assertSame(expected: [], actual: iterator_to_array($query->getFilters()));
+		self::assertSame(expected: '', actual: $query->getRoute());
+		self::assertSame(expected: [], actual: $query->getRouteParameters());
 	}//end testTheQueryCarriesOnlyTermLimitAndCursor()
+
+	/**
+	 * Only `chatMessage:talk:` handles are Talk's; a Graph handle is not.
+	 *
+	 * @return void
+	 */
+	public function testOnlyTalkHandlesAreTalkHandles(): void {
+		self::assertTrue(condition: $this->source()->isTalkHandle(handle: 'chatMessage:talk:abc123:42'));
+		self::assertFalse(condition: $this->source()->isTalkHandle(handle: 'driveItem:d1:i1'));
+	}//end testOnlyTalkHandlesAreTalkHandles()
+
+	/**
+	 * A search Talk throws on comes back empty with the `search-failed` notice.
+	 *
+	 * @return void
+	 */
+	public function testAFailingTalkSearchGivesANotice(): void {
+		$this->requireTalk();
+		$this->users->method('get')->with('pjansen')->willReturn($this->createMock(originalClassName: IUser::class));
+		$search = $this->createMock(originalClassName: \OCA\Talk\Search\MessageSearch::class);
+		$search->method('search')->willThrowException(new \RuntimeException(message: 'Talk is down'));
+		$this->talk[TalkMessageSource::SEARCH_CLASS] = $search;
+
+		self::assertSame(
+			expected: ['hits' => [], 'moreCount' => 0, 'notices' => ['search-failed']],
+			actual: $this->source()->search(search: $this->searchBy(userId: 'pjansen', terms: 'Stationsplein'))
+		);
+	}//end testAFailingTalkSearchGivesANotice()
+
+	/**
+	 * An unknown person or empty terms never reach Talk's search.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownPersonOrEmptyTermsAskTalkNothing(): void {
+		$this->requireTalk();
+		$this->users->method('get')->willReturnMap([['ghost', null], ['pjansen', $this->createMock(originalClassName: IUser::class)]]);
+		$this->container->expects(self::never())->method('get');
+
+		$empty = ['hits' => [], 'moreCount' => 0, 'notices' => []];
+		self::assertSame(expected: $empty, actual: $this->source()->search(search: $this->searchBy(userId: 'ghost', terms: 'Stationsplein')));
+		self::assertSame(expected: $empty, actual: $this->source()->search(search: $this->searchBy(userId: 'pjansen', terms: '  ')));
+	}//end testAnUnknownPersonOrEmptyTermsAskTalkNothing()
+
+	/**
+	 * A dossiq search by one person for some terms, ten hits at most.
+	 *
+	 * @param string $userId The person searching.
+	 * @param string $terms  The search terms.
+	 *
+	 * @return DocumentSearchRequestedEvent
+	 */
+	private function searchBy(string $userId, string $terms): DocumentSearchRequestedEvent {
+		return new DocumentSearchRequestedEvent(sourceApp: 'dossiq', connectionKey: '', userId: $userId, terms: $terms, limit: 10);
+	}//end searchBy()
 }//end class

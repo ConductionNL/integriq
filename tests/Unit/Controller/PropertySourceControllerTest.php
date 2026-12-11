@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\PropertySourceController;
+use OCA\Integriq\PropertySource\Exception\MissingSourceConfigurationException;
 use OCA\Integriq\PropertySource\Exception\UnknownPropertySourceException;
 use OCA\Integriq\PropertySource\ListResyncService;
 use OCA\Integriq\PropertySource\PropertySourceProviderInterface;
@@ -30,9 +31,11 @@ use OCA\Integriq\PropertySource\ResolvedValue;
 use OCA\Integriq\Service\ActionAuthService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\OCS\OCSForbiddenException;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -57,6 +60,7 @@ class PropertySourceControllerTest extends TestCase {
 		?ListResyncService $listResync = null,
 		?ActionAuthService $actionAuth = null,
 		?IUser $user = null,
+		?IEventDispatcher $dispatcher = null,
 	): PropertySourceController {
 		$provider = $this->createMock(PropertySourceProviderInterface::class);
 		$provider->method('id')->willReturn('bag');
@@ -80,7 +84,8 @@ class PropertySourceControllerTest extends TestCase {
 			($resolver ?? $this->resolverDouble()),
 			($listResync ?? $this->resyncDouble()),
 			($actionAuth ?? $this->actionAuthDouble()),
-			$session
+			$session,
+			$dispatcher
 		);
 	}//end controller()
 
@@ -297,6 +302,50 @@ class PropertySourceControllerTest extends TestCase {
 	}//end testABrpResolveIsRefusedWithoutTheAction()
 
 	/**
+	 * A query of a protected provider is not public: who asked, which provider,
+	 * the term and the result go to the audit log (#2125).
+	 *
+	 * @return void
+	 */
+	public function testABrpQueryLeavesAnAccessRecord(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('behandelaar');
+
+		$resolver = $this->resolverDouble();
+		$resolver->method('suggest')->willReturn([['identifier' => '999990019', 'label' => 'J. Jansen']]);
+
+		$records = [];
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->method('dispatchTyped')->willReturnCallback(
+			static function ($event) use (&$records): void {
+				$records[] = $event;
+			}
+		);
+
+		$response = $this->controller(resolver: $resolver, user: $user, dispatcher: $dispatcher)->suggest('brp', 'jansen');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertCount(1, $records);
+		$this->assertInstanceOf(CriticalActionPerformedEvent::class, $records[0]);
+		$this->assertSame(['brp', 'suggest', 'behandelaar', 'jansen', '1 result(s)'], $records[0]->getParameters());
+	}//end testABrpQueryLeavesAnAccessRecord()
+
+	/**
+	 * A public registry's answer is public data, so its queries are not recorded.
+	 *
+	 * @return void
+	 */
+	public function testAPublicRegistryQueryIsNotRecorded(): void {
+		$resolver = $this->resolverDouble();
+		$resolver->method('suggest')->willReturn([]);
+
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->expects($this->never())->method('dispatchTyped');
+
+		$this->controller(resolver: $resolver, dispatcher: $dispatcher)->suggest('bag', 'Dorpsstraat');
+	}//end testAPublicRegistryQueryIsNotRecorded()
+
+	/**
 	 * A public registry is not gated at all, so an applicant keeps working.
 	 *
 	 * This is the half that keeps the gate honest. `suggest()` exists for the
@@ -370,5 +419,49 @@ class PropertySourceControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
 	}//end testAnAnonymousCallerIsRefusedAGatedProvider()
+
+	/**
+	 * An unknown provider on suggest is a 404.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownProviderOnSuggestIsA404(): void {
+		$resolver = $this->resolverDouble();
+		$resolver->method('suggest')->willThrowException(new UnknownPropertySourceException('kadaster', ['bag']));
+
+		$response = $this->controller(resolver: $resolver, user: $this->createMock(IUser::class))->suggest('kadaster', 'x');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertStringContainsString('kadaster', $response->getData()['error']);
+	}//end testAnUnknownProviderOnSuggestIsA404()
+
+	/**
+	 * A provider without a configured source is a 409 on resolve.
+	 *
+	 * @return void
+	 */
+	public function testAnUnconfiguredSourceIsAConflict(): void {
+		$resolver = $this->resolverDouble();
+		$resolver->method('resolve')->willThrowException(new MissingSourceConfigurationException('bag', 'pdok'));
+
+		$response = $this->controller(resolver: $resolver, user: $this->createMock(IUser::class))->resolve('bag', 'adres-1');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertStringContainsString('pdok', $response->getData()['error']);
+	}//end testAnUnconfiguredSourceIsAConflict()
+
+	/**
+	 * Resyncing an unknown provider is a 404.
+	 *
+	 * @return void
+	 */
+	public function testResyncOfAnUnknownProviderIsA404(): void {
+		$resync = $this->resyncDouble();
+		$resync->method('resync')->willThrowException(new UnknownPropertySourceException('nope', ['bag']));
+
+		$response = $this->controller(null, $resync, null, $this->createMock(IUser::class))->resync('nope');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}//end testResyncOfAnUnknownProviderIsA404()
 
 }//end class

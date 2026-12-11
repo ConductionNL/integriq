@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -198,4 +198,14 @@ class JsonRegistrationLegTest extends TestCase {
 
 		$this->assertSame([], $calls);
 	}//end testTheBodyCheckPassesAMatchingBodyWithoutPosting()
+
+	/**
+	 * The leg names its kind as `json`.
+	 *
+	 * @return void
+	 */
+	public function testTheKindIsJson(): void {
+		$this->assertSame('json', $this->leg(status: 201, data: [], calls: $calls)->kind());
+
+	}//end testTheKindIsJson()
 }//end class

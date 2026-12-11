@@ -24,7 +24,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\EventListener;
 
 use OCA\Integriq\Service\OpenFormulieren\MappingCheck;
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
+use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Db\SchemaMapper;
@@ -45,7 +45,7 @@ use Throwable;
  *
  * @template-implements IEventListener<Event>
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active-req-009
  */
 class OpenFormulierenMappingGuardListener implements IEventListener {
 
@@ -74,7 +74,7 @@ class OpenFormulierenMappingGuardListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active-req-009
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {
@@ -154,6 +154,6 @@ class OpenFormulierenMappingGuardListener implements IEventListener {
 			return false;
 		}
 
-		return $registerSlug === OpenFormulierenIntakeService::REGISTER && $schemaSlug === OpenFormulierenIntakeService::SCHEMA_MAPPING;
+		return $registerSlug === OpenFormulierenConnection::REGISTER && $schemaSlug === OpenFormulierenConnection::SCHEMA_MAPPING;
 	}//end isMapping()
 }//end class

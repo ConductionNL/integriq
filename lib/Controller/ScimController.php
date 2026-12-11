@@ -28,16 +28,18 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Directory\ScimDiscovery;
 use OCA\Integriq\Directory\ScimProvisioningServiceInterface;
 use OCA\Integriq\Exception\AuthenticationException;
 use OCA\Integriq\Exception\DirectorySyncRefusalException;
+use OCA\Integriq\Service\Consumer\ConsumerPrivilegeGate;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridgeInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Controller;
@@ -52,7 +54,7 @@ use Psr\Log\LoggerInterface;
 /**
  * SCIM 2.0 `Users` and `Groups`, gated by its own credential.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
  */
 class ScimController extends Controller {
 
@@ -96,8 +98,9 @@ class ScimController extends Controller {
 	 * @param ScimProvisioningServiceInterface $provisioningService Applies the SCIM call.
 	 * @param OpenRegisterCredentialBridgeInterface $authorizationService The existing inbound credential check.
 	 * @param LoggerInterface $logger Logger for rejections.
+	 * @param ConsumerPrivilegeGate $privilegeGate Requires the `scim` scope or an admin-acting consumer.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function __construct(
 		$appName,
@@ -105,6 +108,7 @@ class ScimController extends Controller {
 		private readonly ScimProvisioningServiceInterface $provisioningService,
 		private readonly OpenRegisterCredentialBridgeInterface $authorizationService,
 		private readonly LoggerInterface $logger,
+		private readonly ConsumerPrivilegeGate $privilegeGate,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -115,7 +119,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse A SCIM ListResponse, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -126,12 +130,24 @@ class ScimController extends Controller {
 			return $rejected;
 		}
 
+		$filter = $this->filterValue(attribute: 'userName');
+		$startIndex = $this->requestedStartIndex();
+		$count = $this->requestedCount();
+		if ($count === null) {
+			return $this->invalidCount();
+		}
+
 		$resources = $this->provisioningService->listUsers(
-			filterUserName: $this->filterValue(attribute: 'userName'),
-			limit: $this->requestedCount()
+			filterUserName: $filter,
+			limit: $count,
+			offset: ($startIndex - 1)
 		);
 
-		return $this->listResponse(resources: $resources);
+		return $this->listResponse(
+			resources: $resources,
+			total: $this->provisioningService->countUsers(filterUserName: $filter),
+			startIndex: $startIndex
+		);
 
 	}//end listUsers()
 
@@ -142,7 +158,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The SCIM user resource, 404, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -167,7 +183,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The created SCIM user resource, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -198,7 +214,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The SCIM user resource, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -232,7 +248,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse What the account still holds, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -264,7 +280,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse A SCIM ListResponse, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -275,14 +291,110 @@ class ScimController extends Controller {
 			return $rejected;
 		}
 
+		$filter = $this->filterValue(attribute: 'displayName');
+		$startIndex = $this->requestedStartIndex();
+		$count = $this->requestedCount();
+		if ($count === null) {
+			return $this->invalidCount();
+		}
+
 		$resources = $this->provisioningService->listGroups(
-			filterDisplayName: $this->filterValue(attribute: 'displayName'),
-			limit: $this->requestedCount()
+			filterDisplayName: $filter,
+			limit: $count,
+			offset: ($startIndex - 1)
 		);
 
-		return $this->listResponse(resources: $resources);
+		return $this->listResponse(
+			resources: $resources,
+			total: $this->provisioningService->countGroups(filterDisplayName: $filter),
+			startIndex: $startIndex
+		);
 
 	}//end listGroups()
+
+	/**
+	 * What this SCIM server supports (RFC 7644 §4, RFC 7643 §5; #2116).
+	 *
+	 * Answered to an authorized consumer only, like every other SCIM route.
+	 *
+	 * @return JSONResponse The ServiceProviderConfig, or 401 before anything is read.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	#[NoCSRFRequired]
+	#[PublicPage]
+	#[AnonRateLimit(limit: 600, period: 60)]
+	public function serviceProviderConfig(): JSONResponse {
+		$rejected = $this->authorize();
+		if ($rejected !== null) {
+			return $rejected;
+		}
+
+		return new JSONResponse(ScimDiscovery::serviceProviderConfig(maxResults: ScimDiscovery::MAX_RESULTS));
+
+	}//end serviceProviderConfig()
+
+	/**
+	 * The resource types this server serves (RFC 7644 §4, RFC 7643 §6; #2116).
+	 *
+	 * @return JSONResponse A ListResponse of ResourceTypes, or 401 before anything is read.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	#[NoCSRFRequired]
+	#[PublicPage]
+	#[AnonRateLimit(limit: 600, period: 60)]
+	public function resourceTypes(): JSONResponse {
+		$rejected = $this->authorize();
+		if ($rejected !== null) {
+			return $rejected;
+		}
+
+		return $this->discoveryList(resources: ScimDiscovery::resourceTypes());
+
+	}//end resourceTypes()
+
+	/**
+	 * The attributes of the resources this server serves (RFC 7644 §4, RFC 7643 §7; #2116).
+	 *
+	 * @return JSONResponse A ListResponse of Schemas, or 401 before anything is read.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	#[NoCSRFRequired]
+	#[PublicPage]
+	#[AnonRateLimit(limit: 600, period: 60)]
+	public function schemas(): JSONResponse {
+		$rejected = $this->authorize();
+		if ($rejected !== null) {
+			return $rejected;
+		}
+
+		return $this->discoveryList(resources: ScimDiscovery::schemas());
+
+	}//end schemas()
+
+	/**
+	 * A discovery list as a ListResponse holding every entry.
+	 *
+	 * @param array<int,array<string,mixed>> $resources The entries.
+	 *
+	 * @return JSONResponse The ListResponse.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function discoveryList(array $resources): JSONResponse {
+		return new JSONResponse(
+			[
+				'schemas' => [self::LIST_SCHEMA],
+				'totalResults' => count($resources),
+				'itemsPerPage' => count($resources),
+				'startIndex' => 1,
+				'Resources' => $resources,
+			]
+		);
+
+	}//end discoveryList()
 
 	/**
 	 * Set one SCIM group's membership.
@@ -291,7 +403,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The group resource, 404, or 401 before anything is read.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -335,11 +447,12 @@ class ScimController extends Controller {
 	}//end updateGroup()
 
 	/**
-	 * Check the SCIM credential, answering a 401 response when it does not hold.
+	 * Check the SCIM credential, answering 401 when it does not hold and 403
+	 * when the consumer may not use SCIM.
 	 *
 	 * @return JSONResponse|null The rejection, or null when the call is authorised.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function authorize(): ?JSONResponse {
 		$header = (string)$this->request->getHeader('Authorization');
@@ -373,6 +486,13 @@ class ScimController extends Controller {
 			return $this->scimError(status: Http::STATUS_UNAUTHORIZED, detail: 'Unauthorized');
 		}
 
+		// Any consumer key used to be enough. SCIM creates, lists, disables and
+		// re-addresses accounts, so the consumer must be inside its own source
+		// allow-list and hold the `scim` scope or act as an admin.
+		if ($this->privilegeGate->mayUse(consumer: $consumer, scope: ConsumerPrivilegeGate::SCOPE_SCIM, request: $this->request) === false) {
+			return $this->scimError(status: Http::STATUS_FORBIDDEN, detail: 'Forbidden');
+		}
+
 		$this->callingConsumer = $consumer;
 
 		return null;
@@ -392,26 +512,128 @@ class ScimController extends Controller {
 	 * exist and would create a duplicate, with nothing logged and nothing thrown
 	 * (integriq#2104 review 5276350047).
 	 *
-	 * A non-numeric value is therefore treated as absent and takes the default.
+	 * An absent or blank value takes the default; any other non-numeric value
+	 * answers null, which the list routes refuse with 400 `invalidValue` (#2116).
 	 * `count=0` and `count=-1` stay deliberate caller choices, which RFC 7644
 	 * §3.4.2.4 defines: a negative value SHALL be read as 0, and 0 returns no
 	 * resources.
 	 *
 	 * Shared by both list routes so the pair cannot drift apart.
 	 *
-	 * @return integer The requested page size, or the default when none was given.
+	 * @return integer|null The requested page size, the default when none was given, or null when unreadable.
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	private function requestedCount(): int {
+	private function requestedCount(): ?int {
 		$raw = $this->request->getParam('count');
-		if (is_numeric($raw) === false) {
+		if ($raw === null || (is_string($raw) === true && trim($raw) === '')) {
 			return self::DEFAULT_PAGE_SIZE;
+		}
+
+		// A value that is there and is no number is refused (RFC 7644 §3.12
+		// invalidValue, #2116), so a client learns its request was malformed
+		// instead of silently getting the default page.
+		if (is_numeric($raw) === false) {
+			return null;
 		}
 
 		return (int)$raw;
 
 	}//end requestedCount()
+
+	/**
+	 * One resource cut to the caller's `attributes` or `excludedAttributes` (RFC 7644 §3.4.2.5, #2116).
+	 *
+	 * `attributes` keeps only the named attributes, `excludedAttributes` drops
+	 * the named ones; `attributes` wins when both are sent. `id` and `schemas`
+	 * are always returned. Names match case-insensitively, and a sub-attribute
+	 * (`emails.value`) keeps or drops its whole top-level attribute.
+	 *
+	 * @param array<string,mixed> $resource The resource.
+	 *
+	 * @return array<string,mixed> The resource with only the selected attributes.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function selectAttributes(array $resource): array {
+		$keep = $this->attributeList(param: 'attributes');
+		$drop = $this->attributeList(param: 'excludedAttributes');
+		if ($keep === [] && $drop === []) {
+			return $resource;
+		}
+
+		$selected = [];
+		foreach ($resource as $name => $value) {
+			$key = strtolower((string)$name);
+			if (in_array($key, ['id', 'schemas'], true) === true) {
+				$selected[$name] = $value;
+				continue;
+			}
+
+			if ($keep !== []) {
+				if (in_array($key, $keep, true) === true) {
+					$selected[$name] = $value;
+				}
+
+				continue;
+			}
+
+			if (in_array($key, $drop, true) === false) {
+				$selected[$name] = $value;
+			}
+		}//end foreach
+
+		return $selected;
+
+	}//end selectAttributes()
+
+	/**
+	 * A comma-separated attribute list parameter as lower-case top-level names.
+	 *
+	 * @param string $param The request parameter.
+	 *
+	 * @return string[] The names, empty when the parameter is absent or blank.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function attributeList(string $param): array {
+		$raw = $this->request->getParam($param);
+		if (is_string($raw) === false || trim($raw) === '') {
+			return [];
+		}
+
+		$names = [];
+		foreach (explode(',', $raw) as $name) {
+			$name = strtolower(trim($name));
+			// A URN-qualified name ends in its attribute; a sub-attribute keeps its parent.
+			$name = substr($name, (int)strrpos(':'.$name, ':'));
+			$name = explode('.', $name)[0];
+			if ($name !== '') {
+				$names[] = $name;
+			}
+		}
+
+		return array_values(array_unique($names));
+
+	}//end attributeList()
+
+	/**
+	 * The caller's 1-based `startIndex` (RFC 7644 §3.4.2.4): a value below 1, or
+	 * none that reads as a number, is read as 1.
+	 *
+	 * @return integer The start index, at least 1.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function requestedStartIndex(): int {
+		$raw = $this->request->getParam('startIndex');
+		if (is_numeric($raw) === false) {
+			return 1;
+		}
+
+		return max(1, (int)$raw);
+
+	}//end requestedStartIndex()
 
 	/**
 	 * The consumer this call was answered as, for a log line.
@@ -464,7 +686,7 @@ class ScimController extends Controller {
 	 *
 	 * @return string The value, or the empty string when the filter does not name it.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function filterValue(string $attribute): string {
 		$filter = (string)$this->request->getParam('filter', '');
@@ -488,7 +710,7 @@ class ScimController extends Controller {
 	 *
 	 * @return array<string,mixed> The resource fields the patch sets.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function normalisePatch(array $body): array {
 		$operations = ($body['Operations'] ?? $body['operations'] ?? null);
@@ -520,26 +742,47 @@ class ScimController extends Controller {
 	}//end normalisePatch()
 
 	/**
-	 * Wrap resources in a SCIM ListResponse.
+	 * Wrap one page of resources in a SCIM ListResponse.
 	 *
-	 * @param array<int,array<string,mixed>> $resources The resources.
+	 * `totalResults` is every match of the query, not the page (RFC 7644
+	 * Table 7), so `count=0` answers how many match and a client paging with
+	 * `startIndex` knows when to stop (#2116).
+	 *
+	 * @param array<int,array<string,mixed>> $resources  The page.
+	 * @param integer                        $total      How many resources match the query.
+	 * @param integer                        $startIndex The 1-based index of the page's first resource.
 	 *
 	 * @return JSONResponse The ListResponse.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	private function listResponse(array $resources): JSONResponse {
+	private function listResponse(array $resources, int $total, int $startIndex): JSONResponse {
 		return new JSONResponse(
 			[
 				'schemas' => [self::LIST_SCHEMA],
-				'totalResults' => count($resources),
+				'totalResults' => max($total, (($startIndex - 1) + count($resources))),
 				'itemsPerPage' => count($resources),
-				'startIndex' => 1,
-				'Resources' => $resources,
+				'startIndex' => $startIndex,
+				'Resources' => array_map(fn (array $resource): array => $this->selectAttributes(resource: $resource), $resources),
 			]
 		);
 
 	}//end listResponse()
+
+	/**
+	 * The 400 a list route answers for a `count` that is no number (RFC 7644 §3.12).
+	 *
+	 * @return JSONResponse The SCIM error with scimType invalidValue.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 */
+	private function invalidCount(): JSONResponse {
+		$response = $this->scimError(status: Http::STATUS_BAD_REQUEST, detail: 'count must be a number.');
+		$response->setData(array_merge($response->getData(), ['scimType' => 'invalidValue']));
+
+		return $response;
+
+	}//end invalidCount()
 
 	/**
 	 * A SCIM error response.
@@ -549,7 +792,7 @@ class ScimController extends Controller {
 	 *
 	 * @return JSONResponse The error.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function scimError(int $status, string $detail): JSONResponse {
 		return new JSONResponse(

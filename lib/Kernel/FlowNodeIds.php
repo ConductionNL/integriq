@@ -50,6 +50,20 @@ final class FlowNodeIds {
 	public const APPROVAL_REQUEST = 'openconnector.approval-request';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\AvgBsnPolicyNode}.
+	 *
+	 * @var string
+	 */
+	public const AVG_BSN_POLICY = 'openconnector.avg-bsn-policy';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\CompositeFanoutNode}.
+	 *
+	 * @var string
+	 */
+	public const COMPOSITE_FANOUT = 'openconnector.composite-fanout';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\ContractCommitNode}.
 	 *
 	 * @var string
@@ -71,6 +85,13 @@ final class FlowNodeIds {
 	public const CONTRACT_SWEEP = 'openconnector.contract-sweep';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\DownloadNode}.
+	 *
+	 * @var string
+	 */
+	public const DOWNLOAD = 'openconnector.download';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\EventEmitNode}.
 	 *
 	 * @var string
@@ -78,11 +99,67 @@ final class FlowNodeIds {
 	public const EVENT_EMIT = 'openconnector.event-emit';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\ExtendExternalInputNode}.
+	 *
+	 * @var string
+	 */
+	public const EXTEND_EXTERNAL_INPUT = 'openconnector.extend-external-input';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\FetchFileNode}.
 	 *
 	 * @var string
 	 */
 	public const FETCH_FILE = 'openconnector.fetch-file';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\FilePartsCreateNode}.
+	 *
+	 * @var string
+	 */
+	public const FILEPARTS_CREATE = 'openconnector.fileparts-create';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\FilePartUploadNode}.
+	 *
+	 * @var string
+	 */
+	public const FILEPART_UPLOAD = 'openconnector.filepart-upload';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\ReferenceNumberNode}.
+	 *
+	 * @var string
+	 */
+	public const REFERENCE_NUMBER = 'openconnector.reference-number';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\ResolveReferencesNode}.
+	 *
+	 * @var string
+	 */
+	public const RESOLVE_REFERENCES = 'openconnector.resolve-references';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\IBabsAgendaItemNode}.
+	 *
+	 * @var string
+	 */
+	public const IBABS_AGENDA_ITEM = 'openconnector.ibabs-agenda-item';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\DsoAdviesverzoekNode}.
+	 *
+	 * @var string
+	 */
+	public const DSO_ADVIESVERZOEK = 'openconnector.dso-adviesverzoek';
+
+	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\SelfUrlHalNode}.
+	 *
+	 * @var string
+	 */
+	public const SELFURL_HAL = 'openconnector.selfurl-hal';
 
 	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\SourceCallNode}.

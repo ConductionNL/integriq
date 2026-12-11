@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the shared literal-leak scan used by iwmo-ijw-adapter and stuf-zkn-bridge.
  *
- * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-shared-literal-leak-guard-req-000
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-shared-literal-leak-guard-req-000
  */
 class StufLiteralLeakGuardTest extends TestCase {
 

@@ -236,4 +236,20 @@ class ExchangeControllerReadsTest extends TestCase {
 		$this->assertSame(['error' => 'Already waived'], $response->getData());
 
 	}//end testAWaiveInTheWrongStateIsAConflict()
+
+	public function testAWaiveAnswersTheWaivedRejection(): void {
+		$this->params = ['reason' => 'Handled by phone'];
+		$entry        = new ObjectEntity();
+		$saved        = new ObjectEntity();
+		$saved->setUuid('r1');
+		$saved->setObject(['status' => 'waived', 'waivedBy' => 'coordinator']);
+		$this->rejections->method('find')->with('r1')->willReturn($entry);
+		$this->rejections->expects($this->once())->method('waive')->with($entry, 'coordinator', 'Handled by phone')->willReturn($saved);
+
+		$response = $this->controller()->waive('r1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['id' => 'r1', 'status' => 'waived', 'waivedBy' => 'coordinator'], $response->getData());
+
+	}//end testAWaiveAnswersTheWaivedRejection()
 }//end class

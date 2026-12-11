@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md
+ * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md
  */
 
 declare(strict_types=1);
@@ -108,7 +108,7 @@ class OpenFormulierenMappingGuardListenerTest extends TestCase {
 	/**
 	 * Activating a mapping without the case type is refused with 422 and the finding.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#scenario-a-mapping-without-the-case-type-is-not-activated
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-mapping-without-the-case-type-is-not-activated
 	 *
 	 * @return void
 	 */
@@ -152,4 +152,24 @@ class OpenFormulierenMappingGuardListenerTest extends TestCase {
 
 		$this->assertFalse($event->isPropagationStopped());
 	}//end testAnotherSchemaIsNotChecked()
+
+	/**
+	 * An unrelated event and an object whose schema cannot be resolved are not checked.
+	 *
+	 * @return void
+	 */
+	public function testAnUnrelatedEventOrAnUnresolvableSchemaIsNotChecked(): void {
+		$this->listener([['code' => 'x']], checked: false)->handle(new \OCP\EventDispatcher\Event());
+
+		$check = $this->createMock(MappingCheck::class);
+		$check->expects($this->never())->method('findings');
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willThrowException(new \RuntimeException('gone'));
+		$listener = new OpenFormulierenMappingGuardListener($check, $registerMapper, $this->createMock(SchemaMapper::class), $this->createMock(IL10N::class), new NullLogger());
+		$event = new ObjectCreatingEvent($this->entity(['isEnabled' => true]));
+
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnUnrelatedEventOrAnUnresolvableSchemaIsNotChecked()
 }//end class

@@ -99,6 +99,23 @@ class SmsStatusCallbacksTest extends TestCase {
 	}//end messageBirdJwt()
 
 	/**
+	 * A MessageBird-style JWT with a chosen header.
+	 *
+	 * @param array<string,mixed> $header The JOSE header.
+	 * @param array<string,mixed> $claims The claims.
+	 * @param string              $key    The signing key.
+	 *
+	 * @return string The token.
+	 */
+	private static function messageBirdJwtWithHeader(array $header, array $claims, string $key): string {
+		$encode = static fn (string $value): string => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+		$head = $encode((string)json_encode($header));
+		$body = $encode((string)json_encode($claims));
+		return $head . '.' . $body . '.' . $encode(hash_hmac('sha256', $head . '.' . $body, $key, true));
+
+	}//end messageBirdJwtWithHeader()
+
+	/**
 	 * A signed Twilio callback reporting delivered marks the SID delivered.
 	 *
 	 * @return void
@@ -155,6 +172,7 @@ class SmsStatusCallbacksTest extends TestCase {
 			'a changed body' => [http_build_query(['MessageSid' => 'SM123', 'MessageStatus' => 'failed']), self::KEY, $good],
 			'no signature' => [$body, self::KEY, ''],
 			'no signing key stored' => [$body, null, $good],
+			'a nested field cannot be signed' => [$body . '&Extra[]=x', self::KEY, $good],
 		];
 
 	}//end badTwilioCallbacks()
@@ -245,6 +263,8 @@ class SmsStatusCallbacksTest extends TestCase {
 			'not yet valid' => [$body, self::messageBirdJwt(claims: ['nbf' => time() + 3600] + $claims, key: self::KEY)],
 			'not a token' => [$body, 'not-a-token'],
 			'no header' => [$body, ''],
+			'another algorithm' => [$body, self::messageBirdJwtWithHeader(header: ['alg' => 'none'], claims: $claims, key: self::KEY)],
+			'a signature that is not base64url' => [$body, explode('.', self::messageBirdJwt(claims: $claims, key: self::KEY))[0] . '.' . explode('.', self::messageBirdJwt(claims: $claims, key: self::KEY))[1] . '.@@@'],
 		];
 
 	}//end badMessageBirdReports()
@@ -332,4 +352,26 @@ class SmsStatusCallbacksTest extends TestCase {
 		}
 
 	}//end testACmComReportWithoutAReferenceIsUnreadable()
+	/**
+	 * A signed MessageBird report with no body to hash but no id is unreadable.
+	 *
+	 * @return void
+	 */
+	public function testASignedMessageBirdReportWithoutAnIdIsUnreadable(): void {
+		$jwt = self::messageBirdJwt(
+			claims: ['nbf' => time() - 5, 'exp' => time() + 60, 'url_hash' => hash('sha256', self::URL)],
+			key: self::KEY
+		);
+		$callback = new SmsStatusCallback(url: self::URL, rawBody: '', params: ['status' => 'delivered'], headers: ['messagebird-signature-jwt' => $jwt], signingKey: self::KEY);
+
+		try {
+			$this->binding(class: MessageBirdSmsProvider::class)->readStatusCallback(sourceConfiguration: [], callback: $callback);
+			$this->fail('A report without an id must be refused.');
+		} catch (SmsProviderException $exception) {
+			$this->assertSame('unreadable_callback', $exception->getErrorCode());
+		}
+
+		$this->assertSame('MessageBird', $this->binding(class: MessageBirdSmsProvider::class)->getProviderName());
+
+	}//end testASignedMessageBirdReportWithoutAnIdIsUnreadable()
 }//end class

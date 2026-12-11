@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.2
  */
 
 declare(strict_types=1);
@@ -123,7 +123,7 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-row-without-an-identifier-is-refused
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-row-without-an-identifier-is-refused
 	 */
 	public function testARowWithoutAnIdentifierIsRefused(): void {
 		$event = new ObjectCreatingEvent($this->entity('new', []));
@@ -140,7 +140,7 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-second-active-row-with-the-same-imowid-is-refused
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-a-second-active-row-with-the-same-imowid-is-refused
 	 */
 	public function testASecondActiveRowWithTheSameImowIdIsRefused(): void {
 		$this->stored = [$this->entity('first', ['imowId' => 'nl.imow-gm0000.activiteit.DemoBouwen'])];
@@ -165,7 +165,7 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/tasks.md#task-1.5
+	 * @spec openspec/changes/archive/2026-12-08-open-formulieren-submits-into-its-case/tasks.md#task-1.5
 	 */
 	public function testTheSaveTimeCheckRefusesOnCreateAndUpdate(): void {
 		$bouwen = 'nl.imow-gm0000.activiteit.DemoBouwen';
@@ -228,4 +228,30 @@ class DsoActivityMappingGuardListenerTest extends TestCase {
 			$this->assertFalse($event->isPropagationStopped(), $name);
 		}
 	}//end testWhatIsNotADuplicatePasses()
+	/**
+	 * An event that is neither a creating nor an updating event is ignored
+	 * before any register or schema lookup.
+	 *
+	 * @return void
+	 */
+	public function testAnotherEventIsIgnored(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$registerMapper->expects($this->never())->method('find');
+		$schemaMapper->expects($this->never())->method('find');
+		$objectService = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
+		$objectService->expects($this->never())->method('findAll');
+		$listener = new DsoActivityMappingGuardListener(
+			table: new DsoActivityTable($objectService),
+			registerMapper: $registerMapper,
+			schemaMapper: $schemaMapper,
+			l10n: $this->createMock(IL10N::class),
+			logger: new NullLogger(),
+		);
+
+		$event = new \OCP\EventDispatcher\Event();
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testAnotherEventIsIgnored()
 }//end class

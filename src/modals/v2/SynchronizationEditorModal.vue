@@ -74,7 +74,7 @@
   @spec openspec/specs/sync-editor-ui/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="large"
@@ -301,7 +301,7 @@
 									{{
 										t(
 											'integriq',
-											'Gate which source records are synchronised. Leave empty to sync everything — raw JSON editing lives in the full editor.',
+											'Gate which source records are synchronised. Leave empty to sync everything. Raw JSON editing lives in the full editor.',
 										)
 									}}
 								</p>
@@ -354,15 +354,11 @@
 								<SyncMappingPicker
 									:value="draft.sourceTargetMapping"
 									:hashValue="draft.sourceHashMapping"
-									:targetSourceValue="draft.targetSourceMapping"
 									@update:value="
 										updateDraft('sourceTargetMapping', $event)
 									"
 									@update:hashValue="
 										updateDraft('sourceHashMapping', $event)
-									"
-									@update:targetSourceValue="
-										updateDraft('targetSourceMapping', $event)
 									" />
 							</div>
 						</CnTab>
@@ -428,7 +424,7 @@
 					dirty
 						? t(
 								'integriq',
-								'Save first — the dry run tests the saved version',
+								'Save first. The dry run tests the saved version',
 							)
 						: ''
 				"
@@ -445,16 +441,15 @@
 				:isCreate="isCreate"
 				@click="onSave" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnTab, CnTabs } from '@conduction/nextcloud-vue'
+import { CnDialog, CnTab, CnTabs } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
@@ -502,7 +497,7 @@ export default {
 		CnTab,
 		CnTabs,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,
@@ -868,7 +863,7 @@ export default {
 		 *
 		 * @return {object} the payload for `confirm`
 		 *
-		 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		savePayload() {
 			const { writeBack, ...draft } = this.draft

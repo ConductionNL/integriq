@@ -24,6 +24,7 @@
 namespace OCA\Integriq\Service\Job;
 
 use Exception;
+use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCP\AppFramework\Db\DoesNotExistException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -112,8 +113,14 @@ class SynchronizationAction {
 			$objects = $this->synchronize(job: $job, force: $force);
 		} catch (TooManyRequestsHttpException $e) {
 			return $this->rateLimited(response: $response, exception: $e);
-		} catch (Exception $e) {
-			return $this->failed(response: $response, message: 'Failed to synchronize: ' . $e->getMessage());
+		} catch (\Throwable $e) {
+			// Throwable, not Exception: a TypeError or other Error from the run
+			// used to escape this action and the job reported nothing useful.
+			return $this->failed(response: $response, message: 'Failed to synchronize: ' . get_class($e) . ': ' . $e->getMessage());
+		}
+
+		if (is_array($objects) === true && ($objects['message'] ?? null) === SynchronizationService::ALREADY_RUNNING) {
+			return $this->warned(response: $response, message: 'Skipped: this synchronization is already running');
 		}
 
 		return $this->synchronized(response: $response, objects: $objects);
@@ -243,7 +250,7 @@ class SynchronizationAction {
 	 *
 	 * @return array The response, with `resumeSoon` when batches remain.
 	 *
-	 * @spec openspec/changes/bounded-jsonl-sync/specs/job-scheduling/spec.md#requirement-a-job-with-work-left-runs-again-on-the-next-tick
+	 * @spec openspec/changes/archive/2026-11-25-bounded-jsonl-sync/specs/job-scheduling/spec.md#requirement-a-job-with-work-left-runs-again-on-the-next-tick
 	 */
 	private function withResume(array $response, mixed $objects): array {
 		if (is_array($objects) === false || isset($objects['result']['resume']) === false) {

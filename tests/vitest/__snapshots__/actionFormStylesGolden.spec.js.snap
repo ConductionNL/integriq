@@ -106,6 +106,15 @@ exports[`action form styles > SaveObjectForm.vue applies the same rules 1`] = `
 ]
 `;
 
+exports[`action form styles > ScriptForm.vue applies the same rules 1`] = `
+[
+  ".action-form[data-v-golden] { display: flex; flex-direction: column; gap: 10px }",
+  ".action-form__label[data-v-golden] { font-weight: bold }",
+  ".action-form__code[data-v-golden] { width: 100%; padding: 8px; font-family: var(--font-face-monospace, monospace); font-size: 13px; background: var(--color-main-background); color: var(--color-main-text); border: 1px solid var(--color-border); border-radius: var(--border-radius) }",
+  ".action-form__hint[data-v-golden] { color: var(--color-text-maxcontrast); margin: 0 }",
+]
+`;
+
 exports[`action form styles > SynchronizationForm.vue applies the same rules 1`] = `
 [
   ".action-form[data-v-golden] { display: flex; flex-direction: column; gap: 10px }",
@@ -153,6 +162,7 @@ exports[`action form styles > covers every action form 1`] = `
   "LockingForm.vue",
   "MappingForm.vue",
   "SaveObjectForm.vue",
+  "ScriptForm.vue",
   "SynchronizationForm.vue",
   "UploadForm.vue",
   "WebhookSignatureForm.vue",

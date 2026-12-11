@@ -205,7 +205,7 @@
         "Configure where data comes from.": "Configurer la provenance des données.",
         "Configure where data is written to.": "Configurer la destination des données.",
         "Content path (optional)": "Chemin du contenu (optionnel)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Décidez quels groupes Nextcloud peuvent invoquer chaque action Integriq (ADR-023). Les administrateurs passent toujours. Chaque action est par défaut réservée aux administrateurs — cochez un groupe pour l'élargir.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Décidez quels groupes Nextcloud peuvent invoquer chaque action Integriq (ADR-023). Les administrateurs passent toujours. Chaque action est par défaut réservée aux administrateurs: cochez un groupe pour l'élargir.",
         "Discard": "Abandonner",
         "Dot-path to the id field in each record": "Chemin pointé vers le champ id dans chaque enregistrement",
         "Dot-path to the id field in the API response": "Chemin pointé vers le champ id dans la réponse de l'API",
@@ -214,7 +214,7 @@
         "Duration (seconds, default 3600)": "Durée (secondes, par défaut 3600)",
         "e.g. body.status": "par ex. body.status",
         "e.g. user.email": "par ex. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Chaque règle de Mapping mappe une propriété cible à un modèle Twig qui produit sa valeur à partir de l'objet d'entrée. Faites glisser la poignée pour changer l'ordre des règles — l'ordre est important pour les transformations en cascade.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Chaque règle de Mapping mappe une propriété cible à un modèle Twig qui produit sa valeur à partir de l'objet d'entrée. Faites glisser la poignée pour changer l'ordre des règles: l'ordre est important pour les transformations en cascade.",
         "Edit": "Modifier",
         "Edit conditions as raw JSON": "Modifier les conditions en JSON brut",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Modifiez directement le JSON Logic. Enregistré dans le champ des conditions de la règle exactement tel que saisi.",
@@ -285,7 +285,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping utilisé pour calculer le hash côté source pour la détection des changements.",
         "Max file size (MB)": "Taille maximale du fichier (Mo)",
         "merge expects a JSON array": "merge attend un tableau JSON",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Aucun formulaire dédié pour le moment pour ce type d'action. Modifiez le JSON brut pour l'instant — il est réécrit sous configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Aucun formulaire dédié pour le moment pour ce type d'action. Modifiez le JSON brut pour l'instant: il est réécrit sous configuration.{type}.",
         "No conditions yet": "Aucune condition pour le moment",
         "No description": "Aucune description",
         "No follow-ups linked yet.": "Aucun suivi lié pour le moment.",
@@ -294,10 +294,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Note : le gestionnaire backend pour le téléversement est toujours en attente. La configuration est conservée afin de s'activer dès que le cas du répartiteur sera disponible.",
         "Object filter (optional)": "Filtre d'objet (optionnel)",
         "Object ID path (optional)": "Chemin de l'ID d'objet (optionnel)",
-        "Only needed when changes flow back from target to source.": "Nécessaire uniquement lorsque les changements remontent de la cible vers la source.",
         "Operator": "Opérateur",
-        "Optional — change detection": "Optionnel — détection des changements",
-        "Optional — for bidirectional sync": "Optionnel — pour la synchronisation bidirectionnelle",
+        "Optional: change detection": "Optionnel: détection des changements",
         "Order": "Ordre",
         "Origin ID path (optional)": "Chemin de l'ID d'origine (optionnel)",
         "Origin id:": "Id d'origine :",
@@ -387,7 +385,6 @@
         "Synchronization test failed": "Échec du test de la synchronisation",
         "Synchronizations to trigger when this one completes.": "Synchronisations à déclencher lorsque celle-ci se termine.",
         "Tags (comma-separated)": "Étiquettes (séparées par des virgules)",
-        "Target → Source mapping": "Mapping Cible → Source",
         "Target Type": "Type de cible",
         "Template": "Modèle",
         "Test connection": "Tester la connexion",
@@ -490,7 +487,119 @@
         "What each synchronisation moved, skipped or refused.": "Ce que chaque synchronisation a déplacé, ignoré ou refusé.",
         "Events published and delivered, with their outcome.": "Événements publiés et livrés, avec leur résultat.",
         "Reports": "Rapports",
-        "Pick a report to open it.": "Choisissez un rapport pour l'ouvrir."
+        "Pick a report to open it.": "Choisissez un rapport pour l'ouvrir.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n règle ajoutée au point de terminaison.",
+            "%n règles ajoutées au point de terminaison."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n message traité",
+            "%n messages traités"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Abandonner %n message ?",
+            "Abandonner %n messages ?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Rejouer %n message maintenant ?",
+            "Rejouer %n messages maintenant ?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Terminé : {processed} journal lu, {updated} avec une nouvelle expiration.",
+            "Terminé : {processed} journaux lus, {updated} avec une nouvelle expiration."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "En cours : {processed} journal lu, {updated} avec une nouvelle expiration.",
+            "En cours : {processed} journaux lus, {updated} avec une nouvelle expiration."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n élément traité",
+            "%n éléments traités"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Abandonner %n élément ?",
+            "Abandonner %n éléments ?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Rejouer %n élément maintenant ?",
+            "Rejouer %n éléments maintenant ?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n point de terminaison ajouté",
+            "%n points de terminaison ajoutés"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Resynchronisé. %n entrée modifiée.",
+            "Resynchronisé. %n entrées modifiées."
+        ],
+        "_%n day_::_%n days_": [
+            "%n jour",
+            "%n jours"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n heure",
+            "%n heures"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minute",
+            "%n minutes"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n seconde",
+            "%n secondes"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n appel plus lent que 1 s",
+            "%n appels plus lents que 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Importer {count} opération",
+            "Importer {count} opérations"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} point de terminaison n'a pas pu être créé.",
+            "{count} points de terminaison n'ont pas pu être créés."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} point de terminaison créé.",
+            "{count} points de terminaison créés."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} opération ignorée car sa route est déjà servie.",
+            "{count} opérations ignorées car leurs routes sont déjà servies."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "Le produit API ne peut pas être activé : %n erreur de règle de conception est ouverte. Corrigez-la ou levez-la avec un motif.",
+            "Le produit API ne peut pas être activé : %n erreurs de règles de conception sont ouvertes. Corrigez-les ou levez-les avec un motif."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n message acheminé",
+            "%n messages acheminés"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n encore en attente",
+            "%n encore en attente"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Acheminer à nouveau %n message",
+            "Acheminer à nouveau %n messages"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Rejouer %n appel",
+            "Rejouer %n appels"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} activité est arrivée sans imow-id ni identifiant d'activité et ne peut pas être mise en correspondance.",
+            "{count} activités sont arrivées sans imow-id ni identifiant d'activité et ne peuvent pas être mises en correspondance."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n lettre Berichtenbox attend depuis plus de 24 heures un résultat de Logius. Son statut reste envoyé ; vérifiez l'adaptateur ebMS et le Leveranciersportaal.",
+            "%n lettres Berichtenbox attendent depuis plus de 24 heures un résultat de Logius. Leur statut reste envoyé ; vérifiez l'adaptateur ebMS et le Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} compte fait partie de ce groupe.",
+            "{count} comptes font partie de ce groupe."
+        ]
     },
     "plurals": {}
 }

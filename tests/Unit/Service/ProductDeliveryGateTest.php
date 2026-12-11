@@ -89,6 +89,25 @@ class ProductDeliveryGateTest extends TestCase {
 	}//end testARevokedOrMissingSubscriptionAbandons()
 
 	/**
+	 * An active subscription whose product is gone, or names none, stops the
+	 * delivery for good and spends nothing.
+	 *
+	 * @return void
+	 */
+	public function testAVanishedProductAbandons(): void {
+		unset($this->rows['prod-1']);
+		$gone = $this->gate(allowed: true)->hold(subscriptionData: ['productSubscription' => 'ps-1']);
+		$this->assertSame(
+			['reason' => 'The API product of this delivery no longer exists', 'abandon' => true, 'retryAfter' => null],
+			$gone
+		);
+
+		$this->rows['ps-1']['product'] = '';
+		$this->assertTrue($this->gate(allowed: true)->hold(subscriptionData: ['productSubscription' => 'ps-1'])['abandon']);
+		$this->assertSame([], $this->spent);
+	}//end testAVanishedProductAbandons()
+
+	/**
 	 * Within budget the delivery goes and spends one unit under the product's key.
 	 *
 	 * @return void

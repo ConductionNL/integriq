@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
+ * @spec openspec/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
  */
 
 declare(strict_types=1);
@@ -35,7 +35,7 @@ use Throwable;
 /**
  * The EU-only check a call passes before any request is sent.
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
+ * @spec openspec/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
  */
 final class EgressResidencyPolicy {
 
@@ -68,7 +68,7 @@ final class EgressResidencyPolicy {
 	 *
 	 * @return bool True when calls outside the EU are refused.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
+	 * @spec openspec/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
 	 */
 	public function isEuOnly(): bool {
 		try {
@@ -85,7 +85,7 @@ final class EgressResidencyPolicy {
 	 *
 	 * @return string|null The source's country, or `unknown`, when refused; null when allowed.
 	 *
-	 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
+	 * @spec openspec/specs/data-residency/spec.md#requirement-an-administrator-can-enforce-eu-only-egress-req-res-003
 	 */
 	public function refusedCountry(array $sourceData): ?string {
 		$country = ResidencyZones::countryOf(residency: $sourceData['residency'] ?? null);

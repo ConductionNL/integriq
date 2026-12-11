@@ -43,6 +43,7 @@ use Psr\Log\LoggerInterface;
  * Tests the requested-source dispatch.
  *
  * @covers \OCA\Integriq\Service\Event\RequestedSourceRoute
+ * @covers \OCA\Integriq\Service\EventService
  *
  * @spec openspec/specs/source-requested-event/spec.md
  */
@@ -101,7 +102,8 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 		$this->assertSame(expected: 'src-own', actual: $source->getUuid());
 		$this->assertSame(expected: '', actual: $endpoint);
 		$this->assertSame(expected: 'POST', actual: $method);
-		$this->assertSame(expected: ['json' => ['kanaal' => 'zaken', 'actie' => 'create']], actual: $config);
+		// The delivery request's correlation id is the call log's traceId (delivery-intake).
+		$this->assertSame(expected: ['json' => ['kanaal' => 'zaken', 'actie' => 'create'], 'logFields' => ['traceId' => 'c-1']], actual: $config);
 	}//end testPostsTheBodyToTheSourceItNames()
 
 	/**
@@ -134,6 +136,36 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 		$this->assertSame(expected: 1, actual: $this->capturedMessage['retryCount']);
 		$this->assertStringContainsString(needle: '503', haystack: (string)$this->capturedMessage['error']);
 	}//end testAFailedPostRetries()
+
+	/**
+	 * A post that throws is a failed run: the message fails with the exception's message and retries.
+	 *
+	 * @return void
+	 */
+	public function testAPostThatThrowsFailsTheRunAndRetries(): void {
+		$event = $this->wire(owner: 'dossiq', statusCode: 204, callFailure: new \RuntimeException('connection refused'));
+
+		$this->service()->processEvent($event);
+
+		$this->assertSame(expected: 'failed', actual: $this->capturedMessage['status']);
+		$this->assertSame(expected: 1, actual: $this->capturedMessage['retryCount']);
+		$this->assertSame(expected: 'connection refused', actual: $this->capturedMessage['error']);
+	}//end testAPostThatThrowsFailsTheRunAndRetries()
+
+	/**
+	 * A message whose stored event is gone fails without calling any Source.
+	 *
+	 * @return void
+	 */
+	public function testAMessageWhoseEventIsGoneFailsWithoutACall(): void {
+		$event = $this->wire(owner: 'dossiq', statusCode: 204, eventStored: false);
+		$this->callService->expects($this->never())->method('call');
+
+		$this->service()->processEvent($event);
+
+		$this->assertSame(expected: 'failed', actual: $this->capturedMessage['status']);
+		$this->assertSame(expected: 'event not found', actual: $this->capturedMessage['error']);
+	}//end testAMessageWhoseEventIsGoneFailsWithoutACall()
 
 	/**
 	 * The route's subscription matches exactly the delivery requests that name a target Source.
@@ -204,10 +236,12 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 	 *
 	 * @param string $owner      The app the Source belongs to.
 	 * @param int    $statusCode What the Source answers.
+	 * @param \Throwable|null $callFailure What the call throws, if anything.
+	 * @param bool   $eventStored Whether the stored event can still be read.
 	 *
 	 * @return ObjectEntity The event to pass to `processEvent()`.
 	 */
-	private function wire(string $owner, int $statusCode): ObjectEntity {
+	private function wire(string $owner, int $statusCode, ?\Throwable $callFailure = null, bool $eventStored = true): ObjectEntity {
 		$subscription = ObjectServiceMockBuilder::objectEntity($this, RequestedSourceRoute::subscription(), 'sub-uuid');
 		$event = ObjectServiceMockBuilder::objectEntity(
 			$this,
@@ -229,9 +263,9 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 
 		$this->objectService->method('findAll')->willReturn(['results' => [$subscription], 'total' => 1]);
 		$this->objectService->method('find')->willReturnCallback(
-			static function (string $id, ?ObjectFindOptions $options = null) use ($subscription, $event, $source) {
+			static function (string $id, ?ObjectFindOptions $options = null) use ($subscription, $event, $source, $eventStored) {
 				return match ($options?->schema) {
-					'event' => $event,
+					'event' => ($eventStored === true ? $event : null),
 					'event_subscription' => $subscription,
 					'source' => $source,
 					default => null,
@@ -245,8 +279,12 @@ class EventServiceRequestedSourceActionTest extends TestCase {
 			}
 		);
 		$this->callService->method('call')->willReturnCallback(
-			function (...$args) use ($statusCode) {
+			function (...$args) use ($statusCode, $callFailure) {
 				$this->capturedCall = $args;
+				if ($callFailure !== null) {
+					throw $callFailure;
+				}
+
 				return ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => $statusCode], 'log-1');
 			}
 		);

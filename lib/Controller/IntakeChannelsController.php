@@ -24,7 +24,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 
 declare(strict_types=1);
@@ -61,7 +61,7 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-submission-arrives-over-a-signed-webhook-and-maps-to-a-case-type-req-ic-003
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-submission-arrives-over-a-signed-webhook-and-maps-to-a-case-type-req-ic-003
  */
 class IntakeChannelsController extends Controller {
 
@@ -126,7 +126,7 @@ class IntakeChannelsController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -151,7 +151,7 @@ class IntakeChannelsController extends Controller {
 			$message = $adapter->receive($this->decodeVerifiedBody(rawBody: $rawBody));
 			$stored = $this->gate->deliver(
 				identity: $identity,
-				operation: fn (): ObjectEntity => $this->routingService->route($message)
+				operation: fn (): ObjectEntity => $this->routingService->routeOnce($message)
 			);
 		} catch (IntakeChannelException $exception) {
 			return new JSONResponse(['error' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -182,7 +182,7 @@ class IntakeChannelsController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-channel-is-a-declared-adapter-behind-one-contract-req-ic-001
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-channel-is-a-declared-adapter-behind-one-contract-req-ic-001
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -207,7 +207,7 @@ class IntakeChannelsController extends Controller {
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -235,7 +235,7 @@ class IntakeChannelsController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-routing-rule-maps-a-channel-and-a-payload-onto-a-case-type-req-ic-002
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-routing-rule-maps-a-channel-and-a-payload-onto-a-case-type-req-ic-002
 	 */
 	#[NoAdminRequired]
 	public function saveRule(string $id = ''): JSONResponse {
@@ -294,7 +294,7 @@ class IntakeChannelsController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 	 */
 	#[NoAdminRequired]
 	public function assign(string $id): JSONResponse {
@@ -482,7 +482,7 @@ class IntakeChannelsController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-reply-goes-back-over-the-channel-it-arrived-on-req-ic-005
+	 * @spec openspec/specs/intake-channels/spec.md#requirement-a-reply-goes-back-over-the-channel-it-arrived-on-req-ic-005
 	 */
 	#[NoAdminRequired]
 	public function reply(string $id): JSONResponse {
@@ -564,7 +564,7 @@ class IntakeChannelsController extends Controller {
 	 *
 	 * @return array<string,mixed> The decoded payload.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	private function decodeVerifiedBody(string $rawBody): array {
 		$decoded = json_decode($rawBody, true);
@@ -587,7 +587,7 @@ class IntakeChannelsController extends Controller {
 	 *
 	 * @return string The raw request body.
 	 *
-	 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	protected function getRawContent(): string {
 		$content = file_get_contents(filename: 'php://input');

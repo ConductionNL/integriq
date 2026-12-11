@@ -42,6 +42,7 @@ use OCA\Integriq\Service\Catalog\ConnectorTemplateLibrary;
 use OCA\Integriq\Service\Catalog\ContributedTemplates;
 
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
@@ -186,7 +187,7 @@ class CatalogRegistryService implements CatalogRegistryServiceInterface {
 	 *
 	 * @var array<string,mixed>
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	private const OBJECTEN_DESCRIPTOR = [
 		'slug' => 'adapter:objecten-api',
@@ -213,7 +214,7 @@ class CatalogRegistryService implements CatalogRegistryServiceInterface {
 	 *
 	 * @var array<string,mixed>
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	private const CATALOGI_DESCRIPTOR = [
 		'slug' => 'adapter:catalogi-api',
@@ -734,8 +735,42 @@ class CatalogRegistryService implements CatalogRegistryServiceInterface {
 			return 'dormant';
 		}
 
+		// A stored adapter item carries no `_fallbackEnabled`: ask its provider
+		// now, or the detail dialog's live re-check answered "available" for a
+		// provider whose app is not even installed.
+		$adapterStatus = $this->adapterStatus(slug: (string)($entry['slug'] ?? ''));
+		if ($adapterStatus !== null) {
+			return $adapterStatus;
+		}
+
 		return 'available';
 	}//end resolveStatus()
+
+	/**
+	 * The live status of an adapter item, from its IntegrationProvider.
+	 *
+	 * @param string $slug The catalog item's slug, `adapter:<provider id>` for an adapter.
+	 *
+	 * @return string|null 'available' | 'dormant', or null when the slug names no registered provider.
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md#requirement-catalog-detail-modal-offers-an-authorized-enable-or-instantiate-action-req-002
+	 */
+	private function adapterStatus(string $slug): ?string {
+		if (str_starts_with($slug, 'adapter:') === false) {
+			return null;
+		}
+
+		$provider = $this->integrationRegistry->get(substr($slug, strlen('adapter:')));
+		if ($provider === null) {
+			return null;
+		}
+
+		if ($provider->isEnabled() === true) {
+			return 'available';
+		}
+
+		return 'dormant';
+	}//end adapterStatus()
 
 	/**
 	 * The status of a flag-gated entry: available when its app-config flag is on.
@@ -788,21 +823,31 @@ class CatalogRegistryService implements CatalogRegistryServiceInterface {
 	 * @return ObjectEntity|null
 	 */
 	private function findSourceBySlug(string $slug): ?ObjectEntity {
-		$result = $this->orObjectService->findAll(
-			config: ['filters' => ['register' => 'integriq', 'schema' => 'source', 'slug' => $slug]]
-		);
-		$items = ($result['results'] ?? $result);
-		foreach ($items as $item) {
-			if ($item instanceof ObjectEntity === false) {
-				continue;
-			}
-
-			$data = $item->getObject();
-			if (($data['slug'] ?? '') === $slug) {
-				return $item;
-			}
+		if ($slug === '') {
+			return null;
 		}
 
-		return null;
+		// OpenRegister resolves a slug as the id. A `slug` filter does not work:
+		// it filters on a data property, and the slug is the object's own
+		// (@self.slug), so the lookup found nothing and every mock-seeded card
+		// read "dormant" while Instantiate created a duplicate Source (#1187).
+		// Unscoped: whether a Source is switched on is no secret, and a scoped
+		// read made the status depend on who looked (the source schema is admin-only).
+		try {
+			$item = $this->orObjectService->find(
+				id: $slug,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'source'),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable) {
+			return null;
+		}
+
+		if ($item instanceof ObjectEntity === false || $item->getSlug() !== $slug) {
+			return null;
+		}
+
+		return $item;
 	}//end findSourceBySlug()
 }//end class

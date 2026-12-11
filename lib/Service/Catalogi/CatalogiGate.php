@@ -22,7 +22,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 
 declare(strict_types=1);
@@ -32,7 +32,7 @@ namespace OCA\Integriq\Service\Catalogi;
 /**
  * Opens or refuses one request.
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-only-an-authorised-client-reads-and-concept-types-stay-hidden-req-zcs-002
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-only-an-authorised-client-reads-and-concept-types-stay-hidden-req-zcs-002
  */
 class CatalogiGate {
 
@@ -64,7 +64,7 @@ class CatalogiGate {
 	 *
 	 * @return array{binding: CatalogiBinding|null, concepts: bool, refusal: array{status: int, body: array<string, mixed>}|null}
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-only-an-authorised-client-reads-and-concept-types-stay-hidden-req-zcs-002
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-only-an-authorised-client-reads-and-concept-types-stay-hidden-req-zcs-002
 	 */
 	public function open(string $authorization): array {
 		$binding = ($this->bindingReader)();

@@ -19,7 +19,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ namespace OCA\Integriq\Auth\Idp;
 /**
  * One idpRegistration object, typed (design D2). Holds credential ids only.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
 final class IdpRegistration {
 
@@ -85,7 +85,7 @@ final class IdpRegistration {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function text(string $key): string {
 		$value = ($this->data[$key] ?? '');
@@ -104,7 +104,7 @@ final class IdpRegistration {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
 	 */
 	public function stringMap(string $key): array {
 		$value = ($this->data[$key] ?? []);
@@ -130,7 +130,7 @@ final class IdpRegistration {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-pseudonymisation-mode-is-chosen-per-registration-req-idpc-005
 	 */
 	public function isPolymorphic(): bool {
 		return $this->text(key: 'pseudonymisation') === 'polymorphic';
@@ -142,7 +142,7 @@ final class IdpRegistration {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function organisation(): string {
 		return $this->text(key: 'organisation');
@@ -154,7 +154,7 @@ final class IdpRegistration {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function provider(): string {
 		return $this->text(key: 'provider');
@@ -166,7 +166,7 @@ final class IdpRegistration {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function kind(): string {
 		return $this->text(key: 'kind');
@@ -178,7 +178,7 @@ final class IdpRegistration {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function isEnabled(): bool {
 		return ($this->data['enabled'] ?? false) === true;
@@ -193,7 +193,7 @@ final class IdpRegistration {
 	 *
 	 * @return array<string, array{claim: string, carriesBsn: bool}>
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function attributeAllowlist(): array {
 		$entries = ($this->data['yiviAttributes'] ?? []);
@@ -225,12 +225,32 @@ final class IdpRegistration {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-yivi-envelope-carries-only-the-disclosed-attributes-req-yivi-003
 	 */
 	public function passesBsnToConsumer(): bool {
 		return ($this->data['yiviBsnToConsumer'] ?? false) === true;
 
 	}//end passesBsnToConsumer()
+
+	/**
+	 * The trust a Yivi login of this registration carries (`yiviTrust`).
+	 *
+	 * Absent means `low`, the schema's default. Any other value is returned
+	 * as stored, so the trust mapper refuses it, fail-closed.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function yiviTrust(): string {
+		$trust = strtolower(self::scalarText(value: ($this->data['yiviTrust'] ?? null)));
+		if ($trust === '') {
+			return 'low';
+		}
+
+		return $trust;
+
+	}//end yiviTrust()
 
 	/**
 	 * A scalar as trimmed text; '' for anything else.
@@ -253,7 +273,7 @@ final class IdpRegistration {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function name(): string {
 		$label = $this->text(key: 'label');
@@ -272,7 +292,7 @@ final class IdpRegistration {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
 	 */
 	public function credential(string $role): string {
 		$credentials = ($this->data['credentials'] ?? []);
@@ -294,7 +314,7 @@ final class IdpRegistration {
 	 *
 	 * @return list<string> Property names; for an unknown kind, `kind` itself.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
 	 */
 	public function requiredProperties(): array {
 		$base = ['organisation', 'provider'];
@@ -312,7 +332,7 @@ final class IdpRegistration {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
 	 */
 	public function missingProperties(): array {
 		$known = in_array($this->kind(), [self::KIND_SAML, self::KIND_OIDC], true);
@@ -334,7 +354,7 @@ final class IdpRegistration {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-identity-provider-secrets-are-read-from-keepiq-and-fail-closed-req-idpc-004
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-identity-provider-secrets-are-read-from-keepiq-and-fail-closed-req-idpc-004
 	 */
 	public function requiredCredentialRoles(): array {
 		$roles = [];

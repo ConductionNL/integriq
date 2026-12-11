@@ -186,7 +186,7 @@ class RenameDutchColumns implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#requirement-a-column-follows-the-name-its-schema-declares-req-rv-001
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#requirement-a-column-follows-the-name-its-schema-declares-req-rv-001
 	 */
 	private function migrateTable(string $table, array $declared, array &$tally): void {
 		$columns = $this->columnsOf(table: $table);
@@ -239,7 +239,7 @@ class RenameDutchColumns implements IRepairStep {
 	 *
 	 * @return array{from: string, to: string, kind: string}|null
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#requirement-a-column-follows-the-name-its-schema-declares-req-rv-001
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#requirement-a-column-follows-the-name-its-schema-declares-req-rv-001
 	 */
 	private function direction(array $declared, string $dutch, string $english): ?array {
 		$declaresDutch = in_array($dutch, $declared, true);
@@ -268,7 +268,7 @@ class RenameDutchColumns implements IRepairStep {
 	 *
 	 * @return array<int, string>|null
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#requirement-a-column-follows-the-name-its-schema-declares-req-rv-001
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#requirement-a-column-follows-the-name-its-schema-declares-req-rv-001
 	 */
 	private function declaredColumns(string $table): ?array {
 		if (preg_match('/openregister_table_\d+_(\d+)$/', $table, $match) !== 1) {

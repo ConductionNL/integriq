@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/kiss-kcc-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-kiss-kcc-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -41,7 +41,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  *
- * @spec openspec/changes/kiss-kcc-bridge/specs/kiss-kcc-bridge/spec.md
+ * @spec openspec/changes/archive/2026-07-14-kiss-kcc-bridge/specs/kiss-kcc-bridge/spec.md
  */
 class KissSyncServiceTest extends TestCase {
 
@@ -98,12 +98,20 @@ class KissSyncServiceTest extends TestCase {
 	private array $sources = [];
 
 	/**
+	 * Each object service call with its RBAC flag, as "<method> <schema> <true|false>".
+	 *
+	 * @var list<string>
+	 */
+	private array $rbacByCall = [];
+
+	/**
 	 * Set up test fixtures.
 	 *
 	 * @return void
 	 */
 	protected function setUp(): void {
 		parent::setUp();
+		$this->rbacByCall = [];
 
 		$this->objectService = $this->getMockBuilder(ORObjectService::class)
 			->disableOriginalConstructor()
@@ -119,9 +127,10 @@ class KissSyncServiceTest extends TestCase {
 		$this->sources = [];
 
 		$this->objectService->method('findAll')->willReturnCallback(
-			function (array $config): array {
+			function (array $config, bool $_rbac = true): array {
 				$filters = ($config['filters'] ?? []);
 				$schema = ($filters['schema'] ?? null);
+				$this->rbacByCall[] = 'findAll ' . $schema . ' ' . var_export($_rbac, true);
 
 				if ($schema === KissSyncService::SCHEMA_SOURCE) {
 					return ['results' => $this->sources];
@@ -141,9 +150,10 @@ class KissSyncServiceTest extends TestCase {
 		);
 
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true): ObjectEntity {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
+				$this->rbacByCall[] = 'saveObject ' . $schema . ' ' . var_export($_rbac, true);
 				$uuid = $options->uuid;
 				$key = (string)$schema;
 				$this->saved[$key][] = ['object' => $object, 'uuid' => $uuid];
@@ -264,6 +274,27 @@ class KissSyncServiceTest extends TestCase {
 		);
 
 	}//end testPullSourceUpsertsNewRecordsAndAdvancesCursor()
+
+	/**
+	 * The hourly pull runs with nobody signed in: every source and mirror read and write is a system call.
+	 *
+	 * @return void
+	 */
+	public function testThePullReadsAndWritesAsTheSystem(): void {
+		$this->sources = [$this->sourceEntity()];
+		$this->restProvider->method('listCustomerContacts')->willReturn(
+			[
+				'items' => [['uuid' => 'kc-a', 'onderwerp' => 'Vraag A', 'registratiedatum' => '2026-07-01T10:00:00+00:00']],
+				'nextCursor' => '2026-07-01T10:00:00+00:00',
+			]
+		);
+		$this->assertSame(1, $this->service->pullAll());
+
+		$this->assertNotEmpty($this->rbacByCall);
+		foreach ($this->rbacByCall as $call) {
+			$this->assertStringEndsWith(' false', $call, 'Not a system call: ' . $call);
+		}
+	}//end testThePullReadsAndWritesAsTheSystem()
 
 	/**
 	 * pullSource() passes the source's persisted cursor as `since` to the provider.
@@ -553,4 +584,81 @@ class KissSyncServiceTest extends TestCase {
 		$this->assertNull($saved['caseReference']);
 
 	}//end testPushWithoutCaseReferenceSkipsLinking()
+
+	/**
+	 * pullAll() sums what each source processed; a source that fails is logged and the sweep goes on.
+	 *
+	 * @return void
+	 */
+	public function testPullAllIsolatesAFailingSource(): void {
+		$this->sources = [
+			$this->sourceEntity([], 'source-ok'),
+			$this->sourceEntity(['cursor' => ['lastRegistratiedatum' => 'broken']], 'source-broken'),
+			$this->sourceEntity([], 'source-ok-too'),
+		];
+		$this->restProvider->method('listCustomerContacts')->willReturnCallback(
+			static function (array $sourceConfiguration, ?string $since): array {
+				if ($since === 'broken') {
+					throw new \RuntimeException('KISS unreachable');
+				}
+
+				return [
+					'items' => [['uuid' => 'kc-a', 'registratiedatum' => '2026-07-01T10:00:00+00:00']],
+					'nextCursor' => '2026-07-01T10:00:00+00:00',
+				];
+			}
+		);
+		$this->logger->expects($this->once())->method('warning')->with(
+			'KISS pull sweep failed for one source; cursor not advanced',
+			['sourceUuid' => 'source-broken', 'exception' => 'KISS unreachable']
+		);
+
+		$this->assertSame(2, $this->service->pullAll(), 'the sources that pulled are summed');
+		$this->assertCount(2, $this->saved[KissSyncService::SCHEMA_KLANTCONTACT]);
+		$this->assertSame(['source-ok', 'source-ok-too'], array_column($this->saved[KissSyncService::SCHEMA_SOURCE], 'uuid'));
+	}//end testPullAllIsolatesAFailingSource()
+
+	/**
+	 * A page size below 1 falls back to the default.
+	 *
+	 * @return void
+	 */
+	public function testANonPositivePageSizeFallsBackToTheDefault(): void {
+		$this->restProvider->expects($this->once())
+			->method('listCustomerContacts')
+			->with($this->anything(), null, 100)
+			->willReturn(['items' => [], 'nextCursor' => null]);
+
+		$this->service->pullSource(source: $this->sourceEntity(['pageSize' => 0]));
+	}//end testANonPositivePageSizeFallsBackToTheDefault()
+
+	/**
+	 * An onderwerpobject without an id or type is passed over; the next one that names a zaak is the case.
+	 *
+	 * @return void
+	 */
+	public function testAnIncompleteOnderwerpobjectIsPassedOver(): void {
+		$this->restProvider->method('listCustomerContacts')->willReturn(
+			[
+				'items' => [
+					[
+						'uuid' => 'kc-a',
+						'registratiedatum' => '2026-07-01T10:00:00+00:00',
+						'onderwerpobjecten' => [
+							['onderwerpobjectidentificator' => ['objectId' => '', 'codeObjecttype' => 'zaak']],
+							['onderwerpobjectidentificator' => ['objectId' => 'zaak-0', 'codeObjecttype' => '']],
+							['onderwerpobjectidentificator' => ['objectId' => 'zaak-1', 'codeObjecttype' => 'zaak']],
+						],
+					],
+				],
+				'nextCursor' => '2026-07-01T10:00:00+00:00',
+			]
+		);
+
+		$this->service->pullSource(source: $this->sourceEntity());
+
+		$saved = $this->saved[KissSyncService::SCHEMA_KLANTCONTACT][0]['object'];
+		$this->assertSame('zaak-1', $saved['caseReference']);
+		$this->assertSame('zaak', $saved['caseObjectType']);
+	}//end testAnIncompleteOnderwerpobjectIsPassedOver()
 }//end class

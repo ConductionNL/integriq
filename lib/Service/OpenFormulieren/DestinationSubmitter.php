@@ -23,7 +23,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\OpenFormulieren;
 
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 use OCA\OpenRegister\Service\Form\FormSubmission;
@@ -40,7 +39,7 @@ use OCP\Log\Audit\CriticalActionPerformedEvent;
  * Every submission leaves one audit-log line with the received body's hash,
  * the time and the outcome; nothing is kept to process later.
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
  */
 class DestinationSubmitter implements DestinationSubmitterInterface {
 
@@ -74,7 +73,7 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 	 *
 	 * @throws FormSubmitRefusedException 422 without a usable mapping; OpenRegister's refusal otherwise.
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
 	 */
 	public function submit(string $formSlug, string $submissionId, array $values, string $payloadHash): array {
 		$key = null;
@@ -134,16 +133,20 @@ class DestinationSubmitter implements DestinationSubmitterInterface {
 	 * @throws FormSubmitRefusedException 422 when the form has no enabled mapping.
 	 */
 	private function enabledMapping(string $formSlug): array {
+		// Unscoped, as in ActiveMappingDestinations: the mapping is admin-only configuration
+		// (99-config-records-lockdown, #2145) and the webhook runs before any user is known.
 		$matches = $this->objectService->findAll(
 			config: [
 				'filters' => [
-					'register' => OpenFormulierenIntakeService::REGISTER,
-					'schema' => OpenFormulierenIntakeService::SCHEMA_MAPPING,
+					'register' => OpenFormulierenConnection::REGISTER,
+					'schema' => OpenFormulierenConnection::SCHEMA_MAPPING,
 					'formSlug' => $formSlug,
 					'isEnabled' => true,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		foreach (($matches['results'] ?? $matches) as $candidate) {
 			if ($candidate instanceof ObjectEntity === true && ($candidate->getObject()['formSlug'] ?? null) === $formSlug) {

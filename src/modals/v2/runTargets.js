@@ -131,6 +131,18 @@ function forceOption() {
 }
 
 /**
+ * The banner for a run that returned nothing.
+ *
+ * @return {{type: string, text: string}} Banner type and text.
+ */
+function noResultStatus() {
+	return {
+		type: 'warning',
+		text: t('integriq', 'The run returned no result.'),
+	}
+}
+
+/**
  * Status derivation for a synchronization run log, shared by both modes.
  *
  * The engine sets `message` to 'Success' on a clean finish and to
@@ -143,10 +155,7 @@ function forceOption() {
  */
 function synchronizationStatus(payload) {
 	if (payload === null || payload === undefined) {
-		return {
-			type: 'warning',
-			text: t('integriq', 'The run returned no result.'),
-		}
+		return noResultStatus()
 	}
 
 	return synchronizationMessageStatus(payload.message || '')
@@ -223,7 +232,7 @@ function deletionGuardText(reason) {
 	const texts = {
 		incremental_mode: t(
 			'integriq',
-			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that — set the sync mode to full first.',
+			'No objects were deleted: deletion detection is switched off entirely while this synchronization is in incremental mode. Force deletion cannot override that. Set the sync mode to full first.',
 		),
 		fetch_incomplete: t(
 			'integriq',
@@ -231,7 +240,7 @@ function deletionGuardText(reason) {
 		),
 		ratio_threshold_exceeded: t(
 			'integriq',
-			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below — if the deletions are correct, run again with force deletion.',
+			'No objects were deleted: the run would have removed an unusually large share of the existing objects, so the deletion-ratio guard stopped it. Check the numbers below. If the deletions are correct, run again with force deletion.',
 		),
 	}
 	if (Object.hasOwn(texts, reason)) {
@@ -707,7 +716,7 @@ function jobTestDescriptor() {
 		runLabel: t('integriq', 'Force run'),
 		intro: t(
 			'integriq',
-			'This executes the job for real — it is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.',
+			'This executes the job for real. It is not a dry run. The only difference from a normal run is that the schedule and the enabled flag are ignored.',
 		),
 		options: [forceRun],
 		request: (item) => ({
@@ -715,6 +724,183 @@ function jobTestDescriptor() {
 			body: {},
 		}),
 		...jobResult(),
+	}
+}
+
+/**
+ * Status derivation for an OpenRegister flow-engine run (`FlowRun`).
+ *
+ * The Flows table lists OpenRegister's own flows, so a run is OpenRegister's
+ * `FlowRun`, with its own status vocabulary. `completed` is the only success.
+ * `queued` and `running` are in-flight states (the engine runs a flow
+ * asynchronously unless the flow says otherwise), not failures. `suspended`
+ * and `awaiting_consent` wait on a person and have not failed either.
+ * Everything else (`failed`, `stopped`, `dead_letter`, or an unknown status)
+ * reports as an error, with the engine's own `error` text when the run
+ * carries one.
+ *
+ * @param {object|null} payload The returned FlowRun.
+ * @return {{type: string, text: string}} Banner type and text.
+ */
+function flowStatus(payload) {
+	if (payload === null || payload === undefined) {
+		return noResultStatus()
+	}
+
+	const known = flowKnownStatus(String(payload.status || ''))
+	if (known !== null) {
+		return known
+	}
+
+	const error = typeof payload.error === 'string' ? payload.error : ''
+
+	return {
+		type: 'error',
+		text: error || t('integriq', 'The flow did not complete.'),
+	}
+}
+
+/**
+ * The banner for a FlowRun status that is not a failure: `completed`, an
+ * in-flight status (`queued`, `running`) or one that waits on a person
+ * (`suspended`, `awaiting_consent`).
+ *
+ * @param {string} status The FlowRun status.
+ * @return {{type: string, text: string}|null} Banner type and text, or null for a failure or an unknown status.
+ */
+function flowKnownStatus(status) {
+	const inFlight = () => ({
+		type: 'info',
+		text: t('integriq', 'The flow is running. Check back for its result.'),
+	})
+	const waiting = () => ({
+		type: 'warning',
+		text: t(
+			'integriq',
+			'The flow is waiting on an approval step and has not finished yet.',
+		),
+	})
+	const banners = {
+		completed: () => ({
+			type: 'success',
+			text: t('integriq', 'The flow completed successfully.'),
+		}),
+		queued: inFlight,
+		running: inFlight,
+		suspended: waiting,
+		awaiting_consent: waiting,
+	}
+
+	return Object.hasOwn(banners, status) ? banners[status]() : null
+}
+
+/**
+ * Section list for an OpenRegister flow-engine run.
+ *
+ * Field names are those of OpenRegister's `FlowRun::jsonSerialize()`:
+ * `triggeredBy`, `created` and `updated` (not the retired integriq flow_run's
+ * `triggerSource`, `startedAt` and `finishedAt`). Per-step detail lives on the
+ * flow's canvas, which "View full log" opens on this run.
+ *
+ * @param {object|null} payload The returned FlowRun.
+ * @return {Array<object>} Render sections.
+ */
+function flowSections(payload) {
+	if (payload === null || payload === undefined) {
+		return []
+	}
+
+	return [
+		{
+			id: 'run',
+			title: t('integriq', 'Run'),
+			kind: 'meta',
+			value: [
+				{ label: t('integriq', 'Status'), value: payload.status || t('integriq', 'Unknown') },
+				{
+					label: t('integriq', 'Triggered by'),
+					value: payload.triggeredBy || t('integriq', 'Unknown'),
+				},
+				{ label: t('integriq', 'Started'), value: payload.created || t('integriq', 'Unknown') },
+				{ label: t('integriq', 'Updated'), value: payload.updated || t('integriq', 'Unknown') },
+			],
+		},
+	]
+}
+
+/**
+ * Where "View full log" goes for a flow: the flow's own page, opened on the
+ * run just started when the answer names it.
+ *
+ * Not a logs page. OpenRegister keeps a flow's runs, and the flow page
+ * (`FlowDetail`, nextcloud-vue's flow editor) shows a run on its canvas from
+ * `?run=<uuid>`, the same link the shared flow runs list builds. The FlowRuns
+ * logs page lists integriq's retired flow_run history, which an engine run
+ * never writes to, so a flow filter there would always come up empty.
+ *
+ * @param {object}      item    The flow row.
+ * @param {object|null} payload The returned FlowRun, when there is one.
+ * @return {object|null} A router location, or null without an id.
+ */
+function flowLogsLink(item, payload = null) {
+	const id = rowId(item)
+	if (id === null) {
+		return null
+	}
+
+	const location = { name: 'FlowDetail', params: { id: String(id) } }
+	if (payload?.uuid) {
+		location.query = { run: String(payload.uuid) }
+	}
+
+	return location
+}
+
+/**
+ * Recover a FlowRun from a failed request.
+ *
+ * A flow run that ends `failed`, `stopped` or `dead_letter` can answer HTTP 500
+ * while the body is still the full run, not an `{ error, message }` shape.
+ * Without this the modal would collapse a real result into a bare error string
+ * instead of showing its status and sections. A body without a `status` (a
+ * refusal such as `{ error }`) is left to the modal's own error text.
+ *
+ * @param {object} err The Axios error.
+ * @return {object|null} The run, or null when the body is not one.
+ */
+function flowPayloadFromError(err) {
+	const data = err?.response?.data
+
+	if (data && typeof data === 'object' && typeof data.status === 'string') {
+		return data
+	}
+
+	return null
+}
+
+/**
+ * The `openregister-flow/run` descriptor: the Flows table's "Force run".
+ *
+ * The Flows table's rows are OpenRegister flow-engine flows (the `flows` named
+ * source reads them through nextcloud-vue's useFlowStore), so the run goes to
+ * OpenRegister's own run endpoint, the same one the flow page's Run button
+ * posts to. No options: a manual flow run has nothing to gate behind a switch.
+ *
+ * @return {object} The descriptor.
+ */
+function openRegisterFlowRunDescriptor() {
+	return {
+		title: t('integriq', 'Run flow'),
+		runLabel: t('integriq', 'Run'),
+		options: [],
+		request: (item) => ({
+			url: `/apps/openregister/api/flows/${encodeURIComponent(rowId(item))}/run`,
+			body: {},
+		}),
+		status: flowStatus,
+		sections: flowSections,
+		logsLink: flowLogsLink,
+		payloadFromError: flowPayloadFromError,
 	}
 }
 
@@ -734,14 +920,15 @@ function buildDescriptors() {
 		'synchronization/test': synchronizationTestDescriptor(),
 		'job/run': jobRunDescriptor(),
 		'job/test': jobTestDescriptor(),
+		'openregister-flow/run': openRegisterFlowRunDescriptor(),
 	}
 }
 
 /**
  * Look up the descriptor for a run-action bus payload.
  *
- * @param {string} target The entity, `synchronization` or `job`.
- * @param {string} mode   The action, `run` or `test`.
+ * @param {string} target The entity, `synchronization`, `job` or `openregister-flow`.
+ * @param {string} mode   The action, `run` or `test` (`openregister-flow` has only `run`).
  * @return {object|null} The descriptor, or null when the pair is unknown.
  */
 export function getRunDescriptor(target, mode) {

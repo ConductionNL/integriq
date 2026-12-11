@@ -23,7 +23,7 @@
 - 📋 Pas bedrijfsregels toe op endpoint-verkeer en houd een audit trail per object bij
 
     ]]></description>
-	<version>0.4.54-unstable.20261129122150</version>
+	<version>0.4.59-unstable.20261209080328</version>
 	<licence>EUPL-1.2</licence>
 	<author mail="info@conduction.nl" homepage="https://www.conduction.nl/">Conduction</author>
 	<namespace>Integriq</namespace>
@@ -286,12 +286,20 @@
 			     the old names stay resolvable through MovedJobClasses aliases. -->
 			<step>OCA\Integriq\Repair\MigrateMovedJobClasses</step>
 			<step>OCA\Integriq\Repair\InitializeActions</step>
+			<!-- Security review #3043: narrows the untouched object.<schema>.<verb> write
+			     rights of the engine-config schemas from every signed-in user to admin,
+			     once. AFTER InitializeActions and BEFORE ApplyObjectRights, which would
+			     otherwise write the old open value back onto the locked schemas. -->
+			<step>OCA\Integriq\Repair\NarrowEngineConfigWriteDefaults</step>
 			<!-- platform-action-rights-coverage REQ-ARC-004: writes the stored
 			     object.<schema>.<verb> rights back onto the configuration schemas
 			     after the register import above reset their authorization blocks.
 			     AFTER InitializeRegister and InitializeActions; an untouched matrix
 			     writes what the register declares. Never throws. -->
 			<step>OCA\Integriq\Repair\ApplyObjectRights</step>
+			<!-- integriq#2105: writes each mailbox source's handler-group read rule
+			     onto mail_message after the register import reset it. Never throws. -->
+			<step>OCA\Integriq\Repair\ApplyMailHandlerAccess</step>
 			<!-- D33: broadens exchange.read only on an instance that still has the
 			     untouched ["admin"] default. AFTER InitializeActions, so a fresh install
 			     is seeded first and this step then has nothing to do. Never throws. -->
@@ -309,6 +317,14 @@
 			     appconfig (the Phase D gate). Fail-closed and non-fatal; see the
 			     repair step's docblock. -->
 			<step>OCA\Integriq\Repair\RecordInlineSecretMigrationStatus</step>
+			<!-- REQ-SDL-002: the call engine reads a source's login from
+			     `configuration` only, so what a source still holds in the
+			     deprecated headers/auth/apikey/authorizationHeader/username/
+			     password fields moves into its configuration, once. After the
+			     broker migration above (a key the broker holds is left alone),
+			     before phase D below (a moved key leaves the field clean).
+			     Idempotent, never throws, secret-free. -->
+			<step>OCA\Integriq\Repair\MigrateSourceLoginToConfiguration</step>
 			<!-- ocon#151 phase D: IRREVERSIBLE. Removes the four auto-migratable
 			     secret fields (apikey, secret, password, jwt) from the LIVE source
 			     schema ONLY once every source is verifiably clean of inline values in
@@ -384,6 +400,7 @@
 			     same migration on demand. -->
 			<step>OCA\Integriq\Repair\MigrateFlowStepsToGraph</step>
 			<step>OCA\Integriq\Repair\RemoveRetiredCronJobs</step>
+			<step>OCA\Integriq\Repair\RemoveRetiredActions</step>
 			<!-- RenameDutchColumns is NOT repeated here. It was registered twice
 			     — once above, after InitializeRegister and MagicMapper where its
 			     own comment reasons the placement out, and once here under a note
@@ -409,20 +426,30 @@
 			     an empty account. Idempotent; the sources are left as they are. -->
 			<step>OCA\Integriq\Repair\MigrateWebhookConnections</step>
 			<!-- bsn-intake-records-access-rules: the intake and handler groups the
-			     dso_verzoek and openformulieren_submission authorization blocks
-			     name, and each connection's account in its intake group. Runs
+			     dso_verzoek authorization block (and the retired
+			     openformulieren_submission one) name, and each connection's account in its intake group. Runs
 			     after the two connection migrations. Idempotent. -->
 			<step>OCA\Integriq\Repair\ProvisionIntakeGroups</step>
-			<!-- opt-outs-in-an-app-table-and-routing-rules-read-as-config: copies
-			     the recipient_opt_out objects into integriq_opt_outs, which the
-			     migration Version2Date20261005100000 created. Post-migration only:
-			     a first install has nothing to copy. Idempotent. -->
-			<step>OCA\Integriq\Repair\MigrateOptOutsToTable</step>
 			<!-- publication-regime-mappings-from-decidiq (REQ-WOOM-007): reads the
 			     retired category, body-identifier and delivery-package rows across,
 			     keyed on their uuid. Post-migration only, after the register import:
 			     a first install has nothing to read. Idempotent. -->
 			<step>OCA\Integriq\Repair\ReadAcrossPublicationRegimeRows</step>
+			<!-- integriq#1004: every outbound call now passes the EgressGuard.
+			     Once, the hosts existing sources call that it would refuse
+			     (plain http, internal addresses) go on egress_allowed_hosts, so
+			     upgrading does not cut off a configured internal service. -->
+			<step>OCA\Integriq\Repair\SeedEgressAllowedHosts</step>
+			<!-- #2435: integriq presents itself to the credential broker as
+			     `integriq`, no longer as `openconnector`. Adds `integriq` to the
+			     allowedApps of every credential that allows the old id, so none
+			     of them refuses its brokered calls. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\AllowIntegriqOnBrokeredCredentials</step>
+			<!-- integriq#2844: call records written before #2786 keep raw
+			     Set-Cookie and token headers. Masks them once, in place (redact,
+			     not purge: Ruben, 8 Dec 2026). Post-migration only: a first
+			     install has no old records. Never throws. -->
+			<step>OCA\Integriq\Repair\RedactStoredCallLogHeaders</step>
 		</post-migration>
 		<!-- ocon#1180. A FIRST install runs neither `postSchemaChange` nor the
 		     `post-migration` steps above: `Installer::installAppLastSteps()` passes
@@ -525,12 +552,20 @@
 			     the old names stay resolvable through MovedJobClasses aliases. -->
 			<step>OCA\Integriq\Repair\MigrateMovedJobClasses</step>
 			<step>OCA\Integriq\Repair\InitializeActions</step>
+			<!-- Security review #3043: narrows the untouched object.<schema>.<verb> write
+			     rights of the engine-config schemas from every signed-in user to admin,
+			     once. AFTER InitializeActions and BEFORE ApplyObjectRights, which would
+			     otherwise write the old open value back onto the locked schemas. -->
+			<step>OCA\Integriq\Repair\NarrowEngineConfigWriteDefaults</step>
 			<!-- platform-action-rights-coverage REQ-ARC-004: writes the stored
 			     object.<schema>.<verb> rights back onto the configuration schemas
 			     after the register import above reset their authorization blocks.
 			     AFTER InitializeRegister and InitializeActions; an untouched matrix
 			     writes what the register declares. Never throws. -->
 			<step>OCA\Integriq\Repair\ApplyObjectRights</step>
+			<!-- integriq#2105: writes each mailbox source's handler-group read rule
+			     onto mail_message after the register import reset it. Never throws. -->
+			<step>OCA\Integriq\Repair\ApplyMailHandlerAccess</step>
 			<!-- D33: broadens exchange.read only on an instance that still has the
 			     untouched ["admin"] default. AFTER InitializeActions, so a fresh install
 			     is seeded first and this step then has nothing to do. Never throws. -->
@@ -556,6 +591,11 @@
 			<!-- bsn-intake-records-access-rules: a fresh instance gets the four
 			     intake and handler groups too. -->
 			<step>OCA\Integriq\Repair\ProvisionIntakeGroups</step>
+			<!-- #2435: integriq presents itself to the credential broker as
+			     `integriq`, no longer as `openconnector`. Adds `integriq` to the
+			     allowedApps of every credential that allows the old id, so none
+			     of them refuses its brokered calls. Idempotent, never throws. -->
+			<step>OCA\Integriq\Repair\AllowIntegriqOnBrokeredCredentials</step>
 		</install>
 	</repair-steps>
 
@@ -574,8 +614,6 @@
 		<command>OCA\Integriq\Command\MigrateInlineSecrets</command>
 		<!-- Reports source and rule secrets stored as the export placeholder; blanks them only with the apply option. -->
 		<command>OCA\Integriq\Command\BlankPlaceholderSecrets</command>
-		<!-- open-formulieren-submits-into-its-case: drains the staged Open Formulieren submissions into their cases; a dry run without the apply option. -->
-		<command>OCA\Integriq\Command\OpenFormulierenDrain</command>
 		<!-- ocon#232 (ocon#151 follow-up): audits the VESTIGIAL source
 		     authenticationConfig field. No code authenticates from it, so removal
 		     (not a credentialRef migration) is the correct treatment. The default

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests the floor, the canonical level and the names a person reads.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-substantial-is-the-assurance-floor-req-idpc-006
  */
 #[CoversClass(TrustLevelMapper::class)]
 #[CoversClass(IdpAssuranceBelowFloorException::class)]
@@ -58,8 +58,11 @@ class TrustLevelFloorTest extends TestCase {
 	 */
 	public function testEachLevelLandsOnItsSideOfTheFloor(): void {
 		$mapper = new TrustLevelMapper();
-		$below = [['digid', 'Basis'], ['digid', 'Midden'], ['eherkenning', 'EH2'], ['eherkenning', 'EH2+'], ['eidas', 'low']];
-		$above = [['digid', 'Substantieel'], ['digid', 'Hoog'], ['eherkenning', 'EH3'], ['eherkenning', 'EH4'], ['eidas', 'substantial'], ['eidas', 'high']];
+		$below = [['digid', 'Basis'], ['digid', 'Midden'], ['eherkenning', 'EH2'], ['eherkenning', 'EH2+'], ['eidas', 'low'], ['yivi', 'low']];
+		$above = [
+			['digid', 'Substantieel'], ['digid', 'Hoog'], ['eherkenning', 'EH3'], ['eherkenning', 'EH4'], ['eidas', 'substantial'], ['eidas', 'high'],
+			['yivi', 'substantial'], ['yivi', 'high'],
+		];
 
 		foreach ($below as [$provider, $level]) {
 			$this->assertFalse($mapper->meetsFloor($mapper->map($provider, $level)), $provider . ' ' . $level);
@@ -101,6 +104,11 @@ class TrustLevelFloorTest extends TestCase {
 		$this->assertSame('DigiD Substantieel', $mapper->floorLabel('digid'));
 		$this->assertSame('EH3', $mapper->floorLabel(' eHerkenning '));
 		$this->assertSame('eIDAS substantial', $mapper->floorLabel('eidas'));
+		$this->assertTrue($mapper->floorApplies('digid'));
+		$this->assertTrue($mapper->floorApplies(' eHerkenning '));
+		$this->assertTrue($mapper->floorApplies('eidas'));
+		$this->assertFalse($mapper->floorApplies(' Yivi '));
+		$this->assertSame('Yivi low', $mapper->levelLabel('yivi', 'low'));
 		$this->assertSame('substantial', $mapper->floorLabel('unknown'));
 	}//end testLevelsAndTheFloorHaveTheirSchemeNames()
 

@@ -32,7 +32,7 @@ use Throwable;
 /**
  * A consumer's credentials list, as stored.
  *
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
  */
 class ConsumerCredentialList {
 
@@ -53,7 +53,7 @@ class ConsumerCredentialList {
 	 *
 	 * @return ObjectEntity|null
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function consumer(string $id): ?ObjectEntity {
 		try {
@@ -81,7 +81,7 @@ class ConsumerCredentialList {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function entries(array $data): array {
 		$list = ($data[ConsumerCredentials::FIELD] ?? []);
@@ -100,7 +100,7 @@ class ConsumerCredentialList {
 	 *
 	 * @return bool Whether the save landed.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function add(ObjectEntity $consumer, array $entry): bool {
 		$data = $consumer->getObject();
@@ -117,7 +117,7 @@ class ConsumerCredentialList {
 	 *
 	 * @return bool|null True when removed, false when the save failed, null when the consumer holds no such entry.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function remove(ObjectEntity $consumer, string $credentialId): ?bool {
 		$data = $consumer->getObject();

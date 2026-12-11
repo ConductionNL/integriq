@@ -11,10 +11,10 @@
   save stores it with basis `set-by-admin`, the administrator's uid and the
   time, so a residency an app declares never overwrites it.
 
-  @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+  @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Set residency')"
 		size="normal"
@@ -76,16 +76,16 @@
 				{{ t('integriq', 'Save') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -99,7 +99,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -133,17 +133,17 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
+		/** @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
 		options() {
 			return countryOptions(getLanguage())
 		},
 
-		/** @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
+		/** @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
 		sourceName() {
 			return this.source?.name || t('integriq', 'this source')
 		},
 
-		/** @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
+		/** @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
 		current() {
 			const residency = this.source?.residency
 			return residency
@@ -153,7 +153,7 @@ export default {
 				: null
 		},
 
-		/** @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
+		/** @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
 		currentText() {
 			if (this.current?.basis === 'set-by-admin') {
 				return t('integriq', 'Now {country}, set by an administrator.', {
@@ -169,7 +169,7 @@ export default {
 			)
 		},
 
-		/** @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
+		/** @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001 */
 		canSave() {
 			return (
 				!this.busy
@@ -198,7 +198,7 @@ export default {
 		 * Start from the source's current residency.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+		 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 		 */
 		reset() {
 			const code = this.current?.country ?? null
@@ -212,7 +212,7 @@ export default {
 		 * Store the residency as the administrator's.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+		 * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
 		 */
 		async save() {
 			if (!this.canSave) {

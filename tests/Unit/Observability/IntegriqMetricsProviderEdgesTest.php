@@ -64,7 +64,7 @@ class IntegriqMetricsProviderEdgesTest extends TestCase {
 				$this->serialisingToAString(),
 			],
 			registers: [
-				$this->serialising(['id' => 3, 'schemas' => [['id' => 1], ['id' => '2'], 'not-an-id']]),
+				$this->serialising(['id' => 3, 'schemas' => ['not-an-id', ['id' => 1], ['id' => '2']]]),
 				['schemas' => [1, 2]],
 				['id' => 4, 'schemas' => 'not-a-list'],
 			],

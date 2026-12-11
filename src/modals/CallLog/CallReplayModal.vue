@@ -13,16 +13,13 @@
   @spec openspec/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="call-replay-title"
+		:name="t('integriq', 'Replay a call')"
+		size="normal"
 		data-testid="call-replay-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="callReplay">
-			<h2 id="call-replay-title">
-				{{ t('integriq', 'Replay a call') }}
-			</h2>
-
 			<p v-if="loading">
 				{{ t('integriq', 'Loading what a replay would send') }}
 			</p>
@@ -82,32 +79,32 @@
 					JSON.stringify(outcome.request, null, 2)
 				}}</pre>
 			</div>
-
-			<div class="callReplay__actions">
-				<NcButton
-					:disabled="!preview || busy"
-					data-testid="call-replay-dry-run"
-					@click="run(true)">
-					{{ t('integriq', 'Dry run') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="!preview || busy"
-					data-testid="call-replay-send"
-					@click="run(false)">
-					{{ t('integriq', 'Replay') }}
-				</NcButton>
-				<NcButton @click="$emit('close')">
-					{{ t('integriq', 'Close') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton
+				:disabled="!preview || busy"
+				data-testid="call-replay-dry-run"
+				@click="run(true)">
+				{{ t('integriq', 'Dry run') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!preview || busy"
+				data-testid="call-replay-send"
+				@click="run(false)">
+				{{ t('integriq', 'Replay') }}
+			</NcButton>
+			<NcButton @click="$emit('close')">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcCheckboxRadioSwitch, NcModal } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue'
 import {
 	dryRunText,
 	isDryRun,
@@ -137,7 +134,7 @@ function replayedText(item) {
 export default {
 	name: 'CallReplayModal',
 
-	components: { NcButton, NcCheckboxRadioSwitch, NcModal },
+	components: { CnDialog, NcButton, NcCheckboxRadioSwitch },
 
 	props: {
 		open: {
@@ -306,7 +303,6 @@ export default {
 
 <style scoped>
 .callReplay {
-	padding: calc(var(--default-grid-baseline) * 4);
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--default-grid-baseline) * 3);
@@ -329,12 +325,5 @@ export default {
 .callReplay__versions {
 	border: none;
 	padding: 0;
-}
-
-.callReplay__actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: calc(var(--default-grid-baseline) * 2);
-	justify-content: flex-end;
 }
 </style>

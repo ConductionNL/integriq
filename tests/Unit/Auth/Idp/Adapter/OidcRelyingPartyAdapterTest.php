@@ -12,7 +12,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -48,7 +48,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-an-identity-provider-adapter-is-one-of-two-vendor-neutral-kinds-req-idpc-001
  */
 #[CoversClass(OidcRelyingPartyAdapter::class)]
 #[UsesClass(OidcLoginStore::class)]
@@ -349,5 +349,188 @@ class OidcRelyingPartyAdapterTest extends TestCase {
 
 		$this->assertSame('eherkenning', $adapter->getProviderId());
 		$this->assertTrue($adapter->isConfigured());
+	}
+
+	/**
+	 * An adapter whose HTTP client first lets the stub issuer answer, then hands the answer to `$tamper`.
+	 *
+	 * @param callable(string, string, string): string $tamper Gets method, url and the stub's body; returns the body to serve (or throws).
+	 *
+	 * @return OidcRelyingPartyAdapter
+	 */
+	private function tamperedAdapter(callable $tamper): OidcRelyingPartyAdapter {
+		$respond = function (string $method, string $uri, array $options) use ($tamper): IResponse {
+			$body = $tamper($method, $uri, $this->issuer->answer(method: $method, url: $uri, options: $options));
+			$response = $this->createMock(IResponse::class);
+			$response->method('getBody')->willReturn($body);
+
+			return $response;
+		};
+		$client = $this->createMock(IClient::class);
+		$client->method('get')->willReturnCallback(fn (string $uri, array $options = []): IResponse => $respond('GET', $uri, $options));
+		$client->method('post')->willReturnCallback(fn (string $uri, array $options = []): IResponse => $respond('POST', $uri, $options));
+		$http = $this->createMock(IClientService::class);
+		$http->method('newClient')->willReturn($client);
+
+		return new OidcRelyingPartyAdapter(
+			registration: $this->registration(),
+			secrets: $this->seam,
+			http: $http,
+			logins: $this->logins,
+			trust: new TrustLevelMapper(),
+			redirectUri: self::CALLBACK,
+			now: self::NOW
+		);
+	}
+
+	/**
+	 * Start a login and read its callback, expecting a refusal that names `$reason`.
+	 */
+	private function assertCallbackRefused(OidcRelyingPartyAdapter $adapter, string $reason): void {
+		$this->start(adapter: $adapter);
+		$this->issuer->claims = ['urn:kvk' => '12345678'];
+
+		try {
+			$adapter->readAssertion(['code' => 'code-1', 'state' => 'state-1']);
+			$this->fail('The callback was accepted.');
+		} catch (IdpAssertionException $refused) {
+			$this->assertStringContainsString($reason, $refused->getMessage());
+		}
+	}
+
+	public function testABodyServedAsAStreamIsReadToo(): void {
+		$this->secrets['signing'] = OidcStubIssuer::rsaPem();
+		$adapter = $this->tamperedAdapter(
+			static function (string $method, string $uri, string $body) {
+				$stream = fopen('php://memory', 'r+');
+				fwrite($stream, $body);
+				rewind($stream);
+				return $stream;
+			}
+		);
+		$this->start(adapter: $adapter);
+		$this->issuer->claims = ['acr' => 'loa3-x', 'urn:kvk' => '12345678'];
+
+		$assertion = $adapter->readAssertion(['code' => 'code-1', 'state' => 'state-1']);
+
+		$this->assertSame('12345678', $assertion['subject']);
+		$this->assertSame('loa3-x', $assertion['assuranceLevel']);
+	}
+
+	public function testAnAuthorizationEndpointWithAQueryIsExtendedWithAnAmpersand(): void {
+		$this->issuer->discovery = ['authorization_endpoint' => OidcStubIssuer::AUTHORIZE.'?tenant=gemeente-x'];
+
+		$begun = $this->adapter()->beginAuthentication(['organisation' => 'org-x', 'relayState' => 'state-1']);
+
+		$this->assertStringStartsWith(OidcStubIssuer::AUTHORIZE.'?tenant=gemeente-x&', $begun['redirectUrl']);
+		$this->assertSame(1, substr_count($begun['redirectUrl'], '?'));
+		parse_str((string)parse_url($begun['redirectUrl'], PHP_URL_QUERY), $query);
+		$this->assertSame(['gemeente-x', 'state-1'], [$query['tenant'], $query['state']]);
+	}
+
+	public function testAFailingTokenRequestIsRefusedNamingOnlyTheExceptionClass(): void {
+		$this->secrets['signing'] = OidcStubIssuer::rsaPem();
+		$adapter = $this->tamperedAdapter(
+			static function (string $method, string $uri, string $body): string {
+				if ($method === 'POST') {
+					throw new \RuntimeException('connection refused: secret detail');
+				}
+
+				return $body;
+			}
+		);
+
+		$this->start(adapter: $adapter);
+		try {
+			$adapter->readAssertion(['code' => 'code-1', 'state' => 'state-1']);
+			$this->fail('A failed token request was accepted.');
+		} catch (IdpAssertionException $refused) {
+			$this->assertSame('The token request failed (RuntimeException), so no login results.', $refused->getMessage());
+		}
+	}
+
+	public function testATokenResponseWithoutAnIdTokenIsRefused(): void {
+		$this->secrets['signing'] = OidcStubIssuer::rsaPem();
+		$adapter = $this->tamperedAdapter(
+			static fn (string $method, string $uri, string $body): string => $method === 'POST' ? json_encode(['access_token' => 'a', 'id_token' => '']) : $body
+		);
+
+		$this->assertCallbackRefused(adapter: $adapter, reason: 'carries no ID token');
+	}
+
+	public function testAnIdTokenThatIsNotACompactJwsIsRefused(): void {
+		$this->secrets['signing'] = OidcStubIssuer::rsaPem();
+		$adapter = $this->tamperedAdapter(
+			static fn (string $method, string $uri, string $body): string => $method === 'POST' ? json_encode(['id_token' => 'not-a-jws']) : $body
+		);
+
+		$this->assertCallbackRefused(adapter: $adapter, reason: 'The ID token cannot be read (');
+	}
+
+	public function testASigningCredentialWithoutAPrivateKeyMakesNoAssertion(): void {
+		$this->secrets['signing'] = "-----BEGIN CERTIFICATE-----\nonly a certificate\n-----END CERTIFICATE-----\n";
+
+		$this->assertCallbackRefused(adapter: $this->adapter(), reason: 'holds no private key');
+		$this->assertSame([], $this->issuer->tokenRequests);
+	}
+
+	public function testASigningKeyThatIsNeitherRsaNorEcIsNotUsed(): void {
+		// An Ed25519 (OKP) key, built as PKCS#8 from a fresh libsodium seed.
+		$seed = substr(sodium_crypto_sign_secretkey(sodium_crypto_sign_keypair()), 0, 32);
+		$der = hex2bin('302e020100300506032b657004220420').$seed;
+		$this->secrets['signing'] = "-----BEGIN PRIVATE KEY-----\n".chunk_split(base64_encode($der), 64, "\n")."-----END PRIVATE KEY-----\n";
+
+		// The kty refusal is raised inside the signing try, so it surfaces wrapped.
+		$this->assertCallbackRefused(adapter: $this->adapter(), reason: 'could not be signed ('.IdpAssertionException::class.')');
+		$this->assertSame([], $this->issuer->tokenRequests);
+	}
+
+	public function testAnUnreadablePrivateKeyCannotSign(): void {
+		$this->secrets['signing'] = "-----BEGIN PRIVATE KEY-----\nbm90IGEga2V5\n-----END PRIVATE KEY-----\n";
+
+		$this->assertCallbackRefused(adapter: $this->adapter(), reason: 'The client assertion could not be signed (');
+		$this->assertSame([], $this->issuer->tokenRequests);
+	}
+
+	public function testAnIdTokenWithoutAJtiIsIdentifiedByItsHash(): void {
+		$this->secrets['signing'] = OidcStubIssuer::rsaPem();
+		$served = null;
+		$adapter = $this->tamperedAdapter(
+			static function (string $method, string $uri, string $body) use (&$served): string {
+				if ($method === 'POST') {
+					$served = json_decode($body, true)['id_token'];
+				}
+
+				return $body;
+			}
+		);
+		$this->start(adapter: $adapter);
+		$this->issuer->claims = ['urn:kvk' => '12345678', 'jti' => null];
+
+		$assertion = $adapter->readAssertion(['code' => 'code-1', 'state' => 'state-1']);
+
+		$this->assertSame(hash('sha256', (string)$served), $assertion['id']);
+	}
+
+	public function testAnUnreachableDiscoveryDocumentIsRefused(): void {
+		$adapter = $this->tamperedAdapter(
+			static function (string $method, string $uri, string $body): string {
+				throw new \RuntimeException('dns failure');
+			}
+		);
+
+		$this->expectException(IdpAssertionException::class);
+		$this->expectExceptionMessage('could not be read (RuntimeException)');
+
+		$adapter->beginAuthentication(['organisation' => 'org-x', 'relayState' => 'state-1']);
+	}
+
+	public function testADiscoveryDocumentThatIsNotAJsonObjectIsRefused(): void {
+		$adapter = $this->tamperedAdapter(static fn (string $method, string $uri, string $body): string => '"just a string"');
+
+		$this->expectException(IdpAssertionException::class);
+		$this->expectExceptionMessage('is not a JSON object');
+
+		$adapter->beginAuthentication(['organisation' => 'org-x', 'relayState' => 'state-1']);
 	}
 }

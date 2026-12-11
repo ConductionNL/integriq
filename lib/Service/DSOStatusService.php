@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  * Maps internal zaak statuses to DSO status codes and pushes them via
  * authenticated HTTP POST with exponential-backoff retry.
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
  */
 class DSOStatusService {
 
@@ -92,7 +92,7 @@ class DSOStatusService {
 	 *
 	 * @return bool True on successful push, false if all retries fail.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	public function pushStatusToDSO(
 		string $requestId,
@@ -115,7 +115,7 @@ class DSOStatusService {
 	 *
 	 * @return bool True on successful push, false if all retries fail.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	private function pushWithRetries(StatusPushRun $run, MtlsJsonPost $post): bool {
 		while ($run->attempt < self::MAX_RETRIES) {
@@ -141,7 +141,7 @@ class DSOStatusService {
 	 *
 	 * @return bool Always false.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	private function giveUp(StatusPushRun $run): bool {
 		$this->logger->error(
@@ -163,7 +163,7 @@ class DSOStatusService {
 	 *
 	 * @return bool True when DSO-LV accepted the status.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	private function attempt(StatusPushRun $run, MtlsJsonPost $post): bool {
 		try {
@@ -191,7 +191,7 @@ class DSOStatusService {
 	 *
 	 * @return bool True for a 2xx answer.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	private function answered(StatusPushRun $run, int $statusCode): bool {
 		if ($statusCode >= 200 && $statusCode < 300) {
@@ -217,7 +217,7 @@ class DSOStatusService {
 	 *
 	 * @return bool Always true.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	private function pushed(StatusPushRun $run): bool {
 		$this->logger->info(
@@ -242,7 +242,7 @@ class DSOStatusService {
 	 *
 	 * @return string The corresponding DSO status string, or 'onbekend'.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	public function mapCaseStatusToDsoStatus(string $caseStatus): string {
 		if (isset(self::STATUS_MAP[$caseStatus]) === false) {
@@ -260,7 +260,7 @@ class DSOStatusService {
 	 *
 	 * @return array Payload array with 'verzoekId', 'status', and 'timestamp' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-11
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-11
 	 */
 	public function buildStatusPayload(string $requestId, string $dsoStatus): array {
 		return [

@@ -47,4 +47,46 @@ final class ActionDelivery {
 		public readonly ?ExecutionTraceContext $trace = null,
 	) {
 	}//end __construct()
+
+	/**
+	 * The correlation id of the delivery request the message carries, or '' for ordinary event traffic.
+	 *
+	 * The calling app's correlation id (dossiq sends the case uuid) becomes the call log's `traceId`,
+	 * so the app finds its calls with the call log's traceId filter.
+	 *
+	 * @param ObjectEntity $message The event message.
+	 *
+	 * @return string The correlation id, '' when the message is no delivery request.
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#requirement-a-delivery-request-s-correlation-id-is-the-trace-id-of-the-calls-made-for-it
+	 */
+	public static function correlationIdOf(ObjectEntity $message): string {
+		$payload = ($message->getObject()['payload'] ?? []);
+		$correlationId = ($payload['data']['delivery']['correlationId'] ?? '');
+		if (is_string($correlationId) === false) {
+			return '';
+		}
+
+		return $correlationId;
+	}//end correlationIdOf()
+
+	/**
+	 * The call configuration for a call made on this delivery's behalf: the delivery request's
+	 * correlation id is written as the call log's `traceId`.
+	 *
+	 * @param ObjectEntity         $message The event message.
+	 * @param array<string, mixed> $config  The call configuration.
+	 *
+	 * @return array<string, mixed> The configuration, with `logFields.traceId` when the message carries a correlation id.
+	 *
+	 * @spec openspec/specs/delivery-intake/spec.md#requirement-a-delivery-request-s-correlation-id-is-the-trace-id-of-the-calls-made-for-it
+	 */
+	public static function callConfig(ObjectEntity $message, array $config): array {
+		$correlationId = self::correlationIdOf(message: $message);
+		if ($correlationId !== '') {
+			$config['logFields'] = ['traceId' => $correlationId] + (array)($config['logFields'] ?? []);
+		}
+
+		return $config;
+	}//end callConfig()
 }//end class

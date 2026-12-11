@@ -11,7 +11,7 @@
  * the real CaseSystemSourceFields and check that every key the backend reads
  * (ZgwCaseSystem, CaseSystemOperations) is written under the name it reads.
  *
- * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+ * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
@@ -42,6 +42,7 @@ vi.mock('@nextcloud/vue', async () => {
 		NcTextField: field('NcTextField'),
 		NcSelect: field('NcSelect'),
 		NcCheckboxRadioSwitch: field('NcCheckboxRadioSwitch'),
+		NcPasswordField: field('NcPasswordField'),
 		NcButton: defineComponent({
 			name: 'NcButton',
 			emits: ['click'],

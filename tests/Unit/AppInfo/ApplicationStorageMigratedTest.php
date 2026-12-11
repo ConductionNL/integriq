@@ -7,7 +7,7 @@
  * Unit test for the pre-flight `storage_migrated` assertion in Application::register().
  *
  * Covers the three normative scenarios from
- * openspec/changes/openconnector-services-direct-or-usage/specs/openconnector-direct-or-usage/spec.md
+ * openspec/changes/archive/2026-06-14-openconnector-services-direct-or-usage/specs/openconnector-direct-or-usage/spec.md
  * (Requirement: "Application.php DI bindings MUST be updated"):
  *   - flag absent / 'false' -> non-fatal warning logged, no exception (consolidate-merge:
  *     PR #29's hard \LogicException was downgraded to a soft warning so an unmigrated

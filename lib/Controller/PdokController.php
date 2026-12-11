@@ -71,7 +71,7 @@ class PdokController extends Controller {
 	 *
 	 * @return JSONResponse Normalised suggestion documents or a 400 / 503 error envelope.
 	 *
-	 * @spec openspec/changes/add-pdok-adapter/tasks.md#OC-8
+	 * @spec openspec/changes/archive/2026-05-31-add-pdok-adapter/tasks.md#OC-8
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -97,7 +97,7 @@ class PdokController extends Controller {
 	 *
 	 * @return JSONResponse Normalised lookup payload, or 400 / 404 / 503.
 	 *
-	 * @spec openspec/changes/add-pdok-adapter/tasks.md#OC-8
+	 * @spec openspec/changes/archive/2026-05-31-add-pdok-adapter/tasks.md#OC-8
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -126,7 +126,7 @@ class PdokController extends Controller {
 	 *
 	 * @return JSONResponse Normalised results or 400 / 503.
 	 *
-	 * @spec openspec/changes/add-pdok-adapter/tasks.md#OC-8
+	 * @spec openspec/changes/archive/2026-05-31-add-pdok-adapter/tasks.md#OC-8
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -153,7 +153,7 @@ class PdokController extends Controller {
 	 *
 	 * @return JSONResponse Normalised address or 400 / 503.
 	 *
-	 * @spec openspec/changes/add-pdok-adapter/tasks.md#OC-8
+	 * @spec openspec/changes/archive/2026-05-31-add-pdok-adapter/tasks.md#OC-8
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
@@ -192,12 +192,18 @@ class PdokController extends Controller {
 	 * The answer to a lookup that names one place: 503 when PDOK gave nothing
 	 * and no cached copy, 404 when nothing was found, the payload otherwise.
 	 *
+	 * The connector marks an upstream failure (or an open circuit) with no
+	 * cached copy as `stale: true` and no documents; an empty answer from a
+	 * PDOK that did answer carries no `stale` flag and is a 404.
+	 *
 	 * @param array<string,mixed> $payload The normalised connector payload.
 	 *
 	 * @return JSONResponse
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#requirement-graceful-degradation
 	 */
 	private function singleAnswer(array $payload): JSONResponse {
-		if ($payload['numFound'] === 0 && empty($payload['stale']) === true) {
+		if ($payload['numFound'] === 0 && empty($payload['stale']) === false) {
 			return new JSONResponse(
 				['error' => 'pdok_unavailable', 'message_key' => 'pdok.unavailable'],
 				Http::STATUS_SERVICE_UNAVAILABLE

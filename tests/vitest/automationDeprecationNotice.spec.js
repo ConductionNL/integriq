@@ -32,7 +32,7 @@
  * manifest without updating the component fails here instead of shipping a
  * button that silently resolves to nothing.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
@@ -130,15 +130,28 @@ describe('AutomationDeprecationNotice', () => {
 		expect(flowsPage.route).not.toContain(':')
 	})
 
-	it('is mounted on all four legacy index pages via the below-header slot', () => {
-		const legacyIndexPages = ['Jobs', 'Rules', 'Mappings', 'Synchronizations']
+	it('outlives the four legacy index pages, which have left the manifest and its menu', () => {
+		// flow-native-synchronization 3.4 (Ruben, 7 Dec 2026): the Jobs, Rules,
+		// Mappings and Synchronizations index pages are retired. The notice
+		// stays on the detail pages that remain reachable by link.
+		const retired = ['Jobs', 'Rules', 'Mappings', 'Synchronizations']
+		const menuRoutes = manifest.menu.flatMap((group) => [
+			group.route,
+			...(group.children ?? []).map((child) => child.route),
+		])
 
-		for (const id of legacyIndexPages) {
-			const page = manifest.pages.find((entry) => entry.id === id)
-			expect(page, `manifest page ${id}`).toBeDefined()
-			expect(page.slots?.['below-header'], `slots on ${id}`).toBe(
-				'AutomationDeprecationNotice',
-			)
+		for (const id of retired) {
+			expect(
+				manifest.pages.find((entry) => entry.id === id),
+				`manifest page ${id}`,
+			).toBeUndefined()
+			expect(menuRoutes, `menu entry ${id}`).not.toContain(id)
+		}
+		for (const id of ['RuleDetail', 'MappingDetail', 'SynchronizationDetail']) {
+			expect(
+				manifest.pages.find((entry) => entry.id === id),
+				`detail page ${id}`,
+			).toBeDefined()
 		}
 	})
 })

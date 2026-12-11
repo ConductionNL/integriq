@@ -738,7 +738,7 @@ export default {
 					),
 					// `_limit`, not `limit` — an unprefixed param is a PROPERTY
 					// FILTER in OpenRegister and silently returns `total: 0`
-					// under HTTP 200. See FlowDetailPage.fetchPickerOptions().
+					// under HTTP 200. See requestCollection() in src/views/Rule/actionForms/shared.js.
 					{ params: { _limit: 500 } },
 				)
 				const list = Array.isArray(response.data?.results)
@@ -775,7 +775,7 @@ export default {
 					generateUrl('/apps/openregister/api/objects/integriq/job'),
 					// `_limit`, not `limit` — an unprefixed param is a PROPERTY
 					// FILTER in OpenRegister and silently returns `total: 0`
-					// under HTTP 200. See FlowDetailPage.fetchPickerOptions().
+					// under HTTP 200. See requestCollection() in src/views/Rule/actionForms/shared.js.
 					{ params: { _limit: 500 } },
 				)
 				const list = Array.isArray(response.data?.results)
@@ -797,9 +797,8 @@ export default {
 		},
 
 		/**
-		 * Load the flows a subscription can start, from integriq's `flow`
-		 * schema in OpenRegister (the schema FlowRunnerService::findFlow()
-		 * reads the `flowId` from).
+		 * Load the flows a subscription can start: OpenRegister's flows,
+		 * by uuid, the ids its flow engine runs.
 		 *
 		 * @return {Promise<void>}
 		 * @spec openspec/specs/nextcloud-event-triggers/spec.md#requirement-the-subscription-modal-offers-the-flow-action-kind
@@ -808,19 +807,20 @@ export default {
 			this.flowsLoading = true
 			try {
 				const response = await axios.get(
-					generateUrl('/apps/openregister/api/objects/integriq/flow'),
-					// `_limit`, not `limit`: an unprefixed param is a property filter.
-					{ params: { _limit: 500 } },
+					generateUrl('/apps/openregister/api/flows'),
+					{ params: { limit: 200 } },
 				)
 				const list = Array.isArray(response.data?.results)
 					? response.data.results
 					: Array.isArray(response.data)
 						? response.data
 						: []
-				this.flowOptions = list.map((item) => ({
-					id: String(item.id || item.uuid),
-					label: item.name || item.title || item.id,
-				}))
+				this.flowOptions = list
+					.filter((item) => item?.uuid)
+					.map((item) => ({
+						id: String(item.uuid),
+						label: item.name || item.title || String(item.uuid),
+					}))
 			} catch (err) {
 				// eslint-disable-next-line no-console
 				console.warn('[SubscriptionActionFields] flow fetch failed', err)

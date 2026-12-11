@@ -26,7 +26,6 @@ use OCA\Integriq\Controller\MappingsController;
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\SourceMappingService;
-use OCA\Integriq\Service\Format\MappingOutput;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -60,8 +59,6 @@ class MappingsControllerRenderedOutputTest extends TestCase {
 
 		$service = $this->createMock(MappingService::class);
 		$service->method('executeMapping')->willReturn(['naam' => 'Jan']);
-		$service->expects($this->once())->method('renderOutput')->with($mapping, ['naam' => 'Jan'])
-			->willReturnCallback(static fn (array $mapping, array $result): array => (new MappingOutput())->render(mapping: $mapping, result: $result));
 
 		$sourceMapping = $this->createMock(SourceMappingService::class);
 		$sourceMapping->method('getOpenRegisters')->willReturn(null);

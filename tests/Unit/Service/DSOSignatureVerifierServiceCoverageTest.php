@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\DSOSignatureVerifierService;
 use OCA\Integriq\Service\WebhookSignatureService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\Integriq\Tests\Unit\Support\ExpiredCertificate;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -38,7 +39,7 @@ use Psr\Log\LoggerInterface;
  * @covers \OCA\Integriq\Service\DSOSignatureVerifierService
  * @uses   \OCA\Integriq\Service\WebhookSignatureService
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
  */
 class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 
@@ -291,4 +292,42 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 		);
 
 	}//end testValidateChainConfigReportsInvalidRootCa()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A certificate whose parsed fields carry no validity window is not currently valid.
+	 *
+	 * @return void
+	 */
+	public function testACertificateWithoutAValidityWindowIsNotValid(): void {
+		$this->assertTrue($this->service->isCertificateCurrentlyValid(self::$signingCertPem));
+		FunctionShadow::override(
+			'openssl_x509_parse',
+			static fn (array $args, callable $real): array|false => array_diff_key($real(...$args), ['validTo_time_t' => true])
+		);
+
+		$this->assertFalse($this->service->isCertificateCurrentlyValid(self::$signingCertPem));
+	}//end testACertificateWithoutAValidityWindowIsNotValid()
+
+	/**
+	 * A trusted, current signing certificate whose public key cannot be loaded fails verification.
+	 *
+	 * @return void
+	 */
+	public function testASigningCertificateWithoutALoadablePublicKeyFailsVerification(): void {
+		$body = '{"verzoekId":"no-public-key"}';
+		$signature = $this->sign($body);
+		$trust = ['mode' => 'pkioverheid', 'signingCertificate' => self::$signingCertPem, 'rootCa' => self::$rootCaPem];
+		$this->assertTrue($this->service->verify($signature, $body, $trust));
+		FunctionShadow::override(
+			'openssl_pkey_get_public',
+			static fn (array $args, callable $real): mixed => $args[0] instanceof \OpenSSLCertificate ? false : $real(...$args)
+		);
+
+		$this->assertFalse($this->service->verify($signature, $body, $trust));
+	}//end testASigningCertificateWithoutALoadablePublicKeyFailsVerification()
 }//end class

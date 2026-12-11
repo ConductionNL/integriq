@@ -34,6 +34,7 @@ namespace OCA\Integriq\Outbound;
 
 use OCA\Integriq\Event\DeliveryRequestedEvent;
 use OCA\Integriq\Service\EventServiceInterface;
+use OCP\AppFramework\Db\DoesNotExistException;
 use Throwable;
 
 /**
@@ -78,7 +79,7 @@ class OutboundRetryService implements OutboundRetryServiceInterface {
 	 *
 	 * @return array{message:string,retried:array<int,string>,skipped:array<int,string>,succeeded:bool,detail:string} The outcome.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function retry(string $uuid, string $actorUid): array {
 		$message = new RetryMessage(uuid: $uuid, record: $this->recorder->read($uuid));
@@ -157,7 +158,8 @@ class OutboundRetryService implements OutboundRetryServiceInterface {
 	 * Retry several messages, reporting each one.
 	 *
 	 * No item is silently skipped: a message with nothing to retry says so,
-	 * and a message that fails again says why.
+	 * a message that fails again says why, and one that does not exist carries
+	 * `notFound: true`.
 	 *
 	 * @param array<int,string> $uuids The record uuids.
 	 * @param string $actorUid Who retried them.
@@ -178,6 +180,9 @@ class OutboundRetryService implements OutboundRetryServiceInterface {
 					'succeeded' => false,
 					'detail' => $exception->getMessage(),
 				];
+				if ($exception instanceof DoesNotExistException) {
+					$outcome['notFound'] = true;
+				}
 			}
 
 			$items[] = $outcome;

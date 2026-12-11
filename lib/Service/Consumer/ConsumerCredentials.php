@@ -38,7 +38,7 @@ use OCP\Security\ISecureRandom;
  * six characters so a person can tell keys apart. The key itself is never
  * stored: it is returned once, by {@see self::generate()}.
  *
- * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
  */
 class ConsumerCredentials {
 
@@ -108,7 +108,7 @@ class ConsumerCredentials {
 	 *
 	 * @return string The hex HMAC-SHA256.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function hashKey(string $key): string {
 		return hash_hmac('sha256', $key, $this->pepper());
@@ -124,7 +124,7 @@ class ConsumerCredentials {
 	 *
 	 * @return array<string, mixed> The credential entry, without the key.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function apiKeyEntry(string $key, string $label, ?string $expiresAt = null, ?DateTimeImmutable $now = null): array {
 		return [
@@ -148,7 +148,7 @@ class ConsumerCredentials {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 	 */
 	public static function prefixOf(string $key): string {
 		return substr($key, 0, min(self::PREFIX_LENGTH, intdiv(strlen($key), 4)));
@@ -163,7 +163,7 @@ class ConsumerCredentials {
 	 *
 	 * @return array{key: string, credential: array<string, mixed>} The key, to be shown once, and the entry to store.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 	 */
 	public function generate(string $label, ?string $expiresAt = null, ?DateTimeImmutable $now = null): array {
 		$key = $this->random->generate(self::KEY_LENGTH, ISecureRandom::CHAR_ALPHANUMERIC);
@@ -180,7 +180,7 @@ class ConsumerCredentials {
 	 *
 	 * @return int|null
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 	 */
 	public function matchingApiKey(mixed $credentials, string $key, DateTimeImmutable $now): ?int {
 		$list = self::credentialList(credentials: $credentials);
@@ -287,7 +287,7 @@ class ConsumerCredentials {
 	 *
 	 * @return array<string, mixed>|null The entry, or null when neither pin is complete.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 	 */
 	public function certificateEntry(
 		string $label,
@@ -354,7 +354,7 @@ class ConsumerCredentials {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 	 */
 	public function isLive(array $credential, DateTimeImmutable $now): bool {
 		$expiresAt = ($credential['expiresAt'] ?? null);
@@ -382,7 +382,7 @@ class ConsumerCredentials {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-key-can-be-replaced-without-downtime-req-cred-003
 	 */
 	public function touched(array $credential, DateTimeImmutable $now): ?array {
 		if (self::usedWithinInterval(last: ($credential['lastUsedAt'] ?? null), now: $now) === true) {
@@ -419,7 +419,7 @@ class ConsumerCredentials {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-new-key-is-shown-exactly-once-req-cred-002
 	 */
 	public function shown(array $credential): array {
 		unset($credential['keyHash']);
@@ -434,7 +434,7 @@ class ConsumerCredentials {
 	 *
 	 * @return list<array<string, mixed>>
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/consumer-management/spec.md#requirement-a-consumer-holds-several-credentials-and-no-plaintext-key-req-cred-001
 	 */
 	public function listed(array $entries): array {
 		$now = new DateTimeImmutable();
@@ -453,7 +453,7 @@ class ConsumerCredentials {
 	 *
 	 * @return ClientCertificate|null
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 	 */
 	public function certificateOf(?string $pem): ?ClientCertificate {
 		if ($pem === null || trim($pem) === '') {

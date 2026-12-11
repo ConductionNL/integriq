@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -37,7 +37,7 @@ use OCA\OpenRegister\Service\ObjectService as OrObjectService;
  * here runs as OpenRegister's system principal. Callers decide who may use a
  * target; this class only stores.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
  */
 class RegistrationStore implements RegistrationStoreInterface {
 
@@ -59,7 +59,7 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 *
 	 * @param OrObjectService $objectService OpenRegister's object service.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	public function __construct(
 		private readonly OrObjectService $objectService,
@@ -71,7 +71,7 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 *
 	 * @return array<int,array<string,mixed>> The targets' data.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	public function findTargets(): array {
 		return array_column($this->rows(schema: self::TARGET_SCHEMA, filters: []), 'data');
@@ -84,7 +84,7 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 *
 	 * @return array<string,mixed>|null The target's data, or null when there is none.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
 	 */
 	public function findTarget(string $slug): ?array {
 		foreach ($this->rows(schema: self::TARGET_SCHEMA, filters: ['slug' => $slug]) as $row) {
@@ -105,7 +105,7 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 *
 	 * @return array{uuid:string,data:array<string,mixed>}|null The record, or null when there is none.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function findRecord(string $target, string $app, string $reference): ?array {
 		$filters = ['target' => $target, 'app' => $app, 'submissionReference' => $reference];
@@ -150,7 +150,7 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static elevation guard; there is no instance API.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function saveRecord(array $data, ?string $uuid = null): string {
 		$payload = array_filter($data, static fn (mixed $value): bool => $value !== null);

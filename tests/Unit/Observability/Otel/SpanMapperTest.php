@@ -14,7 +14,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md
  */
 
 declare(strict_types=1);
@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for SpanMapper and TraceParent.
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md
  */
 class SpanMapperTest extends TestCase {
 
@@ -384,4 +384,32 @@ class SpanMapperTest extends TestCase {
 
 		$this->assertSame(json_decode((string)file_get_contents($golden), true), json_decode($encoded, true));
 	}//end testEveryTraceShapeMatchesTheGoldenFile()
+
+	/**
+	 * A foreign child span keeps its parent and is an internal span, even for
+	 * an HTTP request; a parentless HTTP span is a server span.
+	 *
+	 * @return void
+	 */
+	public function testAForeignChildSpanKeepsItsParentAndIsInternal(): void {
+		$base = [
+			'traceId' => '4bf92f3577b34da6a3ce929d0e0e4736',
+			'spanId' => '00f067aa0ba902b8',
+			'name' => 'GET /zaken',
+			'startTimeUnixNano' => 1000,
+			'endTimeUnixNano' => 2000,
+			'status' => 'ok',
+			'attributes' => ['http.request.method' => 'GET'],
+		];
+		$payload = (new SpanMapper(new TraceParent()))->mapForeign(
+			spans: [$base + ['parentSpanId' => '00f067aa0ba902b7'], $base],
+			serviceName: 'zaakafhandel'
+		);
+		$spans = $payload['resourceSpans'][0]['scopeSpans'][0]['spans'];
+
+		$this->assertSame('00f067aa0ba902b7', $spans[0]['parentSpanId']);
+		$this->assertSame(1, $spans[0]['kind']);
+		$this->assertArrayNotHasKey('parentSpanId', $spans[1]);
+		$this->assertSame(2, $spans[1]['kind']);
+	}//end testAForeignChildSpanKeepsItsParentAndIsInternal()
 }//end class

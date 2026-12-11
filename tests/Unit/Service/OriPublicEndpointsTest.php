@@ -31,6 +31,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Rule\AvgBsnPolicyRule;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Rule\CompositeFanoutRule;
 use OCA\Integriq\Rule\ReferenceNumberRule;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
@@ -159,8 +160,8 @@ class OriPublicEndpointsTest extends TestCase {
 			}
 		);
 
-		$mappingService = new MappingService(
-			new ArrayLoader([]),
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
 			$this->createMock(ObjectService::class),

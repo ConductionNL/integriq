@@ -11,6 +11,7 @@ import { translate } from '@nextcloud/l10n'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).NcDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name) =>
@@ -204,7 +205,7 @@ describe('EditMappingRuleDialog', () => {
 	it('cancels from the button and from the modal', async () => {
 		const wrapper = rule({ kind: 'unset' })
 		await button(wrapper, 'NcButton', 'Cancel').vm.$emit('click')
-		await wrapper.findComponent({ name: 'NcModal' }).vm.$emit('close')
+		await wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('cancel')).toHaveLength(2)
 	})
 })

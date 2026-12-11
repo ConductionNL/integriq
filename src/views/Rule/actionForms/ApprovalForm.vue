@@ -61,7 +61,7 @@
 			{{
 				t(
 					'integriq',
-					'Approval rules only run in the "before" phase — they suspend the request until a member of the approver group approves or rejects it. Configure the rule timing to "before".',
+					'Approval rules only run in the "before" phase. They suspend the request until a member of the approver group approves or rejects it. Configure the rule timing to "before".',
 				)
 			}}
 		</span>

@@ -343,7 +343,10 @@ class DocumentGenerationService implements DocumentGenerationServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_JOB, uuid: $job->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_JOB, uuid: $job->getUuid()),
+			// An update of a job that was already created under the group's rights; the
+			// status sweep runs it without a session, so it writes as the engine (#2126).
+			_rbac: false
 		);
 
 		if ($outcome->isTerminal() === true) {

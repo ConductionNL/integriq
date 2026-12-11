@@ -3,9 +3,9 @@
 ## Purpose
 Integriq turns a channel into a declared adapter with a routing rule, so a
 message that is not an e-mail can open a case without a release. The contract
-itself (REQ-IC-001..REQ-IC-005) arrives with `intake-channels-beyond-mail`, still
-an open change; this spec starts with the Microsoft Teams adapter that builds
-on it (REQ-IC-006, archived from `teams-messages-open-cases`).
+itself (REQ-IC-001..REQ-IC-005, REQ-IC-021) came with `intake-channels-beyond-mail`;
+the Microsoft Teams adapter that builds on it (REQ-IC-006) came with
+`teams-messages-open-cases`.
 
 ## Requirements
 
@@ -85,3 +85,230 @@ every other channel.
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is stored
 - @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
+
+### Requirement: A channel is a declared adapter behind one contract (REQ-IC-001)
+
+Integriq MUST offer an `IntakeChannelAdapter` contract with `receive()`,
+`describe()` and `reply()`, discovered through a DI tag and keyed by channel
+id, with the same collision policy as the integration registry. An adapter
+MUST normalise its payload into one inbound shape carrying the channel id,
+the correspondent, the text, the attachments and the raw payload. A consumer
+MUST NOT contain channel-specific code.
+
+#### Scenario: a new channel arrives as an adapter, not a release of the consumer
+- GIVEN a registered channel adapter for a messaging service
+- WHEN a message arrives
+- THEN it is normalised into the inbound shape and handed on, and no consuming app changed
+- @e2e exclude adapter dispatch; covered by PHPUnit on the registry
+
+#### Scenario: describe says what a channel can do
+- GIVEN a channel that cannot send a reply
+- WHEN `describe()` is read
+- THEN it says so, and the reply path reports `unsupported by this channel` rather than failing at send time
+- @e2e exclude contract shape; covered by PHPUnit
+
+#### Scenario: an unknown channel id fails loudly
+- GIVEN an inbound payload naming a channel no adapter answers to
+- WHEN it is processed
+- THEN it fails naming the channel id and nothing is created
+- @e2e exclude covered by PHPUnit on the registry
+
+### Requirement: A routing rule maps a channel and a payload onto a case type (REQ-IC-002)
+
+Routing MUST be configuration: a rule names a channel, an optional condition
+over the normalised payload, and the target the message opens. A message
+matching no rule MUST be held in a reviewable inbox with its reason and MUST
+NOT be dropped and MUST NOT open a default case. Changing a rule MUST NOT
+require a release.
+
+#### Scenario: two channels land on two different case types
+- GIVEN a rule sending public space reports to `melding openbare ruimte` and another sending messaging traffic to `algemene vraag`
+- WHEN one message arrives on each channel
+- THEN each opens the target its rule names
+- e2e: `tests/e2e/intake-channels.spec.ts`
+
+#### Scenario: an unroutable message is held, not lost
+- GIVEN a message matching no rule
+- WHEN it is processed
+- THEN it appears in the reviewable inbox with the reason, and no case is created
+- e2e: `tests/e2e/intake-channels.spec.ts`
+
+#### Scenario: one bad message does not stop the channel
+- GIVEN a batch of messages, one of which cannot be parsed
+- WHEN the channel processes them
+- THEN the rest are routed and the bad one is captured with its reason
+- @e2e exclude per-item isolation is the engine's; covered by PHPUnit
+
+### Requirement: A submission arrives over a signed webhook and maps to a case type (REQ-IC-003)
+
+Integriq MUST accept a form submission posted as an object to a signed public
+endpoint, verify the signature before reading the body, and route it through
+REQ-IC-002. The mapping from submission fields onto the target's fields MUST
+be configuration. An unsigned or wrongly signed submission MUST be rejected
+before any read and MUST be recorded as rejected.
+
+#### Scenario: an Open Formulieren submission becomes a case without code
+- GIVEN a configured submission mapping for a form
+- WHEN a correctly signed submission arrives
+- THEN a case of the mapped type exists with the mapped field values
+- @e2e exclude a signed external post; covered by Newman against the endpoint
+
+#### Scenario: a submission for a form nobody mapped is held, not guessed
+- GIVEN a correctly signed submission for a form that no submission mapping or routing rule covers
+- WHEN it arrives
+- THEN it is held in the reviewable inbox with its reason, no case is written, and it can be routed again once a mapping exists
+- @e2e exclude a signed external post; covered by PHPUnit on the routing service
+
+#### Scenario: an unsigned submission is refused before it is read
+- GIVEN a submission with no valid signature
+- WHEN it arrives
+- THEN it is rejected before the body is read, and the rejection is recorded
+- @e2e exclude covered by Newman and PHPUnit on the endpoint
+
+#### Scenario: a mapping onto a field that does not exist fails at configuration time
+- GIVEN a mapping naming a target field the case type does not have
+- WHEN the administrator saves it
+- THEN the save is refused naming the field
+- e2e: `tests/e2e/intake-channels.spec.ts`
+
+### Requirement: A public space report carries its location and its media (REQ-IC-004)
+
+The normalised inbound shape MUST carry an optional location and an ordered
+list of media, and a channel that supplies them MUST populate both. A report
+routed to a case type MUST write the location onto the target's declared
+location field when one is mapped, and MUST hold the media as attachments
+rather than as text.
+
+#### Scenario: a streetlight report arrives with its coordinates and its photo
+- GIVEN a public space report channel and a rule onto `melding openbare ruimte`
+- WHEN a report with coordinates and two photos arrives
+- THEN the case carries the location in its mapped field and both photos as attachments
+- @e2e exclude an external report channel; covered by PHPUnit against a mock-mode fixture
+
+#### Scenario: a channel without location says nothing rather than zero
+- GIVEN a channel that supplies no location
+- WHEN a message is routed
+- THEN the location field is left unwritten, and no coordinate is invented
+- @e2e exclude an absence claim; covered by PHPUnit
+
+### Requirement: A reply goes back over the channel it arrived on (REQ-IC-005)
+
+An inbound message MUST record its channel id and its correspondent, and a
+reply to it MUST be sent through that channel's `reply()`. A channel that
+cannot reply MUST report `unsupported by this channel` and MUST NOT silently
+fall back to another channel. Every reply MUST be recorded by the outbound
+message log.
+
+#### Scenario: a WhatsApp message is answered on WhatsApp
+- GIVEN a case opened from a messaging channel
+- WHEN a handler replies from the case
+- THEN the reply leaves over the same channel to the same correspondent and is recorded
+- @e2e exclude an external messaging channel; covered by PHPUnit against a mock-mode fixture
+
+#### Scenario: no silent fallback to mail
+- GIVEN a channel that cannot reply
+- WHEN a handler attempts a reply
+- THEN the attempt reports `unsupported by this channel` and nothing is sent over another channel
+- e2e: `tests/e2e/intake-channels.spec.ts`
+
+### Requirement: A handler works a message from the shared inbox (REQ-IC-021)
+
+The intake inbox page MUST offer two row actions to a handler with the `intake.assign` or `intake.reply` action right. Assign MUST link a held or routed message to a case the handler picks, with its attachments, and MUST record who assigned it. Reply MUST send the handler's text through REQ-IC-005 on the channel the message arrived on. A handler without the right MUST NOT see the action.
+
+#### Scenario: a handler assigns a held message to a case
+- GIVEN a Teams message held because no routing rule matched
+- WHEN a handler picks "Toewijzen aan zaak" on its row and chooses a case
+- THEN the message and its attachments are linked to that case
+- AND the row shows the case and who assigned it
+- e2e: `tests/e2e/intake-channels.spec.ts`
+
+#### Scenario: a handler answers from the inbox
+- GIVEN a WhatsApp message in the inbox
+- WHEN a handler picks "Beantwoorden" and sends a short text
+- THEN the reply leaves over WhatsApp to the same correspondent and is recorded
+- e2e: `tests/e2e/intake-channels.spec.ts`
+
+#### Scenario: a reader without the right sees no actions
+- GIVEN a user who may read the inbox but has neither action right
+- WHEN they open the inbox
+- THEN no assign or reply action is shown
+- e2e: `tests/e2e/intake-channels.spec.ts`
+
+### Requirement: Routing rules are read as administrator configuration (REQ-IC-007)
+
+The routing of an intake message MUST read the routing rules as the engine, with RBAC and multitenancy off, so that a message arriving on a non-administrator intake account is matched against every enabled rule. That read MUST be a read only. Creating, changing and deleting a rule MUST stay an administrator action, and an ordinary account MUST NOT be able to read a rule. Approved by Ruben on 2026-10-05.
+
+#### Scenario: An enabled rule routes a message from the intake account
+
+- **GIVEN** an enabled rule for the form-submission channel and an app that opens its target
+- **WHEN** a signed submission arrives on the connection's ordinary intake account
+- **THEN** the message is routed, not held
+- @e2e exclude signed webhook: covered by PHPUnit and the live proof
+
+#### Scenario: Without an enabled rule the message is held
+
+- **GIVEN** the rule is disabled or deleted
+- **WHEN** a signed submission arrives
+- **THEN** the message is held with "No routing rule matched"
+- @e2e exclude signed webhook: covered by the live proof
+
+#### Scenario: An ordinary account still cannot touch the rules
+
+- **GIVEN** an account that is not an administrator, the intake account included
+- **WHEN** it lists, reads, creates, updates or deletes a rule
+- **THEN** it sees none and every write is refused
+- @e2e exclude backend RBAC: covered by the live proof per role
+
+### Requirement: A delivery is routed once (REQ-IC-022)
+
+The public inbound endpoint MUST route a delivery once per channel and channel
+message id. A delivery whose channel and `externalId` match a message stored
+earlier as `routed` or `held` MUST be answered with that message and MUST NOT
+be routed again, store a second message, or offer the owning app a second
+case. A delivery without an `externalId`, or whose earlier message did not
+finish routing (`received`, `failed`), MUST be routed as a new message. The
+stored messages are the record of what was seen; no separate store is kept.
+
+#### Scenario: A replayed Teams delivery opens no second case
+
+- GIVEN a signed Teams delivery that was routed and opened a case
+- WHEN the same signed request is delivered again
+- THEN the answer carries the first message's id, status and target
+- AND no second message is stored and no app is offered the message again
+- @e2e exclude a signed third-party replay; covered by PHPUnit on the routing service and the controller
+
+#### Scenario: The same id on another channel is another message
+
+- GIVEN a message routed on the `teams` channel with id `a1`
+- WHEN a message with id `a1` arrives on the `messaging` channel
+- THEN it is routed as a new message
+- @e2e exclude covered by PHPUnit on the routing service
+
+### Requirement: A routing rule can hand its target a fixed value (REQ-IC-023)
+
+A routing rule's `fieldMapping` source MAY be a fixed value,
+`{"type": "const", "value": <text, number or true/false>}`, the shape Open
+Formulieren mappings use for a constant. The value MUST reach the target
+payload as written, and the message MUST NOT be able to change it. A source
+object of any other shape MUST be refused when the rule is saved, naming the
+field, and MUST write nothing at run time. The rule dialog MUST keep a fixed
+value it does not edit when the rule is saved again.
+
+Why: dossiq opens a case only when the payload names a case type id on
+`caseType`, and no message carries one. Before this a rule could only map
+message fields, so no channel message could open a dossiq case.
+
+#### Scenario: A Teams rule opens a case of the case type it names
+
+- GIVEN a rule on `teams` onto `case` with `caseType` as a fixed case type id and `title` from `text`
+- WHEN a signed Teams message arrives
+- THEN dossiq opens one case of that case type, titled with the message text
+- AND the message is marked routed with the case as its target
+- @e2e exclude a signed third-party delivery; covered by PHPUnit and the live check in tasks 2.2
+
+#### Scenario: A malformed fixed value is refused at save
+
+- GIVEN a rule whose `caseType` source is `{"value": "..."}` without `"type": "const"`
+- WHEN the administrator saves it
+- THEN the save answers 400 naming `caseType` and nothing is stored
+- @e2e exclude covered by PHPUnit on the routing service and the live check in tasks 2.2

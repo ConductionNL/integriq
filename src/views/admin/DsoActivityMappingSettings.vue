@@ -11,7 +11,7 @@
   the activities of real verzoeken that no row maps, each with a button that
   opens the add dialog prefilled.
 
-  @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
+  @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
 -->
 <template>
 	<section
@@ -223,7 +223,7 @@ export default {
 	 * Read the rows and the unmapped activities.
 	 *
 	 * @return {Promise<void>}
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 	 */
 	async mounted() {
 		await this.load()
@@ -238,7 +238,7 @@ export default {
 		 * Read the rows and the unmapped activities.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.2
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.2
 		 */
 		async load() {
 			this.error = ''
@@ -270,7 +270,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {string}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 		 */
 		caseTypeText(row) {
 			return (row.caseTypes || [])
@@ -283,7 +283,7 @@ export default {
 		 *
 		 * @param {object} row The row or draft.
 		 * @return {void}
-		 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-an-unmapped-activity-can-be-mapped-from-the-list
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-an-unmapped-activity-can-be-mapped-from-the-list
 		 */
 		openDialog(row) {
 			this.dialogRow = row
@@ -296,7 +296,7 @@ export default {
 		 *
 		 * @param {{id: string|null, payload: object}} change The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-add-a-row-with-two-zaaktypen
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-add-a-row-with-two-zaaktypen
 		 */
 		async save({ id, payload }) {
 			this.busy = true
@@ -321,7 +321,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 		 */
 		async toggleActive(row) {
 			this.busy = true
@@ -347,7 +347,7 @@ export default {
 		 * @param {string|null} id The row's id.
 		 * @param {object} payload The row.
 		 * @return {Promise<object>}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 		 */
 		store(id, payload) {
 			if (id) {

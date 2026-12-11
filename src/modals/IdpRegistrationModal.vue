@@ -15,25 +15,17 @@
   protocol is fixed to OIDC, and instead of the pseudonymisation, subject and
   assurance mappings it shows the list of attributes a service may ask for.
 
-  @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
-  @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+  @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+  @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="idp-registration-modal-title"
+		:name="draft.id ? t('integriq', 'Edit registration') : t('integriq', 'Add registration')"
 		size="large"
 		data-testid="idp-registration-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<form class="idp-registration" @submit.prevent="save">
-			<h2 id="idp-registration-modal-title">
-				{{
-					draft.id
-						? t('integriq', 'Edit registration')
-						: t('integriq', 'Add registration')
-				}}
-			</h2>
-
 			<NcSelect
 				:modelValue="pick(organisations, draft.organisation)"
 				data-testid="idp-registration-organisation"
@@ -263,29 +255,28 @@
 					</li>
 				</ul>
 			</NcNoteCard>
-
-			<div class="idp-registration__actions">
-				<NcButton @click="$emit('close')">
-					{{ t('integriq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					type="submit"
-					:disabled="saving"
-					data-testid="idp-registration-save">
-					{{ saving ? t('integriq', 'Saving…') : t('integriq', 'Save') }}
-				</NcButton>
-			</div>
 		</form>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="$emit('close')">
+				{{ t('integriq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving"
+				data-testid="idp-registration-save"
+				@click="save">
+				{{ saving ? t('integriq', 'Saving…') : t('integriq', 'Save') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -308,7 +299,7 @@ import {
 /**
  * The add and edit form of one registration.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
 export default {
 	name: 'IdpRegistrationModal',
@@ -316,7 +307,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -379,7 +370,7 @@ export default {
 		/**
 		 * Whether the chosen provider discloses attributes (Yivi).
 		 *
-		 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+		 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 		 */
 		attributeLogin() {
 			return isAttributeProvider(this.draft.provider)
@@ -388,7 +379,7 @@ export default {
 		/**
 		 * The credential roles the chosen kind and modes use.
 		 *
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		roles() {
 			return offeredRoles(this.draft)
@@ -397,7 +388,7 @@ export default {
 		/**
 		 * The local problems, then the server's refusal.
 		 *
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		shownProblems() {
 			return this.error ? [...this.problems, this.error] : this.problems
@@ -411,7 +402,7 @@ export default {
 			 * Start from a fresh copy each time the modal opens.
 			 *
 			 * @param {boolean} open Whether the modal is open.
-			 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+			 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 			 */
 			handler(open) {
 				if (open) {
@@ -434,7 +425,7 @@ export default {
 		 * @param {Array<{id: string}>} options The options.
 		 * @param {string} id The id.
 		 * @return {object|null} The option.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		pick(options, id) {
 			return options.find((option) => option.id === id) || null
@@ -445,8 +436,8 @@ export default {
 		 *
 		 * @param {string} key The draft key.
 		 * @param {object|null} option The picked option.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
-		 * @spec openspec/changes/idp-broker-yivi-route/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-yivi-is-a-provider-on-the-broker-reached-as-an-oidc-registration-req-yivi-001
 		 */
 		set(key, option) {
 			this.draft[key] = option ? option.id : ''
@@ -458,7 +449,7 @@ export default {
 		 *
 		 * @param {string} role The role.
 		 * @param {object|null} option The picked credential.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		setCredential(role, option) {
 			this.draft.credentials[role] = option ? option.id : ''
@@ -469,7 +460,7 @@ export default {
 		 *
 		 * @param {string} field The field.
 		 * @return {string} The label.
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		subjectLabel(field) {
 			const labels = {
@@ -486,7 +477,7 @@ export default {
 		/**
 		 * Check the draft and hand its payload to the parent.
 		 *
-		 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+		 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 		 */
 		save() {
 			this.problems = draftProblems(this.draft)
@@ -507,7 +498,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--default-grid-baseline) * 3);
-	padding: calc(var(--default-grid-baseline) * 5);
 }
 
 .idp-registration__hint {
@@ -517,12 +507,6 @@ export default {
 .idp-registration__line {
 	display: flex;
 	align-items: flex-end;
-	gap: calc(var(--default-grid-baseline) * 2);
-}
-
-.idp-registration__actions {
-	display: flex;
-	justify-content: flex-end;
 	gap: calc(var(--default-grid-baseline) * 2);
 }
 </style>

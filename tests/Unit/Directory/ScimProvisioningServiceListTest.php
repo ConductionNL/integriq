@@ -14,7 +14,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
  */
 
 declare(strict_types=1);
@@ -24,6 +24,7 @@ namespace OCA\Integriq\Tests\Unit\Directory;
 use OCA\Integriq\Directory\DirectorySource;
 use OCA\Integriq\Directory\GroupMappingResolver;
 use OCA\Integriq\Directory\OpenWorkReporter;
+use OCA\Integriq\Directory\PrivilegedAccountGuard;
 use OCA\Integriq\Directory\ScimProvisioningService;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IGroup;
@@ -74,7 +75,8 @@ class ScimProvisioningServiceListTest extends TestCase {
 			),
 			logger: $this->createMock(LoggerInterface::class),
 			directorySource: $this->createMock(DirectorySource::class),
-			mappingResolver: $this->createMock(GroupMappingResolver::class)
+			mappingResolver: $this->createMock(GroupMappingResolver::class),
+			accountGuard: $this->createMock(PrivilegedAccountGuard::class)
 		);
 	}//end service()
 
@@ -151,4 +153,64 @@ class ScimProvisioningServiceListTest extends TestCase {
 
 		$this->assertSame([], $this->service()->listUsers());
 	}//end testASearchThatFindsNobodyListsNothing()
+	/**
+	 * #2116: a later page asks the account search from its offset.
+	 *
+	 * @return void
+	 */
+	public function testALaterPageSearchesFromItsOffset(): void {
+		$this->userManager->expects($this->once())->method('search')->with('', 2, 4)->willReturn([]);
+
+		$this->assertSame([], $this->service()->listUsers(limit: 2, offset: 4));
+	}//end testALaterPageSearchesFromItsOffset()
+
+	/**
+	 * #2116: the account count is every account, or the exact filter's one match.
+	 *
+	 * @return void
+	 */
+	public function testTheAccountCountIsEveryMatchNotThePage(): void {
+		$this->userManager->method('countUsers')->willReturn(['Database' => 230, 'LDAP' => 12]);
+		$this->groupManager->method('getUserGroups')->willReturn([]);
+		$this->userManager->method('get')->willReturnCallback(
+			fn (string $uid): ?IUser => ($uid === 'anja' ? $this->account(uid: 'anja', enabled: true, email: null, displayName: 'Anja') : null)
+		);
+
+		$this->assertSame(242, $this->service()->countUsers());
+		$this->assertSame(1, $this->service()->countUsers(filterUserName: 'anja'));
+		$this->assertSame(0, $this->service()->countUsers(filterUserName: 'nobody'));
+		$this->assertSame([], $this->service()->listUsers(filterUserName: 'anja', offset: 1));
+	}//end testTheAccountCountIsEveryMatchNotThePage()
+
+	/**
+	 * #2116: groups page from their offset, and an exact filter counts only the exact id.
+	 *
+	 * @return void
+	 */
+	public function testGroupsPageAndCountTheExactMatch(): void {
+		$make = function (string $gid): IGroup {
+			$group = $this->createMock(IGroup::class);
+			$group->method('getGID')->willReturn($gid);
+			$group->method('getDisplayName')->willReturn($gid);
+			$group->method('getUsers')->willReturn([]);
+			return $group;
+		};
+		$this->groupManager->method('search')->willReturnCallback(
+			function (string $search, ?int $limit = null, ?int $offset = 0) use ($make): array {
+				$all = [$make('admin'), $make('vergunningen'), $make('vergunningen-oud'), $make('zaken')];
+				if ($search !== '') {
+					$all = array_values(array_filter($all, static fn (IGroup $g): bool => str_contains($g->getGID(), $search)));
+				}
+
+				return array_slice($all, (int)$offset, $limit);
+			}
+		);
+
+		$page = $this->service()->listGroups(limit: 2, offset: 2);
+		$this->assertSame(['vergunningen-oud', 'zaken'], array_column($page, 'id'));
+		$this->assertSame(4, $this->service()->countGroups());
+		$this->assertSame(1, $this->service()->countGroups(filterDisplayName: 'vergunningen'));
+		$this->assertSame(['vergunningen'], array_column($this->service()->listGroups(filterDisplayName: 'vergunningen'), 'id'));
+		$this->assertSame([], $this->service()->listGroups(filterDisplayName: 'vergunningen', offset: 1));
+	}//end testGroupsPageAndCountTheExactMatch()
 }//end class

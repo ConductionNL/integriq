@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * ADR-015 document is well-formed and every cross-entity reference resolves
  * to a slug present in the same document.
  *
- * @spec openspec/changes/vng-klantinteracties-adapter/specs/vng-klantinteracties-adapter/spec.md#req-001
+ * @spec openspec/changes/archive/2026-07-12-vng-klantinteracties-adapter/specs/vng-klantinteracties-adapter/spec.md#req-001
  */
 class VngKlantinteractiesConfigTest extends TestCase {
 

@@ -275,9 +275,10 @@ test.describe('app chrome (ADR-114)', () => {
 		page,
 	}) => {
 		// Thirteen protocol subsystems ship 47 routes, and 32 of 55 schemas were
-		// written by lib/ and never named anywhere in src/. These eight are the
+		// written by lib/ and never named anywhere in src/. These seven are the
 		// ones carrying a real status enum with a `failed` member, so there was
-		// always something to show and nowhere to show it.
+		// always something to show and nowhere to show it. (Form submissions
+		// left with the Open Formulieren staging schema.)
 		await page.goto(`${APP_BASE}/reports`, { waitUntil: 'domcontentloaded' })
 		await dismissSetupWizard(page)
 
@@ -289,7 +290,6 @@ test.describe('app chrome (ADR-114)', () => {
 			'FSC calls',
 			'ZGW version translations',
 			'RIS sync records',
-			'Form submissions',
 		]) {
 			await expect(
 				page.getByText(label, { exact: false }).first(),

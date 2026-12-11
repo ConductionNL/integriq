@@ -364,4 +364,27 @@ class ExchangeRejectionServiceTest extends TestCase {
 		$this->assertSame([], $this->store[$id]['offendingFields']);
 
 	}//end testReopenWithFieldsThatAreNotAListStoresNone()
+
+	/**
+	 * A resubmission job the store answers without a uuid reports an empty job id.
+	 *
+	 * @return void
+	 */
+	public function testAResubmissionWithoutAUuidReportsAnEmptyJobId(): void {
+		$objects = $this->createMock(ORObjectService::class);
+		$objects->method('find')->willReturn($this->entity(uuid: 'rej-1', data: ['exchangeJob' => 'job-1', 'status' => 'failed', 'originId' => 'lp-9']));
+		$objects->method('saveObject')->willReturnCallback(
+			fn ($object = [], ...$rest) => $this->entity(uuid: 'rej-1', data: $object)
+		);
+		$jobs = $this->createMock(ExchangeJobService::class);
+		$jobs->method('findJob')->with('job-1')->willReturn($this->entity(uuid: 'job-1', data: ['exchangeTarget' => 'bron-rod']));
+		$jobs->expects($this->once())->method('createResubmission')->willReturn(new ObjectEntity());
+		$service = new ExchangeRejectionService($objects, new ExchangeErrorCodeCatalogue($objects, $this->createMock(LoggerInterface::class)), $jobs);
+
+		$outcome = $service->resubmit('rej-1', 'coordinator');
+
+		$this->assertSame('', $outcome['jobId']);
+		$this->assertSame('rej-1', $outcome['rejectionId']);
+
+	}//end testAResubmissionWithoutAUuidReportsAnEmptyJobId()
 }//end class

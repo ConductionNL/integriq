@@ -43,14 +43,19 @@ interface IntakeGroupsInterface {
 	public const DSO_HANDLERS = 'dso-behandelaars';
 
 	/**
-	 * The group of the Open Formulieren intake account: create and update on `openformulieren_submission`.
+	 * The group of the Open Formulieren intake account. It granted create and
+	 * update on `openformulieren_submission` until that staging schema was
+	 * retired (open-formulieren-submits-into-its-case 1.4); a destination
+	 * schema can grant it create.
 	 *
 	 * @var string
 	 */
 	public const OPEN_FORMULIEREN_INTAKE = 'openformulieren-intake';
 
 	/**
-	 * The group of the Open Formulieren handlers: read and update on `openformulieren_submission`.
+	 * The group of the Open Formulieren handlers. It granted read and update on
+	 * `openformulieren_submission` until that staging schema was retired; a
+	 * destination schema can grant it read.
 	 *
 	 * @var string
 	 */
@@ -92,6 +97,30 @@ interface IntakeGroupsInterface {
 	public const VERDICTS_HANDLERS = 'verdicts-behandelaars';
 
 	/**
+	 * The group that may generate documents: create, read and update on `documentGenerationJob`.
+	 * Administrators may too; the status sweep reads and updates the jobs as the engine (#2126).
+	 *
+	 * @var string
+	 */
+	public const DOCUMENT_GENERATORS = 'documentgeneratie';
+
+	/**
+	 * The group of the NotifyNL and SMS delivery receipt webhook accounts: create and update on
+	 * `sms_message`, whose writes are otherwise admin-only (INTEGRIQ-FIXES batch 7 part 12, #2145).
+	 *
+	 * @var string
+	 */
+	public const SMS_INTAKE = 'sms-intake';
+
+	/**
+	 * The group of the Peppol webhook account: create and update on `peppol_transmission`, whose
+	 * writes are otherwise admin-only (INTEGRIQ-FIXES batch 7 part 10, #2145).
+	 *
+	 * @var string
+	 */
+	public const PEPPOL_INTAKE = 'peppol-intake';
+
+	/**
 	 * Every group the authorization blocks name.
 	 *
 	 * @var list<string>
@@ -106,6 +135,9 @@ interface IntakeGroupsInterface {
 		self::VERDICTS_INTAKE,
 		self::VERDICTS_HANDLERS,
 		self::DIGITAL_POST_SENDERS,
+		self::DOCUMENT_GENERATORS,
+		self::SMS_INTAKE,
+		self::PEPPOL_INTAKE,
 	];
 
 	/**
@@ -115,7 +147,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return IGroup|null The group, or null when the group backend refused it.
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function ensure(string $groupId): ?IGroup;
 
@@ -127,7 +159,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function isMember(string $groupId, string $userId): bool;
 
@@ -141,7 +173,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
 	 */
 	public function hasMembers(string $groupId): bool;
 
@@ -152,7 +184,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return array{id: string, empty: bool}
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#requirement-the-connection-settings-say-when-nobody-can-read-the-intake-records-req-iac-001
 	 */
 	public function describe(string $groupId): array;
 
@@ -164,7 +196,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return bool True when the account is a member afterwards.
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function enrol(string $groupId, string $userId): bool;
 
@@ -176,7 +208,7 @@ interface IntakeGroupsInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-2
 	 */
 	public function withdraw(string $groupId, string $userId): void;
 }

@@ -75,18 +75,13 @@ Set `configuration.authentication` to **exactly** one of:
 **Operator recipe:**
 
 1. Create the credential in OpenRegister's credential broker (provider, secret, owner). Note its UUID.
-2. Add `openconnector` to the credential's `allowedApps` — a broker refusal is logged as a 403 CallLog with this exact hint.
+2. Add `integriq` to the credential's `allowedApps`. A broker refusal is logged as a 403 CallLog with this exact hint.
 
-   > **Yes, `openconnector`, not `integriq`.** This one string did NOT move with
-   > the app-id rename. It is the identity OpenRegister's credential broker
-   > matches against a credential's `allowedApps`, and
-   > `CredentialBrokerService::resolveInjectable()` does a strict
-   > `in_array($appId, $allowedApps, true)`. Every credential already minted
-   > carries `allowedApps: ["openconnector"]`, so moving it would make every
-   > existing brokered credential fail closed at call time — and it would fail
-   > as an authorisation refusal, giving no hint that a rename caused it. It
-   > moves only when the stored credentials are re-provisioned. The constant is
-   > `BrokeredCallService::APP_ID`.
+   > Until release 0.4.58 integriq presented itself to the broker under its old
+   > id `openconnector`. On upgrade, the repair step
+   > `AllowIntegriqOnBrokeredCredentials` adds `integriq` to every credential
+   > that allowed `openconnector`, and keeps the old id in the list. The
+   > constant is `BrokeredCallServiceInterface::APP_ID`.
 
 3. Make sure the provider catalogue entry allows the methods + paths your source calls (allow-rules) — the provider's `baseUrl` host is the **sole** authority for where the call goes; the source `location` only documents it and supplies the request path.
 4. Replace the source's embedded auth fields with the `credentialRef` block shown above (remove ALL other keys under `authentication`).
@@ -155,16 +150,41 @@ At call time `authentication.apikey` becomes the vault secret, so the `Authoriza
 
 - The referenced credential **must** use a `generic-*` inject-only provider. Referencing a host-locked *proxy* credential in a placeholder is refused — its secret is zero-knowledge and never leaves OpenRegister (use a top-level `credentialRef` proxy for those instead).
 - Requires an OpenRegister version that ships `CredentialBrokerService::resolveInjectable()`; an older broker fails closed with an upgrade hint.
-- The broker still enforces credential **owner** and **allowedApps** (add `openconnector` to `allowedApps`). Background jobs use the same owner-pinning policy as the proxy path.
+- The broker still enforces credential **owner** and **allowedApps** (add `integriq` to `allowedApps`). Background jobs use the same owner-pinning policy as the proxy path.
 
 **Operator recipe:**
 
 1. Create a credential in OpenRegister's credential broker with a **`generic-*`** provider matching your auth scheme (e.g. `generic-apikey`), the secret, and `owner`. Note its UUID.
-2. Add `openconnector` to the credential's `allowedApps`.
+2. Add `integriq` to the credential's `allowedApps`.
 3. In the Source's `configuration.authentication`, replace the secret value with a `{ "credentialRef": { "credentialId": "<uuid>" } }` placeholder, keeping the non-secret scaffolding around it.
 4. Test the source: a 2xx/upstream status means injection worked; a 409 CallLog names the config problem (wrong provider kind, missing credential, broker too old).
 
 Because the injected secret ends up exactly where an embedded one would, the same CallLog redaction covers it — the win is that the **Source schema stores only a reference**, never the secret.
+
+### One credential configures the whole source (`credentialRef.field`) {#credential-fields}
+
+Most of a source's configuration differs per implementation without being secret: the base URL, a client id, a tenant. Standardise the source once, send the provider or client one keepiq secret request, and let every per-implementation value come from the credential it fills.
+
+A placeholder may name the field it reads with `field`: `url`, `login`, `key`, or any field a secret request filled. Without `field` it reads `key`, the secret itself.
+
+```json
+{
+  "location": "",
+  "configuration": {
+    "location": { "credentialRef": { "credentialId": "00000000-0000-0000-0000-000000000000", "field": "url" } },
+    "headers": { "X-Tenant": { "credentialRef": { "credentialId": "00000000-0000-0000-0000-000000000000", "field": "tenant" } } },
+    "authentication": {
+      "client_id": { "credentialRef": { "credentialId": "00000000-0000-0000-0000-000000000000", "field": "login" } },
+      "secret": { "credentialRef": { "credentialId": "00000000-0000-0000-0000-000000000000" } }
+    }
+  }
+}
+```
+
+- `configuration.location` as a placeholder supplies the base URL; the source's own `location` may then stay empty. The egress guard still checks the final URL.
+- Outside `authentication`, `cert` and `ssl_key`, only a **readable** field may be placed (the store marks `url` and the like as readable). Those values may appear in the call log, so a misconfigured source stays diagnosable. A secret field there is refused with a 409 config error.
+- The credential is read once per call and never cached across calls, so a rotated value is used by the next call.
+- Needs an OpenRegister whose credential broker reads fields (`resolveInjectableFields`, openregister#4009); an older broker fails closed with a 409 that says so.
 
 ### API Key
 
@@ -265,6 +285,19 @@ For connections to Dutch government services requiring client certificate authen
 | `verify` | TLS certificate verification (boolean) |
 | `isEnabled` | Whether the source is active |
 | `logging` | Whether to log all calls to this source |
+
+## Where Twig templates belong
+
+Integriq renders Twig templates (`{{ source.… }}`, `{{ oauthToken(source) }}`, date expressions) only in what the source itself holds: its `configuration` and its `headers`. The request data a call carries is sent exactly as written and is never rendered. That covers the `query`, `headers`, `json`, `body`, `form_params` and `multipart` passed with the call, which includes:
+
+- what a consumer sends to a proxy endpoint, and the parameters of a dashboard datasource
+- a synchronization's `sourceConfig` and `targetConfig` headers, query and body (the synchronization itself still renders its `sourceConfig.endpoint`, and in incremental mode its `sourceConfig.query`, with `cursor` and `data` in context, but never with `source`)
+- the headers, query and body of a flow's source call and of the source test dialog
+- object payloads, form submissions and paging cursors
+
+Earlier versions rendered those values too. That let a consumer, a form answer or an object field such as `{{ source.configuration.authentication.password }}` copy the source's credentials into an outgoing request. If a synchronization or flow still holds a template in one of those places, move it into the source's `configuration` (for example `configuration.headers.Authorization`). Until you move it, the call sends the literal text and Integriq logs a warning that names the source and the key ("per-call request data is not rendered as Twig"), without the value.
+
+A proxy endpoint also never forwards the consumer's credential and session headers (`Authorization`, `Cookie`, the CSRF token, any header whose name contains auth, token, secret, password, api key or session) or the hop-by-hop and routing headers. The source's own headers and credentials win over what the consumer sends.
 
 ## Call Logging
 

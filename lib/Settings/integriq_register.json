@@ -3,13 +3,13 @@
   "info": {
     "title": "OpenConnector Register",
     "description": "Integration platform register for the OpenConnector Nextcloud app. Manages Sources (outbound integrations), Endpoints (inbound API), Consumers (subscribers), Event/EventMessage/EventSubscription (event bus), Job/Mapping/Rule (workflow engine), Synchronization/SynchronizationContract (sync triad), and the four log schemas (CallLog, JobLog, SynchronizationLog, SynchronizationContractLog).",
-    "version": "1.2.2"
+    "version": "1.2.4"
   },
   "x-openregister": {
     "type": "application",
     "app": "integriq",
     "openregister": "^v0.2.10",
-    "description": "OpenConnector data model: thin client on OpenRegister; 22 schemas (14 mutable config + 4 append-only log + 4 registered-but-previously-uncounted: peppol_transmission, bankfeed_connection, and bankfeed_batch were declared in components.schemas but missing from the register's schemas list. Fixed alongside the notifynl-sms-channel addition, which also adds sms_message) + payment_intent (live-payment-providers connector) + kiss_klantcontact (kiss-kcc-bridge connector. Pulled/pushed KISS klantcontacten, mapped to a case/zaak reference via onderwerpobjecten) + openformulieren_form_mapping/openformulieren_submission (open-formulieren-intake connector. The latter declares x-openregister-handoff targeting ns#Case) + iwmo_ijw_message (iwmo-ijw-adapter connector. Outbound Wmo/Jw toewijzing/declaratie bericht sends and inbound retour audit records, correlated by ref/kenmerk) + fsc_service/fsc_call (fsc-connectivity connector. FSC directory resolution cache and per-call audit log, correlated by organisation+service) + dso_verzoek/dso_message (dso-connector-adapter. Completes the pre-existing DSO STAM koppelvlak, which validated+parsed a Verzoek but never persisted it; dso_verzoek is the inbound Verzoek lifecycle record declaring x-openregister-handoff targeting ns#Case, dso_message is the outbound status/besluit audit log, correlated by verzoekUuid) + stuf_message (stuf-zkn-bridge connector. Audit record for one inbound zakLk01/edcLk01 kennisgeving or one outbound zakLk01 kennisgeving send, StUF-ZKN 3.10 SOAP bridge letting a municipality adopt procest without first migrating off its legacy StUF estate, correlated by referentienummer with idempotent redelivery). Replaces the 15 hand-rolled lib/Db/<Entity>Mapper.php classes shipped pre-chain-B."
+    "description": "OpenConnector data model: thin client on OpenRegister; 22 schemas (14 mutable config + 4 append-only log + 4 registered-but-previously-uncounted: peppol_transmission, bankfeed_connection, and bankfeed_batch were declared in components.schemas but missing from the register's schemas list. Fixed alongside the notifynl-sms-channel addition, which also adds sms_message) + payment_intent (live-payment-providers connector) + kiss_klantcontact (kiss-kcc-bridge connector. Pulled/pushed KISS klantcontacten, mapped to a case/zaak reference via onderwerpobjecten) + openformulieren_form_mapping (open-formulieren-intake connector; the submit creates its case through OpenRegister's form submit path, nothing is staged) + iwmo_ijw_message (iwmo-ijw-adapter connector. Outbound Wmo/Jw toewijzing/declaratie bericht sends and inbound retour audit records, correlated by ref/kenmerk) + fsc_service/fsc_call (fsc-connectivity connector. FSC directory resolution cache and per-call audit log, correlated by organisation+service) + dso_verzoek/dso_message (dso-connector-adapter. Completes the pre-existing DSO STAM koppelvlak, which validated+parsed a Verzoek but never persisted it; dso_verzoek is the inbound Verzoek lifecycle record declaring x-openregister-handoff targeting ns#Case, dso_message is the outbound status/besluit audit log, correlated by verzoekUuid) + stuf_message (stuf-zkn-bridge connector. Audit record for one inbound zakLk01/edcLk01 kennisgeving or one outbound zakLk01 kennisgeving send, StUF-ZKN 3.10 SOAP bridge letting a municipality adopt procest without first migrating off its legacy StUF estate, correlated by referentienummer with idempotent redelivery). Replaces the 15 hand-rolled lib/Db/<Entity>Mapper.php classes shipped pre-chain-B."
   },
   "components": {
     "registers": {
@@ -51,13 +51,11 @@
           "notificaties_abonnement",
           "outbound_message",
           "openformulieren_form_mapping",
-          "openformulieren_submission",
           "payment_intent",
           "payment_settlement",
           "peppol_transmission",
           "peppol_inbound_document",
           "recipient_key",
-          "recipient_opt_out",
           "ris_sync_record",
           "rod_message",
           "rule",
@@ -137,7 +135,7 @@
           },
           "type": {
             "type": "string",
-            "description": "Source kind dispatched at runtime by CallService. Recognised types: 'api' (default HTTP), 'database' (DB query), 'file' (filesystem), 'soap' (SOAPService dispatch), 'dso' (Digitaal Stelsel Omgevingswet outbound status/besluit. Log/sandbox or generic REST, dispatched directly by DsoIngestService via the DsoConnectorProviderInterface seam. Not via CallService; inbound Verzoek receipt is a signed webhook, DSOController::receiveRequest(), independent of this source's configuration), 'peppol' (Peppol Access Point, dispatched directly by PeppolTransmissionService. Not via CallService), 'psd2' (PSD2 AIS aggregator, dispatched directly by BankfeedSyncService. Not via CallService), 'sms' (SMS channel. NotifyNL or sandbox, dispatched directly by SmsDispatchService. Not via CallService), 'payment' (live payment provider. Log/sandbox or Mollie. Dispatched directly by PaymentIntentService, not via CallService), 'kiss' (KISS / VNG Klantinteracties API. Log/sandbox or generic REST, dispatched directly by KissSyncService. Not via CallService), 'open-formulieren' (Open Formulieren inbound webhook signature config, verified directly by OpenFormulierenController::inbound(). Not via CallService), 'iwmo-ijw' (iWMO/iJW StUF iStandaarden Wmo/Jeugdwet bridge. Log/sandbox or generic REST, dispatched directly by IwmoIjwSyncService. Not via CallService), 'fsc' (FSC / Federatieve Service Connectiviteit directory + call routing. Log/sandbox or generic REST, dispatched directly by FscCallService. Not via CallService), 'feed' (a feed other systems read, such as a job board's vacancy feed: a call answers \"published in feed\" with the location as its link and sends nothing, answered in-process by CallService through FeedSource). Free-form to keep custom adapter types unblocked; CallService falls back to HTTP for unrecognised values.",
+            "description": "Source kind dispatched at runtime by CallService. Recognised types: 'api' (default HTTP), 'database' (read by a synchronization's database fetch, not called by CallService), 'soap' (SOAPService dispatch), 'dso' (Digitaal Stelsel Omgevingswet outbound status/besluit. Log/sandbox or generic REST, dispatched directly by DsoIngestService via the DsoConnectorProviderInterface seam. Not via CallService; inbound Verzoek receipt is a signed webhook, DSOController::receiveRequest(), independent of this source's configuration), 'peppol' (Peppol Access Point, dispatched directly by PeppolTransmissionService. Not via CallService), 'psd2' (PSD2 AIS aggregator, dispatched directly by BankfeedSyncService. Not via CallService), 'sms' (SMS channel. NotifyNL or sandbox, dispatched directly by SmsDispatchService. Not via CallService), 'payment' (live payment provider. Log/sandbox or Mollie. Dispatched directly by PaymentIntentService, not via CallService), 'kiss' (KISS / VNG Klantinteracties API. Log/sandbox or generic REST, dispatched directly by KissSyncService. Not via CallService), 'open-formulieren' (Open Formulieren inbound webhook signature config, verified directly by OpenFormulierenController::inbound(). Not via CallService), 'iwmo-ijw' (iWMO/iJW StUF iStandaarden Wmo/Jeugdwet bridge. Log/sandbox or generic REST, dispatched directly by IwmoIjwSyncService. Not via CallService), 'fsc' (FSC / Federatieve Service Connectiviteit directory + call routing. Log/sandbox or generic REST, dispatched directly by FscCallService. Not via CallService), 'feed' (a feed other systems read, such as a job board's vacancy feed: a call answers \"published in feed\" with the location as its link and sends nothing, answered in-process by CallService through FeedSource). Free-form to keep custom adapter types unblocked; CallService falls back to HTTP for unrecognised values.",
             "examples": [
               "api",
               "database",
@@ -576,7 +574,7 @@
           },
           "authorizationConfiguration": {
             "type": "object",
-            "description": "Provider-specific auth config for this consumer's INBOUND authentication: `apiKey` (matched against the presented key by AuthorizationService::resolveConsumerByApiKey), or `publicKey`/`algorithm` for the JWT issuer path. `keySource` says where a JWT consumer's key comes from: `static` (default, the stored `publicKey`/`algorithm`, issuer matched on the consumer name), `jwks` (`issuer` the tokens' `iss`, `jwksUri` the published key set; the key is chosen by the token's `kid`) or `oidc` (`issuerUrl`, `audience` and optional `requiredClaims`, a list of claim names or a map of claim to value; the JWKS address and issuer come from the provider's discovery document). `jwks` and `oidc` accept RS and PS algorithms only. WRITE-ONLY: accepted on write, never returned by any API read (`writeOnly: true`, see register.d/99-consumer-secrets-writeonly.json). Stored unencrypted at rest until field encryption ships. Unlike a `source`, this is a credential OpenConnector VERIFIES rather than one it sends, so the credential broker (`credentialRef`) does not apply here.",
+            "description": "Provider-specific auth config for this consumer's INBOUND authentication: `apiKey` (matched against the presented key by IntegriqConsumerSource::findByApiKey, which reads it unrendered because this field is writeOnly), or `publicKey`/`algorithm` for the JWT issuer path. `keySource` says where a JWT consumer's key comes from: `static` (default, the stored `publicKey`/`algorithm`, issuer matched on the consumer name), `jwks` (`issuer` the tokens' `iss`, `jwksUri` the published key set; the key is chosen by the token's `kid`) or `oidc` (`issuerUrl`, `audience` and optional `requiredClaims`, a list of claim names or a map of claim to value; the JWKS address and issuer come from the provider's discovery document). `jwks` and `oidc` accept RS and PS algorithms only. WRITE-ONLY: accepted on write, never returned by any API read (`writeOnly: true`, see register.d/99-consumer-secrets-writeonly.json). Stored unencrypted at rest until field encryption ships. Unlike a `source`, this is a credential OpenConnector VERIFIES rather than one it sends, so the credential broker (`credentialRef`) does not apply here.",
             "title": "Authorization Configuration"
           },
           "credentials": {
@@ -1898,8 +1896,8 @@
           },
           "type": {
             "type": "string",
-            "description": "What the rule does when it runs. Integriq runs no scripts, so JavaScript is not a choice.",
-            "enum": ["error", "mapping", "synchronization", "authentication", "download", "upload", "locking", "fetch_file", "write_file", "fileparts_create", "filepart_upload", "save_object", "extend_input", "extend_external_input", "webhook_signature", "approval", "flow", "audit_trail", "override", "custom", "composite_fanout", "referentienummer", "avg_bsn_policy", "selfurl_hal"],
+            "description": "What the rule does when it runs. A script runs only in the flow-code-runner ExApp; the old JavaScript type is not a choice.",
+            "enum": ["error", "mapping", "synchronization", "authentication", "download", "upload", "locking", "fetch_file", "write_file", "fileparts_create", "filepart_upload", "save_object", "extend_input", "extend_external_input", "webhook_signature", "approval", "flow", "audit_trail", "override", "custom", "composite_fanout", "referentienummer", "avg_bsn_policy", "selfurl_hal", "script"],
             "title": "Type"
           },
           "configuration": {
@@ -1947,8 +1945,8 @@
         "slug": "synchronization",
         "title": "Synchronization",
         "icon": "Sync",
-        "version": "1.2.1",
-        "summary": "A bidirectional or unidirectional sync between two systems",
+        "version": "1.2.2",
+        "summary": "A one-way sync from a source into a target; sending changes back is a flow",
         "description": "A Synchronization is one half of the Source/Sync/Contract triad (see local ADR-005). It defines what to sync (sourceId/targetId), how to compare (sourceHashMapping), and per-pass state (currentPage, last-checked timestamps). The `sourceId`/`targetId` fields have an overloaded format documented inline.",
         "required": [
           "name"
@@ -1989,7 +1987,7 @@
           },
           "sourceType": {
             "type": "string",
-            "description": "Source kind discriminator (api, register/schema, file)",
+            "description": "Source kind discriminator (api, register/schema, database, nextcloud-table, nextcloud-form, file pickup). A File source reads nothing and is no longer offered; an existing one keeps its value.",
             "title": "Source Type"
           },
           "sourceHash": {
@@ -2067,11 +2065,6 @@
             "type": "string",
             "description": "Hash of last-known target state",
             "title": "Target Hash"
-          },
-          "targetSourceMapping": {
-            "type": "string",
-            "description": "Mapping slug for target-to-source reverse transformation (bidirectional sync)",
-            "title": "Target Source Mapping"
           },
           "targetConfig": {
             "type": "object",
@@ -3331,50 +3324,6 @@
             "format": "date-time",
             "description": "When it was added",
             "title": "Added At"
-          }
-        }
-      },
-      "recipient_opt_out": {
-        "slug": "recipient_opt_out",
-        "title": "Recipient Opt Out",
-        "icon": "EmailOffOutline",
-        "version": "1.0.0",
-        "summary": "One address that asked not to be written to, honoured by every sender in the product",
-        "description": "A Recipient Opt Out is held once per address per instance and checked before every send. A recipient who asked not to be written to should not have to ask each app separately, and the AVG duty is the sender's, not the app's. Protected categories, such as a besluit, are not stopped by an opt-out; a send that overrides one is recorded as having done so. See openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md.",
-        "required": [
-          "address"
-        ],
-        "type": "object",
-        "properties": {
-          "address": {
-            "type": "string",
-            "description": "The address that opted out, lower case",
-            "title": "Address"
-          },
-          "scope": {
-            "type": "string",
-            "enum": [
-              "instance",
-              "case"
-            ],
-            "description": "Everything but the protected categories, or the updates on one case",
-            "title": "Scope"
-          },
-          "caseRef": {
-            "type": "string",
-            "description": "The case, for a case scoped opt-out",
-            "title": "Case Reference"
-          },
-          "source": {
-            "type": "string",
-            "description": "Who or what added it: the unsubscribe link, an administrator, a bounce",
-            "title": "Source"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When it was added",
-            "title": "Created At"
           }
         }
       },
@@ -6042,224 +5991,6 @@
         "appendOnly": false,
         "immutable": false
       },
-      "openformulieren_submission": {
-        "slug": "openformulieren_submission",
-        "title": "Open Formulieren Submission",
-        "icon": "FileDocumentOutline",
-        "version": "1.3.0",
-        "summary": "Lifecycle + audit record for one Open Formulieren submission, from receipt through mapping to a ns#Case handoff",
-        "description": "One record per inbound, signature-verified Open Formulieren submission (open-formulieren-intake). Status tracks received -> mapped -> handed_off | failed, isolated per submission. Declares the submission-to-case handoff (x-openregister-handoff) targeting https://openregister.app/ns#Case, executed only by an authenticated caller via POST /api/open-formulieren/submissions/{id}/handoff: OpenRegister's HandoffService v1 has no system-user privilege lane, so this is never triggered automatically at webhook-receipt time. See openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md.",
-        "authorization": {
-          "create": [
-            "openformulieren-intake"
-          ],
-          "read": [
-            "openformulieren-behandelaars"
-          ],
-          "update": [
-            "openformulieren-intake",
-            "openformulieren-behandelaars"
-          ],
-          "delete": []
-        },
-        "required": [
-          "formSlug",
-          "status"
-        ],
-        "type": "object",
-        "properties": {
-          "formSlug": {
-            "type": "string",
-            "description": "The Open Formulieren form slug",
-            "title": "Form Slug"
-          },
-          "formUuid": {
-            "type": "string",
-            "description": "The Open Formulieren form uuid, if present",
-            "title": "Form UUID"
-          },
-          "submissionUuid": {
-            "type": "string",
-            "description": "Open Formulieren's own submission uuid (idempotency/audit reference)",
-            "title": "Submission UUID"
-          },
-          "submittedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "ISO 8601 submission timestamp as reported by Open Formulieren",
-            "title": "Submitted At"
-          },
-          "rawValues": {
-            "type": "object",
-            "description": "The raw submitted field values as received (audit only: never sent to the Case; see mappedTitle/mappedSummary/mappedChannel/mappedPriority for the normalised fields)",
-            "title": "Raw Values"
-          },
-          "authContext": {
-            "type": "object",
-            "description": "Optional {plugin, bsn, kvk} DigiD/eHerkenning auth context. Never logged. requester is not mapped in v1.",
-            "title": "Auth Context"
-          },
-          "mappedTitle": {
-            "type": "string",
-            "description": "Normalised ns#Case title, resolved by FormFieldMapper",
-            "title": "Mapped Title"
-          },
-          "mappedSummary": {
-            "type": "string",
-            "description": "Normalised ns#Case summary, resolved by FormFieldMapper",
-            "title": "Mapped Summary"
-          },
-          "mappedChannel": {
-            "type": "string",
-            "description": "Normalised ns#Case channel, resolved by FormFieldMapper",
-            "title": "Mapped Channel"
-          },
-          "mappedPriority": {
-            "type": "string",
-            "description": "Normalised ns#Case priority, resolved by FormFieldMapper when the form mapping declares it (optional contract field)",
-            "title": "Mapped Priority"
-          },
-          "attachments": {
-            "type": "array",
-            "description": "Per-attachment fetch/store outcome: {key, filename, status: fetched|failed, fileId?, error?, copiedToCase?}",
-            "items": {
-              "type": "object",
-              "properties": {
-                "key": {
-                  "type": "string",
-                  "title": "Form field key",
-                  "description": "The Open Formulieren form field this attachment was submitted under."
-                },
-                "filename": {
-                  "type": "string",
-                  "title": "Filename",
-                  "description": "The uploaded file's own name, as the submitter sent it."
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "fetched",
-                    "failed"
-                  ],
-                  "title": "Fetch status",
-                  "description": "Whether this attachment was retrieved and stored (fetched) or could not be (failed). Failure is per-attachment and does not fail the submission."
-                },
-                "fileId": {
-                  "type": "integer",
-                  "title": "Nextcloud file ID",
-                  "description": "Id of the stored Nextcloud file. Present only when status is fetched."
-                },
-                "error": {
-                  "type": "string",
-                  "title": "Fetch error",
-                  "description": "Why the fetch failed. Present only when status is failed."
-                },
-                "copiedToCase": {
-                  "type": "boolean",
-                  "title": "Copied to case",
-                  "description": "Whether this attachment was also copied onto the created Case during handoff."
-                }
-              }
-            },
-            "title": "Attachments"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "received",
-              "mapped",
-              "handed_off",
-              "failed"
-            ],
-            "description": "Lifecycle state: received (persisted, unmapped) -> mapped (FormFieldMapper succeeded) -> handed_off (authenticated handoff trigger succeeded, set by OpenRegister's own onSuccess.set) | failed (mapping or handoff error, isolated to this submission)",
-            "title": "Status"
-          },
-          "errorDetail": {
-            "type": "string",
-            "description": "Failure detail when status=failed (secret-free, no raw BSN/KvK)",
-            "title": "Error Detail"
-          },
-          "correlationId": {
-              "readOnly": true,
-            "type": "string",
-            "description": "The handoff engine's correlation id, set after a successful handoff",
-            "title": "Correlation ID"
-          },
-          "receivedVia": {
-            "type": "object",
-            "description": "Which Open Formulieren connection delivered this submission, and the account it was stored as. Set at intake.",
-            "title": "Received via",
-            "additionalProperties": false,
-            "properties": {
-              "consumer": {
-                "type": "string",
-                "description": "The uuid of the open-formulieren consumer",
-                "title": "Consumer"
-              },
-              "account": {
-                "type": "string",
-                "description": "The Nextcloud account the intake acted as",
-                "title": "Account"
-              }
-            }
-          },
-          "targetCase": {
-            "type": "object",
-            "description": "{register, schema, uuid} of the created Case, set after a successful handoff",
-            "properties": {
-              "register": {
-                "type": "string",
-                "title": "Case register",
-                "description": "Slug of the OpenRegister register the Case was created in."
-              },
-              "schema": {
-                "type": "string",
-                "title": "Case schema",
-                "description": "Slug of the schema the Case was created against."
-              },
-              "uuid": {
-                "type": "string",
-                "title": "Case UUID",
-                "description": "UUID of the created Case object."
-              }
-            },
-            "title": "Target Case"
-          }
-        },
-        "x-openregister-handoff": [
-          {
-            "id": "submission-to-case",
-            "targetSemanticType": "https://openregister.app/ns#Case",
-            "trigger": "manual",
-            "mapping": {
-              "title": {
-                "from": "mappedTitle"
-              },
-              "summary": {
-                "from": "mappedSummary"
-              },
-              "channel": {
-                "from": "mappedChannel"
-              },
-              "source": {
-                "provenance": true
-              },
-              "priority": {
-                "from": "mappedPriority"
-              }
-            },
-            "whenUnavailable": "queue",
-            "onSuccess": {
-              "set": {
-                "status": "handed_off"
-              }
-            }
-          }
-        ],
-        "x-openregister-seed": [],
-        "appendOnly": false,
-        "immutable": false
-      },
       "kiss_klantcontact": {
         "x-wire-standard": "VNG Klantinteracties API (KISS) — this schema mirrors the remote payload. Its Dutch field names are the standard's own and MUST NOT be internationalised; renaming them makes the payload stop matching, silently.",
         "slug": "kiss_klantcontact",
@@ -6379,7 +6110,7 @@
         "icon": "InboxArrowDown",
         "version": "1.2.0",
         "summary": "One message an intake channel delivered, in the normalised shape every consumer reads",
-        "description": "An Intake Message is one message delivered by a channel adapter, normalised so no consuming app contains channel-specific code. A routing rule decides which case type it opens; a message matching no rule is held with its reason rather than dropped or opened as a default case. See openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md.",
+        "description": "An Intake Message is one message delivered by a channel adapter, normalised so no consuming app contains channel-specific code. A routing rule decides which case type it opens; a message matching no rule is held with its reason rather than dropped or opened as a default case. See openspec/specs/intake-channels/spec.md.",
         "authorization": {
           "create": [
             "intakekanalen-intake"
@@ -6583,7 +6314,7 @@
         "icon": "SignDirection",
         "version": "1.0.0",
         "summary": "Maps a channel and an optional condition onto the case type a message opens",
-        "description": "An Intake Routing Rule is the configuration that makes routing changeable without a release: a channel, an optional condition over the normalised message, the case type to open, and the mapping from message to target fields. A mapping naming a field the case type does not have is refused when the rule is saved, not at every submission afterwards. See openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md.",
+        "description": "An Intake Routing Rule is the configuration that makes routing changeable without a release: a channel, an optional condition over the normalised message, the case type to open, and the mapping from message to target fields. A mapping naming a field the case type does not have is refused when the rule is saved, not at every submission afterwards. See openspec/specs/intake-channels/spec.md.",
         "required": [
           "name",
           "channelId",
@@ -6855,7 +6586,7 @@
         "slug": "stuf_message",
         "title": "StUF-ZKN Message",
         "icon": "FileXmlBox",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "summary": "Audit record for one inbound zakLk01/edcLk01 kennisgeving, one outbound zakLk01 kennisgeving send, or one StUF-ZDS case message sent by the ZDS case client",
         "description": "A StUF-ZKN Message tracks either one inbound zakLk01/edcLk01 kennisgeving (a municipality's legacy StUF estate pushing a zaak/document create/update/vervallen) or one outbound zakLk01 kennisgeving (an OR/ZGW zaak change translated and sent to a subscribed StUF consumer): never merged into a single mutable row, except that a redelivered inbound message with the same referentienummer updates its own row in place (idempotency), never creating a duplicate. See openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md.",
         "required": [
@@ -6939,6 +6670,8 @@
             "type": "string",
             "enum": [
               "creeerZaak",
+              "updateZaak",
+              "actualiseerZaakstatus",
               "actualiseerZaak",
               "geefZaakdetails",
               "genereerZaakIdentificatie",

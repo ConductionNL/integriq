@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Catalog;
 
 use OCA\Integriq\Service\Catalog\ConnectorTemplateLibrary;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -76,4 +77,32 @@ class ConnectorTemplateLibraryGoldenTest extends TestCase {
 
 		$this->assertSame(file_get_contents($path), $actual);
 	}//end testGoldenRecord()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A template folder glob() cannot list offers no cards and no payloads.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistableTemplateFolderOffersNothing(): void {
+		$dir = sys_get_temp_dir() . '/ctl-unlistable-' . getmypid();
+		mkdir($dir . '/a', 0777, true);
+		file_put_contents($dir . '/a/zrc.json', json_encode(['x-template' => ['slug' => 'zrc'], 'source' => ['name' => 'Zaken API']]));
+		$library = new ConnectorTemplateLibrary($dir);
+		FunctionShadow::override('glob', static fn (): bool => false);
+
+		try {
+			$this->assertSame([], $library->cards());
+			$this->assertNull($library->payload('zrc'));
+		} finally {
+			FunctionShadow::reset();
+			unlink($dir . '/a/zrc.json');
+			rmdir($dir . '/a');
+			rmdir($dir);
+		}
+	}//end testAnUnlistableTemplateFolderOffersNothing()
 }//end class

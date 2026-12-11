@@ -33,6 +33,7 @@ use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\DSOSignatureVerifierService;
 use OCA\Integriq\Service\Intake\IntakeGroups;
 use OCA\Integriq\Service\Intake\WebhookConnection;
+use OCA\Integriq\Service\OpenFormulieren\ActiveMappingDestinations;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\Integriq\Service\WebhookSignatureService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -494,7 +495,8 @@ trait DsoConnectionWorld {
 	protected function buildWorldOpenFormulierenConnection(ORObjectService $objectService): OpenFormulierenConnection {
 		return new OpenFormulierenConnection(
 			webhooks: $this->buildWorldWebhookConnection(objectService: $objectService),
-			objectService: $objectService
+			objectService: $objectService,
+			destinations: new ActiveMappingDestinations(objectService: $objectService)
 		);
 	}//end buildWorldOpenFormulierenConnection()
 

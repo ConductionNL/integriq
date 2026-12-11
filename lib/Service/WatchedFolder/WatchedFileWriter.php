@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
  */
 
 declare(strict_types=1);
@@ -40,7 +40,7 @@ use RuntimeException;
  * attached to it. A watched folder never publishes: an officer publishes the
  * draft after checking it.
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
  */
 class WatchedFileWriter {
 
@@ -85,7 +85,7 @@ class WatchedFileWriter {
 	 *
 	 * @throws RuntimeException When the save gives no object to attach the file to.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
 	 */
 	public function write(WatchedFolder $watched, File $file, array $target): string {
 		$object = $this->draft(watched: $watched, input: $this->describe(watched: $watched, file: $file));
@@ -117,7 +117,7 @@ class WatchedFileWriter {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
 	 */
 	public function draft(WatchedFolder $watched, array $input): array {
 		$object = $input;

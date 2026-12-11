@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCA\Integriq\Service\PaymentIntentService;
 /**
  * Settles log-provider payments on the sandbox checkout.
  *
- * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
  */
 class SandboxPaymentSettler {
 
@@ -63,7 +63,7 @@ class SandboxPaymentSettler {
 	 * @return array{result: string, redirectUrl: string}|null The status result and the payment's
 	 *                                                         return address, or null when nothing may be settled.
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
 	 */
 	public function settle(string $providerPaymentId): ?array {
 		if (preg_match(self::ID_PATTERN, $providerPaymentId) !== 1) {

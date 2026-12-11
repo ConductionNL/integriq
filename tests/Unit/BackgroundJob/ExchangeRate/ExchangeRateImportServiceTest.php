@@ -30,6 +30,7 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -99,6 +100,27 @@ class ExchangeRateImportServiceTest extends TestCase {
 	private ?array $source = null;
 
 	/**
+	 * When true, find() answers null instead of the source.
+	 *
+	 * @var bool
+	 */
+	private bool $findAnswersNull = false;
+
+	/**
+	 * When set, the HTTP client throws this instead of answering.
+	 *
+	 * @var \Throwable|null
+	 */
+	private ?\Throwable $clientFailure = null;
+
+	/**
+	 * When set, emitting the CloudEvent throws this.
+	 *
+	 * @var \Throwable|null
+	 */
+	private ?\Throwable $emitFailure = null;
+
+	/**
 	 * Seed the source as the register fragment ships it.
 	 *
 	 * @return void
@@ -115,14 +137,19 @@ class ExchangeRateImportServiceTest extends TestCase {
 	/**
 	 * Build the service on the in-memory store and the fixture-backed client.
 	 *
-	 * @param int $status HTTP status the client answers with.
+	 * @param int                  $status HTTP status the client answers with.
+	 * @param LoggerInterface|null $logger The logger, a NullLogger when null.
 	 *
 	 * @return ExchangeRateImportService
 	 */
-	private function makeService(int $status = 200): ExchangeRateImportService {
+	private function makeService(int $status = 200, ?LoggerInterface $logger = null): ExchangeRateImportService {
 		$objectService = $this->createMock(ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			function ($id) {
+				if ($this->findAnswersNull === true) {
+					return null;
+				}
+
 				if ($this->source === null || $id !== ExchangeRateImportService::SOURCE_SLUG) {
 					throw new DoesNotExistException('not found');
 				}
@@ -170,6 +197,10 @@ class ExchangeRateImportServiceTest extends TestCase {
 		$client->method('get')->willReturnCallback(
 			function (string $uri) use ($status) {
 				$this->fetched[] = $uri;
+				if ($this->clientFailure !== null) {
+					throw $this->clientFailure;
+				}
+
 				$file     = ($uri === self::HISTORY) ? 'eurofxref-hist-90d.xml' : 'eurofxref-daily.xml';
 				$response = $this->createMock(IResponse::class);
 				$response->method('getStatusCode')->willReturn($status);
@@ -183,6 +214,10 @@ class ExchangeRateImportServiceTest extends TestCase {
 		$eventService = $this->createMock(EventServiceInterface::class);
 		$eventService->method('emitCloudEvent')->willReturnCallback(
 			function (string $type, string $source, ?string $subject, array $data) {
+				if ($this->emitFailure !== null) {
+					throw $this->emitFailure;
+				}
+
 				$this->events[] = ['type' => $type, 'subject' => $subject, 'data' => $data];
 				return [];
 			}
@@ -193,7 +228,7 @@ class ExchangeRateImportServiceTest extends TestCase {
 			$clientService,
 			new EcbReferenceRateParser(),
 			$eventService,
-			new NullLogger()
+			($logger ?? new NullLogger())
 		);
 
 	}//end makeService()
@@ -212,6 +247,31 @@ class ExchangeRateImportServiceTest extends TestCase {
 		$this->fetched = [];
 
 	}//end seedDailyRates()
+
+	/**
+	 * The rates are stored once, under one organisation, and every signed-in account reads them: the read
+	 * rule carries the crossOrganisation marker (openregister rbac-cross-organisation-is-explicit), so a
+	 * caller in another organisation still finds the rate. Writes stay with the admin group.
+	 *
+	 * @return void
+	 */
+	public function testEverySignedInAccountReadsTheRatesInEveryOrganisation(): void {
+		$fragment = json_decode(
+			json: (string) file_get_contents(filename: __DIR__ . '/../../../../lib/Settings/register.d/ecb-exchange-rates-source.json'),
+			associative: true
+		);
+
+		$this->assertSame(
+			expected: [
+				'create' => [],
+				'read'   => [['group' => 'authenticated', 'crossOrganisation' => true]],
+				'update' => [],
+				'delete' => [],
+			],
+			actual: $fragment['components']['schemas']['exchange_rate']['authorization']
+		);
+
+	}//end testEverySignedInAccountReadsTheRatesInEveryOrganisation()
 
 	/**
 	 * Scenario "the daily run stores Friday's rates": two runs, one rate per
@@ -324,4 +384,79 @@ class ExchangeRateImportServiceTest extends TestCase {
 		$this->assertSame([], $this->events);
 
 	}//end testFailedFetchKeepsStoredRates()
+	/**
+	 * A source without any location logs a warning and fetches nothing.
+	 *
+	 * @return void
+	 */
+	public function testSourceWithoutLocationIsSkippedWithAWarning(): void {
+		$this->source['location'] = '';
+		unset($this->source['configuration']['historyLocation']);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[ExchangeRateImport] source ' . ExchangeRateImportService::SOURCE_SLUG . ' has no location; nothing fetched.');
+
+		$result = $this->makeService(logger: $logger)->importFromSource();
+
+		$this->assertSame(['status' => 'skipped', 'stored' => 0, 'dates' => []], $result);
+		$this->assertSame([], $this->fetched);
+
+	}//end testSourceWithoutLocationIsSkippedWithAWarning()
+
+	/**
+	 * A find() that answers null (rather than throwing) is a skipped run.
+	 *
+	 * @return void
+	 */
+	public function testSourceLookupAnsweringNullIsSkipped(): void {
+		$this->findAnswersNull = true;
+
+		$this->assertSame(['status' => 'skipped', 'stored' => 0, 'dates' => []], $this->makeService()->importFromSource());
+		$this->assertSame([], $this->fetched);
+
+	}//end testSourceLookupAnsweringNullIsSkipped()
+
+	/**
+	 * A transport failure is rethrown as a RuntimeException naming the URL, with the cause chained.
+	 *
+	 * @return void
+	 */
+	public function testTransportFailureIsWrappedAndNothingStored(): void {
+		$this->seedDailyRates();
+		$before = $this->rows;
+		$cause = new \RuntimeException('connection reset');
+		$this->clientFailure = $cause;
+
+		try {
+			$this->makeService()->importFromSource();
+			$this->fail('A transport failure must surface.');
+		} catch (RuntimeException $exception) {
+			$this->assertSame('Fetching ' . self::DAILY . ' failed: connection reset', $exception->getMessage());
+			$this->assertSame($cause, $exception->getPrevious());
+		}
+
+		$this->assertSame($before, $this->rows);
+
+	}//end testTransportFailureIsWrappedAndNothingStored()
+
+	/**
+	 * A failed CloudEvent emit is logged and never undoes the stored rates.
+	 *
+	 * @return void
+	 */
+	public function testFailedEmitIsLoggedAndRatesStayStored(): void {
+		$this->emitFailure = new \RuntimeException('bus down');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'[ExchangeRateImport] published event for 2026-10-30 not emitted: bus down',
+			$this->callback(fn (array $context): bool => $context['exception'] === $this->emitFailure)
+		);
+
+		$result = $this->makeService(logger: $logger)->storeRates(['2026-10-30' => ['USD' => 1.1172]]);
+
+		$this->assertSame(['stored' => 1, 'dates' => ['2026-10-30']], $result);
+		$this->assertCount(1, $this->rows);
+		$this->assertSame([], $this->events);
+
+	}//end testFailedEmitIsLoggedAndRatesStayStored()
 }//end class

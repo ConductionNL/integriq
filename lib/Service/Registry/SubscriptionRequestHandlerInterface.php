@@ -36,4 +36,15 @@ interface SubscriptionRequestHandlerInterface {
 	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-subscription-request-is-turned-into-a-live-subscription-req-rsc-002
 	 */
 	public function handle(array $request): ?SubscriptionResult;
+
+	/**
+	 * Handle one request to stop following an identity, for one target schema or all of them.
+	 *
+	 * @param array<string,mixed> $request The request payload, carrying a registry id and an identity value.
+	 *
+	 * @return bool True when the identity is no longer followed for that target (or at all).
+	 *
+	 * @spec openspec/specs/registry-subscription-connector/spec.md#requirement-a-subscription-request-is-turned-into-a-live-subscription-req-rsc-002
+	 */
+	public function release(array $request): bool;
 }

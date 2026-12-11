@@ -26,7 +26,7 @@
  *
  * @version GIT: <git_id>
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use OCP\IL10N;
 /**
  * Refusals about what a synchronization MEANS, as opposed to how it is wired.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 class SynchronizationSemanticRefusals {
 
@@ -48,6 +48,15 @@ class SynchronizationSemanticRefusals {
 	 * @var string
 	 */
 	private const SUPPORTED_SYNC_MODE = 'full';
+
+	/**
+	 * The engine class that applies a step's `condition` (openregister#14528).
+	 *
+	 * Named as a string so this class loads on an OpenRegister without it.
+	 *
+	 * @var string
+	 */
+	private const ENGINE_STEP_CONDITION = 'OCA\\OpenRegister\\Service\\Flow\\FlowStepCondition';
 
 	/**
 	 * Constructor.
@@ -71,7 +80,7 @@ class SynchronizationSemanticRefusals {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array {
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
@@ -85,19 +94,10 @@ class SynchronizationSemanticRefusals {
 			);
 		}
 
-		if (trim((string)($synchronization['sourceHashMapping'] ?? '')) !== '') {
-			$reasons[] = $this->l10n->t(
-				'sourceHashMapping: the contract step hashes a dot-path on the item, not the output of a mapping, '
-				. 'so change detection would compare a different value than the stored contract.'
-			);
-		}
-
-		if (trim((string)($synchronization['targetSourceMapping'] ?? '')) !== '') {
-			$reasons[] = $this->l10n->t(
-				'targetSourceMapping: the reverse (target→source) leg of a bidirectional sync has no decomposed steps.'
-			);
-		}
-
+		// `sourceHashMapping` is no refusal any more: the contract step runs it
+		// before the hash (`hashMapping`), as the legacy engine does.
+		// `targetSourceMapping` is gone (Ruben, 8 Dec 2026, #2172): a synchronization
+		// runs one way, and sending changes back to the source is a flow.
 		// `actions` is NOT in this list any more. It used to be, and it was the
 		// single largest cause of refusal on the instance — 74 of 79. It is
 		// judged by the generator instead, because deciding whether a rule is
@@ -105,19 +105,126 @@ class SynchronizationSemanticRefusals {
 		// nothing but translations. A blanket refusal here could only ever say
 		// "there are actions"; the generator can say which ones, and emit
 		// steps for the ones that have an equivalent.
-		foreach (['conditions', 'followUps'] as $key) {
-			if ((array)($synchronization[$key] ?? []) === []) {
-				continue;
-			}
-
+		if ((array)($synchronization['followUps'] ?? []) !== []) {
 			$reasons[] = $this->l10n->t(
 				'%1$s: this synchronization declares them and no generated step evaluates them.',
-				[$key]
+				['followUps']
 			);
 		}
 
-		return array_merge($reasons, $this->sourceConfigRefusals(sourceConfig: $sourceConfig));
+		// The message-schema gate (REQ-MSV-003) runs in the legacy item path only;
+		// in mode refuse it stops items the generated flow would write (#1968).
+		foreach (['sourceConfig', 'targetConfig'] as $side) {
+			if ($this->declaresMessageSchema(config: (array)($synchronization[$side] ?? [])) === true) {
+				$reasons[] = $this->l10n->t(
+					'%1$s.validation: the message schema is checked in the legacy run only, and no generated step checks it.',
+					[$side]
+				);
+			}
+		}
+
+		return array_merge(
+			$reasons,
+			$this->conditionRefusals(conditions: ($synchronization['conditions'] ?? []), sourceConfig: $sourceConfig),
+			$this->sourceConfigRefusals(sourceConfig: $sourceConfig)
+		);
 	}//end refusalsFor()
+
+	/**
+	 * Whether a reference-rewrite config is present in a shape the step cannot read.
+	 *
+	 * @param array  $sourceConfig The synchronization's source configuration.
+	 * @param string $key          `originIdsToReplace` or `idsToReplaceWithTargetIdsBeforeRules`.
+	 *
+	 * @return boolean True when it is set but unreadable.
+	 */
+	private function unreadableReferences(array $sourceConfig, string $key): bool {
+		foreach (array_keys($sourceConfig) as $name) {
+			if (str_starts_with((string)$name, $key . '.') === true) {
+				return true;
+			}
+		}
+
+		$references = ($sourceConfig[$key] ?? null);
+		if ($references === null || $references === []) {
+			return false;
+		}
+
+		return (is_array($references) === false || array_is_list($references) === true);
+	}//end unreadableReferences()
+
+	/**
+	 * Whether a config block declares a message schema, nested or dotted.
+	 *
+	 * @param array $config The sourceConfig or targetConfig.
+	 *
+	 * @return boolean True when `validation.messageSchema` is set.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-generated-flow-fetches-exactly-what-the-synchronization-fetches
+	 */
+	private function declaresMessageSchema(array $config): bool {
+		$nested = ((array)($config['validation'] ?? []))['messageSchema'] ?? '';
+		$dotted = ($config['validation.messageSchema'] ?? '');
+
+		return (is_string($nested) === true && trim($nested) !== '') || (is_string($dotted) === true && trim($dotted) !== '');
+	}//end declaresMessageSchema()
+
+	/**
+	 * Refusals about `conditions`, which otherwise become a drop gate (integriq#1968).
+	 *
+	 * Only what the gate cannot carry is refused: a path the flow item has no
+	 * equivalent for, an operator that rebinds `var`, an unreadable shape, and
+	 * extra data the legacy engine fetches before judging, which no generated
+	 * step fetches.
+	 *
+	 * @param mixed $conditions   The synchronization's `conditions`.
+	 * @param array $sourceConfig The synchronization's source configuration.
+	 *
+	 * @return array<int, string> The refusal reasons.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronizations-conditions-become-a-drop-gate-on-the-generated-flow
+	 */
+	private function conditionRefusals(mixed $conditions, array $sourceConfig): array {
+		$translator = new SynchronizationConditions();
+		if ($translator->declared(conditions: $conditions) === false) {
+			return [];
+		}
+
+		$reasons = [];
+		// An engine without step conditions ignores the gate's keys, and the flow
+		// would write every item the synchronization screens out.
+		if (class_exists(self::ENGINE_STEP_CONDITION) === false) {
+			$reasons[] = $this->l10n->t('conditions: this OpenRegister does not apply step conditions yet, so the gate would be ignored.');
+		}
+
+		$problems = $translator->problemsIn(conditions: $conditions);
+		if ($problems['shape'] === true) {
+			$reasons[] = $this->l10n->t('conditions: not a JsonLogic expression or a list of them, so no step can evaluate them.');
+		}
+
+		if ($problems['paths'] !== []) {
+			$reasons[] = $this->l10n->t(
+				'conditions read %1$s, which the generated flow item does not carry.',
+				[implode(', ', $problems['paths'])]
+			);
+		}
+
+		if ($problems['scopes'] !== []) {
+			$reasons[] = $this->l10n->t(
+				'conditions use %1$s, which rebind what "var" means inside them, so the paths cannot be rewritten onto the flow item.',
+				[implode(', ', $problems['scopes'])]
+			);
+		}
+
+		$before = ($sourceConfig['fetchExtraDataBeforeConditions'] ?? false);
+		if ($before === true || $before === 'true') {
+			$reasons[] = $this->l10n->t(
+				'sourceConfig.fetchExtraDataBeforeConditions: the conditions judge extra data that no generated step fetches.'
+			);
+		}
+
+		return $reasons;
+	}//end conditionRefusals()
 
 	/**
 	 * Refusals hidden inside `sourceConfig`.
@@ -126,7 +233,7 @@ class SynchronizationSemanticRefusals {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function sourceConfigRefusals(array $sourceConfig): array {
 		$reasons = [];
@@ -143,13 +250,16 @@ class SynchronizationSemanticRefusals {
 			);
 		}
 
+		// Origin-id rewriting is a step now (openconnector.resolve-references,
+		// #1968). Refused only in a shape that step cannot read: not an object
+		// shaped like the written one, or written as dotted top-level keys.
 		foreach (['originIdsToReplace', 'idsToReplaceWithTargetIdsBeforeRules'] as $key) {
-			if ((array)($sourceConfig[$key] ?? []) === []) {
+			if ($this->unreadableReferences(sourceConfig: $sourceConfig, key: $key) === false) {
 				continue;
 			}
 
 			$reasons[] = $this->l10n->t(
-				'sourceConfig.%1$s: origin-id rewriting happens inside the legacy write path and has no step.',
+				'sourceConfig.%1$s: not an object shaped like the written object, so the reference step cannot read it.',
 				[$key]
 			);
 		}

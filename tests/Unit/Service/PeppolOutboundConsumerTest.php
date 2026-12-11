@@ -22,7 +22,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
+ * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-outbound-consumer-reacts-only-to-integriqs-own-event-schema-req-007
  */
 
 declare(strict_types=1);
@@ -91,6 +91,13 @@ class PeppolOutboundConsumerTest extends TestCase {
 	private LoggerInterface&MockObject $logger;
 
 	/**
+	 * The logger handed to the consumer itself.
+	 *
+	 * @var LoggerInterface&MockObject
+	 */
+	private LoggerInterface&MockObject $consumerLogger;
+
+	/**
 	 * Set up the transmission service and logger doubles.
 	 *
 	 * @return void
@@ -99,6 +106,7 @@ class PeppolOutboundConsumerTest extends TestCase {
 		parent::setUp();
 		$this->transmissionService = $this->createMock(PeppolTransmissionService::class);
 		$this->logger = $this->createMock(LoggerInterface::class);
+		$this->consumerLogger = $this->createMock(LoggerInterface::class);
 
 	}//end setUp()
 
@@ -132,7 +140,7 @@ class PeppolOutboundConsumerTest extends TestCase {
 		return new PeppolOutboundConsumer(
 			transmissionService: $this->transmissionService,
 			schemaResolver: new ListenerSchemaResolver(container: $container, logger: $this->logger),
-			logger: $this->createMock(LoggerInterface::class),
+			logger: $this->consumerLogger,
 		);
 
 	}//end consumer()
@@ -327,4 +335,37 @@ class PeppolOutboundConsumerTest extends TestCase {
 		);
 
 	}//end testOtherEventTypeIsIgnored()
+
+	/**
+	 * An event that is not an object creation is ignored.
+	 *
+	 * @return void
+	 */
+	public function testNonCreatedEventIsIgnored(): void {
+		$this->transmissionService->expects($this->never())->method('handleOutboundRequested');
+
+		$this->consumer()->handle(new \OCP\EventDispatcher\Event());
+
+	}//end testNonCreatedEventIsIgnored()
+
+	/**
+	 * A failing transmission is logged, not thrown.
+	 *
+	 * @return void
+	 */
+	public function testFailingTransmissionIsLogged(): void {
+		$this->transmissionService->method('handleOutboundRequested')->willThrowException(new RuntimeException('access point down'));
+		$this->consumerLogger->expects($this->once())
+			->method('error')
+			->with('[PeppolOutboundConsumer] failed to process outbound.requested event: access point down');
+
+		$this->consumer()->handle(
+			$this->createdEvent(
+				registerId: self::OWN_REGISTER_ID,
+				schemaId: self::EVENT_SCHEMA_ID,
+				type: PeppolTransmissionService::EVENT_TYPE_OUTBOUND_REQUESTED
+			)
+		);
+
+	}//end testFailingTransmissionIsLogged()
 }//end class

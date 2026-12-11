@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/access-consumer-credentials/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/tasks.md#task-2
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ final class ConsumerCredentialsControllerTest extends TestCase {
 	/**
 	 * A client certificate is pinned by its fingerprint; the response carries no key.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 	 *
 	 * @return void
 	 */
@@ -71,7 +71,7 @@ final class ConsumerCredentialsControllerTest extends TestCase {
 	/**
 	 * An issuing CA with a subject pattern is pinned; neither, or garbage, is a 400 that stores nothing.
 	 *
-	 * @spec openspec/changes/access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
+	 * @spec openspec/changes/archive/2026-11-26-access-consumer-credentials/specs/authorization-jwt/spec.md#requirement-an-endpoint-can-require-a-client-certificate-req-cred-004
 	 *
 	 * @return void
 	 */
@@ -204,6 +204,18 @@ final class ConsumerCredentialsControllerTest extends TestCase {
 		$this->assertSame(500, $response->getStatus());
 		$this->assertArrayNotHasKey('key', $response->getData());
 		$this->assertSame(500, $this->controller()->destroy('c-1', 'cred-old')->getStatus());
+	}
+
+	public function testAFailedSaveOfACertificatePinIsAServerError(): void {
+		$this->params = ['label' => 'Zaaksysteem', 'type' => 'clientCertificate', 'certificate' => ClientCertificateFixtures::pems()['pkio']];
+		$this->saveFails = true;
+		$before = $this->stored;
+
+		$response = $this->controller()->create('c-1');
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertArrayNotHasKey('credential', $response->getData());
+		$this->assertSame($before, $this->stored);
 	}
 
 	public function testOnlyAnAdministratorManagesCredentials(): void {

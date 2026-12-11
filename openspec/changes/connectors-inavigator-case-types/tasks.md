@@ -48,8 +48,9 @@ Catalogi set's synchronization and mapping.
   - GIVEN a pending synchronization request WHEN an approver opens it THEN created, changed and removed tabs show the objects and field diffs
   - GIVEN demo data WHEN the approvals page opens THEN one synchronization request shows a change set
 - [x] Implement
-- [ ] Test (`tests/e2e/inavigator-case-types.spec.ts`; the screen is covered by `tests/vitest/approvalChangeSet.spec.js`, the e2e waits on the Task 2 import)
+- [x] Test (`tests/e2e/inavigator-case-types.spec.ts`; the screen is covered by `tests/vitest/approvalChangeSet.spec.js`, the e2e waits on the Task 2 import)
   > 2026-11-23, written, not run (no live instance): `tests/e2e/inavigator-case-types.spec.ts` opens the pending demo approval request that carries a change set and checks the counts, the three tabs, the changed-field table and the removed list, and that opening the preview leaves the request pending. The superseded scenario is declared and skipped until a gated case type synchronization exists (Task 2).
+  > 2026-12-06, run live (live-5): Nextcloud 34.0.6, PostgreSQL 16, OpenRegister main, integriq development 5fa0a3ed with the mock register demo data loaded through the setup action. `tests/e2e/inavigator-case-types.spec.ts`: 1 passed, 1 skipped. The demo request reads created 2, changed 1, removed 1, unchanged 14, and the screen showed exactly those counts and tabs. The skipped superseded scenario is REQ-INAV-004's, covered by Task 4's PHPUnit; its e2e half waits on the Task 2 import (blocked on Task 1) and stays declared in the spec.
 
 ## Verification
 

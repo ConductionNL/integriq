@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/peppol-access-point-connector/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the sandbox/mock Peppol Access Point provider.
  *
- * @spec openspec/changes/peppol-access-point-connector/specs/peppol-access-point-connector/spec.md#requirement-access-point-provider-abstraction-with-log-and-generic-rest-bindings-req-002
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/specs/peppol-access-point-connector/spec.md#requirement-access-point-provider-abstraction-with-log-and-generic-rest-bindings-req-002
  */
 class LogPeppolAccessPointProviderTest extends TestCase {
 
@@ -131,4 +131,15 @@ class LogPeppolAccessPointProviderTest extends TestCase {
 		$this->assertSame('1210.00', (string)$xml->xpath('//cbc:PayableAmount')[0]);
 		$this->assertSame('Leverancier Voorbeeld B.V.', (string)$xml->xpath('//cbc:RegistrationName')[0]);
 	}//end testFetchInboundDocumentAnswersTheFixtureInvoice()
+
+	/**
+	 * A mockParticipants value that is not a list finds no participant.
+	 *
+	 * @return void
+	 */
+	public function testLookupParticipantWithAMalformedMockList(): void {
+		$result = $this->provider->lookupParticipant(sourceConfiguration: ['mockParticipants' => '0192:1234567890'], peppolId: '0192:1234567890');
+
+		$this->assertSame(['exists' => false, 'supportedDocTypes' => []], $result);
+	}//end testLookupParticipantWithAMalformedMockList()
 }//end class

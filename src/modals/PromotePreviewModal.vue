@@ -24,15 +24,13 @@
     4. POST /api/promotions with confirmed:true
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="promotePreviewModal"
+		:name="t('integriq', 'Promote configuration')"
 		size="large"
 		data-testid="promote-preview-modal"
-		@close="onClose">
+		@closing="onClose">
 		<div class="oc-promote-modal">
-			<h2>{{ t('integriq', 'Promote configuration') }}</h2>
-
 			<!-- Step 1: pick configuration group + target environment -->
 			<div v-if="step === 'select'" class="oc-promote-modal__step">
 				<NcSelect
@@ -58,22 +56,6 @@
 				<NcNoteCard v-if="errorMessage" type="error">
 					{{ errorMessage }}
 				</NcNoteCard>
-
-				<div class="oc-promote-modal__actions">
-					<NcButton variant="tertiary" @click="close">
-						{{ t('integriq', 'Cancel') }}
-					</NcButton>
-					<NcButton
-						variant="primary"
-						:disabled="!canPreview || previewing"
-						data-testid="promote-run-preview"
-						@click="runPreview">
-						<template #icon>
-							<NcLoadingIcon v-if="previewing" :size="20" />
-						</template>
-						{{ t('integriq', 'Preview') }}
-					</NcButton>
-				</div>
 			</div>
 
 			<!-- Step 2: preview + credential rebind + confirm -->
@@ -125,7 +107,7 @@
 						{{
 							t(
 								'integriq',
-								'These Sources authenticate via a credential reference from THIS environment. Supply the equivalent credential name valid on the target — the reference is rewritten, never a secret.',
+								'These Sources authenticate via a credential reference from THIS environment. Supply the equivalent credential name valid on the target. The reference is rewritten, never a secret.',
 							)
 						}}
 					</p>
@@ -143,7 +125,7 @@
 							:placeholder="
 								t(
 									'integriq',
-									'Target credential name (optional — leave blank to send as-is)',
+									'Target credential name (optional; leave blank to send as-is)',
 								)
 							"
 							:data-testid="`promote-rebind-input-${entry.slug}`" />
@@ -190,28 +172,45 @@
 				<NcNoteCard v-if="errorMessage" type="error">
 					{{ errorMessage }}
 				</NcNoteCard>
-
-				<div class="oc-promote-modal__actions">
-					<NcButton variant="tertiary" @click="backToSelect">
-						{{ t('integriq', 'Back') }}
-					</NcButton>
-					<NcButton
-						variant="primary"
-						:disabled="confirming || testsBlockConfirm"
-						data-testid="promote-confirm"
-						@click="confirmPromotion">
-						<template #icon>
-							<NcLoadingIcon v-if="confirming" :size="20" />
-						</template>
-						{{ t('integriq', 'Confirm promotion') }}
-					</NcButton>
-				</div>
 			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<template v-if="step === 'select'">
+				<NcButton variant="tertiary" @click="close">
+					{{ t('integriq', 'Cancel') }}
+				</NcButton>
+				<NcButton
+					variant="primary"
+					:disabled="!canPreview || previewing"
+					data-testid="promote-run-preview"
+					@click="runPreview">
+					<template #icon>
+						<NcLoadingIcon v-if="previewing" :size="20" />
+					</template>
+					{{ t('integriq', 'Preview') }}
+				</NcButton>
+			</template>
+			<template v-else>
+				<NcButton variant="tertiary" @click="backToSelect">
+					{{ t('integriq', 'Back') }}
+				</NcButton>
+				<NcButton
+					variant="primary"
+					:disabled="confirming || testsBlockConfirm"
+					data-testid="promote-confirm"
+					@click="confirmPromotion">
+					<template #icon>
+						<NcLoadingIcon v-if="confirming" :size="20" />
+					</template>
+					{{ t('integriq', 'Confirm promotion') }}
+				</NcButton>
+			</template>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
@@ -219,7 +218,6 @@ import {
 	NcButton,
 	NcCheckboxRadioSwitch,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcSelect,
 } from '@nextcloud/vue'
@@ -314,7 +312,7 @@ export default {
 
 	components: {
 		PreviewBucket,
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcSelect,
 		NcLoadingIcon,
@@ -662,7 +660,6 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	padding: 20px;
 	min-width: 640px;
 	max-width: 900px;
 }
@@ -703,12 +700,5 @@ export default {
 
 .oc-promote-modal__rebind-row input {
 	width: 100%;
-}
-
-.oc-promote-modal__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

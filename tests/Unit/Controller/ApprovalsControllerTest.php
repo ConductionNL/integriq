@@ -28,7 +28,7 @@ use OCA\Integriq\Service\ApprovalDecisionService;
 use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\EndpointService;
 use OCA\Integriq\Service\EngineSignalService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\RetiredFlowRunCloser;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -69,9 +69,9 @@ class ApprovalsControllerTest extends TestCase {
 	private $synchronizationService;
 
 	/**
-	 * @var FlowRunnerService|\PHPUnit\Framework\MockObject\MockObject
+	 * @var RetiredFlowRunCloser|\PHPUnit\Framework\MockObject\MockObject
 	 */
-	private $flowRunnerService;
+	private $retiredFlowRuns;
 
 	/**
 	 * @var EngineSignalService|\PHPUnit\Framework\MockObject\MockObject
@@ -110,7 +110,7 @@ class ApprovalsControllerTest extends TestCase {
 		$this->approvalService = $this->createMock(ApprovalService::class);
 		$this->endpointService = $this->createMock(EndpointService::class);
 		$this->synchronizationService = $this->createMock(SynchronizationService::class);
-		$this->flowRunnerService = $this->createMock(FlowRunnerService::class);
+		$this->retiredFlowRuns = $this->createMock(RetiredFlowRunCloser::class);
 		$this->orObjectService = $this->createMock(OrObjectService::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->userSession = $this->createMock(IUserSession::class);
@@ -131,7 +131,7 @@ class ApprovalsControllerTest extends TestCase {
 			$this->approvalService,
 			$this->endpointService,
 			$this->synchronizationService,
-			$this->flowRunnerService,
+			$this->retiredFlowRuns,
 			$this->orObjectService,
 			$l,
 			$this->createMock(LoggerInterface::class),
@@ -269,31 +269,26 @@ class ApprovalsControllerTest extends TestCase {
 	}//end testApproveEndpointHappyPathResumesAndCompletes()
 
 	/**
-	 * TC-10: approving a flow-sourced approval_request (flowRunId set)
-	 * resumes via FlowRunnerService::resumeFromApproval() — flow-orchestration
-	 * REQ-005.
+	 * TC-10: approving a suspension of the retired step-list runner
+	 * (flowRunId set) is refused with 410 and leaves the request untouched:
+	 * that runner is gone, so the run cannot resume.
 	 *
 	 * @return void
 	 */
-	public function testApproveFlowHappyPathResumesAndCompletes(): void {
+	public function testApproveRetiredFlowRunIsGone(): void {
 		$request = $this->entity(['status' => 'pending', 'approverGroup' => 'woo-approvers', 'flowRunId' => 'flow-run-1', 'resumeStepOrder' => 30, 'snapshot' => []]);
 		$this->approvalService->method('find')->willReturn($request);
 		$this->approvalService->method('isAuthorizedApprover')->willReturn(true);
 
-		$flowRun = $this->entity(['status' => 'completed'], 'flow-run-1');
-		$this->flowRunnerService->expects($this->once())->method('resumeFromApproval')->willReturn($flowRun);
-
-		$this->approvalService->expects($this->once())->method('completeApproval')
-			->willReturn($this->entity(['status' => 'approved', 'approvedAt' => 'now'], 'approval-1'));
+		$this->approvalService->expects($this->never())->method('completeApproval');
+		$this->retiredFlowRuns->expects($this->never())->method('closeOnRejection');
 
 		$response = $this->controller->approve('approval-1');
 
-		$this->assertSame(200, $response->getStatus());
-		$data = $response->getData();
-		$this->assertSame('completed', $data['status']);
-		$this->assertSame('approved', $data['_approval']['status']);
+		$this->assertSame(410, $response->getStatus());
+		$this->assertArrayHasKey('error', $response->getData());
 
-	}//end testApproveFlowHappyPathResumesAndCompletes()
+	}//end testApproveRetiredFlowRunIsGone()
 
 	/**
 	 * Approving an ENGINE-run approval_request (engineRunUuid set) finalizes
@@ -370,9 +365,8 @@ class ApprovalsControllerTest extends TestCase {
 	}//end testApproveEngineRunUndeliveredStillCompletes()
 
 	/**
-	 * TC-11: rejecting a flow-sourced approval_request stops the flow_run
-	 * via FlowRunnerService::stopFromApprovalOutcome() — flow-orchestration
-	 * REQ-005.
+	 * TC-11: rejecting a suspension of the retired runner stops its flow_run
+	 * via RetiredFlowRunCloser::closeOnRejection() (flow-orchestration REQ-005).
 	 *
 	 * @return void
 	 */
@@ -384,7 +378,7 @@ class ApprovalsControllerTest extends TestCase {
 		$this->approvalService->method('reject')
 			->willReturn($this->entity(['status' => 'rejected', 'flowRunId' => 'flow-run-1', 'rejectedAt' => 'now'], 'approval-1'));
 
-		$this->flowRunnerService->expects($this->once())->method('stopFromApprovalOutcome');
+		$this->retiredFlowRuns->expects($this->once())->method('closeOnRejection');
 
 		$response = $this->controller->reject('approval-1');
 
@@ -662,4 +656,40 @@ class ApprovalsControllerTest extends TestCase {
 		$this->assertSame(['error' => 'nope'], $this->controller->approve('approval-1')->getData());
 
 	}//end testApproveAsksForTheApproveAction()
+
+	/**
+	 * index() and show() answer 401 to a caller without a session, before the
+	 * service is asked anything.
+	 *
+	 * @return void
+	 */
+	public function testListAndShowNeedASignedInCaller(): void {
+		$this->approvalService->expects($this->never())->method('listFor');
+		$this->approvalService->expects($this->never())->method('find');
+		$anonymous = $this->createMock(IUserSession::class);
+		$anonymous->method('getUser')->willReturn(null);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$controller = new ApprovalsController('integriq', $this->request, $this->approvalService, $this->createMock(\OCA\Integriq\Service\ApprovalDecisionService::class), $this->actionAuth, $anonymous, $l);
+
+		foreach ([$controller->index(), $controller->show('approval-1')] as $response) {
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+			$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+		}
+	}//end testListAndShowNeedASignedInCaller()
+
+	/**
+	 * show() refuses a caller who is neither an approver nor the requester.
+	 *
+	 * @return void
+	 */
+	public function testShowRefusesAnOutsider(): void {
+		$this->approvalService->method('find')->willReturn($this->entity(['status' => 'pending', 'requesterUserId' => 'bob']));
+		$this->approvalService->method('isAuthorizedApprover')->willReturn(false);
+
+		$response = $this->controller->show('approval-1');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertSame(['error' => 'Not authorized to view this approval request'], $response->getData());
+	}//end testShowRefusesAnOutsider()
 }//end class

@@ -24,6 +24,7 @@ use OCA\Integriq\Repair\MaterializeCatalogItems;
 use OCA\Integriq\Service\CatalogRegistryService;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Service\Integration\IntegrationProvider;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -35,6 +36,8 @@ use Psr\Log\NullLogger;
 /**
  * Tests for CatalogRegistryService::collect() / resolveStatus() /
  * findSeedSourcePayload().
+ *
+ * @covers \OCA\Integriq\Service\CatalogRegistryService
  */
 class CatalogRegistryServiceTest extends TestCase {
 	/**
@@ -188,7 +191,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sources-database-adapter/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-relational-database-is-a-source-with-declared-statements-req-dbsf-001
 	 */
 	public function testTheDatabaseAdapterIsListedUnderDataInfrastructure(): void {
 		$this->registry->withProviders([$this->makeProvider('data-infra-database', 'Relational database (PostgreSQL, MySQL, MariaDB, SQL Server)')]);
@@ -247,7 +250,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/hr-data-exchange/spec.md#requirement-a-learning-platform-learns-who-works-where-and-finished-trainings-come-back-req-hrx-002
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/hr-data-exchange/spec.md#requirement-a-learning-platform-learns-who-works-where-and-finished-trainings-come-back-req-hrx-002
 	 */
 	public function testTheLearningPlatformTemplatesAreEducationData(): void {
 		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
@@ -263,7 +266,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/hr-data-exchange/spec.md#requirement-a-ready-payroll-handoff-reaches-the-bureau-and-its-payslips-come-back-req-hrx-001
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/hr-data-exchange/spec.md#requirement-a-ready-payroll-handoff-reaches-the-bureau-and-its-payslips-come-back-req-hrx-001
 	 */
 	public function testThePayrollBureauTemplatesArePayroll(): void {
 		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
@@ -328,9 +331,11 @@ class CatalogRegistryServiceTest extends TestCase {
 			],
 			'source-uuid-1'
 		);
+		// The slug is the object's own (@self.slug), and OpenRegister resolves it as the id (#1187).
+		$sourceEntity->setSlug('brp-haalcentraal');
 
-		$this->orObjectService->method('findAll')
-			->willReturn(['results' => [$sourceEntity], 'total' => 1]);
+		$this->orObjectService->method('find')
+			->willReturnCallback(static fn (string $id) => $id === 'brp-haalcentraal' ? $sourceEntity : throw new \OCP\AppFramework\Db\DoesNotExistException($id));
 
 		$status = $this->makeService()->resolveStatus(
 			[
@@ -349,8 +354,8 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testResolveStatusMockSeededDormantWhenSourceMissing(): void {
-		$this->orObjectService->method('findAll')
-			->willReturn(['results' => [], 'total' => 0]);
+		$this->orObjectService->method('find')
+			->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('nonexistent-source'));
 
 		$status = $this->makeService()->resolveStatus(
 			[
@@ -505,7 +510,7 @@ class CatalogRegistryServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
+	 * @spec openspec/specs/objecten-api-facade/spec.md#requirement-a-leaf-app-declares-the-objecttypes-it-publishes-req-oaf-006
 	 */
 	public function testTheObjectenApiIsOneAdapterCard(): void {
 		$service = $this->makeService();
@@ -593,4 +598,114 @@ class CatalogRegistryServiceTest extends TestCase {
 
 		$this->assertSame([], $wrong, 'bookkeeping templates outside the bookkeeping categories');
 	}//end testEveryBookkeepingTemplateHasABookkeepingCategory()
+
+	/**
+	 * #3866: every template docs/features/connector-catalog.md names for one of
+	 * shillinq's connection families is a catalogue entry that can be
+	 * instantiated, so a family's `sourceTemplate` never points at nothing.
+	 * Digipoort is listed as an adapter card that enables the `digipoort-sbr` seed.
+	 *
+	 * @return void
+	 */
+	public function testEveryShillinqFamilyTemplateIsInTheCatalogue(): void {
+		$families = [
+			'digipoort-sbr' => ['digipoort-sbr'],
+			'salarisbureau' => ['nmbrs-payroll', 'loket-payroll', 'payroll-sftp-drop'],
+			'mollie' => ['mollie-payments'],
+			'deposit-payment' => ['mollie-payments'],
+			'bunq' => ['psd2-bank-aggregator'],
+			'treasury-rates' => ['ecb-eurofxref-daily'],
+			'kvk' => ['kvk'],
+			'cbs-iv3' => ['digipoort-sbr'],
+			'bzk-sisa' => ['digipoort-sbr'],
+			'cbs-bestanden' => ['digipoort-sbr'],
+		];
+
+		$service = $this->makeService();
+		// A card names the seed its Instantiate enables, whether it is listed as a template or as an adapter.
+		$instantiable = array_column($service->collect(), 'sourceTemplateSlug');
+		$missing = [];
+		foreach ($families as $family => $templates) {
+			foreach ($templates as $template) {
+				if (in_array($template, $instantiable, true) === false
+					|| $service->findSeedSourcePayload($template) === null
+				) {
+					$missing[] = $family . ' -> ' . $template;
+				}
+			}
+		}
+
+		$this->assertSame([], $missing, 'shillinq families whose template left the catalogue');
+	}//end testEveryShillinqFamilyTemplateIsInTheCatalogue()
+	/**
+	 * A provider in a group falls back to "<Group> integrations"; a contributed card is listed too.
+	 *
+	 * @return void
+	 */
+	public function testAGroupedProviderAndAContributedTemplate(): void {
+		$provider = $this->createMock(IntegrationProvider::class);
+		$provider->method('getId')->willReturn('some-grouped-adapter');
+		$provider->method('getLabel')->willReturn('Grouped');
+		$provider->method('getIcon')->willReturn('Database');
+		$provider->method('getGroup')->willReturn('finance');
+		$provider->method('isEnabled')->willReturn(true);
+		$this->registry->withProviders([$provider]);
+
+		$contributed = $this->createMock(\OCA\Integriq\Service\Catalog\ContributedTemplates::class);
+		$contributed->expects($this->atLeastOnce())->method('cards')->willReturn(
+			[['slug' => 'template:extension-card', 'name' => 'From an extension', 'sourceType' => 'api']]
+		);
+
+		$service = new CatalogRegistryService($this->registry, $this->orObjectService, $this->appConfig, new NullLogger(), null, $contributed);
+		$bySlug = array_column($service->collect(), null, 'slug');
+
+		$this->assertSame('Finance integrations', $bySlug['adapter:some-grouped-adapter']['category']);
+		$this->assertArrayHasKey('template:extension-card', $bySlug);
+		$this->assertSame('From an extension', $bySlug['template:extension-card']['name']);
+		$this->assertArrayNotHasKey('sourceType', $bySlug['template:extension-card']);
+		$this->assertArrayHasKey('icon', $bySlug['template:extension-card']);
+	}//end testAGroupedProviderAndAContributedTemplate()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A seed fragment that cannot be read is skipped; the other templates are still listed.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSeedFragmentIsSkipped(): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => str_ends_with((string)$args[0], '/brp-haalcentraal-source.json') ? false : $real(...$args)
+		);
+
+		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
+
+		$this->assertArrayNotHasKey('source-template:brp-haalcentraal', $bySlug);
+		$this->assertArrayHasKey('source-template:github-api', $bySlug);
+	}//end testAnUnreadableSeedFragmentIsSkipped()
+
+	/**
+	 * A seed fragment that is not a JSON object is skipped with a warning naming the file.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedSeedFragmentIsSkippedWithAWarning(): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => str_ends_with((string)$args[0], '/brp-haalcentraal-source.json') ? 'not json' : $real(...$args)
+		);
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[integriq] CatalogRegistryService: skipping malformed seed fragment brp-haalcentraal-source.json');
+
+		$service = new CatalogRegistryService($this->registry, $this->orObjectService, $this->appConfig, $logger, null);
+		$bySlug = array_column($service->collect(), null, 'slug');
+
+		$this->assertArrayNotHasKey('source-template:brp-haalcentraal', $bySlug);
+		$this->assertArrayHasKey('source-template:github-api', $bySlug);
+	}//end testAMalformedSeedFragmentIsSkippedWithAWarning()
 }//end class

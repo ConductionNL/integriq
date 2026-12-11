@@ -65,6 +65,7 @@ use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectDeletingEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
+use OCA\OpenRegister\Event\RegistrySubscriptionEndedEvent;
 use OCA\OpenRegister\Event\RegistrySubscriptionRequestedEvent;
 use OCA\OpenRegister\Event\TaskTerminalEvent;
 use OCA\Tables\Event\RowAddedEvent;
@@ -110,6 +111,8 @@ final class EventListenerBindings {
 		$this->registerRosterAndLaunchListeners(context: $context);
 		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, WalkthroughStateListener::class);
+		// REQ-GTP-006 (sandboxed-tenant-scripts): the rule editor offers `script` only when the runner is there.
+		$context->registerEventListener(BeforeTemplateRenderedEvent::class, ScriptRuntimeStateListener::class);
 	}//end register()
 
 	/**
@@ -243,7 +246,7 @@ final class EventListenerBindings {
 		$context->registerEventListener(TaskTerminalEvent::class, SharedApprovalTaskListener::class);
 		$context->registerEventListener(ExchangeJobRequestedEvent::class, ExchangeJobRequestedListener::class);
 		// StUF-ZDS case messages a sibling app asks for (decision 193: dossiq's
-		// creeerZaak/actualiseerZaak/geefZaakdetails/genereerZaakIdentificatie/vrijBericht).
+		// creeerZaak/updateZaak/actualiseerZaakstatus/geefZaakdetails/genereerZaakIdentificatie/vrijBericht).
 		$context->registerEventListener(StufZdsCaseRequestedEvent::class, StufZdsCaseRequestedListener::class);
 		// A confirmation a sibling app received on its own wire-contract URL (dossiq /api/stuf/inbound, one release).
 		$context->registerEventListener(StufZdsConfirmationReceivedEvent::class, StufZdsConfirmationReceivedListener::class);
@@ -315,6 +318,11 @@ final class EventListenerBindings {
 			eventName: RegistrySubscriptionRequestedEvent::class,
 			className: RegistrySubscriptionRequestedListener::class
 		);
+		// #2706: the object that ended its subscription stops following; the last one ends it at the registry.
+		$dispatcher->addServiceListener(
+			eventName: RegistrySubscriptionEndedEvent::class,
+			className: RegistrySubscriptionEndedListener::class
+		);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: ObjectUpdatedEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: ViewDeletedEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: ObjectDeletedEventListener::class);
@@ -368,8 +376,16 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: ApiProductInventoryListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: ApiProductInventoryListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: ApiProductInventoryListener::class);
+		// integriq#2105 (Ruben, 8 Dec): a mailbox source's handler group reads that mailbox's
+		// mail; a saved or deleted mailbox source rewrites mail_message's read rules.
+		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: MailHandlerAccessListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: MailHandlerAccessListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: MailHandlerAccessListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ProductChannelSlugGuardListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ProductChannelSlugGuardListener::class);
+		// REQ-GTP-005/006 (sandboxed-tenant-scripts): a script rule the instance cannot run is not stored.
+		$dispatcher->addServiceListener(eventName: ObjectCreatingEvent::class, className: ScriptRuleGuardListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectUpdatingEvent::class, className: ScriptRuleGuardListener::class);
 		// REQ-SOW-001 (signed-outbound-webhooks): the Webhooks page saves a
 		// subscription through OpenRegister's object API, so the signing
 		// default and the unsigned-needs-a-reason refusal run on its stoppable
@@ -487,6 +503,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: EndpointCacheInvalidationListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: EndpointCacheInvalidationListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: EndpointCacheInvalidationListener::class);
+		// #1187: a Source write refreshes the stored status of the catalog cards it backs.
+		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: CatalogStatusListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: CatalogStatusListener::class);
 	}//end registerEndpointCacheListeners()
 
 	/**

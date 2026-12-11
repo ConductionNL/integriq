@@ -39,7 +39,7 @@ interface WebhookGateInterface {
 	 *
 	 * @return DsoIdentity|JSONResponse The identity, or the 401/503 answer.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function identify(WebhookProfile|string $profile, string $rawBody, IRequest $request): DsoIdentity|JSONResponse;
 
@@ -50,7 +50,7 @@ interface WebhookGateInterface {
 	 *
 	 * @return DsoIdentity|JSONResponse The identity, or the 503 answer.
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function identifyAccount(WebhookProfile|string $profile): DsoIdentity|JSONResponse;
 
@@ -62,7 +62,7 @@ interface WebhookGateInterface {
 	 *
 	 * @return mixed Whatever the work returns.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-a-signed-webhook-acts-as-its-consumers-account-req-cm-020
 	 */
 	public function deliver(DsoIdentity $identity, callable $operation): mixed;
 
@@ -74,7 +74,7 @@ interface WebhookGateInterface {
 	 *
 	 * @return JSONResponse The 503 answer.
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
 	 */
 	public function notStored(WebhookProfile|string $profile, string $reason): JSONResponse;
 }

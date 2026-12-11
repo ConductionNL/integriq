@@ -11,10 +11,11 @@ import { translate as t } from '@nextcloud/l10n'
  *
  * @param {string} component The registered section component.
  * @param {string} title The translated section title.
- * @return {{component: string, title: string}} The section.
+ * @param {boolean} [wide] Whether the section spans the whole board grid.
+ * @return {{component: string, title: string, wide: boolean}} The section.
  */
-function section(component, title) {
-	return { component, title }
+function section(component, title, wide = false) {
+	return { component, title, wide }
 }
 
 /**
@@ -68,6 +69,7 @@ function connectionsTab() {
 				'OpenFormulierenConnectionSettings',
 				t('integriq', 'Open Formulieren connection'),
 			),
+			section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
 		],
 	}
 }
@@ -96,7 +98,10 @@ function governmentTab() {
 				'BerichtenboxSettings',
 				t('integriq', 'MijnOverheid Berichtenbox'),
 			),
-			section('IdpRegistrationSettings', t('integriq', 'Authenticatie')),
+			// Full width: the registrations table does not fit half the grid (board IqManageConnections).
+			section('IdpRegistrationSettings', t('integriq', 'Authenticatie'), true),
+			// Beside Authenticatie, as REQ-EUDI-002 places it (#2174).
+			section('EudiIssuerKeySettings', t('integriq', 'EUDI issuer key')),
 			section(
 				'InformationCategoryStarterSetSettings',
 				t('integriq', 'Woo starter set'),

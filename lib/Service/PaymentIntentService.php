@@ -282,7 +282,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 * @return array{result: string, outcome: ?string, paymentStatus: ?string} `applied` or `noop`.
 	 *
 	 * @spec openspec/specs/live-payment-providers/spec.md#requirement-idempotency-on-payment-id-a-replayed-webhook-must-not-double-reconcile-req-lpp-005
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
 	 */
 	public function applyStatus(ObjectEntity $record, string $providerPaymentId, string $nativeStatus): array {
 		$data = $record->getObject();
@@ -536,7 +536,7 @@ class PaymentIntentService implements PaymentIntentServiceInterface {
 	 *
 	 * @return ObjectEntity|null The matching record, or null when none exists.
 	 *
-	 * @spec openspec/changes/payment-sandbox-checkout/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-29-payment-sandbox-checkout/tasks.md#task-2
 	 */
 	public function findPaymentIntent(string $providerPaymentId): ?ObjectEntity {
 		$matches = $this->objectService->findAll(

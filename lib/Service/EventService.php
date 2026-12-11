@@ -47,6 +47,7 @@ use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Security\EgressGuard;
+use OCA\Integriq\Service\Security\FilterExpressionLanguage;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -58,7 +59,6 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 
 /**
  * Service class for managing events and their delivery.
@@ -92,8 +92,8 @@ use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
  * normalization, so a two-way constructor dependency would be circular (see that class's
  * docblock).
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
- * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
  * @spec openspec/specs/peppol-access-point-connector/spec.md#requirement-delivery-status-cloudevents-on-every-state-change-req-004
  */
 class EventService implements EventServiceInterface {
@@ -147,7 +147,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @var string
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	public const DELIVERY_REQUESTED_TYPE = 'nl.conduction.delivery.requested';
 
@@ -255,7 +255,7 @@ class EventService implements EventServiceInterface {
 	 * @return boolean True when at least one `event_subscription` with
 	 *                 `status = 'active'` exists.
 	 *
-	 * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-3
 	 */
 	public function hasActiveSubscriptions(): bool {
 		$matches = $this->objectService->findAll(
@@ -489,7 +489,7 @@ class EventService implements EventServiceInterface {
 	 * @return boolean
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function doesEventMatchSubscription(ObjectEntity $event, ObjectEntity $subscription): bool {
 		$eventData = $event->getObject();
@@ -533,7 +533,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array<string, string> The attribute, or [] when the object has no organisation.
 	 *
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function organisationAttribute(ObjectEntity $object): array {
 		$organisation = $this->organisationOf(object: $object);
@@ -599,11 +599,13 @@ class EventService implements EventServiceInterface {
 						break;
 
 					case 'expression':
+						// A subscriber-written expression: no functions, plain data
+						// only (integriq#967). New filters should use `jsonlogic`.
 						if ($expressionLanguage === null) {
-							$expressionLanguage = new ExpressionLanguage();
+							$expressionLanguage = new FilterExpressionLanguage();
 						}
 
-						if ($expressionLanguage->evaluate($condition, $eventData) === false) {
+						if ($expressionLanguage->evaluateFilter(expression: (string)$condition, eventData: $eventData) === false) {
 							return false;
 						}
 						break;
@@ -686,8 +688,8 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return boolean True when delivered successfully.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-push-delivery-with-status-tracking-and-retry-sweep-req-002
 	 */
 	public function deliverMessage(ObjectEntity $message, ?ExecutionTraceContext $trace = null): bool {
@@ -841,7 +843,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
 	 */
 	private function buildPushRequest(PushDelivery $delivery): void {
 		$subscriptionData = $delivery->subscriptionData;
@@ -880,7 +882,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return string|null The previous secret, or null outside the grace period.
 	 *
-	 * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-2
 	 */
 	private function previousSigningSecret(array $subscriptionData): ?string {
 		if ($this->signatureService->isRotationGraceActive(
@@ -1120,7 +1122,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-retry-backoff-policy-must-be-independently-configurable-req-009
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-an-unsigned-subscription-and-an-unsigned-attempt-are-marked-req-sow-003
 	 */
@@ -1201,7 +1203,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return string ISO 8601 timestamp of the next scheduled attempt.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-retry-backoff-policy-must-be-independently-configurable-req-009
 	 */
 	private function computeNextAttempt(DateTime $base, int $retryCount, ?int $retryAfter, array $retryPolicy = []): string {
@@ -1230,7 +1232,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return integer|null Seconds to wait, or null when the header is absent/unparseable.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 */
 	private function parseRetryAfter(string $header): ?int {
 		$header = trim($header);
@@ -1264,7 +1266,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array The attempts array with the new entry appended.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-2
 	 * @spec openspec/specs/webhook-signing/spec.md#requirement-an-unsigned-subscription-and-an-unsigned-attempt-are-marked-req-sow-003
 	 */
 	private function appendAttempt(array $attempts, string $at, ?int $statusCode, ?string $error, ?bool $signed = null): array {
@@ -1597,7 +1599,7 @@ class EventService implements EventServiceInterface {
 	 * @return boolean True when the flow run ended in a non-error terminal status.
 	 *
 	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-flow-runs-via-cron-endpoint-rule-event-or-manual-trigger-req-007
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function dispatchFlowAction(ActionDelivery $delivery): bool {
 		$flowId = trim((string)($delivery->action['flowId'] ?? ''));
@@ -1699,7 +1701,12 @@ class EventService implements EventServiceInterface {
 		}
 
 		try {
-			return $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: $schema));
+			return $this->objectService->find(
+				id: $id,
+				options: new ObjectFindOptions(register: 'integriq', schema: $schema),
+				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+				_rbac: false
+			);
 		} catch (\Throwable $e) {
 			return null;
 		}
@@ -1767,7 +1774,7 @@ class EventService implements EventServiceInterface {
 				source: $source,
 				endpoint: '/notificaties',
 				method: 'POST',
-				config: ['json' => $body]
+				config: ActionDelivery::callConfig(message: $delivery->message, config: ['json' => $body])
 			);
 		} catch (\Throwable $e) {
 			return $this->failActionRun(delivery: $delivery, exception: $e);
@@ -1818,7 +1825,7 @@ class EventService implements EventServiceInterface {
 		}
 
 		try {
-			$callLog = $this->callService->call(source: $target['source'], endpoint: '', method: 'POST', config: ['json' => $target['body']]);
+			$callLog = $this->callService->call(source: $target['source'], endpoint: '', method: 'POST', config: ActionDelivery::callConfig(message: $delivery->message, config: ['json' => $target['body']]));
 		} catch (\Throwable $e) {
 			return $this->failActionRun(delivery: $delivery, exception: $e);
 		}
@@ -2104,7 +2111,7 @@ class EventService implements EventServiceInterface {
 				source: $run->source,
 				endpoint: (string)($run->action['endpoint'] ?? ''),
 				method: (string)($run->action['method'] ?? 'POST'),
-				config: ['json' => $mappedResult]
+				config: ActionDelivery::callConfig(message: $run->message, config: ['json' => $mappedResult])
 			);
 		} catch (\Throwable $exception) {
 			$this->logger->error(
@@ -2196,18 +2203,39 @@ class EventService implements EventServiceInterface {
 			$cloudEvent = [];
 		}
 
+		$publication = $this->brokerPublication(
+			cloudEvent: $cloudEvent,
+			subscriptionData: $delivery->subscriptionData,
+			action: $delivery->action
+		);
+		$startedAt = microtime(true);
 		try {
-			$result = $transport->publish(
-				publication: $this->brokerPublication(
-					cloudEvent: $cloudEvent,
-					subscriptionData: $delivery->subscriptionData,
-					action: $delivery->action
-				),
-				configuration: $configuration
-			);
+			$result = $transport->publish(publication: $publication, configuration: $configuration);
 		} catch (\Throwable $exception) {
+			$this->traceBrokerPublish(
+				delivery: $delivery,
+				brokerId: $brokerId,
+				publication: $publication,
+				status: 'error',
+				output: ['error' => $exception->getMessage()],
+				startedAt: $startedAt
+			);
 			return $this->failActionRun(delivery: $delivery, exception: $exception);
 		}
+
+		$this->traceBrokerPublish(
+			delivery: $delivery,
+			brokerId: $brokerId,
+			publication: $publication,
+			status: $result->isPublished() === true ? 'success' : 'error',
+			output: [
+				'status' => $result->getStatus(),
+				'statusCode' => $result->getStatusCode(),
+				'reference' => $result->getReference(),
+				'detail' => $result->getDetail(),
+			],
+			startedAt: $startedAt
+		);
 
 		if ($result->isPublished() === true) {
 			$this->recordDeliverySuccess(message: $delivery->message);
@@ -2227,6 +2255,63 @@ class EventService implements EventServiceInterface {
 		return false;
 
 	}//end dispatchBrokerAction()
+
+	/**
+	 * Records a broker publish as a redacted `call` step on the delivery's trace, if it has one.
+	 *
+	 * The broker is a trusted processor (Ruben, 8 Dec 2026, #2141): it gets the
+	 * CloudEvent as is. The trace keeps where it went and how it was answered,
+	 * never the event's `data`, so the step can be answered for without copying
+	 * personal data into the trace.
+	 *
+	 * @param ActionDelivery    $delivery    The message being dispatched and its trace.
+	 * @param string            $brokerId    The broker the message was handed to.
+	 * @param BrokerPublication $publication The publication that was sent.
+	 * @param string            $status      success or error.
+	 * @param array             $output      The broker's answer, or the error.
+	 * @param float             $startedAt   microtime(true) before the publish.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-broker-dispatch-leaves-a-redacted-trace-step-req-ebsc-005
+	 */
+	private function traceBrokerPublish(
+		ActionDelivery $delivery,
+		string $brokerId,
+		BrokerPublication $publication,
+		string $status,
+		array $output,
+		float $startedAt
+	): void {
+		if ($delivery->trace === null) {
+			return;
+		}
+
+		$cloudEvent = $publication->getCloudEvent();
+		$registry = new SensitiveFieldRegistry();
+		$delivery->trace->addStep(
+			type: 'call',
+			name: ($delivery->subscriptionData['name'] ?? $brokerId),
+			timing: null,
+			status: $status,
+			// The routing key is an address, not a secret; the registry masks
+			// every name ending in "key", so it joins after the redaction.
+			input: $registry->redactArray(
+				data: [
+					'brokerId' => $brokerId,
+					'topic' => $publication->getTopic(),
+					'contentMode' => $publication->getContentMode(),
+					'eventId' => $publication->getEventId(),
+					'eventType' => ($cloudEvent['type'] ?? null),
+					'eventSource' => ($cloudEvent['source'] ?? null),
+					'headers' => $publication->getHeaders(),
+				]
+			) + ['routingKey' => $publication->getRoutingKey()],
+			output: $registry->redactArray(data: $output),
+			startedAtMicrotime: $startedAt,
+			finishedAtMicrotime: microtime(true),
+		);
+	}//end traceBrokerPublish()
 
 	/**
 	 * Build the publication one broker dispatch sends.
@@ -2456,7 +2541,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
 	 */
 	private function dispatchDeliveryConcluded(
 		ObjectEntity $message,
@@ -2570,13 +2655,14 @@ class EventService implements EventServiceInterface {
 	 * @throws InvalidMessageStateException When the message is not in a replayable state.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-2
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-replay-returning-the-message-to-the-delivery-machine-req-dlr-003
 	 */
 	public function replayMessage(string $id, string $actorUid): ObjectEntity {
 		$message = $this->objectService->find(
 			id: $id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message'),
+			_rbac: false
 		);
 		$messageData = $message->getObject();
 		$status = ($messageData['status'] ?? '');
@@ -2597,7 +2683,8 @@ class EventService implements EventServiceInterface {
 		// Attempts[] is deliberately preserved across the replay campaign.
 		$saved = $this->objectService->saveObject(
 			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
+			_rbac: false
 		);
 
 		// Re-enter the delivery machine immediately, through the SAME action
@@ -2608,7 +2695,8 @@ class EventService implements EventServiceInterface {
 
 		return $this->objectService->find(
 			id: $message->getUuid(),
-			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message'),
+			_rbac: false
 		);
 
 	}//end replayMessage()
@@ -2684,12 +2772,13 @@ class EventService implements EventServiceInterface {
 	 * @throws InvalidMessageStateException When the message is not in a discardable state.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-2
 	 */
 	public function discardMessage(string $id, string $actorUid): ObjectEntity {
 		$message = $this->objectService->find(
 			id: $id,
-			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message')
+			options: new ObjectFindOptions(register: 'integriq', schema: 'event_message'),
+			_rbac: false
 		);
 		$messageData = $message->getObject();
 		$status = ($messageData['status'] ?? '');
@@ -2709,7 +2798,8 @@ class EventService implements EventServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
+			_rbac: false
 		);
 
 	}//end discardMessage()
@@ -2780,7 +2870,8 @@ class EventService implements EventServiceInterface {
 			$message->setObject($messageData);
 			$this->objectService->saveObject(
 				object: $messageData,
-				options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid())
+				options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
+				_rbac: false
 			);
 			$this->logger->warning(
 				'Abandoned event message "' . $message->getUuid() . '" after exhausting ' . $limit
@@ -2819,7 +2910,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return integer Number of successfully delivered messages.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-3
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-push-delivery-with-status-tracking-and-retry-sweep-req-002
 	 */
 	public function processRetries(int $maxRetries = self::DEFAULT_MAX_RETRIES): int {
@@ -2833,7 +2924,8 @@ class EventService implements EventServiceInterface {
 					'schema' => 'event_message',
 					'status' => ['pending', 'failed'],
 				],
-			]
+			],
+			_rbac: false
 		);
 		$messages = ($matches['results'] ?? $matches);
 		$successCount = 0;
@@ -2885,7 +2977,15 @@ class EventService implements EventServiceInterface {
 	}//end processRetries()
 
 	/**
-	 * Get events for a pull-based subscription.
+	 * Get events for a pull-based subscription, oldest first, one page per call.
+	 *
+	 * The cursor is opaque. It holds the `created` time of the last message
+	 * handed out and the ids handed out at that same second, so the next page
+	 * reads from that second on and skips what was already sent (#1276: a
+	 * random v4 uuid compared with `>` orders nothing, and `filters.id` is a
+	 * property filter that matched no row at all). A cursor this method did not
+	 * write reads from the start: the consumer sees pending messages again
+	 * rather than none.
 	 *
 	 * @param ObjectEntity $subscription The owning subscription.
 	 * @param integer|null $limit Maximum number of messages to return.
@@ -2893,9 +2993,10 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @return array{messages: ObjectEntity[], cursor: string|null}
 	 *
-	 * @spec openspec/specs/events-cloudevents/spec.md
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-pull-subscription-cursor-pagination-req-003
 	 */
 	public function pullEvents(ObjectEntity $subscription, ?int $limit = 100, ?string $cursor = null): array {
+		$limit = max(1, ($limit ?? 100));
 		$filters = [
 			'register' => 'integriq',
 			'schema' => 'event_message',
@@ -2903,8 +3004,9 @@ class EventService implements EventServiceInterface {
 			'status' => 'pending',
 		];
 
-		if ($cursor !== null) {
-			$filters['id'] = ['>' => $cursor];
+		$position = self::decodePullCursor(cursor: $cursor);
+		if ($position !== null) {
+			$filters['created'] = ['gte' => $position['created']];
 		}
 
 		// System context: the messages were written in system context (see
@@ -2914,24 +3016,88 @@ class EventService implements EventServiceInterface {
 		$matches = $this->objectService->findAll(
 			config: [
 				'filters' => $filters,
-				'limit' => ($limit ?? 100),
+				'sort' => ['created' => 'ASC'],
+				'limit' => ($limit + count($position['sent'] ?? [])),
 			],
 			_rbac: false,
 			_multitenancy: false
 		);
-		$messages = ($matches['results'] ?? $matches);
-		if (count($messages) > 0) {
-			$lastCursor = end($messages)->getUuid();
-		} else {
-			$lastCursor = null;
+
+		$sent = ($position['sent'] ?? []);
+		$messages = [];
+		foreach (($matches['results'] ?? $matches) as $message) {
+			if (in_array($message->getUuid(), $sent, true) === true) {
+				continue;
+			}
+
+			$messages[] = $message;
+			if (count($messages) === $limit) {
+				break;
+			}
 		}
 
 		return [
 			'messages' => $messages,
-			'cursor' => $lastCursor,
+			'cursor' => self::encodePullCursor(messages: $messages, previous: $position),
 		];
 
 	}//end pullEvents()
+
+	/**
+	 * The cursor after a page: the last message's `created` and every id sent at that second.
+	 *
+	 * @param ObjectEntity[] $messages The page just handed out.
+	 * @param array|null     $previous The position the page was read from.
+	 *
+	 * @return string|null The cursor, or null for an empty page.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-pull-subscription-cursor-pagination-req-003
+	 */
+	private static function encodePullCursor(array $messages, ?array $previous): ?string {
+		if ($messages === []) {
+			return null;
+		}
+
+		$created = (string)(end($messages)->getObject()['created'] ?? '');
+		$sent = [];
+		if ($previous !== null && $previous['created'] === $created) {
+			$sent = $previous['sent'];
+		}
+
+		foreach ($messages as $message) {
+			if ((string)($message->getObject()['created'] ?? '') === $created) {
+				$sent[] = $message->getUuid();
+			}
+		}
+
+		$json = (string)json_encode(['c' => $created, 's' => array_values(array_unique($sent))]);
+
+		return rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+	}//end encodePullCursor()
+
+	/**
+	 * The position a cursor names, or null for no cursor or one this app did not write.
+	 *
+	 * @param string|null $cursor The cursor the consumer sent back.
+	 *
+	 * @return array{created: string, sent: string[]}|null The position.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-pull-subscription-cursor-pagination-req-003
+	 */
+	private static function decodePullCursor(?string $cursor): ?array {
+		if ($cursor === null || $cursor === '') {
+			return null;
+		}
+
+		$encoded = strtr($cursor, '-_', '+/');
+		$json = base64_decode(str_pad($encoded, (int)(ceil(strlen($encoded) / 4) * 4), '='), true);
+		$data = json_decode((string)$json, true);
+		if (is_array($data) === false || is_string($data['c'] ?? null) === false || $data['c'] === '' || is_array($data['s'] ?? null) === false) {
+			return null;
+		}
+
+		return ['created' => $data['c'], 'sent' => array_values(array_filter($data['s'], 'is_string'))];
+	}//end decodePullCursor()
 
 	/**
 	 * Construct and process an arbitrary CloudEvent.
@@ -3009,8 +3175,8 @@ class EventService implements EventServiceInterface {
 	 * @throws Exception On event processing failure.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/absorb-dossiq-deliveries/specs/delivery-intake/spec.md
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-11-12-absorb-dossiq-deliveries/specs/delivery-intake/spec.md
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function ingestDeliveryRequest(DeliveryRequestedEvent $request): array {
 		$run = $this->startDeliveryIngest(request: $request);
@@ -3427,7 +3593,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectCreated(ObjectEntity $object): array {
 		$objectData = $object->getObject();
@@ -3469,7 +3635,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectUpdated(ObjectEntity $oldObject, ObjectEntity $newObject): array {
 		$oldData = $oldObject->getObject();
@@ -3515,7 +3681,7 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md
 	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/specs/events/spec.md#requirement-event-fan-out-shall-not-run-inside-the-originating-write-request
-	 * @spec openspec/changes/integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	public function handleObjectDeleted(ObjectEntity $object): array {
 		$objectData = $object->getObject();

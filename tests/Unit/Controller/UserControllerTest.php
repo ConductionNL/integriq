@@ -22,12 +22,15 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\UserController;
+use OCA\Integriq\Service\SecondFactorGate;
 use OCA\Integriq\Service\SecurityService;
+use OCA\Integriq\Service\UserApiOriginPolicy;
 use OCA\Integriq\Service\UserService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
@@ -112,7 +115,10 @@ class UserControllerTest extends TestCase {
 			new SecurityService(cacheFactory: $this->cacheFactory, logger: $this->logger),
 			$this->logger,
 			$this->userService,
-			$this->l10n
+			$this->l10n,
+			$this->createMock(SecondFactorGate::class),
+			new UserApiOriginPolicy($this->createMock(IConfig::class)),
+			$this->createMock(originalClassName: \OCP\ISession::class)
 		);
 	}
 
@@ -436,13 +442,16 @@ class UserControllerTest extends TestCase {
 	 *
 	 * @return UserController
 	 */
-	private function controllerWithOrigin(string $origin): UserController {
+	private function controllerWithOrigin(string $origin, string $allowedOrigins = 'https://client.example.org'): UserController {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getHeader')->willReturnCallback(
 			static function (string $name) use ($origin): string {
 				return $name === 'Origin' ? $origin : '';
 			}
 		);
+
+		$config = $this->createMock(IConfig::class);
+		$config->method('getAppValue')->willReturn($allowedOrigins);
 
 		return new UserController(
 			'integriq',
@@ -452,7 +461,10 @@ class UserControllerTest extends TestCase {
 			new SecurityService(cacheFactory: $this->cacheFactory, logger: $this->logger),
 			$this->logger,
 			$this->userService,
-			$this->l10n
+			$this->l10n,
+			$this->createMock(SecondFactorGate::class),
+			new UserApiOriginPolicy($config),
+			$this->createMock(originalClassName: \OCP\ISession::class)
 		);
 	}
 
@@ -508,17 +520,14 @@ class UserControllerTest extends TestCase {
 	}
 
 	/**
-	 * `Allow-Credentials: true` and `Allow-Origin: *` are mutually exclusive.
+	 * A request without an Origin header gets no CORS headers at all.
 	 *
-	 * A browser rejects the pair outright, so a preflight that emitted both
-	 * would break every credentialed cross-origin client while every "returns
-	 * a Response with CORS headers" assertion still passed. The interesting
-	 * case is the one with no Origin header at all, which is where the
-	 * wildcard could leak in — the handler must resolve a concrete origin.
+	 * It is not a cross-origin browser call, so there is nothing to grant;
+	 * in particular no wildcard can ever be paired with Allow-Credentials.
 	 *
 	 * @return void
 	 */
-	public function testPreflightWithNoOriginNeverPairsWildcardWithCredentials(): void {
+	public function testPreflightWithNoOriginGrantsNothing(): void {
 		// Both entry points share buildCorsPreflightResponse() today; each is
 		// still driven literally so a future divergence is caught.
 		$me = $this->controllerWithOrigin('')->preflightedCorsMe();
@@ -526,12 +535,122 @@ class UserControllerTest extends TestCase {
 
 		foreach (['me' => $me, 'login' => $login] as $label => $response) {
 			$headers = $this->rawHeaders($response);
-			$this->assertSame('true', $headers['Access-Control-Allow-Credentials'], $label);
-			$this->assertNotSame(
-				'*',
-				$headers['Access-Control-Allow-Origin'],
-				$label . ': a wildcard origin with Allow-Credentials:true is rejected by every browser'
-			);
+			$this->assertArrayNotHasKey('Access-Control-Allow-Origin', $headers, $label);
+			$this->assertArrayNotHasKey('Access-Control-Allow-Credentials', $headers, $label);
 		}
+	}
+
+	/**
+	 * An Origin that is not on the configured allow-list gets no CORS grant.
+	 *
+	 * Reflecting any Origin together with Allow-Credentials let every site read
+	 * the signed-in user's profile and drive the login with their cookies.
+	 *
+	 * @return void
+	 */
+	public function testUnlistedOriginGetsNoCorsGrant(): void {
+		foreach (['https://evil.example', 'https://client.example.org.evil.example'] as $origin) {
+			$headers = $this->rawHeaders($this->controllerWithOrigin($origin)->preflightedCorsMe());
+			$this->assertArrayNotHasKey('Access-Control-Allow-Origin', $headers, $origin);
+			$this->assertArrayNotHasKey('Access-Control-Allow-Credentials', $headers, $origin);
+		}
+
+		$none = $this->rawHeaders($this->controllerWithOrigin('https://client.example.org', '')->preflightedCorsLogin());
+		$this->assertArrayNotHasKey('Access-Control-Allow-Origin', $none, 'an empty allow-list grants no origin');
+
+		$listed = $this->rawHeaders(
+			$this->controllerWithOrigin('https://Client.example.org', "https://other.example,\n https://client.example.org/")->preflightedCorsMe()
+		);
+		$this->assertSame('https://Client.example.org', $listed['Access-Control-Allow-Origin']);
+		$this->assertSame('Origin', $listed['Vary']);
+	}
+
+	/**
+	 * Memory held by a test's user-data callback, so the allocation stays live.
+	 *
+	 * @var string|null
+	 */
+	private ?string $ballast = null;
+
+	/**
+	 * Wire a login that authenticates `testuser`, with buildUserDataArray answered by `$build`.
+	 *
+	 * @param callable $build Builds the user data.
+	 *
+	 * @return void
+	 */
+	private function wireSuccessfulLogin(callable $build): void {
+		$this->user->method('getUID')->willReturn('testuser');
+		$this->user->method('isEnabled')->willReturn(true);
+		$this->request->method('getParams')->willReturn(['username' => 'testuser', 'password' => 'ValidPass1!']);
+		$this->request->method('getHeader')->willReturn('');
+		$this->userManager->method('checkPassword')->willReturn($this->user);
+		$this->userSession->method('createSessionToken')->willReturn(null);
+		$this->userSession->method('getUser')->willReturn($this->user);
+		$this->userService->method('buildUserDataArray')->willReturnCallback($build);
+	}
+
+	/**
+	 * Building the user data with more than 10 MB of new memory logs a warning naming the user and the increase.
+	 *
+	 * @return void
+	 */
+	public function testLoginLogsAWarningWhenBuildingUserDataTakesOver10Mb(): void {
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$warnings): void {
+				$warnings[] = [$message, $context];
+			}
+		);
+		$this->wireSuccessfulLogin(
+			function (): array {
+				$this->ballast = str_repeat('x', 24 * 1024 * 1024);
+				return ['uid' => 'testuser'];
+			}
+		);
+
+		$response = $this->controller->login();
+		$this->ballast = null;
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['uid' => 'testuser'], $response->getData()['user']);
+		$high = array_values(array_filter($warnings, static fn (array $w): bool => $w[0] === 'High memory usage during login'));
+		$this->assertCount(1, $high);
+		$context = $high[0][1];
+		$this->assertSame('testuser', $context['user']);
+		$this->assertGreaterThan(10 * 1024 * 1024, $context['increase_bytes']);
+		$this->assertSame($context['final_memory'] - $context['initial_memory'], $context['increase_bytes']);
+		$this->assertSame(round($context['increase_bytes'] / (1024 * 1024), 2), $context['increase_mb']);
+	}
+
+	/**
+	 * A small user-data build logs no memory warning.
+	 *
+	 * @return void
+	 */
+	public function testLoginLogsNoMemoryWarningForASmallBuild(): void {
+		$this->logger->expects($this->never())->method('warning');
+		$this->wireSuccessfulLogin(static fn (): array => ['uid' => 'testuser']);
+
+		$this->assertSame(200, $this->controller->login()->getStatus());
+	}
+
+	/**
+	 * With no memory limit (-1) the memory guard never refuses a login.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlimitedMemoryLimitNeverRefusesALogin(): void {
+		$this->wireSuccessfulLogin(static fn (): array => ['uid' => 'testuser']);
+		$previous = ini_get('memory_limit');
+		ini_set('memory_limit', '-1');
+		try {
+			$response = $this->controller->login();
+		} finally {
+			ini_set('memory_limit', (string)$previous);
+		}
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame('Login successful', $response->getData()['message']);
 	}
 }

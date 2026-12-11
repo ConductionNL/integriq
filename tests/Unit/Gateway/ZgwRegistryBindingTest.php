@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Gateway;
 
 use OCA\Integriq\Gateway\ZgwRegistryBinding;
+use OCA\Integriq\Service\Security\EgressGuard;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
@@ -211,7 +212,7 @@ class ZgwRegistryBindingTest extends TestCase {
 	public function testAReachableRegistryIsUsable(): void {
 		$this->client->expects($this->once())
 			->method('get')
-			->with('https://zaken.example/api/zaken', ['timeout' => 10, 'headers' => ['Accept' => 'application/json']])
+			->with('https://zaken.example/api/zaken', ['timeout' => 10, 'headers' => ['Accept' => 'application/json'], 'allow_redirects' => false])
 			->willReturn(value: $this->response(status: 200));
 		$this->expectUsable(flag: '1');
 
@@ -283,4 +284,27 @@ class ZgwRegistryBindingTest extends TestCase {
 		$this->assertSame(expected: 'The ZGW registry at "https://z.example" could not be reached: connection refused.', actual: $result['message']);
 		$this->assertSame(expected: ['kind' => 'external', 'baseUrl' => 'https://z.example'], actual: $result['binding']);
 	}//end testAnUnreachableRegistryIsNotUsableAndLogged()
+
+	/**
+	 * A base URL inside the network is refused before anything is sent (integriq#2110).
+	 *
+	 * @return void
+	 */
+	public function testAnInternalRegistryIsRefusedWithoutARequest(): void {
+		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService->method('newClient')->willReturn(value: $this->client);
+		$binding = new ZgwRegistryBinding(
+			appConfig: $this->appConfig,
+			clientService: $clientService,
+			logger: $this->logger,
+			egressGuard: new EgressGuard(),
+		);
+		$this->client->expects($this->never())->method('get');
+		$this->expectUsable(flag: '0');
+
+		$result = $binding->test(binding: ['kind' => 'external', 'baseUrl' => 'https://169.254.169.254/latest']);
+
+		$this->assertFalse(condition: $result['ok']);
+		$this->assertStringContainsString(needle: 'may not be called', haystack: $result['message']);
+	}//end testAnInternalRegistryIsRefusedWithoutARequest()
 }//end class

@@ -38,7 +38,7 @@ function accountOption(userId, displayName) {
  * `saveFailedText()`, `savedText()` and `noAccountText()`.
  *
  * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
  */
 export default {
 	data() {

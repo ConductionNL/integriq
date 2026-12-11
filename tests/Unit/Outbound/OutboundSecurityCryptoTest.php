@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -27,6 +27,7 @@ use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\ICertificateManager;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -34,7 +35,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Integriq\Outbound\Identity\OutboundSecurityService
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
  */
 class OutboundSecurityCryptoTest extends TestCase {
 
@@ -78,7 +79,14 @@ class OutboundSecurityCryptoTest extends TestCase {
 		$objects = $this->createMock(ORObjectService::class);
 		$objects->method('findAll')->willReturn($found);
 
-		return new OutboundSecurityService(objectService: $objects, identities: $identities);
+
+		// The sender's own certificate is the trusted CA, so its signatures verify (integriq#2107).
+		$bundle = (string)tempnam(sys_get_temp_dir(), 'ca-bundle-');
+		file_put_contents($bundle, self::$material['sender'][0]);
+		$certificates = $this->createMock(originalClassName: ICertificateManager::class);
+		$certificates->method('getAbsoluteBundlePath')->willReturn($bundle);
+
+		return new OutboundSecurityService(objectService: $objects, identities: $identities, certificateManager: $certificates);
 	}//end service()
 
 	/**
@@ -125,7 +133,7 @@ class OutboundSecurityCryptoTest extends TestCase {
 		$this->assertStringContainsString('application/x-pkcs7-signature', $result['payload']);
 
 		$this->assertSame(
-			['verified' => true, 'detail' => 'Signature verified against the sender certificate.'],
+			['verified' => true, 'detail' => 'Signature verified: the sender certificate chains to a trusted CA.'],
 			$service->verify($result['payload'])
 		);
 	}//end testASignedMessageVerifiesAgainstTheSenderCertificate()
@@ -197,7 +205,7 @@ class OutboundSecurityCryptoTest extends TestCase {
 	 */
 	public function testAnUnsignedMessageDoesNotVerify(): void {
 		$this->assertSame(
-			['verified' => false, 'detail' => 'The signature did not verify.'],
+			['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
 			$this->service(signingKey: '')->verify(self::MESSAGE)
 		);
 	}//end testAnUnsignedMessageDoesNotVerify()

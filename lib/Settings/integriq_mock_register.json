@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "integriq demo data",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "description": "Demo data covering every schema this app supplies, offered as the first step of the app's setup walkthrough. Generated from the schemas themselves, so every object satisfies the schema that will validate it."
   },
   "x-openregister": {
@@ -688,7 +688,7 @@
           },
           "authorizationConfiguration": {
             "type": "object",
-            "description": "Provider-specific auth config for this consumer's INBOUND authentication: `apiKey` (matched against the presented key by AuthorizationService::resolveConsumerByApiKey), or `publicKey`/`algorithm` for the JWT issuer path. WRITE-ONLY: accepted on write, never returned by any API read (`writeOnly: true`, see register.d/99-consumer-secrets-writeonly.json). Stored unencrypted at rest until field encryption ships. Unlike a `source`, this is a credential OpenConnector VERIFIES rather than one it sends, so the credential broker (`credentialRef`) does not apply here.",
+            "description": "Provider-specific auth config for this consumer's INBOUND authentication: `apiKey` (matched against the presented key by IntegriqConsumerSource::findByApiKey, which reads it unrendered because this field is writeOnly), or `publicKey`/`algorithm` for the JWT issuer path. WRITE-ONLY: accepted on write, never returned by any API read (`writeOnly: true`, see register.d/99-consumer-secrets-writeonly.json). Stored unencrypted at rest until field encryption ships. Unlike a `source`, this is a credential OpenConnector VERIFIES rather than one it sends, so the credential broker (`credentialRef`) does not apply here.",
             "title": "Authorization Configuration"
           },
           "created": {
@@ -1880,8 +1880,8 @@
         "slug": "synchronization",
         "title": "Synchronization",
         "icon": "Sync",
-        "version": "1.2.1",
-        "summary": "A bidirectional or unidirectional sync between two systems",
+        "version": "1.2.2",
+        "summary": "A one-way sync from a source into a target; sending changes back is a flow",
         "description": "A Synchronization is one half of the Source/Sync/Contract triad (see local ADR-005). It defines what to sync (sourceId/targetId), how to compare (sourceHashMapping), and per-pass state (currentPage, last-checked timestamps). The `sourceId`/`targetId` fields have an overloaded format documented inline.",
         "required": [
           "name"
@@ -2003,11 +2003,6 @@
             "type": "string",
             "description": "Hash of last-known target state",
             "title": "Target Hash"
-          },
-          "targetSourceMapping": {
-            "type": "string",
-            "description": "Mapping slug for target-to-source reverse transformation (bidirectional sync)",
-            "title": "Target Source Mapping"
           },
           "targetConfig": {
             "type": "object",
@@ -3250,50 +3245,6 @@
             "format": "date-time",
             "description": "When it was added",
             "title": "Added At"
-          }
-        }
-      },
-      "recipient_opt_out": {
-        "slug": "recipient_opt_out",
-        "title": "Recipient Opt Out",
-        "icon": "EmailOffOutline",
-        "version": "1.0.0",
-        "summary": "One address that asked not to be written to, honoured by every sender in the product",
-        "description": "A Recipient Opt Out is held once per address per instance and checked before every send. A recipient who asked not to be written to should not have to ask each app separately, and the AVG duty is the sender's, not the app's. Protected categories, such as a besluit, are not stopped by an opt-out; a send that overrides one is recorded as having done so. See openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md.",
-        "required": [
-          "address"
-        ],
-        "type": "object",
-        "properties": {
-          "address": {
-            "type": "string",
-            "description": "The address that opted out, lower case",
-            "title": "Address"
-          },
-          "scope": {
-            "type": "string",
-            "enum": [
-              "instance",
-              "case"
-            ],
-            "description": "Everything but the protected categories, or the updates on one case",
-            "title": "Scope"
-          },
-          "caseRef": {
-            "type": "string",
-            "description": "The case, for a case scoped opt-out",
-            "title": "Case Reference"
-          },
-          "source": {
-            "type": "string",
-            "description": "Who or what added it: the unsubscribe link, an administrator, a bounce",
-            "title": "Source"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When it was added",
-            "title": "Created At"
           }
         }
       },
@@ -5670,224 +5621,6 @@
         "appendOnly": false,
         "immutable": false
       },
-      "openformulieren_submission": {
-        "slug": "openformulieren_submission",
-        "title": "Open Formulieren Submission",
-        "icon": "FileDocumentOutline",
-        "version": "1.3.0",
-        "summary": "Lifecycle + audit record for one Open Formulieren submission, from receipt through mapping to a ns#Case handoff",
-        "description": "One record per inbound, signature-verified Open Formulieren submission (open-formulieren-intake). Status tracks received -> mapped -> handed_off | failed, isolated per submission. Declares the submission-to-case handoff (x-openregister-handoff) targeting https://openregister.app/ns#Case, executed only by an authenticated caller via POST /api/open-formulieren/submissions/{id}/handoff: OpenRegister's HandoffService v1 has no system-user privilege lane, so this is never triggered automatically at webhook-receipt time. See openspec/changes/open-formulieren-intake/specs/open-formulieren-intake/spec.md.",
-        "authorization": {
-          "create": [
-            "openformulieren-intake"
-          ],
-          "read": [
-            "openformulieren-behandelaars"
-          ],
-          "update": [
-            "openformulieren-intake",
-            "openformulieren-behandelaars"
-          ],
-          "delete": []
-        },
-        "required": [
-          "formSlug",
-          "status"
-        ],
-        "type": "object",
-        "properties": {
-          "formSlug": {
-            "type": "string",
-            "description": "The Open Formulieren form slug",
-            "title": "Form Slug"
-          },
-          "formUuid": {
-            "type": "string",
-            "description": "The Open Formulieren form uuid, if present",
-            "title": "Form UUID"
-          },
-          "submissionUuid": {
-            "type": "string",
-            "description": "Open Formulieren's own submission uuid (idempotency/audit reference)",
-            "title": "Submission UUID"
-          },
-          "submittedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "ISO 8601 submission timestamp as reported by Open Formulieren",
-            "title": "Submitted At"
-          },
-          "rawValues": {
-            "type": "object",
-            "description": "The raw submitted field values as received (audit only: never sent to the Case; see mappedTitle/mappedSummary/mappedChannel/mappedPriority for the normalised fields)",
-            "title": "Raw Values"
-          },
-          "authContext": {
-            "type": "object",
-            "description": "Optional {plugin, bsn, kvk} DigiD/eHerkenning auth context. Never logged. requester is not mapped in v1.",
-            "title": "Auth Context"
-          },
-          "mappedTitle": {
-            "type": "string",
-            "description": "Normalised ns#Case title, resolved by FormFieldMapper",
-            "title": "Mapped Title"
-          },
-          "mappedSummary": {
-            "type": "string",
-            "description": "Normalised ns#Case summary, resolved by FormFieldMapper",
-            "title": "Mapped Summary"
-          },
-          "mappedChannel": {
-            "type": "string",
-            "description": "Normalised ns#Case channel, resolved by FormFieldMapper",
-            "title": "Mapped Channel"
-          },
-          "mappedPriority": {
-            "type": "string",
-            "description": "Normalised ns#Case priority, resolved by FormFieldMapper when the form mapping declares it (optional contract field)",
-            "title": "Mapped Priority"
-          },
-          "attachments": {
-            "type": "array",
-            "description": "Per-attachment fetch/store outcome: {key, filename, status: fetched|failed, fileId?, error?, copiedToCase?}",
-            "items": {
-              "type": "object",
-              "properties": {
-                "key": {
-                  "type": "string",
-                  "title": "Form field key",
-                  "description": "The Open Formulieren form field this attachment was submitted under."
-                },
-                "filename": {
-                  "type": "string",
-                  "title": "Filename",
-                  "description": "The uploaded file's own name, as the submitter sent it."
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "fetched",
-                    "failed"
-                  ],
-                  "title": "Fetch status",
-                  "description": "Whether this attachment was retrieved and stored (fetched) or could not be (failed). Failure is per-attachment and does not fail the submission."
-                },
-                "fileId": {
-                  "type": "integer",
-                  "title": "Nextcloud file ID",
-                  "description": "Id of the stored Nextcloud file. Present only when status is fetched."
-                },
-                "error": {
-                  "type": "string",
-                  "title": "Fetch error",
-                  "description": "Why the fetch failed. Present only when status is failed."
-                },
-                "copiedToCase": {
-                  "type": "boolean",
-                  "title": "Copied to case",
-                  "description": "Whether this attachment was also copied onto the created Case during handoff."
-                }
-              }
-            },
-            "title": "Attachments"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "received",
-              "mapped",
-              "handed_off",
-              "failed"
-            ],
-            "description": "Lifecycle state: received (persisted, unmapped) -> mapped (FormFieldMapper succeeded) -> handed_off (authenticated handoff trigger succeeded, set by OpenRegister's own onSuccess.set) | failed (mapping or handoff error, isolated to this submission)",
-            "title": "Status"
-          },
-          "errorDetail": {
-            "type": "string",
-            "description": "Failure detail when status=failed (secret-free, no raw BSN/KvK)",
-            "title": "Error Detail"
-          },
-          "correlationId": {
-            "readOnly": true,
-            "type": "string",
-            "description": "The handoff engine's correlation id, set after a successful handoff",
-            "title": "Correlation ID"
-          },
-          "receivedVia": {
-            "type": "object",
-            "description": "Which Open Formulieren connection delivered this submission, and the account it was stored as. Set at intake.",
-            "title": "Received via",
-            "additionalProperties": false,
-            "properties": {
-              "consumer": {
-                "type": "string",
-                "description": "The uuid of the open-formulieren consumer",
-                "title": "Consumer"
-              },
-              "account": {
-                "type": "string",
-                "description": "The Nextcloud account the intake acted as",
-                "title": "Account"
-              }
-            }
-          },
-          "targetCase": {
-            "type": "object",
-            "description": "{register, schema, uuid} of the created Case, set after a successful handoff",
-            "properties": {
-              "register": {
-                "type": "string",
-                "title": "Case register",
-                "description": "Slug of the OpenRegister register the Case was created in."
-              },
-              "schema": {
-                "type": "string",
-                "title": "Case schema",
-                "description": "Slug of the schema the Case was created against."
-              },
-              "uuid": {
-                "type": "string",
-                "title": "Case UUID",
-                "description": "UUID of the created Case object."
-              }
-            },
-            "title": "Target Case"
-          }
-        },
-        "x-openregister-handoff": [
-          {
-            "id": "submission-to-case",
-            "targetSemanticType": "https://openregister.app/ns#Case",
-            "trigger": "manual",
-            "mapping": {
-              "title": {
-                "from": "mappedTitle"
-              },
-              "summary": {
-                "from": "mappedSummary"
-              },
-              "channel": {
-                "from": "mappedChannel"
-              },
-              "source": {
-                "provenance": true
-              },
-              "priority": {
-                "from": "mappedPriority"
-              }
-            },
-            "whenUnavailable": "queue",
-            "onSuccess": {
-              "set": {
-                "status": "handed_off"
-              }
-            }
-          }
-        ],
-        "x-openregister-seed": [],
-        "appendOnly": false,
-        "immutable": false
-      },
       "kiss_klantcontact": {
         "x-wire-standard": "VNG Klantinteracties API (KISS) — this schema mirrors the remote payload. Its Dutch field names are the standard's own and MUST NOT be internationalised; renaming them makes the payload stop matching, silently.",
         "slug": "kiss_klantcontact",
@@ -6007,7 +5740,7 @@
         "icon": "InboxArrowDown",
         "version": "1.2.0",
         "summary": "One message an intake channel delivered, in the normalised shape every consumer reads",
-        "description": "An Intake Message is one message delivered by a channel adapter, normalised so no consuming app contains channel-specific code. A routing rule decides which case type it opens; a message matching no rule is held with its reason rather than dropped or opened as a default case. See openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md.",
+        "description": "An Intake Message is one message delivered by a channel adapter, normalised so no consuming app contains channel-specific code. A routing rule decides which case type it opens; a message matching no rule is held with its reason rather than dropped or opened as a default case. See openspec/specs/intake-channels/spec.md.",
         "authorization": {
           "create": [
             "intakekanalen-intake"
@@ -6211,7 +5944,7 @@
         "icon": "SignDirection",
         "version": "1.0.0",
         "summary": "Maps a channel and an optional condition onto the case type a message opens",
-        "description": "An Intake Routing Rule is the configuration that makes routing changeable without a release: a channel, an optional condition over the normalised message, the case type to open, and the mapping from message to target fields. A mapping naming a field the case type does not have is refused when the rule is saved, not at every submission afterwards. See openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md.",
+        "description": "An Intake Routing Rule is the configuration that makes routing changeable without a release: a channel, an optional condition over the normalised message, the case type to open, and the mapping from message to target fields. A mapping naming a field the case type does not have is refused when the rule is saved, not at every submission afterwards. See openspec/specs/intake-channels/spec.md.",
         "required": [
           "name",
           "channelId",
@@ -9263,105 +8996,6 @@
       {
         "@self": {
           "register": "integriq",
-          "schema": "flow",
-          "slug": "flow-voorbeeld-name-1-1"
-        },
-        "name": "Voorbeeld Name 1",
-        "steps": [
-          {
-            "order": 1,
-            "type": "call",
-            "onError": "stop",
-            "configRef": "00000000-0000-4000-8000-000000000000",
-            "condition": {},
-            "config": {},
-            "branches": [
-              {}
-            ],
-            "defaultNextStepOrder": 1
-          }
-        ],
-        "uuid": "Voorbeeld Uuid 1",
-        "description": "Voorbeeld Description 1",
-        "isEnabled": true,
-        "created": "2026-03-01T09:00:00+00:00",
-        "updated": "2026-03-01T09:00:00+00:00",
-        "nodes": [
-          {}
-        ],
-        "edges": [
-          {}
-        ]
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "flow",
-          "slug": "flow-voorbeeld-name-2-2"
-        },
-        "name": "Voorbeeld Name 2",
-        "steps": [
-          {
-            "order": 2,
-            "type": "mapping",
-            "onError": "continue",
-            "configRef": "00000000-0000-4000-8000-000000000001",
-            "condition": {},
-            "config": {},
-            "branches": [
-              {}
-            ],
-            "defaultNextStepOrder": 2
-          }
-        ],
-        "uuid": "Voorbeeld Uuid 2",
-        "description": "Voorbeeld Description 2",
-        "isEnabled": true,
-        "created": "2026-03-02T09:00:00+00:00",
-        "updated": "2026-03-02T09:00:00+00:00",
-        "nodes": [
-          {}
-        ],
-        "edges": [
-          {}
-        ]
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "flow",
-          "slug": "flow-voorbeeld-name-3-3"
-        },
-        "name": "Voorbeeld Name 3",
-        "steps": [
-          {
-            "order": 3,
-            "type": "synchronization",
-            "onError": "dead_letter",
-            "configRef": "00000000-0000-4000-8000-000000000002",
-            "condition": {},
-            "config": {},
-            "branches": [
-              {}
-            ],
-            "defaultNextStepOrder": 3
-          }
-        ],
-        "uuid": "Voorbeeld Uuid 3",
-        "description": "Voorbeeld Description 3",
-        "isEnabled": true,
-        "created": "2026-03-03T09:00:00+00:00",
-        "updated": "2026-03-03T09:00:00+00:00",
-        "nodes": [
-          {}
-        ],
-        "edges": [
-          {}
-        ]
-      },
-      {
-        "@self": {
-          "register": "integriq",
           "schema": "flow_run",
           "slug": "flow-run-flow-run-1-1"
         },
@@ -10776,111 +10410,6 @@
       {
         "@self": {
           "register": "integriq",
-          "schema": "openformulieren_submission",
-          "slug": "openformulieren-submission-openformulieren-submission-1-1"
-        },
-        "formSlug": "Voorbeeld Formslug 1",
-        "status": "received",
-        "formUuid": "Voorbeeld Formuuid 1",
-        "submissionUuid": "Voorbeeld Submissionuuid 1",
-        "submittedAt": "2026-03-01T09:00:00+00:00",
-        "rawValues": {},
-        "authContext": {},
-        "mappedTitle": "Voorbeeld Mappedtitle 1",
-        "mappedSummary": "Voorbeeld Mappedsummary 1",
-        "mappedChannel": "Voorbeeld Mappedchannel 1",
-        "mappedPriority": "Voorbeeld Mappedpriority 1",
-        "attachments": [
-          {
-            "key": "Voorbeeld Key 1",
-            "filename": "Voorbeeld Filename 1",
-            "status": "fetched",
-            "fileId": 1,
-            "error": "Voorbeeld Error 1",
-            "copiedToCase": true
-          }
-        ],
-        "errorDetail": "Voorbeeld Errordetail 1",
-        "correlationId": "Voorbeeld Correlationid 1",
-        "targetCase": {
-          "register": "Voorbeeld Register 1",
-          "schema": "Voorbeeld Schema 1",
-          "uuid": "Voorbeeld Uuid 1"
-        }
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "openformulieren_submission",
-          "slug": "openformulieren-submission-openformulieren-submission-2-2"
-        },
-        "formSlug": "Voorbeeld Formslug 2",
-        "status": "mapped",
-        "formUuid": "Voorbeeld Formuuid 2",
-        "submissionUuid": "Voorbeeld Submissionuuid 2",
-        "submittedAt": "2026-03-02T09:00:00+00:00",
-        "rawValues": {},
-        "authContext": {},
-        "mappedTitle": "Voorbeeld Mappedtitle 2",
-        "mappedSummary": "Voorbeeld Mappedsummary 2",
-        "mappedChannel": "Voorbeeld Mappedchannel 2",
-        "mappedPriority": "Voorbeeld Mappedpriority 2",
-        "attachments": [
-          {
-            "key": "Voorbeeld Key 2",
-            "filename": "Voorbeeld Filename 2",
-            "status": "failed",
-            "fileId": 2,
-            "error": "Voorbeeld Error 2",
-            "copiedToCase": false
-          }
-        ],
-        "errorDetail": "Voorbeeld Errordetail 2",
-        "correlationId": "Voorbeeld Correlationid 2",
-        "targetCase": {
-          "register": "Voorbeeld Register 2",
-          "schema": "Voorbeeld Schema 2",
-          "uuid": "Voorbeeld Uuid 2"
-        }
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "openformulieren_submission",
-          "slug": "openformulieren-submission-openformulieren-submission-3-3"
-        },
-        "formSlug": "Voorbeeld Formslug 3",
-        "status": "handed_off",
-        "formUuid": "Voorbeeld Formuuid 3",
-        "submissionUuid": "Voorbeeld Submissionuuid 3",
-        "submittedAt": "2026-03-03T09:00:00+00:00",
-        "rawValues": {},
-        "authContext": {},
-        "mappedTitle": "Voorbeeld Mappedtitle 3",
-        "mappedSummary": "Voorbeeld Mappedsummary 3",
-        "mappedChannel": "Voorbeeld Mappedchannel 3",
-        "mappedPriority": "Voorbeeld Mappedpriority 3",
-        "attachments": [
-          {
-            "key": "Voorbeeld Key 3",
-            "filename": "Voorbeeld Filename 3",
-            "status": "fetched",
-            "fileId": 3,
-            "error": "Voorbeeld Error 3",
-            "copiedToCase": true
-          }
-        ],
-        "errorDetail": "Voorbeeld Errordetail 3",
-        "correlationId": "Voorbeeld Correlationid 3",
-        "targetCase": {
-          "register": "Voorbeeld Register 3",
-          "schema": "Voorbeeld Schema 3",
-          "uuid": "Voorbeeld Uuid 3"
-        }
-      },
-      {
-        "@self": {
-          "register": "integriq",
           "schema": "outbound_message",
           "slug": "outbound-message-outbound-message-1-1"
         },
@@ -11311,42 +10840,6 @@
         "type": "smime",
         "fingerprint": "Voorbeeld Fingerprint 3",
         "addedAt": "2026-03-03T09:00:00+00:00"
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "recipient_opt_out",
-          "slug": "recipient-opt-out-recipient-opt-out-1-1"
-        },
-        "address": "Voorbeeld Address 1",
-        "scope": "instance",
-        "caseRef": "Voorbeeld Caseref 1",
-        "source": "Voorbeeld Source 1",
-        "createdAt": "2026-03-01T09:00:00+00:00"
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "recipient_opt_out",
-          "slug": "recipient-opt-out-recipient-opt-out-2-2"
-        },
-        "address": "Voorbeeld Address 2",
-        "scope": "case",
-        "caseRef": "Voorbeeld Caseref 2",
-        "source": "Voorbeeld Source 2",
-        "createdAt": "2026-03-02T09:00:00+00:00"
-      },
-      {
-        "@self": {
-          "register": "integriq",
-          "schema": "recipient_opt_out",
-          "slug": "recipient-opt-out-recipient-opt-out-3-3"
-        },
-        "address": "Voorbeeld Address 3",
-        "scope": "instance",
-        "caseRef": "Voorbeeld Caseref 3",
-        "source": "Voorbeeld Source 3",
-        "createdAt": "2026-03-03T09:00:00+00:00"
       },
       {
         "@self": {
@@ -11968,7 +11461,6 @@
         "targetId": "Voorbeeld Targetid 1",
         "targetType": "Voorbeeld Targettype 1",
         "targetHash": "Voorbeeld Targethash 1",
-        "targetSourceMapping": "Voorbeeld Targetsourcemapping 1",
         "targetConfig": {},
         "targetLastChanged": "2026-03-01T09:00:00+00:00",
         "targetLastChecked": "2026-03-01T09:00:00+00:00"
@@ -11999,7 +11491,6 @@
         "targetId": "Voorbeeld Targetid 2",
         "targetType": "Voorbeeld Targettype 2",
         "targetHash": "Voorbeeld Targethash 2",
-        "targetSourceMapping": "Voorbeeld Targetsourcemapping 2",
         "targetConfig": {},
         "targetLastChanged": "2026-03-02T09:00:00+00:00",
         "targetLastChecked": "2026-03-02T09:00:00+00:00"
@@ -12033,7 +11524,6 @@
         "targetId": "Voorbeeld Targetid 3",
         "targetType": "Voorbeeld Targettype 3",
         "targetHash": "Voorbeeld Targethash 3",
-        "targetSourceMapping": "Voorbeeld Targetsourcemapping 3",
         "targetConfig": {},
         "targetLastChanged": "2026-03-03T09:00:00+00:00",
         "targetLastChecked": "2026-03-03T09:00:00+00:00"

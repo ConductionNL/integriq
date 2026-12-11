@@ -228,7 +228,10 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	}//end translateEndpoints()
 
 	/**
-	 * The source-target and target-source mapping ids exported as their slugs, read as integers.
+	 * The source-target mapping id exported as its slug, read as an integer.
+	 *
+	 * A stored `targetSourceMapping` is left out: the field is retired (#2172),
+	 * a synchronization runs one way and sending changes back is a flow.
 	 *
 	 * @param array $syncArray The synchronization configuration.
 	 * @param mixed $idToSlug  The mapping id-to-slug lookup.
@@ -238,17 +241,18 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md
 	 */
 	private function exportMappingIds(array $syncArray, mixed $idToSlug): array {
-		foreach (['sourceTargetMapping', 'targetSourceMapping'] as $field) {
-			if (isset($syncArray[$field]) === true && isset($idToSlug[(int)$syncArray[$field]]) === true) {
-				$syncArray[$field] = $idToSlug[(int)$syncArray[$field]];
-			}
+		unset($syncArray['targetSourceMapping']);
+		if (isset($syncArray['sourceTargetMapping']) === true && isset($idToSlug[(int)$syncArray['sourceTargetMapping']]) === true) {
+			$syncArray['sourceTargetMapping'] = $idToSlug[(int)$syncArray['sourceTargetMapping']];
 		}
 
 		return $syncArray;
 	}//end exportMappingIds()
 
 	/**
-	 * The source-target and target-source mapping slugs imported as their ids.
+	 * The source-target mapping slug imported as its id.
+	 *
+	 * An older export's `targetSourceMapping` is dropped: the field is retired (#2172).
 	 *
 	 * @param array $data     The synchronization configuration.
 	 * @param mixed $slugToId The mapping slug-to-id lookup.
@@ -258,10 +262,10 @@ class SynchronizationHandler implements ConfigurationHandlerInterface {
 	 * @spec openspec/specs/configuration-export-import/spec.md
 	 */
 	private function importMappingSlugs(array $data, mixed $slugToId): array {
-		foreach (['sourceTargetMapping', 'targetSourceMapping'] as $field) {
-			if (isset($data[$field]) === true && self::isLookupKey(value: $data[$field]) === true && isset($slugToId[$data[$field]]) === true) {
-				$data[$field] = $slugToId[$data[$field]];
-			}
+		unset($data['targetSourceMapping']);
+		$slug = ($data['sourceTargetMapping'] ?? null);
+		if ($slug !== null && self::isLookupKey(value: $slug) === true && isset($slugToId[$slug]) === true) {
+			$data['sourceTargetMapping'] = $slugToId[$slug];
 		}
 
 		return $data;

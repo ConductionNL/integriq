@@ -499,4 +499,116 @@ class SourceDestructionServiceTest extends TestCase {
 			$this->assertFalse(condition: $access['multitenancy'], message: 'the ' . $access['schema'] . ' lookup skips multitenancy');
 		}
 	}//end testANoticeReadsContractsAndSynchronizationsUnscoped()
+
+	/**
+	 * The service over a mocked object service and engine, with a signed-in caller.
+	 *
+	 * @param OrObjectService             $objects The object service.
+	 * @param SynchronizationService|null $engine  The engine; a mock when null.
+	 * @param LoggerInterface|null        $logger  The logger; a mock when null.
+	 *
+	 * @return SourceDestructionService
+	 */
+	private function bareService(OrObjectService $objects, ?SynchronizationService $engine = null, ?LoggerInterface $logger = null): SourceDestructionService {
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn($this->createMock(IUser::class));
+
+		return new SourceDestructionService(
+			objectService: $objects,
+			engine: ($engine ?? $this->createMock(SynchronizationService::class)),
+			logger: ($logger ?? $this->createMock(LoggerInterface::class)),
+			actingUser: new ActingUser(userManager: $this->createMock(IUserManager::class), userSession: $session)
+		);
+	}//end bareService()
+
+	/**
+	 * A ZGW notice without a source or a resource is ignored without a lookup.
+	 *
+	 * @return void
+	 */
+	public function testAZgwNoticeWithoutASourceOrResourceIsIgnored(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->expects($this->never())->method('findAll');
+		$service = $this->bareService($objects);
+
+		$this->assertSame([], $service->handleZgwDestroyed(sourceId: '', resourceUrl: self::DRC . 'doc-1'));
+		$this->assertSame([], $service->handleZgwDestroyed(sourceId: self::SOURCE_ID, resourceUrl: ''));
+	}//end testAZgwNoticeWithoutASourceOrResourceIsIgnored()
+
+	/**
+	 * A resource that is not a path is matched on itself only, not on a second, derived id.
+	 *
+	 * @return void
+	 */
+	public function testAResourceWithoutAPathIsMatchedOnItselfOnly(): void {
+		$sync = ObjectServiceMockBuilder::objectEntity($this, ['sourceId' => self::SOURCE_ID], self::SYNC_ID);
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willReturn(['results' => [$sync]]);
+		$engine = $this->createMock(SynchronizationService::class);
+		$engine->expects($this->once())->method('applySourceDestruction')
+			->with($sync, ['doc-7'], 'doc-7')
+			->willReturn(['outcome' => 'purged', 'synchronizationId' => self::SYNC_ID]);
+
+		$outcomes = $this->bareService($objects, $engine)->handleZgwDestroyed(sourceId: self::SOURCE_ID, resourceUrl: 'doc-7');
+
+		$this->assertSame([['outcome' => 'purged', 'synchronizationId' => self::SYNC_ID]], $outcomes);
+	}//end testAResourceWithoutAPathIsMatchedOnItselfOnly()
+
+	/**
+	 * When the synchronizations cannot be read the failure is logged and nothing is purged.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableSynchronizationsAreLoggedAndPurgeNothing(): void {
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('findAll')->willThrowException(new \RuntimeException('database gone'));
+		$engine = $this->createMock(SynchronizationService::class);
+		$engine->expects($this->never())->method('applySourceDestruction');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'[integriq] destruction notice: the synchronizations of the source could not be read',
+			['sourceId' => self::SOURCE_ID, 'error' => 'database gone']
+		);
+
+		$outcomes = $this->bareService($objects, $engine, $logger)->handleZgwDestroyed(sourceId: self::SOURCE_ID, resourceUrl: self::DRC . 'doc-1');
+
+		$this->assertSame([], $outcomes);
+	}//end testUnreadableSynchronizationsAreLoggedAndPurgeNothing()
+
+	/**
+	 * The signature configuration is the source's `webhookSignature`, with defaults filled in.
+	 *
+	 * @return void
+	 */
+	public function testTheSignatureConfigComesFromTheSource(): void {
+		$sources = [
+			'source-signed' => ['configuration' => ['webhookSignature' => ['secret' => 's3cret']]],
+			'source-unsigned' => ['configuration' => ['webhookSignature' => ['scheme' => 'standard-webhooks']]],
+			'source-odd' => ['configuration' => ['webhookSignature' => 'not-an-object']],
+		];
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('find')->willReturnCallback(
+			function (string $id) use ($sources) {
+				if (str_starts_with($id, 'sync-') === true) {
+					return ObjectServiceMockBuilder::objectEntity($this, ['sourceId' => substr($id, 5)], $id);
+				}
+
+				if (isset($sources[$id]) === true) {
+					return ObjectServiceMockBuilder::objectEntity($this, $sources[$id], $id);
+				}
+
+				throw new \RuntimeException('not found');
+			}
+		);
+		$service = $this->bareService($objects);
+
+		$this->assertSame(
+			['scheme' => 'openconnector', 'secret' => 's3cret', 'toleranceSeconds' => \OCA\Integriq\Service\WebhookSignatureService::DEFAULT_TOLERANCE_SECONDS, 'header' => 'X-OpenConnector-Signature'],
+			$service->signatureConfig(synchronizationId: 'sync-source-signed')
+		);
+		$this->assertNull($service->signatureConfig(synchronizationId: 'sync-source-unsigned'), 'no secret, no signature check');
+		$this->assertNull($service->signatureConfig(synchronizationId: 'sync-source-odd'));
+		$this->assertNull($service->signatureConfig(synchronizationId: 'sync-source-missing'), 'a source that cannot be found');
+		$this->assertNull($service->signatureConfig(synchronizationId: ''), 'no synchronization');
+	}//end testTheSignatureConfigComesFromTheSource()
 }//end class

@@ -25,6 +25,13 @@ define('PHPUNIT_RUN', 1);
 // ClassLoader instance is returned even when PHPUnit has already pulled it in.
 $autoloader = require __DIR__ . '/../vendor/autoload.php';
 
+// Namespaced pass-through shadows (tests/Support/function-shadows/) let a test
+// force the failure branch of a filesystem/class_exists/OpenSSL call. They must
+// be declared before any lib class runs: PHP caches where an unqualified call
+// resolves the first time it runs.
+require_once __DIR__ . '/Support/FunctionShadow.php';
+\OCA\Integriq\Tests\Support\FunctionShadow::loadShadows();
+
 // Whether a real Nextcloud will be bootstrapped at the foot of this file.
 //
 // Decided HERE rather than relied on through class_exists() below, because the
@@ -205,6 +212,15 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 
 			if (class_exists('Doctrine\\DBAL\\Query\\Expression\\ExpressionBuilder') === false) {
 				require_once $stubsDir . '/Doctrine/DBAL/Query/Expression/ExpressionBuilder.php';
+			}
+
+			// The connection, schema and type classes the database seam
+			// (DbalDatabaseConnection and its factory) calls, so its unit tests
+			// can drive it over mocks. Types before Schema: Column names Type.
+			if (class_exists('Doctrine\\DBAL\\Connection') === false) {
+				foreach (['Types/TypeRegistry', 'Types/Type', 'Schema/Column', 'Schema/View', 'Schema/AbstractSchemaManager', 'Result', 'Connection', 'DriverManager'] as $dbalStub) {
+					require_once $stubsDir . '/Doctrine/DBAL/' . $dbalStub . '.php';
+				}
 			}
 		}//end if
 
@@ -485,10 +501,10 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Credential/CredentialUpstreamException.php';
 		}
 
-		// Handoff engine stubs (open-formulieren-intake change). HandoffService
-		// is the real cross-app DI target OpenFormulierenIntakeService injects
-		// (same pattern as ObjectService); HandoffException/NotAuthorizedException
-		// are the typed failures it propagates.
+		// Handoff engine stubs (open-formulieren-intake change). Nothing in lib/
+		// injects HandoffService since open-formulieren-submits-into-its-case
+		// task 1.4; HandoffException/NotAuthorizedException stay for the tests
+		// that still name them.
 		if (class_exists('OCA\\OpenRegister\\Service\\Handoff\\HandoffService') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Handoff/HandoffService.php';
 		}
@@ -734,6 +750,25 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 
 		if (class_exists('OCA\\OpenRegister\\Service\\Flow\\FlowNodeResumeState') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/FlowNodeResumeState.php';
+		}
+
+		// Contract-sweep-reports-completed: ContractSweepNode `implements
+		// IFlowEndNode`, a marker interface, so its own type satisfies the
+		// connectivity check without a trailing `openregister.end` node, which
+		// used to make every generated sync report `stopped` instead of
+		// `completed`. Verbatim copy of the real OpenRegister file.
+		if (interface_exists('OCA\\OpenRegister\\Service\\Flow\\IFlowEndNode') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/IFlowEndNode.php';
+		}
+
+		// Flow-run-step-summaries: SourcePaginateNode, ContractMatchNode,
+		// ContractCommitNode and ContractSweepNode all write a per-hop summary
+		// (fetched/paged counts, contract outcome tallies, commit counts, swept
+		// count) onto the run log through this handle, the same mechanism
+		// FlowMessagingService already uses for `report.messaging`. A subset of
+		// the real OpenRegister class (see the stub's own docblock).
+		if (class_exists('OCA\\OpenRegister\\Service\\Flow\\FlowStepReport') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/FlowStepReport.php';
 		}
 	}
 }

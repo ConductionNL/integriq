@@ -23,7 +23,7 @@ $lastName = $config->getUserValue($userId, 'core', 'lastName', '');
 $middleName = $config->getUserValue($userId, 'core', 'middleName', '');
 ```
 
-See [examples/other-app-integration.php](../../examples/other-app-integration.php) for complete integration examples.
+See [examples/other-app-integration.php](https://github.com/ConductionNL/integriq/blob/development/examples/other-app-integration.php) for complete integration examples.
 
 ## Security Features
 
@@ -521,12 +521,7 @@ Content-Type: application/json
 }
 ```
 
-**Response (Account Disabled - 401):**
-```json
-{
-  'error': 'Account is disabled'
-}
-```
+A disabled account, and an account that has or must have two-factor authentication, get this same 401 response even when the password is correct, so the response never confirms a guessed password. The real reason is written to the Nextcloud log. A two-factor account signs in through the Nextcloud login page instead.
 
 **Response (System Error - 500):**
 ```json

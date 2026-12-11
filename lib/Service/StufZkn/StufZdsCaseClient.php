@@ -3,7 +3,7 @@
 /**
  * Integriq StUF-ZDS Case Client.
  *
- * The ZDS client for cases: creeerZaak, actualiseerZaak, geefZaakdetails,
+ * The ZDS client for cases: creeerZaak, updateZaak, actualiseerZaakstatus, geefZaakdetails,
  * genereerZaakIdentificatie and vrijBericht against the case system a
  * StUF-ZKN source names. Each request is checked against the source's circuit
  * breaker and built here, then handed to {@see StufZdsOutbound}, which audits,
@@ -110,7 +110,65 @@ class StufZdsCaseClient implements StufZdsCaseClientInterface {
 	}//end creeerZaak()
 
 	/**
-	 * Update a zaak (zakLk02) with the fields that changed.
+	 * Update a zaak (updateZaak_ZakLk01) with the fields that changed.
+	 *
+	 * ZDS 1.2 needs the old value of every changed field. When the caller does
+	 * not send them in $previous, the client asks the case system with
+	 * geefZaakdetails first; when that question fails, nothing is sent and its
+	 * result is returned.
+	 *
+	 * @param string     $sourceId           The StUF-ZKN source.
+	 * @param string     $caseIdentification The zaak identificatie in the case system.
+	 * @param array      $changes            omschrijving, einddatum, resultaattoelichting.
+	 * @param array      $context            correlationId, sourceApp.
+	 * @param array|null $previous           The old values of the changed fields, or null to ask the case system.
+	 *
+	 * @return array{success:bool,retrying:bool,referentienummer:string,messageId:string,caseIdentification:string|null,fout:array<string,string>|null}
+	 *
+	 * @throws StufZknProviderException    When the source cannot send.
+	 * @throws StufZknTranslationException When no zaak identificatie is given.
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 */
+	public function updateZaak(string $sourceId, string $caseIdentification, array $changes, array $context=[], ?array $previous=null): array {
+		if (trim($caseIdentification) === '') {
+			throw new StufZknTranslationException(message: 'updateZaak needs the zaak identificatie the case system knows the case by.');
+		}
+
+		$source = $this->restSource(sourceId: $sourceId, context: $context);
+		if ($this->breaker->allows(sourceId: $source['id']) === false) {
+			return $this->circuitOpen();
+		}
+
+		if ($previous === null) {
+			$details = $this->geefZaakdetails(
+				sourceId: $sourceId,
+				caseIdentification: $caseIdentification,
+				wantedElements: ['omschrijving', 'resultaat', 'einddatum'],
+				context: $context
+			);
+			if ($details['success'] === false || is_array($details['case']) === false) {
+				unset($details['case']);
+				$details['success'] = false;
+				return $details;
+			}
+
+			$previous = $details['case'];
+		}
+
+		$message = $this->builder->caseUpdate(
+			caseIdentification: $caseIdentification,
+			changes: $changes,
+			previous: $previous,
+			routing: $this->routing(source: $source)
+		);
+		$context['caseIdentification'] = $caseIdentification;
+
+		return $this->outbound->kennisgeving(source: $source, operation: 'updateZaak', message: $message, context: $context);
+	}//end updateZaak()
+
+	/**
+	 * The pre-ZDS 1.2 name of updateZaak, kept for callers that still ask for it.
 	 *
 	 * @param string $sourceId           The StUF-ZKN source.
 	 * @param string $caseIdentification The zaak identificatie in the case system.
@@ -122,11 +180,32 @@ class StufZdsCaseClient implements StufZdsCaseClientInterface {
 	 * @throws StufZknProviderException    When the source cannot send.
 	 * @throws StufZknTranslationException When no zaak identificatie is given.
 	 *
+	 * @deprecated Since #2705: use updateZaak(), which this calls with the old values asked from the case system.
+	 *
 	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
 	 */
 	public function actualiseerZaak(string $sourceId, string $caseIdentification, array $changes, array $context=[]): array {
+		return $this->updateZaak(sourceId: $sourceId, caseIdentification: $caseIdentification, changes: $changes, context: $context);
+	}//end actualiseerZaak()
+
+	/**
+	 * Give a zaak a new status (actualiseerZaakstatus_ZakLk01).
+	 *
+	 * @param string $sourceId           The StUF-ZKN source.
+	 * @param string $caseIdentification The zaak identificatie in the case system.
+	 * @param array  $status             volgnummer, code, omschrijving, datumStatusGezet, toelichting.
+	 * @param array  $context            correlationId, sourceApp.
+	 *
+	 * @return array{success:bool,retrying:bool,referentienummer:string,messageId:string,caseIdentification:string|null,fout:array<string,string>|null}
+	 *
+	 * @throws StufZknProviderException    When the source cannot send.
+	 * @throws StufZknTranslationException When no zaak identificatie or no statustype is given.
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 */
+	public function actualiseerZaakstatus(string $sourceId, string $caseIdentification, array $status, array $context=[]): array {
 		if (trim($caseIdentification) === '') {
-			throw new StufZknTranslationException(message: 'actualiseerZaak needs the zaak identificatie the case system knows the case by.');
+			throw new StufZknTranslationException(message: 'actualiseerZaakstatus needs the zaak identificatie the case system knows the case by.');
 		}
 
 		$source = $this->restSource(sourceId: $sourceId, context: $context);
@@ -134,11 +213,11 @@ class StufZdsCaseClient implements StufZdsCaseClientInterface {
 			return $this->circuitOpen();
 		}
 
-		$message = $this->builder->caseUpdate(caseIdentification: $caseIdentification, changes: $changes, routing: $this->routing(source: $source));
+		$message = $this->builder->caseStatusUpdate(caseIdentification: $caseIdentification, status: $status, routing: $this->routing(source: $source));
 		$context['caseIdentification'] = $caseIdentification;
 
-		return $this->outbound->kennisgeving(source: $source, operation: 'actualiseerZaak', message: $message, context: $context);
-	}//end actualiseerZaak()
+		return $this->outbound->kennisgeving(source: $source, operation: 'actualiseerZaakstatus', message: $message, context: $context);
+	}//end actualiseerZaakstatus()
 
 	/**
 	 * Send a vrij bericht from a template the source registers under `configuration.freeMessageTemplates`.

@@ -140,7 +140,10 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $entry,
-			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter')
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter'),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 	}//end recordFailure()
@@ -168,7 +171,7 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-manual-replay-of-a-dead-lettered-sync-item-req-dlr-009
 	 */
 	public function replayMessage(string $id, string $actorUid): ObjectEntity {
-		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'));
+		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'), _rbac: false);
 		$data = $entry->getObject();
 		$status = ($data['status'] ?? '');
 
@@ -226,7 +229,10 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $entry->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $entry->getUuid()),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 	}//end replayMessage()
@@ -248,7 +254,7 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-discard-of-a-dead-lettered-sync-item-req-dlr-010
 	 */
 	public function discardMessage(string $id, string $actorUid): ObjectEntity {
-		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'));
+		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'), _rbac: false);
 		$data = $entry->getObject();
 		$status = ($data['status'] ?? '');
 
@@ -264,7 +270,10 @@ class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 
 		return $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $entry->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $entry->getUuid()),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 	}//end discardMessage()

@@ -4,7 +4,7 @@
  * Integriq StUF-ZDS Confirmation Receiver.
  *
  * Receives the asynchronous Bv01/Fo01 a case system sends after it processed a
- * ZDS kennisgeving (creeerZaak, actualiseerZaak, vrijBericht), and concludes
+ * ZDS kennisgeving (creeerZaak, updateZaak, actualiseerZaakstatus, vrijBericht), and concludes
  * the outbound stuf_message row it cross-references.
  *
  * Ported from dossiq's StufController::inbound() and StufEnvelopeInspector.

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-5
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -41,7 +41,7 @@ use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 /**
  * Tests for the dead-letter REST surface.
  *
- * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-5
  */
 class EventsControllerTest extends TestCase {
 
@@ -661,4 +661,143 @@ class EventsControllerTest extends TestCase {
 
 		$this->controller->subscriptionMessages('sub-uuid-1');
 	}//end testSubscriptionMessagesDemandsTheSubscriptionMessagesAction()
+
+	/**
+	 * Every user-facing endpoint answers 401 without a session user and reads nothing.
+	 *
+	 * @return void
+	 */
+	public function testUserEndpointsAnswer401WithoutAUser(): void {
+		$session = $this->createMock(IUserSession::class);
+		$session->method('getUser')->willReturn(null);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$this->orObjectService->expects($this->never())->method($this->anything());
+		$this->actionAuth->expects($this->never())->method('requireAction');
+
+		$controller = new EventsController(
+			'integriq',
+			$this->request,
+			$this->orObjectService,
+			$this->eventService,
+			$l,
+			$session,
+			$this->actionAuth,
+			new SubscriptionSigningPolicy(signatures: $this->createMock(WebhookSignatureService::class)),
+			new EgressGuard(),
+		);
+
+		$responses = [
+			$controller->messages(1),
+			$controller->subscribe(),
+			$controller->updateSubscription('sub-1'),
+			$controller->subscriptions(),
+			$controller->subscriptionMessages('sub-1'),
+		];
+		foreach ($responses as $response) {
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+			$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+		}
+	}//end testUserEndpointsAnswer401WithoutAUser()
+
+	/**
+	 * Underscore-prefixed (framework) parameters never reach the stored
+	 * subscription, and a non-list `types` adds no per-family check.
+	 *
+	 * @return void
+	 */
+	public function testSubscribeStripsInternalFieldsAndIgnoresANonListTypes(): void {
+		$this->request->method('getParams')->willReturn(['_route' => 'integriq.events.subscribe', 'types' => 'com.nextcloud.files.node.created', 'source' => 'zaken']);
+		$this->actionAuth->expects($this->once())->method('requireAction')->with($this->anything(), 'event.subscribe');
+
+		$written = null;
+		$this->orObjectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$written) {
+				$written = $object;
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'sub-uuid');
+			}
+		);
+
+		$response = $this->controller->subscribe();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['types' => 'com.nextcloud.files.node.created', 'source' => 'zaken'], $written);
+		$this->assertSame('zaken', $response->getData()['source']);
+	}//end testSubscribeStripsInternalFieldsAndIgnoresANonListTypes()
+
+	/**
+	 * A failing create answers 400 with the failure's message.
+	 *
+	 * @return void
+	 */
+	public function testSubscribeTranslatesASaveFailure(): void {
+		$this->request->method('getParams')->willReturn(['source' => 'zaken']);
+		$this->orObjectService->method('saveObject')->willThrowException(new \Exception('schema not found'));
+
+		$response = $this->controller->subscribe();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => 'schema not found'], $response->getData());
+	}//end testSubscribeTranslatesASaveFailure()
+
+	/**
+	 * An update strips internal fields, saves under the given uuid and
+	 * translates a failing save to 400.
+	 *
+	 * @return void
+	 */
+	public function testUpdateSubscriptionTranslatesASaveFailure(): void {
+		$this->request->method('getParams')->willReturn(['_route' => 'x', 'source' => 'zaken']);
+		$this->orObjectService->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1'));
+
+		$written = null;
+		$this->orObjectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object, \OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions $options) use (&$written) {
+				$written = [$object, $options->uuid];
+				throw new \Exception('write refused');
+			}
+		);
+
+		$response = $this->controller->updateSubscription('sub-1');
+
+		$this->assertSame([['source' => 'zaken'], 'sub-1'], $written);
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => 'write refused'], $response->getData());
+	}//end testUpdateSubscriptionTranslatesASaveFailure()
+
+	/**
+	 * An explicit status list and subscription narrow the listing, and rows
+	 * outside the lastAttempt window are dropped.
+	 *
+	 * @return void
+	 */
+	public function testDeadLetterIndexHonoursStatusSubscriptionAndWindow(): void {
+		$params = ['status' => 'failed, discarded', 'subscriptionId' => 'sub-1', 'from' => '2026-06-01T00:00:00+00:00'];
+		$this->request->method('getParam')->willReturnCallback(
+			static fn ($key, $default = null) => ($params[$key] ?? $default)
+		);
+
+		$config = null;
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			function (array $cfg) use (&$config) {
+				$config = $cfg;
+				return ['results' => [
+					ObjectServiceMockBuilder::objectEntity($this, ['status' => 'failed', 'lastAttempt' => '2026-06-02T10:00:00+00:00'], 'in'),
+					ObjectServiceMockBuilder::objectEntity($this, ['status' => 'failed', 'lastAttempt' => '2026-05-01T10:00:00+00:00'], 'early'),
+					ObjectServiceMockBuilder::objectEntity($this, ['status' => 'discarded', 'lastAttempt' => '2026-07-01T10:00:00+00:00'], 'discarded'),
+					ObjectServiceMockBuilder::objectEntity($this, ['status' => 'abandoned', 'lastAttempt' => '2026-07-01T10:00:00+00:00'], 'abandoned'),
+				]];
+			}
+		);
+
+		$data = $this->controller->deadLetterIndex()->getData();
+
+		$this->assertSame(['failed', 'discarded'], $config['filters']['status']);
+		$this->assertSame('sub-1', $config['filters']['subscription']);
+		$this->assertSame(2, $data['total']);
+		$this->assertSame(
+			[['failed', '2026-06-02T10:00:00+00:00'], ['discarded', '2026-07-01T10:00:00+00:00']],
+			array_map(static fn (array $row): array => [$row['status'], $row['lastAttempt']], $data['results'])
+		);
+	}//end testDeadLetterIndexHonoursStatusSubscriptionAndWindow()
 }//end class

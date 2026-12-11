@@ -44,12 +44,10 @@
 			:confirming="bulkConfirm"
 			:busy="busy"
 			:replayPrompt="
-				t('integriq', 'Replay {count} items now?', {
-					count: selected.length,
-				})
+				n('integriq', 'Replay %n item now?', 'Replay %n items now?', selected.length)
 			"
 			:discardPrompt="
-				t('integriq', 'Discard {count} items?', { count: selected.length })
+				n('integriq', 'Discard %n item?', 'Discard %n items?', selected.length)
 			"
 			@confirm="(verb) => (bulkConfirm = verb)"
 			@commit="commitBulk" />
@@ -123,7 +121,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
@@ -161,6 +159,7 @@ export default {
 	},
 
 	methods: {
+		n,
 		t,
 
 		/**
@@ -222,7 +221,7 @@ export default {
 		 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-bulk-replay-and-discard-for-sync-item-dead-letters-req-dlr-011
 		 */
 		bulkSuccessText(ok) {
-			return t('integriq', '{ok} items processed', { ok })
+			return n('integriq', '%n item processed', '%n items processed', ok)
 		},
 	},
 }

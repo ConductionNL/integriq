@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -44,6 +44,7 @@ class StreamRouteMatcherTest extends TestCase {
 			'grpc service prefix' => ['grpc', '/zaken.v1.Zaken/*', '/zaken.v1.Zaken/GetZaak', true],
 			'grpc other service' => ['grpc', '/zaken.v1.Zaken/*', '/besluiten.v1.Besluiten/Get', false],
 			'empty route matches nothing' => ['websocket', ' ', '/ws', false],
+			'mqtt blank topic matches nothing' => ['mqtt', 'meldingen/#', '  ', false],
 			'mqtt exact topic' => ['mqtt', 'meldingen/nieuw', 'meldingen/nieuw', true],
 			'mqtt plus one level' => ['mqtt', 'meldingen/+/status', 'meldingen/123/status', true],
 			'mqtt plus is not two levels' => ['mqtt', 'meldingen/+/status', 'meldingen/1/2/status', false],

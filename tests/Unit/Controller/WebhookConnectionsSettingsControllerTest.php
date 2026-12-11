@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-an-administrator-chooses-each-webhooks-account-req-cm-021
+ * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#requirement-an-administrator-chooses-each-webhooks-account-req-cm-021
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -99,7 +99,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
 	 */
 	public function testGetListsEveryWebhookWithoutItsSecret(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::rod(), userId: 'rod-acc', uuid: 'consumer-rod');
@@ -123,7 +123,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 	 */
 	public function testChoosingAValidAccountSavesTheConsumer(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::rod(), userId: '', uuid: 'consumer-rod');
@@ -144,7 +144,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 	 */
 	public function testSavingCreatesTheConsumer(): void {
 		$this->params = ['userId' => 'rod-acc', 'secret' => 'whsec_new', 'scheme' => 'openconnector'];
@@ -164,22 +164,24 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-account-that-cannot-write-is-refused
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-account-that-cannot-write-is-refused
 	 */
 	public function testUnusableAccountsAreRefused(): void {
-		$this->addWebhookConsumer(profile: WebhookProfiles::rod(), userId: 'rod-acc', uuid: 'consumer-rod');
+		// NotifyNL still needs create and update on sms_message; the exchange webhooks
+		// (ROD, OSO, ...) need no right on their admin-only message log (#2145).
+		$this->addWebhookConsumer(profile: WebhookProfiles::notifyNl(), userId: 'rod-acc', uuid: 'consumer-notifynl');
 		$this->addAccount(uid: 'off', enabled: false);
 		$this->addAccount(uid: 'reader', grants: ['read']);
 
 		foreach (['ghost' => 'does not exist', 'off' => 'is disabled', 'reader' => 'lacks the create, update right'] as $uid => $message) {
 			$this->params = ['userId' => $uid];
-			$response = $this->controller()->setConfig(authorizationType: 'rod-webhook');
+			$response = $this->controller()->setConfig(authorizationType: 'notifynl-webhook');
 			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus(), $uid);
 			$this->assertStringContainsString($message, $response->getData()['fieldErrors']['userId'], $uid);
 		}
 
 		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller()->setConfig(authorizationType: 'apiKey')->getStatus());
-		$this->assertSame('rod-acc', $this->worldConsumers['consumer-rod']['userId']);
+		$this->assertSame('rod-acc', $this->worldConsumers['consumer-notifynl']['userId']);
 		$this->assertSame([], $this->worldWrites);
 
 	}//end testUnusableAccountsAreRefused()
@@ -189,7 +191,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 	 */
 	public function testAnAdministratorAccountSavesWithAWarning(): void {
 		$this->params = ['userId' => 'admin', 'secret' => 's'];
@@ -227,7 +229,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	public function testAChosenAccountJoinsTheIntakeGroupOfItsSchema(): void {
 		$this->addAccount(uid: 'channel-acc', grants: []);
@@ -254,7 +256,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	public function testARefusedAccountDoesNotStayInTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['verdicts-intake' => ['create']];
@@ -274,7 +276,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-the-chosen-account-joins-the-intake-group
 	 */
 	public function testThePreviousAccountLeavesUnlessAnotherChannelUsesIt(): void {
 		$this->grantFromTheRegister(schema: 'intake_message');
@@ -302,7 +304,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced-on-the-webhook
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced-on-the-webhook
 	 */
 	public function testGetSaysWhetherTheHandlerGroupIsEmpty(): void {
 		$this->addAccount(uid: 'handler', grants: []);
@@ -324,7 +326,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 	 */
 	public function testAnUnknownSchemeIsRefused(): void {
 		$this->params = ['userId' => 'rod-acc', 'scheme' => 'rot13'];
@@ -341,7 +343,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
 	 */
 	public function testTwoConnectionsForOneWebhookAreNamedAndNotOverwritten(): void {
 		$this->addWebhookConsumer(profile: WebhookProfiles::rod(), userId: 'rod-acc', uuid: 'consumer-rod-1');
@@ -364,7 +366,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 	 */
 	public function testABlankHeaderKeepsTheWebhooksHeader(): void {
 		$this->params = ['userId' => 'rod-acc', 'secret' => 's', 'header' => '   ', 'toleranceSeconds' => '0'];
@@ -381,7 +383,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 	 */
 	public function testARefusedSaveIsReported(): void {
 		$this->worldRefuseWritesTo = ['consumer'];
@@ -399,7 +401,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-an-administrator-chooses-a-webhooks-account
 	 */
 	public function testUncheckableRightsSaveWithAWarning(): void {
 		$this->worldHasPermissionHandler = false;
@@ -417,7 +419,7 @@ class WebhookConnectionsSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-the-settings-list-every-webhook-without-its-secret
 	 */
 	public function testTheListNamesDisabledAndMissingAccounts(): void {
 		$this->addAccount(uid: 'off', enabled: false);

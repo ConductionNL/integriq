@@ -230,7 +230,7 @@ class StufZknClient implements StufZknProviderInterface {
 	 *
 	 * @throws StufZknProviderException When the request fails or the case system refuses it.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	public function exchange(array $sourceConfiguration, string $soapAction, string $envelopeXml, string $url=''): string {
 		$call = new SoapCall(sourceConfiguration: $sourceConfiguration, soapAction: $soapAction, envelopeXml: $envelopeXml, url: $url);

@@ -28,7 +28,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use Throwable;
 /**
  * Resolves a migration generator's input entity, refusing rather than half-reading it.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 final class MigrationEntityReader {
 
@@ -86,7 +86,7 @@ final class MigrationEntityReader {
 	 *
 	 * @throws EntityNotMigratableException When the entity cannot be read.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function read(string $reference, string $schema, string $subject, string $hint = ''): array {
 		$trimmed = trim($reference);

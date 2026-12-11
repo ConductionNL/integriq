@@ -5,7 +5,7 @@
 // signed-in user may use, and which channels can carry a reply, are asked once
 // per page load and shared by every row; the routes check the right again.
 //
-// @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+// @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
@@ -23,7 +23,7 @@ let replyChannelsRequest = null
  * Which inbox actions the signed-in user may use; nothing when that cannot be read.
  *
  * @return {Promise<{assign: boolean, reply: boolean}>} The rights.
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 export function fetchInboxRights() {
 	if (rightsRequest === null) {
@@ -45,7 +45,7 @@ export function fetchInboxRights() {
  * The ids of the channels a reply can leave over; none when that cannot be read.
  *
  * @return {Promise<Set<string>>} The channel ids.
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 export function fetchReplyChannels() {
 	if (replyChannelsRequest === null) {
@@ -82,7 +82,7 @@ export function resetInboxActions() {
  *
  * @param {object|null} message The `intake_message`.
  * @return {boolean} True for a held or routed message.
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 export function isAssignable(message) {
 	return ASSIGNABLE_STATUSES.includes(message?.status)
@@ -94,7 +94,7 @@ export function isAssignable(message) {
  * @param {object|null} message The `intake_message`.
  * @param {Set<string>} replyChannels The channels that can reply.
  * @return {boolean} True when a reply can go back.
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 export function isAnswerable(message, replyChannels) {
 	return (
@@ -109,7 +109,7 @@ export function isAnswerable(message, replyChannels) {
  * @param {string} id The `intake_message` uuid.
  * @param {string} caseRef The case reference.
  * @return {Promise<object>} The assignment.
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 export async function assignMessage(id, caseRef) {
 	const { data } = await axios.post(
@@ -129,7 +129,7 @@ export async function assignMessage(id, caseRef) {
  * @param {string} id The `intake_message` uuid.
  * @param {string} text What to say.
  * @return {Promise<object>} What happened to the reply.
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
  */
 export async function replyToMessage(id, text) {
 	const { data } = await axios.post(

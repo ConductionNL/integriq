@@ -73,7 +73,7 @@ per organisation and provider.
 ### The hand-off
 
 ```bash
-occ config:app:set integriq idp_broker_signing_key --value "<32 bytes or more>"
+occ config:app:set integriq idp_broker_signing_key --sensitive --lazy --value "<32 bytes or more>"
 occ integriq:idp:consumer portaliq \
   --return-url=https://portal.example.nl/index.php/apps/portaliq/portal/api/session/broker/callback \
   --secret-ref=<credential id in the OpenRegister credential broker>
@@ -95,6 +95,17 @@ credential belongs to an organisation, and `--disable` to switch an app off.
 
 The exchange secret stays in the credential broker. Integriq reads it when a
 code is redeemed and never copies it into app config.
+
+Store the signing key with `--sensitive`. Whoever reads it can mint an envelope
+for any citizen. A plain value shows up in `occ config:list` and in the app
+config API; a sensitive one does not. Already set without it? Set it again with
+`--sensitive`.
+
+The exchange secret must be 32 bytes or more, like the signing key. A shorter
+one refuses every exchange for that app, and the log says why.
+
+An identity provider's assertion may be valid for 15 minutes at most. A longer
+one is refused, because integriq remembers a used assertion for 15 minutes.
 
 Set the flag last. With it at `0` every endpoint answers 401 and no adapter
 authenticates anybody.

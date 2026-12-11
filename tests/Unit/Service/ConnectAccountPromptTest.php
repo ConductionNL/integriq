@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
+ * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-user-without-a-connected-account-is-sent-to-connect-it-req-puoa-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -83,7 +83,7 @@ final class ConnectAccountPromptTest extends TestCase {
 					[
 						'provider' => 'google',
 						'scope' => 'personal',
-						'allowedApps' => ['openconnector'],
+						'allowedApps' => ['integriq'],
 						'returnUrl' => 'https://cloud.example.nl/apps/agenda',
 					],
 				],
@@ -102,7 +102,7 @@ final class ConnectAccountPromptTest extends TestCase {
 		$this->prompt(asked: $asked)->connectUrl(provider: 'microsoft', returnUrl: '');
 
 		$this->assertSame(
-			expected: [['openregister.credentialOauth2.start', ['provider' => 'microsoft', 'scope' => 'personal', 'allowedApps' => ['openconnector']]]],
+			expected: [['openregister.credentialOauth2.start', ['provider' => 'microsoft', 'scope' => 'personal', 'allowedApps' => ['integriq']]]],
 			actual: $asked
 		);
 	}//end testWithoutAReturnUrlNoneIsSent()

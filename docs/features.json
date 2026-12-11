@@ -73,12 +73,12 @@
   },
   {
     "slug": "synchronization-engine",
-    "title": "Incremental two-way synchronization",
-    "summary": "You sync only what changed, in both directions, with per-object contracts.",
+    "title": "Incremental synchronization",
+    "summary": "You sync only what changed, one direction per synchronization, with per-object contracts. A flow sends changes back.",
     "status": "stable",
     "docsUrl": "openspec/specs/synchronization-engine/spec.md",
-    "title_nl": "Incrementele tweerichtingssynchronisatie",
-    "summary_nl": "Je synchroniseert alleen wat veranderde, in beide richtingen, met contracten per object."
+    "title_nl": "Incrementele synchronisatie",
+    "summary_nl": "Je synchroniseert alleen wat veranderde, in één richting per synchronisatie, met contracten per object. Een flow stuurt wijzigingen terug."
   },
   {
     "slug": "rule-pipeline",

@@ -32,6 +32,7 @@ use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Http\JSONResponse;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use ReflectionClass;
 
 /**
@@ -42,18 +43,22 @@ final class RuleExtendExternalUrlGoldenTest extends TestCase {
 	/**
 	 * Run the rule over a call service that answers or throws as given.
 	 *
-	 * @param CallService $calls The call service double.
+	 * @param CallService          $calls  The call service double.
+	 * @param LoggerInterface|null $logger The logger double, or a silent one.
 	 *
 	 * @return array|JSONResponse
 	 */
-	private function extend(CallService $calls): array|JSONResponse {
+	private function extend(CallService $calls, ?LoggerInterface $logger=null): array|JSONResponse {
 		$objects = $this->createMock(ORObjectService::class);
-		$objects->method('findAll')->willReturn(['results' => [new ObjectEntity()]]);
+		$source = new ObjectEntity();
+		$source->setObject(['isEnabled' => true]);
+		$objects->method('findAll')->willReturn(['results' => [$source]]);
 
 		$reflection = new ReflectionClass(RuleService::class);
 		$service = $reflection->newInstanceWithoutConstructor();
 		$reflection->getProperty('orObjectService')->setValue($service, $objects);
 		$reflection->getProperty('callService')->setValue($service, $calls);
+		$reflection->getProperty('logger')->setValue($service, ($logger ?? $this->createMock(originalClassName: LoggerInterface::class)));
 
 		$rule = new ObjectEntity();
 		$rule->setObject(['configuration' => ['extend_external_input' => ['validate' => false, 'properties' => [['property' => 'body.case.zaaktype', 'schema' => 7]]]]]);
@@ -98,7 +103,8 @@ final class RuleExtendExternalUrlGoldenTest extends TestCase {
 	}//end testAnInvalidObjectIsRefused()
 
 	/**
-	 * An object that cannot be fetched answers 400 with the failure.
+	 * An object that cannot be fetched answers 400 naming the field; the
+	 * fetch's own message is logged, not returned (ADR-050).
 	 *
 	 * @return void
 	 */
@@ -108,9 +114,18 @@ final class RuleExtendExternalUrlGoldenTest extends TestCase {
 		$calls = $this->createMock(CallService::class);
 		$calls->method('call')->willReturn($log);
 
-		$response = $this->extend(calls: $calls);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'Rule extend_external_input could not retrieve the referenced object',
+			['property' => 'body.case.zaaktype', 'exception' => 'The object on https://ztc.example/zaaktypen/1 could not be fetched']
+		);
 
-		$this->assertSame([400, $this->invalid(error: 'The object on https://ztc.example/zaaktypen/1 could not be fetched')], [$response->getStatus(), $response->getData()]);
+		$response = $this->extend(calls: $calls, logger: $logger);
+
+		$this->assertSame(
+			expected: [400, $this->invalid(error: 'The object referenced in field body.case.zaaktype could not be retrieved')],
+			actual: [$response->getStatus(), $response->getData()]
+		);
 
 	}//end testAnUnfetchableObjectIsRefused()
 

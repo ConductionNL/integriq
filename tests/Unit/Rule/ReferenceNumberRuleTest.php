@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the dialect-agnostic referentienummer generation rule.
  *
- * @spec openspec/changes/vng-klantinteracties-adapter/specs/rule-pipeline/spec.md#req-rule-007
+ * @spec openspec/changes/archive/2026-07-12-vng-klantinteracties-adapter/specs/rule-pipeline/spec.md#req-rule-007
  */
 class ReferenceNumberRuleTest extends TestCase {
 

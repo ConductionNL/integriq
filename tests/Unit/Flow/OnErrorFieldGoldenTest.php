@@ -18,7 +18,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ final class OnErrorFieldGoldenTest extends TestCase {
 		return [
 			'apply mapping' => [ApplyMappingNode::class, ['mapping', 'input', 'output', 'onError', 'ownership', 'exists']],
 			'contract commit' => [ContractCommitNode::class, ['synchronization', 'contractPosition', 'targetIdPosition', 'targetHashPosition', 'onError']],
-			'contract match' => [ContractMatchNode::class, ['synchronization', 'idPosition', 'hashPosition', 'output', 'onError']],
+			'contract match' => [ContractMatchNode::class, ['synchronization', 'idPosition', 'hashPosition', 'hashMapping', 'mapping', 'matchByOriginIdOnly', 'output', 'onError']],
 			'contract sweep' => [ContractSweepNode::class, ['synchronization', 'targetIdsPosition', 'fetchComplete', 'force', 'onError']],
 		];
 

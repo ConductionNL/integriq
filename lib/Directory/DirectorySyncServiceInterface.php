@@ -40,7 +40,7 @@ interface DirectorySyncServiceInterface {
 	 *
 	 * @return array<int,array<string,mixed>> One run record per connection.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function runAll(bool $dryRun = false): array;
 
@@ -53,7 +53,7 @@ interface DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The run record.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
 	 */
 	public function run(ObjectEntity $connection, bool $dryRun = false, bool $confirmRemovals = false): array;
 
@@ -65,7 +65,7 @@ interface DirectorySyncServiceInterface {
 	 *
 	 * @return array<string,mixed> The plan: additions, removals, managed groups and current totals.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
 	 */
 	public function plan(DirectorySnapshot $snapshot, array $configuration): array;
 }

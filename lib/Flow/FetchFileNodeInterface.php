@@ -47,7 +47,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @return string The type identifier.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getId(): string;
 
@@ -56,7 +56,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string;
 
@@ -65,7 +65,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string;
 
@@ -74,7 +74,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @return string The icon.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getIcon(): string;
 
@@ -89,7 +89,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @return boolean Whether it is available.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function isAvailableForScope(int $scope): bool;
 
@@ -98,7 +98,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array;
 
@@ -110,7 +110,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array;
 
@@ -123,7 +123,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @throws UnexpectedValueException When the rule reference is missing.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void;
 
@@ -134,7 +134,7 @@ interface FetchFileNodeInterface {
 	 *
 	 * @return array The output items.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array;
 }

@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Throwable;
  * makes the contract and marks the file; a hand-over nobody accepts leaves
  * it in place, unmarked, and counts as `unclaimed`.
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 class WatchedFolderService {
 
@@ -82,7 +82,7 @@ class WatchedFolderService {
 	 * @return string What happened: `unwatched`, `known`, `gone`, `young`, `unresolved`, `failed`, `unclaimed`,
 	 *                `handed-over` or `ingested`.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
 	 */
 	public function ingest(string $synchronizationId, int $fileId, ?int $now=null): string {
 		$watched = $this->folders->byId(synchronizationId: $synchronizationId);
@@ -113,7 +113,7 @@ class WatchedFolderService {
 	 * @return array{queued: int, stopped: list<string>} How many jobs were added, and the mapping synchronizations
 	 *                                                  stopped before listing their folder because their target does not resolve.
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function sweep(): array {
 		$result = ['queued' => 0, 'stopped' => []];

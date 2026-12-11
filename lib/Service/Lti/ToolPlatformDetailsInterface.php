@@ -33,7 +33,7 @@ interface ToolPlatformDetailsInterface {
 	 *
 	 * @return array{issuer: string, clientId: string, deploymentIds: list<string>, authorizationUrl: string, tokenUrl: string, keySetUrl: string}|null
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 	 */
 	public function forTool(string $toolUuid): ?array;
 }

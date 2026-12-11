@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-graphql-api-is-proxied-with-operation-aware-policies-req-gqlp-001
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -186,5 +186,12 @@ class GraphqlDocumentReaderTest extends TestCase {
 		$this->expectExceptionMessage('nests too deep');
 
 		(new GraphqlDocumentReader())->read(document: str_repeat('{ a ', 300) . str_repeat('}', 300));
+	}
+
+	public function testAFragmentCannotBeNamedOn(): void {
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessage('A fragment cannot be named "on".');
+
+		(new GraphqlDocumentReader())->read(document: 'query { a } fragment on on Zaak { b }');
 	}
 }

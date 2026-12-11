@@ -33,7 +33,7 @@ interface ObjecttypeEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function index(string $baseUrl = ''): array;
 
@@ -45,7 +45,7 @@ interface ObjecttypeEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function show(string $uuid, string $baseUrl = ''): array;
 
@@ -58,7 +58,7 @@ interface ObjecttypeEndpointHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function version(string $uuid, string $version, string $baseUrl = ''): array;
 }

@@ -8,7 +8,7 @@
  * works with rows so a half-typed field name survives; the record stores an
  * object per side.
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
  */
 
 /** The two moments a push writes back, in the order the editor shows them. */
@@ -28,7 +28,7 @@ export const WRITE_BACK_PLACEHOLDERS = [
  * @param {*} writeBack the record's `writeBack`, possibly missing or malformed
  * @return {{onSuccess: Array<{field: string, value: *}>, onFailure: Array<{field: string, value: *}>}} the rows per side
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
  */
 export function writeBackRows(writeBack) {
 	const rows = { onSuccess: [], onFailure: [] }
@@ -81,7 +81,7 @@ function sideFields(sideRows) {
  * @param {{onSuccess: Array<{field: string, value: *}>, onFailure: Array<{field: string, value: *}>}} rows the rows per side
  * @return {?object} the write-back to store, or null when it declares nothing
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
  */
 export function writeBackFromRows(rows) {
 	const writeBack = {}

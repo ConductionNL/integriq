@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/peppol-access-point-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/tasks.md#task-4
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -43,7 +43,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 /**
  * Tests for participant lookup + the outbound transmission lifecycle.
  *
- * @spec openspec/changes/peppol-access-point-connector/specs/peppol-access-point-connector/spec.md
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/specs/peppol-access-point-connector/spec.md
  */
 class PeppolTransmissionServiceTest extends TestCase {
 
@@ -663,6 +663,25 @@ class PeppolTransmissionServiceTest extends TestCase {
 	}//end testHandleDeliveryCallbackAdvancesKnownTransmission()
 
 	/**
+	 * The public delivery callback has no user, so its lookup and its write are system calls.
+	 *
+	 * @return void
+	 */
+	public function testTheDeliveryCallbackReadsAndWritesAsTheSystem(): void {
+		$existing = $this->entity(['status' => 'sent', 'transmissionId' => 'AP-TX-123'], 'tx-uuid-1');
+
+		$this->objectService->expects($this->once())->method('findAll')
+			->with($this->anything(), false, false)
+			->willReturn(['results' => [$existing], 'total' => 1]);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->with($this->anything(), $this->anything(), false)
+			->willReturn($this->entity(['status' => 'delivered'], 'tx-uuid-1'));
+
+		$this->service->handleDeliveryCallback('AP-TX-123', 'delivered', 'Accepted');
+
+	}//end testTheDeliveryCallbackReadsAndWritesAsTheSystem()
+
+	/**
 	 * A rejection callback with no supplied detail is given a non-empty default (REQ-004).
 	 *
 	 * @return void
@@ -909,4 +928,143 @@ class PeppolTransmissionServiceTest extends TestCase {
 		$this->assertSame([], $this->service->handleInboundDocument('0106:12345678', 'ubl-invoice-2.1', 'AP-DOC-9'));
 		$this->assertSame([], $this->inboundSaves);
 	}//end testARedeliveryOfAStoredDocumentIsANoOp()
+	/**
+	 * A delivered callback without a detail is given the default delivered text (REQ-004).
+	 *
+	 * @return void
+	 */
+	public function testHandleDeliveryCallbackDeliveredGetsDefaultDetail(): void {
+		$existing = $this->entity(
+			['objectUri' => '/objects/ar-invoice/1', 'status' => 'sent', 'transmissionId' => 'AP-TX-123'],
+			'tx-uuid-1'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$existing], 'total' => 1]);
+
+		$captured = null;
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$captured) {
+				$captured = $object;
+				return $this->entity($object, 'tx-uuid-1');
+			}
+		);
+
+		$this->service->handleDeliveryCallback('AP-TX-123', 'delivered', '');
+
+		$this->assertSame('delivered', $captured['status']);
+		$this->assertSame('Transmission delivered', $captured['detail']);
+	}//end testHandleDeliveryCallbackDeliveredGetsDefaultDetail()
+
+	/**
+	 * A file-id reference that is not a number names no file; the access point is not called.
+	 *
+	 * @return void
+	 */
+	public function testANonNumericFileIdIsNotRead(): void {
+		$created = $this->givenActiveSourceAndNoTransmission();
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved, $created) {
+				$saved[] = $object;
+				return (count($saved) === 1) ? $created : $this->entity($object, 'tx-uuid-142');
+			}
+		);
+		$this->rootFolder->expects($this->never())->method('getFirstNodeById');
+		$this->logProvider->expects($this->never())->method('submitDocument');
+
+		$result = $this->service->handleOutboundRequested($this->outboundRequest('nextcloud-file:47a1'));
+
+		$this->assertSame('failed', $result->getObject()['status']);
+		$this->assertStringContainsString('payload not readable', (string)$result->getObject()['detail']);
+	}//end testANonNumericFileIdIsNotRead()
+
+	/**
+	 * A failed transmission with retry budget left is retried on the same record.
+	 *
+	 * @return void
+	 */
+	public function testHandleOutboundRequestedRetriesAFailedTransmissionWithBudgetLeft(): void {
+		$source = $this->entity(['type' => 'peppol', 'configuration' => ['provider' => 'log']]);
+		$existing = $this->entity(
+			[
+				'objectUri' => '/objects/ar-invoice/1',
+				'recipientPeppolId' => '0192:1234567890',
+				'documentType' => 'ubl-invoice-2.1',
+				'status' => 'failed',
+				'attempts' => [['at' => '2026-01-01T00:00:00+00:00', 'error' => 'boom']],
+			],
+			'tx-uuid-1'
+		);
+		$this->objectService->method('findAll')->willReturnCallback(
+			static function (array $config) use ($source, $existing) {
+				if (($config['filters']['schema'] ?? null) === 'source') {
+					return ['results' => [$source], 'total' => 1];
+				}
+
+				return ['results' => [$existing], 'total' => 1];
+			}
+		);
+		$this->objectService->expects($this->once())->method('saveObject')
+			->with($this->callback(static fn (array $data): bool => $data['status'] === 'sent' && count($data['attempts']) === 2))
+			->willReturnCallback(fn (array $data): ObjectEntity => $this->entity($data, 'tx-uuid-1'));
+		$this->rootFolder->method('get')->willReturn($this->file(self::UBL_PATH, self::UBL));
+		$this->logProvider->expects($this->once())->method('submitDocument')->willReturn('MOCK-PEPPOL-2');
+
+		$result = $this->service->handleOutboundRequested(
+			[
+				'objectUri' => '/objects/ar-invoice/1',
+				'recipientPeppolId' => '0192:1234567890',
+				'documentType' => 'ubl-invoice-2.1',
+				'payloadFileUri' => self::UBL_PATH,
+			]
+		);
+
+		$this->assertSame('sent', $result->getObject()['status']);
+		$this->assertSame('MOCK-PEPPOL-2', $result->getObject()['transmissionId']);
+	}//end testHandleOutboundRequestedRetriesAFailedTransmissionWithBudgetLeft()
+
+	/**
+	 * A source whose configuration is not an object fetches with an empty configuration.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSourceConfigurationFetchesWithNone(): void {
+		$source = $this->entity(['type' => 'peppol', 'configuration' => 'not-an-object']);
+		$this->objectService->method('findAll')->willReturnCallback(
+			static function (array $config) use ($source) {
+				if (($config['filters']['schema'] ?? null) === 'source') {
+					return ['results' => [$source], 'total' => 1];
+				}
+
+				return ['results' => [], 'total' => 0];
+			}
+		);
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+				$this->inboundSaves[] = [$options->uuid, $object];
+				return $this->entity($object, 'in-uuid-1');
+			}
+		);
+		$this->logProvider->expects($this->once())->method('fetchInboundDocument')->with([], 'AP-DOC-9')->willReturn(self::UBL);
+		$this->fileService->method('addFile')->willReturn($this->storedFile());
+		$this->eventService->method('emitCloudEvent')->willReturn(['event']);
+
+		$this->assertSame(['event'], $this->service->handleInboundDocument('0106:12345678', 'ubl-invoice-2.1', 'AP-DOC-9'));
+	}//end testAnUnreadableSourceConfigurationFetchesWithNone()
+
+	/**
+	 * A notification without an Access Point reference never looks a record up: it starts a new one.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyReferenceStartsANewRecordWithoutALookup(): void {
+		$this->givenInbound();
+		$this->logProvider->method('fetchInboundDocument')->willReturn(self::UBL);
+		$this->fileService->method('addFile')->willReturn($this->storedFile());
+		$this->eventService->method('emitCloudEvent')->willReturn(['event']);
+
+		$this->service->handleInboundDocument('0106:12345678', 'ubl-invoice-2.1', '');
+
+		$this->assertNull($this->inboundSaves[0][0]);
+		$this->assertSame('', $this->inboundSaves[0][1]['accessPointReference']);
+	}//end testAnEmptyReferenceStartsANewRecordWithoutALookup()
 }//end class

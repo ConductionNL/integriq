@@ -414,7 +414,7 @@ class StufZdsCaseClientTest extends TestCase {
 	 */
 	public function testTransientFailureSchedulesARetryAndKeepsTheEnvelope(): void {
 		$before = time();
-		$result = $this->client([new Response(503, [], '')])->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq']);
+		$result = $this->client([new Response(503, [], '')])->updateZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq'], ['einddatum' => '']);
 
 		$this->assertFalse($result['success']);
 		$this->assertTrue($result['retrying']);
@@ -587,6 +587,76 @@ class StufZdsCaseClientTest extends TestCase {
 	}//end testGeefZaakdetailsReturnsTheZaak()
 
 	/**
+	 * Without old values, updateZaak asks geefZaakdetails first and puts the answer in the old object.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 */
+	public function testUpdateZaakAsksTheOldValuesFirst(): void {
+		$la01   = new Response(200, [], '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:zkn="http://www.egem.nl/StUF/sector/zkn/0310"><soapenv:Body><zkn:zakLa01><zkn:antwoord><zkn:object><zkn:identificatie>Z-1</zkn:identificatie><zkn:omschrijving>Klacht</zkn:omschrijving><zkn:resultaat><zkn:toelichting>Open</zkn:toelichting></zkn:resultaat></zkn:object></zkn:antwoord></zkn:zakLa01></soapenv:Body></soapenv:Envelope>');
+		$result = $this->client([$la01, self::bevestiging()])->updateZaak('zsh', 'Z-1', ['omschrijving' => 'Klacht over geluid', 'resultaattoelichting' => 'Toegekend'], ['sourceApp' => 'dossiq']);
+
+		$this->assertTrue($result['success']);
+		$this->assertCount(2, $this->history);
+		$this->assertSame('https://zsh.example.nl/BeantwoordVraag', (string)$this->history[0]['request']->getUri());
+		$update = $this->history[1]['request'];
+		$this->assertSame('"http://www.egem.nl/StUF/sector/zkn/0310/updateZaak_Lk01"', $update->getHeaderLine('SOAPAction'));
+		$body = (string)$update->getBody();
+		$this->assertStringContainsString('<zkn:omschrijving>Klacht</zkn:omschrijving><zkn:resultaat><zkn:toelichting>Open</zkn:toelichting></zkn:resultaat></zkn:object>', $body);
+		$this->assertStringContainsString('<zkn:omschrijving>Klacht over geluid</zkn:omschrijving><zkn:resultaat><zkn:toelichting>Toegekend</zkn:toelichting></zkn:resultaat></zkn:object>', $body);
+		$this->assertSame('zakLk01', $this->rows[$result['messageId']]['berichttype']);
+		$this->assertSame('updateZaak', $this->rows[$result['messageId']]['operation']);
+	}//end testUpdateZaakAsksTheOldValuesFirst()
+
+	/**
+	 * When the question for the old values fails, no update is sent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 */
+	public function testUpdateZaakSendsNothingWhenTheOldValuesCannotBeRead(): void {
+		$result = $this->client([self::fout(500, 'StUF064')])->updateZaak('zsh', 'Z-1', ['omschrijving' => 'Nieuw'], ['sourceApp' => 'dossiq']);
+
+		$this->assertFalse($result['success']);
+		$this->assertSame('StUF064', $result['fout']['code']);
+		$this->assertArrayNotHasKey('case', $result);
+		$this->assertCount(1, $this->history, 'only the question went out');
+	}//end testUpdateZaakSendsNothingWhenTheOldValuesCannotBeRead()
+
+	/**
+	 * The deprecated actualiseerZaak sends an updateZaak, never a zakLk02.
+	 *
+	 * @return void
+	 */
+	public function testActualiseerZaakSendsAnUpdateZaak(): void {
+		$la01   = new Response(200, [], '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:zkn="http://www.egem.nl/StUF/sector/zkn/0310"><soapenv:Body><zkn:zakLa01><zkn:antwoord><zkn:object><zkn:identificatie>Z-1</zkn:identificatie></zkn:object></zkn:antwoord></zkn:zakLa01></soapenv:Body></soapenv:Envelope>');
+		$result = $this->client([$la01, self::bevestiging()])->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231']);
+
+		$this->assertTrue($result['success']);
+		$this->assertStringNotContainsString('zakLk02', (string)$this->history[1]['request']->getBody());
+		$this->assertSame('"http://www.egem.nl/StUF/sector/zkn/0310/updateZaak_Lk01"', $this->history[1]['request']->getHeaderLine('SOAPAction'));
+	}//end testActualiseerZaakSendsAnUpdateZaak()
+
+	/**
+	 * actualiseerZaakstatus sends an actualiseerZaakstatus_ZakLk01 to the asynchronous service.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-operations
+	 */
+	public function testActualiseerZaakstatusSendsAZakLk01(): void {
+		$result = $this->client([self::bevestiging()])->actualiseerZaakstatus('zsh', 'Z-1', ['volgnummer' => '2', 'datumStatusGezet' => '20261231120000'], ['sourceApp' => 'dossiq']);
+
+		$this->assertTrue($result['success']);
+		$request = $this->history[0]['request'];
+		$this->assertSame('"http://www.egem.nl/StUF/sector/zkn/0310/actualiseerZaakstatus_Lk01"', $request->getHeaderLine('SOAPAction'));
+		$this->assertStringContainsString('<zkn:heeft stuf:entiteittype="ZAKSTT" stuf:verwerkingssoort="T">', (string)$request->getBody());
+		$this->assertSame('actualiseerZaakstatus', $this->rows[$result['messageId']]['operation']);
+	}//end testActualiseerZaakstatusSendsAZakLk01()
+
+	/**
 	 * A Du02 without identificatie is a failure, not an empty success.
 	 *
 	 * @return void
@@ -693,7 +763,7 @@ class StufZdsCaseClientTest extends TestCase {
 	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-circuit-breaker-and-retry
 	 */
 	public function testAPlainText502IsRetried(): void {
-		$result = $this->client([new Response(502, ['Content-Type' => 'text/plain'], 'Bad Gateway')])->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq']);
+		$result = $this->client([new Response(502, ['Content-Type' => 'text/plain'], 'Bad Gateway')])->updateZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq'], ['einddatum' => '']);
 
 		$this->assertTrue($result['retrying']);
 	}//end testAPlainText502IsRetried()
@@ -726,7 +796,7 @@ class StufZdsCaseClientTest extends TestCase {
 	public function testARetryThatCannotBeScheduledConcludesTheMessageAsFailed(): void {
 		$this->failSchedule = true;
 
-		$result = $this->client([new Response(503, [], '')])->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-2']);
+		$result = $this->client([new Response(503, [], '')])->updateZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-2'], ['einddatum' => '']);
 
 		$this->assertFalse($result['success']);
 		$this->assertFalse($result['retrying']);
@@ -748,7 +818,7 @@ class StufZdsCaseClientTest extends TestCase {
 		$client = $this->client([new Response(503, [], '')]);
 		$this->failSaveOfStatus = 'retrying';
 
-		$result = $client->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-3']);
+		$result = $client->updateZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-3'], ['einddatum' => '']);
 
 		$this->assertFalse($result['retrying']);
 		$this->assertSame([], $this->scheduled, 'No job is scheduled for a row nobody can find in the retrying state');
@@ -782,7 +852,7 @@ class StufZdsCaseClientTest extends TestCase {
 	public function testAFailedAttemptIsRetriedWhenTheBreakerCannotRecordIt(): void {
 		$this->failBreaker = true;
 
-		$result = $this->client([new Response(503, [], '')])->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq']);
+		$result = $this->client([new Response(503, [], '')])->updateZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq'], ['einddatum' => '']);
 
 		$this->assertTrue($result['retrying']);
 		$this->assertCount(1, $this->scheduled);
@@ -815,7 +885,7 @@ class StufZdsCaseClientTest extends TestCase {
 	 */
 	public function testACooldownThatCannotBeRescheduledConcludesTheMessageAsFailed(): void {
 		$client = $this->client([new Response(503, [], '')]);
-		$first  = $client->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-4']);
+		$first  = $client->updateZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-4'], ['einddatum' => '']);
 		$this->assertTrue($first['retrying']);
 
 		$this->config['stuf.zds.o.' . substr(sha1('zsh'), 0, 32)] = time();
@@ -842,7 +912,7 @@ class StufZdsCaseClientTest extends TestCase {
 	 */
 	public function testARetryWhoseBreakerCannotBeReadIsSentAnyway(): void {
 		$client = $this->client([new Response(503, [], ''), self::bevestiging()]);
-		$first  = $client->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-5']);
+		$first  = $client->updateZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-5'], ['einddatum' => '']);
 		$this->assertTrue($first['retrying']);
 
 		// An open circuit whose cooldown has passed: allows() resets it, and that write throws.
@@ -864,7 +934,7 @@ class StufZdsCaseClientTest extends TestCase {
 		$scenarios = [
 			'confirmed' => fn () => $this->client([self::bevestiging('0363-Z-1')])->creeerZaak('zsh', ['omschrijving' => 'M'], 'M', ['sourceApp' => 'dossiq', 'correlationId' => 'c-1']),
 			'transient then retry ok' => function () {
-				$first = $this->client([new Response(503, [], ''), self::bevestiging('0363-Z-2')])->actualiseerZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-2']);
+				$first = $this->client([new Response(503, [], ''), self::bevestiging('0363-Z-2')])->updateZaak('zsh', 'Z-1', ['einddatum' => '20261231'], ['sourceApp' => 'dossiq', 'correlationId' => 'c-2'], ['einddatum' => '']);
 				$this->outbound->retry($first['messageId']);
 				return $first;
 			},
@@ -1072,4 +1142,36 @@ class StufZdsCaseClientTest extends TestCase {
 			$this->assertSame([], $this->history);
 		}
 	}//end testASourceWithoutAnOrganisatieIsRefusedBeforeAnyRowIsOpened()
+	/**
+	 * A status update without a zaak identificatie is refused before anything is sent.
+	 *
+	 * @return void
+	 */
+	public function testAStatusUpdateWithoutAZaakIdentificatieIsRefused(): void {
+		try {
+			$this->client([])->actualiseerZaakstatus('zsh', '  ', ['volgnummer' => '2']);
+			$this->fail('a status update without a zaak identificatie must be refused');
+		} catch (StufZknTranslationException $expected) {
+			$this->assertStringContainsString('zaak identificatie', $expected->getMessage());
+		}
+
+		$this->assertSame([], $this->history);
+	}//end testAStatusUpdateWithoutAZaakIdentificatieIsRefused()
+
+	/**
+	 * An open circuit sends no status update either.
+	 *
+	 * @return void
+	 */
+	public function testAnOpenCircuitSendsNoStatusUpdate(): void {
+		$client = $this->client(array_fill(0, 4, self::fout(400, 'StUF055')));
+		for ($i = 0; $i < 4; $i++) {
+			$client->creeerZaak('zsh', [], 'Melding');
+		}
+
+		$result = $client->actualiseerZaakstatus('zsh', 'Z-1', ['volgnummer' => '2']);
+		$this->assertSame('CIRCUIT_OPEN', $result['fout']['code']);
+		$this->assertFalse($result['success']);
+		$this->assertCount(4, $this->history);
+	}//end testAnOpenCircuitSendsNoStatusUpdate()
 }//end class

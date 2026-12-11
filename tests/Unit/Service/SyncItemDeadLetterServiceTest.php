@@ -71,11 +71,11 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 		$this->saved = [];
 		$this->objectService = $this->createMock(ORObjectService::class);
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
-				$this->saved[] = ['object' => $object, 'schema' => $schema, 'uuid' => $uuid];
+				$this->saved[] = ['object' => $object, 'schema' => $schema, 'uuid' => $uuid, 'rbac' => $_rbac];
 				$entity = new ObjectEntity();
 				$entity->setUuid($uuid ?? ('saved-' . count($this->saved)));
 				$entity->setObject(is_array($object) === true ? $object : []);
@@ -248,6 +248,35 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 		$this->assertSame('bob', $data['discardedBy']);
 		$this->assertArrayHasKey('discardedAt', $data);
 	}//end testDiscardMarksEntryDiscarded()
+
+	/**
+	 * The engine writes and reads dead letters unscoped (integriq#2145).
+	 *
+	 * `sync_item_dead_letter` is admin-only to write through the object API
+	 * (99-audit-records-lockdown). A failure is recorded for whoever triggered
+	 * the run, so every save and the replay/discard read pass `_rbac: false`;
+	 * who may replay or discard is the dead-letter page's admin gate.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-discard-of-a-dead-lettered-sync-item-req-dlr-010
+	 */
+	public function testDeadLettersAreWrittenAndReadUnscoped(): void {
+		$this->service->recordFailure(
+			synchronization: ['uuid' => 'sync-1'],
+			payload: ['foo' => 'bar'],
+			error: 'mapping exploded',
+			originId: 'origin-42',
+		);
+
+		$existing = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'failed'], 'dl-9');
+		$this->objectService->expects($this->once())->method('find')
+			->with($this->anything(), $this->anything(), false)
+			->willReturn($existing);
+		$this->service->discardMessage(id: 'dl-9', actorUid: 'bob');
+
+		$this->assertSame(expected: [false, false], actual: array_column($this->saved, 'rbac'));
+	}//end testDeadLettersAreWrittenAndReadUnscoped()
 
 	/**
 	 * REQ-DLR-010 — discard on an already-discarded/replayed entry is rejected.

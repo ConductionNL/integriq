@@ -14,7 +14,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use Throwable;
  * app's account cannot see. Without exactly one such consumer, an enabled
  * account, or a readable file, nothing is read and the hand-over is refused.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 class RegistrationFiles {
 
@@ -63,7 +63,7 @@ class RegistrationFiles {
 	 * @param IUserManager  $userManager Resolves the consumer's account.
 	 * @param IRootFolder   $rootFolder  The account's files.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function __construct(
 		private readonly DsoConnection $consumers,
@@ -82,7 +82,7 @@ class RegistrationFiles {
 	 *
 	 * @throws RegistrationRefusal When the app has no usable account or the file cannot be read as it.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function read(string $app, array $file): array {
 		$account = $this->account(app: $app);
@@ -125,7 +125,7 @@ class RegistrationFiles {
 	 *
 	 * @throws RegistrationRefusal When there is not exactly one consumer for the app or its account is unusable.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function account(string $app): IUser {
 		if (isset($this->accounts[$app]) === true) {
@@ -153,7 +153,7 @@ class RegistrationFiles {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private function consumerUserIds(string $app): array {
 		$userIds = [];
@@ -177,7 +177,7 @@ class RegistrationFiles {
 	 *
 	 * @throws RegistrationRefusal When the account is unusable.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private function enabledAccount(string $userId, string $app): IUser {
 		$account = null;

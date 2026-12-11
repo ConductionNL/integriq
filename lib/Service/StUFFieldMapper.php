@@ -30,7 +30,7 @@ namespace OCA\Integriq\Service;
  * Supports configurable field mappings stored as OpenRegister objects,
  * date format transformation, and nested object mapping for addresses.
  *
- * @spec openspec/changes/stuf-adapter/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-2
  */
 class StUFFieldMapper {
 

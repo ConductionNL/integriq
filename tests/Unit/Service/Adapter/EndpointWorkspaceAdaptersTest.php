@@ -63,7 +63,7 @@ final class EndpointWorkspaceAdaptersTest extends TestCase {
 			$entries
 		);
 		$this->assertSame(
-			[['cred-intune', 'openconnector', 'GET', '/v1.0/deviceManagement/managedDevices?$select=id,deviceName,userPrincipalName,emailAddress,lastSyncDateTime,complianceState,operatingSystem', ['Accept' => 'application/json']]],
+			[['cred-intune', 'integriq', 'GET', '/v1.0/deviceManagement/managedDevices?$select=id,deviceName,userPrincipalName,emailAddress,lastSyncDateTime,complianceState,operatingSystem', ['Accept' => 'application/json']]],
 			$this->requests
 		);
 		$this->assertSame(['device-inventory', 'device-compliance', 'user-mapping'], $adapter->getCapabilities());
@@ -122,6 +122,18 @@ final class EndpointWorkspaceAdaptersTest extends TestCase {
 		$this->assertSame([], $this->requests);
 	}
 
+	public function testCitrixLabelIsTranslated(): void {
+		$adapter = $this->adapter(class: CitrixDaasAdapter::class, status: 200, body: '{}');
+
+		$this->assertSame('Citrix DaaS', $adapter->getLabel());
+	}
+
+	public function testJamfProIdentityIsReported(): void {
+		$adapter = $this->adapter(class: JamfProAdapter::class, status: 200, body: '{}');
+
+		$this->assertSame(['jamf-pro', 'Jamf Pro'], [$adapter->getId(), $adapter->getLabel()]);
+	}
+
 	public function testWithoutACredentialNothingIsCalled(): void {
 		foreach ([IntuneAdapter::class, JamfProAdapter::class, CitrixDaasAdapter::class] as $class) {
 			$adapter = $this->adapter(class: $class, status: 200, body: '{"value":[{"id":"x"}]}', credential: '');
@@ -176,5 +188,12 @@ final class EndpointWorkspaceAdaptersTest extends TestCase {
 		$l10n->method('t')->willReturnArgument(0);
 
 		return new $class($broker, $appConfig, $this->createMock(LoggerInterface::class), $l10n);
+	}
+
+	public function testEachAdapterHasItsIconAndNeedsNoOtherApp(): void {
+		$this->assertSame('Laptop', $this->adapter(class: IntuneAdapter::class, status: 200, body: '{}')->getIcon());
+		$this->assertSame('Laptop', $this->adapter(class: JamfProAdapter::class, status: 200, body: '{}')->getIcon());
+		$this->assertSame('Monitor', $this->adapter(class: CitrixDaasAdapter::class, status: 200, body: '{}')->getIcon());
+		$this->assertNull($this->adapter(class: IntuneAdapter::class, status: 200, body: '{}')->getRequiredApp());
 	}
 }

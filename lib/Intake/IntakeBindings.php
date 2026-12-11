@@ -27,6 +27,7 @@ namespace OCA\Integriq\Intake;
 
 use OCA\Integriq\Intake\Adapter\FormSubmissionAdapter;
 use OCA\Integriq\Intake\Adapter\MessagingChannelAdapter;
+use OCA\Integriq\Intake\Adapter\OfficeDocumentAdapter;
 use OCA\Integriq\Intake\Adapter\PublicSpaceReportAdapter;
 use OCA\Integriq\Intake\Adapter\TeamsChannelAdapter;
 use OCA\Integriq\Service\Extension\ConnectorExtensionsInterface;
@@ -72,7 +73,7 @@ final class IntakeBindings {
 		// the same reason as the property-source registry above: the order,
 		// and therefore the first-wins collision policy, is readable in one
 		// place instead of depending on discovery order
-		// (openspec/changes/intake-channels-beyond-mail).
+		// (openspec/changes/archive/2026-12-05-intake-channels-beyond-mail).
 		$context->registerService(
 			IntakeChannelRegistry::class,
 			static function ($c): IntakeChannelRegistry {
@@ -83,6 +84,7 @@ final class IntakeBindings {
 						$c->get(MessagingChannelAdapter::class),
 						$c->get(PublicSpaceReportAdapter::class),
 						$c->get(TeamsChannelAdapter::class),
+						$c->get(OfficeDocumentAdapter::class),
 					],
 					extensions: $c->get(ConnectorExtensionsInterface::class)
 				);

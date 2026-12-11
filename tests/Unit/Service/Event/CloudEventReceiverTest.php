@@ -192,4 +192,25 @@ class CloudEventReceiverTest extends TestCase {
 		$this->assertSame(['value' => 'plain text'], $saved[1]['data']);
 		$this->assertSame(['data_base64' => 'AAE='], $saved[2]['data']);
 	}//end testDataAndTimeAreStoredInTheSchemaShape()
+	/**
+	 * A duplicate lookup that fails counts as not received, and an event without data stores null.
+	 *
+	 * @return void
+	 */
+	public function testAFailedLookupStillStoresAndMissingDataIsNull(): void {
+		$saved = [];
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('index unavailable'));
+		$this->objectService->expects($this->once())->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+		$this->eventService->expects($this->once())->method('processEvent');
+
+		$event = $this->event();
+		unset($event['data']);
+		$this->assertInstanceOf(ObjectEntity::class, $this->receiver->receive(receiver: 'webshop', cloudEvent: $event));
+		$this->assertNull($saved[0]['data']);
+	}//end testAFailedLookupStillStoresAndMissingDataIsNull()
 }//end class

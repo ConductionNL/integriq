@@ -251,19 +251,22 @@ class EndpointsControllerSimplePathTest extends TestCase {
 	}//end testAMisconfiguredTargetAnswersFiveHundred()
 
 	/**
-	 * A mapper that cannot be resolved answers 404 with the reason.
+	 * A mapper that cannot be resolved answers 404; the reason is logged, not returned (ADR-050).
 	 *
 	 * @return void
 	 */
 	public function testAnUnknownSchemaAnswersFourOhFour(): void {
 		$this->request->method('getMethod')->willReturn('GET');
 		$this->objectService->method('getMapper')->willThrowException(new Exception('no schema'));
-		$this->logger->expects($this->once())->method('error')->with('Failed to get ObjectService mapper');
+		$this->logger->expects($this->once())->method('error')->with(
+			'Failed to get ObjectService mapper',
+			$this->callback(callback: static fn (array $context): bool => $context['error'] === 'no schema')
+		);
 
 		$response = $this->invoke('dispatchSimpleSchemaRequest', $this->simpleEndpoint());
 
 		$this->assertSame(404, $response->getStatus());
-		$this->assertSame(['error' => 'Schema or register not found: no schema'], $response->getData());
+		$this->assertSame(['error' => 'Schema or register not found'], $response->getData());
 
 	}//end testAnUnknownSchemaAnswersFourOhFour()
 
@@ -332,7 +335,7 @@ class EndpointsControllerSimplePathTest extends TestCase {
 	}//end testACollectionAnswersCountResultsAndPageLinks()
 
 	/**
-	 * A single page has no links; a failing query answers 500.
+	 * A single page has no links; a failing query answers 500 and logs, not returns, the reason (ADR-050).
 	 *
 	 * @return void
 	 */
@@ -341,6 +344,10 @@ class EndpointsControllerSimplePathTest extends TestCase {
 		$this->request->method('getParams')->willReturnOnConsecutiveCalls([], ['explode' => '1']);
 		$page = ['results' => [], 'total' => 0, 'page' => 1, 'pages' => 1];
 		$this->objectService->method('getMapper')->willReturn($this->mapper($page));
+		$this->logger->expects($this->once())->method('error')->with(
+			'Simple endpoint request failed',
+			$this->callback(callback: static fn (array $context): bool => $context['error'] === 'query failed')
+		);
 
 		$data = $this->invoke('dispatchSimpleSchemaRequest', $this->simpleEndpoint())->getData();
 		$this->assertSame(['results' => [], 'page' => 1, 'pages' => 1, 'count' => 0], $data);
@@ -348,7 +355,7 @@ class EndpointsControllerSimplePathTest extends TestCase {
 		$response = $this->invoke('dispatchSimpleSchemaRequest', $this->simpleEndpoint());
 		$this->assertInstanceOf(JSONResponse::class, $response);
 		$this->assertSame(500, $response->getStatus());
-		$this->assertSame(['error' => 'Simple endpoint error: query failed'], $response->getData());
+		$this->assertSame(['error' => 'Simple endpoint error'], $response->getData());
 
 	}//end testASinglePageHasNoLinksAndAFailingQueryAnswersFiveHundred()
 

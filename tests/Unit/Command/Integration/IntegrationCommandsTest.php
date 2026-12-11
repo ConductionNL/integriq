@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/platform-integrations-as-code/tasks.md
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -32,6 +32,7 @@ use OCA\Integriq\Service\JobServiceInterface;
 use OCA\Integriq\Service\SourceTestServiceInterface;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\SystemOperationContext;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -40,7 +41,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * Each command resolves its object, calls the screen action's service and exits 0, 1 or 2.
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
  */
 class IntegrationCommandsTest extends TestCase {
 
@@ -249,6 +250,31 @@ class IntegrationCommandsTest extends TestCase {
 		$this->assertStringContainsString("error: 'source down'", $tester->getDisplay());
 
 	}//end testARunThatThrowsExits1()
+
+	/**
+	 * occ has no user, so the run acts as the system: OpenRegister refuses its cursor write to Anonymous otherwise.
+	 *
+	 * @return void
+	 */
+	public function testARunActsAsTheSystem(): void {
+		$synchronization = self::entity(uuid: 'y-1');
+		$this->resolves(schema: 'synchronization', reference: 'y-1', object: $synchronization);
+		$ranAsSystem = null;
+		$sync        = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
+		$sync->expects($this->once())->method(constraint: 'synchronize')->willReturnCallback(
+			static function () use (&$ranAsSystem): array {
+				$ranAsSystem = SystemOperationContext::isActive();
+				return ['result' => []];
+			}
+		);
+
+		$tester = new CommandTester(command: new SynchronizationRun(lookup: $this->lookup, synchronization: $sync));
+
+		$this->assertSame(expected: IntegrationCommand::EXIT_OK, actual: $tester->execute(input: ['synchronization' => 'y-1']));
+		$this->assertTrue(condition: $ranAsSystem);
+		$this->assertFalse(condition: SystemOperationContext::isActive());
+
+	}//end testARunActsAsTheSystem()
 
 	/**
 	 * A job whose log entry is an error exits 1; one that ran exits 0.

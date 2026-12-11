@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 
 declare(strict_types=1);
@@ -46,7 +46,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests routing, holding, per-item isolation, mapping validation and replies.
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-routing-rule-maps-a-channel-and-a-payload-onto-a-case-type-req-ic-002
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-routing-rule-maps-a-channel-and-a-payload-onto-a-case-type-req-ic-002
  */
 class IntakeRoutingServiceTest extends TestCase {
 
@@ -235,7 +235,7 @@ class IntakeRoutingServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	public function testAnEnabledRuleRoutesWhenTheCallerCannotReadRules(): void {
 		$this->rulesReadableByCaller = false;
@@ -747,6 +747,82 @@ class IntakeRoutingServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('onderwerp', $payload);
 
 	}//end testAMappedSourceTheMessageLacksWritesNoField()
+
+	/**
+	 * A fixed value reaches the target as the rule wrote it, beside the
+	 * mapped fields: a dossiq rule hands over the case type no message carries.
+	 *
+	 * @return void
+	 */
+	public function testAFixedValueReachesTheTarget(): void {
+		$payload = $this->service->buildTargetPayload(
+			['fieldMapping' => ['title' => 'text', 'caseType' => ['type' => 'const', 'value' => 'b2f0c6c4-case-type']]],
+			$this->chat('Wanneer komt de reiniging?')
+		);
+
+		$this->assertSame(['title' => 'Wanneer komt de reiniging?', 'caseType' => 'b2f0c6c4-case-type'], $payload);
+
+	}//end testAFixedValueReachesTheTarget()
+
+	/**
+	 * A source object of any other shape writes nothing, at run time as well.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownSourceObjectWritesNoField(): void {
+		$payload = $this->service->buildTargetPayload(
+			['fieldMapping' => ['caseType' => ['type' => 'from', 'value' => 'text'], 'note' => ['type' => 'const', 'value' => ['a']]]],
+			$this->chat()
+		);
+
+		$this->assertSame([], $payload);
+
+	}//end testAnUnknownSourceObjectWritesNoField()
+
+	/**
+	 * A fixed value whose shape is wrong is refused at save, naming the field.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedFixedValueIsRefusedAtSave(): void {
+		$this->schemaMapper->method('find')->willReturn($this->caseType(['title', 'caseType']));
+
+		$this->expectException(IntakeRoutingException::class);
+		$this->expectExceptionMessage('"caseType"');
+
+		$this->service->validateRule(
+			[
+				'name' => 'Teams',
+				'channelId' => 'public-space-report',
+				'targetSchema' => 'case',
+				'fieldMapping' => ['title' => 'text', 'caseType' => ['value' => 'b2f0c6c4']],
+			],
+			$this->registry()
+		);
+
+	}//end testAMalformedFixedValueIsRefusedAtSave()
+
+	/**
+	 * A well-formed fixed value onto a field the target has is accepted.
+	 *
+	 * @return void
+	 */
+	public function testAFixedValueOntoAKnownFieldIsAccepted(): void {
+		$this->schemaMapper->method('find')->willReturn($this->caseType(['title', 'caseType']));
+
+		$this->service->validateRule(
+			[
+				'name' => 'Teams',
+				'channelId' => 'public-space-report',
+				'targetSchema' => 'case',
+				'fieldMapping' => ['title' => 'text', 'caseType' => ['type' => 'const', 'value' => 'b2f0c6c4']],
+			],
+			$this->registry()
+		);
+
+		$this->expectNotToPerformAssertions();
+
+	}//end testAFixedValueOntoAKnownFieldIsAccepted()
 
 	/**
 	 * A held-files double that keeps the payload as it is.

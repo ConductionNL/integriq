@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
+ * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-a-web-server-or-broker-asks-integriq-who-may-connect-req-gqlp-002
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -46,6 +46,14 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(RegisterSave::class)]
 #[UsesClass(RateLimitDecision::class)]
 class GatewayConnectionAuthorizerTest extends TestCase {
+
+	/**
+	 * The bearer credentials handed to the JWT check.
+	 *
+	 * @var list<string>
+	 */
+	private array $jwts = [];
+
 
 	/**
 	 * Call log rows written.
@@ -98,6 +106,17 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 				if ($header !== 'good-key') {
 					$resolved = null;
 					throw new AuthenticationException('Invalid API key');
+				}
+
+				$resolved = $consumerEntity;
+			}
+		);
+		$bridge->method('authorizeJwt')->willReturnCallback(
+			function (string $authorization) use (&$resolved, $consumerEntity): void {
+				$this->jwts[] = $authorization;
+				if ($authorization !== 'Bearer good-jwt') {
+					$resolved = null;
+					throw new AuthenticationException('Invalid token');
 				}
 
 				$resolved = $consumerEntity;
@@ -203,6 +222,16 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 		$this->assertArrayNotHasKey('consumer', $this->logged[0]);
 	}
 
+	public function testABearerCredentialIsCheckedAsAJwt(): void {
+		$allowed = $this->authorizer()->authorize(ask: self::ask(['credential' => 'Bearer good-jwt']));
+		$this->assertSame(200, $allowed['status']);
+		$this->assertSame('c-1', $allowed['consumer']);
+
+		$refused = $this->authorizer()->authorize(ask: self::ask(['credential' => 'Bearer forged']));
+		$this->assertSame(401, $refused['status']);
+		$this->assertSame(['Bearer good-jwt', 'Bearer forged'], $this->jwts);
+	}
+
 	public function testAWrongKeyIs401(): void {
 		$answer = $this->authorizer()->authorize(ask: self::ask(['credential' => 'bad-key']));
 
@@ -262,7 +291,7 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 	/**
 	 * A broker's connect check names no topic: the consumer passes on an MQTT endpoint that admits it.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 *
 	 * @return void
 	 */
@@ -279,7 +308,7 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 	/**
 	 * A topic check is not a new connection, so the connection limit does not count it.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 *
 	 * @return void
 	 */
@@ -294,7 +323,7 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 	/**
 	 * A broker connect without a key, or by a consumer no MQTT endpoint admits, is refused.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 *
 	 * @return void
 	 */
@@ -317,7 +346,7 @@ class GatewayConnectionAuthorizerTest extends TestCase {
 	/**
 	 * No MQTT endpoint at all leaves a broker connect without an endpoint.
 	 *
-	 * @spec openspec/changes/gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
+	 * @spec openspec/changes/archive/2026-11-30-gateway-graphql-and-streaming-protocols/specs/endpoint-runtime/spec.md#requirement-websocket-grpc-and-mqtt-traffic-reaches-the-upstream-through-a-documented-server-req-gqlp-003
 	 *
 	 * @return void
 	 */

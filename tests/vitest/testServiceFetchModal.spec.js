@@ -23,6 +23,22 @@ const { post } = vi.hoisted(() => ({ post: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: { post } }))
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() }))
 
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnDialog: defineComponent({
+			name: 'CnDialog',
+			props: ['name', 'size', 'noClose'],
+			emits: ['closing'],
+			render() {
+				return h('div', { class: 'CnDialog' }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const passthrough = (name) =>
@@ -33,7 +49,6 @@ vi.mock('@nextcloud/vue', async () => {
 			},
 		})
 	return {
-		NcModal: passthrough('NcModal'),
 		NcNoteCard: passthrough('NcNoteCard'),
 		NcLoadingIcon: passthrough('NcLoadingIcon'),
 		NcButton: defineComponent({

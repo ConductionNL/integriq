@@ -33,6 +33,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@conduction/nextcloud-vue', () => ({
 	CnPageRenderer: { name: 'CnPageRenderer', render: () => null },
+	createLeanWebHistory: (createWebHistory, base) => createWebHistory(base),
 	defaultPageTypes: { index: 'IndexType', detail: 'DetailType' },
 	buildManifest: (bundled, fragments, menu) => {
 		state.buildManifestCalls.push({ bundled, fragments, menu })

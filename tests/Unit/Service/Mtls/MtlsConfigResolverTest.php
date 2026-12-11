@@ -297,4 +297,92 @@ class MtlsConfigResolverTest extends TestCase {
 		$this->assertTrue($resolver->isMtlsConfigured(['mode' => 'mtls']));
 
 	}//end testIsMtlsConfiguredReadsMode()
+
+	/**
+	 * A certificate carrying the PEM marker but no parsable body is rejected as invalid.
+	 *
+	 * @return void
+	 */
+	public function testResolveThrowsWhenTheCertificateCannotBeParsed(): void {
+		$material = $this->generateCertificateAndKey();
+		$resolver = new MtlsConfigResolver($this->crypto);
+
+		try {
+			$resolver->resolve(
+				[
+					'mtls' => [
+						'encryptedCertificate' => "-----BEGIN CERTIFICATE-----\nbm90LWEtY2VydA==\n-----END CERTIFICATE-----\n",
+						'encryptedPrivateKey' => $material['privateKeyPem'],
+					],
+				]
+			);
+			$this->fail('Expected MtlsConfigurationException was not thrown.');
+		} catch (MtlsConfigurationException $exception) {
+			$this->assertSame(MtlsTransportException::ERROR_INVALID_CERTIFICATE, $exception->getErrorCode());
+			$this->assertStringContainsString('could not be parsed', $exception->getMessage());
+		}
+
+	}//end testResolveThrowsWhenTheCertificateCannotBeParsed()
+
+	/**
+	 * `certificateNotAfter()` returns the decrypted certificate's notAfter as unix time.
+	 *
+	 * @return void
+	 */
+	public function testCertificateNotAfterReturnsTheExpiryOfTheStoredCertificate(): void {
+		$material = $this->generateCertificateAndKey(validDays: 30);
+		$expected = openssl_x509_parse($material['certificatePem'])['validTo_time_t'];
+		$crypto = $this->createMock(ICrypto::class);
+		$crypto->expects($this->once())->method('decrypt')->with('cipher-text')->willReturn($material['certificatePem']);
+		$resolver = new MtlsConfigResolver($crypto);
+
+		$notAfter = $resolver->certificateNotAfter(['mtls' => ['encryptedCertificate' => 'cipher-text']]);
+
+		$this->assertSame($expected, $notAfter);
+		$this->assertGreaterThan(time() + (29 * 86400), $notAfter);
+
+	}//end testCertificateNotAfterReturnsTheExpiryOfTheStoredCertificate()
+
+	/**
+	 * Without readable inline material `certificateNotAfter()` is null and never decrypts.
+	 *
+	 * @return void
+	 */
+	public function testCertificateNotAfterIsNullWithoutInlineMaterial(): void {
+		$crypto = $this->createMock(ICrypto::class);
+		$crypto->expects($this->never())->method('decrypt');
+		$resolver = new MtlsConfigResolver($crypto);
+
+		$this->assertNull($resolver->certificateNotAfter([]));
+		$this->assertNull($resolver->certificateNotAfter(['mtls' => 'not-an-object']));
+		$this->assertNull($resolver->certificateNotAfter(['mtls' => ['encryptedCertificate' => 42]]));
+		$this->assertNull($resolver->certificateNotAfter(['mtls' => ['encryptedCertificate' => '']]));
+
+	}//end testCertificateNotAfterIsNullWithoutInlineMaterial()
+
+	/**
+	 * A certificate that does not decrypt yields null instead of an exception.
+	 *
+	 * @return void
+	 */
+	public function testCertificateNotAfterIsNullWhenDecryptionFails(): void {
+		$crypto = $this->createMock(ICrypto::class);
+		$crypto->method('decrypt')->willThrowException(new \RuntimeException('bad ciphertext'));
+		$resolver = new MtlsConfigResolver($crypto);
+
+		$this->assertNull($resolver->certificateNotAfter(['mtls' => ['encryptedCertificate' => 'cipher-text']]));
+
+	}//end testCertificateNotAfterIsNullWhenDecryptionFails()
+
+	/**
+	 * A decrypted value that is not a parsable certificate yields null.
+	 *
+	 * @return void
+	 */
+	public function testCertificateNotAfterIsNullForAnUnparsableCertificate(): void {
+		$resolver = new MtlsConfigResolver($this->crypto);
+
+		$this->assertNull($resolver->certificateNotAfter(['mtls' => ['encryptedCertificate' => 'not a certificate']]));
+
+	}//end testCertificateNotAfterIsNullForAnUnparsableCertificate()
 }//end class

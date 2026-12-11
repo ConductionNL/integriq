@@ -157,6 +157,47 @@ class OptOutLogAndShortLinkMapperQueryTest extends TestCase {
 	}//end testAShortLinkIsStoredAndFoundByItsIdOnly()
 
 	/**
+	 * The plain-address scan skips hashed keys, emails and E.164 numbers and reads every distinct row.
+	 *
+	 * @return void
+	 */
+	public function testPlainAddressesSkipKeysEmailsAndNumbers(): void {
+		$addresses = $this->logMapper([['rows' => [['address' => '123456782'], ['address' => 999]]]])->findPlainAddresses();
+
+		$this->assertSame(['123456782', '999'], $addresses);
+		$this->assertSame(
+			[
+				['selectDistinct', 'address'],
+				['from', 'integriq_opt_out_log'],
+				['where', 'notLike(address, :p0)'],
+				['andWhere', 'notLike(address, :p1)'],
+				['andWhere', 'notLike(address, :p2)'],
+			],
+			$this->recorder->queries[0]
+		);
+		$this->assertSame('%:%', $this->recorder->parameters[0][':p0']['value']);
+		$this->assertSame('%@%', $this->recorder->parameters[0][':p1']['value']);
+		$this->assertSame('+%', $this->recorder->parameters[0][':p2']['value']);
+	}//end testPlainAddressesSkipKeysEmailsAndNumbers()
+
+	/**
+	 * Rewriting an address updates every row holding it and reports the count.
+	 *
+	 * @return void
+	 */
+	public function testRewriteAddressUpdatesEveryEntry(): void {
+		$changed = $this->logMapper([['affected' => 3]])->rewriteAddress('123456782', 'bsn:abc');
+
+		$this->assertSame(3, $changed);
+		$this->assertSame(
+			[['update', 'integriq_opt_out_log'], ['set', 'address', ':p0'], ['where', 'eq(address, :p1)']],
+			$this->recorder->queries[0]
+		);
+		$this->assertSame('bsn:abc', $this->recorder->parameters[0][':p0']['value']);
+		$this->assertSame('123456782', $this->recorder->parameters[0][':p1']['value']);
+	}//end testRewriteAddressUpdatesEveryEntry()
+
+	/**
 	 * The log mapper over a recording connection.
 	 *
 	 * @param array<int,array<string,mixed>> $answers The scripted answers.

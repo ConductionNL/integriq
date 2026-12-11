@@ -16,7 +16,7 @@
   @spec openspec/changes/archive/2026-11-25-gateway-openapi-import-and-publish/specs/openapi-import-and-publish/spec.md#requirement-an-openapi-document-is-imported-as-a-source-and-endpoints-req-oapi-001
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Import an OpenAPI description')"
 		size="large"
@@ -208,17 +208,17 @@
 				</p>
 			</NcNoteCard>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { dispatchObjectsChanged } from '@conduction/nextcloud-vue/src/utils/objectSignals.js'
 import axios from '@nextcloud/axios'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -229,7 +229,7 @@ import { credentialSummary, importRequest, importSummary } from './openApiImport
 export default {
 	name: 'OpenApiImportDialog',
 
-	components: { NcButton, NcDialog, NcNoteCard, NcSelect, NcTextField },
+	components: { NcButton, CnDialog, NcNoteCard, NcSelect, NcTextField },
 
 	mixins: [closableDialog],
 
@@ -325,7 +325,7 @@ export default {
 		 * was opened with; a given description is previewed at once.
 		 *
 		 * @param {boolean} isOpen Whether the dialog is open.
-		 * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+		 * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
 		 */
 		open(isOpen) {
 			if (isOpen) {

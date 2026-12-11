@@ -32,14 +32,18 @@ use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\OCS\OCSForbiddenException;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IRequest;
 use OCP\IUserSession;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 
 /**
  * openregister resolves a declared property source through this surface, and
  * an administration screen resyncs a list-shaped one through it.
  *
  * @spec openspec/specs/registry-field-source/spec.md#requirement-a-property-source-is-resolved-through-one-provider-contract-req-rfs-001
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) -- the audit-log event and its dispatcher (#2125) sit beside the gate they record
  */
 class PropertySourceController extends Controller {
 	/**
@@ -80,6 +84,7 @@ class PropertySourceController extends Controller {
 	 * @param ListResyncServiceInterface $listResync On-demand resync for list-shaped providers.
 	 * @param ActionAuthServiceInterface $actionAuth ADR-023 action gate.
 	 * @param IUserSession $userSession The current session.
+	 * @param IEventDispatcher|null $dispatcher Carries the access record of each query to the audit log.
 	 */
 	public function __construct(
 		string $appName,
@@ -89,6 +94,7 @@ class PropertySourceController extends Controller {
 		private readonly ListResyncServiceInterface $listResync,
 		private readonly ActionAuthServiceInterface $actionAuth,
 		private readonly IUserSession $userSession,
+		private readonly ?IEventDispatcher $dispatcher=null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -138,10 +144,15 @@ class PropertySourceController extends Controller {
 		}
 
 		try {
-			return new JSONResponse(['results' => $this->resolver->suggest($provider, $q)]);
+			$results = $this->resolver->suggest($provider, $q);
 		} catch (UnknownPropertySourceException $e) {
+			$this->recordAccess(provider: $provider, operation: 'suggest', subject: $q, outcome: 'unknown provider');
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
 		}
+
+		$this->recordAccess(provider: $provider, operation: 'suggest', subject: $q, outcome: count($results).' result(s)');
+
+		return new JSONResponse(['results' => $results]);
 	}//end suggest()
 
 	/**
@@ -177,13 +188,49 @@ class PropertySourceController extends Controller {
 		try {
 			$resolved = $this->resolver->resolve($provider, $identifier, [], $fresh);
 		} catch (UnknownPropertySourceException $e) {
+			$this->recordAccess(provider: $provider, operation: 'resolve', subject: $identifier, outcome: 'unknown provider');
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_NOT_FOUND);
 		} catch (MissingSourceConfigurationException $e) {
+			$this->recordAccess(provider: $provider, operation: 'resolve', subject: $identifier, outcome: 'source not configured');
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_CONFLICT);
 		}
 
+		$this->recordAccess(provider: $provider, operation: 'resolve', subject: $identifier, outcome: 'resolved');
+
 		return new JSONResponse($resolved->toArray());
 	}//end resolve()
+
+	/**
+	 * Write the access record of one query of a protected provider (#2125).
+	 *
+	 * A query of `brp` answers a person and their burgerservicenummer, so who
+	 * asked, which provider, for which term or identifier and with what result
+	 * is recorded, on Nextcloud's audit log (admin_audit), the way an Open
+	 * Formulieren submission is (DestinationSubmitter::audit()). Public
+	 * providers (PUBLIC_PROVIDERS) answer public data and are not recorded.
+	 *
+	 * @param string $provider  Provider id the caller named.
+	 * @param string $operation `suggest` or `resolve`.
+	 * @param string $subject   The search term or the identifier asked for.
+	 * @param string $outcome   What the query answered.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#requirement-a-property-source-is-resolved-through-one-provider-contract-req-rfs-001
+	 */
+	private function recordAccess(string $provider, string $operation, string $subject, string $outcome): void {
+		if ($this->dispatcher === null || in_array($provider, self::PUBLIC_PROVIDERS, true) === true) {
+			return;
+		}
+
+		$user = $this->userSession->getUser();
+		$this->dispatcher->dispatchTyped(
+			new CriticalActionPerformedEvent(
+				'Property source %s %s by %s for "%s": %s',
+				[$provider, $operation, (string)$user?->getUID(), $subject, $outcome]
+			)
+		);
+	}//end recordAccess()
 
 	/**
 	 * The authorization decision for querying a provider, or null when it passes.

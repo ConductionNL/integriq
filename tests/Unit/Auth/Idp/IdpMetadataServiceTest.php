@@ -11,7 +11,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -291,6 +291,37 @@ class IdpMetadataServiceTest extends TestCase {
 		}
 
 	}//end testTheJwksHoldsThePublicKeyOnly()
+
+	/**
+	 * A certificate block that is base64 but no X.509 certificate is unavailable.
+	 *
+	 * @return void
+	 */
+	public function testACertificateThatDoesNotParseIsUnavailable(): void {
+		$this->seam->method('read')->willReturn("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n");
+
+		$this->expectException(IdpMetadataUnavailableException::class);
+		$this->expectExceptionMessage('the certificate does not parse');
+		$this->service()->jwks(registration: $this->registration(['kind' => IdpRegistration::KIND_OIDC, 'clientAuth' => 'private_key_jwt']));
+
+	}//end testACertificateThatDoesNotParseIsUnavailable()
+
+	/**
+	 * A certificate whose key type JWK cannot express (DSA) is unavailable for the JWKS.
+	 *
+	 * @return void
+	 */
+	public function testACertificateWithAnUnsupportedKeyIsUnavailableForTheJwks(): void {
+		$key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_DSA, 'private_key_bits' => 2048]);
+		$csr = openssl_csr_new(['commonName' => 'integriq dsa SP'], $key, ['digest_alg' => 'sha256']);
+		openssl_x509_export(openssl_csr_sign($csr, null, $key, 1, ['digest_alg' => 'sha256']), $certificatePem);
+		$this->seam->method('read')->willReturn($certificatePem);
+
+		$this->expectException(IdpMetadataUnavailableException::class);
+		$this->expectExceptionMessage('its certificate holds no usable public key (Jose\\Component\\Core\\Exception\\InvalidKeyException)');
+		$this->service()->jwks(registration: $this->registration(['kind' => IdpRegistration::KIND_OIDC, 'clientAuth' => 'private_key_jwt']));
+
+	}//end testACertificateWithAnUnsupportedKeyIsUnavailableForTheJwks()
 
 	/**
 	 * An unknown provider, a missing registration and a disabled one are all unpublished.

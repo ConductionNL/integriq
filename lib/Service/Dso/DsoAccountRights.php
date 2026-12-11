@@ -72,8 +72,8 @@ class DsoAccountRights {
 	/**
 	 * The rights the account lacks on a schema, `dso_verzoek` by default.
 	 *
-	 * The Open Formulieren intake asks the same question about
-	 * `openformulieren_submission`, so the schema is a parameter.
+	 * The Open Formulieren intake asks the same question about each enabled
+	 * form mapping's destination schema, so the schema is a parameter.
 	 *
 	 * @param string       $userId  The uid to check.
 	 * @param list<string> $actions The actions needed.
@@ -83,7 +83,7 @@ class DsoAccountRights {
 	 *                           when OpenRegister cannot answer the question.
 	 *
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/design.md#contract-gaps
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/design.md
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/design.md
 	 */
 	public function missing(string $userId, array $actions, string $schema = DsoConnection::SCHEMA_VERZOEK): ?array {
 		$handler = $this->resolvePermissionHandler();

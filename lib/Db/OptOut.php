@@ -21,7 +21,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 
 declare(strict_types=1);
@@ -72,7 +72,7 @@ use OCP\AppFramework\Db\Entity;
  * @SuppressWarnings(PHPMD.TooManyFields) -- one field per column of integriq_opt_outs; the consent
  * columns pipelinq's records need (opt-out-before-send design section 4) are part of the row.
  *
- * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+ * @spec openspec/specs/outbound-sender-identity/spec.md
  */
 class OptOut extends Entity implements JsonSerializable {
 
@@ -212,7 +212,7 @@ class OptOut extends Entity implements JsonSerializable {
 	/**
 	 * Declare the column types.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function __construct() {
 		$this->addType(fieldName: 'address', type: 'string');
@@ -251,8 +251,8 @@ class OptOut extends Entity implements JsonSerializable {
 	 *
 	 * @return string The key.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-an-opt-out-stops-only-its-own-purpose-req-ooa-011
 	 */
 	public static function keyFor(string $address, string $scope, string $ref, string $channel = '', string $purpose = ''): string {
 		$material = strtolower(trim($address)) . "\n" . $scope . "\n" . $ref;
@@ -273,7 +273,7 @@ class OptOut extends Entity implements JsonSerializable {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
 	 */
 	public function assignDedupeKey(): void {
 		$ref = (string)$this->getCaseRef();
@@ -298,7 +298,7 @@ class OptOut extends Entity implements JsonSerializable {
 	 *
 	 * @return array<string,mixed> The evidence, empty when there is none.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-marketing-needs-recorded-consent-req-ooa-005
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-marketing-needs-recorded-consent-req-ooa-005
 	 */
 	public function evidenceArray(): array {
 		$decoded = json_decode((string)$this->getEvidence(), true);
@@ -315,7 +315,7 @@ class OptOut extends Entity implements JsonSerializable {
 	 *
 	 * @return array<string,mixed>
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function jsonSerialize(): array {
 		return [

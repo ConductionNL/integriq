@@ -14,7 +14,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-werknl-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+ * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
  */
 
 declare(strict_types=1);
@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Settings;
 
 use OCA\Integriq\Controller\XMLResponse;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Service\Call\FeedSource;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Format\ArrayToXml;
@@ -77,8 +78,8 @@ final class JobBoardSetsTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function map(array $mapping): array {
-		$service = new MappingService(
-			new ArrayLoader([]),
+		$service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
@@ -160,8 +161,8 @@ final class JobBoardSetsTest extends TestCase {
 	 * @return void
 	 */
 	public function testMissingOptionalVacancyFieldsLeaveTheFeedFieldsEmpty(): void {
-		$service = new MappingService(
-			new ArrayLoader([]),
+		$service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
@@ -184,7 +185,7 @@ final class JobBoardSetsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-job-board-multiposting/specs/job-board-connectors/spec.md#requirement-werknl-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
 	 */
 	public function testThePublishedVacancyIsRenderedAsTheRecordedIndeedFeed(): void {
 		$seeds = $this->seeds(board: 'indeed');
@@ -196,8 +197,8 @@ final class JobBoardSetsTest extends TestCase {
 		$feed['mapping']['publisher'] = 'Voorbeeldgemeente';
 		$feed['mapping']['publisherurl'] = 'https://werken.example.nl';
 
-		$service = new MappingService(
-			new ArrayLoader([]),
+		$service = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),

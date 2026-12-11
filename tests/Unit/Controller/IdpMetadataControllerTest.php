@@ -12,7 +12,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-every-sp-is-published-at-its-own-metadata-url-req-idpc-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -188,6 +188,22 @@ class IdpMetadataControllerTest extends TestCase {
 		$this->assertSame(['keys' => [['kty' => 'RSA']]], $controller->jwks(organisation: 'jwt', provider: 'digid')->getData());
 
 	}//end testTheJwksIsOnlyForAPrivateKeyJwtClient()
+
+	/**
+	 * A JWKS whose key cannot be read answers 503, like the metadata.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableJwksKeyAnswers503(): void {
+		$this->metadata->method('published')->willReturn($this->registration(kind: IdpRegistration::KIND_OIDC));
+		$this->metadata->method('jwks')->willThrowException(new IdpMetadataUnavailableException(detail: 'reg-1 signing cred-signing'));
+
+		$response = $this->controller()->jwks(organisation: 'org-x', provider: 'digid');
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame(['message' => 'The metadata is temporarily unavailable'], $response->getData());
+
+	}//end testAnUnreadableJwksKeyAnswers503()
 
 	/**
 	 * Both endpoints are public, without CSRF, rate limited and brute-force protected.

@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md
  */
 
 declare(strict_types=1);
@@ -56,7 +56,7 @@ use RuntimeException;
 /**
  * Tests for the export path.
  *
- * @spec openspec/changes/observability-opentelemetry-export/specs/execution-trace/spec.md
+ * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md
  */
 class OtelExportTest extends TestCase {
 
@@ -524,4 +524,23 @@ class OtelExportTest extends TestCase {
 		$this->assertCount(1, $queued);
 
 	}//end testPersistQueuesAndNeverSends()
+
+	/**
+	 * A failure to queue the export job is logged and answered with false, never thrown.
+	 *
+	 * @return void
+	 */
+	public function testAFailureToQueueIsLoggedAndNotThrown(): void {
+		$this->config = ['otel_enabled' => true, 'otel_endpoint' => 'https://otel.example.org', 'otel_sampling_ratio' => 1.0];
+		$jobList = $this->createMock(IJobList::class);
+		$jobList->method('add')->willThrowException(new \RuntimeException('job table locked'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('could not queue the trace for OpenTelemetry export: job table locked'),
+			$this->arrayHasKey('traceId')
+		);
+		$queue = new TraceExportQueue($this->settings(), new OtelExportJobScheduler($jobList), $logger, $this->breaker(), $this->clock(1000));
+
+		$this->assertFalse($queue->queue(trace: new ExecutionTraceContext(entryPoint: 'job'), status: 'failed'));
+	}//end testAFailureToQueueIsLoggedAndNotThrown()
 }//end class

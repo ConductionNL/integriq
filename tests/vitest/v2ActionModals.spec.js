@@ -22,6 +22,22 @@ vi.mock('@nextcloud/dialogs', () => ({
 	showError: (text) => toasts.push(['error', text]),
 	showSuccess: (text) => toasts.push(['success', text]),
 }))
+vi.mock('@conduction/nextcloud-vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		CnDialog: defineComponent({
+			name: 'CnDialog',
+			props: ['name', 'size', 'noClose'],
+			emits: ['closing'],
+			render() {
+				return h('div', { class: 'CnDialog' }, [
+					this.$slots.default?.(),
+					this.$slots.actions?.(),
+				])
+			},
+		}),
+	}
+})
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name) =>
@@ -201,6 +217,73 @@ describe('RunActionModal', () => {
 		expect(wrapper.vm.sections).toEqual([])
 		expect(wrapper.vm.logsLink).toBeNull()
 		expect(wrapper.vm.retryAction).toBeNull()
+	})
+
+	it('runs a flow on OpenRegister and links to the run on the flow page', async () => {
+		http.post.mockResolvedValueOnce({
+			data: { uuid: 'run-1', status: 'queued', triggeredBy: 'admin' },
+		})
+		const wrapper = await opened(RunActionModal, {
+			target: 'openregister-flow',
+			mode: 'run',
+			item: { id: 'f-1', name: 'Intake' },
+		})
+
+		await wrapper.vm.fire()
+		await flushPromises()
+
+		expect(http.post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/flows/f-1/run',
+			{},
+		)
+		expect(wrapper.vm.status.type).toBe('info')
+		expect(wrapper.vm.logsLink).toEqual({
+			name: 'FlowDetail',
+			params: { id: 'f-1' },
+			query: { run: 'run-1' },
+		})
+	})
+
+	it('shows the real run of a failed flow instead of a bare error', async () => {
+		http.post.mockRejectedValueOnce({
+			response: {
+				status: 500,
+				data: { uuid: 'run-2', status: 'failed', triggeredBy: 'admin' },
+			},
+		})
+		const wrapper = await opened(RunActionModal, {
+			target: 'openregister-flow',
+			mode: 'run',
+			item: { id: 'f-1' },
+		})
+
+		await wrapper.vm.fire()
+		await flushPromises()
+
+		expect(wrapper.vm.requestError).toBe('')
+		expect(wrapper.vm.status).toEqual({
+			type: 'error',
+			text: 'The flow did not complete.',
+		})
+		expect(wrapper.vm.sections.map((s) => s.id)).toEqual(['run'])
+		expect(wrapper.vm.logsLink.query).toEqual({ run: 'run-2' })
+	})
+
+	it('keeps a flow refusal without a run body as the error text', async () => {
+		http.post.mockRejectedValueOnce({
+			response: { status: 403, data: { error: 'Not allowed' } },
+		})
+		const wrapper = await opened(RunActionModal, {
+			target: 'openregister-flow',
+			mode: 'run',
+			item: { id: 'f-1' },
+		})
+
+		await wrapper.vm.fire()
+		await flushPromises()
+
+		expect(wrapper.vm.status).toEqual({ type: 'error', text: 'Not allowed' })
+		expect(wrapper.vm.logsLink).toBeNull()
 	})
 
 	it('falls back through error fields to a generic sentence', () => {
@@ -481,7 +564,7 @@ describe('AddEndpointRuleModal', () => {
 			{ rules: ['1', 'r2', '9'] },
 		)
 		expect(wrapper.vm.success).toBe(true)
-		expect(toasts).toEqual([['success', 'Rule(s) added to endpoint.']])
+		expect(toasts).toEqual([['success', '1 rule added to the endpoint.']])
 	})
 
 	it('reports a failed save and saves nothing without a selection or an id', async () => {

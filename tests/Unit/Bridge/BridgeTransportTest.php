@@ -171,4 +171,27 @@ class BridgeTransportTest extends TestCase {
 	public function testRevokingAnUnknownBridgeReportsIt(): void {
 		$this->assertFalse($this->registry()->revoke('er-is-geen-brug'));
 	}//end testRevokingAnUnknownBridgeReportsIt()
+
+	/**
+	 * Stored bridges that are not a JSON object read as none, and a label with
+	 * invalid UTF-8 is stored with a replacement character instead of wiping
+	 * every other registered bridge.
+	 *
+	 * @return void
+	 */
+	public function testUnreadableOrUnencodableBridgesNeverCorruptTheStore(): void {
+		$this->config[BridgeRegistry::BRIDGES_KEY] = '"not an object"';
+		$registry = $this->registry();
+
+		$this->assertSame([], $registry->all());
+
+		$registry->register(bridgeId: 'b-0', label: 'Kantoor');
+		$registry->register(bridgeId: 'b-1', label: "\xff");
+
+		$stored = json_decode($this->config[BridgeRegistry::BRIDGES_KEY], true);
+		$this->assertSame(['b-0', 'b-1'], array_keys($stored));
+		$this->assertSame('Kantoor', $stored['b-0']['label']);
+		$this->assertSame("\u{FFFD}", $stored['b-1']['label']);
+		$this->assertTrue($registry->isActive('b-0'));
+	}//end testUnreadableOrUnencodableBridgesNeverCorruptTheStore()
 }//end class

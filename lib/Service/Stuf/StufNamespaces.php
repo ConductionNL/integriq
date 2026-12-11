@@ -20,7 +20,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/stuf-adapter/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-8
  */
 
 declare(strict_types=1);
@@ -30,7 +30,7 @@ namespace OCA\Integriq\Service\Stuf;
 /**
  * Resolves a StUF namespace URI by hint.
  *
- * @spec openspec/changes/stuf-adapter/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-8
  */
 final class StufNamespaces {
 
@@ -42,7 +42,7 @@ final class StufNamespaces {
 	 *
 	 * @return string The namespace URI, or empty string if not found.
 	 *
-	 * @spec openspec/changes/stuf-adapter/tasks.md#task-8
+	 * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-8
 	 */
 	public static function byHint(array $namespaces, string $hint): string {
 		foreach ($namespaces as $prefix => $uri) {

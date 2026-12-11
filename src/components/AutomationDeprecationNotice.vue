@@ -28,7 +28,7 @@
   on the benchmark in task 2.2 plus every live synchronization having a
   reviewed generated flow.
 
-  @spec openspec/changes/flow-native-synchronization/design.md
+  @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 -->
 <template>
 	<NcNoteCard type="warning" data-testid="automation-deprecation-notice">
@@ -118,7 +118,7 @@ export default {
 		 *
 		 * @return {void}
 		 *
-		 * @spec openspec/changes/flow-native-synchronization/design.md
+		 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 		 */
 		goToFlows() {
 			this.$router?.push({ name: FLOWS_ROUTE_NAME })

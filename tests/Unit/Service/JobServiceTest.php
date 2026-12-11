@@ -246,7 +246,7 @@ class JobServiceTest extends TestCase {
 			$this,
 			[
 				'isEnabled' => true,
-				'jobClass' => 'OCA\\Integriq\\Action\\ThrowingAction',
+				'jobClass' => 'OCA\\Integriq\\Service\\Job\\ThrowingAction',
 				'interval' => 300,
 				'nextRun' => $now,
 				'arguments' => [],
@@ -257,7 +257,7 @@ class JobServiceTest extends TestCase {
 			$this,
 			[
 				'isEnabled' => true,
-				'jobClass' => 'OCA\\Integriq\\Action\\HealthyAction',
+				'jobClass' => 'OCA\\Integriq\\Service\\Job\\HealthyAction',
 				'interval' => 300,
 				'nextRun' => $now,
 				'arguments' => [],
@@ -297,7 +297,7 @@ class JobServiceTest extends TestCase {
 
 		$this->container->method('get')->willReturnCallback(
 			static function (string $class) use ($throwingAction, $healthyAction) {
-				if ($class === 'OCA\\Integriq\\Action\\ThrowingAction') {
+				if ($class === 'OCA\\Integriq\\Service\\Job\\ThrowingAction') {
 					return $throwingAction;
 				}
 				return $healthyAction;
@@ -367,7 +367,7 @@ class JobServiceTest extends TestCase {
 		// Arrange — a job configured with userId=alice.
 		$jobBody = [
 			'isEnabled' => true,
-			'jobClass' => 'OCA\\Integriq\\Action\\HealthyAction',
+			'jobClass' => 'OCA\\Integriq\\Service\\Job\\HealthyAction',
 			'interval' => 300,
 			'userId' => 'alice',
 			'arguments' => [],
@@ -376,6 +376,7 @@ class JobServiceTest extends TestCase {
 
 		// Prior session user is null (cron starts as system).
 		$alice = $this->createMock(IUser::class);
+		$alice->method('isEnabled')->willReturn(true);
 		$this->session->method('getUser')->willReturn(null);
 		$this->userMgr->method('get')->with('alice')->willReturn($alice);
 
@@ -422,7 +423,7 @@ class JobServiceTest extends TestCase {
 	public function testSingleRunJobIsDisabledAfterRunning(): void {
 		$jobBody = [
 			'isEnabled' => true,
-			'jobClass' => 'OCA\\Integriq\\Action\\HealthyAction',
+			'jobClass' => 'OCA\\Integriq\\Service\\Job\\HealthyAction',
 			'interval' => 300,
 			// The spelling the SCHEMA declares.
 			'singleRun' => true,
@@ -474,7 +475,7 @@ class JobServiceTest extends TestCase {
 		// Arrange — job references a deleted user.
 		$jobBody = [
 			'isEnabled' => true,
-			'jobClass' => 'OCA\\Integriq\\Action\\HealthyAction',
+			'jobClass' => 'OCA\\Integriq\\Service\\Job\\HealthyAction',
 			'interval' => 300,
 			'userId' => 'deleted-user',
 			'arguments' => [],
@@ -524,6 +525,58 @@ class JobServiceTest extends TestCase {
 	}//end testExecuteJobSkipsJobWhenConfiguredUserMissing()
 
 	/**
+	 * #2849 regression test: a job whose configured user is disabled is skipped
+	 * with a WARNING job log and never runs as that account.
+	 *
+	 * @return void
+	 */
+	public function testExecuteJobSkipsJobWhenConfiguredUserDisabled(): void {
+		$jobEntity = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'isEnabled' => true,
+				'jobClass' => 'OCA\\Integriq\\Service\\Job\\HealthyAction',
+				'interval' => 300,
+				'userId' => 'offboarded',
+				'arguments' => [],
+			],
+			'job-disabled-user'
+		);
+
+		$disabled = $this->createMock(originalClassName: IUser::class);
+		$disabled->method('getUID')->willReturn('offboarded');
+		$disabled->method('isEnabled')->willReturn(false);
+		$this->session->method('getUser')->willReturn(null);
+		$this->userMgr->method('get')->with('offboarded')->willReturn($disabled);
+
+		$this->session->expects($this->never())->method('setVolatileActiveUser');
+		$this->container->expects($this->never())->method('get');
+
+		$logs = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (...$args) use (&$logs) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
+				$object = ($args[0] ?? []);
+				if (is_array($object) === true && ($args[2] ?? null) === 'job_log') {
+					$logs[] = $object;
+				}
+
+				if (is_array($object) === false) {
+					$object = [];
+				}
+
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'log-uuid');
+			}
+		);
+
+		$result = $this->service->executeJob($jobEntity);
+
+		$this->assertNotNull(actual: $result, message: 'A job skipped for a disabled user still returns its log entry');
+		$this->assertSame(expected: ['WARNING'], actual: array_column(array: $logs, column_key: 'level'));
+		$this->assertStringContainsString(needle: 'is disabled', haystack: (string)($logs[0]['message'] ?? ''));
+	}//end testExecuteJobSkipsJobWhenConfiguredUserDisabled()
+
+	/**
 	 * TC-21 / job-scheduling spec REQ-004 — #1006 regression pin, combined
 	 * scenario: a throwing job A (userId: alice) followed by job B (no
 	 * userId) in the SAME run() pass. The session user during/after job B's
@@ -542,7 +595,7 @@ class JobServiceTest extends TestCase {
 			$this,
 			[
 				'isEnabled' => true,
-				'jobClass' => 'OCA\\Integriq\\Action\\ThrowingUserAction',
+				'jobClass' => 'OCA\\Integriq\\Service\\Job\\ThrowingUserAction',
 				'interval' => 300,
 				'nextRun' => $now,
 				'userId' => 'alice',
@@ -554,7 +607,7 @@ class JobServiceTest extends TestCase {
 			$this,
 			[
 				'isEnabled' => true,
-				'jobClass' => 'OCA\\Integriq\\Action\\NoUserAction',
+				'jobClass' => 'OCA\\Integriq\\Service\\Job\\NoUserAction',
 				'interval' => 300,
 				'nextRun' => $now,
 				'arguments' => [],
@@ -570,6 +623,7 @@ class JobServiceTest extends TestCase {
 		);
 
 		$alice = $this->createMock(IUser::class);
+		$alice->method('isEnabled')->willReturn(true);
 		// No prior session user — cron starts as system (matches
 		// testExecuteJobRestoresPriorSessionUser's baseline).
 		$this->session->method('getUser')->willReturn(null);
@@ -585,7 +639,7 @@ class JobServiceTest extends TestCase {
 
 		$this->container->method('get')->willReturnCallback(
 			function (string $class) use (&$sessionUserDuringJobB) {
-				if ($class === 'OCA\\Integriq\\Action\\ThrowingUserAction') {
+				if ($class === 'OCA\\Integriq\\Service\\Job\\ThrowingUserAction') {
 					return new class {
 						public function run(array $args): array {
 							throw new \RuntimeException('boom from user-scoped job A');
@@ -649,9 +703,9 @@ class JobServiceTest extends TestCase {
 			);
 		};
 
-		$jobA = $makeJob('job-a', 'OCA\\Integriq\\Action\\ThrowingActionABC');
-		$jobB = $makeJob('job-b', 'OCA\\Integriq\\Action\\HealthyActionB');
-		$jobC = $makeJob('job-c', 'OCA\\Integriq\\Action\\HealthyActionC');
+		$jobA = $makeJob('job-a', 'OCA\\Integriq\\Service\\Job\\ThrowingActionABC');
+		$jobB = $makeJob('job-b', 'OCA\\Integriq\\Service\\Job\\HealthyActionB');
+		$jobC = $makeJob('job-c', 'OCA\\Integriq\\Service\\Job\\HealthyActionC');
 
 		$this->objectService->method('findAll')->willReturnCallback(
 			static fn () => ['results' => [$jobA, $jobB, $jobC], 'total' => 3]
@@ -661,7 +715,7 @@ class JobServiceTest extends TestCase {
 		$cCalled = false;
 		$this->container->method('get')->willReturnCallback(
 			function (string $class) use (&$bCalled, &$cCalled) {
-				if ($class === 'OCA\\Integriq\\Action\\ThrowingActionABC') {
+				if ($class === 'OCA\\Integriq\\Service\\Job\\ThrowingActionABC') {
 					return new class {
 						public function run(array $args): array {
 							throw new \RuntimeException('boom from A');
@@ -669,7 +723,7 @@ class JobServiceTest extends TestCase {
 					};
 				}
 
-				if ($class === 'OCA\\Integriq\\Action\\HealthyActionB') {
+				if ($class === 'OCA\\Integriq\\Service\\Job\\HealthyActionB') {
 					return new class($bCalled) {
 						private bool $called;
 						public function __construct(bool &$called) {
@@ -733,7 +787,7 @@ class JobServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bounded-jsonl-sync/specs/job-scheduling/spec.md#requirement-a-job-with-work-left-runs-again-on-the-next-tick
+	 * @spec openspec/changes/archive/2026-11-25-bounded-jsonl-sync/specs/job-scheduling/spec.md#requirement-a-job-with-work-left-runs-again-on-the-next-tick
 	 */
 	public function testResumeSoonSchedulesTheNextRunOnTheNextTick(): void {
 		$due = (new \DateTime('-1 hour'))->format('c');
@@ -745,11 +799,11 @@ class JobServiceTest extends TestCase {
 			);
 		};
 
-		$jobs = [$makeJob('job-resume', 'OCA\\Integriq\\Action\\ResumingAction'), $makeJob('job-control', 'OCA\\Integriq\\Action\\FinishedAction')];
+		$jobs = [$makeJob('job-resume', 'OCA\\Integriq\\Service\\Job\\ResumingAction'), $makeJob('job-control', 'OCA\\Integriq\\Service\\Job\\FinishedAction')];
 		$this->objectService->method('findAll')->willReturnCallback(static fn () => ['results' => $jobs, 'total' => 2]);
 		$this->container->method('get')->willReturnCallback(
 			static function (string $class) {
-				$resume = ($class === 'OCA\\Integriq\\Action\\ResumingAction');
+				$resume = ($class === 'OCA\\Integriq\\Service\\Job\\ResumingAction');
 				return new class($resume) {
 					public function __construct(private bool $resume) {
 					}
@@ -793,7 +847,7 @@ class JobServiceTest extends TestCase {
 			$this,
 			[
 				'isEnabled' => true,
-				'jobClass' => 'OCA\\Integriq\\Action\\NoUserAction',
+				'jobClass' => 'OCA\\Integriq\\Service\\Job\\NoUserAction',
 				'interval' => 300,
 				'nextRun' => (new \DateTime('-1 hour'))->format('c'),
 				'arguments' => [],
@@ -835,4 +889,287 @@ class JobServiceTest extends TestCase {
 
 		$this->assertSame(expected: [true], actual: $observed->getArrayCopy());
 	}//end testRunActsAsTheSystemForAJobWithoutAUser()
+
+	/**
+	 * Route every saveObject() into a list per schema and answer with an entity.
+	 *
+	 * @return \ArrayObject<string, list<array>> The saved objects, per schema.
+	 */
+	private function recordSaves(): \ArrayObject {
+		$saved = new \ArrayObject();
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (...$args) use ($saved) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
+				$object = (array)($args[0] ?? []);
+				$list = ($saved[$args[2]] ?? []);
+				$list[] = $object;
+				$saved[$args[2]] = $list;
+				return ObjectServiceMockBuilder::objectEntity($this, $object, 'saved-' . $args[2]);
+			}
+		);
+
+		return $saved;
+	}//end recordSaves()
+
+	/**
+	 * A due job whose action is the given object.
+	 *
+	 * @param object $action The action.
+	 * @param array  $extra  Fields over the job's defaults.
+	 *
+	 * @return ObjectEntity The job.
+	 */
+	private function dueJobRunning(object $action, array $extra = []): ObjectEntity {
+		$job = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			array_merge(
+				['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'interval' => 300, 'nextRun' => (new \DateTime('-1 hour'))->format('c'), 'arguments' => []],
+				$extra
+			),
+			'job-1'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$job], 'total' => 1]);
+		$this->container->method('get')->willReturn($action);
+
+		return $job;
+	}//end dueJobRunning()
+
+	/**
+	 * A message over 10000 characters is cut, and the log says how long it was.
+	 *
+	 * @return void
+	 */
+	public function testAnOverlongResultMessageIsTruncated(): void {
+		$saved = $this->recordSaves();
+		$this->dueJobRunning(
+			new class {
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array The result.
+				 */
+				public function run(array $args): array {
+					return ['level' => 'SUCCESS', 'message' => str_repeat('x', 20000)];
+				}
+			}
+		);
+
+		$this->service->run();
+
+		$message = $saved['job_log'][0]['message'];
+		$this->assertSame(
+			str_repeat('x', 9950) . '... [Message truncated - original length: 20000 characters]',
+			$message
+		);
+	}//end testAnOverlongResultMessageIsTruncated()
+
+	/**
+	 * A message of exactly 10000 characters is kept whole.
+	 *
+	 * @return void
+	 */
+	public function testAMessageAtTheLimitIsKept(): void {
+		$saved = $this->recordSaves();
+		$this->dueJobRunning(
+			new class {
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array The result.
+				 */
+				public function run(array $args): array {
+					return ['level' => 'SUCCESS', 'message' => str_repeat('y', 10000)];
+				}
+			}
+		);
+
+		$this->service->run();
+
+		$this->assertSame(str_repeat('y', 10000), $saved['job_log'][0]['message']);
+	}//end testAMessageAtTheLimitIsKept()
+
+	/**
+	 * A `nextRun` in the result that is not a timestamp falls back to the interval.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableNextRunInTheResultFallsBackToTheInterval(): void {
+		$saved = $this->recordSaves();
+		$this->dueJobRunning(
+			new class {
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array The result.
+				 */
+				public function run(array $args): array {
+					return ['level' => 'SUCCESS', 'nextRun' => 'tomorrow-ish'];
+				}
+			},
+			['interval' => 7200]
+		);
+
+		$before = new \DateTime('+7140 seconds');
+		$this->service->run();
+
+		// The next run is the interval from now, cut to the minute.
+		$nextRun = new \DateTime($saved['job'][0]['nextRun']);
+		$this->assertSame('00', $nextRun->format('s'));
+		$this->assertGreaterThanOrEqual($before->getTimestamp(), $nextRun->getTimestamp());
+		$this->assertLessThanOrEqual((new \DateTime('+7201 seconds'))->getTimestamp(), $nextRun->getTimestamp());
+	}//end testAnUnreadableNextRunInTheResultFallsBackToTheInterval()
+
+	/**
+	 * A throwable's frames are logged as `file:line`, `Class->method` or the bare function.
+	 *
+	 * @return void
+	 */
+	public function testThrowableFramesAreDescribedByWhatTheyCarry(): void {
+		$exception = new \RuntimeException('boom');
+		$trace = new \ReflectionProperty(\Exception::class, 'trace');
+		$trace->setValue(
+			$exception,
+			[
+				['file' => '/app/lib/Action/Some.php', 'line' => 12, 'function' => 'run'],
+				['file' => '/app/lib/Action/NoLine.php', 'function' => 'run'],
+				['class' => 'OCA\\Integriq\\Service\\Job\\Some', 'type' => '->', 'function' => 'run'],
+				['class' => 'OCA\\Integriq\\Service\\Job\\Some', 'function' => 'make'],
+				['function' => 'array_map'],
+			]
+		);
+
+		$saved = $this->recordSaves();
+		$this->dueJobRunning(
+			new class($exception) {
+				/**
+				 * @param \Throwable $exception What run() throws.
+				 */
+				public function __construct(private \Throwable $exception) {
+				}
+
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array Never.
+				 */
+				public function run(array $args): array {
+					throw $this->exception;
+				}
+			}
+		);
+
+		$this->service->run();
+
+		$log = $saved['job_log'][0];
+		$this->assertSame('ERROR', $log['level']);
+		$this->assertSame('RuntimeException: boom', $log['message']);
+		$this->assertSame(
+			[
+				'frame_0' => '/app/lib/Action/Some.php:12',
+				'frame_1' => '/app/lib/Action/NoLine.php:?',
+				'frame_2' => 'OCA\\Integriq\\Service\\Job\\Some->run',
+				'frame_3' => 'OCA\\Integriq\\Service\\Job\\Some::make',
+				'frame_4' => 'array_map',
+			],
+			$log['stackTrace']
+		);
+	}//end testThrowableFramesAreDescribedByWhatTheyCarry()
+
+	/**
+	 * A job whose next run is in the future is not run by the cron pass.
+	 *
+	 * @return void
+	 */
+	public function testRunSkipsAJobThatIsNotYetDue(): void {
+		$job = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'interval' => 300, 'nextRun' => (new \DateTime('+1 hour'))->format('c')],
+			'job-later'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$job], 'total' => 1]);
+		$this->container->expects($this->never())->method('get');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$this->assertSame([], $this->service->run());
+	}//end testRunSkipsAJobThatIsNotYetDue()
+
+	/**
+	 * A job rescheduled between the pass's check and the run is left alone and yields no log.
+	 *
+	 * @return void
+	 */
+	public function testRunLeavesOutAJobThatStoppedBeingDue(): void {
+		$job = new class extends ObjectEntity {
+			/**
+			 * How often the data was read.
+			 *
+			 * @var integer
+			 */
+			private int $reads = 0;
+
+			/**
+			 * Due on the pass's read, rescheduled on every later read.
+			 *
+			 * @return array The data.
+			 */
+			public function getObject(): array {
+				$this->reads++;
+				$nextRun = new \DateTime($this->reads === 1 ? '-1 hour' : '+1 hour');
+				return ['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'nextRun' => $nextRun->format('c')];
+			}
+		};
+		$job->setUuid('job-raced');
+		$this->objectService->method('findAll')->willReturn(['results' => [$job], 'total' => 1]);
+		$this->container->expects($this->never())->method('get');
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$this->assertSame([], $this->service->run());
+	}//end testRunLeavesOutAJobThatStoppedBeingDue()
+
+	/**
+	 * When recording a run fails, the pass yields no log for it and still runs the next job.
+	 *
+	 * @return void
+	 */
+	public function testAFailureToRecordARunDoesNotStopThePass(): void {
+		$due = (new \DateTime('-1 hour'))->format('c');
+		$first = ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\First', 'interval' => 300, 'nextRun' => $due], 'job-first');
+		$second = ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\Second', 'interval' => 300, 'nextRun' => $due], 'job-second');
+		$this->objectService->method('findAll')->willReturn(['results' => [$first, $second], 'total' => 2]);
+
+		$ran = new \ArrayObject();
+		$this->container->method('get')->willReturnCallback(
+			static fn (string $class): object => new class($ran, $class) {
+				/**
+				 * @param \ArrayObject $ran   The classes that ran.
+				 * @param string       $class This action's class.
+				 */
+				public function __construct(private \ArrayObject $ran, private string $class) {
+				}
+
+				/**
+				 * @param array $args The arguments.
+				 *
+				 * @return array The result.
+				 */
+				public function run(array $args): array {
+					$this->ran[] = $this->class;
+					return ['level' => 'SUCCESS'];
+				}
+			}
+		);
+		$log = ObjectServiceMockBuilder::objectEntity($this, ['level' => 'SUCCESS'], 'log-second');
+		$this->objectService->method('saveObject')->willReturnCallback(
+			static function (...$args) use ($log) {
+				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
+				if (($args[0]['jobId'] ?? null) === 'job-first') {
+					throw new \RuntimeException('database gone');
+				}
+				return $log;
+			}
+		);
+
+		$this->assertSame([$log], $this->service->run());
+		$this->assertSame(['OCA\\Integriq\\Service\\Job\\First', 'OCA\\Integriq\\Service\\Job\\Second'], $ran->getArrayCopy());
+	}//end testAFailureToRecordARunDoesNotStopThePass()
 }//end class

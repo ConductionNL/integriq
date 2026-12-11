@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\ApplyMappingNode;
+use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
 use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Service\CallService;
@@ -86,8 +87,8 @@ class ApplyMappingNodeOwnershipTest extends TestCase {
 		parent::setUp();
 
 		$this->orObjectService = $this->createMock(OrObjectService::class);
-		$mappingService = new MappingService(
-			new \Twig\Loader\ArrayLoader([]),
+		$mappingService = OpenRegisterMappingEngine::mappingService(
+			$this,
 			$this->createMock(CallService::class),
 			$this->createMock(FileService::class),
 			$this->createMock(ObjectService::class),
@@ -273,4 +274,22 @@ class ApplyMappingNodeOwnershipTest extends TestCase {
 		$this->fail('No preset ' . $slug);
 
 	}//end preset()
+
+	/**
+	 * In ownership mode a mapping that cannot be found is refused by name.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownMappingIsRefusedInOwnershipMode(): void {
+		$this->orObjectService->method('find')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+		$this->orObjectService->method('findAll')->willReturn(['results' => []]);
+
+		try {
+			$this->runInbound(json: ['source' => $this->deskRecord, 'target' => ['uuid' => 'x']]);
+			$this->fail('An unknown mapping must be refused.');
+		} catch (FlowNodeException $exception) {
+			$this->assertSame('The mapping "itsm-topdesk-licence-inbound" could not be found.', $exception->getMessage());
+		}
+
+	}//end testAnUnknownMappingIsRefusedInOwnershipMode()
 }//end class

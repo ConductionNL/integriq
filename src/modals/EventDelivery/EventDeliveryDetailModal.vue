@@ -15,17 +15,16 @@
   Replay / Discard buttons are guarded by an inline confirmation step
   (REQ-DLR-006) before any request is sent.
 
-  @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+  @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="event-delivery-detail"
+		:name="t('integriq', 'Event delivery')"
+		size="normal"
 		data-testid="event-delivery-detail-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="deliveryDetail">
-			<h2>{{ t('integriq', 'Event delivery') }}</h2>
-
 			<div v-if="message" class="deliveryDetail__body">
 				<div class="deliveryDetail__meta">
 					<span class="deliveryDetail__badge" :class="badgeClass">{{
@@ -104,53 +103,53 @@
 					prettyPayload
 				}}</pre>
 			</div>
-
-			<div class="deliveryDetail__actions">
-				<template v-if="confirming">
-					<span class="deliveryDetail__confirm">
-						{{
-							confirming === 'replay'
-								? t('integriq', 'Replay this message now?')
-								: t(
-										'integriq',
-										'Discard this message? It will not be deleted.',
-									)
-						}}
-					</span>
-					<NcButton variant="primary" :disabled="busy" @click="commit">
-						{{ t('integriq', 'Confirm') }}
-					</NcButton>
-					<NcButton :disabled="busy" @click="confirming = null">
-						{{ t('integriq', 'Cancel') }}
-					</NcButton>
-				</template>
-				<template v-else>
-					<NcButton
-						variant="primary"
-						:disabled="!canAct || busy"
-						@click="confirming = 'replay'">
-						{{ t('integriq', 'Replay') }}
-					</NcButton>
-					<NcButton
-						:disabled="!canAct || busy"
-						@click="confirming = 'discard'">
-						{{ t('integriq', 'Discard') }}
-					</NcButton>
-				</template>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<template v-if="confirming">
+				<span class="deliveryDetail__confirm">
+					{{
+						confirming === 'replay'
+							? t('integriq', 'Replay this message now?')
+							: t(
+									'integriq',
+									'Discard this message? It will not be deleted.',
+								)
+					}}
+				</span>
+				<NcButton variant="primary" :disabled="busy" @click="commit">
+					{{ t('integriq', 'Confirm') }}
+				</NcButton>
+				<NcButton :disabled="busy" @click="confirming = null">
+					{{ t('integriq', 'Cancel') }}
+				</NcButton>
+			</template>
+			<template v-else>
+				<NcButton
+					variant="primary"
+					:disabled="!canAct || busy"
+					@click="confirming = 'replay'">
+					{{ t('integriq', 'Replay') }}
+				</NcButton>
+				<NcButton
+					:disabled="!canAct || busy"
+					@click="confirming = 'discard'">
+					{{ t('integriq', 'Discard') }}
+				</NcButton>
+			</template>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
-import { NcButton, NcModal } from '@nextcloud/vue'
+import { NcButton } from '@nextcloud/vue'
 import deadLetterDetail from '../../mixins/deadLetterDetail.js'
 
 export default {
 	name: 'EventDeliveryDetailModal',
 
-	components: { NcModal, NcButton },
+	components: { CnDialog, NcButton },
 
 	mixins: [deadLetterDetail],
 
@@ -173,7 +172,7 @@ export default {
 		 * The dead-letter row the shared detail behaviour reads.
 		 *
 		 * @return {object|null}
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		record() {
 			return this.message
@@ -183,7 +182,7 @@ export default {
 		 * Whether replay/discard verbs are permitted on this message.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		canAct() {
 			return ['failed', 'abandoned'].includes(this.message?.status)
@@ -206,7 +205,7 @@ export default {
 		 * Status-badge CSS modifier class.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		badgeClass() {
 			return `deliveryDetail__badge--${this.message?.status || 'unknown'}`
@@ -221,7 +220,7 @@ export default {
 		 * @param {string|number} id the message uuid or id
 		 * @param {string} verb 'replay' or 'discard'
 		 * @return {string} the URL
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		verbPath(id, verb) {
 			return `/apps/integriq/api/events/dead-letter/${id}/${verb}`
@@ -232,7 +231,7 @@ export default {
 		 *
 		 * @param {string} verb 'replay' or 'discard'
 		 * @return {string} the translated text
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		doneText(verb) {
 			return verb === 'replay'
@@ -245,7 +244,6 @@ export default {
 
 <style scoped>
 .deliveryDetail {
-	padding: 20px;
 	min-width: 480px;
 }
 
@@ -310,13 +308,6 @@ export default {
 	border-radius: var(--border-radius);
 	font-family: monospace;
 	white-space: pre;
-}
-
-.deliveryDetail__actions {
-	display: flex;
-	gap: 8px;
-	align-items: center;
-	margin-top: 16px;
 }
 
 .deliveryDetail__confirm {

@@ -835,4 +835,187 @@ class NotificatiesSubscriberServiceTest extends TestCase {
 		);
 
 	}//end testBuildNotificationBodyKenmerkenMergeEventWins()
+	/**
+	 * A create without a source id persists the abonnement as an error and
+	 * never calls the remote API.
+	 *
+	 * @return void
+	 */
+	public function testCreateAbonnementWithoutASourceRecordsAnError(): void {
+		$this->objectService->expects($this->never())->method('find');
+		$this->callService->expects($this->never())->method('call');
+
+		$data = $this->service->createAbonnement(['name' => 'x', 'kanalen' => [['naam' => 'zaken']]])->getObject();
+
+		$this->assertSame('error', $data['status']);
+		$this->assertSame('Source not found: ', $data['lastError']);
+		$this->assertNotEmpty($data['consumerId']);
+		$this->assertSame('https://cloud.example/apps/integriq/api/notificaties/callback/abon-1', $data['callbackUrl']);
+
+	}//end testCreateAbonnementWithoutASourceRecordsAnError()
+
+	/**
+	 * The remote url is read from an already-decoded body; a body that is
+	 * not JSON settles active without a url.
+	 *
+	 * @return void
+	 */
+	public function testCreateAbonnementReadsTheUrlFromDecodedOrUndecodableBodies(): void {
+		$this->stubSourceFound();
+		$this->callService->method('call')->willReturnOnConsecutiveCalls(
+			ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 201, 'response' => ['body' => ['url' => 'https://n.example/abonnement/a']]], 'log-a'),
+			ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 201, 'response' => ['body' => 'Created']], 'log-b'),
+		);
+
+		$first = $this->service->createAbonnement(['sourceId' => 'source-1', 'kanalen' => []])->getObject();
+		$second = $this->service->createAbonnement(['sourceId' => 'source-1', 'kanalen' => []])->getObject();
+
+		$this->assertSame('active', $first['status']);
+		$this->assertSame('https://n.example/abonnement/a', $first['url']);
+		$this->assertSame('active', $second['status']);
+		$this->assertSame('', $second['url']);
+
+	}//end testCreateAbonnementReadsTheUrlFromDecodedOrUndecodableBodies()
+
+	/**
+	 * Deleting an already-deleted abonnement is idempotent: nothing is called
+	 * or written.
+	 *
+	 * @return void
+	 */
+	public function testDeleteAbonnementIsIdempotentForADeletedRecord(): void {
+		$this->stubAbonnementAndSource(['status' => 'deleted', 'sourceId' => 'source-1'], ['location' => 'https://n.example']);
+		$this->callService->expects($this->never())->method('call');
+		$this->objectService->expects($this->never())->method('deleteObject');
+
+		$result = $this->service->deleteAbonnement('abon-1');
+
+		$this->assertSame('deleted', $result->getObject()['status']);
+		$this->assertSame([], $this->savedObjects);
+
+	}//end testDeleteAbonnementIsIdempotentForADeletedRecord()
+
+	/**
+	 * Deleting without a resolvable source records the error and keeps the
+	 * abonnement's status.
+	 *
+	 * @return void
+	 */
+	public function testDeleteAbonnementWithoutItsSourceRecordsAnError(): void {
+		$this->stubAbonnementAndSource(['status' => 'active', 'sourceId' => 'source-9', 'consumerId' => 'c-1'], null);
+		$this->callService->expects($this->never())->method('call');
+		$this->objectService->expects($this->never())->method('deleteObject');
+
+		$data = $this->service->deleteAbonnement('abon-1')->getObject();
+
+		$this->assertSame('active', $data['status']);
+		$this->assertSame('Source not found: source-9', $data['lastError']);
+
+	}//end testDeleteAbonnementWithoutItsSourceRecordsAnError()
+
+	/**
+	 * An abonnement never registered remotely is deleted at the collection
+	 * path; a remote 404 settles it, and without a consumer nothing is
+	 * cascaded.
+	 *
+	 * @return void
+	 */
+	public function testDeleteAbonnementWithoutRemoteUrlSettlesOnA404(): void {
+		$this->stubAbonnementAndSource(['status' => 'error', 'sourceId' => 'source-1'], ['location' => 'https://n.example']);
+		$this->callService->expects($this->once())->method('call')
+			->with($this->anything(), '/abonnement', 'DELETE')
+			->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 404], 'log-404'));
+		$this->objectService->expects($this->never())->method('deleteObject');
+
+		$data = $this->service->deleteAbonnement('abon-1')->getObject();
+
+		$this->assertSame('deleted', $data['status']);
+		$this->assertSame('', $data['lastError']);
+
+	}//end testDeleteAbonnementWithoutRemoteUrlSettlesOnA404()
+
+	/**
+	 * findAbonnement() answers the record, or null when the lookup throws.
+	 *
+	 * @return void
+	 */
+	public function testFindAbonnementReturnsNullWhenTheLookupFails(): void {
+		$this->stubAbonnementAndSource(['status' => 'active'], null);
+
+		$this->assertSame('abon-1', $this->service->findAbonnement('abon-1')?->getUuid());
+		$this->assertNull($this->service->findAbonnement('abon-unknown'));
+
+	}//end testFindAbonnementReturnsNullWhenTheLookupFails()
+
+	/**
+	 * Without a destruction service a destroy notification is only emitted:
+	 * the abonnement is not even looked up.
+	 *
+	 * @return void
+	 */
+	public function testADestroyNotificationWithoutADestructionServiceOnlyEmits(): void {
+		$this->eventService->expects($this->once())->method('emitCloudEvent')->willReturn(['msg']);
+		$this->objectService->expects($this->never())->method('find');
+
+		$messages = $this->service->handleInboundNotification(
+			'abon-1',
+			['kanaal' => 'documenten', 'resource' => 'document', 'resourceUrl' => 'https://drc.example/d/1', 'actie' => 'destroy']
+		);
+
+		$this->assertSame(['msg'], $messages);
+
+	}//end testADestroyNotificationWithoutADestructionServiceOnlyEmits()
+
+	/**
+	 * Configured main-object and resource fields are read from the event
+	 * data, and `attributes.url` wins over the subject as resource url.
+	 *
+	 * @return void
+	 */
+	public function testBuildNotificationBodyReadsConfiguredFields(): void {
+		$event = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'type' => 'com.nextcloud.openregister.object.created',
+				'subject' => 'uuid-1',
+				'data' => ['zaak' => ['url' => 'https://z.example/zaken/1'], 'kind' => 'status', 'attributes' => ['url' => 'https://z.example/statussen/2']],
+			],
+			'event-3'
+		);
+
+		$body = NotificatiesSubscriberService::buildNotificationBody(
+			$event,
+			['channel' => 'zaken', 'mainObjectField' => 'zaak.url', 'resourceField' => 'kind', 'actionMap' => ['created' => 'nieuw']]
+		);
+
+		$this->assertSame('https://z.example/zaken/1', $body['hoofdObject']);
+		$this->assertSame('status', $body['resource']);
+		$this->assertSame('https://z.example/statussen/2', $body['resourceUrl']);
+		$this->assertSame('nieuw', $body['actie']);
+
+	}//end testBuildNotificationBodyReadsConfiguredFields()
+
+	/**
+	 * A single-segment type is its own resource and actie; an empty type
+	 * yields resource `object` and an empty actie.
+	 *
+	 * @return void
+	 */
+	public function testBuildNotificationBodyDerivesResourceFromShortTypes(): void {
+		$single = NotificatiesSubscriberService::buildNotificationBody(
+			ObjectServiceMockBuilder::objectEntity($this, ['type' => 'ping', 'subject' => 's'], 'event-4'),
+			['channel' => 'c']
+		);
+		$empty = NotificatiesSubscriberService::buildNotificationBody(
+			ObjectServiceMockBuilder::objectEntity($this, ['subject' => 's'], 'event-5'),
+			['channel' => 'c']
+		);
+
+		$this->assertSame('ping', $single['resource']);
+		$this->assertSame('ping', $single['actie']);
+		$this->assertSame('s', $single['resourceUrl']);
+		$this->assertSame('object', $empty['resource']);
+		$this->assertSame('', $empty['actie']);
+
+	}//end testBuildNotificationBodyDerivesResourceFromShortTypes()
 }//end class

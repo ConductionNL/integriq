@@ -81,7 +81,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -106,7 +106,7 @@ use UnexpectedValueException;
 /**
  * Fetches a synchronization's source and emits one flow item per page.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
 class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, SourcePaginateNodeInterface {
 	use FlowNodePaletteDefaults;
@@ -164,7 +164,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Fetch pages from a source');
@@ -175,7 +175,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -195,7 +195,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
 		return [
@@ -212,7 +212,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
 		return [
@@ -272,7 +272,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -298,7 +298,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException On a failure the `onError` policy does not absorb.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -341,7 +341,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException When a fetch fails and the policy is `stop`.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function paginateForEachItem(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -355,40 +355,27 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
 
 		$emitted = [];
+		$totalObjects = 0;
+		$totalPages = 0;
+		$totalSourcePages = 0;
+		$totalErrors = 0;
 		foreach (array_values($items) as $index => $item) {
 			try {
-				[$objects, $fetchInfo] = $this->fetch(reference: $reference);
-				$pages = array_chunk($objects, $pageSize);
-
-				$this->assertWithinCeiling(
-					pageCount: count($pages),
+				$result = $this->pagesFor(
+					item: $item,
+					index: $index,
+					reference: $reference,
+					pageSize: $pageSize,
 					maxPages: $maxPages,
-					stepId: $stepId,
-					reference: $reference
+					outputKey: $outputKey,
+					stepId: $stepId
 				);
-
-				$emitted = array_merge(
-					$emitted,
-					$this->itemsFor(
-						pages: $pages,
-						fetchInfo: $fetchInfo,
-						item: $item,
-						index: $index,
-						outputKey: $outputKey,
-						reference: $reference,
-						pageSize: $pageSize
-					)
-				);
+				$totalObjects += $result['objects'];
+				$totalPages += $result['pages'];
+				$totalSourcePages += $result['sourcePages'];
+				$emitted = array_merge($emitted, $result['items']);
 			} catch (FlowNodeException $exception) {
-				$this->logger->error(
-					'[openconnector.source-paginate] ' . $exception->getMessage(),
-					[
-						'file' => __FILE__,
-						'line' => __LINE__,
-						'step' => $stepId,
-						'synchronization' => $reference,
-					]
-				);
+				$this->logFetchFailure(exception: $exception, stepId: $stepId, reference: $reference);
 
 				// `dead_letter` is treated like `continue`: the item carries
 				// explicit error state and the dead-letter capture itself is
@@ -396,6 +383,10 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 				if ($onError === 'stop') {
 					throw $exception;
 				}
+
+				// Counted so a run whose every fetch failed does not report
+				// the same `objects 0 / pages 0` as an empty source.
+				$totalErrors++;
 
 				$emitted[] = $this->errorItem(
 					item: $item,
@@ -407,8 +398,103 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			}//end try
 		}//end foreach
 
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'fetch',
+			report: $this->reportBuckets(
+				objects: $totalObjects,
+				pages: $totalPages,
+				sourcePages: $totalSourcePages,
+				errors: $totalErrors
+			)
+		);
+
 		return $emitted;
 	}//end paginateForEachItem()
+
+	/**
+	 * Fetch the source once for one input item, enforce the page ceiling and build its items.
+	 *
+	 * @param array $item The input item.
+	 * @param int $index The item's index.
+	 * @param string $reference The synchronization reference.
+	 * @param int $pageSize Objects per emitted page.
+	 * @param int $maxPages The page ceiling.
+	 * @param string $outputKey The output key, or '' for the default.
+	 * @param string $stepId The step id.
+	 *
+	 * @return array{items: array, objects: int, pages: int, sourcePages: int} The emitted items and this fetch's totals.
+	 *
+	 * @throws FlowNodeException When the fetch fails or the ceiling is exceeded.
+	 */
+	private function pagesFor(array $item, int $index, string $reference, int $pageSize, int $maxPages, string $outputKey, string $stepId): array {
+		[$objects, $fetchInfo] = $this->fetch(reference: $reference);
+		$pages = array_chunk($objects, $pageSize);
+
+		$this->assertWithinCeiling(
+			pageCount: count($pages),
+			maxPages: $maxPages,
+			stepId: $stepId,
+			reference: $reference
+		);
+
+		return [
+			'items' => $this->itemsFor(
+				pages: $pages,
+				fetchInfo: $fetchInfo,
+				item: $item,
+				index: $index,
+				outputKey: $outputKey,
+				reference: $reference,
+				pageSize: $pageSize
+			),
+			'objects' => count($objects),
+			'pages' => count($pages),
+			'sourcePages' => (int)($fetchInfo['pagesFetched'] ?? 0),
+		];
+	}//end pagesFor()
+
+	/**
+	 * Log a failed fetch, before the onError policy decides its fate.
+	 *
+	 * @param FlowNodeException $exception The fetch failure.
+	 * @param string $stepId The step id.
+	 * @param string $reference The synchronization reference.
+	 *
+	 * @return void
+	 */
+	private function logFetchFailure(FlowNodeException $exception, string $stepId, string $reference): void {
+		$this->logger->error(
+			'[openconnector.source-paginate] ' . $exception->getMessage(),
+			[
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'step' => $stepId,
+				'synchronization' => $reference,
+			]
+		);
+	}//end logFetchFailure()
+
+	/**
+	 * Shape this hop's totals into the run log's report buckets.
+	 *
+	 * @param int $objects Objects fetched.
+	 * @param int $pages This node's own re-chunking of the fetched objects for
+	 *                   downstream item emission -- NOT how many pages the
+	 *                   source was actually asked for (see `$sourcePages`).
+	 * @param int $sourcePages Pages actually requested from the source.
+	 * @param int $errors Items whose fetch failed.
+	 *
+	 * @return array The report, written through {@see FlowNodeSupport::report()}.
+	 */
+	private function reportBuckets(int $objects, int $pages, int $sourcePages, int $errors): array {
+		return [
+			'objects' => ['count' => $objects],
+			'pages' => ['count' => $pages],
+			'sourcePages' => ['count' => $sourcePages],
+			'errors' => ['count' => $errors],
+		];
+	}//end reportBuckets()
 
 	/**
 	 * Fetch every object the source holds, through the existing engine.
@@ -430,7 +516,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException When the synchronization or the fetch fails.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fetch(string $reference): array {
 		$info = null;
@@ -464,7 +550,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$verdict = (array)($info ?? []);
 
 		return [
-			array_values((array)$objects),
+			$this->objectList(objects: (array)$objects, synchronization: $synchronization),
 			[
 				'complete' => (bool)($verdict['complete'] ?? true),
 				'pagesFetched' => (int)($verdict['pagesFetched'] ?? 0),
@@ -472,6 +558,30 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			],
 		];
 	}//end fetch()
+
+	/**
+	 * The fetched objects as a list, as the legacy run reads them.
+	 *
+	 * A source configured with `resultsPosition: "_object"` answers with ONE
+	 * object, not a list. The legacy run wraps it (`prepareExternObjectList`);
+	 * taking its values instead would turn each of its fields into an "object"
+	 * of its own (#1968).
+	 *
+	 * @param array $objects         What the fetch returned.
+	 * @param array $synchronization The synchronization record.
+	 *
+	 * @return array<int, mixed> The objects, as a list.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-generated-flow-fetches-exactly-what-the-synchronization-fetches
+	 */
+	private function objectList(array $objects, array $synchronization): array {
+		$resultsPosition = ((array)($synchronization['sourceConfig'] ?? []))['resultsPosition'] ?? null;
+		if ($resultsPosition === '_object' && array_is_list($objects) === false) {
+			return [$objects];
+		}
+
+		return array_values($objects);
+	}//end objectList()
 
 	/**
 	 * Turn a rate limit into a pause rather than the end of the run.
@@ -487,7 +597,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return FlowSuspension The suspension to throw.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md#requirement-a-rate-limited-synchronization-suspends-the-run-instead-of-ending-it
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md#requirement-a-rate-limited-synchronization-suspends-the-run-instead-of-ending-it
 	 */
 	private function suspendUntilTheLimitLifts(
 		TooManyRequestsHttpException $exception,
@@ -526,7 +636,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array<int, array<string, mixed>> The output items.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function itemsFor(
 		array $pages,
@@ -580,7 +690,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array The resulting record.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function place(array $json, array $payload, string $outputKey): array {
 		if ($outputKey === '') {
@@ -602,7 +712,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws FlowNodeException When the ceiling would be exceeded.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertWithinCeiling(int $pageCount, int $maxPages, string $stepId, string $reference): void {
 		if ($pageCount <= $maxPages) {
@@ -643,7 +753,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @return array The output item carrying explicit error state.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function errorItem(
 		array $item,
@@ -681,7 +791,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @throws UnexpectedValueException When the value is not a positive integer.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertWholeNumber(array $config, string $key): void {
 		if (array_key_exists($key, $config) === false) {

@@ -20,25 +20,24 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\OpenFormulierenController;
-use OCA\Integriq\Exception\OpenFormulierenException;
-use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
-use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\Dso\DsoConnectionAlerts;
 use OCA\Integriq\Service\Dso\DsoIdentity;
+use OCA\Integriq\Service\OpenFormulieren\AttachingSubmitter;
+use OCA\Integriq\Service\OpenFormulieren\AttachmentHandover;
+use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
-use OCA\OpenRegister\Exception\HandoffException;
-use OCA\OpenRegister\Exception\NotAuthorizedException;
+use OCP\BackgroundJob\IJobList;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * Pins every inbound payload reading and every status/handoff answer body.
+ * Pins every inbound payload reading and answer body.
  */
 class OpenFormulierenAnswersTest extends TestCase {
 
@@ -50,32 +49,11 @@ class OpenFormulierenAnswersTest extends TestCase {
 	private $request;
 
 	/**
-	 * The intake service double.
-	 *
-	 * @var OpenFormulierenIntakeService
-	 */
-	private $intake;
-
-	/**
 	 * The connection double.
 	 *
 	 * @var OpenFormulierenConnection
 	 */
 	private $connection;
-
-	/**
-	 * The session double.
-	 *
-	 * @var IUserSession
-	 */
-	private $session;
-
-	/**
-	 * Every action required.
-	 *
-	 * @var list<string>
-	 */
-	private array $actions = [];
 
 	/**
 	 * Every error logged.
@@ -100,9 +78,7 @@ class OpenFormulierenAnswersTest extends TestCase {
 		parent::setUp();
 		$this->submitter = $this->createMock(DestinationSubmitterInterface::class);
 		$this->request = $this->createMock(IRequest::class);
-		$this->intake = $this->createMock(OpenFormulierenIntakeService::class);
 		$this->connection = $this->createMock(OpenFormulierenConnection::class);
-		$this->session = $this->createMock(IUserSession::class);
 
 	}//end setUp()
 
@@ -112,12 +88,6 @@ class OpenFormulierenAnswersTest extends TestCase {
 	 * @return OpenFormulierenController
 	 */
 	private function controller(): OpenFormulierenController {
-		$auth = $this->createMock(ActionAuthService::class);
-		$auth->method('requireAction')->willReturnCallback(
-			function ($user, string $action): void {
-				$this->actions[] = $action;
-			}
-		);
 		$l = $this->createMock(IL10N::class);
 		$l->method('t')->willReturnArgument(0);
 		$logger = $this->createMock(LoggerInterface::class);
@@ -127,19 +97,21 @@ class OpenFormulierenAnswersTest extends TestCase {
 			}
 		);
 
-		return new OpenFormulierenController('integriq', $this->request, $this->intake, $this->connection, $this->createMock(DsoConnectionAlerts::class), $this->session, $auth, $l, $logger, $this->submitter);
+		return new OpenFormulierenController(
+			appName: 'integriq',
+			request: $this->request,
+			connection: $this->connection,
+			alerts: $this->createMock(originalClassName: DsoConnectionAlerts::class),
+			l: $l,
+			logger: $logger,
+			submitter: new AttachingSubmitter(
+				submitter: $this->submitter,
+				attachments: new AttachmentHandover(jobList: $this->createMock(originalClassName: IJobList::class), logger: new NullLogger()),
+				userSession: $this->createMock(originalClassName: IUserSession::class)
+			)
+		);
 
 	}//end controller()
-
-	/**
-	 * A signed-in caller.
-	 *
-	 * @return void
-	 */
-	private function signedIn(): void {
-		$this->session->method('getUser')->willReturn($this->createMock(IUser::class));
-
-	}//end signedIn()
 
 	/**
 	 * Authenticate as the connection and run the ingest in place.
@@ -174,7 +146,6 @@ class OpenFormulierenAnswersTest extends TestCase {
 				return ['reference' => 'R-' . count($calls)];
 			}
 		);
-		$this->intake->expects($this->never())->method('ingest');
 
 		$first = $this->controller()->inbound();
 		$second = $this->controller()->inbound();
@@ -203,69 +174,5 @@ class OpenFormulierenAnswersTest extends TestCase {
 		$this->assertCount(1, $this->errors);
 
 	}//end testAnUnstoredSubmissionAnswersFiveOhThree()
-
-	/**
-	 * Status and handoff check their own action, then the id; the bodies of
-	 * every answer.
-	 *
-	 * @return void
-	 */
-	public function testStatusAndHandoffAnswers(): void {
-		$this->signedIn();
-		$this->intake->method('getSubmission')->willReturnCallback(
-			static function (string $submissionUuid): array {
-				if ($submissionUuid === 'gone') {
-					throw new OpenFormulierenException('Submission gone');
-				}
-
-				return ['uuid' => $submissionUuid];
-			}
-		);
-		$this->intake->method('handoff')->willReturnCallback(
-			static function (string $submissionUuid): array {
-				return match ($submissionUuid) {
-					'ready' => ['status' => 'executed'],
-					'early' => throw new OpenFormulierenException('Not mapped yet'),
-					'undeclared' => throw new HandoffException(HandoffException::NOT_DECLARED, 'No handoff'),
-					'busy' => throw new HandoffException(HandoffException::PROVIDER_UNAVAILABLE, 'Provider down'),
-					'forbidden' => throw new NotAuthorizedException('Not yours'),
-					default => throw new RuntimeException('Boom'),
-				};
-			}
-		);
-		$answer = fn ($response): array => [$response->getStatus(), $response->getData()];
-		$controller = $this->controller();
-
-		$this->assertSame([400, ['error' => 'missing_id', 'message' => 'The submission id is required']], $answer($controller->status()));
-		$this->assertSame([200, ['uuid' => 'u-1']], $answer($controller->status('u-1')));
-		$this->assertSame([404, ['error' => 'submission_not_found', 'message' => 'Submission gone']], $answer($controller->status('gone')));
-		$this->assertSame([400, ['error' => 'missing_id', 'message' => 'The submission id is required']], $answer($controller->handoff()));
-		$this->assertSame([200, ['status' => 'executed']], $answer($controller->handoff('ready')));
-		$this->assertSame([400, ['error' => 'submission_not_ready', 'message' => 'Not mapped yet']], $answer($controller->handoff('early')));
-		$this->assertSame([404, ['error' => HandoffException::NOT_DECLARED, 'message' => 'No handoff']], $answer($controller->handoff('undeclared')));
-		$this->assertSame([409, ['error' => HandoffException::PROVIDER_UNAVAILABLE, 'message' => 'Provider down']], $answer($controller->handoff('busy')));
-		$this->assertSame([403, ['error' => 'handoff_not_authorized', 'message' => 'Not yours']], $answer($controller->handoff('forbidden')));
-		$this->assertSame([502, ['error' => 'handoff_failed', 'message' => 'Boom']], $answer($controller->handoff('other')));
-		$this->assertSame(['[OpenFormulierenController] handoff failed unexpectedly: Boom'], $this->errors);
-		$this->assertSame(
-			array_merge(array_fill(0, 3, 'open-formulieren.status'), array_fill(0, 7, 'open-formulieren.handoff')),
-			$this->actions
-		);
-
-	}//end testStatusAndHandoffAnswers()
-
-	/**
-	 * Without a session user both answer 401 before any action check.
-	 *
-	 * @return void
-	 */
-	public function testWithoutASessionUserStatusAndHandoffAnswerFourOhOne(): void {
-		$controller = $this->controller();
-
-		$this->assertSame([401, ['error' => 'Not authenticated']], [$controller->status('x')->getStatus(), $controller->status('x')->getData()]);
-		$this->assertSame(401, $controller->handoff('x')->getStatus());
-		$this->assertSame([], $this->actions);
-
-	}//end testWithoutASessionUserStatusAndHandoffAnswerFourOhOne()
 
 }//end class

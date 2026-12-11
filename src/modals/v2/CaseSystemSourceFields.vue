@@ -239,7 +239,7 @@ export default {
 		 * The confidentiality levels as picker options.
 		 *
 		 * @return {object[]} the options
-		 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+		 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 		 */
 		levelOptions() {
 			return ZGW_LEVELS.map((level) => ({ id: level, label: level }))
@@ -269,7 +269,7 @@ export default {
 		 *
 		 * @param {object} item a source object
 		 * @return {boolean} true to offer it
-		 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
+		 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-seeded-zgw-zaken-template-links-a-connection-at-once-req-cso-003
 		 */
 		acceptsSource(item) {
 			return item?.type !== 'case-system'
@@ -295,7 +295,7 @@ export default {
 		 * @param {string} field kind or url
 		 * @param {string} value the value
 		 * @return {void}
-		 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+		 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 		 */
 		writeKind(index, field, value) {
 			const rows = [...this.kindRows]
@@ -308,7 +308,7 @@ export default {
 		 * Add an empty kind row. Nothing is written until it has a kind.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+		 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 		 */
 		addKind() {
 			this.kindRows = [
@@ -322,7 +322,7 @@ export default {
 		 *
 		 * @param {number} index the row
 		 * @return {void}
-		 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+		 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 		 */
 		removeKind(index) {
 			this.kindRows = this.kindRows.filter((_row, i) => i !== index)
@@ -334,7 +334,7 @@ export default {
 		 * the rows that name a kind.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
+		 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-adding-a-document-maps-kind-and-confidentiality-onto-zgw-req-cso-002
 		 */
 		writeKinds() {
 			const kinds = {}

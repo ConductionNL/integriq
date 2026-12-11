@@ -27,7 +27,7 @@ use OCP\App\IAppManager;
 /**
  * The registrations as the Beheer authenticatie screen lists them, and one registration's checks.
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
 final class IdpRegistrationAdmin implements IdpRegistrationAdminInterface {
 
@@ -56,7 +56,7 @@ final class IdpRegistrationAdmin implements IdpRegistrationAdminInterface {
 	 *
 	 * @return array{brokerEnabled: bool, keepiqAvailable: bool, registrations: list<array<string, mixed>>}
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 	 */
 	public function overview(): array {
 		$rows = array_map(fn (IdpRegistration $registration): array => $this->row(registration: $registration), $this->registrations->all());
@@ -76,7 +76,7 @@ final class IdpRegistrationAdmin implements IdpRegistrationAdminInterface {
 	 *
 	 * @return array<int|string, mixed>|null The checks, or null for an unknown registration.
 	 *
-	 * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+	 * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
 	 */
 	public function checks(string $id): ?array {
 		foreach ($this->registrations->all() as $registration) {
@@ -108,8 +108,32 @@ final class IdpRegistrationAdmin implements IdpRegistrationAdminInterface {
 			'enabled' => $registration->isEnabled(),
 			'status' => $readiness['status'],
 			'reasons' => $readiness['reasons'],
+			'trust' => self::trust(registration: $registration),
 			'metadataUrl' => $this->metadata->metadataUrl(registration: $registration),
 		];
 
 	}//end row()
+
+	/**
+	 * The trust a login through this registration carries, as the screen shows it.
+	 *
+	 * A Yivi login carries the registration's `yiviTrust`; a government
+	 * provider's login is held to the floor, shown by the scheme's own name.
+	 *
+	 * @param IdpRegistration $registration The registration.
+	 *
+	 * @return array{level: string, floor: bool, label: string}
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	private static function trust(IdpRegistration $registration): array {
+		$mapper = new TrustLevelMapper();
+		$provider = $registration->provider();
+		if ($mapper->floorApplies(provider: $provider) === false) {
+			return ['level' => $registration->yiviTrust(), 'floor' => false, 'label' => ''];
+		}
+
+		return ['level' => TrustLevelMapper::FLOOR, 'floor' => true, 'label' => $mapper->floorLabel(provider: $provider)];
+
+	}//end trust()
 }//end class

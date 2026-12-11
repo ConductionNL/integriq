@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\AuthenticationService;
+use OCA\Integriq\Service\HmacJwt;
 use OCA\Integriq\Service\PemKeyFile;
 use OCA\Integriq\Service\PemKeyFileRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -36,6 +37,7 @@ use Twig\Loader\ArrayLoader;
  * library that made it: HMAC with the raw secret, RSA with the public key.
  */
 #[CoversClass(AuthenticationService::class)]
+#[UsesClass(HmacJwt::class)]
 #[UsesClass(PemKeyFile::class)]
 #[UsesClass(PemKeyFileRequest::class)]
 class AuthenticationServiceJwtTest extends TestCase {
@@ -119,7 +121,7 @@ class AuthenticationServiceJwtTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	public function testTheZgwSetPayloadStampsIatWithTheDateFilter(): void {
 		$before = time();
@@ -201,4 +203,55 @@ class AuthenticationServiceJwtTest extends TestCase {
 
 		$this->service->fetchJWTToken(configuration: ['algorithm' => 'ES256', 'secret' => 'k', 'payload' => '{}']);
 	}//end testAnUnknownAlgorithmIsRefused()
+	/**
+	 * A ZGW client secret shorter than RFC 7518's 256 bits still signs: Open
+	 * Zaak and other ZGW servers accept short secrets, so a source that holds
+	 * one must not fail at its first call (live-5, 6 Dec 2026).
+	 *
+	 * @return void
+	 */
+	public function testAShortHs256SecretStillSigns(): void {
+		$secret = 'short-zgw-secret';
+		$token  = $this->service->fetchJWTToken(
+			configuration: [
+				'algorithm' => 'HS256',
+				'secret' => $secret,
+				'payload' => '{"iss": "integriq", "client_id": "integriq"}',
+			]
+		);
+
+		$parts = self::parts($token);
+		$this->assertSame(['alg' => 'HS256', 'typ' => 'JWT'], $parts['header']);
+		$this->assertSame('integriq', $parts['payload']['client_id']);
+		$this->assertTrue(hash_equals(hash_hmac('sha256', $parts['input'], $secret, true), $parts['signature']));
+	}//end testAShortHs256SecretStillSigns()
+
+	/**
+	 * A short HS512 secret signs too, and carries the x5t header when given.
+	 *
+	 * @return void
+	 */
+	public function testAShortHs512SecretSignsWithItsThumbprint(): void {
+		$secret = 'abc';
+		$token  = $this->service->fetchJWTToken(
+			configuration: ['algorithm' => 'HS512', 'secret' => $secret, 'payload' => '{"a": "b/c"}', 'x5t' => 'thumb']
+		);
+
+		$parts = self::parts($token);
+		$this->assertSame(['alg' => 'HS512', 'typ' => 'JWT', 'x5t' => 'thumb'], $parts['header']);
+		$this->assertSame(['a' => 'b/c'], $parts['payload']);
+		$this->assertTrue(hash_equals(hash_hmac('sha512', $parts['input'], $secret, true), $parts['signature']));
+	}//end testAShortHs512SecretSignsWithItsThumbprint()
+
+	/**
+	 * An empty HMAC secret is refused: it would sign with no key at all.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptyHmacSecretIsRefused(): void {
+		$this->expectException(BadRequestException::class);
+		$this->expectExceptionMessage('No JWK key could be formed with given data');
+
+		$this->service->fetchJWTToken(configuration: ['algorithm' => 'HS256', 'secret' => '', 'payload' => '{}']);
+	}//end testAnEmptyHmacSecretIsRefused()
 }//end class

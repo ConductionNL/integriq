@@ -11,7 +11,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
 /**
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
 #[CoversClass(IdpRegistrationController::class)]
 #[CoversClass(IdpRegistrationAdmin::class)]
@@ -127,12 +127,25 @@ class IdpRegistrationControllerTest extends TestCase {
 				'enabled' => true,
 				'status' => 'flag-off',
 				'reasons' => ['The identity provider broker is switched off.'],
+				'trust' => ['level' => 'substantial', 'floor' => true, 'label' => 'DigiD Substantieel'],
 				'metadataUrl' => 'https://nc.example/apps/integriq/api/idp/metadata/org-x/digid',
 			],
 			$data['registrations'][0]
 		);
 		$this->assertSame(['incomplete', ['Missing: issuer.']], [$data['registrations'][1]['status'], $data['registrations'][1]['reasons']]);
+		$this->assertSame(['level' => 'substantial', 'floor' => true, 'label' => 'EH3'], $data['registrations'][1]['trust']);
 		$this->assertStringNotContainsString('cred-signing', json_encode($data));
+	}
+
+	public function testAYiviRowCarriesItsRegistrationsTrust(): void {
+		$this->flag->method('isEnabled')->willReturn(true);
+		$this->apps->method('isEnabledForAnyone')->willReturn(true);
+		$this->registrations->method('all')->willReturn([self::registration('reg-y', ['provider' => 'yivi', 'kind' => 'oidc-rp', 'yiviTrust' => 'low'])]);
+		$this->registrations->method('readiness')->willReturn(new IdpReadiness(status: IdpReadiness::READY));
+
+		$row = $this->controller()->index()->getData()['registrations'][0];
+
+		$this->assertSame(['level' => 'low', 'floor' => false, 'label' => ''], $row['trust']);
 	}
 
 	public function testTheTestActionRunsTheChecksOfTheNamedRegistration(): void {

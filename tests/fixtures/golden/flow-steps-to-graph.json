@@ -403,10 +403,9 @@
         ]
     },
     "duplicates-and-unsupported": {
-        "refused": "The flow \"Fout\" cannot be migrated to a graph yet: 4 unsupported feature(s).",
+        "refused": "The flow \"Fout\" cannot be migrated to a graph yet: 3 unsupported feature(s).",
         "reasons": [
-            "Duplicate step order 1 — FlowRunnerService::run() rejects this flow today, and a graph would silently lose one of the two nodes.",
-            "Step 0 carries a run-if `condition`; the graph expresses conditions on branch edges, not as step skips, so this flow needs a manual re-model.",
+            "Duplicate step order 1: the retired step-list runner rejected this flow, and a graph would silently lose one of the two nodes.",
             "Step 1 (call) names no `configRef`; the node it maps to requires the referenced entity.",
             "Step 1 has unsupported type \"webhook\"."
         ]

@@ -157,7 +157,9 @@ class MollieSettlementsAndTerminalsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheTerminalsAreListed(): void {
-		$terminals = $this->provider([self::BASE . '/terminals?limit=250' => 'terminals'])->listTerminals($this->configuration);
+		$provider  = $this->provider([self::BASE . '/terminals?limit=250' => 'terminals']);
+		$this->assertSame('mollie', $provider->getProviderId());
+		$terminals = $provider->listTerminals($this->configuration);
 
 		$this->assertSame(
 			[
@@ -167,6 +169,25 @@ class MollieSettlementsAndTerminalsTest extends TestCase {
 			$terminals
 		);
 	}//end testTheTerminalsAreListed()
+
+	/**
+	 * A list page that is not JSON throws naming the list path.
+	 *
+	 * @return void
+	 */
+	public function testANonJsonListPageThrows(): void {
+		$broker = $this->createMock(BrokeredCallService::class);
+		$broker->method('hasCredentialRef')->willReturn(true);
+		$broker->method('prepare')->willReturn(['credentialId' => 'cred-uuid', 'actingUserId' => null]);
+		$broker->method('dispatch')->willReturn(new Response(200, [], 'not json'));
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+
+		$this->expectException(PaymentProviderException::class);
+		$this->expectExceptionMessage('Mollie returned a non-JSON response for /terminals.');
+
+		(new MolliePaymentProvider($broker, $l, new NullLogger()))->listTerminals($this->configuration);
+	}//end testANonJsonListPageThrows()
 
 	/**
 	 * A point-of-sale payment is sent with its terminal and accepted without

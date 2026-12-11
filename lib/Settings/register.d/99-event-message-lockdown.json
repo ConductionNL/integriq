@@ -1,0 +1,23 @@
+{
+	"_comment": "ADR-037 register fragment, event delivery record lockdown (INTEGRIQ-FIXES batch 7 part 13, integriq#2145). `event_message` shipped with NO `authorization` block, so the generic `/api/objects/integriq/event_message` API let every signed-in account create, edit and delete delivery records: mark a failed delivery delivered, reset its retry count, or rewrite the payload the retry sweep would push to a subscriber. The records are engine-written delivery state (one per event x subscription, local ADR-013), so writes are admin-only and read stays `authenticated` as for the other audit records (99-audit-records-lockdown), because the message endpoints (EventsController::messages, ::subscriptionMessages, the dead-letter list) read them as their caller behind their own action gates. Integriq's own writers keep working: EventService creates, delivers, retries, abandons, replays and discards messages with `_rbac: false`. The retry sweep runs in cron without a session, where an RBAC-checked write was refused for the anonymous user; replay and discard sit behind admin-only endpoints and the agent tools' own authorization. LegacyToRegisterMigrator writes rows directly and the seed data imports in system context.",
+	"components": {
+		"schemas": {
+			"event_message": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}

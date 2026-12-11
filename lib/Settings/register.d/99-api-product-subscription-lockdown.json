@@ -1,0 +1,23 @@
+{
+	"_comment": "ADR-037 register fragment, API product subscription lockdown (INTEGRIQ-FIXES batch 7 part 14, integriq#2145). `api_product_subscription` shipped with NO `authorization` block, so the generic `/api/objects/integriq/api_product_subscription` API let every signed-in account create, edit and delete subscriptions: set its own `pending_approval` subscription to `active` and skip the approval gate (REQ-APG-004), change its tier, or revoke someone else's. Writes are now admin-only and read stays `authenticated`, as before, for the portal and the product pages. Integriq's own writers keep working behind their own gates: ProductSubscriptionService (subscribe, activate) behind the developer portal's ownership check (PortalController::requestAccess) and the product subscribe endpoint, ProductSubscriptionsController::reject behind the approver check, and SubscriptionExpiryService in cron, all with `_rbac: false`. ProductPolicyService resolves a consumer's active subscription with `_rbac: false` too, because the gateway answers API callers that have no Nextcloud session. `api_product` itself stays without a block on purpose: its object rights are set on the action-rights screen (ObjectRightsService::SCHEMAS, seed rows `object.api_product.*`).",
+	"components": {
+		"schemas": {
+			"api_product_subscription": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}

@@ -37,7 +37,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-export-and-import-round-trip-without-drift-req-iac-004
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-export-and-import-round-trip-without-drift-req-iac-004
  */
 
 declare(strict_types=1);
@@ -51,7 +51,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Export, preview, confirmed import and re-export across two live instances.
  *
- * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-export-and-import-round-trip-without-drift-req-iac-004
+ * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-export-and-import-round-trip-without-drift-req-iac-004
  */
 class ConfigurationRoundTripTest extends TestCase {
 
@@ -103,7 +103,7 @@ class ConfigurationRoundTripTest extends TestCase {
 	 *
 	 * @return string The exported directory.
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-a-directory-imports-with-a-preview-and-only-when-confirmed-req-iac-003
 	 */
 	public function testAPreviewOnTheCleanInstanceWritesNothing(): string {
 		$first  = $this->freshDirectory(name: 'source');
@@ -137,7 +137,7 @@ class ConfigurationRoundTripTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-export-and-import-round-trip-without-drift-req-iac-004
+	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-export-and-import-round-trip-without-drift-req-iac-004
 	 */
 	#[Depends('testAPreviewOnTheCleanInstanceWritesNothing')]
 	public function testAConfirmedImportRoundTripsWithoutDrift(string $exported): void {

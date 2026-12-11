@@ -36,6 +36,24 @@
  * skipping it would silently perpetuate a half-synced object. Such contracts
  * decide `update`.
  *
+ * WHY `hashMapping` EXISTS
+ * ------------------------
+ * A synchronization with a `sourceHashMapping` hashes the OUTPUT of that
+ * mapping, not the raw record: TenderNed's drops a field that changes every
+ * day, so an unchanged notice still hashes equal. `hashMapping` runs the same
+ * mapping through `MappingService` before the hash, exactly as the legacy
+ * `mapHashObject()` does, so a contract written by either engine compares
+ * equal in the other.
+ *
+ * WHY `mapping` EXISTS
+ * --------------------
+ * An edited target mapping must re-map objects whose source did not change,
+ * so a contract last checked before the mapping's `updated` decides `update`,
+ * as the legacy `contractIsCurrent()` does. The legacy test also compares the
+ * synchronization's own `updated`; that one is left out on purpose: fetching a
+ * page saves the synchronization's cursor, so it would be newer than every
+ * contract on every run and nothing could ever skip.
+ *
  * @category Flow
  * @package  OCA\Integriq\Flow
  *
@@ -47,14 +65,16 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\Integriq\Service\MappingServiceInterface;
 use OCA\Integriq\Service\SynchronizationContractServiceInterface;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowItems;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
@@ -69,7 +89,7 @@ use UnexpectedValueException;
 /**
  * Stamps every item in the page with a contract decision, from one bulk lookup.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
 class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ContractMatchNodeInterface {
 	use FlowNodePaletteDefaults;
@@ -94,6 +114,20 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	private const DEFAULT_ID_POSITION = 'id';
 
 	/**
+	 * The step's `hashMapping` and `mapping` helpers.
+	 *
+	 * @var ContractMappings
+	 */
+	private readonly ContractMappings $mappings;
+
+	/**
+	 * Records each item's target uuid in a contract before the write.
+	 *
+	 * @var ContractTargetSecurer
+	 */
+	private readonly ContractTargetSecurer $targets;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $synchronizationContractService The contract store.
@@ -101,6 +135,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
+	 * @param MappingServiceInterface|null $mappingService Runs a `hashMapping` before the hash.
 	 */
 	public function __construct(
 		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
@@ -108,7 +143,10 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
+		?MappingServiceInterface $mappingService=null,
 	) {
+		$this->mappings = new ContractMappings(mappingService: $mappingService, l10n: $l10n, logger: $logger);
+		$this->targets = new ContractTargetSecurer(contracts: $synchronizationContractService, l10n: $l10n, logger: $logger);
 
 	}//end __construct()
 
@@ -117,7 +155,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Match contracts');
@@ -128,7 +166,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -142,13 +180,16 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
 		return [
 			'synchronization',
 			'idPosition',
 			'hashPosition',
+			'hashMapping',
+			'mapping',
+			'matchByOriginIdOnly',
 			'output',
 			'onError',
 		];
@@ -159,7 +200,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
 		return [
@@ -186,6 +227,33 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				),
 			],
 			[
+				'key' => 'hashMapping',
+				'label' => $this->l10n->t('Hash mapping'),
+				'type' => 'select',
+				'help' => $this->l10n->t(
+					'Optional. A mapping applied before the hash, such as the synchronization\'s hash mapping. Leave empty to hash the value as it is.'
+				),
+				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
+			],
+			[
+				'key' => 'mapping',
+				'label' => $this->l10n->t('Target mapping'),
+				'type' => 'select',
+				'help' => $this->l10n->t(
+					'Optional. The mapping that writes the target. When it was edited after a contract was last checked, that object is mapped again.'
+				),
+				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
+			],
+			[
+				'key' => 'matchByOriginIdOnly',
+				'label' => $this->l10n->t('Match on origin id only'),
+				'type' => 'boolean',
+				'help' => $this->l10n->t(
+					'Find a contract by its origin id across every synchronization, not only this one. '
+					. 'The legacy option findContractByOriginIdOnly. Leave off unless several synchronizations share one target.'
+				),
+			],
+			[
 				'key' => 'output',
 				'label' => $this->l10n->t('Output key'),
 				'type' => 'text',
@@ -204,7 +272,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -212,9 +280,15 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 
 		$this->assertOptionalPath(config: $config, key: 'idPosition');
 		$this->assertOptionalPath(config: $config, key: 'hashPosition');
+		$this->assertOptionalPath(config: $config, key: 'hashMapping');
+		$this->assertOptionalPath(config: $config, key: 'mapping');
 
 		if (array_key_exists('output', $config) === true) {
 			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
+		}
+
+		if (array_key_exists('matchByOriginIdOnly', $config) === true && is_bool($config['matchByOriginIdOnly']) === false) {
+			throw new UnexpectedValueException($this->l10n->t('The "matchByOriginIdOnly" field must be true or false.'));
 		}
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
@@ -230,7 +304,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @throws FlowNodeException On an unattributed run or a failed bulk lookup.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -263,7 +337,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @throws FlowNodeException When the bulk lookup fails.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function matchPage(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -274,6 +348,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$hashPosition = trim((string)($config['hashPosition'] ?? ''));
 		$outputKey = $this->pathOrDefault(config: $config, key: 'output', default: self::DEFAULT_OUTPUT_KEY);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
+		$hashMapping = $this->mappings->resolve(config: $config, key: 'hashMapping', stepId: $stepId);
+		$targetMapping = $this->mappings->resolve(config: $config, key: 'mapping', stepId: $stepId);
 		$indexed = array_values($items);
 
 		// PASS 1 — read every item's origin id. An item without one is decided
@@ -287,32 +363,63 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$contracts = $this->lookupContracts(
 			reference: $reference,
 			originIds: array_values(array_unique(array_filter($originIds))),
-			stepId: $stepId
+			stepId: $stepId,
+			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
-		// PASS 2 — decide per item, in input order.
+		// PASS 2: decide per item, in input order, and secure every target
+		// BEFORE anything downstream writes it (contract-first, REQ-021).
 		$outputList = [];
+		$outcomeCounts = ['create' => 0, 'update' => 0, 'skip' => 0, 'invalid' => 0];
+		$this->targets->startPage(reference: $reference, stepId: $stepId);
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$originId = $originIds[$index];
 
 			// An item without an origin id is decided `invalid` outright.
 			$decision = ['outcome' => 'invalid'];
+			$contract = null;
 			if ($originId !== '') {
+				$contract = ($contracts[$originId] ?? null);
 				$decision = $this->decisionFor(
 					json: $json,
 					originId: $originId,
-					contract: ($contracts[$originId] ?? null),
-					hashPosition: $hashPosition
+					contract: $contract,
+					hashPosition: $hashPosition,
+					hashMapping: $hashMapping,
+					targetMapping: $targetMapping
 				);
 			}
 
+			// An item whose target could not be recorded in a contract never
+			// reaches the write: written without one, it would become a new
+			// object on every run. The securer logs it with its reason instead,
+			// and the run goes on with the next item.
+			$secured = $this->targets->secureOrRecord(decision: $decision, contract: $contract, index: $index);
+
+			// Tallied AFTER securing: a new object another run claimed first is
+			// an `update` or `skip` of that run's target, not a `create`.
+			$outcome = (string)(($secured ?? $decision)['outcome'] ?? 'invalid');
+			if (isset($outcomeCounts[$outcome]) === true) {
+				$outcomeCounts[$outcome]++;
+			}
+
+			if ($secured === null) {
+				continue;
+			}
+
 			$outputList[] = FlowItems::item(
-				json: FlowTemplate::write(json: $json, path: $outputKey, value: $decision),
+				json: FlowTemplate::write(json: $json, path: $outputKey, value: $secured),
 				binary: (array)($item['binary'] ?? []),
 				fromItemIndex: $index
 			);
 		}
+
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'contract',
+			report: array_map(static fn (int $count): array => ['count' => $count], $outcomeCounts)
+		);
 
 		return $outputList;
 	}//end matchPage()
@@ -329,7 +436,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return string The origin id, or the empty string when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function originIdOf(array $item, string $idPosition): string {
 		$raw = FlowTemplate::lookup(path: $idPosition, json: (array)($item['json'] ?? []));
@@ -351,6 +458,11 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param string $reference The authored synchronization reference.
 	 * @param array<int, string> $originIds The page's origin ids, deduplicated.
 	 * @param string $stepId The step id, for the failure message.
+	 * @param bool $acrossSynchronizations Match on origin id alone, across every
+	 *                                     synchronization (`matchByOriginIdOnly`,
+	 *                                     the legacy `findContractByOriginIdOnly`).
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Mirrors the legacy indexer's own flag.
 	 *
 	 * @return array<string, array> Origin id => contract payload.
 	 *
@@ -358,17 +470,20 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *                           a HALF-READ contract set would stamp `create`
 	 *                           on rows that have contracts.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function lookupContracts(string $reference, array $originIds, string $stepId): array {
+	private function lookupContracts(string $reference, array $originIds, string $stepId, bool $acrossSynchronizations=false): array {
 		if ($originIds === []) {
 			return [];
 		}
 
+		$filters = ['synchronizationId' => $reference, 'originId' => $originIds];
+		if ($acrossSynchronizations === true) {
+			unset($filters['synchronizationId']);
+		}
+
 		try {
-			$matches = $this->synchronizationContractService->findAllObjects(
-				['synchronizationId' => $reference, 'originId' => $originIds]
-			);
+			$matches = $this->synchronizationContractService->findAllObjects($filters);
 		} catch (Throwable $exception) {
 			$this->logger->error(
 				'[openconnector.contract] The bulk contract lookup failed.',
@@ -411,17 +526,27 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @param string $originId The item's origin id.
 	 * @param array|null $contract The contract payload, or null when there is none.
 	 * @param string $hashPosition Dot-path feeding the hash, or empty for the whole record.
+	 * @param ObjectEntity|null $hashMapping The mapping run before the hash, or null.
+	 * @param ObjectEntity|null $targetMapping The mapping that writes the target, or null.
 	 *
 	 * @return array<string, mixed> The decision block.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function decisionFor(array $json, string $originId, ?array $contract, string $hashPosition): array {
+	private function decisionFor(
+		array $json,
+		string $originId,
+		?array $contract,
+		string $hashPosition,
+		?ObjectEntity $hashMapping=null,
+		?ObjectEntity $targetMapping=null
+	): array {
 		$hashInput = $json;
 		if ($hashPosition !== '') {
 			$hashInput = FlowTemplate::lookup(path: $hashPosition, json: $json);
 		}
 
+		$hashInput = $this->mappings->hashInput(value: $hashInput, hashMapping: $hashMapping);
 		$originHash = md5(serialize($this->sortNested(value: $hashInput)));
 
 		$decision = [
@@ -435,7 +560,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		}
 
 		$decision['outcome'] = 'update';
-		if ($this->isUnchanged(contract: $contract, originHash: $originHash) === true) {
+		if ($this->isUnchanged(contract: $contract, originHash: $originHash) === true
+			&& $this->mappings->unchangedSince(mapping: $targetMapping, contract: $contract) === true
+		) {
 			$decision['outcome'] = 'skip';
 		}
 
@@ -463,7 +590,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return boolean Whether the item may be skipped.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function isUnchanged(array $contract, string $originHash): bool {
 		return (($contract['originHash'] ?? null) === $originHash
@@ -485,7 +612,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return mixed The sorted value; a non-array passes through unchanged.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function sortNested(mixed $value): mixed {
 		if (is_array($value) === false) {
@@ -509,7 +636,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @return string The path to use.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function pathOrDefault(array $config, string $key, string $default): string {
 		$value = trim((string)($config[$key] ?? ''));
@@ -530,7 +657,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * @throws UnexpectedValueException When the value is set but unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function assertOptionalPath(array $config, string $key): void {
 		if (array_key_exists($key, $config) === false) {

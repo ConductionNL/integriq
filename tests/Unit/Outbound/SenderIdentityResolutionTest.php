@@ -172,7 +172,7 @@ class SenderIdentityResolutionTest extends TestCase {
 			->willReturn($entity);
 
 		$broker = $this->createMock(CredentialBrokerService::class);
-		$broker->expects($this->once())->method('resolveInjectable')->with('cred-1', 'openconnector', null, 'org-1')->willReturn(" PEM \n");
+		$broker->expects($this->once())->method('resolveInjectable')->with('cred-1', 'integriq', null, 'org-1')->willReturn(" PEM \n");
 		$this->container->expects($this->once())->method('get')->with(CredentialBrokerService::class)->willReturn($broker);
 
 		$this->assertSame(

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md
+ * Spec coverage: openspec/specs/data-residency/spec.md
  *
  * What an administrator does on the outbound destinations page: reach it
  * from the Connections menu, record where a partner sits, see the verdict

@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @covers \OCA\Integriq\Adapters\Digikoppeling\WsSecurityEncryptor
  *
- * @spec openspec/changes/sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
+ * @spec openspec/changes/archive/2026-11-17-sources-ws-security-encryption/specs/digikoppeling-adapter/spec.md#requirement-a-soap-source-encrypts-its-body-and-decrypts-the-answer-req-wse-001
  */
 class WsSecurityEncryptorRefusalsTest extends TestCase {
 

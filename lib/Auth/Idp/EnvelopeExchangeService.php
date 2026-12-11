@@ -37,6 +37,15 @@ use Psr\Log\LoggerInterface;
 class EnvelopeExchangeService implements EnvelopeExchangeServiceInterface {
 
 	/**
+	 * The shortest consumer secret an exchange accepts, the same floor as the
+	 * signing key ({@see SubjectEnvelopeService::MINIMUM_KEY_BYTES}) and the
+	 * organisation salt (integriq#2142).
+	 *
+	 * @var integer
+	 */
+	public const MINIMUM_SECRET_BYTES = 32;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IdpBrokerConfig $config The broker's tenant-wide settings.
@@ -162,6 +171,16 @@ class EnvelopeExchangeService implements EnvelopeExchangeServiceInterface {
 		$comparison = $expected;
 		if ($comparison === '') {
 			$comparison = bin2hex(random_bytes(32));
+		}
+
+		// A configured secret shorter than the signing key and salt minimums is
+		// refused outright, fail closed (integriq#2142).
+		if ($expected !== '' && strlen($expected) < self::MINIMUM_SECRET_BYTES) {
+			$this->logger->warning(
+				'Integriq idp-broker: the consumer secret is shorter than ' . self::MINIMUM_SECRET_BYTES . ' bytes, so its exchanges are refused.',
+				['consumer' => $consumer]
+			);
+			$expected = '';
 		}
 
 		if ($expected === '' || hash_equals($comparison, $presentedSecret) === false) {

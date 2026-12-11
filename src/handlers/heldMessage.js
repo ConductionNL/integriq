@@ -16,7 +16,7 @@ import { rowId } from './rowId.js'
  *
  * @param {object} message The held outbound message row.
  * @return {Promise<object|null>} The server's answer, or null when nothing was released.
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
  */
 export async function releaseHeldMessage(message) {
 	return act(message, 'release', releasedText)
@@ -27,7 +27,7 @@ export async function releaseHeldMessage(message) {
  *
  * @param {object} message The held outbound message row.
  * @return {Promise<object|null>} The server's answer, or null when nothing was withdrawn.
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
  */
 export async function withdrawHeldMessage(message) {
 	return act(message, 'withdraw', () =>

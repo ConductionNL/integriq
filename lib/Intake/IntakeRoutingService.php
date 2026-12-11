@@ -22,7 +22,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md
+ * @spec openspec/specs/intake-channels/spec.md
  */
 
 declare(strict_types=1);
@@ -45,7 +45,7 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-routing-rule-maps-a-channel-and-a-payload-onto-a-case-type-req-ic-002
+ * @spec openspec/specs/intake-channels/spec.md#requirement-a-routing-rule-maps-a-channel-and-a-payload-onto-a-case-type-req-ic-002
  */
 class IntakeRoutingService implements IntakeRoutingServiceInterface {
 
@@ -113,6 +113,112 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 		return $this->dispatch(message: $message, payload: $payload, uuid: (string)$stored->getUuid());
 
 	}//end route()
+
+	/**
+	 * Route one delivered message once: a repeat of a delivery is answered with the first outcome.
+	 *
+	 * A channel's own message id is unique per channel (InboundMessage), so a
+	 * second delivery with the same channel and id is the same message: a
+	 * redelivery or a replay. A signature without a timestamp (the Teams
+	 * scheme) stays valid for ever, so without this a captured request could
+	 * open the same case again and again (#2140). The stored messages are the
+	 * record of what was seen, so nothing extra is kept. Only a routed or held
+	 * message counts as the first outcome: a message whose routing broke off
+	 * (received, failed) is routed again, as a redelivery after a refusal asks.
+	 *
+	 * @param InboundMessage $message The normalised message.
+	 *
+	 * @return ObjectEntity The stored `intake_message` object: the earlier one for a repeat.
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md
+	 */
+	public function routeOnce(InboundMessage $message): ObjectEntity {
+		$earlier = $this->earlierDelivery(message: $message);
+		if ($earlier !== null) {
+			$this->logger->info(
+				'Integriq intake: a repeated delivery was answered with its first outcome.',
+				['channel' => $message->getChannelId(), 'externalId' => $message->getExternalId(), 'message' => (string)$earlier->getUuid()]
+			);
+
+			return $earlier;
+		}
+
+		return $this->route(message: $message);
+
+	}//end routeOnce()
+
+	/**
+	 * The routed or held message stored earlier for the same channel and channel id, if any.
+	 *
+	 * @param InboundMessage $message The arriving message.
+	 *
+	 * @return ObjectEntity|null The earlier message, or null for a first delivery.
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md
+	 */
+	private function earlierDelivery(InboundMessage $message): ?ObjectEntity {
+		if ($message->getExternalId() === '') {
+			return null;
+		}
+
+		try {
+			// Unscoped: the public inbound leg reads what was delivered as the system, before any user is known.
+			$matches = $this->objectService->findAll(
+				config: [
+					'filters' => [
+						'register' => self::REGISTER,
+						'schema' => self::SCHEMA_MESSAGE,
+						'channelId' => $message->getChannelId(),
+						'externalId' => $message->getExternalId(),
+					],
+				],
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'Integriq intake: earlier deliveries could not be read; the message is routed as new.',
+				['channel' => $message->getChannelId(), 'reason' => $exception->getMessage()]
+			);
+
+			return null;
+		}
+
+		foreach ((array)($matches['results'] ?? $matches) as $row) {
+			if (self::isFirstOutcomeOf(row: $row, message: $message) === true) {
+				return $row;
+			}
+		}
+
+		return null;
+
+	}//end earlierDelivery()
+
+	/**
+	 * Whether a stored row is the routed or held delivery of the same channel and channel id.
+	 *
+	 * The filters are checked again here: a filter the objects endpoint does
+	 * not apply comes back as a wider result set, not as an error.
+	 *
+	 * @param mixed          $row     The row read.
+	 * @param InboundMessage $message The arriving message.
+	 *
+	 * @return bool True when the row is the earlier delivery.
+	 *
+	 * @phpstan-assert-if-true ObjectEntity $row
+	 */
+	private static function isFirstOutcomeOf(mixed $row, InboundMessage $message): bool {
+		if (($row instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$stored = $row->getObject();
+
+		return (string)($stored['channelId'] ?? '') === $message->getChannelId()
+			&& (string)($stored['externalId'] ?? '') === $message->getExternalId()
+			&& in_array((string)($stored['status'] ?? ''), [self::STATUS_ROUTED, self::STATUS_HELD], true);
+
+	}//end isFirstOutcomeOf()
 
 	/**
 	 * Route a held or failed message again, onto the same stored object.
@@ -273,6 +379,14 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 			}
 		}
 
+		foreach ((array)($rule['fieldMapping'] ?? []) as $field => $source) {
+			if (is_array($source) === true && self::constantOf(source: $source) === null) {
+				throw new IntakeRoutingException(
+					message: 'The fixed value for "' . $field . '" must be {"type": "const", "value": <text, number or true/false>}.'
+				);
+			}
+		}
+
 	}//end validateRule()
 
 	/**
@@ -354,7 +468,7 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	 *
 	 * @return array<string,mixed>|null The rule, or null when none matches.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/intake-channels/spec.md
+	 * @spec openspec/specs/intake-channels/spec.md
 	 */
 	public function firstMatchingRule(InboundMessage $message): ?array {
 		$results = $this->readChannelRules(message: $message);
@@ -524,7 +638,13 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 	public function buildTargetPayload(array $rule, InboundMessage $message): array {
 		$payload = [];
 		foreach (($rule['fieldMapping'] ?? []) as $targetField => $source) {
-			$value = $this->readSource(source: (string)$source, message: $message);
+			if (is_array($source) === true) {
+				// A fixed value: the rule's own constant, never read off the message.
+				$value = self::constantOf(source: $source);
+			} else {
+				$value = $this->readSource(source: (string)$source, message: $message);
+			}
+
 			if ($value === null) {
 				continue;
 			}
@@ -540,6 +660,33 @@ class IntakeRoutingService implements IntakeRoutingServiceInterface {
 		return $payload;
 
 	}//end buildTargetPayload()
+
+	/**
+	 * The value of a fixed-value source, `{type: const, value: <scalar>}`.
+	 *
+	 * Lets a rule hand its target a value no message carries, such as the
+	 * dossiq case type id a case is opened with. The shape is the one Open
+	 * Formulieren mappings already use for a constant.
+	 *
+	 * @param array<mixed> $source The source object.
+	 *
+	 * @return string|int|float|bool|null The value, or null for any other shape.
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md
+	 */
+	public static function constantOf(array $source): string|int|float|bool|null {
+		if (($source['type'] ?? null) !== 'const' || array_key_exists('value', $source) === false) {
+			return null;
+		}
+
+		$value = $source['value'];
+		if (is_scalar($value) === false) {
+			return null;
+		}
+
+		return $value;
+
+	}//end constantOf()
 
 	/**
 	 * Read one source expression off a message.

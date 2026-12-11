@@ -55,7 +55,13 @@ class SourcesControllerLogsTest extends TestCase {
 			'limit-zero' => ['params' => ['_limit' => 0, '_page' => 2], 'answer' => $three],
 			'page-zero' => ['params' => ['_limit' => 5, '_page' => 0], 'answer' => $three],
 			'plain-filters-pass' => ['params' => ['method' => 'POST', 'sourceId' => 's-1', '_order' => 'x'], 'answer' => $three],
-			'special-filters-dropped' => ['params' => ['date_from' => '2026-01-01', 'date_to' => '2026-02-01', 'endpoint' => '/zaken', 'status_code' => '200,299', 'slow_requests' => '1', 'method' => 'GET'], 'answer' => $three],
+			'special-filters-applied' => ['params' => ['date_from' => '2026-01-01', 'date_to' => '2026-02-01', 'status_code' => '200,299', 'slow_requests' => '1', 'method' => 'GET'], 'answer' => $three],
+			'date-time-bounds' => ['params' => ['date_from' => '2026-01-01T08:00:00+00:00', 'date_to' => '2026-01-01T09:30:00+00:00'], 'answer' => $three],
+			'endpoint-refused' => ['params' => ['endpoint' => '/zaken'], 'answer' => $three],
+			'date-malformed' => ['params' => ['date_from' => 'yesterday-ish'], 'answer' => $three],
+			'status-code-malformed' => ['params' => ['status_code' => '4xx'], 'answer' => $three],
+			'status-code-reversed' => ['params' => ['status_code' => '500,400'], 'answer' => $three],
+			'status-code-three-parts' => ['params' => ['status_code' => '200,300,400'], 'answer' => $three],
 			'status-code-single' => ['params' => ['status_code' => '500'], 'answer' => $three],
 			'empty-special-filters-pass' => ['params' => ['date_from' => '', 'endpoint' => '0', 'status_code' => null, 'slow_requests' => 0], 'answer' => $three],
 			'sort-array' => ['params' => ['_sort' => ['created' => 'desc', 'endpoint' => 'asc', 'other' => 'DESC']], 'answer' => $three],
@@ -63,6 +69,7 @@ class SourcesControllerLogsTest extends TestCase {
 			'list-answer' => ['params' => ['_limit' => 2], 'answer' => [['id' => 'a'], ['id' => 'b'], ['id' => 'c']]],
 			'empty-answer' => ['params' => [], 'answer' => ['results' => [], 'total' => 0]],
 			'or-fails' => ['params' => [], 'answer' => 'throw'],
+			'scope-params-cannot-widen' => ['params' => ['register' => 'other', 'schema' => 'secrets', 'method' => 'GET'], 'answer' => $three],
 		];
 	}//end cases()
 

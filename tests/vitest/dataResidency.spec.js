@@ -12,7 +12,7 @@
  * refuses, naming the destinations that block it. The country list mirrors
  * the PHP list the backend validates against.
  *
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
+ * @spec openspec/specs/data-residency/spec.md#requirement-one-page-lists-every-outbound-destination-with-its-location-req-res-002
  */
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
@@ -62,7 +62,7 @@ vi.mock('@nextcloud/vue', async () => {
 			'type',
 			'disabled',
 		]),
-		NcDialog: stub('NcDialog', ['open', 'name', 'size']),
+		CnDialog: stub('CnDialog', ['open', 'name', 'size']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcSelect: stub('NcSelect', [
 			'modelValue',
@@ -77,6 +77,7 @@ vi.mock('@nextcloud/vue', async () => {
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	return {
+		CnDialog: (await import('@nextcloud/vue')).CnDialog,
 		CnDataTable: defineComponent({
 			name: 'CnDataTable',
 			props: ['columns', 'rows', 'loading', 'rowKey', 'emptyText'],

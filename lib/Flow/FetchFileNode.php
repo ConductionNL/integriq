@@ -62,7 +62,7 @@
  *
  * @link https://Integriq.app
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -85,7 +85,7 @@ use UnexpectedValueException;
 /**
  * Runs one `fetch_file` rule over a page of items.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, IFlowNodeLogActions, FetchFileNodeInterface {
 	use FlowNodePaletteDefaults;
@@ -126,7 +126,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Fetch files');
@@ -137,7 +137,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -152,7 +152,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return string The icon.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getIcon(): string {
 		return 'paperclip';
@@ -163,7 +163,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
 		return ['rule', 'objectIdPath', 'synchronization', 'onError'];
@@ -177,7 +177,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
 		return [
@@ -218,7 +218,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @throws UnexpectedValueException When the rule reference is missing.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void {
 		if (trim((string)($config['rule'] ?? '')) === '') {
@@ -236,7 +236,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array The output items.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -273,7 +273,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array The output items.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fetchForEachItem(FlowNodeCall $call): array {
 		$items = $call->items;
@@ -334,7 +334,8 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	/**
 	 * Run the rule for one record.
 	 *
-	 * A record with NO object id is skipped rather than fetched. An `after`
+	 * A record with NO object id, or one that carries an earlier step's
+	 * error, is skipped rather than fetched. An `after`
 	 * rule attaches files to an object; with nothing to attach them to the
 	 * service would fetch into the void and report success. That happens
 	 * legitimately — a skipped item never reaches `object-write` — so it is not
@@ -346,7 +347,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return array The record, with placeholders applied when configured.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fetchOne(array $json, string $rule, string $idPath): array {
 		$raw = FlowTemplate::lookup(path: $idPath, json: $json);
@@ -355,7 +356,10 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			$objectId = trim((string)$raw);
 		}
 
-		if ($objectId === '') {
+		// An item an earlier step failed on (the write, under onError
+		// `continue`) has no object to attach files to, and its error must
+		// reach the run log unchanged.
+		if ($objectId === '' || isset($json[FlowNodeSupport::ERROR_KEY]) === true) {
 			return $json;
 		}
 
@@ -375,7 +379,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * @return FlowNodeException The wrapped failure.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function asNodeFailure(Throwable $exception, string $rule): FlowNodeException {
 		if ($exception instanceof FlowNodeException) {

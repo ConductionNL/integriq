@@ -13,15 +13,13 @@
   pressed.
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="testServiceFetchModal"
+		:name="t('integriq', 'Test service fetch')"
 		size="large"
-		@close="onClose">
-		<div class="cn-test-service-fetch" data-testid="test-service-fetch-modal">
-			<h2 id="testServiceFetchModal">
-				{{ t('integriq', 'Test service fetch') }}
-			</h2>
+		data-testid="test-service-fetch-modal"
+		@closing="onClose">
+		<div class="cn-test-service-fetch">
 			<NcNoteCard v-if="fetchName" type="info">
 				<p>
 					{{
@@ -50,21 +48,6 @@
 					"
 					:data-testid="`test-service-fetch-input-${input.name}`"
 					@update:modelValue="setValue(input.name, $event)" />
-				<div class="cn-test-service-fetch__actions">
-					<NcButton @click="onClose">
-						{{ t('integriq', 'Close') }}
-					</NcButton>
-					<NcButton
-						variant="primary"
-						data-testid="test-service-fetch-run"
-						:disabled="running || !slug"
-						@click="runTest">
-						<template #icon>
-							<NcLoadingIcon v-if="running" :size="20" />
-						</template>
-						{{ t('integriq', 'Run test') }}
-					</NcButton>
-				</div>
 			</section>
 
 			<p
@@ -102,17 +85,32 @@
 				</section>
 			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('integriq', 'Close') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				data-testid="test-service-fetch-run"
+				:disabled="running || !slug"
+				@click="runTest">
+				<template #icon>
+					<NcLoadingIcon v-if="running" :size="20" />
+				</template>
+				{{ t('integriq', 'Run test') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcLoadingIcon,
-	NcModal,
 	NcNoteCard,
 	NcTextField,
 } from '@nextcloud/vue'
@@ -120,7 +118,7 @@ import {
 export default {
 	name: 'TestServiceFetchModal',
 
-	components: { NcButton, NcLoadingIcon, NcModal, NcNoteCard, NcTextField },
+	components: { NcButton, NcLoadingIcon, CnDialog, NcNoteCard, NcTextField },
 
 	props: {
 		/** Whether the modal is shown. */
@@ -324,18 +322,11 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--default-grid-baseline) * 3);
-	padding: calc(var(--default-grid-baseline) * 4);
 }
 
 .cn-test-service-fetch__inputs {
 	display: flex;
 	flex-direction: column;
-	gap: calc(var(--default-grid-baseline) * 2);
-}
-
-.cn-test-service-fetch__actions {
-	display: flex;
-	justify-content: flex-end;
 	gap: calc(var(--default-grid-baseline) * 2);
 }
 

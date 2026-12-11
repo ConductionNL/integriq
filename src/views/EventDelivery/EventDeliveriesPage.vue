@@ -18,7 +18,7 @@
       under src/modals/ per the modal-isolation gate),
     - bulk Replay / Discard with a confirmation step and per-item feedback.
 
-  @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+  @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 -->
 <template>
 	<div class="eventDeliveries">
@@ -51,14 +51,10 @@
 			:confirming="bulkConfirm"
 			:busy="busy"
 			:replayPrompt="
-				t('integriq', 'Replay {count} messages now?', {
-					count: selected.length,
-				})
+				n('integriq', 'Replay %n message now?', 'Replay %n messages now?', selected.length)
 			"
 			:discardPrompt="
-				t('integriq', 'Discard {count} messages?', {
-					count: selected.length,
-				})
+				n('integriq', 'Discard %n message?', 'Discard %n messages?', selected.length)
 			"
 			@confirm="(verb) => (bulkConfirm = verb)"
 			@commit="commitBulk" />
@@ -133,7 +129,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
@@ -192,11 +188,12 @@ export default {
 	},
 
 	methods: {
+		n,
 		t,
 
 		/**
 		 * @return {string} The list endpoint.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		listPath() {
 			return '/apps/integriq/api/events/dead-letter'
@@ -204,7 +201,7 @@ export default {
 
 		/**
 		 * @return {string} The detail modal prop that carries the row.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		detailKey() {
 			return 'message'
@@ -214,7 +211,7 @@ export default {
 		 * The query of the current filters.
 		 *
 		 * @return {object} The list parameters.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		listParams() {
 			const params = { status: this.statusFilter }
@@ -228,7 +225,7 @@ export default {
 		 * The toast when listing fails.
 		 *
 		 * @return {string} The translated text.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		listFailedText() {
 			return t('integriq', 'Failed to load event deliveries')
@@ -239,7 +236,7 @@ export default {
 		 *
 		 * @param {string} verb The bulk verb, `replay` or `discard`.
 		 * @return {string} The path.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		bulkUrl(verb) {
 			return `/apps/integriq/api/events/dead-letter/${verb}`
@@ -250,10 +247,10 @@ export default {
 		 *
 		 * @param {number} ok How many ids were processed.
 		 * @return {string} The toast text.
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		bulkSuccessText(ok) {
-			return t('integriq', '{ok} messages processed', { ok })
+			return n('integriq', '%n message processed', '%n messages processed', ok)
 		},
 
 		/**
@@ -261,7 +258,7 @@ export default {
 		 *
 		 * @param {object} row Dead-letter message row.
 		 * @return {string}
-		 * @spec openspec/changes/openconnector-dead-letter-replay/tasks.md#task-4
+		 * @spec openspec/changes/archive/2026-06-14-openconnector-dead-letter-replay/tasks.md#task-4
 		 */
 		rowEventType(row) {
 			return row?.payload?.type || row?.payload?.data?.type || '—'

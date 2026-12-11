@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Integriq",
-        "version": "0.4.54-unstable.20261129100039",
+        "version": "0.4.59-unstable.20261209080328",
         "description": "The JSON API of Integriq, the integration hub for Nextcloud: sources, endpoints, mappings, synchronisations, jobs and their logs, and the connectors to government and education standards (DSO, StUF, ZGW Notificaties, SCIM, LTI, OpenID4VCI, Peppol and others). The sources, mappings and other objects themselves are stored in OpenRegister and read and written through its API; this document covers the endpoints Integriq adds on top. Endpoints that implement an external protocol keep that protocol's error format.\n\nEvery path is served under `/api/v1/`, the version this document describes. The unversioned `/api/` paths keep working, are deprecated, and name their `/api/v1/` successor in a `Link` header next to a `Deprecation` header. Errors are RFC 9457 problem details (`application/problem+json`), and every response carries an `API-Version` header. Paths that implement an external standard keep the formats of that standard and are not described here; where this app documents them, openapi.standards.json does.",
         "contact": {
             "name": "Conduction B.V.",
@@ -70,6 +70,14 @@
         {
             "name": "connection-alert-settings",
             "description": "Reads and sets the app setting `connection_alert_group`, admin only"
+        },
+        {
+            "name": "outlook-addin",
+            "description": "The Outlook add-in: the mailbox source its task pane files mail under."
+        },
+        {
+            "name": "office-addin",
+            "description": "The Word and Excel add-in: the open document sent to intake as an office-document message."
         },
         {
             "name": "connection-monitor",
@@ -648,6 +656,100 @@
                     },
                     "400": {
                         "$ref": "#/components/responses/Problem400"
+                    }
+                }
+            }
+        },
+        "/admin/outlook-intake-source": {
+            "get": {
+                "operationId": "outlook-addin-get-source",
+                "summary": "The mailbox source the Outlook task pane files mail under, empty when none is",
+                "description": "The mailbox source the Outlook task pane files mail under, empty when none is.",
+                "tags": [
+                    "outlook-addin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{sourceId}`.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "outlook-addin-set-source",
+                "summary": "Name the mailbox source the Outlook task pane files mail under, or clear it with an empty value",
+                "description": "Name the mailbox source the Outlook task pane files mail under, or clear it with an empty value.",
+                "tags": [
+                    "outlook-addin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{sourceId}`, or 400 for a value that cannot be a source id.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    }
+                }
+            }
+        },
+        "/office-intake/document": {
+            "post": {
+                "operationId": "office-addin-send",
+                "summary": "Send the open Word or Excel document to intake",
+                "description": "Send the open Word or Excel document to intake as an `office-document` message: multipart `file`, `title` and `host` (`word` or `excel`). The routing rules route it to a case, or it is held in the intake inbox. Needs the `intake.document` action.",
+                "tags": [
+                    "office-addin"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "`{id, status, targetSchema, targetRef, reason}`: `routed` with the case reference, or `held` with the reason.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
                     }
                 }
             }
@@ -1281,7 +1383,7 @@
             "put": {
                 "operationId": "open-formulieren-settings-set-config",
                 "summary": "Save the Open Formulieren connection",
-                "description": "Save the Open Formulieren connection.  Refuses, with a field error, an account that does not exist, is disabled, or lacks `create` and `update` on `openformulieren_submission`. Warns, without refusing, when the account is an administrator. A blank secret keeps the stored one.",
+                "description": "Save the Open Formulieren connection.  Refuses, with a field error, an account that does not exist, is disabled, or lacks `create` on the destination schema of an enabled form mapping. Warns, without refusing, when the account is an administrator. A blank secret keeps the stored one.",
                 "tags": [
                     "open-formulieren-settings"
                 ],
@@ -7029,111 +7131,6 @@
                 ]
             }
         },
-        "/open-formulieren/submissions/{id}": {
-            "get": {
-                "operationId": "open-formulieren-status",
-                "summary": "Read one submission's current status",
-                "description": "Read one submission's current status.",
-                "tags": [
-                    "open-formulieren"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "The submission record, or a 401/404 error envelope.",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/Problem400"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Problem401"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/Problem404"
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "description": "The id.",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ]
-            }
-        },
-        "/open-formulieren/submissions/{id}/handoff": {
-            "post": {
-                "operationId": "open-formulieren-handoff",
-                "summary": "Trigger the declared `submission-to-case` handoff for a `mapped` submission, as the authenticated caller, never a system",
-                "description": "Trigger the declared `submission-to-case` handoff for a `mapped` submission, as the authenticated caller, never a system-account shortcut (design.md §1.1).",
-                "tags": [
-                    "open-formulieren"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "The engine's execute() result, or a 400/401/403/404/409 error envelope.",
-                        "headers": {
-                            "API-Version": {
-                                "$ref": "#/components/headers/API-Version"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "additionalProperties": true
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/Problem400"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Problem401"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Problem403"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/Problem404"
-                    },
-                    "409": {
-                        "$ref": "#/components/responses/Problem409"
-                    },
-                    "502": {
-                        "$ref": "#/components/responses/Problem502"
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "description": "The id.",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ]
-            }
-        },
         "/openapi.json": {
             "get": {
                 "operationId": "open-api-show",
@@ -8172,6 +8169,57 @@
                         "required": false,
                         "schema": {
                             "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/pdok/lookup": {
+            "get": {
+                "operationId": "pdok-lookup-action-query",
+                "summary": "Look up a PDOK document by id, given as a query parameter",
+                "description": "Look up a PDOK document by id. The same action as /pdok/lookup/{id}, with the id as a query parameter.",
+                "tags": [
+                    "pdok"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Normalised lookup payload, or 400 / 404 / 503.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Problem503"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "query",
+                        "required": true,
+                        "description": "The PDOK identifier.",
+                        "schema": {
+                            "type": "string"
                         }
                     }
                 ]

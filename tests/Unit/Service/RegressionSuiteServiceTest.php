@@ -217,4 +217,46 @@ class RegressionSuiteServiceTest extends TestCase {
 			$this->assertSame(expected: [], actual: $this->saves);
 		}
 	}//end testAnUnknownSubjectTypeIsRefused()
+
+	/**
+	 * The promotion preview lists failing cases only, without saving a run;
+	 * an unknown subject or an empty id has none.
+	 *
+	 * @return void
+	 */
+	public function testFailuresListsOnlyFailingCasesAndSavesNothing(): void {
+		$this->cases = [
+			'c1' => ['name' => 'passes', 'subjectType' => 'mapping', 'subjectId' => 'm', 'input' => 'not-a-map', 'expectedOutput' => []],
+			'c2' => ['name' => 'fails', 'subjectType' => 'mapping', 'subjectId' => 'm', 'input' => [], 'expectedOutput' => ['name' => 'x']],
+		];
+		$this->mappings->method('executeMapping')->willReturnCallback(static function ($mapping, array $input): array {
+			TestCase::assertSame([], $input);
+			return [];
+		});
+
+		$failures = $this->service()->failures(subjectType: 'mapping', subjectId: 'm');
+
+		$this->assertSame(['c2'], array_column($failures, 'caseId'));
+		$this->assertSame([], $this->saves);
+		$this->assertSame([], $this->service()->failures(subjectType: 'rule', subjectId: 'm'));
+		$this->assertSame([], $this->service()->failures(subjectType: 'mapping', subjectId: ''));
+	}//end testFailuresListsOnlyFailingCasesAndSavesNothing()
+
+	/**
+	 * A result row that is not an object entity is not a case.
+	 *
+	 * @return void
+	 */
+	public function testARowThatIsNotAnEntityIsNotACase(): void {
+		$entity = new ObjectEntity();
+		$entity->setUuid('c1');
+		$entity->setObject(['name' => 'fails', 'subjectType' => 'mapping', 'subjectId' => 'm', 'input' => [], 'expectedOutput' => ['name' => 'x']]);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('findAll')->willReturn(['results' => [['subjectType' => 'mapping', 'subjectId' => 'm'], $entity]]);
+		$this->mappings->expects($this->once())->method('executeMapping')->willReturn([]);
+
+		$failures = (new RegressionSuiteService(objectService: $objectService, mappingService: $this->mappings))->failures(subjectType: 'mapping', subjectId: 'm');
+
+		$this->assertSame(['c1'], array_column($failures, 'caseId'));
+	}//end testARowThatIsNotAnEntityIsNotACase()
 }//end class

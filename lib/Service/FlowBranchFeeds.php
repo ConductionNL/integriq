@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * In `FlowRunnerService` a branch condition reads the result of the last
+ * In the retired step-list runner a branch condition read the result of the last
  * service step that ran before it. Branch and approval steps leave that
  * result alone, so a branch reached through them reads what reached them. On
  * the graph the same holds per path, so this walks every edge into a branch
@@ -26,7 +26,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+ * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ namespace OCA\Integriq\Service;
 /**
  * Pure feed resolution over a flow's sorted steps.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+ * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
  */
 final class FlowBranchFeeds {
 
@@ -81,7 +81,7 @@ final class FlowBranchFeeds {
 	 *
 	 * @return string|null The step type, {@see FlowTokenConditionTranslator::FEED_INPUT}, or null when paths disagree.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	public function feedOf(int $order): ?string {
 		$visited = [$order => true];
@@ -103,7 +103,7 @@ final class FlowBranchFeeds {
 	 *
 	 * @return array<int, string> The distinct feeds.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function feedsInto(int $order, array &$visited): array {
 		$feeds = [];
@@ -116,7 +116,12 @@ final class FlowBranchFeeds {
 			$type = (string)($this->steps[$this->positions[$predecessor]]['type'] ?? '');
 			if (in_array($type, self::PASS_THROUGH, true) === false) {
 				$feeds[] = $type;
-				continue;
+				// A step with a run-if condition may be skipped, and a skipped
+				// step leaves the previous result in place: what reached IT can
+				// reach this step too.
+				if ($this->runsConditionally(order: $predecessor) === false) {
+					continue;
+				}
 			}
 
 			if (isset($visited[$predecessor]) === true) {
@@ -132,13 +137,28 @@ final class FlowBranchFeeds {
 	}//end feedsInto()
 
 	/**
+	 * Whether the step with this order carries a run-if `condition`.
+	 *
+	 * @param int $order The step's `order`.
+	 *
+	 * @return boolean True when it may be skipped.
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-run-if-step-condition-migrates-to-a-skip-gate
+	 */
+	private function runsConditionally(int $order): bool {
+		$step = ($this->steps[$this->positions[$order]] ?? []);
+
+		return empty($step['condition']) === false;
+	}//end runsConditionally()
+
+	/**
 	 * Every step with an edge into this one; null stands for the trigger.
 	 *
 	 * @param int $order The step's `order`.
 	 *
 	 * @return array<int, int|null> The predecessors' orders.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function predecessorsOf(int $order): array {
 		$position = ($this->positions[$order] ?? null);
@@ -176,7 +196,7 @@ final class FlowBranchFeeds {
 	 *
 	 * @return array<int, int> The targets.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function branchTargetsOf(int $position): array {
 		$step    = $this->steps[$position];

@@ -49,7 +49,7 @@ interface ActivityMappingTableInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The active rows.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-3.1
 	 */
 	public function activeRows(): array;
 
@@ -58,7 +58,7 @@ interface ActivityMappingTableInterface {
 	 *
 	 * @return array<int, array<string, mixed>> The rows.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.2
 	 */
 	public function allRows(): array;
 }

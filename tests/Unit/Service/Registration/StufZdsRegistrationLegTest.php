@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 
 declare(strict_types=1);
@@ -183,11 +183,10 @@ class StufZdsRegistrationLegTest extends TestCase {
 		}
 	}//end testATargetWithoutItsSourceOrZaaktypeIsRefusedBeforeAnyMessage()
 
-	public function testFilesAndAKvkApplicantAreRefusedRatherThanSentIncomplete(): void {
+	public function testFilesWithoutDocumentDeliveryAreRefusedRatherThanSentIncomplete(): void {
 		$cases = [
 			self::HANDOVER + ['pdf' => ['fileId' => 7]],
 			self::HANDOVER + ['attachments' => [['fileId' => 8]]],
-			['applicant' => ['kind' => 'kvk', 'value' => '12345678']] + self::HANDOVER,
 		];
 		foreach ($cases as $handover) {
 			$leg = $this->leg();
@@ -197,7 +196,22 @@ class StufZdsRegistrationLegTest extends TestCase {
 
 			$this->assertSame([RegistrationRefusal::SOURCE_UNAVAILABLE, false], [$refusal->getReason(), $refusal->isRetryable()]);
 		}
-	}//end testFilesAndAKvkApplicantAreRefusedRatherThanSentIncomplete()
+	}//end testFilesWithoutDocumentDeliveryAreRefusedRatherThanSentIncomplete()
+
+	public function testAKvkApplicantIsTheInitiatorByItsKvkNumber(): void {
+		$leg = $this->leg();
+		$this->cases->expects($this->once())->method('creeerZaak')
+			->with(
+				'src-zkn',
+				['omschrijving' => 'Losse tegel', 'betrokkenen' => [['role' => 'heeftAlsInitiator', 'kvk' => '69599084']]],
+				'Melding openbare ruimte',
+				['correlationId' => 'OF-7Q2K', 'sourceApp' => 'portaliq']
+			)
+			->willReturn(self::caseResult(true, '0363-Z-13'));
+
+		$handover = ['applicant' => ['kind' => 'kvk', 'value' => ' 69599084 ']] + self::HANDOVER;
+		$this->assertSame('0363-Z-13', $leg->register(self::TARGET, ['omschrijving' => 'Losse tegel'], $handover, [])['externalReference']);
+	}//end testAKvkApplicantIsTheInitiatorByItsKvkNumber()
 
 	/**
 	 * The leg with document delivery, over doubles that record every read and delivery.
@@ -316,4 +330,19 @@ class StufZdsRegistrationLegTest extends TestCase {
 			$this->assertSame($steps, $refusal->getSteps());
 		}
 	}//end testARefusedDocumentIsOutsideRefusedAndKeepsTheZaakForTheRetry()
+
+	public function testADocumentThatCannotBeExpressedIsAMappingFailure(): void {
+		$delivered = [];
+		$reads     = [];
+		$leg       = $this->documentLeg($delivered, $reads, new StufZknTranslationException(message: 'titel too long'));
+		$steps = [['step' => 'zaak', 'reference' => '0363-Z-1']];
+
+		try {
+			$leg->register(self::documentTarget(), [], self::HANDOVER + ['pdf' => ['fileId' => 7]], $steps);
+			$this->fail('A document that cannot be expressed was taken for an added one.');
+		} catch (RegistrationRefusal $refusal) {
+			$this->assertSame([RegistrationRefusal::MAPPING_FAILED, false], [$refusal->getReason(), $refusal->isRetryable()]);
+			$this->assertSame('titel too long', $refusal->getMessage());
+		}
+	}//end testADocumentThatCannotBeExpressedIsAMappingFailure()
 }//end class

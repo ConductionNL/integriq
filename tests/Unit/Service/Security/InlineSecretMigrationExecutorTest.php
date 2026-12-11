@@ -45,6 +45,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
 
 /**
  * Records every log call so a test can assert no secret was ever handed to it.
@@ -510,7 +511,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 	/**
 	 * CONTRACT: resolveInjectable is called with actingOrganisationId = the
 	 * source's org — the entire point of or#450. And mint is called at
-	 * organisation scope, with the org, and allowedApps pinned to openconnector.
+	 * organisation scope, with the org, and allowedApps pinned to integriq.
 	 *
 	 * @return void
 	 */
@@ -523,7 +524,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$mint = $this->broker->mintCalls[0];
 		$this->assertSame('generic-apikey', $mint['provider']);
 		$this->assertSame(self::OWNER, $mint['owner']);
-		$this->assertSame(['openconnector'], $mint['allowedApps'], 'Guard 2 refuses unless openconnector is allowed.');
+		$this->assertSame(['integriq'], $mint['allowedApps'], 'Guard 2 refuses unless integriq is allowed.');
 		$this->assertSame('organisation', $mint['scope'], 'ADR-064 Rule 4: never personal for infrastructure.');
 		$this->assertSame(self::ORG, $mint['organisation']);
 		$this->assertStringNotContainsString(self::SECRET, $mint['name'], 'The mint label must never carry the secret.');
@@ -531,7 +532,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$this->assertCount(1, $this->broker->resolveCalls);
 		$resolve = $this->broker->resolveCalls[0];
 		$this->assertSame('cred-1', $resolve['credentialId']);
-		$this->assertSame('openconnector', $resolve['appId']);
+		$this->assertSame('integriq', $resolve['appId']);
 		$this->assertNull($resolve['actingUserId'], 'Org resolution must NOT reuse the actingUserId fallback.');
 		$this->assertSame(
 			self::ORG,
@@ -753,7 +754,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 
 	/**
 	 * OpenRegister main (no positional mint()): the migration mints through
-	 * mintCredential() at organisation scope with openconnector allowed, then
+	 * mintCredential() at organisation scope with integriq allowed, then
 	 * verifies and nulls exactly as before.
 	 *
 	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
@@ -772,7 +773,7 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$this->assertCount(expectedCount: 1, haystack: $broker->mintCalls);
 		$this->assertSame(expected: 'organisation', actual: $broker->mintCalls[0]['scope']);
 		$this->assertSame(expected: self::ORG, actual: $broker->mintCalls[0]['organisation']);
-		$this->assertSame(expected: ['openconnector'], actual: $broker->mintCalls[0]['allowedApps']);
+		$this->assertSame(expected: ['integriq'], actual: $broker->mintCalls[0]['allowedApps']);
 		$this->assertSame(expected: self::OWNER, actual: $broker->mintCalls[0]['owner']);
 		$this->assertNull(actual: $this->rawField(uuid: 'src-1', field: 'apikey'));
 		$this->assertSame(
@@ -1032,4 +1033,60 @@ class InlineSecretMigrationExecutorTest extends TestCase {
 		$this->assertCount(1, $this->broker->mintCalls, 'Only the field with a provider, an organisation and a live secret is minted.');
 	}//end testGoldenFieldDecisionsCoverEverySkipAndBlockReason()
 
+	/**
+	 * A raw read that throws in the executor (after the plan read it fine) leaves the
+	 * source untouched: nothing minted, nothing saved, logged with the error class only.
+	 *
+	 * @return void
+	 */
+	public function testARawReadThatThrowsInTheExecutorLeavesTheSourceUntouched(): void {
+		$objectService = new class extends MigrationSimulatingObjectService {
+
+			/**
+			 * Throw on the second raw read (the executor's), serve every other read.
+			 *
+			 * @param string|int $id The uuid.
+			 * @param ObjectFindOptions|PublishedObjectFindOptions|null $options The read options.
+			 * @param bool $_rbac Forwarded.
+			 * @param bool $_multitenancy Forwarded.
+			 *
+			 * @return ObjectEntity|null
+			 */
+			public function find(
+				$id,
+				ObjectFindOptions|PublishedObjectFindOptions|null $options = null,
+				bool $_rbac = true,
+				bool $_multitenancy = true
+			): ?ObjectEntity {
+				$entity = parent::find($id, $options, $_rbac, $_multitenancy);
+				if (count($this->reads) === 2) {
+					throw new \DomainException('database gone');
+				}
+
+				return $entity;
+			}
+		};
+		$objectService->seed('src-1', ['name' => 'API source', 'apikey' => self::SECRET], self::OWNER, self::ORG);
+		$executor = new TestableInlineSecretMigrationExecutor(
+			$objectService,
+			new InlineSecretMigrationPlanner($objectService, $this->logger),
+			$this->logger,
+			$this->createMock(ContainerInterface::class)
+		);
+		$executor->brokerInstance = $this->broker;
+		$executor->brokerClassAvailable = true;
+
+		$result = $executor->migrateAll();
+
+		$this->assertSame(0, $result['migrated']);
+		$this->assertTrue($result['sources'][0]['readFailed']);
+		$this->assertSame([], $result['sources'][0]['fields']);
+		$this->assertSame([], $objectService->saves);
+		$this->assertSame(self::SECRET, $objectService->stored['src-1']['object']['apikey']);
+		$this->assertFalse($result['postRun']['clean']);
+		$logged = implode("\n", $this->logger->lines);
+		$this->assertStringContainsString('raw entity read threw', $logged);
+		$this->assertStringContainsString('DomainException', $logged);
+		$this->assertStringNotContainsString(self::SECRET, $logged);
+	}//end testARawReadThatThrowsInTheExecutorLeavesTheSourceUntouched()
 }//end class

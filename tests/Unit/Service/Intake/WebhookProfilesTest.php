@@ -22,8 +22,10 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Intake;
 
+use OCA\Integriq\Service\Intake\IntakeGroupsInterface;
 use OCA\Integriq\Service\Intake\WebhookProfiles;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
+use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -93,7 +95,7 @@ class WebhookProfilesTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 * @spec openspec/changes/archive/2026-11-30-sms-status-callback-on-the-consumer-model/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
 	 */
 	public function testSmsDeliveryReceiptsHaveTheirOwnConnection(): void {
 		$profile = WebhookProfiles::all()[WebhookProfilesInterface::SMS_STATUS];
@@ -106,4 +108,42 @@ class WebhookProfilesTest extends TestCase {
 		$this->assertNotSame(expected: WebhookProfiles::notifyNl()->channel, actual: $profile->channel);
 
 	}//end testSmsDeliveryReceiptsHaveTheirOwnConnection()
+
+	/**
+	 * The SMS and Peppol logs are admin-written; their webhook accounts get the
+	 * profile's rights from the group they join, and the merged register grants
+	 * that group exactly those rights (INTEGRIQ-FIXES batch 7 parts 10 and 12, #2145).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/notifynl-sms-channel/spec.md#requirement-a-vendor-delivery-receipt-acts-as-the-sms-status-connections-account-req-smsp-006
+	 */
+	public function testAdminWrittenLogsGrantTheirWebhookAccountsThroughAGroup(): void {
+		$expected = [
+			WebhookProfilesInterface::NOTIFYNL => IntakeGroupsInterface::SMS_INTAKE,
+			WebhookProfilesInterface::SMS_STATUS => IntakeGroupsInterface::SMS_INTAKE,
+			WebhookProfilesInterface::PEPPOL => IntakeGroupsInterface::PEPPOL_INTAKE,
+		];
+		$schemas = RegisterSchemaValidator::descriptor()['components']['schemas'];
+
+		foreach ($expected as $type => $group) {
+			$profile = WebhookProfiles::all()[$type];
+			$this->assertSame(expected: $group, actual: $profile->intakeGroup, message: $type);
+			$this->assertContains(needle: $group, haystack: IntakeGroupsInterface::ALL, message: $group . ' is provisioned');
+
+			$block = $schemas[$profile->schema]['authorization'];
+			foreach (['create', 'update', 'delete'] as $action) {
+				$this->assertContains(needle: 'admin', haystack: $block[$action], message: $profile->schema . ' ' . $action);
+				$this->assertNotContains(needle: 'authenticated', haystack: $block[$action], message: $profile->schema . ' ' . $action);
+			}
+
+			foreach ($profile->requiredActions as $action) {
+				$granted = ($action === 'read' && in_array('authenticated', $block['read'], true) === true) || in_array($group, $block[$action], true) === true;
+				$this->assertTrue($granted, $type . ' account gets ' . $action . ' on ' . $profile->schema);
+			}
+
+			$this->assertNotContains(needle: $group, haystack: $block['delete'], message: $group . ' never deletes');
+		}
+
+	}//end testAdminWrittenLogsGrantTheirWebhookAccountsThroughAGroup()
 }//end class

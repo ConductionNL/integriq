@@ -39,6 +39,7 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name) => defineComponent({ name, render: () => h('div') })
 	return {
+		CnDialog: (await import('@nextcloud/vue')).NcDialog,
 		CnTab: stub('CnTab'),
 		CnTabs: stub('CnTabs'),
 		useObjectStore: () => ({}),

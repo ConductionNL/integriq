@@ -17,20 +17,13 @@
   @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnementen-config-ui-req-008
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="notificaties-abonnement-form"
+		:name="isEdit ? t('integriq', 'Edit abonnement') : t('integriq', 'Add abonnement')"
+		size="normal"
 		data-testid="notificaties-abonnement-form-modal"
-		@close="$emit('close')">
+		@closing="$emit('close')">
 		<div class="abonnementForm">
-			<h2>
-				{{
-					isEdit
-						? t('integriq', 'Edit abonnement')
-						: t('integriq', 'Add abonnement')
-				}}
-			</h2>
-
 			<NcTextField
 				v-model="model.name"
 				:label="t('integriq', 'Name') + ' *'"
@@ -113,25 +106,25 @@
 						'Optional prefix stripped before comparison (e.g. \'Bearer \'). Leave empty for a bare token.',
 					)
 				" />
-
-			<div class="abonnementForm__actions">
-				<NcButton variant="primary" :disabled="busy" @click="save">
-					{{ t('integriq', 'Save') }}
-				</NcButton>
-				<NcButton :disabled="busy" @click="$emit('close')">
-					{{ t('integriq', 'Cancel') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton variant="primary" :disabled="busy" @click="save">
+				{{ t('integriq', 'Save') }}
+			</NcButton>
+			<NcButton :disabled="busy" @click="$emit('close')">
+				{{ t('integriq', 'Cancel') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
 
 /**
  * The error toast for a failed save, with the server's or the transport's
@@ -149,7 +142,7 @@ export default {
 	name: 'NotificatiesAbonnementForm',
 
 	components: {
-		NcModal,
+		CnDialog,
 		NcButton,
 		NcTextField,
 		NcSelect,
@@ -308,7 +301,7 @@ export default {
 					generateUrl('/apps/openregister/api/objects/integriq/source'),
 					// `_limit`, not `limit` — an unprefixed param is a PROPERTY
 					// FILTER in OpenRegister and silently returns `total: 0`
-					// under HTTP 200. See FlowDetailPage.fetchPickerOptions().
+					// under HTTP 200. See requestCollection() in src/views/Rule/actionForms/shared.js.
 					{ params: { _limit: 500 } },
 				)
 				const data = response.data
@@ -443,7 +436,6 @@ export default {
 
 <style scoped>
 .abonnementForm {
-	padding: 20px;
 	min-width: 420px;
 	max-width: 520px;
 	display: flex;
@@ -464,11 +456,5 @@ export default {
 
 .abonnementForm__helper--error {
 	color: var(--color-error);
-}
-
-.abonnementForm__actions {
-	display: flex;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

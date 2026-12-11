@@ -16,7 +16,7 @@
  * @link https://www.Integriq.nl
  *
  * @spec openspec/specs/action-authorization/spec.md
- * @spec openspec/changes/adopt-apphost/specs/apphost-adoption/spec.md
+ * @spec openspec/changes/archive/2026-07-15-adopt-apphost/specs/apphost-adoption/spec.md
  */
 
 declare(strict_types=1);

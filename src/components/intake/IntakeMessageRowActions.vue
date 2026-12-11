@@ -19,7 +19,7 @@
   reads the inbox again afterwards.
 
   @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-a-held-message-is-routed-again-on-request-with-its-files-req-ire-003
-  @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+  @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 -->
 <template>
 	<div v-if="routable || assignable || answerable" class="intakeMessageRowActions">
@@ -129,7 +129,7 @@ export default {
 		 * Whether the user may assign this message to a case.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		assignable() {
 			return (
@@ -143,7 +143,7 @@ export default {
 		 * Whether the user may reply to this message on its channel.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		answerable() {
 			return (
@@ -164,7 +164,7 @@ export default {
 		 * Read which actions the user may use, and which channels can reply.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		async loadRights() {
 			this.rights = await fetchInboxRights()
@@ -178,7 +178,7 @@ export default {
 		 *
 		 * @param {string} kind `assign` or `reply`.
 		 * @return {void}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		openDialog(kind) {
 			this.dialog = kind
@@ -188,7 +188,7 @@ export default {
 		 * Close the dialog, unless something is being sent.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		closeDialog() {
 			if (!this.sending) {
@@ -232,7 +232,7 @@ export default {
 		 *
 		 * @param {string} value The case reference or the reply text.
 		 * @return {Promise<boolean>} Whether it went through.
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		async onSubmit(value) {
 			const text = typeof value === 'string' ? value : ''
@@ -257,7 +257,7 @@ export default {
 		 *
 		 * @param {string} caseRef The case reference.
 		 * @return {Promise<boolean>} Whether it was assigned.
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		async sendAssign(caseRef) {
 			try {
@@ -284,7 +284,7 @@ export default {
 		 *
 		 * @param {string} text The reply.
 		 * @return {Promise<boolean>} Whether it was sent.
-		 * @spec openspec/changes/intake-channels-beyond-mail/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
+		 * @spec openspec/specs/intake-channels/spec.md#requirement-a-handler-works-a-message-from-the-shared-inbox-req-ic-021
 		 */
 		async sendReply(text) {
 			try {

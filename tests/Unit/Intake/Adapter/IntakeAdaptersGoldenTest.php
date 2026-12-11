@@ -92,6 +92,9 @@ class IntakeAdaptersGoldenTest extends TestCase {
 	private function resolver(?array $configuration): IntakeChannelSourceResolver {
 		$resolver = $this->createMock(IntakeChannelSourceResolver::class);
 		$resolver->method('configurationFor')->willReturn($configuration);
+		$resolver->method('accessToken')->willReturnCallback(
+			static fn (array $configuration): string => trim((string)($configuration['accessToken'] ?? ''))
+		);
 
 		return $resolver;
 	}
@@ -251,4 +254,30 @@ class IntakeAdaptersGoldenTest extends TestCase {
 			$this->assertSame($expected, json_decode((string)json_encode($found[$name], JSON_PRESERVE_ZERO_FRACTION), true), 'case ' . $name);
 		}
 	}
-}
+
+	/**
+	 * A message without a correspondent phone cannot be answered and nothing
+	 * is posted; a gateway answer with an empty id carries no reference.
+	 *
+	 * @return void
+	 */
+	public function testMessagingRepliesWithoutAHandleOrReference(): void {
+		$configuration = ['replyEndpoint' => 'https://gw.example/reply'];
+		$withoutPhone = (new MessagingChannelAdapter(sourceResolver: $this->resolver(configuration: null), clientService: $this->clients(answer: '')))->receive(['messageId' => 'm-2', 'from' => ['phone' => '+316']]);
+		$withoutPhone = \OCA\Integriq\Intake\InboundMessage::fromObject(array_merge($withoutPhone->toObject(), ['correspondent' => []]));
+
+		$this->posted = [];
+		$adapter = new MessagingChannelAdapter(sourceResolver: $this->resolver(configuration: $configuration), clientService: $this->clients(answer: '{"messageId":""}'));
+		$this->assertSame(
+			['status' => 'failed', 'channelId' => 'messaging', 'reference' => null, 'detail' => 'The message records no correspondent handle.'],
+			$adapter->reply($withoutPhone, 'Dank u')->toArray()
+		);
+		$this->assertSame([], $this->posted);
+
+		$withPhone = (new MessagingChannelAdapter(sourceResolver: $this->resolver(configuration: null), clientService: $this->clients(answer: '')))->receive(['messageId' => 'm-3', 'from' => ['phone' => '+316']]);
+		$result = $adapter->reply($withPhone, 'Dank u')->toArray();
+		$this->assertSame('sent', $result['status']);
+		$this->assertNull($result['reference']);
+		$this->assertCount(1, $this->posted);
+	}//end testMessagingRepliesWithoutAHandleOrReference()
+}//end class

@@ -12,7 +12,7 @@
   @spec openspec/changes/archive/2026-11-25-gateway-api-design-rules-check/specs/api-design-rules/spec.md#requirement-a-product-with-an-open-error-is-not-published-req-adrc-003
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Waive finding')"
 		size="normal"
@@ -54,20 +54,21 @@
 				{{ t('integriq', 'Waive') }}
 			</NcButton>
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
 import { findingId } from '../views/ApiProducts/apiDesignFindings.js'
 
 export default {
 	name: 'WaiveDesignFindingDialog',
 
-	components: { NcButton, NcDialog, NcNoteCard, NcTextField },
+	components: { NcButton, CnDialog, NcNoteCard, NcTextField },
 
 	props: {
 		/** Whether the dialog is shown. */

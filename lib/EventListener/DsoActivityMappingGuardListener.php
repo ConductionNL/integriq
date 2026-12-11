@@ -20,7 +20,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.2
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use Throwable;
  *
  * @template-implements IEventListener<Event>
  *
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.2
  */
 class DsoActivityMappingGuardListener implements IEventListener {
 
@@ -80,7 +80,7 @@ class DsoActivityMappingGuardListener implements IEventListener {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.2
 	 */
 	public function handle(Event $event): void {
 		if (($event instanceof ObjectCreatingEvent) === false && ($event instanceof ObjectUpdatingEvent) === false) {

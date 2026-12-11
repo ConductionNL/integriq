@@ -36,11 +36,13 @@ final class SubscriptionRequest {
 	 * @param string $registryId The registry to subscribe at.
 	 * @param string $identity   The identity to follow.
 	 * @param string $schema     The target schema id or slug, empty when none is named.
+	 * @param string $objectUuid The object that asks to follow the identity, empty when none is named.
 	 */
 	public function __construct(
 		public readonly string $registryId,
 		public readonly string $identity,
 		public readonly string $schema,
+		public readonly string $objectUuid = '',
 	) {
 
 	}//end __construct()

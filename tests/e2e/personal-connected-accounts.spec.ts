@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/sources-per-user-oauth/specs/http-call-engine/spec.md
+ * Spec coverage: openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md
  * (REQ-PUOA-003, a user sees and disconnects their own accounts; the
  * Playwright half of task 3 in that change's tasks.md).
  *

@@ -61,7 +61,7 @@ Configure global settings for Integriq.
 
 ## Getting Started
 
-To get started with Integriq, check out our [Getting Started Guide](getting-started) or dive into our [Tutorial](tutorial/installation).
+To get started with Integriq, [run a local demo](Installation/demo-environment.md) or dive into our [Tutorial](tutorial/installation).
 
 # Integriq Documentation
 

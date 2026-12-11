@@ -11,7 +11,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-readiness-is-one-answer-for-the-screen-and-the-runtime-req-idpc-007
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -55,7 +55,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @uses \OCA\Integriq\Exception\IdpSecretRefusedException
  * @uses \OCA\Integriq\Exception\IdpAssertionException
  *
- * @spec openspec/changes/portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
+ * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-each-organisation-has-its-own-registration-per-provider-req-idpc-002
  */
 class IdpRegistrationServiceTest extends TestCase {
 
@@ -245,6 +245,26 @@ class IdpRegistrationServiceTest extends TestCase {
 			$this->readiness(self::oidc())->toArray()
 		);
 	}//end testEachStatusWithItsReasons()
+
+
+	/**
+	 * A Yivi registration is ready at any trust the mapper knows, low included
+	 * (board IqManageConnections: 'Vertrouwen laag', 'Klaar'); an unknown
+	 * trust is incomplete and says so (design D5).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
+	 */
+	public function testAYiviRegistrationIsReadyAtItsOwnTrust(): void {
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi']))->status);
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'low']))->status);
+		$this->assertSame('ready', $this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'substantial']))->status);
+		$this->assertSame(
+			['status' => 'incomplete', 'reasons' => ['Unknown value: yiviTrust.']],
+			$this->readiness(self::oidc(['provider' => 'yivi', 'yiviTrust' => 'medium']))->toArray()
+		);
+	}//end testAYiviRegistrationIsReadyAtItsOwnTrust()
 
 
 	/**

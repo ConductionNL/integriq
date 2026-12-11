@@ -31,11 +31,11 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * WHAT IS DELIBERATELY *NOT* COVERED HERE
  * ─────────────────────────────────────────────────────────────────────────────
- * The index list's exact columns (Name / Trigger / Status, measured
- * 2026-08-16 — a different shape than the old Name/Enabled/Description table
- * integriq#1214 was filed against) are not pinned here. `CnFlowIndexPage`
- * owns that presentation; pinning its column set from a consumer app couples
- * this file to a shared-library layout choice it doesn't control.
+ * The index list's exact column set and order are not pinned here: the
+ * `flows` named source in @conduction/nextcloud-vue owns that presentation.
+ * What the flows-index scenario names IS asserted: each flow's name, enabled
+ * state and last-run status (integriq#1214, measured 2026-12-11 as Health /
+ * Flow / Trigger / Last Run / Runs this week / Owner / Status).
  *
  * REQ-007 (execution-trace, Trace detail / Replay) is UNRELATED to this
  * migration — the trace surface never used the old step-list editor — and is
@@ -222,7 +222,7 @@ test.describe('Flows — the shared canvas, scoped to app=openconnector', () => 
 
 	// @e2e flow-orchestration::flows-index-page-mounts-and-lists-flows
 	// @e2e flow-orchestration::the-flows-index-lists-only-this-apps-flows
-	test('the flows index lists this app-scoped flow by name', async ({
+	test('the flows index lists this app-scoped flow by name, enabled state and last-run status', async ({
 		page,
 	}: {
 		page: Page
@@ -234,6 +234,15 @@ test.describe('Flows — the shared canvas, scoped to app=openconnector', () => 
 			page.getByText(FLOW_NAME),
 			'the seeded flow must appear in the openconnector-scoped list',
 		).toBeVisible({ timeout: 20_000 })
+
+		// The scenario names three things, so all three are asserted (integriq#1214).
+		// Locale-independent hooks only: the row's enabled switch, and the last-run
+		// health dot (`data-health`) plus the last-run badge. The seeded flow is
+		// enabled and has never run.
+		const row = page.getByTestId('cn-object-row').filter({ hasText: FLOW_NAME })
+		await expect(row.getByRole('switch'), 'enabled state: the seeded flow is enabled').toBeChecked()
+		await expect(row.getByTestId('flow-health'), 'last-run status: the health dot').toHaveAttribute('data-health', /.+/)
+		await expect(row.locator('.cn-status-badge'), 'last-run status: the last-run badge').toBeVisible()
 	})
 
 	// `flow-engine-unification` is an OpenRegister change name, not a capability

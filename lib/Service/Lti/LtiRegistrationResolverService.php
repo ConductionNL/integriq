@@ -210,7 +210,7 @@ class LtiRegistrationResolverService {
 	 *
 	 * @return array<int, ObjectEntity> The tool's deployments (possibly none).
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
 	 */
 	public function findDeploymentsForTool(string $toolUuid): array {
 		if ($toolUuid === '') {
@@ -317,7 +317,7 @@ class LtiRegistrationResolverService {
 	 *
 	 * @return string|null The status (`pending` when unset), or null when the registration does not exist.
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-sibling-app-starts-a-platform-launch-with-a-typed-event-req-ltil-001
 	 */
 	public function findRegistrationStatus(string $registrationType, string $registrationUuid): ?string {
 		try {

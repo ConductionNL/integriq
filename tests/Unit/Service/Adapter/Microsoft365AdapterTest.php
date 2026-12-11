@@ -102,7 +102,7 @@ class Microsoft365AdapterTest extends TestCase {
 
 		$this->credentialBroker->expects($this->once())
 			->method('request')
-			->with('cred-uuid-m365', 'openconnector', 'GET', '/v1.0/me/events', [], null, null)
+			->with('cred-uuid-m365', 'integriq', 'GET', '/v1.0/me/events', [], null, null)
 			->willReturn(['status' => 200, 'headers' => [], 'body' => json_encode($graphResponse)]);
 
 		$events = $this->adapter->listCalendarEvents();
@@ -135,7 +135,7 @@ class Microsoft365AdapterTest extends TestCase {
 			->method('request')
 			->with(
 				'cred-uuid-m365',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->logicalAnd(
 					$this->stringContains('/v1.0/me/messages'),
@@ -167,4 +167,33 @@ class Microsoft365AdapterTest extends TestCase {
 		$this->assertSame([], $this->adapter->list('register', 'schema', 'object-id'));
 		$this->assertSame([], $this->adapter->list('register', 'schema', 'object-id', ['resource' => 'mail']));
 	}//end testListSwitchesBetweenCalendarAndMail()
+	/**
+	 * The adapter describes itself: translated label, icon, no required app.
+	 *
+	 * @return void
+	 */
+	public function testDescriptiveAccessors(): void {
+		$this->assertSame('Microsoft 365', $this->adapter->getLabel());
+		$this->assertSame('Microsoft', $this->adapter->getIcon());
+		$this->assertNull($this->adapter->getRequiredApp());
+	}//end testDescriptiveAccessors()
+
+	/**
+	 * A failing status or a body without a `value` list gives no calendar events and no mail.
+	 *
+	 * @return void
+	 */
+	public function testUnusableGraphResponsesListNothing(): void {
+		$this->credentialBroker->method('request')->willReturnOnConsecutiveCalls(
+			['status' => 500, 'headers' => [], 'body' => '{}'],
+			['status' => 200, 'headers' => [], 'body' => '{"value":"nope"}'],
+			['status' => 403, 'headers' => [], 'body' => '{}'],
+			['status' => 200, 'headers' => [], 'body' => 'not json'],
+		);
+
+		$this->assertSame([], $this->adapter->listCalendarEvents());
+		$this->assertSame([], $this->adapter->listCalendarEvents());
+		$this->assertSame([], $this->adapter->listMailMetadata());
+		$this->assertSame([], $this->adapter->listMailMetadata());
+	}//end testUnusableGraphResponsesListNothing()
 }//end class

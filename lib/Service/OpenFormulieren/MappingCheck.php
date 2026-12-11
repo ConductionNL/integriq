@@ -31,7 +31,7 @@ use Throwable;
 /**
  * Every problem with a form mapping, before it may be active.
  *
- * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active
+ * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active-req-009
  */
 class MappingCheck {
 
@@ -56,7 +56,7 @@ class MappingCheck {
 	 *
 	 * @return list<array{field?: string, property: string, code: string, message: string}>
 	 *
-	 * @spec openspec/changes/open-formulieren-submits-into-its-case/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-mapping-must-be-valid-against-its-case-schema-before-it-is-active-req-009
 	 */
 	public function findings(array $mapping): array {
 		try {

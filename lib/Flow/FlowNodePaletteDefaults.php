@@ -20,7 +20,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ trait FlowNodePaletteDefaults {
 	 *
 	 * @return string The type identifier.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getId(): string {
 		return self::NODE_ID;
@@ -47,7 +47,7 @@ trait FlowNodePaletteDefaults {
 	 *
 	 * @return string The icon URL.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getIcon(): string {
 		return $this->urlGenerator->imagePath(self::PALETTE_ICON[0], self::PALETTE_ICON[1]);
@@ -60,7 +60,7 @@ trait FlowNodePaletteDefaults {
 	 *
 	 * @return boolean Whether it is available.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function isAvailableForScope(int $scope): bool {
 		return in_array($scope, [IManager::SCOPE_ADMIN, IManager::SCOPE_USER], true);

@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 
 declare(strict_types=1);
@@ -43,7 +43,7 @@ use OCA\Integriq\Service\StufZkn\StufZdsMessageLog;
  * missing. A hand-over with files the leg cannot send is refused before any
  * message rather than registered without them.
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
  */
 class StufZdsRegistrationLeg implements RegistrationLeg {
 
@@ -62,7 +62,7 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	 * @param StufZdsMessageLog|null       $sources   Reads the StUF-ZKN source raw for the documents.
 	 * @param RegistrationFiles|null       $files     Reads the hand-over's files as the calling app.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function __construct(
 		private readonly StufZdsCaseClientInterface $cases,
@@ -77,7 +77,7 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	public function kind(): string {
 		return 'stuf-zds';
@@ -95,7 +95,7 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When the zaak or a document is not created.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	public function register(array $target, array $mapped, array $handover, array $steps): array {
 		[$source, $zaaktype] = self::settingsOf(target: $target);
@@ -223,7 +223,7 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal When a file cannot be read or a document is not added.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function addDocuments(string $source, array $target, string $zaak, array $files, array $handover, array $steps): array {
 		$done = array_column($steps, 'step');
@@ -251,7 +251,7 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function canSendDocuments(): bool {
 		return $this->documents !== null && $this->sources !== null && $this->files !== null;
@@ -270,7 +270,7 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @throws RegistrationRefusal mapping-failed or outside-refused.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private function deliverDocument(string $source, array $target, string $zaak, array $entry, array $handover): array {
 		$read  = $this->files->read(app: (string)($handover['app'] ?? ''), file: $entry['file']);
@@ -320,35 +320,23 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	/**
 	 * The applicant as the zaak's initiator, or null for an anonymous submission.
 	 *
-	 * The StUF-ZDS message builder names an initiator as a natuurlijk persoon by
-	 * BSN; a KvK applicant is refused rather than sent as somebody else.
+	 * A BSN applicant is a natuurlijk persoon, a KvK applicant a niet-natuurlijk
+	 * persoon by its KvK number.
 	 *
 	 * @param array<string,mixed> $applicant `kind` (bsn or kvk) and `value`.
 	 *
 	 * @return array<string,string>|null
 	 *
-	 * @throws RegistrationRefusal source-unavailable for a KvK applicant.
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
 	 */
 	private static function initiator(array $applicant): ?array {
 		$kind  = (string)($applicant['kind'] ?? '');
 		$value = trim((string)($applicant['value'] ?? ''));
-		if ($value === '') {
+		if ($value === '' || in_array($kind, ['bsn', 'kvk'], true) === false) {
 			return null;
 		}
 
-		if ($kind === 'kvk') {
-			throw new RegistrationRefusal(
-				reason: RegistrationRefusal::SOURCE_UNAVAILABLE,
-				retryable: false,
-				message: 'A KvK applicant is not sent to a StUF-ZDS target yet.'
-			);
-		}
-
-		if ($kind !== 'bsn') {
-			return null;
-		}
-
-		return ['role' => 'heeftAlsInitiator', 'bsn' => $value];
+		return ['role' => 'heeftAlsInitiator', $kind => $value];
 	}//end initiator()
 
 	/**
@@ -386,7 +374,7 @@ class StufZdsRegistrationLeg implements RegistrationLeg {
 	 *
 	 * @return RegistrationRefusal source-unavailable (retryable) or outside-refused.
 	 *
-	 * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
 	 */
 	private static function refusalFor(array $result): RegistrationRefusal {
 		$fout    = (array)($result['fout'] ?? []);

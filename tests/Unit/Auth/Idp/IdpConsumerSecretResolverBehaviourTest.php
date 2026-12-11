@@ -142,7 +142,7 @@ class IdpConsumerSecretResolverBehaviourTest extends TestCase {
 	public function testTheBrokerResolvesTheReference(): void {
 		$broker = $this->createMock(CredentialBrokerService::class);
 		$broker->expects($this->once())->method('resolveInjectable')
-			->with('cred-1', 'openconnector', $this->identicalTo(null), 'org-7')
+			->with('cred-1', 'integriq', $this->identicalTo(null), 'org-7')
 			->willReturn("  s3cret \n");
 		$this->container->method('get')->willReturn($broker);
 
@@ -157,7 +157,7 @@ class IdpConsumerSecretResolverBehaviourTest extends TestCase {
 	public function testABlankOrganisationIsPassedAsNull(): void {
 		$broker = $this->createMock(CredentialBrokerService::class);
 		$broker->expects($this->once())->method('resolveInjectable')
-			->with('cred-1', 'openconnector', $this->identicalTo(null), $this->identicalTo(null))
+			->with('cred-1', 'integriq', $this->identicalTo(null), $this->identicalTo(null))
 			->willReturn(null);
 		$this->container->method('get')->willReturn($broker);
 

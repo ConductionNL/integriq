@@ -9,10 +9,10 @@
   `error`; this dialog only edits the draft and refuses to emit one the
   schema would refuse.
 
-  @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
+  @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="
 			draft.id
@@ -167,15 +167,15 @@
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcNoteCard,
 	NcSelect,
 	NcTextField,
@@ -194,7 +194,7 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -223,7 +223,7 @@ export default {
 		 * The two samenloop strategies, as select options.
 		 *
 		 * @return {object[]}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 		 */
 		strategyOptions() {
 			return [
@@ -245,7 +245,7 @@ export default {
 		 * The problems of the draft, shown once the administrator tried to save.
 		 *
 		 * @return {string[]}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 		 */
 		shownProblems() {
 			return this.tried ? draftProblems(this.draft) : []
@@ -258,7 +258,7 @@ export default {
 		 *
 		 * @param {object} row The row.
 		 * @return {void}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 		 */
 		row(row) {
 			this.draft = draftFromRow(row)
@@ -275,7 +275,7 @@ export default {
 		 *
 		 * @param {string} id The strategy.
 		 * @return {object}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 		 */
 		strategyOption(id) {
 			return (
@@ -288,7 +288,7 @@ export default {
 		 * Emit the payload when the draft is one the schema accepts.
 		 *
 		 * @return {void}
-		 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+		 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
 		 */
 		save() {
 			this.tried = true

@@ -205,7 +205,7 @@
         "Configure where data comes from.": "Määritä mistä tiedot tulevat.",
         "Configure where data is written to.": "Määritä mihin tiedot kirjoitetaan.",
         "Content path (optional)": "Sisältöpolku (valinnainen)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Päätä, mitkä Nextcloud-ryhmät voivat kutsua kutakin Integriq-toimintoa (ADR-023). Järjestelmänvalvojat läpäisevät aina. Jokainen toiminto on oletuksena vain järjestelmänvalvojalle — laajenna sitä rastittamalla ryhmä.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Päätä, mitkä Nextcloud-ryhmät voivat kutsua kutakin Integriq-toimintoa (ADR-023). Järjestelmänvalvojat läpäisevät aina. Jokainen toiminto on oletuksena vain järjestelmänvalvojalle: laajenna sitä rastittamalla ryhmä.",
         "Discard": "Hylkää",
         "Dot-path to the id field in each record": "Pistepolku id-kenttään kussakin tietueessa",
         "Dot-path to the id field in the API response": "Pistepolku id-kenttään API-vastauksessa",
@@ -214,7 +214,7 @@
         "Duration (seconds, default 3600)": "Kesto (sekuntia, oletus 3600)",
         "e.g. body.status": "esim. body.status",
         "e.g. user.email": "esim. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Jokainen mapping-sääntö yhdistää kohdeominaisuuden Twig-malliin, joka tuottaa sen arvon syöteobjektista. Vedä kahvasta muuttaaksesi sääntöjen järjestystä — järjestyksellä on merkitystä ketjutetuissa muunnoksissa.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Jokainen mapping-sääntö yhdistää kohdeominaisuuden Twig-malliin, joka tuottaa sen arvon syöteobjektista. Vedä kahvasta muuttaaksesi sääntöjen järjestystä: järjestyksellä on merkitystä ketjutetuissa muunnoksissa.",
         "Edit": "Muokkaa",
         "Edit conditions as raw JSON": "Muokkaa ehtoja raakana JSONina",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Muokkaa JSON Logicia suoraan. Tallennetaan säännön ehtokenttään täsmälleen kirjoitetussa muodossa.",
@@ -285,7 +285,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping, jota käytetään lähdepuolen tiivisteen laskemiseen muutostunnistusta varten.",
         "Max file size (MB)": "Tiedoston enimmäiskoko (MB)",
         "merge expects a JSON array": "merge edellyttää JSON-taulukkoa",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Tälle toimintotyypille ei ole vielä räätälöityä lomaketta. Muokkaa toistaiseksi raakaa JSONia — se kirjoitetaan takaisin muodossa configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Tälle toimintotyypille ei ole vielä räätälöityä lomaketta. Muokkaa toistaiseksi raakaa JSONia: se kirjoitetaan takaisin muodossa configuration.{type}.",
         "No conditions yet": "Ei vielä ehtoja",
         "No description": "Ei kuvausta",
         "No follow-ups linked yet.": "Jatkotoimia ei ole vielä linkitetty.",
@@ -294,10 +294,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Huomaa: latauksen taustakäsittelijä on vielä kesken. Määritys säilytetään, jotta se aktivoituu, kun lähetyksen tapaus tulee käyttöön.",
         "Object filter (optional)": "Objektisuodatin (valinnainen)",
         "Object ID path (optional)": "Objektin ID-polku (valinnainen)",
-        "Only needed when changes flow back from target to source.": "Tarvitaan vain, kun muutokset virtaavat takaisin kohteesta lähteeseen.",
         "Operator": "Operaattori",
-        "Optional — change detection": "Valinnainen — muutostunnistus",
-        "Optional — for bidirectional sync": "Valinnainen — kaksisuuntaista synkronointia varten",
+        "Optional: change detection": "Valinnainen: muutostunnistus",
         "Order": "Järjestys",
         "Origin ID path (optional)": "Alkuperän ID-polku (valinnainen)",
         "Origin id:": "Alkuperän id:",
@@ -387,7 +385,6 @@
         "Synchronization test failed": "Synkronointitesti epäonnistui",
         "Synchronizations to trigger when this one completes.": "Synkronoinnit, jotka käynnistetään, kun tämä valmistuu.",
         "Tags (comma-separated)": "Tunnisteet (pilkulla erotettuna)",
-        "Target → Source mapping": "Kohde → Lähde -mapping",
         "Target Type": "Kohteen tyyppi",
         "Template": "Malli",
         "Test connection": "Testaa yhteys",
@@ -490,7 +487,119 @@
         "What each synchronisation moved, skipped or refused.": "Mitä kukin synkronointi siirsi, ohitti tai hylkäsi.",
         "Events published and delivered, with their outcome.": "Julkaistut ja toimitetut tapahtumat tuloksineen.",
         "Reports": "Raportit",
-        "Pick a report to open it.": "Valitse raportti avataksesi sen."
+        "Pick a report to open it.": "Valitse raportti avataksesi sen.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "Päätepisteeseen lisättiin %n sääntö.",
+            "Päätepisteeseen lisättiin %n sääntöä."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n viesti käsitelty",
+            "%n viestiä käsitelty"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Hylätäänkö %n viesti?",
+            "Hylätäänkö %n viestiä?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Lähetetäänkö %n viesti nyt uudelleen?",
+            "Lähetetäänkö %n viestiä nyt uudelleen?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Valmis: {processed} loki luettu, {updated} sai uuden vanhenemisajan.",
+            "Valmis: {processed} lokia luettu, {updated} sai uuden vanhenemisajan."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "Käynnissä: {processed} loki luettu, {updated} sai uuden vanhenemisajan.",
+            "Käynnissä: {processed} lokia luettu, {updated} sai uuden vanhenemisajan."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n kohde käsitelty",
+            "%n kohdetta käsitelty"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Hylätäänkö %n kohde?",
+            "Hylätäänkö %n kohdetta?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Lähetetäänkö %n kohde nyt uudelleen?",
+            "Lähetetäänkö %n kohdetta nyt uudelleen?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n päätepiste lisätty",
+            "%n päätepistettä lisätty"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Synkronoitu uudelleen. %n merkintä muuttui.",
+            "Synkronoitu uudelleen. %n merkintää muuttui."
+        ],
+        "_%n day_::_%n days_": [
+            "%n päivä",
+            "%n päivää"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n tunti",
+            "%n tuntia"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minuutti",
+            "%n minuuttia"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n sekunti",
+            "%n sekuntia"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n kutsu, joka on hitaampi kuin 1 s",
+            "%n kutsua, jotka ovat hitaampia kuin 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Tuo {count} operaatio",
+            "Tuo {count} operaatiota"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} päätepistettä ei voitu luoda.",
+            "{count} päätepistettä ei voitu luoda."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} päätepiste luotu.",
+            "{count} päätepistettä luotu."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} operaatio ohitettiin, koska sen reittiä palvellaan jo.",
+            "{count} operaatiota ohitettiin, koska niiden reittejä palvellaan jo."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "API-tuotetta ei voi aktivoida: %n suunnittelusäännön virhe on avoinna. Korjaa se tai vapauta se perustelulla.",
+            "API-tuotetta ei voi aktivoida: %n suunnittelusääntöjen virhettä on avoinna. Korjaa ne tai vapauta ne perustelulla."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n viesti reititetty",
+            "%n viestiä reititetty"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n odottaa yhä",
+            "%n odottaa yhä"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Reititä %n viesti uudelleen",
+            "Reititä %n viestiä uudelleen"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Lähetä %n kutsu uudelleen",
+            "Lähetä %n kutsua uudelleen"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} toiminto saapui ilman imow-id:tä tai toiminnon tunnusta, eikä sitä voi yhdistää.",
+            "{count} toimintoa saapui ilman imow-id:tä tai toiminnon tunnusta, eikä niitä voi yhdistää."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox-kirje on odottanut Logiuksen tulosta yli 24 tuntia. Sen tila pysyy lähetettynä; tarkista ebMS-sovitin ja Leveranciersportaal.",
+            "%n Berichtenbox-kirjettä on odottanut Logiuksen tulosta yli 24 tuntia. Niiden tila pysyy lähetettynä; tarkista ebMS-sovitin ja Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "Tässä ryhmässä on {count} tili.",
+            "Tässä ryhmässä on {count} tiliä."
+        ]
     },
     "plurals": {}
 }

@@ -252,7 +252,7 @@ class FlowGraphMigrationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#5-prove-it
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#5-prove-it
 	 */
 	public function testMigratingTwiceGivesTheSameResult(): void {
 		$store = [
@@ -315,4 +315,44 @@ class FlowGraphMigrationServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('nodes', $store['f-2'], 'A refused flow is never given a partial graph');
 
 	}//end testMigratingTwiceGivesTheSameResult()
+	/**
+	 * A flow with neither nodes nor edges has nothing to roll back and is skipped.
+	 *
+	 * @return void
+	 */
+	public function testRollbackSkipsAFlowWithoutAGraph(): void {
+		$this->orObjectService->method('findAll')->willReturn(
+			['results' => [$this->flow(uuid: 'f-9', data: ['name' => 'plain', 'steps' => [['order' => 1]]])]]
+		);
+		$this->orObjectService->expects($this->never())->method('saveObject');
+
+		$report = $this->service->rollback(apply: true);
+
+		$this->assertSame(
+			[['id' => 'f-9', 'name' => 'plain', 'action' => FlowGraphMigrationService::SKIPPED, 'reasons' => []]],
+			$report
+		);
+
+	}//end testRollbackSkipsAFlowWithoutAGraph()
+
+	/**
+	 * A register that cannot be listed yet is logged and migrates nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistableRegisterIsANoOp(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')->with($this->stringContains('could not list flows'));
+		$this->orObjectService->method('findAll')->willThrowException(new \RuntimeException('no register'));
+		$this->orObjectService->expects($this->never())->method('saveObject');
+
+		$service = new FlowGraphMigrationService(
+			translator: new FlowStepsToGraphTranslator(l10n: $this->createMock(IL10N::class)),
+			orObjectService: $this->orObjectService,
+			logger: $logger
+		);
+
+		$this->assertSame([], $service->rollback(apply: true));
+
+	}//end testAnUnlistableRegisterIsANoOp()
 }//end class

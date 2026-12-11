@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-8
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the NotuBiz connector service.
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-8
  */
 class NotuBizConnectorServiceTest extends TestCase {
 
@@ -148,6 +148,58 @@ class NotuBizConnectorServiceTest extends TestCase {
 	}//end testTestConnectionAuthFailure()
 
 	/**
+	 * Test that testConnection reports any other status code verbatim.
+	 *
+	 * @return void
+	 */
+	public function testTestConnectionReportsOtherStatus(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-abc']],
+			'notubiz-source-4'
+		);
+
+		$callLogEntity = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 503],
+			'call-log-nb-3'
+		);
+
+		$this->callService
+			->expects($this->once())
+			->method('call')
+			->with($source, '/api/v1/organisations/org-abc', 'GET')
+			->willReturn($callLogEntity);
+
+		$result = $this->service->testConnection($source);
+
+		$this->assertSame(['success' => false, 'message' => 'API returned status 503'], $result);
+
+	}//end testTestConnectionReportsOtherStatus()
+
+	/**
+	 * Test that testConnection turns a thrown exception into a failure result.
+	 *
+	 * @return void
+	 */
+	public function testTestConnectionCatchesException(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-abc']],
+			'notubiz-source-5'
+		);
+
+		$this->callService
+			->method('call')
+			->willThrowException(new \RuntimeException('connection refused'));
+
+		$result = $this->service->testConnection($source);
+
+		$this->assertSame(['success' => false, 'message' => 'Connection failed: connection refused'], $result);
+
+	}//end testTestConnectionCatchesException()
+
+	/**
 	 * Test that refreshToken returns false when credentials are missing.
 	 *
 	 * @return void
@@ -220,91 +272,6 @@ class NotuBizConnectorServiceTest extends TestCase {
 		$this->assertFalse($result);
 
 	}//end testRefreshTokenException()
-
-	/**
-	 * Test that pushVergaderstuk fails without organisatieId.
-	 *
-	 * @return void
-	 */
-	public function testPushVergaderstukFailsWithoutOrganisatieId(): void {
-		$source = ObjectServiceMockBuilder::objectEntity(
-			$this,
-			['configuration' => []],
-			'notubiz-source-7'
-		);
-
-		$result = $this->service->pushVergaderstuk($source, ['onderwerp' => 'Test']);
-
-		$this->assertFalse($result['success']);
-		$this->assertNull($result['vergaderstukId']);
-
-	}//end testPushVergaderstukFailsWithoutOrganisatieId()
-
-	/**
-	 * Test that pushVergaderstuk returns failure when API call fails.
-	 *
-	 * @return void
-	 */
-	public function testPushVergaderstukApiFailure(): void {
-		$source = ObjectServiceMockBuilder::objectEntity(
-			$this,
-			['configuration' => ['organisatieId' => 'org-abc']],
-			'notubiz-source-8'
-		);
-
-		// Return a call log entity with statusCode 0 to simulate a failed API call.
-		$failedLog = ObjectServiceMockBuilder::objectEntity(
-			$this,
-			['statusCode' => 0],
-			'call-log-nb-fail'
-		);
-
-		$this->callService
-			->method('call')
-			->willReturn($failedLog);
-
-		$result = $this->service->pushVergaderstuk(
-			$source,
-			['onderwerp' => 'Raadsvoorstel subsidies', 'vergadertype' => 'raad']
-		);
-
-		$this->assertFalse($result['success']);
-		$this->assertNull($result['vergaderstukId']);
-
-	}//end testPushVergaderstukApiFailure()
-
-	/**
-	 * Test that pushVergaderstuk succeeds on HTTP 201.
-	 *
-	 * @return void
-	 */
-	public function testPushVergaderstukSuccess(): void {
-		$source = ObjectServiceMockBuilder::objectEntity(
-			$this,
-			['configuration' => ['organisatieId' => 'org-abc']],
-			'notubiz-source-9'
-		);
-
-		$responseBody = json_encode(['id' => 'stuk-789']);
-		$callLogEntity = ObjectServiceMockBuilder::objectEntity(
-			$this,
-			['statusCode' => 201, 'response' => ['statusCode' => 201, 'body' => $responseBody]],
-			'call-log-nb-3'
-		);
-
-		$this->callService
-			->method('call')
-			->willReturn($callLogEntity);
-
-		$result = $this->service->pushVergaderstuk(
-			$source,
-			['onderwerp' => 'Raadsvoorstel subsidies', 'vergadertype' => 'raad']
-		);
-
-		$this->assertTrue($result['success']);
-		$this->assertSame('stuk-789', $result['vergaderstukId']);
-
-	}//end testPushVergaderstukSuccess()
 
 	/**
 	 * Test mapVergadertype handles college correctly.

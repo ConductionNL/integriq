@@ -37,8 +37,11 @@ import {
 	addEndpointRuleHandler,
 	bringApiBehindIntegriqHandler,
 	manageSigningHandler,
+	openBankConnectHandler,
 	openConfigurationExportHandler,
 	openConfigurationImportHandler,
+	openFlowRunHandler,
+	openFlowRunLogHandler,
 	openGatewayCatalogueHandler,
 	openLinkSourceHandler,
 	openOpenApiImportHandler,
@@ -49,6 +52,7 @@ import {
 	releaseHeldMessageHandler,
 	rerunFailedRunHandler,
 	runDirectorySyncHandler,
+	runFlowHandler,
 	runJobHandler,
 	runSynchronizationHandler,
 	setSourceResidencyHandler,
@@ -187,6 +191,10 @@ const SourceFormFields = lazyComponent(
 	() => import('./modals/v2/SourceFormFields.vue'),
 	'SourceFormFields',
 )
+const SourceFormDialog = lazyComponent(
+	() => import('./modals/v2/SourceFormDialog.vue'),
+	'SourceFormDialog',
+)
 const SynchronizationEditorModal = lazyComponent(
 	() => import('./modals/v2/SynchronizationEditorModal.vue'),
 	'SynchronizationEditorModal',
@@ -257,6 +265,9 @@ export default {
 	// Modal-opening row-action handlers — emit on the shared modal bus,
 	// the App.vue-mounted ModalHost picks up and renders the modal.
 	testSourceHandler,
+	// Flow runs page: open a run on its canvas, or its full log in OpenRegister.
+	openFlowRunHandler,
+	openFlowRunLogHandler,
 	// The four run/test actions all open RunActionModal (REQ-SHELLUI-004), which
 	// owns the POST so the run can be gated behind the force flags the endpoints
 	// accept and the returned run log can be rendered rather than discarded.
@@ -264,6 +275,11 @@ export default {
 	testJobHandler,
 	runSynchronizationHandler,
 	testSynchronizationHandler,
+	// The Flows table's "Force run" row action: nextcloud-vue's `flows` source
+	// names this handler by registry string and hides the action in an app
+	// that registers nothing under it. Opens RunActionModal on the
+	// `openregister-flow/run` descriptor.
+	runFlowHandler,
 	// Run again on a failed run: one POST, no dialog (connection-run-monitoring
 	// REQ-CRUN-003). Shown only on failed rows through the action's visibleWhen.
 	rerunFailedRunHandler,
@@ -302,6 +318,7 @@ export default {
 	// promote-configuration flow via the modal bus.
 	openPromotionHandler,
 	openRegistryLookupHandler,
+	openBankConnectHandler,
 	// Sources page header action (statutory-gateways-and-frameworks): the
 	// gateway catalogue and where data goes.
 	openGatewayCatalogueHandler,
@@ -410,11 +427,16 @@ export default {
 	// per-field `condition`/`visibleWhen` prop — tracked as a ncv issue.
 	JobFormFields,
 
-	// The Sources page wires `form-fields` to SourceFormFields so the
-	// CnFormDialog authentication section can offer a brokered-credential
-	// (credentialRef) picker backed by OpenRegister's credential broker, and
-	// hide the embedded-secret fields while brokered (integriq#102).
+	// The Sources page wires `form-fields` to SourceFormFields: the guided
+	// source form (headers, login, query parameters, advanced settings), all
+	// written into `configuration`, with the brokered-credential
+	// (credentialRef) picker as one of its login methods (integriq#102).
 	SourceFormFields,
+
+	// The Source DETAIL page has only a `form-dialog` slot; this wraps the
+	// same CnFormDialog + SourceFormFields so its Edit button opens the
+	// guided form instead of the full schema form.
+	SourceFormDialog,
 
 	// The Endpoints page wires `form-fields` to EndpointFormFields for the
 	// fields the schema-driven form cannot express: Register + Schema

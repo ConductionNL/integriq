@@ -26,7 +26,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-activiteiten-to-zaaktype-mapping-req-dso-010
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-activiteiten-to-zaaktype-mapping-req-dso-010
  */
 
 declare(strict_types=1);
@@ -36,7 +36,7 @@ namespace OCA\Integriq\Service\Dso;
 /**
  * Maps DSO activiteiten to case types and decides the samenloop strategy.
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-activiteiten-to-zaaktype-mapping-req-dso-010
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-activiteiten-to-zaaktype-mapping-req-dso-010
  */
 class DsoActivityMapper {
 
@@ -89,7 +89,7 @@ class DsoActivityMapper {
 	 * @return array<string, mixed> The `mappedActivities`, `mappedCaseTypes`, `activityUnmapped`
 	 *                              and, when anything is mapped, `samenloopStrategy` fields.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-3.1
 	 */
 	public function mapRequest(array $activiteiten): array {
 		$index = $this->index(rows: $this->table->activeRows());
@@ -196,7 +196,7 @@ class DsoActivityMapper {
 	 *
 	 * @return bool True when a row matches.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
 	 */
 	public function isMapped(array $activity, ?array $index = null): bool {
 		if ($index === null) {
@@ -214,7 +214,7 @@ class DsoActivityMapper {
 	 *
 	 * @return array<string, array<string, array<string, mixed>>> The rows under `imowId` and `activityId`.
 	 *
-	 * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-3.1
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-3.1
 	 */
 	public function index(array $rows): array {
 		$index = ['imowId' => [], 'activityId' => []];

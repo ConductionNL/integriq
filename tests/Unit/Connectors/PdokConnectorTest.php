@@ -250,6 +250,21 @@ class PdokConnectorTest extends TestCase {
 	}//end loadFixture()
 
 	/**
+	 * A stored address as the register's mapper returns it: an ObjectEntity.
+	 *
+	 * @param array $data The address data.
+	 *
+	 * @return ObjectEntity The entity holding the data.
+	 *
+	 * @spec openspec/specs/pdok-adapter/spec.md#requirement-write-through-to-or-addresses-register
+	 */
+	private function storedEntity(array $data): ObjectEntity {
+		$entity = new ObjectEntity();
+		$entity->setObject($data);
+		return $entity;
+	}//end storedEntity()
+
+	/**
 	 * Every fetch path matches the golden file recorded before fetch() was
 	 * split: the cache, the stored-address lookup, the open circuit, upstream
 	 * failures and success with write-through, as results, cache writes,
@@ -270,6 +285,8 @@ class PdokConnectorTest extends TestCase {
 			'free-upstream-throws' => ['free', ['status' => 0]],
 			'lookup-open-circuit' => ['lookup', ['circuit' => 'open']],
 			'lookup-stored-fresh' => ['lookup', ['stored' => [['pdokId' => 'adr-1', 'fetchedAt' => $fresh]]]],
+			// The register answered another address (a street) for this id: live, 10 Dec 2026.
+			'lookup-stored-other-address' => ['lookup', ['stored' => [['pdokId' => 'weg-9', 'fetchedAt' => $fresh]], 'status' => 200]],
 			'lookup-stored-stale' => ['lookup', ['stored' => [['pdokId' => 'adr-1', 'fetchedAt' => '2001-01-01T00:00:00Z']], 'status' => 200]],
 			'lookup-no-register' => ['lookup', ['noRegister' => true, 'status' => 200]],
 			'reverse-stored-empty-upstream-200' => ['reverse', ['stored' => [], 'status' => 200]],
@@ -277,6 +294,11 @@ class PdokConnectorTest extends TestCase {
 			'reverse-stored-fresh' => ['reverse', ['stored' => [['pdokId' => 'adr-2', 'fetchedAt' => $fresh], ['pdokId' => 'adr-3', 'fetchedAt' => $fresh]]]],
 			'lookup-stored-throws' => ['lookup', ['stored' => [], 'storedThrows' => true, 'status' => 200]],
 			'lookup-stored-without-fetchedAt' => ['lookup', ['stored' => [['pdokId' => 'adr-1']], 'status' => 200]],
+			'lookup-stored-entity-fresh' => ['lookup', ['stored' => [$this->storedEntity(data: ['pdokId' => 'adr-1', 'fetchedAt' => $fresh])]]],
+			'reverse-stored-entity-stale' => [
+				'reverse',
+				['stored' => [$this->storedEntity(data: ['pdokId' => 'adr-2', 'fetchedAt' => '2001-01-01T00:00:00Z'])], 'status' => 200],
+			],
 		];
 
 		$actual = [];

@@ -29,7 +29,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Finds, checks and acts as the digital post service account.
  *
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  */
 class DigitalPostAccount implements DigitalPostAccountInterface {
 
@@ -68,7 +68,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 * @param DsoConnectionAlerts $alerts      Tells the administrators, throttled.
 	 * @param LoggerInterface     $logger      Records every refusal.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function __construct(
 		private readonly DsoConnection $consumers,
@@ -87,7 +87,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException When two or more exist.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function findConsumer(): ?ObjectEntity {
 		$consumers = $this->consumers->findConsumers(authorizationType: self::AUTHORIZATION_TYPE);
@@ -109,7 +109,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException When there is no usable account.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function resolve(): IUser {
 		$consumer = $this->findConsumer();
@@ -150,7 +150,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 *
 	 * @throws DsoConnectionUnavailableException With reason no_account, account_unknown or account_disabled.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function account(string $userId): IUser {
 		if ($userId === '') {
@@ -186,7 +186,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 *
 	 * @return list<string>|null The missing actions, or null when OpenRegister cannot say.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function missingRights(string $userId): ?array {
 		return $this->rights->missing(userId: $userId, actions: self::REQUIRED_ACTIONS, schema: DigitalPostService::SCHEMA);
@@ -201,7 +201,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 *
 	 * @return mixed Whatever the operation returns.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function runAs(IUser $account, callable $operation): mixed {
 		return $this->consumers->runAs(account: $account, operation: $operation);
@@ -220,7 +220,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function runOrRefuse(string $what, callable $operation, callable $refuse): void {
 		try {
@@ -241,7 +241,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 * @return array{configured: bool, userId: string, state: string, displayName: string, message: string}
 	 *         `state` is `ok`, or the reason the account is not usable.
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
 	 */
 	public function describe(): array {
 		$userId = '';
@@ -279,7 +279,7 @@ class DigitalPostAccount implements DigitalPostAccountInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#scenario-a-missing-or-disabled-account-refuses-the-send-out-loud
 	 */
 	public function alert(DsoConnectionUnavailableException $exception, string $what): void {
 		$this->logger->error(

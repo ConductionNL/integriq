@@ -14,15 +14,16 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import ScopeLockoutDialog from '../../src/modals/Rule/ScopeLockoutDialog.vue'
 
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	return {
-		NcDialog: defineComponent({
-			name: 'NcDialog',
+		CnDialog: defineComponent({
+			name: 'CnDialog',
 			props: ['name'],
 			emits: ['closing'],
 			render() {
-				return h('div', { class: 'NcDialog', 'data-name': this.name }, [
+				return h('div', { class: 'CnDialog', 'data-name': this.name }, [
 					this.$slots.default?.(),
 					this.$slots.actions?.(),
 				])
@@ -86,7 +87,7 @@ describe('ScopeLockoutDialog', () => {
 		await wrapper
 			.find('[data-testid="rule-scope-lockout-confirm"]')
 			.trigger('click')
-		wrapper.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(wrapper.emitted('cancel')).toHaveLength(2)
 		expect(wrapper.emitted('confirm')).toHaveLength(1)
 	})

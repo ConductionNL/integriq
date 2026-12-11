@@ -280,4 +280,104 @@ final class MappingRuntimeTest extends TestCase {
 		$this->assertNull($runtime->getOriginIdByTargetId(targetId: 'target-7'));
 		$this->assertNull($runtime->getOriginIdByTargetId(targetId: 'target-7'));
 	}//end testGetOriginIdByTargetIdWithoutAnOrigin()
+
+	/**
+	 * A runtime built without a lookup refuses lookup(), naming the schema.
+	 *
+	 * @return void
+	 */
+	public function testLookupWithoutAResolverIsRefused(): void {
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('lookup() may not read "gemeenten": lookups are not available here.');
+
+		$this->runtime()->lookup('gemeenten', ['code' => '0363'], 'naam');
+	}//end testLookupWithoutAResolverIsRefused()
+
+	/**
+	 * getFiles() lists the object's files and formats each one, in order.
+	 *
+	 * @return void
+	 */
+	public function testGetFilesFormatsEveryFile(): void {
+		$first = $this->createMock(\OCP\Files\File::class);
+		$second = $this->createMock(\OCP\Files\File::class);
+		$files = $this->createMock(FileService::class);
+		$files->expects($this->once())->method('getFiles')->with('object-1')->willReturn([$first, $second]);
+		$files->expects($this->exactly(2))->method('formatFile')->willReturnCallback(
+			static fn ($file): array => ['name' => ($file === $first ? 'a.pdf' : 'b.pdf')]
+		);
+
+		$runtime = new MappingRuntime($this->mappingService, $this->callService, $files, $this->objectService, $this->contracts);
+
+		$this->assertSame([['name' => 'a.pdf'], ['name' => 'b.pdf']], $runtime->getFiles('object-1'));
+	}//end testGetFilesFormatsEveryFile()
+
+	/**
+	 * getFiles() of an object without files is an empty list.
+	 *
+	 * @return void
+	 */
+	public function testGetFilesOfAnObjectWithoutFilesIsEmpty(): void {
+		$this->assertSame([], $this->runtime()->getFiles('object-1'));
+	}//end testGetFilesOfAnObjectWithoutFilesIsEmpty()
+
+	/**
+	 * A runtime whose OpenRegister finds `object-1` and whose file service lists the given files.
+	 *
+	 * @param list<mixed> $files What getFilesForEntity returns.
+	 *
+	 * @return MappingRuntime
+	 */
+	private function runtimeWithFiles(array $files): MappingRuntime {
+		$object = new \OCA\OpenRegister\Db\ObjectEntity();
+		$openRegister = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$openRegister->expects($this->once())->method('find')->with('object-1')->willReturn($object);
+		$this->objectService->method('getOpenRegisters')->willReturn($openRegister);
+
+		$fileService = $this->createMock(FileService::class);
+		// The second argument has no default in OpenRegister: leaving it out was an ArgumentCountError.
+		$fileService->expects($this->once())->method('getFilesForEntity')->with($object, false)->willReturn($files);
+
+		return new MappingRuntime($this->mappingService, $this->callService, $fileService, $this->objectService, $this->contracts);
+	}//end runtimeWithFiles()
+
+	/**
+	 * getFileContents() reads the object through OpenRegister, asks for its
+	 * files and returns null when none of them is the requested file.
+	 *
+	 * @return void
+	 */
+	public function testGetFileContentsWithoutAMatchingFileIsNull(): void {
+		$other = $this->createMock(\OCP\Files\File::class);
+		$other->method('getId')->willReturn(8);
+
+		$this->assertNull($this->runtimeWithFiles([$other, 'not a file'])->getFileContents(7, 'object-1'));
+	}//end testGetFileContentsWithoutAMatchingFileIsNull()
+
+	/**
+	 * getFileContents() returns the matching file's content, also when it is
+	 * not the first entry (array_filter kept keys, so `$files[0]` missed it).
+	 *
+	 * @return void
+	 */
+	public function testGetFileContentsReturnsTheMatchingFile(): void {
+		$other = $this->createMock(\OCP\Files\File::class);
+		$other->method('getId')->willReturn(8);
+		$wanted = $this->createMock(\OCP\Files\File::class);
+		$wanted->method('getId')->willReturn(7);
+		$wanted->method('getContent')->willReturn('the content');
+
+		$this->assertSame('the content', $this->runtimeWithFiles([$other, $wanted])->getFileContents('7', 'object-1'));
+	}//end testGetFileContentsReturnsTheMatchingFile()
+
+	/**
+	 * getFileContents() is null when OpenRegister is not available.
+	 *
+	 * @return void
+	 */
+	public function testGetFileContentsWithoutOpenRegisterIsNull(): void {
+		$this->objectService->method('getOpenRegisters')->willReturn(null);
+
+		$this->assertNull($this->runtime()->getFileContents(7, 'object-1'));
+	}//end testGetFileContentsWithoutOpenRegisterIsNull()
 }//end class

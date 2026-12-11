@@ -41,7 +41,7 @@ use RuntimeException;
  *
  * Read in system context: only an administrator writes a synchronization.
  *
- * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
+ * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
  */
 class RelatedObjectEmbedder {
 
@@ -72,7 +72,7 @@ class RelatedObjectEmbedder {
 	 *
 	 * @throws RuntimeException When a declaration is malformed or more objects match than MAX_RELATED.
 	 *
-	 * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
+	 * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-carry-the-objects-that-point-at-the-pushed-object-req-hrx-003
 	 */
 	public function embed(mixed $declaration, array $object): array {
 		if (is_array($declaration) === false || $declaration === []) {

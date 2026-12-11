@@ -25,6 +25,7 @@ namespace OCA\Integriq\Tests\Unit\Service\OAuth;
 use OCA\Integriq\Service\OAuth\IssuerKeyService;
 use OCA\Integriq\Service\OrganisationBridgeService;
 use OCA\Integriq\Service\Security\InlineSecretMigrationExecutor;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Credential\CredentialMint;
 use OCA\OpenRegister\Service\Credential\CredentialMintOptions;
@@ -196,7 +197,7 @@ final class IssuerKeyServiceTest extends TestCase {
 		$this->assertSame('AQAB', $jwk['e']);
 		$this->assertCount(1, $this->minted);
 		$this->assertSame(
-			['Integriq token issuer key ' . $jwk['kid'], 'generic-apikey', 'admin', ['openconnector'], 'organisation', 'org-1'],
+			['Integriq token issuer key ' . $jwk['kid'], 'generic-apikey', 'admin', ['integriq'], 'organisation', 'org-1'],
 			$this->minted[0]
 		);
 		$this->assertStringContainsString('PRIVATE KEY', (string) $this->secret);
@@ -255,7 +256,7 @@ final class IssuerKeyServiceTest extends TestCase {
 	}//end testCreateWithoutTheBrokerIsRefused()
 
 	/**
-	 * A signed token carries the key's kid, resolves the key for openconnector in the organisation and verifies with the public key.
+	 * A signed token carries the key's kid, resolves the key for integriq in the organisation and verifies with the public key.
 	 *
 	 * @return void
 	 */
@@ -269,7 +270,7 @@ final class IssuerKeyServiceTest extends TestCase {
 		$this->assertSame(['alg' => 'RS256', 'typ' => 'JWT', 'kid' => $jwk['kid']], json_decode($decode($header), true));
 		$this->assertSame(['sub' => 'c-partner', 'exp' => 1794000300], json_decode($decode($payload), true));
 		$this->assertSame(1, openssl_verify($header . '.' . $payload, $decode($signature), $this->service->publicPem(), OPENSSL_ALGO_SHA256));
-		$this->assertSame([['cred-1', 'openconnector', null, 'org-1']], $this->resolved);
+		$this->assertSame([['cred-1', 'integriq', null, 'org-1']], $this->resolved);
 	}//end testSignProducesATokenVerifiableWithThePublishedKey()
 
 	/**
@@ -312,4 +313,55 @@ final class IssuerKeyServiceTest extends TestCase {
 		$this->assertFalse($this->service->hasKey());
 		$this->assertSame(['keys' => []], $this->service->jwks());
 	}//end testAPublicKeyWithoutAKidCountsAsNoKey()
+
+	/**
+	 * A broker that answers the mint without a credential leaves nothing stored and refuses.
+	 *
+	 * @return void
+	 */
+	public function testCreateRefusesWhenTheBrokerReturnsNoCredential(): void {
+		$broker = new class {
+			/**
+			 * A mint that answers no credential entity.
+			 *
+			 * @return mixed
+			 */
+			public function mintCredential(CredentialMint $mint, CredentialMintOptions $options): mixed {
+				return null;
+			}//end mintCredential()
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->expects($this->never())->method('setValueString');
+		$service = new IssuerKeyService(appConfig: $appConfig, urlGenerator: $this->createMock(IURLGenerator::class), container: $container, organisations: $this->organisations);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('The issuer key could not be stored in the credential broker.');
+		$service->create(owner: 'admin');
+	}//end testCreateRefusesWhenTheBrokerReturnsNoCredential()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * When OpenSSL cannot generate a key, nothing is minted or stored.
+	 *
+	 * @return void
+	 */
+	public function testCreateWhenOpenSslCannotMakeAKeyIsRefused(): void {
+		FunctionShadow::override('openssl_pkey_new', static fn (): bool => false);
+
+		try {
+			$this->service->create(owner: 'admin');
+			$this->fail('A key OpenSSL could not make must not be minted.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('The issuer key could not be generated.', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->minted);
+		$this->assertFalse($this->service->hasKey());
+	}//end testCreateWhenOpenSslCannotMakeAKeyIsRefused()
 }//end class

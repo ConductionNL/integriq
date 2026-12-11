@@ -21,7 +21,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+ * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
  */
 
 declare(strict_types=1);
@@ -30,11 +30,12 @@ namespace OCA\Integriq\Service\Portal;
 
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use Throwable;
 
 /**
  * The mapping rows with their last arrival, and the unmapped activities.
  *
- * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+ * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
  */
 class ActivityOverview implements ActivityOverviewInterface {
 
@@ -66,14 +67,15 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return array{results: array<int, array<string, mixed>>} The rows.
 	 *
-	 * @spec openspec/changes/dso-activity-overview/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/tasks.md#task-2
 	 */
 	public function rows(): array {
 		$lastReceived = $this->lastReceivedByRow();
 
 		$rows = [];
 		foreach ($this->table->allRows() as $row) {
-			$row['lastReceivedAt'] = ($lastReceived[(string)$row['id']] ?? null);
+			$rowId = (string)$row['id'];
+			$row['lastReceivedAt'] = ($lastReceived[$rowId] ?? $this->lastReceivedOf(rowId: $rowId));
 			$row['unmapped'] = false;
 			$rows[] = $row;
 		}
@@ -93,7 +95,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private static function unmappedRow(array $activity): array {
 		return [
@@ -115,7 +117,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private static function unmappedKey(array $activity): string {
 		if ($activity['imowId'] === '') {
@@ -148,13 +150,66 @@ class ActivityOverview implements ActivityOverviewInterface {
 	}//end lastReceivedByRow()
 
 	/**
+	 * The newest `receivedAt` of a verzoek mapped to one row, for a row the
+	 * scan of the latest verzoeken did not reach (#2848, Ruben 8 Dec: the last
+	 * arrival per mapping row, not "never" for a row older than the window).
+	 *
+	 * One query, filtered on the verzoek's `mappedActivities` containing the
+	 * row. Null when no verzoek was ever mapped to it, or when the query fails.
+	 *
+	 * @param string $rowId The mapping row's uuid.
+	 *
+	 * @return string|null The arrival, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 */
+	private function lastReceivedOf(string $rowId): ?string {
+		if ($rowId === '') {
+			return null;
+		}
+
+		try {
+			$result = $this->objectService->findAll(
+				config: [
+					'filters' => [
+						'register' => ActivityMappingTableInterface::REGISTER,
+						'schema' => 'dso_verzoek',
+						'mappedActivities' => ['contains' => ['mappingRow' => $rowId, 'mapped' => true]],
+					],
+					'limit' => 1,
+					'sort' => ['receivedAt' => 'DESC'],
+				],
+				_rbac: false
+			);
+		} catch (Throwable) {
+			return null;
+		}
+
+		foreach ((array)($result['results'] ?? $result) as $entity) {
+			if ($entity instanceof ObjectEntity === false) {
+				continue;
+			}
+
+			$verzoek = (array)$entity->getObject();
+			if (in_array($rowId, self::mappedRowIds(verzoek: $verzoek), true) === true) {
+				$receivedAt = (string)($verzoek['receivedAt'] ?? '');
+				if ($receivedAt !== '') {
+					return $receivedAt;
+				}
+			}
+		}
+
+		return null;
+	}//end lastReceivedOf()
+
+	/**
 	 * The most recent verzoeken of the caller's organisation, newest first, read without RBAC.
 	 *
 	 * Anything in the answer that is not an ObjectEntity is left out.
 	 *
 	 * @return array<ObjectEntity>
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private function recentVerzoeken(): array {
 		$result = $this->objectService->findAll(
@@ -179,7 +234,7 @@ class ActivityOverview implements ActivityOverviewInterface {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
+	 * @spec openspec/changes/archive/2026-11-12-dso-activity-overview/specs/dso-omgevingsloket/spec.md#requirement-administrators-read-the-activities-with-when-each-last-arrived-req-dso-014
 	 */
 	private static function mappedRowIds(array $verzoek): array {
 		$rowIds = [];

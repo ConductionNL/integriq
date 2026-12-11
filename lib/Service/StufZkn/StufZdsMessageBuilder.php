@@ -4,7 +4,7 @@
  * Integriq StUF-ZDS Case Message Builder.
  *
  * Builds the outbound StUF-ZKN 0310 case messages a ZDS client sends to a
- * legacy case system: zakLk01 (creeerZaak), zakLk02 (actualiseerZaak),
+ * legacy case system: zakLk01 (creeerZaak, updateZaak, actualiseerZaakstatus),
  * zakLv01 (geefZaakdetails), genereerZaakIdentificatie_Di02 and a vrij
  * bericht from a template the source registers. Every message is a complete
  * SOAP envelope, with a WS-Security UsernameToken header when the source
@@ -74,11 +74,22 @@ class StufZdsMessageBuilder {
 	private const ZONE = 'Europe/Amsterdam';
 
 	/**
-	 * The fields an actualiseerZaak may change.
+	 * The fields an updateZaak may change, in ZDS 1.2 element order, field name to the path below the zaak object.
 	 *
-	 * @var string[]
+	 * @var array<string,string[]>
 	 */
-	private const UPDATABLE_FIELDS = ['omschrijving', 'einddatum', 'resultaattoelichting'];
+	private const UPDATABLE_FIELDS = [
+		'omschrijving' => ['omschrijving'],
+		'resultaattoelichting' => ['resultaat', 'toelichting'],
+		'einddatum' => ['einddatum'],
+	];
+
+	/**
+	 * The XML Schema instance namespace, declared where an element is sent empty.
+	 *
+	 * @var string
+	 */
+	private const NS_XSI = 'http://www.w3.org/2001/XMLSchema-instance';
 
 	/**
 	 * Build a zakLk01 creeerZaak.
@@ -86,9 +97,10 @@ class StufZdsMessageBuilder {
 	 * The shape is the one StUF-ZKN 3.10 defines and integriq's own provider side
 	 * reads ({@see StufProviderOperationMapper::caseOperation()}): the mutatiesoort
 	 * in `parameters`, the zaaktype under `isVan/gerelateerde` and each person under
-	 * `<role>/gerelateerde/natuurlijkPersoon`.
+	 * `<role>/gerelateerde/natuurlijkPersoon`, or a company by KvK number under
+	 * `<role>/gerelateerde/nietNatuurlijkPersoon`.
 	 *
-	 * @param array       $case                 The case: omschrijving, startdatum, betrokkenen[] (bsn, role), documenten[] (name, mime, bytes).
+	 * @param array       $case                 The case: omschrijving, startdatum, betrokkenen[] (bsn or kvk, role), documenten[] (name, mime, bytes).
 	 * @param string      $zaaktypeOmschrijving The zaaktype the calling app maps the case type to.
 	 * @param array       $routing              Zender, ontvanger and optional wsse (see routing()).
 	 * @param string|null $caseIdentification   A pre-allocated zaak identificatie, or null.
@@ -156,13 +168,38 @@ class StufZdsMessageBuilder {
 
 		foreach ((array)($case['betrokkenen'] ?? []) as $party) {
 			$role = $this->escape(value: (string)($party['role'] ?? 'heeftAlsInitiator'));
-			$xml .= '<zkn:' . $role . '><zkn:gerelateerde><zkn:natuurlijkPersoon stuf:entiteittype="NPS">'
-				. $this->element(name: 'bg:inp.bsn', value: (string)($party['bsn'] ?? ''))
-				. '</zkn:natuurlijkPersoon></zkn:gerelateerde></zkn:' . $role . '>';
+			$xml .= '<zkn:' . $role . '><zkn:gerelateerde>' . $this->partyXml(party: (array)$party)
+				. '</zkn:gerelateerde></zkn:' . $role . '>';
 		}
 
 		return $xml;
 	}//end caseFieldsXml()
+
+	/**
+	 * One betrokkene: a niet-natuurlijk persoon by KvK number, else a natuurlijk persoon by BSN.
+	 *
+	 * A KvK number goes in `bg:inn.nnpId` of a `zkn:nietNatuurlijkPersoon`
+	 * (NNP), the element Open Formulieren's StUF-ZDS plugin sends a KvK
+	 * initiator in against the case systems it is used with.
+	 *
+	 * @param array $party The betrokkene: kvk, or bsn.
+	 *
+	 * @return string The XML.
+	 *
+	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002
+	 */
+	private function partyXml(array $party): string {
+		$kvk = trim((string)($party['kvk'] ?? ''));
+		if ($kvk !== '') {
+			return '<zkn:nietNatuurlijkPersoon stuf:entiteittype="NNP">'
+				. $this->element(name: 'bg:inn.nnpId', value: $kvk)
+				. '</zkn:nietNatuurlijkPersoon>';
+		}
+
+		return '<zkn:natuurlijkPersoon stuf:entiteittype="NPS">'
+			. $this->element(name: 'bg:inp.bsn', value: (string)($party['bsn'] ?? ''))
+			. '</zkn:natuurlijkPersoon>';
+	}//end partyXml()
 
 	/**
 	 * The case's documents as zkn:heeftRelevant, when the options include them.
@@ -197,37 +234,151 @@ class StufZdsMessageBuilder {
 	}//end documentsXml()
 
 	/**
-	 * Build a zakLk02 actualiseerZaak: a sparse update of the fields a case system accepts.
+	 * Build an updateZaak_ZakLk01 (ZDS 1.2): the old and the new state of the fields that change.
+	 *
+	 * ZDS 1.2 has no zakLk02. An update is a zakLk01 with mutatiesoort `W` and
+	 * exactly two objects: the first holds the old values, the second the new
+	 * ones. A field given in $changes with a non-null value is written in both;
+	 * a field the case system held no value for is written empty
+	 * (`xsi:nil`, `StUF:noValue="geenWaarde"`) in the old object.
 	 *
 	 * @param string $caseIdentification The zaak identificatie in the case system.
-	 * @param array  $changes            The changed fields (omschrijving, einddatum, resultaattoelichting).
+	 * @param array  $changes            The new values (omschrijving, einddatum, resultaattoelichting).
+	 * @param array  $previous           The old values of the same fields, as the case system holds them.
 	 * @param array  $routing            Zender, ontvanger and optional wsse.
 	 *
 	 * @return array{referentienummer:string,xml:string}
 	 *
 	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-message-construction
 	 */
-	public function caseUpdate(string $caseIdentification, array $changes, array $routing): array {
+	public function caseUpdate(string $caseIdentification, array $changes, array $previous, array $routing): array {
 		$referenceNumber = $this->generateReferentienummer();
 
-		$fields = '';
-		foreach (self::UPDATABLE_FIELDS as $field) {
-			if (array_key_exists($field, $changes) === true && $changes[$field] !== null) {
-				$fields .= $this->element(name: 'zkn:' . $field, value: (string)$changes[$field]);
+		$old = '';
+		$new = '';
+		foreach (self::UPDATABLE_FIELDS as $field => $path) {
+			if (array_key_exists($field, $changes) === false || $changes[$field] === null) {
+				continue;
 			}
+
+			$old .= $this->pathXml(path: $path, value: self::text(value: $previous[$field] ?? null));
+			$new .= $this->pathXml(path: $path, value: (string)$changes[$field]);
 		}
 
-		$head = new ZdsMessageHead(messageCode: 'Lk02', entityType: 'ZAK', role: 'actualiseerZaak', referenceNumber: $referenceNumber);
-		$body = '<zkn:zakLk02>'
-			. $this->stuurgegevens(head: $head, routing: $routing)
-			. '<zkn:object stuf:entiteittype="ZAK" stuf:verwerkingssoort="W">'
-			. $this->element(name: 'zkn:identificatie', value: $caseIdentification)
-			. $fields
-			. '</zkn:object>'
-			. '</zkn:zakLk02>';
+		$head = new ZdsMessageHead(messageCode: 'Lk01', entityType: 'ZAK', role: 'updateZaak', referenceNumber: $referenceNumber);
+		$body = '<zkn:zakLk01>' . $this->stuurgegevens(head: $head, routing: $routing)
+			. '<zkn:parameters><stuf:mutatiesoort>W</stuf:mutatiesoort><stuf:indicatorOvername>V</stuf:indicatorOvername></zkn:parameters>'
+			. $this->updateObjects(caseIdentification: $caseIdentification, old: $old, new: $new)
+			. '</zkn:zakLk01>';
 
 		return ['referentienummer' => $referenceNumber, 'xml' => $this->envelope(bodyXml: $body, routing: $routing)];
 	}//end caseUpdate()
+
+	/**
+	 * Build an actualiseerZaakstatus_ZakLk01 (ZDS 1.2): give a zaak a new status.
+	 *
+	 * Mutatiesoort `W` with the old/new object pair ZDS requires: the old object
+	 * names the zaak, the new one adds the status as a `heeft` relation
+	 * (ZAKSTT, verwerkingssoort `T`) to the statustype the case system knows.
+	 *
+	 * @param string $caseIdentification The zaak identificatie in the case system.
+	 * @param array  $status             volgnummer, code, omschrijving (the statustype), datumStatusGezet (yyyymmddhhmmss or yyyymmdd), toelichting.
+	 * @param array  $routing            Zender, ontvanger and optional wsse.
+	 *
+	 * @return array{referentienummer:string,xml:string}
+	 *
+	 * @throws StufZknTranslationException When the status names no statustype or no datumStatusGezet.
+	 *
+	 * @spec openspec/specs/stuf-zds-case-client/spec.md#requirement-case-message-construction
+	 */
+	public function caseStatusUpdate(string $caseIdentification, array $status, array $routing): array {
+		$volgnummer   = self::text(value: $status['volgnummer'] ?? null);
+		$code         = self::text(value: $status['code'] ?? null);
+		$omschrijving = self::text(value: $status['omschrijving'] ?? null);
+		$setAt        = self::text(value: $status['datumStatusGezet'] ?? null);
+		if (($volgnummer === '' && $code === '' && $omschrijving === '') || $setAt === '') {
+			throw new StufZknTranslationException(message: 'actualiseerZaakstatus needs a statustype (volgnummer, code or omschrijving) and a datumStatusGezet.');
+		}
+
+		$statusType = '';
+		foreach (['volgnummer' => $volgnummer, 'code' => $code, 'omschrijving' => $omschrijving] as $name => $value) {
+			if ($value !== '') {
+				$statusType .= $this->element(name: 'zkn:' . $name, value: $value);
+			}
+		}
+
+		$explanation = self::text(value: $status['toelichting'] ?? null);
+		$relation    = '<zkn:heeft stuf:entiteittype="ZAKSTT" stuf:verwerkingssoort="T">'
+			. '<zkn:gerelateerde stuf:entiteittype="STT" stuf:verwerkingssoort="I">' . $statusType . '</zkn:gerelateerde>';
+		if ($explanation !== '') {
+			$relation .= $this->element(name: 'zkn:toelichting', value: $explanation);
+		}
+
+		$relation .= $this->element(name: 'zkn:datumStatusGezet', value: $setAt) . '</zkn:heeft>';
+
+		$referenceNumber = $this->generateReferentienummer();
+		$head            = new ZdsMessageHead(messageCode: 'Lk01', entityType: 'ZAK', role: 'actualiseerZaakstatus', referenceNumber: $referenceNumber);
+		$body            = '<zkn:zakLk01>' . $this->stuurgegevens(head: $head, routing: $routing)
+			. '<zkn:parameters><stuf:mutatiesoort>W</stuf:mutatiesoort><stuf:indicatorOvername>V</stuf:indicatorOvername></zkn:parameters>'
+			. $this->updateObjects(caseIdentification: $caseIdentification, old: '', new: $relation)
+			. '</zkn:zakLk01>';
+
+		return ['referentienummer' => $referenceNumber, 'xml' => $this->envelope(bodyXml: $body, routing: $routing)];
+	}//end caseStatusUpdate()
+
+	/**
+	 * The old/new object pair of a W kennisgeving, each naming the zaak.
+	 *
+	 * @param string $caseIdentification The zaak identificatie.
+	 * @param string $old                The old object's fields (XML).
+	 * @param string $new                The new object's fields (XML).
+	 *
+	 * @return string The XML.
+	 */
+	private function updateObjects(string $caseIdentification, string $old, string $new): string {
+		$open = '<zkn:object stuf:entiteittype="ZAK" stuf:verwerkingssoort="W">'
+			. $this->element(name: 'zkn:identificatie', value: $caseIdentification);
+
+		return $open . $old . '</zkn:object>' . $open . $new . '</zkn:object>';
+	}//end updateObjects()
+
+	/**
+	 * One field below the zaak object at its path; an empty value is written as an explicit no-value.
+	 *
+	 * @param string[] $path  The local names from the object down to the field.
+	 * @param string   $value The value, '' for none.
+	 *
+	 * @return string The XML.
+	 */
+	private function pathXml(array $path, string $value): string {
+		$leaf = 'zkn:' . $this->escape(value: (string)array_pop($path));
+		$xml  = $this->element(name: $leaf, value: $value);
+		if ($value === '') {
+			$xml = '<' . $leaf . ' xmlns:xsi="' . self::NS_XSI . '" xsi:nil="true" stuf:noValue="geenWaarde"/>';
+		}
+
+		foreach (array_reverse($path) as $group) {
+			$tag = 'zkn:' . $this->escape(value: $group);
+			$xml = '<' . $tag . '>' . $xml . '</' . $tag . '>';
+		}
+
+		return $xml;
+	}//end pathXml()
+
+	/**
+	 * A scalar as trimmed text, '' for null, arrays and objects.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string The text.
+	 */
+	private static function text(mixed $value): string {
+		if (is_scalar($value) === false) {
+			return '';
+		}
+
+		return trim((string)$value);
+	}//end text()
 
 	/**
 	 * Build a zakLv01 geefZaakdetails question.

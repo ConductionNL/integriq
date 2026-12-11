@@ -171,6 +171,21 @@ class ExpressionValueSourcesTest extends TestCase {
 	}//end testAKeyAddedByNobodyIsRefused()
 
 	/**
+	 * A key already on the list is not added again, and keeps its first provenance.
+	 *
+	 * @return void
+	 */
+	public function testAKeyAlreadyListedIsNotAddedTwice(): void {
+		$allowlist = $this->allowlist();
+		$allowlist->add(key: 'SMTP_HOST', principal: 'beheerder');
+
+		$result = $allowlist->add(key: ' SMTP_HOST ', principal: 'iemand-anders');
+
+		$this->assertSame(['added' => false, 'reason' => '"SMTP_HOST" is already on the list.'], $result);
+		$this->assertSame('beheerder', $allowlist->entries()['SMTP_HOST']['addedBy']);
+	}//end testAKeyAlreadyListedIsNotAddedTwice()
+
+	/**
 	 * 🔴 A stored entry that would be refused today is dropped on READ too.
 	 *
 	 * A list edited around the validator — by hand, by an import, by an older
@@ -473,4 +488,52 @@ class ExpressionValueSourcesTest extends TestCase {
 		$this->assertFalse($allowlist->allows(key: 'SMTP_HOST'));
 		$this->assertFalse($allowlist->remove(key: 'SMTP_HOST'), 'removing what is not there is not a removal');
 	}//end testRemovingAKeyTakesItOffTheList()
+	/**
+	 * A source with a blank prefix is refused and logged; the registry describes what it holds.
+	 *
+	 * @return void
+	 */
+	public function testABlankPrefixIsRefusedAndTheRegistryDescribesItsSources(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with($this->stringContains('no prefix'));
+		$registry = new ExpressionValueSourceRegistry(logger: $logger);
+
+		$blank = $this->createMock(ExpressionValueSourceInterface::class);
+		$blank->method('prefix')->willReturn('  ');
+		$this->assertFalse($registry->register($blank));
+
+		$this->assertTrue($registry->register($this->source(allowlist: $this->allowlist())));
+		$described = $registry->describeAll();
+		$this->assertCount(1, $described);
+		$this->assertSame('env', $described[0]['prefix']);
+	}//end testABlankPrefixIsRefusedAndTheRegistryDescribesItsSources()
+
+	/**
+	 * A reference without a separator is treated as a secret.
+	 *
+	 * @return void
+	 */
+	public function testAReferenceWithoutASeparatorIsSecret(): void {
+		$registry = new ExpressionValueSourceRegistry(logger: $this->createMock(LoggerInterface::class));
+
+		$this->assertTrue($registry->isSecret(reference: 'SMTP_HOST'));
+	}//end testAReferenceWithoutASeparatorIsSecret()
+
+	/**
+	 * Without an injected reader the source reads the process environment.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAReaderTheProcessEnvironmentIsRead(): void {
+		$allowlist = $this->allowlist();
+		$allowlist->add(key: 'INTEGRIQ_TEST_ENV_READ', principal: 'beheerder');
+		putenv('INTEGRIQ_TEST_ENV_READ=from-the-process');
+		try {
+			$value = (new EnvironmentValueSource(allowlist: $allowlist))->resolve(key: 'INTEGRIQ_TEST_ENV_READ');
+		} finally {
+			putenv('INTEGRIQ_TEST_ENV_READ');
+		}
+
+		$this->assertSame('from-the-process', $value);
+	}//end testWithoutAReaderTheProcessEnvironmentIsRead()
 }//end class

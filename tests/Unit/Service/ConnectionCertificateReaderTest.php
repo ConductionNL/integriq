@@ -83,6 +83,7 @@ namespace OCA\Integriq\Tests\Unit\Service {
 	use DateTimeImmutable;
 	use OCA\Integriq\Service\ConnectionCertificateReader;
 	use OCA\Integriq\Service\Mtls\MtlsConfigResolver;
+	use OCA\Integriq\Tests\Support\FunctionShadow;
 	use OCA\Keepiq\Event\CredentialExpiryRequestedEvent;
 	use OCP\EventDispatcher\IEventDispatcher;
 	use OCP\IL10N;
@@ -114,6 +115,16 @@ namespace OCA\Integriq\Tests\Unit\Service {
 			CredentialExpiryRequestedEvent::$renewUrl = null;
 			CredentialExpiryRequestedEvent::$asked = [];
 			$this->translated = [];
+		}
+
+		/**
+		 * Drop the function overrides.
+		 *
+		 * @return void
+		 */
+		protected function tearDown(): void {
+			FunctionShadow::reset();
+			parent::tearDown();
 		}
 
 		/**
@@ -328,6 +339,92 @@ namespace OCA\Integriq\Tests\Unit\Service {
 			$block = $this->reader(inlineNotAfter: null)->certificate(data: $this->keepiqSource(organisation: 'org-1'), now: new DateTimeImmutable(self::NOW));
 
 			$this->assertSame(['unknown', 'Expiry unknown: keepiq did not answer.'], [$block['status'], $block['notice']]);
+		}
+		/**
+		 * A keepiq reference without a credential id is no reference; nothing else is kept, so none.
+		 *
+		 * @return void
+		 */
+		public function testAnEmptyCredentialIdIsNoReference(): void {
+			$data = ['configuration' => ['authentication' => ['mtls' => ['certificate' => ['credentialRef' => ['credentialId' => '']]]]]];
+
+			$block = $this->reader(inlineNotAfter: null)->certificate(data: $data, now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(['configured' => false, 'none' => true], $block);
+			$this->assertSame([], CredentialExpiryRequestedEvent::$asked);
+		}
+
+		/**
+		 * A text that only claims to be a PEM certificate has no expiry.
+		 *
+		 * @return void
+		 */
+		public function testAnUnparseablePemIsNoCertificate(): void {
+			$data = ['configuration' => ['cert' => "-----BEGIN CERTIFICATE-----\nnot base64\n-----END CERTIFICATE-----"]];
+
+			$block = $this->reader(inlineNotAfter: null)->certificate(data: $data, now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(['configured' => false, 'none' => true], $block);
+		}
+
+		/**
+		 * keepiq failing to answer is logged and the expiry is unknown.
+		 *
+		 * @return void
+		 */
+		public function testAKeepiqFailureIsLoggedAndUnknown(): void {
+			$mtls = $this->createMock(MtlsConfigResolver::class);
+			$dispatcher = $this->createMock(IEventDispatcher::class);
+			$dispatcher->method('dispatchTyped')->willThrowException(new \RuntimeException('keepiq down'));
+			$logger = $this->createMock(LoggerInterface::class);
+			$logger->expects($this->once())->method('warning')
+				->with('[ConnectionMonitorService] keepiq could not answer a certificate expiry: keepiq down');
+			$l10n = $this->createMock(IL10N::class);
+			$l10n->method('t')->willReturnArgument(0);
+			$reader = new ConnectionCertificateReader($mtls, $dispatcher, $l10n, $logger);
+
+			$block = $reader->certificate(data: $this->keepiqSource(organisation: ['x']), now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(['keepiq', 'unknown'], [$block['keptIn'], $block['status']]);
+			$this->assertSame([['k-1', '']], CredentialExpiryRequestedEvent::$asked);
+		}
+
+		/**
+		 * Without keepiq's expiry event class keepiq is never asked and the expiry is unknown.
+		 *
+		 * @return void
+		 */
+		public function testWithoutKeepiqsEventClassKeepiqIsNeverAsked(): void {
+			FunctionShadow::override(
+				'class_exists',
+				static fn (array $args, callable $real): bool => $args[0] === ConnectionCertificateReader::KEEPIQ_EXPIRY_EVENT ? false : $real(...$args)
+			);
+
+			$block = $this->reader(inlineNotAfter: 1)->certificate(data: $this->keepiqSource(organisation: 42), now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(['keepiq', 'unknown'], [$block['keptIn'], $block['status']]);
+			$this->assertSame([], CredentialExpiryRequestedEvent::$asked);
+		}
+
+		/**
+		 * An event that cannot carry an answer is never dispatched and the expiry is unknown.
+		 *
+		 * @return void
+		 */
+		public function testAnEventThatCannotCarryAnAnswerIsNeverDispatched(): void {
+			FunctionShadow::override(
+				'method_exists',
+				static fn (array $args, callable $real): bool => $args[1] === 'getRenewUrl' ? false : $real(...$args)
+			);
+			$dispatcher = $this->createMock(IEventDispatcher::class);
+			$dispatcher->expects($this->never())->method('dispatchTyped');
+			$l10n = $this->createMock(IL10N::class);
+			$l10n->method('t')->willReturnArgument(0);
+			$reader = new ConnectionCertificateReader($this->createMock(MtlsConfigResolver::class), $dispatcher, $l10n, $this->createMock(LoggerInterface::class));
+
+			$block = $reader->certificate(data: $this->keepiqSource(organisation: 42), now: new DateTimeImmutable(self::NOW));
+
+			$this->assertSame(['keepiq', 'unknown'], [$block['keptIn'], $block['status']]);
 		}
 	}
 }

@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
+ * @spec openspec/specs/submission-registration/spec.md#requirement-a-submission-is-registered-once-req-sreg-003
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -157,4 +157,83 @@ class ZgwCaseLookupTest extends TestCase {
 		self::assertFalse($lookup->needsInitiator(self::SETTINGS, $zaak));
 		self::assertSame(['src-zaken', 'GET', '/rollen', ['query' => ['zaak' => self::ZAAK, 'omschrijvingGeneriek' => 'initiator']]], $this->calls[0]);
 	}//end testAFoundCaseNeedsAnInitiatorOnlyWhenItHasNone()
+
+	public function testTheNextPageIsFollowedWithoutRepeatingTheQuery(): void {
+		$next = 'https://zaken.example/api/v1/zaken?page=2&zaaktype=x';
+		$lookup = $this->lookup([
+			['status' => 200, 'data' => ['next' => $next, 'results' => [['url' => 'https://zaken.example/z-0', 'kenmerken' => []]]], 'raw' => ''],
+			self::listed([['url' => self::ZAAK, 'identificatie' => 'ZAAK-9', 'kenmerken' => [['kenmerk' => 'OF-1', 'bron' => 'integriq']]]]),
+		]);
+
+		$step = $lookup->existingCase(self::SETTINGS, ['reference' => 'OF-1', 'submittedAt' => 'yesterday']);
+
+		self::assertSame(['step' => 'zaak', 'url' => self::ZAAK, 'reference' => 'ZAAK-9', 'found' => true], $step);
+		self::assertCount(2, $this->calls);
+		// Without a readable submittedAt, the lookup reaches back thirty days from now.
+		self::assertSame('2026-10-15', $this->calls[0][3]['query']['startdatum__gte']);
+		self::assertSame(['src-zaken', 'GET', $next, ['headers' => ['Accept-Crs' => 'EPSG:4326', 'Content-Crs' => 'EPSG:4326']]], $this->calls[1]);
+	}//end testTheNextPageIsFollowedWithoutRepeatingTheQuery()
+
+	public function testPagingStopsAfterTenPages(): void {
+		$page = ['status' => 200, 'data' => ['next' => 'https://zaken.example/api/v1/zaken?page=n', 'results' => []], 'raw' => ''];
+		$lookup = $this->lookup(array_fill(0, 12, $page));
+
+		self::assertNull($lookup->existingCase(self::SETTINGS, ['reference' => 'OF-1']));
+		self::assertCount(10, $this->calls);
+	}//end testPagingStopsAfterTenPages()
+
+	public function testAServerErrorIsRetryable(): void {
+		$lookup = $this->lookup([['status' => 503, 'data' => ['title' => 'onderhoud'], 'raw' => '']]);
+
+		try {
+			$lookup->existingCase(self::SETTINGS, ['reference' => 'OF-1']);
+			self::fail('A server error was taken for an empty list.');
+		} catch (RegistrationRefusal $e) {
+			self::assertSame([RegistrationRefusal::SOURCE_UNAVAILABLE, true], [$e->getReason(), $e->isRetryable()]);
+			self::assertStringContainsString('onderhoud', $e->getMessage());
+		}
+	}//end testAServerErrorIsRetryable()
+
+	public function testAConfiguredRoltypeIsUsedWithoutAsking(): void {
+		$lookup = $this->lookup([]);
+
+		self::assertSame('https://catalogi.example/rt-1', $lookup->initiatorRoltype(self::SETTINGS + ['initiatorRoltype' => '  https://catalogi.example/rt-1 ']));
+		self::assertSame([], $this->calls);
+	}//end testAConfiguredRoltypeIsUsedWithoutAsking()
+
+	public function testWithoutRoltypeOrCatalogiTheRoleIsRefused(): void {
+		$lookup = $this->lookup([]);
+
+		try {
+			$lookup->initiatorRoltype(self::SETTINGS + ['initiatorRoltype' => '  ']);
+			self::fail('A role without roltype was allowed.');
+		} catch (RegistrationRefusal $e) {
+			self::assertSame([RegistrationRefusal::SOURCE_UNAVAILABLE, false], [$e->getReason(), $e->isRetryable()]);
+			self::assertStringContainsString('no initiatorRoltype and no Catalogi API source', $e->getMessage());
+		}
+
+		self::assertSame([], $this->calls);
+	}//end testWithoutRoltypeOrCatalogiTheRoleIsRefused()
+
+	public function testTheInitiatorRoltypeIsFoundInTheCatalogi(): void {
+		$lookup = $this->lookup([self::listed(['not a roltype', ['url' => ' '], ['url' => 'https://catalogi.example/rt-2'], ['url' => 'https://catalogi.example/rt-3']])]);
+
+		self::assertSame('https://catalogi.example/rt-2', $lookup->initiatorRoltype(self::SETTINGS + ['catalogi' => 'src-catalogi']));
+		self::assertSame(
+			['src-catalogi', 'GET', '/roltypen', ['query' => ['zaaktype' => 'https://catalogi.example/zt-1', 'omschrijvingGeneriek' => 'initiator']]],
+			$this->calls[0]
+		);
+	}//end testTheInitiatorRoltypeIsFoundInTheCatalogi()
+
+	public function testACatalogiWithoutAnInitiatorRoltypeIsRefused(): void {
+		$lookup = $this->lookup([self::listed([['url' => '']])]);
+
+		try {
+			$lookup->initiatorRoltype(self::SETTINGS + ['catalogi' => 'src-catalogi']);
+			self::fail('A missing initiator roltype was allowed.');
+		} catch (RegistrationRefusal $e) {
+			self::assertSame([RegistrationRefusal::SOURCE_UNAVAILABLE, false], [$e->getReason(), $e->isRetryable()]);
+			self::assertStringContainsString('no roltype with omschrijvingGeneriek initiator', $e->getMessage());
+		}
+	}//end testACatalogiWithoutAnInitiatorRoltypeIsRefused()
 }//end class

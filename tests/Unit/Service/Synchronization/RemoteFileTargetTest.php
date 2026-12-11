@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
+ * @spec openspec/changes/archive/2026-11-28-connectors-hr-data-exchange/specs/synchronization-engine/spec.md#requirement-a-push-can-deliver-a-file-to-an-sftp-or-ftps-server-req-hrx-005
  */
 
 declare(strict_types=1);
@@ -115,4 +115,19 @@ final class RemoteFileTargetTest extends TestCase {
 		$this->expectException(exception: RemoteFileException::class);
 		$this->target()->deliver(source: [], targetConfig: [], targetObject: ['fileName' => 'a.csv', 'rows' => ['x' => ['a' => 1]]]);
 	}//end testRowsThatAreNotAListAreRefused()
+
+	public function testADelimiterOfMoreThanOneCharacterIsRefused(): void {
+		$this->expectException(exception: RemoteFileException::class);
+		$this->expectExceptionMessage('The delimiter must be one character, not ";;".');
+		$this->target()->deliver(source: [], targetConfig: ['delimiter' => ';;'], targetObject: ['fileName' => 'a.csv', 'rows' => []]);
+	}//end testADelimiterOfMoreThanOneCharacterIsRefused()
+
+	public function testNoRowsIsAnEmptyFileAndNestedValuesAreJson(): void {
+		$empty = $this->target()->deliver(source: [], targetConfig: [], targetObject: ['fileName' => 'empty.csv', 'rows' => []]);
+		$this->assertSame(expected: 0, actual: $empty['rows']);
+		$this->assertSame(expected: '', actual: $this->delivered[0]['text']);
+
+		$this->target()->deliver(source: [], targetConfig: [], targetObject: ['fileName' => 'n.csv', 'rows' => [['a' => ['x' => 1], 'b' => 'y'], ['b' => 'z']]]);
+		$this->assertSame(expected: "a,b\n\"{\"\"x\"\":1}\",y\n,z\n", actual: $this->delivered[1]['text']);
+	}//end testNoRowsIsAnEmptyFileAndNestedValuesAreJson()
 }//end class

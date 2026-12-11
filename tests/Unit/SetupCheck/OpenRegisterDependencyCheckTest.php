@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  * Verifies REQ-ADM-003: the boot guard raises an admin notice when
  * OpenRegister is disabled and is silent when it is enabled.
  *
- * @spec openspec/changes/licence-and-or-requirement-honesty/specs/app-distribution-metadata/spec.md
+ * @spec openspec/changes/archive/2026-07-07-licence-and-or-requirement-honesty/specs/app-distribution-metadata/spec.md
  */
 class OpenRegisterDependencyCheckTest extends TestCase {
 	/**
@@ -74,4 +74,16 @@ class OpenRegisterDependencyCheckTest extends TestCase {
 
 		$this->assertSame(SetupResult::SUCCESS, $result->getSeverity());
 	}//end testSuccessWhenOpenRegisterEnabled()
+
+	/**
+	 * The check sits in the system category under a translated name.
+	 *
+	 * @return void
+	 */
+	public function testCategoryAndName(): void {
+		$check = $this->makeCheck(true);
+
+		$this->assertSame('system', $check->getCategory());
+		$this->assertSame('Integriq: OpenRegister dependency', $check->getName());
+	}//end testCategoryAndName()
 }//end class

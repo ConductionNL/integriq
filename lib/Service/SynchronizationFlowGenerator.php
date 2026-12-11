@@ -27,8 +27,7 @@
  *     → openregister.set-fields         (targetUuid, defaulted to "")
  *     → openregister.object-write       (upsert, matched on @self.uuid)
  *     → openconnector.contract-commit
- *     → openconnector.contract-sweep
- *     → openregister.end
+ *     → openconnector.contract-sweep       (IFlowEndNode, marks the pipeline's own end)
  *
  * WHY AN `explode` STEP THE DESIGN DOES NOT DRAW
  * ---------------------------------------------
@@ -110,7 +109,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -125,7 +124,7 @@ use Throwable;
 /**
  * Renders a Synchronization into a disabled, reviewable flow document.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#3-migration--deprecation
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#3-migration--deprecation
  */
 class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterface {
 
@@ -266,7 +265,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *                                               resolved, or uses a feature the
 	 *                                               decomposed flow cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFor(string $reference): array {
 		$trimmed = trim($reference);
@@ -304,7 +303,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *                                               feature the decomposed flow
 	 *                                               cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFrom(array $synchronization): array {
 		$reasons = $this->refusalsFor(synchronization: $synchronization);
@@ -346,7 +345,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array {
 		return array_merge(
@@ -364,7 +363,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function transportRefusals(array $synchronization): array {
 		$reasons = [];
@@ -411,7 +410,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fieldRefusals(array $synchronization): array {
 		$reference = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
@@ -470,7 +469,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<string, mixed> The `fields` or `payloadFrom` half of the write config.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function payloadConfigFor(?object $mapping, string $written): array {
 		if ($mapping === null) {
@@ -495,7 +494,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, array<string, mixed>> Zero or one node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function mapNodesFor(string $mappingId): array {
 		if ($mappingId === '') {
@@ -530,7 +529,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<string, string> Property name => item template.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fieldsFor(object $mapping): array {
 		$properties = [];
@@ -568,7 +567,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, array<string, mixed>> The nodes.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function nodesFor(array $synchronization, string $reference): array {
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
@@ -615,8 +614,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 
 		// `edgesFor()` chains nodes in ARRAY ORDER, so an empty map step rewires
 		// explode -> contract on its own. Nothing else has to know.
-		return array_merge(
-			$nodes,
+		$perItem = array_merge(
 			$this->mapNodesFor(mappingId: $mappingId),
 			$this->writeNodesFor(
 				reference: $reference,
@@ -628,6 +626,14 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 				synchronization: $synchronization
 			)
 		);
+
+		// The legacy engine screens each source item against `conditions`
+		// before mapping and contract; a drop gate on the first per-item step is
+		// that screen, and a dropped item never reaches the sweep's synced set,
+		// exactly as a skipped legacy item earns no target id (integriq#1968).
+		$perItem[0] += $this->actionRules->gateFor(synchronization: $synchronization);
+
+		return array_merge($nodes, $perItem);
 
 	}//end nodesFor()
 
@@ -649,7 +655,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, array<string, mixed>> The tail of the pipeline.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function writeNodesFor(
 		string $reference,
@@ -660,18 +666,40 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		string $written,
 		array $synchronization,
 	): array {
+		$contractConfig = [
+			'synchronization' => $reference,
+			'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
+			'hashPosition' => self::KEY_SOURCE,
+			'output' => self::KEY_CONTRACT,
+		];
+		// The legacy engine hashes the hash mapping's output; the step does the same.
+		$hashMapping = trim((string)($synchronization['sourceHashMapping'] ?? ''));
+		if ($hashMapping !== '') {
+			$contractConfig['hashMapping'] = $hashMapping;
+		}
+
+		// The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
+		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
+		if (filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true) {
+			$contractConfig['matchByOriginIdOnly'] = true;
+		}
+
+		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
+		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
+		if ($mapping !== null && $targetMapping !== '') {
+			$contractConfig['mapping'] = $targetMapping;
+		}
+
 		return [
 			[
 				'id' => 'contract',
 				'type' => FlowNodeIds::CONTRACT_MATCH,
-				'config' => [
-					'synchronization' => $reference,
-					'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
-					'hashPosition' => self::KEY_SOURCE,
-					'output' => self::KEY_CONTRACT,
-				],
+				'config' => $contractConfig,
 			],
 			['id' => 'target-uuid', 'type' => self::NODE_SET_FIELDS, 'config' => ['compute' => [self::KEY_TARGET_UUID => self::RULE_TARGET_UUID]]],
+			// Embedded origin ids become target ids on the object about to be
+			// written, where the legacy write path rewrote them (#1968).
+			...$this->actionRules->referenceStepsFor(synchronization: $synchronization, written: $written),
 			[
 				'id' => 'write',
 				'type' => 'openregister.object-write',
@@ -718,6 +746,14 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 				],
 			],
 			[
+				// The pipeline's own end, no trailing `openregister.end`. That
+				// node does not just mark a path connected, it throws `FlowStop`,
+				// which `FlowEngine` reports as a `stopped` run: every generated
+				// sync then showed `stopped` instead of `completed` for an
+				// ordinary successful pass. `ContractSweepNode implements
+				// IFlowEndNode`, which satisfies the connectivity check on its
+				// own, so the run instead ends through the engine's normal "no
+				// transitions left" path and is reported `completed`.
 				'id' => 'sweep',
 				'type' => FlowNodeIds::CONTRACT_SWEEP,
 				'config' => [
@@ -726,7 +762,6 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 					'fetchComplete' => self::KEY_PAGE . '.fetchInfo.complete',
 				],
 			],
-			['id' => 'end', 'type' => 'openregister.end', 'config' => []],
 		];
 
 	}//end writeNodesFor()
@@ -746,7 +781,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<string, mixed> The set-fields node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	/**
 	 * Chain the nodes together, one edge per consecutive pair.
@@ -755,7 +790,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array<int, array<string, string>> The edges.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function edgesFor(array $nodes): array {
 		return PipelineEdges::chain(nodes: $nodes);
@@ -769,7 +804,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function describe(array $synchronization, string $reference): string {
 		return $this->l10n->t(
@@ -790,7 +825,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return string The uuid, slug or reference; empty when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function referenceOf(array $synchronization): string {
 		foreach (['uuid', 'slug', 'reference', 'id'] as $key) {
@@ -815,7 +850,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return string The name, falling back to the reference.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function labelOf(array $synchronization): string {
 		$name = trim((string)($synchronization['name'] ?? ''));
@@ -833,7 +868,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 	 *
 	 * @return array{0: string, 1: string} The register and schema; both empty when unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function targetPair(array $synchronization): array {
 		$target = trim((string)($synchronization['targetId'] ?? ''));

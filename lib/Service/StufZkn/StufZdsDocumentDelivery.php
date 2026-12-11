@@ -28,7 +28,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ use OCA\Integriq\Exception\StufZknTranslationException;
 /**
  * genereerDocumentIdentificatie + voegZaakdocumentToe over one StUF-ZKN source.
  *
- * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+ * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
  */
 class StufZdsDocumentDelivery {
 
@@ -93,7 +93,7 @@ class StufZdsDocumentDelivery {
 	 * @throws StufZknProviderException    When the source cannot deliver or the case system refuses.
 	 * @throws StufZknTranslationException When a required value is missing or the Du02 has no identificatie.
 	 *
-	 * @spec openspec/changes/connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	public function deliver(array $source, array $document, array $file, string $zaakIdentificatie, string $documenttype): array {
 		$configuration = $this->restConfiguration(source: $source);

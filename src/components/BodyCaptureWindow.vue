@@ -13,7 +13,7 @@
   BodyCaptureWindowDialog. A user who is not an administrator sees the state
   and no button; the endpoints refuse them as well (REQ-OCD-008).
 
-  @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+  @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 -->
 <template>
 	<div class="body-capture" data-testid="body-capture-window">
@@ -99,7 +99,7 @@ export default {
 		 * The loaded source and its object id, off the injected section context.
 		 *
 		 * @return {{object: object, objectId: string|null}}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		context() {
 			const ctx = this.cnSectionContext
@@ -120,7 +120,7 @@ export default {
 		 * The window's end and reason: the last answer, else the loaded source.
 		 *
 		 * @return {{until: string, reason: string}}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		window() {
 			const from = this.local || this.context.object
@@ -134,7 +134,7 @@ export default {
 		 * Whether the window ends in the future.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		isOpen() {
 			const end = Date.parse(this.window.until)
@@ -149,7 +149,7 @@ export default {
 		 * The window's end in the viewer's locale.
 		 *
 		 * @return {string}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		untilLabel() {
 			return new Date(this.window.until).toLocaleString()
@@ -159,7 +159,7 @@ export default {
 		 * Whether the viewer is a Nextcloud administrator.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		isAdmin() {
 			return (
@@ -176,7 +176,7 @@ export default {
 		 * Take the opened window from the dialog's answer.
 		 *
 		 * @param {object} data The server's answer.
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		onOpened(data) {
 			this.local = data || {}
@@ -189,7 +189,7 @@ export default {
 		 * Close the window now.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		async stop() {
 			this.busy = true

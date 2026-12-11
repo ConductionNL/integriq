@@ -18,7 +18,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
  */
 
 declare(strict_types=1);
@@ -28,6 +28,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 use OCA\Integriq\Controller\ScimController;
 use OCA\Integriq\Directory\ScimProvisioningService;
 use OCA\Integriq\Exception\DirectorySyncRefusalException;
+use OCA\Integriq\Service\Consumer\ConsumerPrivilegeGate;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
@@ -84,12 +85,16 @@ final class ScimUserRefusalGoldenTest extends TestCase {
 			$provisioning->expects($this->once())->method($method)->willReturn($answer);
 		}
 
+		$gate = $this->createMock(ConsumerPrivilegeGate::class);
+		$gate->method('mayUse')->willReturn(true);
+
 		$controller = new ScimController(
 			appName: 'integriq',
 			request: $request,
 			provisioningService: $provisioning,
 			authorizationService: $bridge,
-			logger: $logger
+			logger: $logger,
+			privilegeGate: $gate
 		);
 
 		if ($route === 'createUser') {

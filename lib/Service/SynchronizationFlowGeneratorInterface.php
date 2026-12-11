@@ -39,7 +39,7 @@ interface SynchronizationFlowGeneratorInterface {
 	 *                                               resolved, or uses a feature the
 	 *                                               decomposed flow cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFor(string $reference): array;
 
@@ -57,7 +57,7 @@ interface SynchronizationFlowGeneratorInterface {
 	 *                                               feature the decomposed flow
 	 *                                               cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFrom(array $synchronization): array;
 
@@ -72,7 +72,7 @@ interface SynchronizationFlowGeneratorInterface {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array;
 }

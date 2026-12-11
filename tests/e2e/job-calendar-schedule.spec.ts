@@ -6,9 +6,11 @@
  * (REQ-JCAL-001, a pull runs at seven on working days; REQ-JCAL-003, the
  * preview answers "which days").
  *
- * What an administrator does here: open a job in the Jobs form, switch its
- * schedule to "On a calendar", pick weekdays, a time, a time zone and a
- * day-of-month rule, and read the next five run times the form previews.
+ * What is asserted: a job stores a calendar (weekdays, a time, a time zone and
+ * a day-of-month rule) and the preview route answers its next five run times.
+ * The Jobs form that used to set the calendar left with the Jobs page on
+ * 7 Dec 2026 (flow-native-synchronization 3.4), so the calendar is seeded
+ * through OpenRegister's object API.
  *
  * The job's `nextRun` is written by the run loop on the cron worker, not on
  * save (D3 in the change), and a browser cannot tick that worker. So the first test
@@ -25,12 +27,11 @@
  * deletes it again, so nothing depends on the seed data and nothing runs.
  */
 
-import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
 
 import { expect, request as playwrightRequest, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { BASE_URL } from './support/baseUrl.ts'
-import { appDialog } from './support/dialogs.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const PREVIEW_URL = `${APP_BASE}/api/jobs/schedule-preview`
@@ -122,53 +123,6 @@ async function previewRuns(
 	expect(resp.status(), await resp.text()).toBe(200)
 
 	return (await resp.json()).runs as string[]
-}
-
-/**
- * Open the Jobs form on one job through the row's Edit action.
- *
- * @param page The page.
- * @param name The job's name.
- * @return The dialog.
- */
-async function openJobEditor(page: Page, name: string): Promise<Locator> {
-	await page.goto(`${APP_BASE}/jobs`, { waitUntil: 'domcontentloaded' })
-	await expect(page.getByRole('row').nth(1)).toBeVisible({ timeout: 30_000 })
-
-	// A clean install ships ~30 jobs and the list shows 20 per page, so a
-	// freshly seeded job is usually on page 2. Search for it by name in the
-	// index sidebar, the way a user finds one job among many.
-	const search = page.getByPlaceholder('Type to search…')
-	if (!(await search.isVisible())) {
-		await page.getByRole('button', { name: 'Search and columns' }).click()
-	}
-	await search.fill(name)
-
-	const row = page.getByRole('row').filter({ hasText: name }).first()
-	await expect(row, `the seeded job "${name}" is listed`).toBeVisible({
-		timeout: 30_000,
-	})
-	await row
-		.getByRole('button', { name: /Actions/i })
-		.first()
-		.click()
-	await page.getByRole('menuitem', { name: /^Edit$/ }).click()
-
-	// Jobs has no detail page, so Edit opens the form in place.
-	const dialog = appDialog(page)
-	await expect(dialog).toBeVisible({ timeout: 15_000 })
-
-	return dialog
-}
-
-/**
- * The preview list items of the schedule section.
- *
- * @param dialog The job form.
- * @return The list items.
- */
-function previewItems(dialog: Locator): Locator {
-	return dialog.locator('.cn-job-schedule__preview li')
 }
 
 /**
@@ -279,7 +233,7 @@ async function asAccount(userId: string): Promise<APIRequestContext> {
 	})
 }
 
-test.describe('automation-job-calendar-schedules: the schedule section of the job form', () => {
+test.describe('automation-job-calendar-schedules: the stored calendar and its preview', () => {
 	const seeded: string[] = []
 
 	test.afterEach(async ({ request }) => {
@@ -291,52 +245,33 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 		}
 	})
 
+	// The Jobs page that hosted the schedule section was retired on 7 Dec 2026
+	// (flow-native-synchronization 3.4; a job runs as a trigger-schedule
+	// flow). The calendar a job stores and the preview route that answers
+	// "which days" are what these scenarios assert, so they now seed the
+	// calendar through OpenRegister's object API instead of the form.
+
 	// @e2e job-scheduling::a-pull-runs-at-seven-on-working-days
 	test('a synchronization job set to working days at seven runs next on a weekday at 07:00 Amsterdam time', async ({
-		page,
 		request,
 	}) => {
 		const name = `e2e-calendar-weekdays-${Date.now()}`
-		const id = await seedJob(request, name)
+		const id = await seedJob(request, name, {
+			type: 'calendar',
+			weekdays: [1, 2, 3, 4, 5],
+			times: ['07:00'],
+			timeZone: ZONE,
+		})
 		seeded.push(id)
-		const dialog = await openJobEditor(page, name)
-
-		await dialog
-			.getByRole('radio', { name: 'On a calendar' })
-			.check({ force: true })
-
-		const days = dialog
-			.getByRole('group', { name: 'Weekdays' })
-			.getByRole('checkbox')
-		await expect(days).toHaveCount(7)
-		for (let index = 0; index < 7; index++) {
-			// The boxes are Monday first (ISO 1 to 7); the labels follow the
-			// browser's locale, so they are found by position, not by name.
-			if (index < 5) {
-				await days.nth(index).check({ force: true })
-			} else {
-				await days.nth(index).uncheck({ force: true })
-			}
-		}
-		await dialog.getByRole('textbox', { name: 'Times of day' }).fill('07:00')
-		await dialog.getByRole('textbox', { name: 'Time zone' }).fill(ZONE)
-		await expect(previewItems(dialog)).toHaveCount(5, { timeout: 15_000 })
-
-		await dialog.getByRole('button', { name: /^(Create|Save)$/ }).click()
-		await expect(dialog).toBeHidden({ timeout: 15_000 })
-
-		await expect
-			.poll(async () => (await storedJob(request, id)).schedule, {
-				timeout: 10_000,
-			})
-			.toMatchObject({
-				type: 'calendar',
-				weekdays: [1, 2, 3, 4, 5],
-				times: ['07:00'],
-				timeZone: ZONE,
-			})
 
 		const schedule = (await storedJob(request, id)).schedule
+		expect(schedule).toMatchObject({
+			type: 'calendar',
+			weekdays: [1, 2, 3, 4, 5],
+			times: ['07:00'],
+			timeZone: ZONE,
+		})
+
 		const expectedDate = nextWorkingDayAtSeven(new Date(), ZONE)
 		const runs = await previewRuns(request, schedule)
 		expect(runs).toHaveLength(5)
@@ -355,50 +290,18 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 	})
 
 	// @e2e job-scheduling::the-preview-answers-which-days
-	test('switching the day-of-month rule to the first working day previews the next five first working days at 06:00', async ({
-		page,
+	test('a first-working-day rule previews the next five first working days at 06:00', async ({
 		request,
 	}) => {
-		const name = `e2e-calendar-first-working-day-${Date.now()}`
-		const id = await seedJob(request, name, {
+		const schedule = {
 			type: 'calendar',
 			weekdays: [1, 2, 3, 4, 5, 6, 7],
-			dayOfMonth: 'first',
+			dayOfMonth: 'firstWorkingDay',
 			times: ['06:00'],
 			timeZone: ZONE,
 			skipDates: [],
-		})
-		seeded.push(id)
-		const dialog = await openJobEditor(page, name)
-
-		await expect(
-			dialog.getByRole('radio', { name: 'On a calendar' }),
-		).toBeChecked()
-		await expect(previewItems(dialog)).toHaveCount(5, { timeout: 15_000 })
-
-		const answered = page.waitForResponse((resp) => {
-			if (
-				!resp.url().includes('/api/jobs/schedule-preview')
-				|| resp.request().method() !== 'POST'
-			) {
-				return false
-			}
-			return (
-				resp.request().postDataJSON()?.schedule?.dayOfMonth
-				=== 'firstWorkingDay'
-			)
-		})
-		const dayRule = dialog.locator('#cn-job-schedule-day')
-		await dayRule.click()
-		await dayRule.fill('First working')
-		await page
-			.getByRole('option', { name: 'First working day of the month' })
-			.first()
-			.click()
-
-		const response = await answered
-		expect(response.status()).toBe(200)
-		const runs = (await response.json()).runs as string[]
+		}
+		const runs = await previewRuns(request, schedule)
 		expect(runs).toHaveLength(5)
 
 		let previous: WallClock | null = null
@@ -415,25 +318,6 @@ test.describe('automation-job-calendar-schedules: the schedule section of the jo
 			}
 			previous = slot
 		}
-
-		// The form shows those same five run times, formatted the way the
-		// section formats them in this browser.
-		const shown = await page.evaluate(
-			([moments, zone]) =>
-				(moments as string[]).map((moment) =>
-					new Date(moment).toLocaleString(undefined, {
-						weekday: 'long',
-						year: 'numeric',
-						month: 'long',
-						day: 'numeric',
-						hour: '2-digit',
-						minute: '2-digit',
-						timeZone: zone as string,
-					}),
-				),
-			[runs, ZONE],
-		)
-		await expect(previewItems(dialog)).toHaveText(shown)
 	})
 
 	test('the preview route refuses an account without the preview action', async ({

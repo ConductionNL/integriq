@@ -31,7 +31,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Creates, changes and deactivates Nextcloud accounts on a SCIM call.
  *
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
  */
 class ScimProvisioningService implements ScimProvisioningServiceInterface {
 
@@ -72,18 +72,6 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 * @var integer
 	 */
 	private const GENERATED_PASSWORD_LENGTH = 48;
-
-	/**
-	 * The groups SCIM may never write, whatever the caller presents.
-	 *
-	 * Not configurable, by design. A deployment that could switch this off would
-	 * eventually be a deployment that had.
-	 *
-	 * @var array<int,string>
-	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
-	 */
-	private const PRIVILEGED_GROUPS = ['admin'];
 
 	/**
 	 * What a caller is told when it names a privileged group.
@@ -142,7 +130,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return integer A page size in [0, MAX_PAGE_SIZE].
 	 *
-	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-a-scim-call-is-answered-as-a-named-consumer-req-ds-007
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function pageSize(int $requested): int {
 		return max(0, min($requested, self::MAX_PAGE_SIZE));
@@ -159,8 +147,9 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 * @param LoggerInterface $logger Logger for provisioning outcomes.
 	 * @param DirectorySource $directorySource Supplies the configured directory connections.
 	 * @param GroupMappingResolver $mappingResolver Supplies the groups a connection declares it manages.
+	 * @param PrivilegedAccountGuard $accountGuard Tells whether an account is too privileged to be written over SCIM.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function __construct(
 		private readonly IUserManager $userManager,
@@ -170,6 +159,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		private readonly LoggerInterface $logger,
 		private readonly DirectorySource $directorySource,
 		private readonly GroupMappingResolver $mappingResolver,
+		private readonly PrivilegedAccountGuard $accountGuard,
 	) {
 
 	}//end __construct()
@@ -201,7 +191,9 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	}//end refuse()
 
 	/**
-	 * Refuse the write when the named account holds a privileged group membership.
+	 * Refuse the write when the named account is privileged: a member of a
+	 * privileged group, a group sub-admin, or an account with delegated admin
+	 * settings (see PrivilegedAccountGuard).
 	 *
 	 * The consumer resolved by {@see \OCA\Integriq\Controller\ScimController}
 	 * was recorded in the log line and nothing else, so a valid consumer key
@@ -233,25 +225,23 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 			return;
 		}
 
-		foreach (self::PRIVILEGED_GROUPS as $privilegedGroup) {
-			if ($this->groupManager->isInGroup($userId, $privilegedGroup) !== true) {
-				continue;
-			}
-
-			$this->logger->warning(
-				'[Scim] consumer ' . $consumerLabel . ' was refused a write to the account ' . $userId
-				. ': the account holds a privileged group membership'
-			);
-
-			throw new DirectorySyncRefusalException(
-				message: 'the account holds a privileged group membership and is never writable over SCIM',
-				context: [
-					'user' => $userId,
-					'consumer' => $consumerLabel,
-					'detail' => self::REFUSAL_DETAIL_PRIVILEGED_USER,
-				]
-			);
+		if ($this->accountGuard->isPrivileged(user: $user) === false) {
+			return;
 		}
+
+		$this->logger->warning(
+			'[Scim] consumer ' . $consumerLabel . ' was refused a write to the account ' . $userId
+			. ': the account is privileged'
+		);
+
+		throw new DirectorySyncRefusalException(
+			message: 'the account is privileged and is never writable over SCIM',
+			context: [
+				'user' => $userId,
+				'consumer' => $consumerLabel,
+				'detail' => self::REFUSAL_DETAIL_PRIVILEGED_USER,
+			]
+		);
 
 	}//end assertWritableUser()
 
@@ -281,7 +271,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		// so it is a narrower exposure, not a closed one (integriq#2104 review
 		// 5264751700). Lifting the assertion to a shared place both routes call is
 		// its own change.
-		if (in_array(needle: $groupId, haystack: self::PRIVILEGED_GROUPS, strict: true) === true) {
+		if (in_array(needle: $groupId, haystack: PrivilegedAccountGuard::PRIVILEGED_GROUPS, strict: true) === true) {
 			$this->refuse(
 				groupId: $groupId,
 				consumerLabel: $consumerLabel,
@@ -341,7 +331,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<string,mixed> The SCIM user resource as it now stands.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function upsertUser(array $resource, string $consumerLabel): array {
 		$userId = (string)($resource['userName'] ?? $resource['id'] ?? '');
@@ -387,7 +377,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<string,mixed> What the account still holds, per consumer.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function deactivateUser(string $userId, string $consumerLabel, array $expectedConsumers = []): array {
 		$this->assertWritableUser(userId: $userId, consumerLabel: $consumerLabel);
@@ -410,7 +400,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<string,mixed>|null The resource, or null when there is no such account.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function getUser(string $userId): ?array {
 		$user = $this->userManager->get($userId);
@@ -427,12 +417,13 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @param string $filterUserName An exact `userName` to filter on, or the empty string.
 	 * @param integer $limit How many resources to answer with; clamped to [0, MAX_PAGE_SIZE] by pageSize().
+	 * @param integer $offset How many matching resources to skip (SCIM `startIndex` - 1).
 	 *
 	 * @return array<int,array<string,mixed>> The resources.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public function listUsers(string $filterUserName = '', int $limit = 100): array {
+	public function listUsers(string $filterUserName = '', int $limit = 100, int $offset = 0): array {
 		// Clamped BEFORE the exact-filter branch, so both list routes agree on
 		// `count <= 0`. listGroups() clamps first and answers `[]`; this route
 		// used to answer one resource for `?filter=userName eq "x"&count=-1`
@@ -445,7 +436,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 
 		if ($filterUserName !== '') {
 			$resource = $this->getUser(userId: $filterUserName);
-			if ($resource === null) {
+			if ($resource === null || $offset > 0) {
 				return [];
 			}
 
@@ -453,7 +444,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 		}
 
 		$resources = [];
-		foreach ($this->userManager->search('', $pageSize) as $user) {
+		foreach ($this->userManager->search('', $pageSize, max(0, $offset)) as $user) {
 			$resources[] = $this->toUserResource(user: $user, userId: $user->getUID());
 		}
 
@@ -466,18 +457,25 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @param string $filterDisplayName An exact `displayName` to filter on, or the empty string.
 	 * @param integer $limit How many resources to answer with; clamped to [0, MAX_PAGE_SIZE] by pageSize().
+	 * @param integer $offset How many matching resources to skip (SCIM `startIndex` - 1).
 	 *
 	 * @return array<int,array<string,mixed>> The resources.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	public function listGroups(string $filterDisplayName = '', int $limit = 100): array {
+	public function listGroups(string $filterDisplayName = '', int $limit = 100, int $offset = 0): array {
 		$pageSize = $this->pageSize(requested: $limit);
 		if ($pageSize === 0) {
 			return [];
 		}
 
-		$groups = $this->groupManager->search($filterDisplayName, $pageSize);
+		// An exact filter matches at most one group: read every candidate, keep
+		// the exact match, then page. Without a filter the manager pages itself.
+		if ($filterDisplayName !== '') {
+			$groups = array_slice($this->exactGroups(filterDisplayName: $filterDisplayName), max(0, $offset), $pageSize);
+		} else {
+			$groups = $this->groupManager->search('', $pageSize, max(0, $offset));
+		}
 
 		$resources = [];
 		foreach ($groups as $group) {
@@ -531,6 +529,61 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	}//end listGroups()
 
 	/**
+	 * How many accounts match, for a ListResponse's `totalResults` (#2116).
+	 *
+	 * @param string $filterUserName An exact `userName` to filter on, or the empty string.
+	 *
+	 * @return integer The number of matching accounts.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md
+	 */
+	public function countUsers(string $filterUserName = ''): int {
+		if ($filterUserName !== '') {
+			return (int)($this->userManager->get($filterUserName) !== null);
+		}
+
+		return array_sum(array_map('intval', $this->userManager->countUsers()));
+
+	}//end countUsers()
+
+	/**
+	 * How many groups match, for a ListResponse's `totalResults` (#2116).
+	 *
+	 * @param string $filterDisplayName An exact `displayName` to filter on, or the empty string.
+	 *
+	 * @return integer The number of matching groups.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md
+	 */
+	public function countGroups(string $filterDisplayName = ''): int {
+		if ($filterDisplayName !== '') {
+			return count($this->exactGroups(filterDisplayName: $filterDisplayName));
+		}
+
+		return count($this->groupManager->search(''));
+
+	}//end countGroups()
+
+	/**
+	 * The groups whose id is exactly the filter value.
+	 *
+	 * @param string $filterDisplayName The exact value.
+	 *
+	 * @return \OCP\IGroup[] The groups.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md
+	 */
+	private function exactGroups(string $filterDisplayName): array {
+		return array_values(
+			array_filter(
+				$this->groupManager->search($filterDisplayName),
+				static fn ($group): bool => $group->getGID() === $filterDisplayName
+			)
+		);
+
+	}//end exactGroups()
+
+	/**
 	 * Set a group's membership from a SCIM group resource.
 	 *
 	 * @param string $groupId The Nextcloud group id.
@@ -545,7 +598,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *                                       false means "no such group", the exception
 	 *                                       means "not yours to write".
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
 	 */
@@ -598,7 +651,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function setActive(IUser $user, bool $active): void {
 		$user->setEnabled($active);
@@ -620,7 +673,7 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 	 *
 	 * @return array<string,mixed> The SCIM user resource.
 	 *
-	 * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	private function toUserResource(?IUser $user, string $userId): array {
 		if ($user === null) {

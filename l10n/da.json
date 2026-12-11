@@ -235,7 +235,7 @@
         "Configure where data comes from.": "Konfigurer, hvor data kommer fra.",
         "Configure where data is written to.": "Konfigurer, hvor data skrives til.",
         "Content path (optional)": "Indholdssti (valgfri)",
-        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only — tick a group to broaden it.": "Bestem, hvilke Nextcloud-grupper der må udløse hver Integriq-handling (ADR-023). Administratorer har altid adgang. Hver handling er som standard kun for administratorer — markér en gruppe for at udvide adgangen.",
+        "Decide which Nextcloud groups may invoke each Integriq action (ADR-023). Admins always pass. Every action defaults to admin-only. Tick a group to broaden it.": "Bestem, hvilke Nextcloud-grupper der må udløse hver Integriq-handling (ADR-023). Administratorer har altid adgang. Hver handling er som standard kun for administratorer: markér en gruppe for at udvide adgangen.",
         "Discard": "Kassér",
         "Dot-path to the id field in each record": "Punktsti til id-feltet i hver post",
         "Dot-path to the id field in the API response": "Punktsti til id-feltet i API-svaret",
@@ -244,7 +244,7 @@
         "Duration (seconds, default 3600)": "Varighed (sekunder, standard 3600)",
         "e.g. body.status": "f.eks. body.status",
         "e.g. user.email": "f.eks. user.email",
-        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order — order matters for cascading transformations.": "Hver mapping-regel knytter en målegenskab til en Twig-skabelon, der producerer dens værdi ud fra inputobjektet. Træk i håndtaget for at ændre regelrækkefølgen — rækkefølgen er vigtig for kaskaderende transformationer.",
+        "Each mapping rule maps a target property to a Twig template that produces its value from the input object. Drag the handle to change rule order. Order matters for cascading transformations.": "Hver mapping-regel knytter en målegenskab til en Twig-skabelon, der producerer dens værdi ud fra inputobjektet. Træk i håndtaget for at ændre regelrækkefølgen: rækkefølgen er vigtig for kaskaderende transformationer.",
         "Edit": "Rediger",
         "Edit conditions as raw JSON": "Rediger betingelser som rå JSON",
         "Edit the JSON Logic directly. Saved into the rule conditions field exactly as typed.": "Rediger JSON Logic direkte. Gemmes i feltet med regelbetingelser præcis som indtastet.",
@@ -315,7 +315,7 @@
         "Mapping used to compute the source-side hash for change detection.": "Mapping, der bruges til at beregne kildesidens hash til ændringsregistrering.",
         "Max file size (MB)": "Maksimal filstørrelse (MB)",
         "merge expects a JSON array": "merge forventer et JSON-array",
-        "No bespoke form yet for this action type. Edit the raw JSON for now — it is written back as configuration.{type}.": "Endnu ingen specialformular til denne handlingstype. Rediger den rå JSON indtil videre — den skrives tilbage som configuration.{type}.",
+        "No bespoke form yet for this action type. Edit the raw JSON for now. It is written back as configuration.{type}.": "Endnu ingen specialformular til denne handlingstype. Rediger den rå JSON indtil videre: den skrives tilbage som configuration.{type}.",
         "No conditions yet": "Endnu ingen betingelser",
         "No description": "Ingen beskrivelse",
         "No follow-ups linked yet.": "Endnu ingen opfølgninger tilknyttet.",
@@ -324,10 +324,8 @@
         "Note: the backend handler for upload is still pending. Configuration is persisted so it activates once the dispatcher case lands.": "Bemærk: backend-handleren for upload afventer stadig. Konfigurationen gemmes, så den aktiveres, når dispatcher-tilfældet lander.",
         "Object filter (optional)": "Objektfilter (valgfri)",
         "Object ID path (optional)": "Objekt-ID-sti (valgfri)",
-        "Only needed when changes flow back from target to source.": "Kun nødvendigt, når ændringer flyder tilbage fra mål til kilde.",
         "Operator": "Operator",
-        "Optional — change detection": "Valgfri — ændringsregistrering",
-        "Optional — for bidirectional sync": "Valgfri — til tovejssynkronisering",
+        "Optional: change detection": "Valgfri: ændringsregistrering",
         "Order": "Rækkefølge",
         "Origin ID path (optional)": "Oprindelses-ID-sti (valgfri)",
         "Origin id:": "Oprindelses-id:",
@@ -417,7 +415,6 @@
         "Synchronization test failed": "Synkroniseringstest mislykkedes",
         "Synchronizations to trigger when this one completes.": "Synkroniseringer, der skal udløses, når denne fuldføres.",
         "Tags (comma-separated)": "Tags (kommaseparerede)",
-        "Target → Source mapping": "Mål → Kilde-mapping",
         "Target Type": "Måltype",
         "Template": "Skabelon",
         "Test connection": "Test forbindelse",
@@ -489,7 +486,119 @@
         "What each synchronisation moved, skipped or refused.": "Hvad hver synkronisering flyttede, sprang over eller afviste.",
         "Events published and delivered, with their outcome.": "Udgivne og leverede hændelser, med deres resultat.",
         "Reports": "Rapporter",
-        "Pick a report to open it.": "Vælg en rapport for at åbne den."
+        "Pick a report to open it.": "Vælg en rapport for at åbne den.",
+        "_%n rule added to the endpoint._::_%n rules added to the endpoint._": [
+            "%n regel tilføjet til endpointet.",
+            "%n regler tilføjet til endpointet."
+        ],
+        "_%n message processed_::_%n messages processed_": [
+            "%n besked behandlet",
+            "%n beskeder behandlet"
+        ],
+        "_Discard %n message?_::_Discard %n messages?_": [
+            "Kassér %n besked?",
+            "Kassér %n beskeder?"
+        ],
+        "_Replay %n message now?_::_Replay %n messages now?_": [
+            "Gensend %n besked nu?",
+            "Gensend %n beskeder nu?"
+        ],
+        "_Done: {processed} log read, {updated} given a new expiry._::_Done: {processed} logs read, {updated} given a new expiry._": [
+            "Færdig: {processed} log læst, {updated} fik en ny udløbsdato.",
+            "Færdig: {processed} logs læst, {updated} fik en ny udløbsdato."
+        ],
+        "_Running: {processed} log read, {updated} given a new expiry._::_Running: {processed} logs read, {updated} given a new expiry._": [
+            "I gang: {processed} log læst, {updated} fik en ny udløbsdato.",
+            "I gang: {processed} logs læst, {updated} fik en ny udløbsdato."
+        ],
+        "_%n item processed_::_%n items processed_": [
+            "%n element behandlet",
+            "%n elementer behandlet"
+        ],
+        "_Discard %n item?_::_Discard %n items?_": [
+            "Kassér %n element?",
+            "Kassér %n elementer?"
+        ],
+        "_Replay %n item now?_::_Replay %n items now?_": [
+            "Gensend %n element nu?",
+            "Gensend %n elementer nu?"
+        ],
+        "_%n endpoint added_::_%n endpoints added_": [
+            "%n endpoint tilføjet",
+            "%n endpoints tilføjet"
+        ],
+        "_Resynced. %n entry changed._::_Resynced. %n entries changed._": [
+            "Gensynkroniseret. %n post ændret.",
+            "Gensynkroniseret. %n poster ændret."
+        ],
+        "_%n day_::_%n days_": [
+            "%n dag",
+            "%n dage"
+        ],
+        "_%n hour_::_%n hours_": [
+            "%n time",
+            "%n timer"
+        ],
+        "_%n minute_::_%n minutes_": [
+            "%n minut",
+            "%n minutter"
+        ],
+        "_%n second_::_%n seconds_": [
+            "%n sekund",
+            "%n sekunder"
+        ],
+        "_%n call slower than 1 s_::_%n calls slower than 1 s_": [
+            "%n kald langsommere end 1 s",
+            "%n kald langsommere end 1 s"
+        ],
+        "_Import {count} operation_::_Import {count} operations_": [
+            "Importér {count} operation",
+            "Importér {count} operationer"
+        ],
+        "_{count} endpoint could not be created._::_{count} endpoints could not be created._": [
+            "{count} endpoint kunne ikke oprettes.",
+            "{count} endpoints kunne ikke oprettes."
+        ],
+        "_{count} endpoint created._::_{count} endpoints created._": [
+            "{count} endpoint oprettet.",
+            "{count} endpoints oprettet."
+        ],
+        "_{count} operation skipped because its route is already served._::_{count} operations skipped because their routes are already served._": [
+            "{count} operation sprunget over, fordi dens rute allerede betjenes.",
+            "{count} operationer sprunget over, fordi deres ruter allerede betjenes."
+        ],
+        "_The API product cannot be made active: %n design rule error is open. Fix it or waive it with a reason._::_The API product cannot be made active: %n design rule errors are open. Fix them or waive them with a reason._": [
+            "API-produktet kan ikke gøres aktivt: %n fejl mod en designregel er åben. Ret den, eller fritag den med en begrundelse.",
+            "API-produktet kan ikke gøres aktivt: %n fejl mod designregler er åbne. Ret dem, eller fritag dem med en begrundelse."
+        ],
+        "_%n message routed_::_%n messages routed_": [
+            "%n besked dirigeret",
+            "%n beskeder dirigeret"
+        ],
+        "_%n still waiting_::_%n still waiting_": [
+            "%n venter stadig",
+            "%n venter stadig"
+        ],
+        "_Route %n message again_::_Route %n messages again_": [
+            "Dirigér %n besked igen",
+            "Dirigér %n beskeder igen"
+        ],
+        "_Replay %n call_::_Replay %n calls_": [
+            "Gensend %n kald",
+            "Gensend %n kald"
+        ],
+        "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": [
+            "{count} aktivitet kom uden imow-id eller aktivitets-id og kan ikke tilknyttes.",
+            "{count} aktiviteter kom uden imow-id eller aktivitets-id og kan ikke tilknyttes."
+        ],
+        "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": [
+            "%n Berichtenbox-brev har ventet mere end 24 timer på et resultat fra Logius. Dets status forbliver sendt; kontrollér ebMS-adapteren og Leveranciersportaal.",
+            "%n Berichtenbox-breve har ventet mere end 24 timer på et resultat fra Logius. Deres status forbliver sendt; kontrollér ebMS-adapteren og Leveranciersportaal."
+        ],
+        "_{count} account is in this group._::_{count} accounts are in this group._": [
+            "{count} konto er i denne gruppe.",
+            "{count} konti er i denne gruppe."
+        ]
     },
     "plurals": {}
 }

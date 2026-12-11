@@ -8,7 +8,7 @@
  * check a draft the way the schema and the guard listener will, and turn a
  * draft back into the payload OpenRegister stores.
  *
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-administrators-maintain-the-activity-table-on-the-admin-settings-page-req-dso-012
  */
 
 import { translate as t } from '@nextcloud/l10n'
@@ -30,7 +30,7 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '')
  * An empty case type line.
  *
  * @return {{reference: string, title: string, department: string}}
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
  */
 export function emptyCaseType() {
 	return { reference: '', title: '', department: '' }
@@ -98,7 +98,7 @@ function ruleDraft(rule) {
  *
  * @param {object} [row] The stored row.
  * @return {object} The draft.
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
  */
 export function draftFromRow(row = {}) {
 	const caseTypes = listOf(row.caseTypes).map(caseTypeDraft)
@@ -120,7 +120,7 @@ export function draftFromRow(row = {}) {
  *
  * @param {object} activity An entry of the unmapped list.
  * @return {object} The draft.
- * @spec openspec/changes/dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-an-unmapped-activity-can-be-mapped-from-the-list
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-an-unmapped-activity-can-be-mapped-from-the-list
  */
 export function draftFromUnmapped(activity) {
 	return draftFromRow({
@@ -204,7 +204,7 @@ function ruleCheck(draft) {
  *
  * @param {object} draft The draft.
  * @return {string[]} The problems; empty when the draft can be saved.
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.1
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.1
  */
 export function draftProblems(draft) {
 	const checks = [
@@ -221,7 +221,7 @@ export function draftProblems(draft) {
  *
  * @param {object} draft The draft.
  * @return {object} The row.
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-4.1
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-4.1
  */
 export function payloadFromDraft(draft) {
 	const payload = {
@@ -254,7 +254,7 @@ export function payloadFromDraft(draft) {
  * @param {Error} error The axios error.
  * @param {string} fallback The text when the server gave none.
  * @return {string}
- * @spec openspec/changes/dso-activity-mapping-table/tasks.md#task-2.2
+ * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-2.2
  */
 export function refusalMessage(error, fallback) {
 	const data = error?.response?.data

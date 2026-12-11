@@ -24,7 +24,7 @@ exports[`ConsumerEditorModal > renders an invalid name while saving as recorded 
         </div>
       </div>
       <div class="NcNoteCard" data-attrs="type=info">
-        <p>The two lists combine as a union — a caller is admitted when it matches an entry in either one, and rejected with HTTP 403 otherwise.</p>
+        <p>The two lists combine as a union. A caller is admitted when it matches an entry in either one, and rejected with HTTP 403 otherwise.</p>
       </div>
     </section>
     <section class="cn-consumer-editor__section">
@@ -41,7 +41,7 @@ exports[`ConsumerEditorModal > renders an invalid name while saving as recorded 
       </div>
       <div class="cn-consumer-editor__field"><span class="cn-consumer-editor__label">Authorization configuration</span>
         <div class="CnJsonViewer">
-        </div><span class="cn-consumer-editor__helper">Write-only, so it always opens empty — that is not a missing value. Leave it empty to keep the stored credential unchanged.</span>
+        </div><span class="cn-consumer-editor__helper">Write-only, so it always opens empty. That is not a missing value. Leave it empty to keep the stored credential unchanged.</span>
         <div class="cn-consumer-editor__helper-actions">
           <div class="NcButton" data-attrs="size=small" data-disabled="yes">Insert example
           </div>
@@ -78,7 +78,7 @@ exports[`ConsumerEditorModal > renders an invalid name while saving as recorded 
           <div class="NcSelect" data-attrs="aria-label-combobox=Quota period clearable=true inputId=cn-consumer-editor-quota-period options=[object Object],[object Object],[object Object]" data-disabled="yes">
           </div>
         </div>
-      </div><span class="cn-consumer-editor__helper">Both halves of a pair are needed for it to apply — a half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.</span>
+      </div><span class="cn-consumer-editor__helper">Both halves of a pair are needed for it to apply. A half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.</span>
     </section>
   </div>
   <div class="NcButton" data-disabled="yes">Cancel
@@ -158,7 +158,7 @@ exports[`ConsumerEditorModal > renders create as recorded 1`] = `
           <div class="NcSelect" data-attrs="aria-label-combobox=Quota period clearable=true inputId=cn-consumer-editor-quota-period options=[object Object],[object Object],[object Object]">
           </div>
         </div>
-      </div><span class="cn-consumer-editor__helper">Both halves of a pair are needed for it to apply — a half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.</span>
+      </div><span class="cn-consumer-editor__helper">Both halves of a pair are needed for it to apply. A half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.</span>
     </section>
   </div>
   <div class="NcButton">Cancel
@@ -199,7 +199,7 @@ exports[`ConsumerEditorModal > renders edit as recorded 1`] = `
         </div>
       </div>
       <div class="NcNoteCard" data-attrs="type=info">
-        <p>The two lists combine as a union — a caller is admitted when it matches an entry in either one, and rejected with HTTP 403 otherwise.</p>
+        <p>The two lists combine as a union. A caller is admitted when it matches an entry in either one, and rejected with HTTP 403 otherwise.</p>
       </div>
     </section>
     <section class="cn-consumer-editor__section">
@@ -216,7 +216,7 @@ exports[`ConsumerEditorModal > renders edit as recorded 1`] = `
       </div>
       <div class="cn-consumer-editor__field"><span class="cn-consumer-editor__label">Authorization configuration</span>
         <div class="CnJsonViewer">
-        </div><span class="cn-consumer-editor__helper">Write-only, so it always opens empty — that is not a missing value. Leave it empty to keep the stored credential unchanged.</span>
+        </div><span class="cn-consumer-editor__helper">Write-only, so it always opens empty. That is not a missing value. Leave it empty to keep the stored credential unchanged.</span>
         <div class="cn-consumer-editor__helper-actions">
           <div class="NcButton" data-attrs="size=small">Insert example
           </div>
@@ -253,7 +253,7 @@ exports[`ConsumerEditorModal > renders edit as recorded 1`] = `
           <div class="NcSelect" data-attrs="aria-label-combobox=Quota period clearable=true inputId=cn-consumer-editor-quota-period options=[object Object],[object Object],[object Object]">
           </div>
         </div>
-      </div><span class="cn-consumer-editor__helper">Both halves of a pair are needed for it to apply — a half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.</span>
+      </div><span class="cn-consumer-editor__helper">Both halves of a pair are needed for it to apply. A half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.</span>
     </section>
   </div>
   <div class="NcButton">Cancel
@@ -1414,7 +1414,7 @@ exports[`RuleEditorModal > renders an invalid name while saving as recorded 1`] 
         </div>
         <div class="cn-rule-editor__field">
           <div class="NcInputField" data-label="Order" data-value="100" data-attrs="placeholder=100 type=number" data-disabled="yes">
-          </div><span class="cn-rule-editor__helper">Execution order within the timing slot — lower runs first.</span>
+          </div><span class="cn-rule-editor__helper">Execution order within the timing slot. Lower runs first.</span>
         </div>
         <div class="cn-rule-editor__field"><label for="cn-rule-editor-action" class="cn-rule-editor__label">Action * </label>
           <div class="NcSelect" data-attrs="aria-label-combobox=Action clearable=false inputId=cn-rule-editor-action options=[object Object],[object Object],[object Object],[object Object]" data-disabled="yes">
@@ -1483,7 +1483,7 @@ exports[`RuleEditorModal > renders create as recorded 1`] = `
         </div>
         <div class="cn-rule-editor__field">
           <div class="NcInputField" data-label="Order" data-value="100" data-attrs="placeholder=100 type=number">
-          </div><span class="cn-rule-editor__helper">Execution order within the timing slot — lower runs first.</span>
+          </div><span class="cn-rule-editor__helper">Execution order within the timing slot. Lower runs first.</span>
         </div>
         <div class="cn-rule-editor__field"><label for="cn-rule-editor-action" class="cn-rule-editor__label">Action * </label>
           <div class="NcSelect" data-attrs="aria-label-combobox=Action clearable=false inputId=cn-rule-editor-action options=[object Object],[object Object],[object Object],[object Object]">
@@ -1557,7 +1557,7 @@ exports[`RuleEditorModal > renders edit as recorded 1`] = `
         </div>
         <div class="cn-rule-editor__field">
           <div class="NcInputField" data-label="Order" data-value="100" data-attrs="placeholder=100 type=number">
-          </div><span class="cn-rule-editor__helper">Execution order within the timing slot — lower runs first.</span>
+          </div><span class="cn-rule-editor__helper">Execution order within the timing slot. Lower runs first.</span>
         </div>
         <div class="cn-rule-editor__field"><label for="cn-rule-editor-action" class="cn-rule-editor__label">Action * </label>
           <div class="NcSelect" data-attrs="aria-label-combobox=Action clearable=false inputId=cn-rule-editor-action options=[object Object],[object Object],[object Object],[object Object]">
@@ -2264,7 +2264,7 @@ exports[`SynchronizationEditorModal > renders an invalid name while saving as re
           <h3>Source</h3>
         </header>
         <div class="cn-sync-editor__column-body"><label class="cn-sync-editor__label">Source type</label>
-          <div class="NcSelect" data-attrs="aria-label-combobox=Source type clearable=false options=[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]" data-disabled="yes">
+          <div class="NcSelect" data-attrs="aria-label-combobox=Source type clearable=false options=[object Object],[object Object],[object Object],[object Object],[object Object]" data-disabled="yes">
           </div>
           <sync-config-widget-stub kind="source" type="api" sourceid="" config="[object Object]"></sync-config-widget-stub><label class="cn-sync-editor__label">Sync mode</label>
           <div class="NcSelect" data-attrs="aria-label-combobox=Sync mode clearable=false options=[object Object],[object Object]" data-disabled="yes">
@@ -2296,7 +2296,7 @@ exports[`SynchronizationEditorModal > renders an invalid name while saving as re
         <div class="CnTabs">
           <div class="CnTab">
             <div class="cn-sync-editor__panel">
-              <p class="cn-sync-editor__hint">Gate which source records are synchronised. Leave empty to sync everything — raw JSON editing lives in the full editor.</p>
+              <p class="cn-sync-editor__hint">Gate which source records are synchronised. Leave empty to sync everything. Raw JSON editing lives in the full editor.</p>
               <rule-condition-group-stub node="[object Object]" removable="false"></rule-condition-group-stub>
             </div>
           </div>
@@ -2308,7 +2308,7 @@ exports[`SynchronizationEditorModal > renders an invalid name while saving as re
           </div>
           <div class="CnTab">
             <div class="cn-sync-editor__panel">
-              <sync-mapping-picker-stub targetsourcevalue="" hashvalue="" value=""></sync-mapping-picker-stub>
+              <sync-mapping-picker-stub hashvalue="" value=""></sync-mapping-picker-stub>
             </div>
           </div>
           <div class="CnTab"><span class="cn-sync-editor__tab-label">Follow-ups <span class="cn-sync-editor__tab-count">0</span></span>
@@ -2323,7 +2323,7 @@ exports[`SynchronizationEditorModal > renders an invalid name while saving as re
   </div>
   <div class="NcButton" data-disabled="yes">Cancel
   </div>
-  <div class="NcButton" data-attrs="title=Save first — the dry run tests the saved version" data-disabled="yes"><span aria-hidden="true" class="material-design-icon play-circle-outline-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><path d="M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M10,16.5L16,12L10,7.5V16.5Z"></path></svg></span> Test
+  <div class="NcButton" data-attrs="title=Save first. The dry run tests the saved version" data-disabled="yes"><span aria-hidden="true" class="material-design-icon play-circle-outline-icon" role="img"><svg fill="currentColor" class="material-design-icon__svg" width="20" height="20" viewBox="0 0 24 24"><path d="M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M10,16.5L16,12L10,7.5V16.5Z"></path></svg></span> Test
   </div>
   <div class="NcButton" data-disabled="yes">
     <div class="NcLoadingIcon" data-attrs="size=20">
@@ -2347,7 +2347,7 @@ exports[`SynchronizationEditorModal > renders create as recorded 1`] = `
           <h3>Source</h3>
         </header>
         <div class="cn-sync-editor__column-body"><label class="cn-sync-editor__label">Source type</label>
-          <div class="NcSelect" data-attrs="aria-label-combobox=Source type clearable=false options=[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]">
+          <div class="NcSelect" data-attrs="aria-label-combobox=Source type clearable=false options=[object Object],[object Object],[object Object],[object Object],[object Object]">
           </div>
           <sync-config-widget-stub kind="source" type="api" sourceid="" config="[object Object]"></sync-config-widget-stub><label class="cn-sync-editor__label">Sync mode</label>
           <div class="NcSelect" data-attrs="aria-label-combobox=Sync mode clearable=false options=[object Object],[object Object]">
@@ -2379,7 +2379,7 @@ exports[`SynchronizationEditorModal > renders create as recorded 1`] = `
         <div class="CnTabs">
           <div class="CnTab">
             <div class="cn-sync-editor__panel">
-              <p class="cn-sync-editor__hint">Gate which source records are synchronised. Leave empty to sync everything — raw JSON editing lives in the full editor.</p>
+              <p class="cn-sync-editor__hint">Gate which source records are synchronised. Leave empty to sync everything. Raw JSON editing lives in the full editor.</p>
               <rule-condition-group-stub node="[object Object]" removable="false"></rule-condition-group-stub>
             </div>
           </div>
@@ -2391,7 +2391,7 @@ exports[`SynchronizationEditorModal > renders create as recorded 1`] = `
           </div>
           <div class="CnTab">
             <div class="cn-sync-editor__panel">
-              <sync-mapping-picker-stub targetsourcevalue="" hashvalue="" value=""></sync-mapping-picker-stub>
+              <sync-mapping-picker-stub hashvalue="" value=""></sync-mapping-picker-stub>
             </div>
           </div>
           <div class="CnTab"><span class="cn-sync-editor__tab-label">Follow-ups <span class="cn-sync-editor__tab-count">0</span></span>
@@ -2433,7 +2433,7 @@ exports[`SynchronizationEditorModal > renders edit as recorded 1`] = `
           <h3>Source</h3>
         </header>
         <div class="cn-sync-editor__column-body"><label class="cn-sync-editor__label">Source type</label>
-          <div class="NcSelect" data-attrs="aria-label-combobox=Source type clearable=false options=[object Object],[object Object],[object Object],[object Object],[object Object],[object Object]">
+          <div class="NcSelect" data-attrs="aria-label-combobox=Source type clearable=false options=[object Object],[object Object],[object Object],[object Object],[object Object]">
           </div>
           <sync-config-widget-stub kind="source" type="api" sourceid="" config="[object Object]"></sync-config-widget-stub><label class="cn-sync-editor__label">Sync mode</label>
           <div class="NcSelect" data-attrs="aria-label-combobox=Sync mode clearable=false options=[object Object],[object Object]">
@@ -2465,7 +2465,7 @@ exports[`SynchronizationEditorModal > renders edit as recorded 1`] = `
         <div class="CnTabs">
           <div class="CnTab">
             <div class="cn-sync-editor__panel">
-              <p class="cn-sync-editor__hint">Gate which source records are synchronised. Leave empty to sync everything — raw JSON editing lives in the full editor.</p>
+              <p class="cn-sync-editor__hint">Gate which source records are synchronised. Leave empty to sync everything. Raw JSON editing lives in the full editor.</p>
               <rule-condition-group-stub node="[object Object]" removable="false"></rule-condition-group-stub>
             </div>
           </div>
@@ -2477,7 +2477,7 @@ exports[`SynchronizationEditorModal > renders edit as recorded 1`] = `
           </div>
           <div class="CnTab">
             <div class="cn-sync-editor__panel">
-              <sync-mapping-picker-stub targetsourcevalue="" hashvalue="" value=""></sync-mapping-picker-stub>
+              <sync-mapping-picker-stub hashvalue="" value=""></sync-mapping-picker-stub>
             </div>
           </div>
           <div class="CnTab"><span class="cn-sync-editor__tab-label">Follow-ups <span class="cn-sync-editor__tab-count">0</span></span>
@@ -2526,7 +2526,6 @@ exports[`SynchronizationEditorModal > saves on a failed save as recorded 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
   ],
@@ -2558,7 +2557,6 @@ exports[`SynchronizationEditorModal > saves on a failed save without message as 
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
   ],
@@ -2587,7 +2585,6 @@ exports[`SynchronizationEditorModal > saves on create as recorded 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
   ],
@@ -2624,7 +2621,6 @@ exports[`SynchronizationEditorModal > saves on edit as recorded 1`] = `
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
     },
   ],
@@ -2714,7 +2710,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2740,7 +2735,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2766,7 +2760,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2792,7 +2785,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2818,7 +2810,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2844,7 +2835,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2868,7 +2858,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2892,7 +2881,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2916,7 +2904,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2940,7 +2927,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2964,7 +2950,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "picked-id",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -2988,7 +2973,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3016,7 +3000,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3044,7 +3027,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3073,7 +3055,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3102,7 +3083,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3132,7 +3112,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3161,7 +3140,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3190,7 +3168,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "picked-id",
       "writeBack": null,
     },
@@ -3219,7 +3196,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": {},
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3248,7 +3224,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "picked",
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3277,7 +3252,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3306,7 +3280,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "picked",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3335,7 +3308,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3362,7 +3334,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3389,7 +3360,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3416,7 +3386,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3443,7 +3412,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3470,7 +3438,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3497,61 +3464,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "",
-      "targetType": "register/schema",
-      "writeBack": null,
-    },
-  ],
-  [
-    "SyncMappingPicker",
-    "onUpdate:targetSourceValue",
-    {
-      "actions": "42",
-      "conditions": "42",
-      "description": "42",
-      "followUps": [],
-      "name": "42",
-      "sourceConfig": {
-        "0": "4",
-        "1": "2",
-        "disappearancePolicy": "delete",
-        "ownershipMode": "local",
-      },
-      "sourceHashMapping": "42",
-      "sourceId": "42",
-      "sourceTargetMapping": "",
-      "sourceType": "api",
-      "syncMode": "full",
-      "targetConfig": "42",
-      "targetId": "42",
-      "targetSourceMapping": "picked",
-      "targetType": "register/schema",
-      "writeBack": null,
-    },
-  ],
-  [
-    "SyncMappingPicker",
-    "onUpdate:targetSourceValue",
-    {
-      "actions": "42",
-      "conditions": "42",
-      "description": "42",
-      "followUps": [],
-      "name": "42",
-      "sourceConfig": {
-        "0": "4",
-        "1": "2",
-        "disappearancePolicy": "delete",
-        "ownershipMode": "local",
-      },
-      "sourceHashMapping": "42",
-      "sourceId": "42",
-      "sourceTargetMapping": "",
-      "sourceType": "api",
-      "syncMode": "full",
-      "targetConfig": "42",
-      "targetId": "42",
-      "targetSourceMapping": "42",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3578,7 +3490,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "42",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3605,7 +3516,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "42",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3632,7 +3542,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "42",
       "targetType": "register/schema",
       "writeBack": null,
     },
@@ -3659,7 +3568,6 @@ exports[`SynchronizationEditorModal > writes each listener into the draft as rec
       "syncMode": "full",
       "targetConfig": "42",
       "targetId": "42",
-      "targetSourceMapping": "42",
       "targetType": "register/schema",
       "writeBack": null,
     },

@@ -12,7 +12,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-upgraded-instance-keeps-its-intake-account
+ * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-upgraded-instance-keeps-its-intake-account
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -69,12 +69,12 @@ class ProvisionIntakeGroupsTest extends TestCase {
 	}//end step()
 
 	/**
-	 * The four groups exist afterwards, the intake accounts are in their
+	 * Every intake and handler group exist afterwards, the intake accounts are in their
 	 * intake group, and nobody is added to a handler group.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-upgraded-instance-keeps-its-intake-account
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-upgraded-instance-keeps-its-intake-account
 	 */
 	public function testGroupsAreCreatedAndIntakeAccountsEnrolled(): void {
 		$this->addAccount(uid: 'dso-intake', grants: []);
@@ -95,6 +95,9 @@ class ProvisionIntakeGroupsTest extends TestCase {
 				'verdicts-intake' => [],
 				'verdicts-behandelaars' => [],
 				'digitale-post-verzenders' => [],
+				'documentgeneratie' => [],
+				'sms-intake' => [],
+				'peppol-intake' => [],
 			],
 			$this->worldGroupMembers
 		);
@@ -107,7 +110,7 @@ class ProvisionIntakeGroupsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-upgraded-instance-keeps-its-intake-account
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-an-upgraded-instance-keeps-its-intake-account
 	 */
 	public function testASecondRunAndAnEmptyAccountChangeNothing(): void {
 		$this->addAccount(uid: 'dso-intake', grants: []);
@@ -129,7 +132,7 @@ class ProvisionIntakeGroupsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-an-upgraded-instance-keeps-its-webhook-accounts
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-an-upgraded-instance-keeps-its-webhook-accounts
 	 */
 	public function testWebhookAccountsJoinTheirIntakeGroup(): void {
 		$this->addAccount(uid: 'channel-acc', grants: []);
@@ -155,7 +158,7 @@ class ProvisionIntakeGroupsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
 	 */
 	public function testTheDigitalPostAccountJoinsItsGroup(): void {
 		$this->addAccount(uid: 'digitalepost', grants: []);

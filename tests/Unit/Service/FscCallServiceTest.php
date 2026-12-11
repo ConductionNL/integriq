@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/fsc-connectivity/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  *
- * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md
+ * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md
  */
 class FscCallServiceTest extends TestCase {
 
@@ -129,12 +129,12 @@ class FscCallServiceTest extends TestCase {
 		);
 
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+			function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true): ObjectEntity {
 				$register = $options->target->register;
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
 				$key = (string)$schema;
-				$this->saved[$key][] = ['object' => $object, 'register' => $register, 'uuid' => $uuid];
+				$this->saved[$key][] = ['object' => $object, 'register' => $register, 'uuid' => $uuid, 'rbac' => $_rbac];
 				$entity = $this->entity($object, ($uuid ?? 'saved-uuid-' . count($this->saved[$key])));
 
 				if ($schema === FscCallService::SCHEMA_SERVICE) {
@@ -244,7 +244,7 @@ class FscCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-no-active-source-produces-a-clean-not-configured-failure
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-no-active-source-produces-a-clean-not-configured-failure
 	 */
 	public function testCallServiceThrowsWhenNoSourceConfigured(): void {
 		$this->expectException(FscConnectivityException::class);
@@ -257,7 +257,7 @@ class FscCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-successful-call-persists-a-sent-record-and-caches-the-resolution
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-successful-call-persists-a-sent-record-and-caches-the-resolution
 	 */
 	public function testCallServicePersistsSentRecordAndCachesResolutionOnSuccess(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -270,6 +270,8 @@ class FscCallServiceTest extends TestCase {
 
 		$this->assertCount(1, $this->saved[FscCallService::SCHEMA_CALL]);
 		$savedCall = $this->saved[FscCallService::SCHEMA_CALL][0]['object'];
+		// The audit record is the engine's: written unscoped (integriq#2145).
+		$this->assertFalse(condition: $this->saved[FscCallService::SCHEMA_CALL][0]['rbac']);
 		$this->assertSame('sent', $savedCall['status']);
 		$this->assertSame('org-a', $savedCall['organisation']);
 		$this->assertSame('FSC-MOCK-1', $savedCall['ref']);
@@ -286,7 +288,7 @@ class FscCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-repeated-resolution-of-the-same-organisationservice-updates-one-cache-row
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-repeated-resolution-of-the-same-organisationservice-updates-one-cache-row
 	 */
 	public function testRepeatedResolutionUpsertsSameCacheRow(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -314,7 +316,7 @@ class FscCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-failed-transport-call-persists-a-failed-record-and-rethrows
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-failed-transport-call-persists-a-failed-record-and-rethrows
 	 */
 	public function testCallServicePersistsFailedRecordAndRethrows(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -362,7 +364,7 @@ class FscCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-one-calls-failure-does-not-affect-an-independent-second-call
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-one-calls-failure-does-not-affect-an-independent-second-call
 	 */
 	public function testOneCallsFailureDoesNotAffectIndependentSecondCall(): void {
 		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
@@ -403,7 +405,7 @@ class FscCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-when-unconfigured-returns-an-empty-list-not-an-error
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-when-unconfigured-returns-an-empty-list-not-an-error
 	 */
 	public function testListResolvableServicesReturnsEmptyWhenUnconfigured(): void {
 		$this->assertSame([], $this->service->listResolvableServices());
@@ -415,7 +417,7 @@ class FscCallServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-returns-the-current-cache
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-returns-the-current-cache
 	 */
 	public function testListResolvableServicesReturnsCache(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -456,4 +458,21 @@ class FscCallServiceTest extends TestCase {
 		$this->assertSame([], $capturedPayload);
 
 	}//end testCallServiceDefaultsMethodAndPayload()
+
+	/**
+	 * callService() passes a given method (upper-cased) and payload through to the provider.
+	 *
+	 * @return void
+	 */
+	public function testCallServicePassesMethodAndPayloadThrough(): void {
+		$this->sources[] = $this->sourceEntity();
+		$this->logProvider->method('resolveService')->willReturn($this->resolution());
+		$this->logProvider->expects($this->once())->method('call')
+			->with($this->anything(), $this->anything(), 'PUT', ['zaak' => 'Z-1'])
+			->willReturn(['ref' => 'FSC-MOCK-2', 'statusCode' => 200, 'body' => []]);
+
+		$result = $this->service->callService(['organisation' => 'org-a', 'service' => 'svc-a', 'method' => 'put', 'payload' => ['zaak' => 'Z-1']]);
+
+		$this->assertSame('FSC-MOCK-2', $result['ref']);
+	}//end testCallServicePassesMethodAndPayloadThrough()
 }//end class

@@ -15,7 +15,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+ * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
  */
 
 declare(strict_types=1);
@@ -97,6 +97,7 @@ class CatalogusEndpointHandlerTest extends TestCase {
 		self::assertSame(1, $this->handler()->index(authorization: $bearer, baseUrl: self::BASE_URL, query: ['domein' => 'WOO'])['body']['count']);
 		self::assertSame(0, $this->handler()->index(authorization: $bearer, baseUrl: self::BASE_URL, query: ['rsin' => '123456789'])['body']['count']);
 		self::assertSame(403, $this->handler()->index(authorization: self::bearer(clientId: 'stranger'), baseUrl: self::BASE_URL, query: [])['status']);
+		self::assertSame(403, $this->handler()->show(authorization: self::bearer(clientId: 'stranger'), uuid: 'cat-1', baseUrl: self::BASE_URL)['status']);
 	}//end testTheListFiltersOnDomeinAndRsin()
 
 	/**
@@ -105,7 +106,7 @@ class CatalogusEndpointHandlerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-catalogi-served/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
+	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function testTheTypeListDoesNotPresentTheTokenTwice(): void {
 		$seen = [];

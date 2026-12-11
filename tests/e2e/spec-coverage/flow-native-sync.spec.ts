@@ -22,7 +22,6 @@
  *     -> openregister.set-fields         (syncedId: written uuid, else contract targetId)
  *     -> openconnector.contract-commit
  *     -> openconnector.contract-sweep
- *     -> openregister.end
  *
  * A spec that asserted "the flow page rendered" would pass against every one
  * of the failure modes this pipeline actually has, so nothing here is a render
@@ -47,7 +46,7 @@
  * nothing — and `contract-sweep` then sees zero synchronised target ids and
  * treats every existing object as a deletion candidate. Preflight cannot catch
  * that: it validates VOCABULARY, not the SHAPE of the item a node is handed.
- * See openspec/changes/flow-native-synchronization/reference-flow.md.
+ * See openspec/changes/archive/2026-12-07-flow-native-synchronization/reference-flow.md.
  *
  * ⚠️ THE SOURCE MUST ANSWER WITHOUT A NEXTCLOUD SESSION. The neighbouring
  * `workflows/synchronization-workflow.spec.ts` fixture points a Source at the
@@ -63,7 +62,7 @@
  * "first candidate that answers 200" probe would pick the wrong one silently.
  *
  * SPEC ANCHORS. The decomposed pipeline's requirement lives in
- * `openspec/changes/flow-native-synchronization/` and has no capability spec
+ * `openspec/changes/archive/2026-12-07-flow-native-synchronization/` and has no capability spec
  * of its own yet, so the `@e2e` anchors below name the EXISTING scenarios this
  * file genuinely covers rather than inventing anchors that resolve to nothing.
  */
@@ -868,7 +867,6 @@ test.describe('The decomposed synchronization — generated, run, re-run', () =>
 			'openregister.set-fields',
 			'openconnector.contract-commit',
 			'openconnector.contract-sweep',
-			'openregister.end',
 		])
 		expect(
 			generated.enabled,
@@ -977,7 +975,7 @@ test.describe('The decomposed synchronization — generated, run, re-run', () =>
 		).toBeVisible({ timeout: 30_000 })
 
 		// Each step type, identified by its per-type modifier class rather than
-		// by a total: a count of eleven is satisfied by eleven copies of the
+		// by a total: a count of ten is satisfied by ten copies of the
 		// wrong node, and `explode` being present is the whole point.
 		//
 		// `set-fields` appears TWICE and the expected count says so. Both are
@@ -997,7 +995,6 @@ test.describe('The decomposed synchronization — generated, run, re-run', () =>
 			['openregister-object-write', 1],
 			['openconnector-contract-commit', 1],
 			['openconnector-contract-sweep', 1],
-			['openregister-end', 1],
 		] as Array<[string, number]>) {
 			await expect(
 				page.locator(`.cn-flow-detail__node--${type}`),
@@ -1032,6 +1029,18 @@ test.describe('The decomposed synchronization — generated, run, re-run', () =>
 			'the first run',
 		)
 
+		// COMPLETED, NOT STOPPED. The generated pipeline ends in the sweep
+		// node, which ends the run through the engine's "no transitions left"
+		// path. While the generator still appended `openregister.end`, that
+		// node threw `FlowStop` and every successful sync was reported
+		// `stopped`, which `SUCCESSFUL_STATUSES` accepts. Pinned here, at the
+		// generated flow's own run, so the helper stays usable for flows that
+		// end in a deliberate stop.
+		expect(
+			run.status,
+			'a successful generated sync must be reported completed, not stopped',
+		).toBe('completed')
+
 		// EVERY step ran. A run that stopped after the trigger is also
 		// "terminal", and its log would be short rather than red.
 		const executed = (run.log ?? []).map((entry: Record<string, unknown>) =>
@@ -1051,7 +1060,6 @@ test.describe('The decomposed synchronization — generated, run, re-run', () =>
 			'synced-id',
 			'commit',
 			'sweep',
-			'end',
 		])
 
 		// THE OBJECTS.
@@ -1291,7 +1299,6 @@ test.describe('The decomposed synchronization — generated, run, re-run', () =>
 			'openregister.set-fields',
 			'openconnector.contract-commit',
 			'openconnector.contract-sweep',
-			'openregister.end',
 		])
 
 		const edges = doc.edges as Array<Record<string, unknown>>

@@ -36,7 +36,7 @@ use ReflectionMethod;
  * @uses   \OCA\Integriq\Service\Synchronization\SourcePage
  * @uses   \OCA\Integriq\Service\Synchronization\ZipArchiveMembers
  *
- * @spec openspec/changes/native-data-gathering-provider/tasks.md
+ * @spec openspec/changes/archive/2026-12-05-native-data-gathering-provider/tasks.md
  */
 class SynchronizationZipPageTest extends TestCase {
 

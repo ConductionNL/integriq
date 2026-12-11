@@ -42,6 +42,7 @@ use OCA\Integriq\Service\Psd2\RestPsd2AggregatorProvider;
 use OCA\Integriq\Service\Helper\RandomUuid;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -213,7 +214,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 				'accounts' => [],
 				'lifecycleState' => 'pending',
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION),
+			_rbac: false
 		);
 
 		return [
@@ -289,7 +291,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+			_rbac: false
 		);
 
 		$this->emitConsentEvent(type: self::EVENT_TYPE_CONSENT_GRANTED, connection: $saved);
@@ -312,14 +315,16 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 	 *
 	 * @return array<int, array<string, string>> The recorded account set.
 	 *
-	 * @throws Psd2ProviderException When the connection is unknown or not active, or the aggregator errors.
+	 * @throws DoesNotExistException When the connection is unknown.
+	 * @throws Psd2ProviderException When the connection is not active, or the aggregator errors.
 	 *
 	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#scenario-re-discovery-is-idempotent
 	 */
 	public function discoverAccounts(string $connectionId): array {
 		$connection = $this->findConnectionById(connectionId: $connectionId);
 		if ($connection === null) {
-			throw new Psd2ProviderException(message: 'Unknown bankfeed connection: ' . $connectionId);
+			// A made-up id is the caller's error, not the aggregator's: the API answers 404.
+			throw new DoesNotExistException(msg: 'Unknown bankfeed connection: ' . $connectionId);
 		}
 
 		$data = $connection->getObject();
@@ -355,7 +360,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 
 		$this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+			_rbac: false
 		);
 
 		return $data['accounts'];
@@ -384,7 +390,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 					'register' => self::REGISTER,
 					'schema' => self::SCHEMA_CONNECTION,
 				],
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -458,7 +465,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 		$data['lastSyncAt'] = $run->until;
 		$this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+			_rbac: false
 		);
 
 		// Keep the in-memory entity in step for callers holding the reference.
@@ -530,7 +538,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 				'transactionCount' => count($pull['transactions']),
 				'transactions' => $pull['transactions'],
 			],
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_BATCH)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_BATCH),
+			_rbac: false
 		);
 
 		$this->eventService->emitCloudEvent(
@@ -592,7 +601,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 			$data['lifecycleState'] = 'expired';
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+				_rbac: false
 			);
 			$connection->setObject($saved->getObject());
 			$this->logger->info(
@@ -609,7 +619,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 			$data['expiryWarnedAt'] = $now->format('c');
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+				_rbac: false
 			);
 			$connection->setObject($saved->getObject());
 			$this->logger->info(
@@ -642,7 +653,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_CONNECTION, uuid: $connection->getUuid()),
+			_rbac: false
 		);
 
 		$this->logger->warning(
@@ -781,7 +793,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 					'consentReference' => $reference,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -812,7 +825,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 					'connectionId' => $connectionId,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 

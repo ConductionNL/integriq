@@ -154,8 +154,6 @@ use OCA\Integriq\Service\FlowGraphMigrationService;
 use OCA\Integriq\Service\FlowGraphMigrationServiceInterface;
 use OCA\Integriq\Service\EngineFlowRunner;
 use OCA\Integriq\Service\EngineFlowRunnerInterface;
-use OCA\Integriq\Service\FlowRunnerService;
-use OCA\Integriq\Service\FlowRunnerServiceInterface;
 use OCA\Integriq\Service\Format\ArrayToXml;
 use OCA\Integriq\Service\Format\XmlEncoderInterface;
 use OCA\Integriq\Service\Forms\FormsSyncAdapter;
@@ -238,8 +236,6 @@ use OCA\Integriq\Service\Objecten\ObjectenTokenService;
 use OCA\Integriq\Service\Objecten\ObjectenTokenServiceInterface;
 use OCA\Integriq\Service\Objecten\ObjecttypeEndpointHandler;
 use OCA\Integriq\Service\Objecten\ObjecttypeEndpointHandlerInterface;
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
-use OCA\Integriq\Service\OpenFormulierenIntakeServiceInterface;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitter;
 use OCA\Integriq\Service\OpenFormulieren\DestinationSubmitterInterface;
 use OCA\Integriq\Service\OsoService;
@@ -416,14 +412,12 @@ class ServiceRegistrarTest extends TestCase {
 		PromotionServiceInterface::class => PromotionService::class,
 		StufZknSyncServiceInterface::class => StufZknSyncService::class,
 		RuleToFlowGeneratorInterface::class => RuleToFlowGenerator::class,
-		FlowRunnerServiceInterface::class => FlowRunnerService::class,
 		EngineFlowRunnerInterface::class => EngineFlowRunner::class,
 		KissSyncServiceInterface::class => KissSyncService::class,
 		JobToFlowGeneratorInterface::class => JobToFlowGenerator::class,
 		PortalRequestIntakeInterface::class => DsoIngestService::class,
 		AuthenticationServiceInterface::class => AuthenticationService::class,
 		SoftwareCatalogueServiceInterface::class => SoftwareCatalogueService::class,
-		OpenFormulierenIntakeServiceInterface::class => OpenFormulierenIntakeService::class,
 		DestinationSubmitterInterface::class => DestinationSubmitter::class,
 		LtiKeyServiceInterface::class => LtiKeyService::class,
 		CardfeedSyncServiceInterface::class => CardfeedSyncService::class,

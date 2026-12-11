@@ -277,10 +277,6 @@
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/ExecutionTraceService.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/ExecutionTraceService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/FlowGraphMigrationService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/FlowRunnerService.php"/>
-  <violation rule="PHPMD\Rule\Design\CountInLoopExpression" file="lib/Service/FlowRunnerService.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/FlowRunnerService.php"/>
-  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="lib/Service/FlowRunnerService.php"/>
   <violation rule="PHPMD\Rule\Design\TooManyMethods" file="lib/Service/FlowStepsToGraphTranslator.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Format/MappingOutput.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Forms/FormsOcsClient.php"/>
@@ -401,9 +397,6 @@
   <violation rule="PHPMD\Rule\Design\ExcessiveMethodLength" file="lib/Service/SoftwareCatalogueService.php" method="extendView"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Service/SoftwareCatalogueService.php"/>
   <violation rule="PHPMD\Rule\UnusedLocalVariable" file="lib/Service/SoftwareCatalogueService.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/StUFBGService.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/StUFBGService.php"/>
-  <violation rule="PHPMD\Rule\Naming\ShortVariable" file="lib/Service/StUFBGService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/StUFFieldMapper.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Service/StUFXMLBuilder.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/StUFXMLBuilder.php"/>

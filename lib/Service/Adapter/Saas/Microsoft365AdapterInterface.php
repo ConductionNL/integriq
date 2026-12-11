@@ -168,7 +168,7 @@ interface Microsoft365AdapterInterface {
 	 *
 	 * @return array<string,mixed>|null `{fileName, mimeType, content, thread}`, `{error}`, or null.
 	 *
-	 * @spec openspec/changes/connectors-graph-document-search-chat-threads/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
+	 * @spec openspec/specs/document-cms-connectors/spec.md#requirement-a-fetched-chat-message-comes-with-its-conversation-req-dcc-010
 	 */
 	public function fetchThread(string $handle, string $userId, int $context): ?array;
 }

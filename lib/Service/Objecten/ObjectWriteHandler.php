@@ -37,7 +37,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -49,7 +49,7 @@ use Throwable;
 /**
  * Serves the Objecten API write routes.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 class ObjectWriteHandler implements ObjectWriteHandlerInterface {
 
@@ -88,7 +88,7 @@ class ObjectWriteHandler implements ObjectWriteHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function create(string $type, array $body, string $principal, string $baseUrl = ''): array {
 		return $this->write(
@@ -107,7 +107,7 @@ class ObjectWriteHandler implements ObjectWriteHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function replace(string $type, string $uuid, array $body, string $principal, string $baseUrl = ''): array {
 		return $this->write(
@@ -132,7 +132,7 @@ class ObjectWriteHandler implements ObjectWriteHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function update(
 		string $type,
@@ -182,7 +182,7 @@ class ObjectWriteHandler implements ObjectWriteHandlerInterface {
 	 *
 	 * @return array{status: int, body: array<string, mixed>} The response.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	public function delete(string $type, string $uuid, string $principal): array {
 		$declaration = $this->objecttypes->find(uuid: $type);

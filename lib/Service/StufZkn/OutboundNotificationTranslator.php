@@ -325,7 +325,6 @@ class OutboundNotificationTranslator {
 		$fields->zknText(name: 'identificatie', value: (string)$case['identificatie']);
 		$fields->zknText(name: 'omschrijving', value: (string)$case['omschrijving']);
 		$this->appendExplanation(fields: $fields, case: $case);
-		$this->appendCaseType(fields: $fields, case: $case);
 		$fields->zknText(name: 'registratiedatum', value: (string)$case['registratiedatum']);
 		$fields->zknText(name: 'startdatum', value: (string)$case['startdatum']);
 
@@ -334,6 +333,8 @@ class OutboundNotificationTranslator {
 				$fields->zknText(name: $name, value: (string)$case[$name]);
 			}
 		}
+
+		$this->appendCaseType(fields: $fields, case: $case);
 
 	}//end appendCaseObjectFields()
 
@@ -356,7 +357,10 @@ class OutboundNotificationTranslator {
 	}//end appendExplanation()
 
 	/**
-	 * Append the `zaaktype` with its code and, when set, its omschrijving.
+	 * Append the zaaktype as the ZDS 1.2 relation `isVan/gerelateerde` (ZAKZKT/ZKT), after the zaak's own fields.
+	 *
+	 * The ZDS zaak object has no `zaaktype` element (#2705): its omschrijving,
+	 * when set, and its code sit in the related ZKT.
 	 *
 	 * @param StufChildWriter $fields The object's writer.
 	 * @param array $case The zaak fields.
@@ -364,11 +368,17 @@ class OutboundNotificationTranslator {
 	 * @return void
 	 */
 	private function appendCaseType(StufChildWriter $fields, array $case): void {
-		$caseType = new StufChildWriter(parent: $fields->zknChild(name: 'zaaktype'));
-		$caseType->zknText(name: 'code', value: (string)$case['zaaktypeCode']);
+		$relation = $fields->zknChild(name: 'isVan');
+		$relation->setAttributeNS(StufZknNamespaces::STUF, 'StUF:entiteittype', 'ZAKZKT');
+		$related = (new StufChildWriter(parent: $relation))->zknChild(name: 'gerelateerde');
+		$related->setAttributeNS(StufZknNamespaces::STUF, 'StUF:entiteittype', 'ZKT');
+
+		$caseType = new StufChildWriter(parent: $related);
 		if (empty($case['zaaktypeOmschrijving']) === false) {
 			$caseType->zknText(name: 'omschrijving', value: (string)$case['zaaktypeOmschrijving']);
 		}
+
+		$caseType->zknText(name: 'code', value: (string)$case['zaaktypeCode']);
 
 	}//end appendCaseType()
 }//end class

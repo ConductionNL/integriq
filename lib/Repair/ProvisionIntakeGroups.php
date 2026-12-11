@@ -6,7 +6,8 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * `dso_verzoek` and `openformulieren_submission` carry BSNs. Since
+ * `dso_verzoek` and `openformulieren_submission` (retired by
+ * open-formulieren-submits-into-its-case 1.4) carried BSNs. Since
  * bsn-intake-records-access-rules their authorization blocks grant them to
  * four groups only (plus administrators): the intake groups `dso-intake` and
  * `openformulieren-intake`, and the handler groups `dso-behandelaars` and
@@ -34,7 +35,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-3
  */
 
 declare(strict_types=1);
@@ -55,8 +56,8 @@ use Throwable;
  * Creates the intake and handler groups and enrols the existing intake accounts,
  * and the digital post account in the group its schema grants.
  *
- * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-3
- * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
+ * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/digital-post-adapter/spec.md#requirement-digital-post-is-stored-as-its-service-account-req-dpa-007
  */
 class ProvisionIntakeGroups implements IRepairStep {
 
@@ -78,7 +79,7 @@ class ProvisionIntakeGroups implements IRepairStep {
 	 * @param ContainerInterface $container Resolves the OpenRegister-backed connection lazily.
 	 * @param WebhookProfilesInterface $webhookProfiles The fixed webhook profiles.
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-3
 	 */
 	public function __construct(
 		private readonly IntakeGroupsInterface $groups,
@@ -93,7 +94,7 @@ class ProvisionIntakeGroups implements IRepairStep {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-3
 	 */
 	public function getName(): string {
 		return 'Create the intake and handler groups for DSO verzoeken, Open Formulieren submissions, intake messages and verdicts, '
@@ -108,7 +109,7 @@ class ProvisionIntakeGroups implements IRepairStep {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/tasks.md#task-3
 	 */
 	public function run(IOutput $output): void {
 		foreach (IntakeGroupsInterface::ALL as $groupId) {
@@ -145,7 +146,7 @@ class ProvisionIntakeGroups implements IRepairStep {
 	 *
 	 * @return array<string, string>
 	 *
-	 * @spec openspec/changes/intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-an-upgraded-instance-keeps-its-webhook-accounts
+	 * @spec openspec/changes/archive/2026-10-07-intake-message-and-verdict-access-rules/specs/intake-access/spec.md#scenario-an-upgraded-instance-keeps-its-webhook-accounts
 	 *
 	 * @SuppressWarnings(PHPMD.StaticAccess) WebhookProfiles is a static catalogue of constants, as in WebhookConnectionsSettingsController.
 	 */

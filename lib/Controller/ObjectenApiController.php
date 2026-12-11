@@ -28,7 +28,7 @@
  *
  * @link https://www.conduction.nl
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  */
 
 declare(strict_types=1);
@@ -50,7 +50,7 @@ use OCP\IRequest;
 /**
  * Serves both standards' read routes.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * @spec openspec/specs/objecten-api-facade/spec.md
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) Ten of the eleven are the VNG standard's own
  * routes. Splitting the controller to get under the threshold would put the one token check
@@ -100,7 +100,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -124,7 +124,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -149,7 +149,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -171,7 +171,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -209,7 +209,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -240,7 +240,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -271,7 +271,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -304,7 +304,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -343,7 +343,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -391,7 +391,7 @@ class ObjectenApiController extends Controller {
 	 * @PublicPage
 	 * @NoCSRFRequired
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
@@ -541,7 +541,7 @@ class ObjectenApiController extends Controller {
 	 *
 	 * @return string The base, without a trailing slash.
 	 *
-	 * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
 	private function baseUrl(): string {
 		// Every route of this controller sits under `/api/v2`; the request's own

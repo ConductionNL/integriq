@@ -15,7 +15,7 @@
  *
  * @link https://www.integriq.nl
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 
 declare(strict_types=1);
@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\WatchedFolder;
  * The pickup settings of a watched folder, read from the synchronization's
  * `sourceConfig` under the names design D6 gives them, with their defaults.
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 final class WatchedFolder {
 
@@ -61,7 +61,7 @@ final class WatchedFolder {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function synchronizationId(): string {
 		return (string)($this->synchronization['id'] ?? $this->synchronization['uuid'] ?? '');
@@ -72,7 +72,7 @@ final class WatchedFolder {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function pattern(): string {
 		return $this->text(key: 'pattern', default: '*');
@@ -83,7 +83,7 @@ final class WatchedFolder {
 	 *
 	 * @return int
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function stableSeconds(): int {
 		return max(0, (int)($this->config()['stableSeconds'] ?? 60));
@@ -94,7 +94,7 @@ final class WatchedFolder {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function after(): string {
 		if ($this->text(key: 'after', default: self::AFTER_MOVE) === self::AFTER_TAG) {
@@ -112,7 +112,7 @@ final class WatchedFolder {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-watched-folder-run-never-publishes-and-only-marks-a-file-after-a-safe-write-req-sftp-004
 	 */
 	public function folderFor(string $outcome): string {
 		return $this->text(key: $outcome . 'Path', default: $outcome);
@@ -154,7 +154,7 @@ final class WatchedFolder {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function mappingId(): string {
 		return trim((string)($this->synchronization['sourceTargetMapping'] ?? ''));
@@ -165,7 +165,7 @@ final class WatchedFolder {
 	 *
 	 * @return array{register: string, schema: string}|null
 	 *
-	 * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
 	 */
 	public function target(): ?array {
 		$parts = explode('/', trim((string)($this->synchronization['targetId'] ?? '')));

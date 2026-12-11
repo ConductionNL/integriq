@@ -81,6 +81,12 @@ function main() {
 		...collectSchemaKeys(ROOT),
 	])
 	const unused = [...existingKeys]
+		// '_<singular>_::_<plural>_' is the key n() reads at runtime; deleting it
+		// un-translates every plural whose singular is still used.
+		.filter(k => {
+			const m = /^_([\s\S]*)_::_[\s\S]*_$/.exec(k)
+			return !(m !== null && (usedKeys.has(m[1]) || dynamicKeys.has(m[1])))
+		})
 		.filter(k => !usedKeys.has(k) && !dynamicKeys.has(k))
 		.sort()
 

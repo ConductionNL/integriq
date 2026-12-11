@@ -16,7 +16,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-connections-account-is-chosen-and-checked-by-an-administrator-req-007
+ * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-connections-account-is-chosen-and-checked-by-an-administrator-req-007
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -67,6 +67,12 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 		$this->addAccount(uid: 'admin');
 		$this->worldSession->setVolatileActiveUser($this->worldUser('admin'));
 		$this->addAccount(uid: 'of-intake', grants: ['create', 'update']);
+		// One enabled mapping: the account's create right is checked on its destination.
+		$this->addOther(
+			schema: 'openformulieren_form_mapping',
+			uuid: 'mapping-melding',
+			data: ['formSlug' => 'melding', 'isEnabled' => true, 'destinationSchema' => 'case']
+		);
 		$this->params = [];
 
 	}//end setUp()
@@ -104,7 +110,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
 	 */
 	public function testGetNeverReturnsTheSecret(): void {
 		$this->addOpenFormulierenConsumer(userId: 'of-intake');
@@ -124,7 +130,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-account-set-is-shown-plainly
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-no-account-set-is-shown-plainly
 	 */
 	public function testNoConsumerReadsAsNoAccount(): void {
 		$data = $this->controller()->getConfig()->getData();
@@ -139,7 +145,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
 	 */
 	public function testSavingAValidAccountCreatesTheConnection(): void {
 		$this->params = ['scheme' => 'openconnector', 'secret' => 'whsec_new', 'userId' => 'of-intake'];
@@ -164,7 +170,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
 	 */
 	public function testAnEmptySecretKeepsTheStoredOne(): void {
 		$this->addOpenFormulierenConsumer(userId: '');
@@ -183,14 +189,19 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-is-refused
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-an-account-without-rights-is-refused
 	 */
 	public function testUnusableAccountsAreRefused(): void {
 		$this->addOpenFormulierenConsumer(userId: 'of-intake');
 		$this->addAccount(uid: 'off', enabled: false);
 		$this->addAccount(uid: 'reader', grants: ['read']);
 
-		foreach (['ghost' => 'does not exist', 'off' => 'is disabled', 'reader' => 'lacks the create, update right'] as $uid => $message) {
+		$refusals = [
+			'ghost' => 'does not exist',
+			'off' => 'is disabled',
+			'reader' => 'lacks create on case, which the enabled form mappings write',
+		];
+		foreach ($refusals as $uid => $message) {
 			$this->params = ['scheme' => 'openconnector', 'userId' => $uid];
 			$response = $this->controller()->setConfig();
 			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus(), $uid);
@@ -207,7 +218,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
 	 */
 	public function testAnUnknownSchemeIsRefused(): void {
 		$this->params = ['scheme' => 'md5', 'secret' => 's', 'userId' => 'of-intake'];
@@ -224,7 +235,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
 	 */
 	public function testAnAdministratorAccountSavesWithAWarning(): void {
 		$this->params = ['scheme' => 'openconnector', 'secret' => 's', 'userId' => 'admin'];
@@ -242,7 +253,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testAChosenAccountJoinsTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['openformulieren-intake' => ['create', 'update']];
@@ -262,7 +273,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testARefusedAccountDoesNotStayInTheIntakeGroup(): void {
 		$this->addAccount(uid: 'reader', grants: ['read']);
@@ -280,7 +291,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
+	 * @spec openspec/changes/archive/2026-10-07-bsn-intake-records-access-rules/specs/open-formulieren-intake/spec.md#scenario-the-chosen-intake-account-joins-the-intake-group
 	 */
 	public function testThePreviousAccountLeavesTheIntakeGroup(): void {
 		$this->worldGroupGrants = ['openformulieren-intake' => ['create', 'update']];
@@ -302,7 +313,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
+	 * @spec openspec/changes/archive/2026-11-12-intake-handler-group-notice/specs/intake-access/spec.md#scenario-an-empty-handler-group-is-announced
 	 */
 	public function testGetReportsWhetherTheHandlerGroupIsEmpty(): void {
 		$this->addOpenFormulierenConsumer(userId: 'of-intake');
@@ -320,4 +331,85 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 		$this->assertSame(['id' => 'openformulieren-behandelaars', 'empty' => false], $data['handlerGroup']);
 
 	}//end testGetReportsWhetherTheHandlerGroupIsEmpty()
+	/**
+	 * A save OpenRegister refuses is answered with 400 and the reason, and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 */
+	public function testARefusedSaveIsReported(): void {
+		$this->worldRefuseWritesTo = ['consumer'];
+		$this->params = ['scheme' => 'openconnector', 'secret' => 's', 'userId' => 'of-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(
+			['errors' => ['The Open Formulieren connection was not saved: OpenRegister refused the create on consumer']],
+			$response->getData()
+		);
+		$this->assertSame([], $this->worldConsumers);
+
+	}//end testARefusedSaveIsReported()
+
+	/**
+	 * When the account's rights cannot be checked, the save goes through with a warning.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#scenario-choosing-a-valid-account
+	 */
+	public function testUncheckableRightsSaveWithAWarning(): void {
+		$this->worldHasPermissionHandler = false;
+		$this->params = ['scheme' => 'openconnector', 'secret' => 's', 'userId' => 'of-intake'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(
+			['The rights of account of-intake could not be checked. Submissions are refused until they can be.'],
+			$response->getData()['warnings']
+		);
+		$this->assertSame('of-intake', array_values($this->worldConsumers)[0]['userId']);
+
+	}//end testUncheckableRightsSaveWithAWarning()
+	/**
+	 * Rights are checked on each enabled mapping's destination schema, and not
+	 * at all while no mapping is enabled.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
+	 */
+	public function testRightsAreCheckedOnEachEnabledMappingsDestination(): void {
+		$this->addAccount(uid: 'reader', grants: ['read']);
+		$this->addOther(
+			schema: 'openformulieren_form_mapping',
+			uuid: 'mapping-vergunning',
+			data: ['formSlug' => 'vergunning', 'isEnabled' => true, 'destinationSchema' => 'permit']
+		);
+		$this->addOther(
+			schema: 'openformulieren_form_mapping',
+			uuid: 'mapping-off',
+			data: ['formSlug' => 'oud', 'isEnabled' => false, 'destinationSchema' => 'archive']
+		);
+		$this->params = ['scheme' => 'openconnector', 'secret' => 's', 'userId' => 'reader'];
+
+		$response = $this->controller()->setConfig();
+
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(
+			expected: 'Account reader lacks create on case, create on permit, which the enabled form mappings write.',
+			actual: $response->getData()['fieldErrors']['userId']
+		);
+
+		unset($this->worldOthers['mapping-melding'], $this->worldOthers['mapping-vergunning']);
+		$this->assertSame(
+			expected: Http::STATUS_OK,
+			actual: $this->controller()->setConfig()->getStatus(),
+			message: 'no enabled mapping, nothing to check'
+		);
+
+	}//end testRightsAreCheckedOnEachEnabledMappingsDestination()
 }//end class

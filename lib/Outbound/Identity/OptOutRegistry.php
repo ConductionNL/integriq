@@ -15,8 +15,8 @@
  * OpenRegister. The unsubscribe link writes one from a public request with no
  * session, which OpenRegister refuses, and the read that decides whether to
  * send must not be one a permission check can empty (integriq#2114). The
- * `recipient_opt_out` schema is read-only history: MigrateOptOutsToTable copies
- * it into the table and nothing writes it any more.
+ * `recipient_opt_out` schema they were first stored under was copied into the
+ * table by a repair step and retired one release later.
  *
  * @category Outbound
  * @package  OCA\Integriq\Outbound\Identity
@@ -35,8 +35,8 @@
  * decideMany() is the one decision function. Every suppression, every exempt
  * override and every recorded change goes to the append-only opt-out log.
  *
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md
  */
 
 declare(strict_types=1);
@@ -63,17 +63,9 @@ use Throwable;
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) -- decide, record, erase, list and the
  * fail-closed wrapper are the vocabulary the spec names.
  *
- * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md
+ * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md
  */
 class OptOutRegistry implements OptOutRegistryInterface {
-
-	/**
-	 * The OpenRegister schema opt-outs were stored under before the table.
-	 * Read-only history: only MigrateOptOutsToTable reads it.
-	 *
-	 * @var string
-	 */
-	public const SCHEMA = 'recipient_opt_out';
 
 	/**
 	 * Every scope.
@@ -206,7 +198,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return bool True unless an administrator set the flag to false.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function isAuthorityEnabled(): bool {
 		$raw = strtolower(trim($this->appConfig->getValueString('integriq', self::CONFIG_AUTHORITY, 'true')));
@@ -225,7 +217,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return array{send:bool,overridden:bool,reason:string,code:string} The decision.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
 	 */
 	public function decide(string $address, string $category, ?string $caseRef = null): array {
 		$decisions = $this->decideMany(
@@ -271,8 +263,8 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) -- probe is the decision event's contract field, passed through.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
-	 * @spec openspec/changes/opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-a-probe-answers-without-writing-req-ooa-012
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-ask-through-a-public-decision-event-req-ooa-002
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-per-purpose/specs/outbound-opt-out-authority/spec.md#requirement-a-probe-answers-without-writing-req-ooa-012
 	 */
 	public function decideMany(
 		string $channel,
@@ -320,7 +312,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return array<string,array<string,mixed>> One decision per recipient, keyed by the address as given.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-every-integriq-sender-asks-the-opt-out-list-before-it-sends-req-ooa-001
 	 */
 	public function decideForSend(string $channel, string $category, array $recipients, array $options = []): array {
 		$send = new OwnSendRequest(channel: $channel, category: $category);
@@ -434,7 +426,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @throws InvalidArgumentException When the request is incomplete.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-sibling-apps-record-wishes-through-a-public-change-event-req-ooa-003
 	 */
 	public function record(array $request): int {
 		$state = (string)($request['state'] ?? '');
@@ -560,7 +552,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return OptOut The stored opt-out. Adding the same one twice returns the first.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function add(
 		string $address,
@@ -597,7 +589,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return array{results:list<array<string,mixed>>,total:int} The page.
 	 *
-	 * @spec openspec/changes/opt-outs-in-an-app-table-and-routing-rules-read-as-config/specs/outbound-sender-identity/spec.md
+	 * @spec openspec/specs/outbound-sender-identity/spec.md
 	 */
 	public function page(int $limit = 50, int $offset = 0): array {
 		$rows = array_map(
@@ -618,7 +610,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return array{results:list<array<string,mixed>>} The page.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-suppressions-and-overrides-are-logged-req-ooa-007
 	 */
 	public function logPage(int $limit = 50, int $offset = 0, string $correlationId = ''): array {
 		$rows = array_map(
@@ -637,7 +629,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return bool True when it is exempt.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-the-exempt-categories-are-a-fixed-floor-req-ooa-004
 	 */
 	public function isProtected(string $category): bool {
 		return $this->categories->isExempt($category);
@@ -970,7 +962,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @throws InvalidArgumentException When there is no contact ref.
 	 *
-	 * @spec openspec/changes/opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-contact-erasure-keeps-the-opt-out-req-ooa-010
+	 * @spec openspec/changes/archive/2026-10-07-opt-out-before-send/specs/outbound-opt-out-authority/spec.md#requirement-contact-erasure-keeps-the-opt-out-req-ooa-010
 	 */
 	private function eraseContact(string $contactRef, string $sourceApp, string $correlationId): int {
 		$contactRef = trim($contactRef);
@@ -1008,7 +1000,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
+	 * @spec openspec/changes/archive/2026-10-07-digital-post-service-account-and-log-redaction/specs/outbound-opt-out-authority/spec.md#requirement-an-erasure-redacts-the-earlier-log-entries-req-ooa-013
 	 */
 	private function redactLog(array $addresses): void {
 		foreach ($this->log->findForAddresses(addresses: $addresses) as $entry) {

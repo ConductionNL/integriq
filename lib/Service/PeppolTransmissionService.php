@@ -279,7 +279,8 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 					'detail' => $this->l->t('Transmission queued'),
 					'attempts' => [],
 				],
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION)
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION),
+				_rbac: false
 			);
 		}//end if
 
@@ -300,7 +301,7 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 	 *
 	 * @return ObjectEntity The updated transmission.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
 	 */
 	private function attemptSubmission(ObjectEntity $transmission, string $payloadFileUri): ObjectEntity {
 		$data = $transmission->getObject();
@@ -327,7 +328,8 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+				_rbac: false
 			);
 
 			$this->emitDeliveryStatus(transmission: $saved);
@@ -340,7 +342,8 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid())
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+				_rbac: false
 			);
 
 			$this->logger->warning(
@@ -371,7 +374,7 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 	 *
 	 * @throws PeppolProviderException When the reference does not name a readable, non-empty file.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
 	 */
 	private function readPayload(string $payloadFileUri): string {
 		$content = null;
@@ -451,7 +454,9 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 					'transmissionId' => $transmissionId,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -481,7 +486,8 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+			_rbac: false
 		);
 
 		$this->emitDeliveryStatus(transmission: $saved);
@@ -507,7 +513,7 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 	 * @return array<ObjectEntity> The created CloudEvent messages; empty when nothing was announced.
 	 *
 	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-an-inbound-document-is-republished-as-a-cloudevent
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	public function handleInboundDocument(string $senderPeppolId, string $documentType, string $payloadReference): array {
 		$record = $this->findInboundDocument(accessPointReference: $payloadReference);
@@ -578,7 +584,7 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 	 * @throws PeppolProviderException When no Peppol source is configured or the Access Point fails.
 	 * @throws Throwable When the file cannot be stored.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	private function storeInboundFile(ObjectEntity $record, string $reference): File {
 		$configuration = $this->inboundSourceConfiguration();
@@ -606,7 +612,7 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 	 *
 	 * @throws PeppolProviderException When no active Peppol source is configured.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	private function inboundSourceConfiguration(): array {
 		$matches = $this->objectService->findAll(
@@ -643,7 +649,7 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 	 *
 	 * @return ObjectEntity|null The record, or null when this reference is new.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	private function findInboundDocument(string $accessPointReference): ?ObjectEntity {
 		if ($accessPointReference === '') {
@@ -681,7 +687,7 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 	 *
 	 * @return ObjectEntity The saved record.
 	 *
-	 * @spec openspec/changes/peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	private function saveInboundDocument(array $data, ?string $uuid): ObjectEntity {
 		return $this->objectService->saveObject(
@@ -710,7 +716,9 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 					'isEnabled' => true,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -760,7 +768,9 @@ class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 					'documentType' => $documentType,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 

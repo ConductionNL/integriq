@@ -77,7 +77,7 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	 * @param ApprovalService $approvalService The approval state machine.
 	 * @param EndpointService $endpointService Resumes a suspended endpoint rule-pipeline run.
 	 * @param SynchronizationService $synchronizationService Resumes a gated Synchronization batch run.
-	 * @param FlowRunnerService $flowRunnerService Resumes (approve) or stops (reject) a flow-sourced suspension.
+	 * @param RetiredFlowRunCloser $retiredFlowRuns Stops a retired runner's flow_run when its approval is rejected.
 	 * @param OrObjectService $orObjectService OpenRegister object service (loads the gated synchronization).
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
@@ -88,7 +88,7 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 		private readonly ApprovalService $approvalService,
 		private readonly EndpointService $endpointService,
 		private readonly SynchronizationService $synchronizationService,
-		private readonly FlowRunnerService $flowRunnerService,
+		private readonly RetiredFlowRunCloser $retiredFlowRuns,
 		private readonly OrObjectService $orObjectService,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
@@ -202,10 +202,9 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	/**
 	 * Let the suspended run reflect a rejection, per its FK kind.
 	 *
-	 * Flow-sourced suspension (flowRunId): stop the app-local flow_run — no
-	 * pipeline to re-invoke (self-contained, per `ApprovalService::reject()`'s
-	 * own docblock), but the flow_run's OWN status must still reflect the
-	 * rejection (flow-orchestration REQ-005).
+	 * Suspension of the retired step-list runner (flowRunId): stop that
+	 * flow_run, so its own status reflects the rejection (flow-orchestration
+	 * REQ-005). There is no runner left to re-invoke.
 	 *
 	 * Engine-run suspension (engineRunUuid): wake the suspended OpenRegister
 	 * run with the rejection so the approval node routes or fails it now.
@@ -217,11 +216,11 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function propagateRejection(ApprovalDecisionRun $run): void {
 		if (empty($run->data['flowRunId']) === false) {
-			$this->flowRunnerService->stopFromApprovalOutcome(approvalRequest: $run->approvalRequest);
+			$this->retiredFlowRuns->closeOnRejection(approvalRequest: $run->approvalRequest);
 		}
 
 		if (empty($run->data['engineRunUuid']) === false) {
@@ -397,62 +396,30 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	}//end approveSynchronizationGate()
 
 	/**
-	 * Resume a suspended flow run via `FlowRunnerService::resumeFromApproval()`
-	 * and finalize the approval_request with the resumed run's outcome.
+	 * Refuse to approve a suspension of the retired step-list flow runner.
 	 *
-	 * @param ApprovalDecisionRun $run The pending, authorized-to-act-on decision.
+	 * That runner is gone: every flow runs on OpenRegister's engine, so a
+	 * run it paused cannot resume. The request stays pending and untouched;
+	 * rejecting it stops the old run. Run the migrated flow again instead.
 	 *
-	 * @return JSONResponse
+	 * @param ApprovalDecisionRun $run The pending decision.
 	 *
-	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-approval-step-suspends-and-resumes-the-flow-run-req-005
+	 * @return JSONResponse The 410 answer.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 */
 	private function approveFlowSuspension(ApprovalDecisionRun $run): JSONResponse {
-		$flowRunData = $this->resumeFlowRun(run: $run);
-		$approvalRequest = $this->completeDecision(run: $run, resumeResult: $run->resumeResult);
+		$this->logger->warning(
+			'ApprovalDecisionService: approve refused, the flow run belongs to the retired flow runner',
+			['id' => $run->approvalRequest->getUuid(), 'flowRunId' => ($run->data['flowRunId'] ?? null)]
+		);
 
-		$flowRunData['_approval'] = $this->approvalSummary(approvalRequest: $approvalRequest);
+		return new JSONResponse(
+			['error' => $this->l->t('This approval paused a flow of the old flow runner, which no longer exists. Reject it, then run the flow again.')],
+			Http::STATUS_GONE
+		);
 
-		return new JSONResponse($flowRunData, $run->statusCode);
 	}//end approveFlowSuspension()
-
-	/**
-	 * Resume the flow run and note on the decision how that went.
-	 *
-	 * @param ApprovalDecisionRun $run The decision.
-	 *
-	 * @return array<string,mixed> The resumed flow run's data, or the error.
-	 */
-	private function resumeFlowRun(ApprovalDecisionRun $run): array {
-		try {
-			$flowRun = $this->flowRunnerService->resumeFromApproval(approvalRequest: $run->approvalRequest);
-			$flowRunData = $flowRun->getObject();
-			$run->resumeResult = $this->flowResumeResult(flowRunData: $flowRunData);
-			return $flowRunData;
-		} catch (Throwable $e) {
-			$this->logger->error('ApprovalDecisionService: resumed flow run failed: ' . $e->getMessage(), ['exception' => $e]);
-			$run->resumeResult = 'error';
-			$run->statusCode = Http::STATUS_INTERNAL_SERVER_ERROR;
-			return ['error' => $e->getMessage()];
-		}
-
-	}//end resumeFlowRun()
-
-	/**
-	 * The resume result of a flow run: error when it stopped, dead-lettered or failed.
-	 *
-	 * @param array<string,mixed> $flowRunData The resumed flow run's data.
-	 *
-	 * @return string `success` or `error`.
-	 */
-	private function flowResumeResult(array $flowRunData): string {
-		$flowRunErrorStatuses = ['stopped', 'dead_letter', 'failed'];
-		if (in_array(($flowRunData['status'] ?? ''), $flowRunErrorStatuses, true) === true) {
-			return 'error';
-		}
-
-		return 'success';
-
-	}//end flowResumeResult()
 
 	/**
 	 * Resolve an ENGINE-run approval: finalize the approval_request, then
@@ -469,7 +436,7 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function approveEngineSuspension(ApprovalDecisionRun $run): JSONResponse {
 		$signalled = $this->signalEngineRun(run: $run, decision: 'approved');
@@ -504,7 +471,7 @@ class ApprovalDecisionService implements ApprovalDecisionServiceInterface {
 	 *
 	 * @return boolean True when the signal was delivered.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#1-the-missing-node
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#1-the-missing-node
 	 */
 	private function signalEngineRun(ApprovalDecisionRun $run, string $decision): bool {
 		if ($this->engineSignal === null) {

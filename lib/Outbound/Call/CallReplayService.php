@@ -218,7 +218,7 @@ class CallReplayService implements CallReplayServiceInterface {
 	 * @return array<string,mixed> What happened.
 	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md
-	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 * @spec openspec/changes/archive/2026-11-30-call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 	 */
 	private function send(ReplayTarget $call, array $request): array {
 		try {
@@ -271,7 +271,7 @@ class CallReplayService implements CallReplayServiceInterface {
 	 * @return array<string,mixed> The outcome.
 	 *
 	 * @spec openspec/specs/outbound-call-log/spec.md
-	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 * @spec openspec/changes/archive/2026-11-30-call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 	 */
 	private function dispatchFailed(ReplayTarget $call, array $request, CallDispatchException $exception): array {
 		$deadLetterRef = $this->deadLetterIfExhausted(uuid: $call->uuid, error: $exception->getMessage());
@@ -501,7 +501,7 @@ class CallReplayService implements CallReplayServiceInterface {
 	 *
 	 * @return string The error, or the policy's own wording when the attempt said nothing.
 	 *
-	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
+	 * @spec openspec/changes/archive/2026-11-30-call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
 	 */
 	private static function deadLetterError(string $error): string {
 		if ($error === '') {
@@ -518,7 +518,7 @@ class CallReplayService implements CallReplayServiceInterface {
 	 *
 	 * @return list<array<string,mixed>> The replays' rows.
 	 *
-	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
+	 * @spec openspec/changes/archive/2026-11-30-call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
 	 */
 	private function replaysOf(string $uuid): array {
 		$result = $this->objectService->findAll(
@@ -557,7 +557,7 @@ class CallReplayService implements CallReplayServiceInterface {
 	 *
 	 * @return string The dead-letter entry's uuid, or '' when the call is not dead-lettered by this attempt.
 	 *
-	 * @spec openspec/changes/call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
+	 * @spec openspec/changes/archive/2026-11-30-call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-the-retry-schedule-is-configuration-per-connection-req-ocd-004
 	 */
 	private function deadLetterIfExhausted(string $uuid, string $error): string {
 		$record = $this->recorder->read($uuid);
@@ -600,7 +600,10 @@ class CallReplayService implements CallReplayServiceInterface {
 					],
 				],
 			],
-			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: self::SCHEMA_DEAD_LETTER)
+			options: RegisterSave::options(register: MessageRecorder::REGISTER, schema: self::SCHEMA_DEAD_LETTER),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 		if ($entry instanceof ObjectEntity) {

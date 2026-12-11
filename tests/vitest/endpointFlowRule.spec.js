@@ -30,6 +30,7 @@ vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() 
 // The @nextcloud/vue barrel registers its own l10n on import, which the node
 // l10n stub cannot serve. Each component is stood in by one that keeps the
 // real name and renders its default slot, so the templates still render.
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -55,7 +56,7 @@ vi.mock('@nextcloud/vue', async () => {
 		NcSelect: stub('NcSelect', selectProps),
 		NcButton: stub('NcButton', ['disabled', 'variant']),
 		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', ['modelValue']),
-		NcDialog: stub('NcDialog', ['name', 'size', 'noClose']),
+		CnDialog: stub('CnDialog', ['name', 'size', 'noClose']),
 		NcEmptyContent: stub('NcEmptyContent', ['name']),
 		NcInputField: stub('NcInputField', ['modelValue', 'label']),
 		NcLoadingIcon: stub('NcLoadingIcon'),
@@ -68,7 +69,7 @@ vi.mock('@nextcloud/vue', async () => {
 // main.js installs `t` on app.config.globalProperties; the mounts carry it.
 const global = { mocks: { t: (_app, text) => text } }
 
-const FLOWS = { data: { results: [{ id: 'flow-1', name: 'Melding intake' }] } }
+const FLOWS = { data: { results: [{ id: 3, uuid: 'flow-1', name: 'Melding intake' }] } }
 
 describe('the flow action on an endpoint rule', () => {
 	beforeEach(() => {
@@ -82,15 +83,15 @@ describe('the flow action on an endpoint rule', () => {
 		expect(UNDISPATCHED_ACTION_TYPES).not.toContain('flow')
 	})
 
-	it('loads the flows from OpenRegister into a labelled picker', async () => {
+	it('loads OpenRegister\'s engine flows, by uuid, into a labelled picker', async () => {
 		const wrapper = mount(FlowForm, { props: { id: 'flow-1' }, global })
 		await flushPromises()
 
 		expect(get).toHaveBeenCalledTimes(1)
 		expect(get.mock.calls[0][0]).toContain(
-			'/apps/openregister/api/objects/integriq/flow',
+			'/apps/openregister/api/flows',
 		)
-		expect(get.mock.calls[0][1]).toEqual({ params: { _limit: 500 } })
+		expect(get.mock.calls[0][1]).toEqual({ params: { limit: 200 } })
 		const picker = wrapper.findComponent({ name: 'NcSelect' })
 		expect(picker.props('inputLabel')).toBe('Flow')
 		expect(picker.props('modelValue')).toMatchObject({

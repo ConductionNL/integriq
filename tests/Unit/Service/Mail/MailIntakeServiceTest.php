@@ -77,6 +77,13 @@ class MailIntakeServiceTest extends TestCase {
 	private array $existingRows = [];
 
 	/**
+	 * The arguments of every findAll() call.
+	 *
+	 * @var array<int,array{config:array,rbac:bool,multitenancy:bool}>
+	 */
+	private array $findAllCalls = [];
+
+	/**
 	 * The service under test.
 	 *
 	 * @var MailIntakeService
@@ -93,9 +100,11 @@ class MailIntakeServiceTest extends TestCase {
 
 		$this->saved = [];
 		$this->existingRows = [];
+		$this->findAllCalls = [];
 		$this->objectService = ObjectServiceMockBuilder::make($this);
 		$this->objectService->method('findAll')->willReturnCallback(
-			function (): array {
+			function (array $config = [], bool $rbac = true, bool $multitenancy = true): array {
+				$this->findAllCalls[] = ['config' => $config, 'rbac' => $rbac, 'multitenancy' => $multitenancy];
 				return ['results' => $this->existingRows, 'total' => count($this->existingRows)];
 			}
 		);
@@ -255,6 +264,39 @@ class MailIntakeServiceTest extends TestCase {
 		$this->assertSame([], $this->saved);
 
 	}//end testKnownMessageIsNotStoredTwice()
+
+	/**
+	 * The de-duplication lookup is an engine read narrowed to one source and
+	 * one message id: an RBAC denial must not read as "this message is new"
+	 * (#2114).
+	 *
+	 * @return void
+	 */
+	public function testTheDuplicateLookupIsAnEngineRead(): void {
+		$this->service->findByMessageId('source-1', 'id-1');
+
+		$this->assertCount(1, $this->findAllCalls);
+		$call = $this->findAllCalls[0];
+		$this->assertFalse($call['rbac']);
+		$this->assertFalse($call['multitenancy']);
+		$this->assertSame('source-1', $call['config']['filters']['sourceId']);
+		$this->assertSame('id-1', $call['config']['filters']['messageId']);
+		$this->assertSame(1, $call['config']['limit']);
+
+	}//end testTheDuplicateLookupIsAnEngineRead()
+
+	/**
+	 * A first row that is not an object entity is no match.
+	 *
+	 * @return void
+	 */
+	public function testAFirstRowThatIsNotAnEntityIsNoMatch(): void {
+		$this->existingRows = [['messageId' => 'id-1']];
+
+		$this->assertNull($this->service->findByMessageId('source-1', 'id-1'));
+		$this->assertCount(1, $this->findAllCalls);
+
+	}//end testAFirstRowThatIsNotAnEntityIsNoMatch()
 
 	/**
 	 * The event refuses an outcome it does not know.

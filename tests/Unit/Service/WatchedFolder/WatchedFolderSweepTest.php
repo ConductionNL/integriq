@@ -15,7 +15,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/sources-sftp-adapter-watched-folder/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
+ * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
  */
 
 declare(strict_types=1);
@@ -155,4 +155,63 @@ final class WatchedFolderSweepTest extends TestCase {
 			marker: $this->createMock(originalClassName: WatchedFileMarker::class)
 		);
 	}//end service()
+
+	/**
+	 * A contract the store returns as an entity counts as known, like an array one.
+	 *
+	 * @return void
+	 */
+	public function testAContractEntityCountsAsKnown(): void {
+		$folders = $this->createMock(originalClassName: WatchedFolders::class);
+		$folders->method('all')->willReturn([$this->watched(id: 'sync-1', targetId: 'opencatalogi/publication')]);
+		$folders->method('listed')->willReturn([41, 42]);
+		$folders->expects($this->once())->method('queue')->with(42, 'sync-1')->willReturn(true);
+
+		$entity = new class implements \JsonSerializable {
+			public function jsonSerialize(): array {
+				return ['synchronizationId' => 'sync-1', 'originId' => 'nextcloud-file:41'];
+			}
+		};
+		$contracts = $this->createMock(originalClassName: SynchronizationContractServiceInterface::class);
+		$contracts->method('findAllObjects')->willReturn([$entity]);
+
+		$service = new WatchedFolderService(
+			folders: $folders,
+			contracts: $contracts,
+			delivery: $this->createMock(originalClassName: WatchedFileDelivery::class),
+			marker: $this->createMock(originalClassName: WatchedFileMarker::class)
+		);
+
+		$this->assertSame(expected: ['queued' => 1, 'stopped' => []], actual: $service->sweep());
+	}//end testAContractEntityCountsAsKnown()
+
+	/**
+	 * Ingest answers `unwatched` for an unknown synchronization and `gone` for a vanished file, writing nothing.
+	 *
+	 * @return void
+	 */
+	public function testIngestOfAnUnwatchedSyncOrAVanishedFileWritesNothing(): void {
+		$watched = $this->watched(id: 'sync-1', targetId: 'opencatalogi/publication');
+		$folders = $this->createMock(originalClassName: WatchedFolders::class);
+		$folders->method('byId')->willReturnCallback(
+			static fn (string $synchronizationId): ?WatchedFolder => ($synchronizationId === 'sync-1' ? $watched : null)
+		);
+		$folders->method('fileIn')->willReturn(null);
+
+		$contracts = $this->createMock(originalClassName: SynchronizationContractServiceInterface::class);
+		$contracts->method('findBySyncAndOrigin')->willReturn(null);
+		$contracts->expects($this->never())->method('createFromArray');
+		$delivery = $this->createMock(originalClassName: WatchedFileDelivery::class);
+		$delivery->expects($this->never())->method('deliver');
+
+		$service = new WatchedFolderService(
+			folders: $folders,
+			contracts: $contracts,
+			delivery: $delivery,
+			marker: $this->createMock(originalClassName: WatchedFileMarker::class)
+		);
+
+		$this->assertSame(expected: 'unwatched', actual: $service->ingest(synchronizationId: 'sync-x', fileId: 7));
+		$this->assertSame(expected: 'gone', actual: $service->ingest(synchronizationId: 'sync-1', fileId: 7));
+	}//end testIngestOfAnUnwatchedSyncOrAVanishedFileWritesNothing()
 }//end class

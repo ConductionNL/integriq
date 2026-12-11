@@ -21,14 +21,21 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\UserController;
+use OCA\Integriq\Service\SecondFactorGate;
 use OCA\Integriq\Service\SecurityService;
+use OCA\Integriq\Service\UserApiOriginPolicy;
 use OCA\Integriq\Service\UserServiceInterface;
+use OCP\AppFramework\Http\Attribute\BruteForceProtection;
 use OCP\AppFramework\Http\Response;
+use OCP\Authentication\TwoFactorAuth\IRegistry;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use OCP\IConfig;
+use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
+use OCP\ISession;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
@@ -42,8 +49,8 @@ use RuntimeException;
  * user manager, session, user service and logger call.
  *
  * The cache is an in-memory one, so the real SecurityService runs. The
- * session id and name depend on the PHP setup and are recorded only as
- * present or not.
+ * session name depends on the PHP setup and is recorded only as present
+ * or not; the session id is never in the body (#2851).
  *
  * Regenerate the golden file on the code it must describe with
  * LOGIN_GOLDEN=1.
@@ -164,11 +171,51 @@ class UserControllerLoginGoldenTest extends TestCase {
 				$this->log[] = ['logger.warning', $message, array_keys($context)];
 			}
 		);
+		$logger->method('info')->willReturnCallback(
+			function ($message, array $context = []) {
+				// Only the controller's own refusal lines; SecurityService's events are not pinned here.
+				if (str_starts_with((string)$message, 'Integriq API login') === true) {
+					$this->log[] = ['logger.info', $message, array_keys($context)];
+				}
+			}
+		);
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 
-		return new UserController('integriq', $request, $userManager, $session, new SecurityService($cacheFactory, $logger), $logger, $userService, $l10n);
+		$registry = $this->createMock(IRegistry::class);
+		$registry->method('getProviderStates')->willReturnCallback(fn () => ($this->case['twoFactor'] ?? []));
+
+		$config = $this->createMock(IConfig::class);
+		$config->method('getAppValue')->willReturn('https://app.example');
+		$config->method('getSystemValue')->willReturnCallback(
+			fn (string $key, $default = '') => ($this->case['system'][$key] ?? $default)
+		);
+
+		$groupManager = $this->createMock(IGroupManager::class);
+		$phpSession = $this->createMock(ISession::class);
+		$phpSession->method('regenerateId')->willReturnCallback(
+			function (bool $deleteOldSession = true) {
+				$this->log[] = ['phpSession.regenerateId', $deleteOldSession];
+			}
+		);
+		$groupManager->method('isInGroup')->willReturnCallback(
+			fn (string $uid, string $group) => in_array($group, ($this->case['groups'] ?? []), true)
+		);
+
+		return new UserController(
+			'integriq',
+			$request,
+			$userManager,
+			$session,
+			new SecurityService($cacheFactory, $logger),
+			$logger,
+			$userService,
+			$l10n,
+			new SecondFactorGate($registry, $config, $groupManager, $logger),
+			new UserApiOriginPolicy($config),
+			$phpSession
+		);
 	}//end controller()
 
 	/**
@@ -182,6 +229,9 @@ class UserControllerLoginGoldenTest extends TestCase {
 		return [
 			'success' => ['params' => $valid],
 			'success-with-origin' => ['params' => $valid, 'headers' => ['Origin' => 'https://app.example']],
+			'unlisted-origin' => ['params' => $valid, 'headers' => ['Origin' => 'https://evil.example']],
+			'two-factor-enabled' => ['params' => $valid, 'twoFactor' => ['totp' => true]],
+			'two-factor-enforced' => ['params' => $valid, 'system' => ['twofactor_enforced' => 'true']],
 			'missing-password' => ['params' => ['username' => 'jan']],
 			'short-username' => ['params' => ['username' => 'j', 'password' => 'x']],
 			'bad-username' => ['params' => ['username' => 'jan<', 'password' => 'x']],
@@ -211,7 +261,6 @@ class UserControllerLoginGoldenTest extends TestCase {
 	private function describe(Response $response): array {
 		$data = $response->getData();
 		if (isset($data['session']) === true) {
-			$data['session']['id'] = ($data['session']['id'] !== '' ? 'present' : 'empty');
 			$data['session']['name'] = ($data['session']['name'] !== '' ? 'present' : 'empty');
 		}
 
@@ -260,4 +309,49 @@ class UserControllerLoginGoldenTest extends TestCase {
 
 		$this->assertSame(json_decode((string)file_get_contents(self::GOLDEN), true), json_decode($encoded, true));
 	}//end testEveryCaseMatchesTheGoldenFile()
+
+	/**
+	 * A right password on a two-factor or disabled account answers exactly
+	 * like a wrong password, also with an allowed Origin, and all three are
+	 * throttled and counted as a failed attempt.
+	 *
+	 * @return void
+	 */
+	public function testRefusedCorrectPasswordIsIndistinguishableFromWrongPassword(): void {
+		$valid = ['username' => 'jan', 'password' => 'geheim'];
+		$origin = ['Origin' => 'https://app.example'];
+		$outcomes = [];
+		$refusals = [
+			'wrong' => ['check' => 'false'],
+			'twoFactor' => ['twoFactor' => ['totp' => true]],
+			'disabled' => ['enabled' => false],
+		];
+		foreach ($refusals as $name => $extra) {
+			$this->case = array_merge(['params' => $valid, 'headers' => $origin], $extra);
+			$this->cache = [];
+			$this->log = [];
+			$response = $this->controller()->login();
+			$this->assertTrue($response->isThrottled(), $name . ' must be throttled');
+			$this->assertSame(['action' => 'integriq_api_login'], $response->getThrottleMetadata());
+			$this->assertSame(1, ($this->cache['integriq_login_attempts_jan'] ?? null), $name . ' must count as a failed attempt');
+			$this->assertNotContains(['session.setUser', 'jan'], $this->log, $name . ' must not create a session');
+			$outcomes[$name] = $this->describe($response);
+		}
+
+		$this->assertSame(401, $outcomes['twoFactor']['status']);
+		$this->assertSame($outcomes['wrong'], $outcomes['twoFactor']);
+		$this->assertSame($outcomes['wrong'], $outcomes['disabled']);
+	}//end testRefusedCorrectPasswordIsIndistinguishableFromWrongPassword()
+
+	/**
+	 * Core only registers throttle() when the method carries the attribute.
+	 *
+	 * @return void
+	 */
+	public function testLoginCarriesBruteForceProtection(): void {
+		$attributes = (new \ReflectionMethod(UserController::class, 'login'))->getAttributes(BruteForceProtection::class);
+
+		$this->assertCount(1, $attributes);
+		$this->assertSame('integriq_api_login', $attributes[0]->getArguments()['action']);
+	}//end testLoginCarriesBruteForceProtection()
 }//end class

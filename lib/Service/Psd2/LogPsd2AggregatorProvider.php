@@ -60,17 +60,6 @@ class LogPsd2AggregatorProvider implements Psd2AggregatorProviderInterface {
 	];
 
 	/**
-	 * Per-process counter for synthetic consent references (`REQ-SANDBOX-<n>`).
-	 *
-	 * A per-process, in-memory counter is sufficient for a sandbox binding:
-	 * references only need to be locally unique for the duration of one
-	 * request/job run; global uniqueness is not required for a mock id.
-	 *
-	 * @var integer
-	 */
-	private static int $counter = 0;
-
-	/**
 	 * {@inheritDoc}
 	 *
 	 * @param array $sourceConfiguration The PSD2 source's `configuration` object (unused — the log provider needs no secret).
@@ -82,8 +71,10 @@ class LogPsd2AggregatorProvider implements Psd2AggregatorProviderInterface {
 	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002
 	 */
 	public function createRequisition(array $sourceConfiguration, string $institutionId, string $redirectUrl): array {
-		self::$counter++;
-		$reference = 'REQ-SANDBOX-' . self::$counter;
+		// Random, not a per-process counter: every PHP worker started at 1,
+		// so a second connection reused a finalised reference and its
+		// callback was refused as a replay.
+		$reference = 'REQ-SANDBOX-' . bin2hex(random_bytes(8));
 
 		return [
 			'reference' => $reference,

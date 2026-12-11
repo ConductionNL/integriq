@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -43,7 +43,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  *
- * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md
  */
 class StufZknSyncServiceTest extends TestCase {
 
@@ -105,6 +105,13 @@ class StufZknSyncServiceTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * When true, every save to the zaak target schema throws.
+	 *
+	 * @var boolean
+	 */
+	private bool $failTargetSaves = false;
+
 	protected function setUp(): void {
 		parent::setUp();
 
@@ -168,6 +175,10 @@ class StufZknSyncServiceTest extends TestCase {
 				$schema = $options->target->schema;
 				$uuid = $options->uuid;
 				$key = (string)$schema;
+				if ($this->failTargetSaves === true && $schema === StufZknSyncService::DEFAULT_ZAAK_SCHEMA) {
+					throw new \RuntimeException('zaken register is read-only');
+				}
+
 				$this->saved[$key][] = ['object' => $object, 'register' => $register, 'uuid' => $uuid];
 				$entity = $this->entity($object, ($uuid ?? 'saved-uuid-' . count($this->saved[$key])));
 
@@ -415,7 +426,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-redelivered-inbound-message-is-acknowledged-without-duplicating-state
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-redelivered-inbound-message-is-acknowledged-without-duplicating-state
 	 */
 	public function testRedeliveredInboundMessageDoesNotDuplicate(): void {
 		$first = $this->service->receiveInbound($this->zakLk01(referenceNumber: 'REF-DUP'));
@@ -483,7 +494,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-inbound-receipt-works-even-with-no-active-source-configured
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-inbound-receipt-works-even-with-no-active-source-configured
 	 */
 	public function testReceiveInboundWorksWithoutAnyConfiguredSource(): void {
 		$reply = $this->service->receiveInbound($this->zakLk01());
@@ -497,7 +508,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
 	 */
 	public function testRetryFailedIsIsolatedPerRow(): void {
 		$this->sources[] = $this->sourceEntity();
@@ -533,4 +544,127 @@ XML;
 		$this->assertSame(1, $retried);
 
 	}//end testRetryFailedIsIsolatedPerRow()
+	/**
+	 * A failing OR upsert is recorded as a failed inbound message and
+	 * answered with an Fo03 `processing_failed`; a redelivery of that
+	 * reference is processed again and updates the same message row.
+	 *
+	 * @return void
+	 */
+	public function testAFailedUpsertRepliesFo03AndARedeliveryReprocessesTheSameRow(): void {
+		$this->failTargetSaves = true;
+		$this->logger->expects($this->once())->method('warning')
+			->with($this->stringContains('inbound OR upsert failed: zaken register is read-only'));
+
+		$reply = $this->service->receiveInbound($this->zakLk01(referenceNumber: 'REF-F'));
+
+		$this->assertStringContainsString('Fo03Bericht', $reply);
+		$this->assertStringContainsString('REF-F', $reply);
+		$failed = $this->saved[StufZknSyncService::SCHEMA_MESSAGE][0];
+		$this->assertSame('failed', $failed['object']['status']);
+		$this->assertSame('zaken register is read-only', $failed['object']['error']);
+		$this->assertNull($failed['uuid']);
+
+		// The failed row is what the redelivery finds.
+		$this->messages[] = $this->entity($failed['object'], 'msg-failed');
+		$this->failTargetSaves = false;
+
+		$second = $this->service->receiveInbound($this->zakLk01(referenceNumber: 'REF-F'));
+
+		$this->assertStringContainsString('Bv03Bericht', $second);
+		$retried = $this->saved[StufZknSyncService::SCHEMA_MESSAGE][1];
+		$this->assertSame('processed', $retried['object']['status']);
+		$this->assertSame('msg-failed', $retried['uuid']);
+		$this->assertCount(1, $this->saved[StufZknSyncService::DEFAULT_ZAAK_SCHEMA]);
+
+	}//end testAFailedUpsertRepliesFo03AndARedeliveryReprocessesTheSameRow()
+
+	/**
+	 * A second kennisgeving for a known identificatie updates that object in
+	 * place rather than creating another.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateForAKnownIdentificatieUpdatesTheExistingObject(): void {
+		$this->targets['zaken:zaak:ZAAK-1'] = $this->entity(['identificatie' => 'ZAAK-1'], 'zaak-uuid-1');
+
+		$reply = $this->service->receiveInbound($this->zakLk01(processingKind: 'W', referenceNumber: 'REF-W'));
+
+		$this->assertStringContainsString('Bv03Bericht', $reply);
+		$saved = $this->saved[StufZknSyncService::DEFAULT_ZAAK_SCHEMA][0];
+		$this->assertSame('zaak-uuid-1', $saved['uuid']);
+		$this->assertSame('Kapvergunning', $saved['object']['omschrijving']);
+
+	}//end testAnUpdateForAKnownIdentificatieUpdatesTheExistingObject()
+
+	/**
+	 * A document kennisgeving lands in the source's configured document
+	 * register/schema, and in the defaults without a source.
+	 *
+	 * @return void
+	 */
+	public function testADocumentGoesToTheConfiguredDocumentTarget(): void {
+		$this->service->receiveInbound($this->edcLk01('REF-D1'));
+		$this->assertSame(StufZknSyncService::DEFAULT_DOCUMENT_REGISTER, $this->saved[StufZknSyncService::DEFAULT_DOCUMENT_SCHEMA][0]['register']);
+		$this->assertSame('DOC-1', $this->saved[StufZknSyncService::DEFAULT_DOCUMENT_SCHEMA][0]['object']['identificatie']);
+
+		$this->sources[] = $this->sourceEntity(['targetDocumentRegister' => 'dms', 'targetDocumentSchema' => 'stuk']);
+		$this->service->receiveInbound($this->edcLk01('REF-D2'));
+
+		$this->assertSame('dms', $this->saved['stuk'][0]['register']);
+		$this->assertSame('DOC-1', $this->saved['stuk'][0]['object']['identificatie']);
+
+	}//end testADocumentGoesToTheConfiguredDocumentTarget()
+
+	/**
+	 * A failed ZDS case message (it names its operation) is left to its own
+	 * retry job and never re-sent here.
+	 *
+	 * @return void
+	 */
+	public function testRetryFailedSkipsZdsCaseMessages(): void {
+		$this->sources[] = $this->sourceEntity();
+		$this->messages[] = $this->entity(
+			['direction' => 'outbound', 'status' => 'failed', 'referentienummer' => 'REF-Z', 'operation' => 'creeerZaak'],
+			'msg-z'
+		);
+		$this->logProvider->expects($this->never())->method('send');
+
+		$this->assertSame(0, $this->service->retryFailed());
+		$this->assertArrayNotHasKey(StufZknSyncService::SCHEMA_MESSAGE, $this->saved);
+
+	}//end testRetryFailedSkipsZdsCaseMessages()
+
+	/**
+	 * A minimal `edcLk01` envelope.
+	 *
+	 * @param string $referenceNumber The stuurgegevens referentienummer.
+	 *
+	 * @return string
+	 */
+	private function edcLk01(string $referenceNumber): string {
+		return <<<XML
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"
+                xmlns:StUF="http://www.egem.nl/StUF/StUF0301"
+                xmlns:zkn="http://www.egem.nl/StUF/sector/zkn/0310">
+  <soap:Body>
+    <zkn:edcLk01>
+      <zkn:stuurgegevens>
+        <StUF:berichtcode>Lk01</StUF:berichtcode>
+        <StUF:zender><StUF:organisatie>Gemeente X</StUF:organisatie></StUF:zender>
+        <StUF:ontvanger><StUF:organisatie>Procest</StUF:organisatie></StUF:ontvanger>
+        <StUF:referentienummer>{$referenceNumber}</StUF:referentienummer>
+        <StUF:entiteittype>EDC</StUF:entiteittype>
+      </zkn:stuurgegevens>
+      <zkn:object StUF:entiteittype="EDC" StUF:verwerkingssoort="T">
+        <zkn:identificatie>DOC-1</zkn:identificatie>
+        <zkn:titel>Kapvergunning besluit</zkn:titel>
+        <zkn:isRelevantVoor><zkn:gerelateerde><zkn:identificatie>ZAAK-1</zkn:identificatie></zkn:gerelateerde></zkn:isRelevantVoor>
+      </zkn:object>
+    </zkn:edcLk01>
+  </soap:Body>
+</soap:Envelope>
+XML;
+
+	}//end edcLk01()
 }//end class

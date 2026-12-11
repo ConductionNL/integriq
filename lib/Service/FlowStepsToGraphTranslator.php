@@ -27,8 +27,8 @@
  * REFUSED with one sentence per feature (the `EntityNotMigratableException`
  * shape `JobToFlowGenerator` established), never migrated approximately: an
  * approximate flow runs, does something subtly different, and nobody is told.
- * Duplicate `order` values are refused exactly as `FlowRunnerService::run()`
- * refuses them today, rather than emitting a graph with one of the two nodes
+ * Duplicate `order` values are refused exactly as the retired step-list
+ * runner refused them, rather than emitting a graph with one of the two nodes
  * silently missing.
  *
  * @category Service
@@ -42,7 +42,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
@@ -61,7 +61,7 @@ use OCP\IL10N;
  * the migration. Splitting it across classes would scatter one closed
  * decision table without removing a single decision.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
  */
 class FlowStepsToGraphTranslator {
 
@@ -105,6 +105,13 @@ class FlowStepsToGraphTranslator {
 	private const DEFAULT_EXIT = 'default';
 
 	/**
+	 * The engine class that applies a step's `condition` (openregister#14528).
+	 *
+	 * Named as a string so this class loads on an OpenRegister without it.
+	 */
+	private const ENGINE_STEP_CONDITION = 'OCA\\OpenRegister\\Service\\Flow\\FlowStepCondition';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IL10N                        $l10n       Translations for the refusal summary.
@@ -126,7 +133,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @throws EntityNotMigratableException When the flow uses a feature the graph cannot express.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function translate(array $flow): array {
 		$steps = $this->sortedSteps(steps: (array)($flow['steps'] ?? []));
@@ -154,7 +161,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array{nodes: array<int, array<string, mixed>>, edges: array<int, array<string, mixed>>} The graph.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function graphFor(array $steps): array {
 		$graph = new FlowGraph();
@@ -189,7 +196,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return string The node id.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function nextIdAfter(array $orders, int $index): string {
 		if (isset($orders[($index + 1)]) === true) {
@@ -212,7 +219,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return string The node id, `step-<order>`.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function nodeIdFor(int $order): string {
 		return sprintf('step-%d', $order);
@@ -227,11 +234,11 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function addStep(FlowGraph $graph, array $step): void {
 		$id = $this->nodeIdFor(order: (int)$step['order']);
-		$graph->nodes[] = $this->nodeFor(step: $step, id: $id);
+		$graph->nodes[] = $this->nodeFor(step: $step, id: $id, feed: $graph->feeds?->feedOf(order: (int)$step['order']));
 
 		// The edge INTO this step from the sequential predecessor. A
 		// branch's own outgoing edges are conditioned below; every other
@@ -267,7 +274,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	public function refusalsFor(array $steps): array {
 		$reasons = [];
@@ -294,7 +301,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> One sentence per repeated order.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function duplicateOrderRefusals(array $steps): array {
 		$reasons = [];
@@ -303,7 +310,7 @@ class FlowStepsToGraphTranslator {
 			$order = (int)($step['order'] ?? 0);
 			if (isset($seen[$order]) === true) {
 				$reasons[] = sprintf(
-					'Duplicate step order %d — FlowRunnerService::run() rejects this flow today, and a graph would silently lose one of the two nodes.',
+					'Duplicate step order %d: the retired step-list runner rejected this flow, and a graph would silently lose one of the two nodes.',
 					$order
 				);
 			}
@@ -323,22 +330,17 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function stepFeatureRefusals(FlowStep $step, array $orders): array {
 		if (isset(self::TYPE_MAP[$step->type()]) === false) {
 			return [sprintf('Step %d has unsupported type "%s".', $step->order(), $step->type())];
 		}
 
-		$reasons = [];
-		if (empty($step->step['condition']) === false) {
-			$reasons[] = sprintf(
-				'Step %d carries a run-if `condition`; the graph expresses conditions on branch edges, not as step skips, so this flow needs a manual re-model.',
-				$step->order()
-			);
-		}
-
-		return array_merge($reasons, $this->stepRefusals(step: $step, orders: $orders));
+		// A run-if `condition` is no refusal any more: it becomes the step's own
+		// skip gate (openregister#14528). Its paths are judged with the branch
+		// conditions in conditionRefusals().
+		return $this->stepRefusals(step: $step, orders: $orders);
 
 	}//end stepFeatureRefusals()
 
@@ -350,7 +352,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function stepRefusals(FlowStep $step, array $orders): array {
 		return array_merge(
@@ -368,7 +370,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> Zero or one sentence.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function referenceRefusals(FlowStep $step): array {
 		if (in_array($step->type(), ['call', 'mapping', 'synchronization'], true) === false) {
@@ -390,7 +392,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function configRefusals(FlowStep $step): array {
 		return match ($step->type()) {
@@ -410,7 +412,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> Zero or one sentence.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function callRefusals(FlowStep $step): array {
 		if (empty($step->config()['requestConfig']) === true) {
@@ -434,7 +436,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function synchronizationRefusals(FlowStep $step): array {
 		$config = $step->config();
@@ -459,7 +461,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> Zero or one sentence.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function eventRefusals(FlowStep $step): array {
 		if (trim((string)($step->config()['type'] ?? '')) !== '') {
@@ -477,7 +479,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> Zero or one sentence.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function approvalRefusals(FlowStep $step): array {
 		if (trim((string)($step->config()['approverGroup'] ?? '')) !== '') {
@@ -506,11 +508,11 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> One sentence per untranslatable part of a condition.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function conditionRefusals(array $steps): array {
 		$feeds   = new FlowBranchFeeds(steps: $steps);
-		$reasons = [];
+		$reasons = $this->runIfRefusals(steps: $steps, feeds: $feeds);
 		foreach ($steps as $step) {
 			if ((string)($step['type'] ?? '') !== 'branch') {
 				continue;
@@ -538,6 +540,54 @@ class FlowStepsToGraphTranslator {
 	}//end conditionRefusals()
 
 	/**
+	 * The refusals for run-if step conditions the skip gate cannot carry.
+	 *
+	 * The retired runner skipped a step whose condition did not hold and went
+	 * on; OpenRegister's step `condition` with `conditionMode: "skip"` does the
+	 * same per item. What it cannot carry: a path with no counterpart on the
+	 * item, and an engine that does not apply step conditions yet.
+	 *
+	 * @param array           $steps The steps, sorted by `order`.
+	 * @param FlowBranchFeeds $feeds Which result reaches each step.
+	 *
+	 * @return array<int, string> One sentence per untranslatable run-if condition.
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-a-run-if-step-condition-migrates-to-a-skip-gate
+	 */
+	private function runIfRefusals(array $steps, FlowBranchFeeds $feeds): array {
+		$reasons = [];
+		foreach ($steps as $step) {
+			if (empty($step['condition']) === true) {
+				continue;
+			}
+
+			$order = (int)($step['order'] ?? 0);
+			if (class_exists(self::ENGINE_STEP_CONDITION) === false) {
+				$reasons[] = sprintf(
+					'Step %d carries a run-if `condition`, and this OpenRegister does not apply step conditions yet.',
+					$order
+				);
+				continue;
+			}
+
+			if (is_array($step['condition']) === false) {
+				$reasons[] = sprintf('Step %d carries a run-if `condition` that is not an expression.', $order);
+				continue;
+			}
+
+			foreach ($this->conditions->problemsIn(condition: $step['condition'], feed: $feeds->feedOf(order: $order)) as $problem) {
+				$reasons[] = sprintf(
+					'Step %d has a run-if condition on %s, which the migrated flow cannot evaluate as the runner did, so this step needs a manual re-model.',
+					$order,
+					$problem
+				);
+			}
+		}//end foreach
+
+		return $reasons;
+	}//end runIfRefusals()
+
+	/**
 	 * The refusals for branch targets that resolve to no step.
 	 *
 	 * @param FlowStep        $step   The step.
@@ -545,7 +595,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, string> One sentence per dangling target.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function branchRefusals(FlowStep $step, array $orders): array {
 		if ($step->type() !== 'branch') {
@@ -568,12 +618,13 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @param array $step The step definition.
 	 * @param string $id The node id ({@see nodeIdFor()}).
+	 * @param string|null $feed The type of the step whose result reaches this one, for a run-if condition.
 	 *
 	 * @return array<string, mixed> The node.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
-	private function nodeFor(array $step, string $id): array {
+	private function nodeFor(array $step, string $id, ?string $feed=null): array {
 		$type = (string)$step['type'];
 		$node = [
 			'id' => $id,
@@ -588,6 +639,12 @@ class FlowStepsToGraphTranslator {
 			$node['onError'] = (string)$step['onError'];
 		}
 
+		// A run-if condition is the step's own skip gate, beside onError.
+		if (empty($step['condition']) === false) {
+			$node['condition'] = $this->conditions->translate(logic: $step['condition'], feed: $feed);
+			$node['conditionMode'] = 'skip';
+		}
+
 		return $node;
 
 	}//end nodeFor()
@@ -599,7 +656,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<string, mixed> The node config.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function configFor(FlowStep $step): array {
 		return match ($step->type()) {
@@ -625,7 +682,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<string, mixed> The node config.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function callConfig(FlowStep $step): array {
 		$config = $step->config();
@@ -646,7 +703,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<string, mixed> The node config.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function synchronizationConfig(FlowStep $step): array {
 		$config = $step->config();
@@ -669,7 +726,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<string, mixed> The node config.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function eventConfig(FlowStep $step): array {
 		$config = $step->config();
@@ -692,7 +749,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<string, mixed> The node config.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function approvalConfig(FlowStep $step): array {
 		$config = $step->config();
@@ -716,7 +773,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return string The question.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function approvalQuestion(FlowStep $step): string {
 		$question = trim((string)($step->config()['question'] ?? ''));
@@ -748,7 +805,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, array<string, mixed>> The exits, the else last.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
+	 * @spec openspec/specs/flow-orchestration/spec.md#requirement-the-migration-must-translate-branch-conditions-onto-the-engines-item
 	 */
 	private function branchExits(array $step, ?string $feed): array {
 		$exits = [];
@@ -783,7 +840,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, array<string, mixed>> The edges.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function branchEdges(array $step, FlowGraph $graph): array {
 		$id = $this->nodeIdFor(order: (int)$step['order']);
@@ -826,7 +883,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return string The exit id.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function branchExitId(int|string $index): string {
 		return sprintf('branch-%d', (int)$index);
@@ -840,7 +897,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return boolean True when it becomes a conditioned edge.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function isConditionedBranch(mixed $branch): bool {
 		return is_array($branch) === true && empty($branch['condition']) === false && isset($branch['nextStepOrder']) === true;
@@ -854,7 +911,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, int> Every referenced step order.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function branchTargets(array $step): array {
 		$targets = [];
@@ -880,7 +937,7 @@ class FlowStepsToGraphTranslator {
 	 *
 	 * @return array<int, array> Steps sorted ascending by `order`.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function sortedSteps(array $steps): array {
 		$steps = array_values(array_filter($steps, static fn ($step): bool => is_array($step)));

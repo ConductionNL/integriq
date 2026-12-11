@@ -1,0 +1,25 @@
+{
+	"_comment": "ADR-037 register fragment, Peppol transmission lockdown (INTEGRIQ-FIXES batch 7 part 10, integriq#2145). `peppol_transmission` shipped with NO `authorization` block, so the generic `/api/objects/integriq/peppol_transmission` API let every signed-in account create, edit and delete transmission records, and so forge a delivered or rejected status for an invoice. The records are engine-written delivery evidence, so writes are admin-only, plus create and update for the `peppol-intake` group the inbound webhook's connection account joins when it is chosen (WebhookProfiles, batch 7 part 12), and read stays `authenticated` as for the other audit records (99-audit-records-lockdown), because the sending app (shillinq) follows its invoice's status. Integriq's own writers keep working: PeppolTransmissionService reads and writes transmissions and the Peppol `source` with `_rbac: false`, behind the outbound event consumer, the signed public delivery callback (PeppolController) and the inbound webhook profile.",
+	"components": {
+		"schemas": {
+			"peppol_transmission": {
+				"authorization": {
+					"create": [
+						"admin",
+						"peppol-intake"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin",
+						"peppol-intake"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}

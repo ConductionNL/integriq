@@ -93,7 +93,7 @@ class RenameDutchColumnsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-wire-name-the-schema-declares-stays
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-wire-name-the-schema-declares-stays
 	 */
 	public function testAWireNameTheSchemaDeclaresStays(): void {
 		$this->schemas[41] = '{"kenmerk":{"type":"string"},"berichtsoort":{"type":"string"}}';
@@ -111,7 +111,7 @@ class RenameDutchColumnsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-column-the-old-step-renamed-is-restored
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-column-the-old-step-renamed-is-restored
 	 */
 	public function testAColumnTheOldStepRenamedIsRestored(): void {
 		$this->schemas[41] = '{"kenmerk":{"type":"string"}}';
@@ -129,7 +129,7 @@ class RenameDutchColumnsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-column-the-old-step-renamed-is-restored
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-column-the-old-step-renamed-is-restored
 	 */
 	public function testAReAddedDeclaredColumnIsBackFilled(): void {
 		$this->schemas[41] = '{"kenmerk":{"type":"string"}}';
@@ -154,7 +154,7 @@ class RenameDutchColumnsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-schema-that-declares-the-english-name-still-moves
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-schema-that-declares-the-english-name-still-moves
 	 */
 	public function testASchemaThatDeclaresTheEnglishNameStillMoves(): void {
 		$this->schemas[42] = '{"reference":{"type":"string"}}';
@@ -172,7 +172,7 @@ class RenameDutchColumnsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-column-the-old-step-renamed-is-restored
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-column-the-old-step-renamed-is-restored
 	 */
 	public function testASecondRunChangesNothing(): void {
 		$this->schemas[41] = '{"kenmerk":{"type":"string"}}';
@@ -195,7 +195,7 @@ class RenameDutchColumnsTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-schema-that-cannot-be-read-leaves-the-table-alone
+	 * @spec openspec/changes/archive/2026-10-07-rename-dutch-columns-follows-the-schema/specs/register-vocabulary/spec.md#scenario-a-schema-that-cannot-be-read-leaves-the-table-alone
 	 */
 	public function testAnUnreadableSchemaLeavesTheTableAlone(): void {
 		$this->schemas[42] = null;

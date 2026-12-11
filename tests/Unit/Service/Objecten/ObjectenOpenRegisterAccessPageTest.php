@@ -30,7 +30,7 @@ use RuntimeException;
 /**
  * The paged read pushes the window into OpenRegister and counts in the same principal context.
  *
- * @spec openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
+ * @spec openspec/specs/objecten-api-facade/spec.md#requirement-the-objecten-api-reads-objects-in-the-standards-shape-req-oaf-003
  */
 class ObjectenOpenRegisterAccessPageTest extends TestCase {
 
@@ -181,6 +181,28 @@ class ObjectenOpenRegisterAccessPageTest extends TestCase {
 			], actual: $service->calls);
 		$this->assertSame(expected: $prior, actual: $session->getUser());
 	}//end testThePageAndTheTotalAreReadAsThePrincipalInTheNamedScope()
+
+	/**
+	 * The full read asks for every object of the register and schema as the
+	 * principal, renders the rows and drops what is not one.
+	 *
+	 * @return void
+	 */
+	public function testTheFullReadIsMadeAsThePrincipal(): void {
+		$alice = $this->createMock(originalClassName: IUser::class);
+		$session = $this->session(prior: null);
+		$service = $this->service(session: $session);
+		$access = $this->access(services: [ObjectenOpenRegisterAccess::OBJECT_SERVICE => $service], alice: $alice, session: $session);
+
+		$read = $access->readObjects(register: 'reg', schema: 'boom', principal: 'alice');
+
+		$this->assertSame(expected: [['@self' => ['id' => 'o-21'], 'naam' => 'Eik']], actual: $read);
+		$this->assertSame(
+			expected: [['findAll', ['filters' => ['register' => 'reg', 'schema' => 'boom']], true, true, $alice]],
+			actual: $service->calls
+		);
+		$this->assertNull(actual: $session->getUser());
+	}//end testTheFullReadIsMadeAsThePrincipal()
 
 	/**
 	 * An ordered page asks OpenRegister for the sort; the total is counted without it.

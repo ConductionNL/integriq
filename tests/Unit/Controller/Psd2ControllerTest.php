@@ -10,8 +10,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-3
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-4
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the PSD2 SCA connect/callback + account discovery endpoints.
  *
- * @spec openspec/changes/psd2-ais-bank-feed-connector/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002
  */
 class Psd2ControllerTest extends TestCase {
 
@@ -288,4 +288,38 @@ class Psd2ControllerTest extends TestCase {
 		$this->assertStringContainsString('Account discovery failed', $response->getData()['message']);
 
 	}//end testDiscoverAccountsMapsFailureToBadGateway()
+
+	/**
+	 * A return URL that already carries a query string gets the connection
+	 * appended with `&`, not a second `?`.
+	 *
+	 * @return void
+	 */
+	public function testCallbackAppendsToAnExistingQueryString(): void {
+		$this->syncService->method('finaliseConsent')->willReturn(
+			['redirectUrl' => 'https://nc.example/apps/shillinq/psd2/return?tab=bank', 'connectionId' => 'conn 1']
+		);
+
+		$response = $this->controller->callback('REQ-1');
+
+		$this->assertInstanceOf(RedirectResponse::class, $response);
+		$this->assertSame(
+			'https://nc.example/apps/shillinq/psd2/return?tab=bank&connectionId=conn%201&consent=granted',
+			$response->getRedirectURL()
+		);
+	}//end testCallbackAppendsToAnExistingQueryString()
+
+	/**
+	 * Discovery without a connection id is a 400 and never reaches the service.
+	 *
+	 * @return void
+	 */
+	public function testDiscoverAccountsNeedsAConnectionId(): void {
+		$this->syncService->expects($this->never())->method('discoverAccounts');
+
+		$response = $this->controller->discoverAccounts('');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'missing_connection', 'message' => 'The connectionId is required.'], $response->getData());
+	}//end testDiscoverAccountsNeedsAConnectionId()
 }//end class

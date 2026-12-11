@@ -41,7 +41,7 @@ interface BodyCapturePolicyInterface {
 	 *
 	 * @var array<int, class-string>
 	 *
-	 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-code-may-keep-bodies-only-for-listed-public-data-callers-req-ocd-010
 	 */
 	public const LOG_BODY_ALLOWLIST = [
 		// SLO's curriculum (doelen, leerlijnen) is published openly.
@@ -125,7 +125,7 @@ interface BodyCapturePolicyInterface {
 	 *
 	 * @return array<string,mixed> The record to write.
 	 *
-	 * @spec openspec/changes/call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
+	 * @spec openspec/changes/archive/2026-11-25-call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
 	 */
 	public function withheldRecord(array $record): array;
 
@@ -142,7 +142,7 @@ interface BodyCapturePolicyInterface {
 	 *
 	 * @return array<string,mixed> The record without bodies.
 	 *
-	 * @spec openspec/changes/call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
+	 * @spec openspec/changes/archive/2026-11-25-call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
 	 */
 	public function withhold(array $record): array;
 

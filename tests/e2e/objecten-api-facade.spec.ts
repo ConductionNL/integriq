@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * e2e for openspec/changes/objecten-api-facade/specs/objecten-api-facade/spec.md
+ * e2e for openspec/specs/objecten-api-facade/spec.md
  *
  * A counterparty reads and writes through the VNG Objecten and Objecttypen
  * APIs with nothing but a token: every call below runs in a fresh request

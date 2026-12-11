@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-3
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -53,8 +53,8 @@ use Psr\Log\LoggerInterface;
  * Tests for the DSO STAM koppelvlak controller plus the authenticated
  * read/outbound surface added by dso-connector-adapter.
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-3
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md
  */
 class DSOControllerTest extends TestCase {
 	use DsoConnectionWorld;
@@ -408,7 +408,7 @@ class DSOControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso_verzoek-lifecycle-with-per-verzoek-isolation-req-003
 	 */
 	public function testReceiveVerzoekPersistsViaIngestService(): void {
 		$body = [
@@ -580,7 +580,7 @@ class DSOControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-rest-surface-to-list-and-complete-mapped-verzoeken-req-004
 	 */
 	public function testListVerzoekenReturnsResults(): void {
 		$this->request->method('getParam')->with('status')->willReturn('mapped');
@@ -632,7 +632,7 @@ class DSOControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-outbound-status-besluit-post-with-per-message-audit-req-006
 	 */
 	public function testPostOutboundReturns503WhenNotConfigured(): void {
 		$this->request->method('getParam')->with('type', 'status')->willReturn('status');
@@ -902,4 +902,97 @@ class DSOControllerTest extends TestCase {
 		$this->assertSame($writes, count($this->worldWrites));
 
 	}//end testARepeatedDeliveryAnswers202AndCreatesNothing()
+
+	/**
+	 * An empty status filter lists every verzoek (null, not '').
+	 *
+	 * @return void
+	 */
+	public function testListVerzoekenTreatsAnEmptyStatusAsNoFilter(): void {
+		$this->request->method('getParam')->with('status')->willReturn('');
+		$this->ingestService->expects($this->once())->method('listVerzoeken')->with(null)->willReturn([]);
+
+		$response = $this->controller->listVerzoeken();
+
+		$this->assertSame(['results' => []], $response->getData());
+
+	}//end testListVerzoekenTreatsAnEmptyStatusAsNoFilter()
+
+	/**
+	 * status() and postOutbound() answer 401 without a user, before any rights check.
+	 *
+	 * @return void
+	 */
+	public function testStatusAndPostOutboundReturn401WhenUnauthenticated(): void {
+		$this->userSession = $this->createMock(IUserSession::class);
+		$this->userSession->method('getUser')->willReturn(null);
+		$this->actionAuth->expects($this->never())->method('requireAction');
+		$this->ingestService->expects($this->never())->method('getRequest');
+		$this->ingestService->expects($this->never())->method('postOutbound');
+		$controller = $this->buildController();
+
+		foreach ([$controller->status(id: 'v1'), $controller->postOutbound(id: 'v1')] as $response) {
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+			$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+		}
+
+	}//end testStatusAndPostOutboundReturn401WhenUnauthenticated()
+
+	/**
+	 * status() and postOutbound() refuse a missing id with 400, after the rights check.
+	 *
+	 * @return void
+	 */
+	public function testStatusAndPostOutboundRequireAnId(): void {
+		$this->actionAuth->expects($this->exactly(2))->method('requireAction')->willReturnCallback(
+			function ($user, string $action): void {
+				$this->assertContains($action, ['dso.status', 'dso.status-post']);
+			}
+		);
+		$this->ingestService->expects($this->never())->method('getRequest');
+		$this->ingestService->expects($this->never())->method('postOutbound');
+
+		foreach ([$this->controller->status(), $this->controller->postOutbound()] as $response) {
+			$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+			$this->assertSame(['error' => 'missing_id', 'message' => 'The verzoek id is required'], $response->getData());
+		}
+
+	}//end testStatusAndPostOutboundRequireAnId()
+
+	/**
+	 * An outbound message the translator refuses is a 400; the type and id
+	 * params are not passed on as message fields.
+	 *
+	 * @return void
+	 */
+	public function testPostOutboundReturns400OnATranslationFailure(): void {
+		$this->request->method('getParam')->with('type', 'status')->willReturn('besluit');
+		$this->request->method('getParams')->willReturn(['type' => 'besluit', 'id' => 'v1', 'besluit' => 'x']);
+		$this->ingestService->expects($this->once())->method('postOutbound')
+			->with('v1', 'besluit', ['besluit' => 'x'])
+			->willThrowException(new DsoTranslationException(message: 'besluit needs a datum'));
+
+		$response = $this->controller->postOutbound(id: 'v1');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['error' => 'invalid_request', 'message' => 'besluit needs a datum'], $response->getData());
+
+	}//end testPostOutboundReturns400OnATranslationFailure()
+
+	/**
+	 * Any other provider failure is a 502.
+	 *
+	 * @return void
+	 */
+	public function testPostOutboundReturns502OnAProviderFailure(): void {
+		$this->request->method('getParam')->willReturn('status');
+		$this->request->method('getParams')->willReturn([]);
+		$this->ingestService->method('postOutbound')->willThrowException(new DsoProviderException(message: 'upstream 500'));
+
+		$response = $this->controller->postOutbound(id: 'v1');
+
+		$this->assertSame(Http::STATUS_BAD_GATEWAY, $response->getStatus());
+		$this->assertSame(['error' => 'outbound_failed', 'message' => 'upstream 500'], $response->getData());
+
+	}//end testPostOutboundReturns502OnAProviderFailure()
 }//end class

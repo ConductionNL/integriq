@@ -166,7 +166,7 @@ class NlApiDesignRuleSetTest extends TestCase {
 	/**
 	 * The rules that judge what the gateway writes for every product are shown but never refuse activation.
 	 *
-	 * @spec openspec/changes/gateway-design-findings-do-not-block-products/specs/api-design-rules/spec.md#requirement-a-product-with-an-open-error-is-not-published-req-adrc-003
+	 * @spec openspec/changes/archive/2026-11-25-gateway-design-findings-do-not-block-products/specs/api-design-rules/spec.md#requirement-a-product-with-an-open-error-is-not-published-req-adrc-003
 	 *
 	 * @return void
 	 */

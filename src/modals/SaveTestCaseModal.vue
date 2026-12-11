@@ -14,17 +14,13 @@
   @spec openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md#requirement-a-test-case-can-be-recorded-from-a-traced-execution-req-irt-002
 -->
 <template>
-	<NcModal
+	<CnDialog
 		v-if="open"
-		labelId="saveTestCaseModal"
+		:name="t('integriq', 'Save as test case')"
 		size="normal"
 		data-testid="save-test-case-modal"
-		@close="onClose">
+		@closing="onClose">
 		<div class="save-test-case">
-			<h2 id="saveTestCaseModal">
-				{{ t('integriq', 'Save as test case') }}
-			</h2>
-
 			<NcSelect
 				:modelValue="selectedStep"
 				:options="stepOptions"
@@ -78,28 +74,29 @@
 				{{ errorMessage }}
 			</NcNoteCard>
 
-			<div class="save-test-case__buttons">
-				<NcButton @click="onClose">
-					{{ t('integriq', 'Cancel') }}
-				</NcButton>
-				<NcButton
-					variant="primary"
-					:disabled="saving || !selectedStep"
-					data-testid="save-test-case-confirm"
-					@click="save">
-					{{ t('integriq', 'Save test case') }}
-				</NcButton>
-			</div>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton @click="onClose">
+				{{ t('integriq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="saving || !selectedStep"
+				data-testid="save-test-case-confirm"
+				@click="save">
+				{{ t('integriq', 'Save test case') }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcModal, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import {
 	parseIgnoredPaths,
 	recordableSteps,
@@ -112,7 +109,7 @@ export default {
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 		NcTextField,
@@ -291,12 +288,5 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	padding: 20px;
-}
-
-.save-test-case__buttons {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }
 </style>

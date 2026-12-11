@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md#requirement-status-list-publishes-single-bit-revocation-only-req-eudi-008
+ * @spec openspec/changes/archive/2026-07-13-eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md#requirement-status-list-publishes-single-bit-revocation-only-req-eudi-008
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * Tests for status-list bit assignment, revocation bit-flip idempotency,
  * bitstring encode/decode round-trip, and the near-expiry refresh sweep.
  *
- * @spec openspec/changes/eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md#requirement-status-list-publishes-single-bit-revocation-only-req-eudi-008
+ * @spec openspec/changes/archive/2026-07-13-eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md#requirement-status-list-publishes-single-bit-revocation-only-req-eudi-008
  */
 class EudiStatusListServiceTest extends TestCase {
 
@@ -272,4 +272,21 @@ class EudiStatusListServiceTest extends TestCase {
 		$this->assertSame(0, $refreshed, 'a freshly-signed 24h token must not be refreshed again immediately');
 
 	}//end testRefreshNearExpiryLeavesFreshTokensAlone()
+
+	/**
+	 * A full status list refuses another index; an unknown list has no published token.
+	 *
+	 * @return void
+	 */
+	public function testAFullListRefusesAnIndexAndAnUnknownListHasNoToken(): void {
+		$service = $this->makeService();
+		$assignment = $service->assignIndex('org-1');
+		$this->rows[$assignment['statusListId']]['capacity'] = $this->rows[$assignment['statusListId']]['nextFreeIndex'];
+
+		$this->assertNull($service->getPublishedToken('no-such-list'));
+
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('EUDI status list capacity exhausted for this organisation');
+		$service->assignIndex('org-1');
+	}//end testAFullListRefusesAnIndexAndAnUnknownListHasNoToken()
 }//end class

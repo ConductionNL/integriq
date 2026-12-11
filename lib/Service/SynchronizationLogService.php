@@ -159,7 +159,11 @@ class SynchronizationLogService implements SynchronizationLogServiceInterface {
 		// identifier; the pre-generated uuid travels in the body for traceability.
 		$saved = $this->orObjectService->saveObject(
 			object: $this->normalize(object: $object),
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
+			// The engine writes run logs for whoever triggered the run; the
+			// schema is admin-only to write through the object API
+			// (99-run-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 		$log->markPersisted(saved: $saved->jsonSerialize());

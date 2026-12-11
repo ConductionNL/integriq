@@ -117,4 +117,18 @@ class LogDigipoortProviderTest extends TestCase {
 			fileName: 'ob.xbrl'
 		);
 	}//end delivery()
+
+	/**
+	 * Scripted errors that are not a list read as no errors.
+	 *
+	 * @return void
+	 */
+	public function testErrorsThatAreNoListReadAsNone(): void {
+		$statuses = (new LogDigipoortProvider())->statuses(
+			configuration: ['mockStatuses' => [['status' => 'rejected', 'code' => '510', 'errors' => 'boom']]],
+			deliveryReference: 'LOG-SBR-1'
+		);
+
+		$this->assertSame([], $statuses[0]['errors']);
+	}//end testErrorsThatAreNoListReadAsNone()
 }//end class

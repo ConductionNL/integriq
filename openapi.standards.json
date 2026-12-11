@@ -3193,6 +3193,126 @@
                 ],
                 "security": []
             }
+        },
+        "/scim/v2/ServiceProviderConfig": {
+            "get": {
+                "operationId": "scim-service-provider-config",
+                "summary": "SCIM service provider configuration",
+                "description": "What this SCIM server supports (RFC 7644 section 4): PATCH, the exact-match filter and its page ceiling; no bulk, sort, ETag or password change.",
+                "tags": [
+                    "scim"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The discovery document, or 401 before anything is read.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized, in the error format of the protocol this endpoint implements.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/scim/v2/ResourceTypes": {
+            "get": {
+                "operationId": "scim-resource-types",
+                "summary": "SCIM resource types",
+                "description": "The User and Group resource types this server serves (RFC 7644 section 4).",
+                "tags": [
+                    "scim"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The discovery document, or 401 before anything is read.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized, in the error format of the protocol this endpoint implements.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/scim/v2/Schemas": {
+            "get": {
+                "operationId": "scim-schemas",
+                "summary": "SCIM schemas",
+                "description": "The attributes the User and Group resources carry (RFC 7644 section 4).",
+                "tags": [
+                    "scim"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The discovery document, or 401 before anything is read.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized, in the error format of the protocol this endpoint implements.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
         }
     },
     "components": {

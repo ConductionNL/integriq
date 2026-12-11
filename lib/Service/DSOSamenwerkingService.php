@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  * Supports sending adviesverzoeken to partner organisations identified by OIN,
  * and storing received adviezen linked to a zaak.
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
  */
 class DSOSamenwerkingService {
 
@@ -76,16 +76,10 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 *
-	 * @orphaned-write-capability exclude Deferred, NOT dismissed — tracked in
-	 * ConductionNL/integriq#1536. Zero production callers, verified on both
-	 * `origin/development` and the app-id rename branch, so the finding is
-	 * pre-existing rather than rename damage. This is a fully-implemented,
-	 * spec'd OUTBOUND integration (builds an adviesverzoek and POSTs it to a
-	 * partner OIN endpoint over DSO-SWF) that nothing reaches, so if the flow is
-	 * meant to be live today the request is silently never sent. Wiring or
-	 * removing it is unrelated behaviour change; #1536 carries what to check.
+	 * Reached from the flow node openconnector.dso-adviesverzoek through
+	 * sendAdviesverzoekWithCertificate() (#1536, Ruben's decision of 8 Dec 2026).
 	 */
 	public function sendAdviesverzoek(
 		array $case,
@@ -102,6 +96,71 @@ class DSOSamenwerkingService {
 	}//end sendAdviesverzoek()
 
 	/**
+	 * Send an adviesverzoek with the client certificate held as PEM text.
+	 *
+	 * The certificate (and its key, in the same PEM) comes from the DSO-SWF
+	 * source's configuration, never from a path in flow config. It is written to
+	 * a 0600 temp file for the one request and removed afterwards, the way
+	 * CallService materialises source certificates.
+	 *
+	 * @param array       $case        The zaak for which advice is requested.
+	 * @param string      $partnerOin  OIN of the partner organisation to consult.
+	 * @param string      $term        ISO 8601 deadline for the partner's response.
+	 * @param string      $dsoSwfUrl   Base URL of the DSO-SWF endpoint (the source's location).
+	 * @param string|null $certificate The PEM client certificate, or null for none.
+	 *
+	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
+	 */
+	public function sendAdviesverzoekWithCertificate(
+		array $case,
+		string $partnerOin,
+		string $term,
+		string $dsoSwfUrl,
+		?string $certificate = null,
+	): array {
+		$certPath = null;
+		if ($certificate !== null && trim($certificate) !== '') {
+			$certPath = $this->writeCertificate(certificate: $certificate);
+		}
+
+		try {
+			return $this->sendAdviesverzoek(case: $case, partnerOin: $partnerOin, term: $term, dsoSwfUrl: $dsoSwfUrl, certPath: $certPath);
+		} finally {
+			if ($certPath !== null && file_exists($certPath) === true) {
+				@unlink($certPath);
+			}
+		}
+
+	}//end sendAdviesverzoekWithCertificate()
+
+	/**
+	 * Write a PEM certificate to an unpredictable 0600 temp file.
+	 *
+	 * @param string $certificate The PEM text.
+	 *
+	 * @return string The file path.
+	 *
+	 * @throws \RuntimeException When no temp file can be created.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
+	 */
+	private function writeCertificate(string $certificate): string {
+		$path = tempnam(sys_get_temp_dir(), 'oc_dso_cert_');
+		if ($path === false) {
+			throw new \RuntimeException('Could not create a temporary file for the DSO-SWF client certificate');
+		}
+
+		@chmod($path, 0600);
+		file_put_contents($path, str_replace('\\n', "\n", $certificate));
+		@chmod($path, 0600);
+
+		return $path;
+
+	}//end writeCertificate()
+
+	/**
 	 * POST the adviesverzoek and turn the answer, or the exception, into the result.
 	 *
 	 * @param AdviesverzoekRun $run  The adviesverzoek.
@@ -109,7 +168,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function deliver(AdviesverzoekRun $run, MtlsJsonPost $post): array {
 		try {
@@ -129,7 +188,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function failed(AdviesverzoekRun $run, \Exception $exception): array {
 		$this->logger->error(
@@ -157,7 +216,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function answered(AdviesverzoekRun $run, int $statusCode): array {
 		if ($statusCode >= 200 && $statusCode < 300) {
@@ -187,7 +246,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'success', 'adviesverzoekId', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function accepted(AdviesverzoekRun $run): array {
 		$this->logger->info(
@@ -218,7 +277,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'stored', 'adviesId', and 'caseId' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	public function receiveAdvies(array $adviesPayload, string $caseId): array {
 		$field = $this->missingAdviesField(adviesPayload: $adviesPayload);
@@ -237,7 +296,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return string|null The field.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function missingAdviesField(array $adviesPayload): ?string {
 		foreach (self::REQUIRED_ADVIES_FIELDS as $field) {
@@ -258,7 +317,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'stored', 'adviesId', 'caseId' and 'error' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function refuseAdvies(string $caseId, string $field): array {
 		$this->logger->warning(
@@ -286,7 +345,7 @@ class DSOSamenwerkingService {
 	 *
 	 * @return array Array with 'stored', 'adviesId', and 'caseId' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function storeAdvies(array $adviesPayload, string $caseId): array {
 		$adviesId = $adviesPayload['adviesId'];
@@ -320,7 +379,7 @@ class DSOSamenwerkingService {
 	 * @return array Payload array with 'adviesverzoekId', 'caseId', 'partnerOin',
 	 *               'termijn', and 'zaakDocumenten' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-10
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	public function buildAdviesverzoekPayload(array $case, string $partnerOin, string $term): array {
 		$adviesverzoekId = uniqid(prefix: 'avz-', more_entropy: true);

@@ -11,7 +11,7 @@
   body: a call made while no investigation window was open on its source
   stores none (`bodyCaptured` is not true).
 
-  @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+  @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 -->
 <template>
 	<div class="call-log-detail" data-testid="call-log-detail">
@@ -45,7 +45,7 @@ import { NcNoteCard } from '@nextcloud/vue'
  *
  * @param {string} key The field name.
  * @return {string}
- * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+ * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
  */
 export function humanise(key) {
 	const spaced = String(key)
@@ -73,7 +73,7 @@ export default {
 		 * Whether the call was made inside an investigation window.
 		 *
 		 * @return {boolean}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		captured() {
 			return this.row.bodyCaptured === true
@@ -83,7 +83,7 @@ export default {
 		 * The record's filled fields, without the `@self` metadata.
 		 *
 		 * @return {Array<Array>}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		entries() {
 			return Object.entries(this.row).filter(
@@ -108,7 +108,7 @@ export default {
 		 * Each nested bag: a grid when its values are plain, else JSON.
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/outbound-call-log-investigation-window-page-and-allowlist/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-the-source-page-shows-the-window-and-says-when-no-body-was-stored-req-ocd-011
 		 */
 		objectBlocks() {
 			return this.entries

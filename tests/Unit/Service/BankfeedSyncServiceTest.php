@@ -10,10 +10,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-3
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-4
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-5
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-6
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -45,7 +45,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/psd2-ais-bank-feed-connector/specs/psd2-ais-bank-feed-connector/spec.md
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/specs/psd2-ais-bank-feed-connector/spec.md
  */
 class BankfeedSyncServiceTest extends TestCase {
 
@@ -509,6 +509,21 @@ class BankfeedSyncServiceTest extends TestCase {
 
 	}//end testDiscoverAccountsRequiresActiveConnection()
 
+	/**
+	 * An unknown connection is a missing record (the API answers 404), not an
+	 * aggregator failure (502).
+	 *
+	 * @return void
+	 */
+	public function testDiscoverAccountsOnAnUnknownConnectionIsNotFound(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+		$this->objectService->expects($this->never())->method('saveObject');
+
+		$this->expectException(\OCP\AppFramework\Db\DoesNotExistException::class);
+
+		$this->service->discoverAccounts(connectionId: 'gone');
+	}//end testDiscoverAccountsOnAnUnknownConnectionIsNotFound()
+
 	// ---- scheduled sync (REQ-004) ----------------------------------------------
 
 	/**
@@ -705,4 +720,272 @@ class BankfeedSyncServiceTest extends TestCase {
 		$this->assertContains(BankfeedSyncService::EVENT_TYPE_TRANSACTIONS_SYNCED, $this->emittedTypes());
 
 	}//end testSyncAllEmitsExpiringEventOnlyOnce()
+	// ---- source resolution, aggregator naming, brokering edges ----------------
+
+	/**
+	 * An empty source slug is refused before any lookup.
+	 *
+	 * @return void
+	 */
+	public function testResolveSourceRefusesAnEmptySlug(): void {
+		$this->objectService->expects($this->never())->method('find');
+
+		$this->expectException(Psd2ProviderException::class);
+		$this->expectExceptionMessage('A PSD2 source slug is required.');
+
+		$this->service->resolveSource(sourceSlug: '');
+
+	}//end testResolveSourceRefusesAnEmptySlug()
+
+	/**
+	 * A source lookup failure is wrapped in an actionable provider error that
+	 * keeps the cause.
+	 *
+	 * @return void
+	 */
+	public function testResolveSourceWrapsALookupFailure(): void {
+		$cause = new \RuntimeException('not found');
+		$this->objectService->method('find')->willThrowException($cause);
+
+		try {
+			$this->service->resolveSource(sourceSlug: 'missing-source');
+			$this->fail('Expected Psd2ProviderException');
+		} catch (Psd2ProviderException $exception) {
+			$this->assertStringContainsString('PSD2 source "missing-source" could not be resolved', $exception->getMessage());
+			$this->assertSame($cause, $exception->getPrevious());
+		}
+
+	}//end testResolveSourceWrapsALookupFailure()
+
+	/**
+	 * Without an explicit aggregator label, a REST source is named
+	 * `gocardless` and a log source `sandbox`; connect goes through the
+	 * matching provider binding.
+	 *
+	 * @return void
+	 */
+	public function testConnectDerivesTheAggregatorNameFromTheProvider(): void {
+		$sources = [
+			$this->entity(['type' => 'psd2', 'configuration' => ['provider' => 'rest']], 'source-rest'),
+			$this->entity(['type' => 'psd2', 'configuration' => []], 'source-log'),
+		];
+		$this->objectService->method('find')->willReturnOnConsecutiveCalls(...$sources);
+		$this->captureSaves();
+		$this->restProvider->expects($this->once())->method('createRequisition')->willReturn(['reference' => 'R-1', 'redirectUrl' => 'https://bank/1']);
+		$this->logProvider->expects($this->once())->method('createRequisition')->willReturn(['reference' => 'R-2', 'redirectUrl' => 'https://bank/2']);
+
+		$this->service->connect(sourceSlug: 'rest-src', institutionId: 'X', redirectUrl: 'https://r');
+		$this->service->connect(sourceSlug: 'log-src', institutionId: 'X', redirectUrl: 'https://r');
+
+		$this->assertSame('gocardless', $this->saved['bankfeed_connection'][0]['aggregator']);
+		$this->assertSame('sandbox', $this->saved['bankfeed_connection'][1]['aggregator']);
+
+	}//end testConnectDerivesTheAggregatorNameFromTheProvider()
+
+	/**
+	 * Token material with no injected resolver and no OpenRegister credential
+	 * broker installed fails closed: nothing is saved, nothing is emitted.
+	 *
+	 * @return void
+	 */
+	public function testFinaliseConsentFailsClosedWithoutACredentialBroker(): void {
+		$this->assertFalse(class_exists(BankfeedSyncService::CREDENTIAL_STORE_RESOLVER_CLASS), 'precondition: broker class absent in unit env');
+
+		$this->objectService->method('findAll')->willReturn(['results' => [$this->pendingConnection()], 'total' => 1]);
+		$this->objectService->method('find')->willReturn($this->sourceEntity());
+		$this->objectService->expects($this->never())->method('saveObject');
+		$this->logProvider->method('finaliseConsent')->willReturn(['consentToken' => 'SECRET', 'accounts' => []]);
+
+		try {
+			$this->service->finaliseConsent(reference: 'REQ-1');
+			$this->fail('Expected Psd2ProviderException');
+		} catch (Psd2ProviderException $exception) {
+			$this->assertStringContainsString('credential store is unavailable', $exception->getMessage());
+			$this->assertStringNotContainsString('SECRET', $exception->getMessage());
+		}
+
+		$this->assertSame([], $this->events);
+
+	}//end testFinaliseConsentFailsClosedWithoutACredentialBroker()
+
+	/**
+	 * A resolver that yields no store falls back to the container's credential
+	 * store resolver; the token is put under the connection id and never
+	 * lands on the saved connection.
+	 *
+	 * @return void
+	 */
+	public function testFinaliseConsentBrokersTheTokenThroughTheContainerResolver(): void {
+		$store = new class {
+			/** @var array<int, array{uuid: string, secret: string}> */
+			public array $puts = [];
+
+			public function put(string $uuid, string $secret): void {
+				$this->puts[] = ['uuid' => $uuid, 'secret' => $secret];
+			}
+		};
+		$resolver = new class($store) {
+			public function __construct(private object $store) {
+			}
+
+			public function resolve(): object {
+				return $this->store;
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())->method('get')
+			->with(BankfeedSyncService::CREDENTIAL_STORE_RESOLVER_CLASS)
+			->willReturn($resolver);
+
+		$service = new BankfeedSyncService(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			$this->eventService,
+			$this->l,
+			$this->logger,
+			$container,
+			static fn (): ?object => null
+		);
+
+		$this->objectService->method('findAll')->willReturn(['results' => [$this->pendingConnection()], 'total' => 1]);
+		$this->objectService->method('find')->willReturn($this->sourceEntity());
+		$this->captureSaves();
+		$this->logProvider->method('finaliseConsent')->willReturn(
+			['consentToken' => 'SECRET', 'consentExpiresAt' => '2027-01-01T00:00:00+00:00', 'accounts' => []]
+		);
+
+		$result = $service->finaliseConsent(reference: 'REQ-1');
+
+		$this->assertSame('conn-1', $result['connectionId']);
+		$this->assertSame([['uuid' => 'conn-1', 'secret' => 'SECRET']], $store->puts);
+		$this->assertSame('active', $this->saved['bankfeed_connection'][0]['lifecycleState']);
+		$this->assertStringNotContainsString('SECRET', json_encode($this->saved['bankfeed_connection'][0]));
+
+	}//end testFinaliseConsentBrokersTheTokenThroughTheContainerResolver()
+
+	/**
+	 * An empty consent reference is unknown without a lookup.
+	 *
+	 * @return void
+	 */
+	public function testFinaliseConsentWithAnEmptyReferenceIsRefusedWithoutLookup(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+
+		$this->expectException(Psd2ProviderException::class);
+
+		$this->service->finaliseConsent(reference: '');
+
+	}//end testFinaliseConsentWithAnEmptyReferenceIsRefusedWithoutLookup()
+
+	/**
+	 * An empty connection id is not found without a lookup.
+	 *
+	 * @return void
+	 */
+	public function testDiscoverAccountsWithAnEmptyIdIsNotFoundWithoutLookup(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+
+		$this->expectException(\OCP\AppFramework\Db\DoesNotExistException::class);
+
+		$this->service->discoverAccounts(connectionId: '');
+
+	}//end testDiscoverAccountsWithAnEmptyIdIsNotFoundWithoutLookup()
+
+	/**
+	 * Accounts without an aggregator account id are de-duplicated by IBAN.
+	 *
+	 * @return void
+	 */
+	public function testDiscoverAccountsFallsBackToIbanAsDedupeKey(): void {
+		$connection = $this->entity(
+			['connectionId' => 'conn-1', 'aggregatorSourceSlug' => 'src', 'consentReference' => 'REQ-1', 'lifecycleState' => 'active'],
+			'conn-uuid'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$connection], 'total' => 1]);
+		$this->objectService->method('find')->willReturn($this->sourceEntity());
+		$this->captureSaves();
+		$this->logProvider->method('listAccounts')->willReturn(
+			[
+				['iban' => 'NL01', 'bic' => 'OLD', 'currency' => 'EUR', 'aggregatorAccountId' => ''],
+				['iban' => 'NL01', 'bic' => 'NEW', 'currency' => 'EUR', 'aggregatorAccountId' => ''],
+				['iban' => 'NL02', 'bic' => 'B', 'currency' => 'EUR', 'aggregatorAccountId' => ''],
+			]
+		);
+
+		$accounts = $this->service->discoverAccounts(connectionId: 'conn-1');
+
+		$this->assertCount(2, $accounts);
+		$this->assertSame('NEW', $accounts[0]['bic']);
+		$this->assertSame('NL02', $accounts[1]['iban']);
+
+	}//end testDiscoverAccountsFallsBackToIbanAsDedupeKey()
+
+	/**
+	 * A configured warning window shorter than the time left does not warn;
+	 * a non-positive one falls back to the 14-day default and does.
+	 *
+	 * @return void
+	 */
+	public function testSyncAllHonoursTheSourceWarningWindowAndDefaultsANonPositiveOne(): void {
+		$soon = (new DateTime())->add(new DateInterval('P5D'))->format('c');
+		$this->objectService->method('findAll')->willReturnCallback(
+			fn () => ['results' => [$this->activeConnection(['consentExpiresAt' => $soon])], 'total' => 1]
+		);
+		$this->objectService->method('find')->willReturnOnConsecutiveCalls(
+			$this->sourceEntity(['expiryWarningDays' => 2]),
+			$this->sourceEntity(['expiryWarningDays' => 2]),
+			$this->sourceEntity(['expiryWarningDays' => 0]),
+			$this->sourceEntity(['expiryWarningDays' => 0]),
+		);
+		$this->captureSaves();
+		$this->logProvider->method('listTransactions')->willReturn([]);
+
+		$this->service->syncAll();
+		$this->assertNotContains(BankfeedSyncService::EVENT_TYPE_CONSENT_EXPIRING, $this->emittedTypes());
+
+		$this->events = [];
+		$this->service->syncAll();
+		$this->assertContains(BankfeedSyncService::EVENT_TYPE_CONSENT_EXPIRING, $this->emittedTypes());
+
+	}//end testSyncAllHonoursTheSourceWarningWindowAndDefaultsANonPositiveOne()
+
+	/**
+	 * An unresolvable source still lets the lifecycle pass warn with the
+	 * default window; the sync itself then fails and is logged.
+	 *
+	 * @return void
+	 */
+	public function testSyncAllWarnsWithTheDefaultWindowWhenTheSourceIsUnresolvable(): void {
+		$soon = (new DateTime())->add(new DateInterval('P5D'))->format('c');
+		$this->objectService->method('findAll')->willReturn(['results' => [$this->activeConnection(['consentExpiresAt' => $soon])], 'total' => 1]);
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('gone'));
+		$this->captureSaves();
+		$this->logger->expects($this->once())->method('warning')
+			->with($this->stringContains('connection sync failed'));
+
+		$this->assertSame(0, $this->service->syncAll());
+
+		$this->assertSame([BankfeedSyncService::EVENT_TYPE_CONSENT_EXPIRING], $this->emittedTypes());
+
+	}//end testSyncAllWarnsWithTheDefaultWindowWhenTheSourceIsUnresolvable()
+
+	/**
+	 * A pending connection for consent-finalisation tests.
+	 *
+	 * @return ObjectEntity
+	 */
+	private function pendingConnection(): ObjectEntity {
+		return $this->entity(
+			[
+				'connectionId' => 'conn-1',
+				'aggregatorSourceSlug' => 'bank-aggregator-sandbox',
+				'consentReference' => 'REQ-1',
+				'redirectUrl' => 'https://nc.example/return',
+				'lifecycleState' => 'pending',
+			],
+			'conn-uuid'
+		);
+
+	}//end pendingConnection()
 }//end class

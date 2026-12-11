@@ -166,7 +166,8 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 
 		$this->objectService->saveObject(
 			object: self::withoutNulls(record: $record),
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
+			_rbac: false
 		);
 
 		if ($status === 'failed') {
@@ -236,7 +237,8 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 				'error' => $error,
 				'syncedAt' => (new DateTime())->format('c'),
 			]),
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE)
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE),
+			_rbac: false
 		);
 
 		if ($outbound === null) {
@@ -275,7 +277,8 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 					'schema' => self::SCHEMA_MESSAGE,
 					'direction' => 'outbound',
 				],
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -327,7 +330,8 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 
 		$this->objectService->saveObject(
 			object: self::withoutNulls(record: $data),
-			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid())
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid()),
+			_rbac: false
 		);
 
 	}//end retryOne()
@@ -392,7 +396,8 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 					'kenmerk' => $kenmerk,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);
 

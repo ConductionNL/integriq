@@ -19,6 +19,7 @@ const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: http }))
 const toast = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }))
 vi.mock('@nextcloud/dialogs', () => toast)
+vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).NcDialog }))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const box = (name) =>
@@ -199,7 +200,7 @@ describe('ApiProductDetail loading', () => {
 		expect(badge.text()).toBe('deprecated')
 		expect(badge.classes()).toContain('apiProductDetail__badge--deprecated')
 		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
-			'Deprecated — sunset 2027-01-01',
+			'Deprecated, sunset 2027-01-01',
 		)
 	})
 
@@ -212,7 +213,7 @@ describe('ApiProductDetail loading', () => {
 		})
 		const { wrapper } = await mountPage()
 		expect(wrapper.find('.apiProductDetail__sunsetNotice').text()).toBe(
-			'Deprecated — sunset —',
+			'Deprecated, sunset —',
 		)
 	})
 
@@ -340,7 +341,7 @@ describe('ApiProductDetail endpoints', () => {
 		expect(
 			wrapper.findComponent({ name: 'NcSelect' }).props('modelValue'),
 		).toEqual([])
-		expect(toast.showSuccess).toHaveBeenCalledWith('Endpoint(s) added')
+		expect(toast.showSuccess).toHaveBeenCalledWith('2 endpoints added')
 	})
 
 	it('removes one endpoint by its id', async () => {

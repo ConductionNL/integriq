@@ -63,7 +63,7 @@ interface SynchronizationLookupInterface {
 	 *
 	 * @return array|null The rule payload, or null when there is no such rule.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function findRule(string $id): ?array;
 

@@ -174,10 +174,14 @@ directly.
 The system MUST provide per-source call log listing and an outbound test call as follows.
 `SourcesController::logs(SearchService $searchService): JSONResponse`
 MUST list `call_log` objects from OR with pagination via `_page` /
-`_limit`, support special filter parameters (`date_from`, `date_to`,
-`endpoint`, `status_code`, `slow_requests`), and validate sort fields
-against the allow-list `['created', 'status_code', 'endpoint']` before
-forwarding to OR.
+`_limit`, and apply the call log search parameters as OR property
+filters (#2853): `date_from` / `date_to` bound `created` (a bare date as
+an upper bound covers that whole day), `status_code` is one code or an
+inclusive `low,high` range on `statusCode`, `slow_requests` keeps calls
+with `durationMs` over 1000. An empty value sets nothing. `endpoint` and
+any value that cannot be read MUST answer 400, never be ignored. Sort
+fields are validated against the allow-list `['created', 'status_code',
+'endpoint']` before forwarding to OR.
 
 `SourcesController::test(CallService $callService, string $id):
 JSONResponse` MUST resolve the source by `$id` (404 on missing) and
@@ -192,7 +196,13 @@ Both endpoints carry `@NoAdminRequired` + `@NoCSRFRequired`.
 
 - **GIVEN** `?status_code=400,500`
 - **WHEN** `logs(...)` is called
-- **THEN** the search condition `status_code >= 400 AND status_code <= 500` is appended to `searchParams`
+- **THEN** OR is queried with `statusCode` `{gte: 400, lte: 500}` inside the call log scope
+
+#### Scenario: an unreadable call log filter answers 400
+
+- **GIVEN** `?status_code=4xx`, `?date_from=yesterday-ish` or `?endpoint=/zaken`
+- **WHEN** `logs(...)` is called
+- **THEN** it answers 400 with the reason and OR is not queried
 
 #### Scenario: test fires a CallService call
 

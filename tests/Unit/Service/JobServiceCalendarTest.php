@@ -200,7 +200,7 @@ class JobServiceCalendarTest extends TestCase {
 		return ObjectServiceMockBuilder::objectEntity(
 			$this,
 			array_merge(
-				['isEnabled' => true, 'jobClass' => 'Some\\Action', 'interval' => 300, 'schedule' => self::WORKING_DAYS_AT_SEVEN],
+				['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'interval' => 300, 'schedule' => self::WORKING_DAYS_AT_SEVEN],
 				$overrides
 			),
 			'job-1'
@@ -356,7 +356,7 @@ class JobServiceCalendarTest extends TestCase {
 	public function testAMalformedCalendarDoesNotStopThePass(): void {
 		$this->jobs = [
 			$this->job(['schedule' => ['type' => 'calendar', 'weekdays' => []]]),
-			ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'Some\\Action', 'interval' => 3600], 'job-2'),
+			ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'interval' => 3600], 'job-2'),
 		];
 
 		$logs = $this->service->run();
@@ -373,7 +373,7 @@ class JobServiceCalendarTest extends TestCase {
 	public function testAnIntervalJobWithoutAScheduleIsUnchanged(): void {
 		$before = time();
 		$this->service->executeJob(
-			job: ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'Some\\Action', 'interval' => 3600], 'job-3')
+			job: ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true, 'jobClass' => 'OCA\\Integriq\\Service\\Job\\SomeAction', 'interval' => 3600], 'job-3')
 		);
 
 		$job = $this->saved['job'][0];
@@ -382,4 +382,41 @@ class JobServiceCalendarTest extends TestCase {
 		$this->assertGreaterThanOrEqual($before + 3600 - 60, $next);
 		$this->assertLessThanOrEqual(time() + 3600, $next);
 	}//end testAnIntervalJobWithoutAScheduleIsUnchanged()
+
+	/**
+	 * Without an injected clock the next slot is computed from the real now.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAClockTheNextSlotFollowsTheRealNow(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('hasKey')->willReturn(false);
+		$service = new JobService(
+			$this->createMock(IJobList::class),
+			$this->objects,
+			$this->createMock(IDBConnection::class),
+			$container,
+			$this->createMock(IUserSession::class),
+			$this->createMock(IUserManager::class),
+			$appConfig,
+		);
+		$this->jobs = [$this->job()];
+
+		$before = new DateTimeImmutable();
+		$service->run();
+		$after = new DateTimeImmutable();
+
+		$calendar = new JobCalendarSchedule();
+		$nextRun = $this->saved['job'][0]['nextRun'];
+		$this->assertContains(
+			$nextRun,
+			[
+				$calendar->nextRunAfter(after: $before, calendar: self::WORKING_DAYS_AT_SEVEN)->format('c'),
+				$calendar->nextRunAfter(after: $after, calendar: self::WORKING_DAYS_AT_SEVEN)->format('c'),
+			]
+		);
+		$this->assertGreaterThan($before, new DateTimeImmutable($nextRun));
+	}//end testWithoutAClockTheNextSlotFollowsTheRealNow()
 }//end class

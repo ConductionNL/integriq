@@ -26,8 +26,10 @@ use OCA\Integriq\Outbound\Identity\SenderIdentityService;
 use OCA\Integriq\Outbound\MessageRecorder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\ICertificateManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for signing, encryption, verification and recipient-key lookup.
@@ -89,13 +91,21 @@ class OutboundSecurityServiceTest extends TestCase {
 	 *
 	 * @return OutboundSecurityService The service.
 	 */
-	private function service(?string $key = null): OutboundSecurityService {
+	private function service(?string $key = null, ?string $caBundle = null): OutboundSecurityService {
 		$identities = $this->createMock(SenderIdentityService::class);
 		$identities->method('signingMaterial')->willReturn(
 			['key' => ($key ?? self::$privateKey), 'state' => SenderIdentityService::SIGNING_KEY_AVAILABLE]
 		);
 
-		return new OutboundSecurityService(objectService: $this->objectService, identities: $identities);
+		$certificates = null;
+		if ($caBundle !== null) {
+			$file = (string)tempnam(sys_get_temp_dir(), 'ca');
+			file_put_contents($file, $caBundle);
+			$certificates = $this->createMock(originalClassName: ICertificateManager::class);
+			$certificates->method('getAbsoluteBundlePath')->willReturn($file);
+		}
+
+		return new OutboundSecurityService(objectService: $this->objectService, identities: $identities, certificateManager: $certificates);
 
 	}//end service()
 
@@ -150,11 +160,38 @@ class OutboundSecurityServiceTest extends TestCase {
 		$this->assertStringContainsString('A message body.', $result['payload']);
 
 		$this->assertSame(
-			['verified' => true, 'detail' => 'Signature verified against the sender certificate.'],
+			['verified' => false, 'detail' => 'No CA bundle is available, so no signature can be verified.'],
 			$service->verify(message: $result['payload'])
 		);
 
 	}//end testSignsWithoutEncryptingWhenNoRecipientKeyIsKnown()
+
+	/**
+	 * A signature verifies only when the signer chains to a trusted CA: the same
+	 * self-signed sender verifies with its certificate in the bundle, and does
+	 * not with any other bundle (integriq#2107).
+	 *
+	 * @return void
+	 */
+	public function testASignatureVerifiesOnlyAgainstATrustedCa(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => []]);
+		$signed = $this->protect(service: $this->service())['payload'];
+
+		$this->assertSame(
+			expected: ['verified' => true, 'detail' => 'Signature verified: the sender certificate chains to a trusted CA.'],
+			actual: $this->service(caBundle: self::$certificate)->verify(message: $signed)
+		);
+
+		$otherKey = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+		$otherCsr = openssl_csr_new(['commonName' => 'other-ca.test'], $otherKey);
+		openssl_x509_export(openssl_csr_sign($otherCsr, null, $otherKey, 1), $otherCa);
+
+		$this->assertSame(
+			expected: ['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
+			actual: $this->service(caBundle: $otherCa)->verify(message: $signed)
+		);
+
+	}//end testASignatureVerifiesOnlyAgainstATrustedCa()
 
 	/**
 	 * With a usable recipient key the signed message is encrypted too.
@@ -219,23 +256,53 @@ class OutboundSecurityServiceTest extends TestCase {
 	}//end testAKeyThatCannotSignSendsTheMessageUnsigned()
 
 	/**
+	 * Under an error handler that turns warnings into exceptions (as a host may
+	 * install), a key that cannot sign still falls back to the unsigned message
+	 * instead of letting the exception escape.
+	 *
+	 * @return void
+	 */
+	public function testASigningWarningRaisedAsAnExceptionStillFallsBackToUnsigned(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+		$raised = [];
+		set_error_handler(
+			static function (int $severity, string $message) use (&$raised): bool {
+				$raised[] = $message;
+				throw new \ErrorException($message, 0, $severity);
+			}
+		);
+
+		try {
+			$result = $this->protect(service: $this->service(key: 'not a private key'));
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertNotSame([], $raised, 'the handler must have turned the OpenSSL warning into an exception');
+		$this->assertFalse($result['signed']);
+		$this->assertSame("Subject: hello\r\n\r\nA message body.", $result['payload']);
+		$this->assertSame('Signing failed; the message was not sent signed.', $result['detail']);
+
+	}//end testASigningWarningRaisedAsAnExceptionStillFallsBackToUnsigned()
+
+	/**
 	 * A tampered or unsigned message does not verify.
 	 *
 	 * @return void
 	 */
 	public function testATamperedOrUnsignedMessageDoesNotVerify(): void {
 		$this->objectService->method('findAll')->willReturn(['results' => []]);
-		$service = $this->service();
+		$service = $this->service(caBundle: self::$certificate);
 		$signed  = $this->protect(service: $service)['payload'];
 
 		$tampered = str_replace('A message body.', 'A forged body!!', $signed);
 
 		$this->assertSame(
-			['verified' => false, 'detail' => 'The signature did not verify.'],
+			['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
 			$service->verify(message: $tampered)
 		);
 		$this->assertSame(
-			['verified' => false, 'detail' => 'The signature did not verify.'],
+			['verified' => false, 'detail' => 'The signature did not verify against a trusted CA.'],
 			$service->verify(message: "Subject: plain\r\n\r\nNot signed.")
 		);
 
@@ -305,4 +372,96 @@ class OutboundSecurityServiceTest extends TestCase {
 		$this->assertNull($service->recipientKey(recipient: 'dana@example.org'));
 
 	}//end testRecipientKeyIsNullWhenNothingUsableIsFound()
+	/**
+	 * A certificate manager that throws, or names an empty or unreadable bundle,
+	 * leaves nothing to verify against.
+	 *
+	 * @return void
+	 */
+	public function testAnUnusableCaBundleVerifiesNothing(): void {
+		$identities = $this->createMock(SenderIdentityService::class);
+		$expected = ['verified' => false, 'detail' => 'No CA bundle is available, so no signature can be verified.'];
+
+		$throwing = $this->createMock(originalClassName: ICertificateManager::class);
+		$throwing->method('getAbsoluteBundlePath')->willThrowException(new \RuntimeException('no bundle'));
+		$empty = $this->createMock(originalClassName: ICertificateManager::class);
+		$empty->method('getAbsoluteBundlePath')->willReturn('');
+		$missing = $this->createMock(originalClassName: ICertificateManager::class);
+		$missing->method('getAbsoluteBundlePath')->willReturn(sys_get_temp_dir() . '/no-such-bundle-' . uniqid() . '.crt');
+
+		foreach ([$throwing, $empty, $missing] as $manager) {
+			$service = new OutboundSecurityService(objectService: $this->objectService, identities: $identities, certificateManager: $manager);
+			$this->assertSame($expected, $service->verify(message: "Subject: x\r\n\r\nbody"));
+		}
+
+	}//end testAnUnusableCaBundleVerifiesNothing()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Make function_exists() deny one OpenSSL function.
+	 *
+	 * @param string $function The function the host lacks.
+	 *
+	 * @return void
+	 */
+	private function hostLacks(string $function): void {
+		FunctionShadow::override(
+			'function_exists',
+			static fn (array $args, callable $real): bool => $args[0] === $function ? false : $real(...$args)
+		);
+	}//end hostLacks()
+
+	/**
+	 * A host without openssl_pkcs7_verify says it cannot verify, even with a CA bundle.
+	 *
+	 * @return void
+	 */
+	public function testAHostWithoutPkcs7VerifyCannotVerify(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => []]);
+		$signed = $this->protect(service: $this->service())['payload'];
+		$this->hostLacks('openssl_pkcs7_verify');
+
+		$this->assertSame(
+			['verified' => false, 'detail' => 'This host cannot verify S/MIME signatures.'],
+			$this->service(caBundle: self::$certificate)->verify(message: $signed)
+		);
+	}//end testAHostWithoutPkcs7VerifyCannotVerify()
+
+	/**
+	 * A host without openssl_pkcs7_sign sends the message unsigned.
+	 *
+	 * @return void
+	 */
+	public function testAHostWithoutPkcs7SignSendsTheMessageUnsigned(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+		$this->hostLacks('openssl_pkcs7_sign');
+
+		$result = $this->protect(service: $this->service());
+
+		$this->assertFalse($result['signed']);
+		$this->assertFalse($result['encrypted']);
+		$this->assertSame('Signing failed; the message was not sent signed.', $result['detail']);
+	}//end testAHostWithoutPkcs7SignSendsTheMessageUnsigned()
+
+	/**
+	 * A host without openssl_pkcs7_encrypt sends the message signed only, even with a usable recipient key.
+	 *
+	 * @return void
+	 */
+	public function testAHostWithoutPkcs7EncryptSendsTheMessageSignedOnly(): void {
+		$this->objectService->method('findAll')->willReturn(
+			['results' => [$this->keyRow(['address' => 'dana@example.org', 'publicKey' => self::$certificate])]]
+		);
+		$this->hostLacks('openssl_pkcs7_encrypt');
+
+		$result = $this->protect(service: $this->service());
+
+		$this->assertTrue($result['signed']);
+		$this->assertFalse($result['encrypted']);
+		$this->assertStringContainsString('application/x-pkcs7-signature', $result['payload']);
+	}//end testAHostWithoutPkcs7EncryptSendsTheMessageSignedOnly()
 }//end class

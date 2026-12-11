@@ -243,4 +243,32 @@ class ApiProductDesignCheckTest extends TestCase {
 		$this->check(publisher: $this->publisher)->checkProduct(productId: 'nope');
 
 	}//end testAnUnknownProductIsRefused()
+
+	/**
+	 * A publisher that answers something other than a document is refused, not checked.
+	 *
+	 * @return void
+	 */
+	public function testAPublisherThatReturnsNoDocumentIsRefused(): void {
+		$this->rules->expects(self::never())->method('check');
+		$publisher = new class {
+			/**
+			 * No document.
+			 *
+			 * @param ObjectEntity $product   The product.
+			 * @param string       $serverUrl The server URL.
+			 *
+			 * @return null
+			 */
+			public function productDocument(ObjectEntity $product, string $serverUrl): mixed {
+				return null;
+			}//end productDocument()
+		};
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('The OpenAPI description of the API product is empty.');
+
+		$this->check(publisher: $publisher)->checkProduct(productId: 'p1');
+
+	}//end testAPublisherThatReturnsNoDocumentIsRefused()
 }//end class

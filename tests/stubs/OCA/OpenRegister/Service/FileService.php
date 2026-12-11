@@ -72,6 +72,28 @@ class FileService {
 	}
 
 	/**
+	 * The files of a register or object (signature as OpenRegister FileService::getFilesForEntity();
+	 * the second argument has no default there).
+	 *
+	 * @param \OCA\OpenRegister\Db\Register|ObjectEntity $entity          The register or object.
+	 * @param bool|null                                    $sharedFilesOnly Only shared files.
+	 * @return array<int, \OCP\Files\Node>
+	 */
+	public function getFilesForEntity(\OCA\OpenRegister\Db\Register|ObjectEntity $entity, ?bool $sharedFilesOnly): array {
+		return [];
+	}
+
+	/**
+	 * Format a file node as metadata (signature as OpenRegister FileService::formatFile()).
+	 *
+	 * @param \OCP\Files\Node $file The file.
+	 * @return array
+	 */
+	public function formatFile(\OCP\Files\Node $file): array {
+		return [];
+	}
+
+	/**
 	 * Copy a file to another object (signature as OpenRegister FileService::copyAttachedFile()).
 	 *
 	 * @param FileTransfer $transfer The source object, file id and target object.

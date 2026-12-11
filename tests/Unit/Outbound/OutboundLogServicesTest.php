@@ -161,6 +161,23 @@ class OutboundLogServicesTest extends TestCase {
 	}//end testReadingABodyIsRecorded()
 
 	/**
+	 * A malformed read history is replaced by the new read, not appended to.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedReadHistoryStartsAfresh(): void {
+		$uuid = $this->recordedMessage();
+		$this->records[$uuid]['bodyReads'] = 'corrupt';
+		$reader = new MessageBodyReader($this->recorder, $this->objectService, $this->actionAuth(true));
+
+		$reader->read($uuid, $this->user('archivaris'));
+
+		$this->assertCount(1, $this->records[$uuid]['bodyReads']);
+		$this->assertSame('archivaris', $this->records[$uuid]['bodyReads'][0]['by']);
+
+	}//end testAMalformedReadHistoryStartsAfresh()
+
+	/**
 	 * A message that failed during an outage goes out afterwards, and the
 	 * attempt is appended to the same record.
 	 *
@@ -556,4 +573,26 @@ class OutboundLogServicesTest extends TestCase {
 		$this->assertSame('beheerder', $this->records[$again]['attempts'][0]['by']);
 
 	}//end testARetryHandsThePipelineTheWholeRequestAndAnswersTheWholeOutcome()
+
+	/**
+	 * Forwarding a forward keeps its subject, and a malformed forward list on the original starts afresh.
+	 *
+	 * @return void
+	 */
+	public function testForwardingAForwardKeepsItsSubjectAndRepairsTheLinkList(): void {
+		$uuid = $this->recordedMessage();
+		$this->records[$uuid]['subject'] = 'FWD: Ontvangstbevestiging';
+		$this->records[$uuid]['forwardedTo'] = 'not-a-list';
+
+		$forward = (new ForwardService($this->recorder, $this->objectService))->forward(
+			$uuid,
+			[['address' => 'info@anderegemeente.example']],
+			'behandelaar'
+		);
+
+		$forwardUuid = (string)$forward->getUuid();
+		$this->assertSame('FWD: Ontvangstbevestiging', $this->records[$forwardUuid]['subject']);
+		$this->assertSame([['message' => $forwardUuid, 'by' => 'behandelaar']], $this->records[$uuid]['forwardedTo']);
+
+	}//end testForwardingAForwardKeepsItsSubjectAndRepairsTheLinkList()
 }//end class

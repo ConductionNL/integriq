@@ -28,6 +28,7 @@ use DateTimeImmutable;
 use Exception;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Job\MovedJobClasses;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\BackgroundJob\IJob;
@@ -35,6 +36,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
@@ -116,6 +118,7 @@ class JobService implements JobServiceInterface {
 	 * @param IAppConfig $appConfig App config used to read global retention overrides.
 	 * @param JobCalendarSchedule|null $calendar The calendar calculator for calendar-scheduled jobs.
 	 * @param ITimeFactory|null $timeFactory The clock a calendar job's next slot is measured from.
+	 * @param IGroupManager|null $groupManager Decides whether a job's owner is an administrator.
 	 *
 	 * @psalm-param IJobList $jobList
 	 * @psalm-param ORObjectService $objectService
@@ -134,6 +137,7 @@ class JobService implements JobServiceInterface {
 		IAppConfig $appConfig,
 		?JobCalendarSchedule $calendar = null,
 		?ITimeFactory $timeFactory = null,
+		private readonly ?IGroupManager $groupManager = null,
 	) {
 		$this->calendar = ($calendar ?? new JobCalendarSchedule());
 		$this->timeFactory = $timeFactory;
@@ -252,7 +256,9 @@ class JobService implements JobServiceInterface {
 			$jobData['jobListId'] = null;
 			return $this->objectService->saveObject(
 				object: $jobData,
-				options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid())
+				options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid()),
+				// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+				_rbac: false
 			);
 		}
 
@@ -276,7 +282,9 @@ class JobService implements JobServiceInterface {
 		// Save the job to the database.
 		return $this->objectService->saveObject(
 			object: $jobData,
-			options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid())
+			options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid()),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end scheduleJob()
@@ -395,8 +403,8 @@ class JobService implements JobServiceInterface {
 	/**
 	 * Decides whether a job may run now, and resolves the user it runs as.
 	 *
-	 * A disabled job and a job whose configured user is missing are skipped with a
-	 * WARNING log; a job that is not yet due is skipped silently. A force run
+	 * A disabled job and a job whose configured user is missing or disabled are
+	 * skipped with a WARNING log; a job that is not yet due is skipped silently. A force run
 	 * ignores the enabled flag and the schedule.
 	 *
 	 * @param JobRun $run The run.
@@ -414,8 +422,115 @@ class JobService implements JobServiceInterface {
 			return ['run' => false, 'log' => null, 'user' => null];
 		}
 
+		$refusal = $this->refuseUnsafeJob(run: $run);
+		if ($refusal !== null) {
+			return $this->skipJob(run: $run, message: $refusal);
+		}
+
 		return $this->resolveJobUser(run: $run);
 	}//end checkJobMayRun()
+
+	/**
+	 * Why a job must not run at all, or null when it may.
+	 *
+	 * Defence in depth behind the admin-only `job` schema (security review
+	 * #3043, iq-b-f3). `jobClass` is resolved from the container and its
+	 * `run()` called, so it is limited to integriq's own job actions
+	 * (a class in `OCA\Integriq\Service\Job`, or an old name MovedJobClasses
+	 * maps there) instead of any container-resolvable class. And a job runs as
+	 * its `userId`, which every OpenRegister check in the action sees, while a
+	 * scheduled job without one acts as the system; either is honoured only
+	 * when the job's owner is that user or an administrator, or when the job has
+	 * no owner (a job the app seeded itself). Without a group manager the
+	 * administrator question cannot be answered and the job is refused.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return string|null The refusal message for the job log, or null.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function refuseUnsafeJob(JobRun $run): ?string {
+		$jobClass = ($run->jobData['jobClass'] ?? null);
+		if ($this->isJobActionClass(jobClass: $jobClass) === false) {
+			return sprintf('jobClass "%s" is not an integriq job action; skipping job.', json_encode($jobClass));
+		}
+
+		$owner = (string)($run->job->getOwner() ?? '');
+		$runAs = $this->runAsName(run: $run);
+		if ($this->ownerMayRunAs(owner: $owner, runAs: $runAs, run: $run) === true) {
+			return null;
+		}
+
+		return sprintf(
+			'Job owner "%s" may not run this job as "%s"; only an administrator may set another user. Skipping job.',
+			$owner,
+			$runAs
+		);
+	}//end refuseUnsafeJob()
+
+	/**
+	 * Who a run acts as: its `userId`, or 'the system' for a scheduled run
+	 * without one (REQ-JSYS-001). Empty for a manual run without a user.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return string The run-as name.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function runAsName(JobRun $run): string {
+		$userId = (string)($run->jobData['userId'] ?? '');
+		if ($userId === '' && $run->scheduled === true) {
+			return 'the system';
+		}
+
+		return $userId;
+	}//end runAsName()
+
+	/**
+	 * Whether a job's owner may let it run as $runAs: a job without an owner
+	 * (seeded by the app), a run with no run-as identity, a run as the owner
+	 * itself, or an owner who is an administrator. Without a group manager the
+	 * administrator question cannot be answered and the answer is no.
+	 *
+	 * @param string $owner The job's owner, empty when it has none.
+	 * @param string $runAs The run-as name from runAsName().
+	 * @param JobRun $run   The run.
+	 *
+	 * @return bool True when the run may go ahead.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function ownerMayRunAs(string $owner, string $runAs, JobRun $run): bool {
+		$userId = (string)($run->jobData['userId'] ?? '');
+		if ($owner === '' || $runAs === '' || ($userId !== '' && $owner === $userId)) {
+			return true;
+		}
+
+		return ($this->groupManager !== null && $this->groupManager->isAdmin($owner) === true);
+	}//end ownerMayRunAs()
+
+	/**
+	 * Whether a stored jobClass names one of integriq's own job actions.
+	 *
+	 * @param mixed $jobClass The stored jobClass.
+	 *
+	 * @return bool True for a class directly in `OCA\Integriq\Service\Job`, also under an old name.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function isJobActionClass(mixed $jobClass): bool {
+		if (is_string($jobClass) === false) {
+			return false;
+		}
+
+		$jobClass = ltrim($jobClass, '\\');
+		$jobClass = (MovedJobClasses::NEW_NAMES[$jobClass] ?? $jobClass);
+
+		return str_starts_with($jobClass, 'OCA\\Integriq\\Service\\Job\\') === true
+			&& str_contains(substr($jobClass, strlen('OCA\\Integriq\\Service\\Job\\')), '\\') === false;
+	}//end isJobActionClass()
 
 	/**
 	 * Resolves the user a due job runs as and keeps it on the run; a
@@ -437,6 +552,11 @@ class JobService implements JobServiceInterface {
 		if ($user === null) {
 			// A deleted user is skipped rather than crashing the identity swap.
 			return $this->skipJob(run: $run, message: sprintf('Configured userId "%s" does not exist; skipping job.', $userId));
+		}
+
+		if ($user->isEnabled() === false) {
+			// Disabling an account (offboarding, incident response) stops the jobs that run as it (#2849).
+			return $this->skipJob(run: $run, message: sprintf('Configured userId "%s" is disabled; skipping job.', $userId));
 		}
 
 		$run->user = $user;
@@ -977,6 +1097,8 @@ class JobService implements JobServiceInterface {
 				'jobId' => $job->getUuid(),
 				'jobClass' => $jobData['jobClass'] ?? null,
 				'jobListId' => $jobData['jobListId'] ?? null,
+				// The user the job runs as, null for a system job (#2853).
+				'userId' => self::runAsUserId(jobData: $jobData),
 				'arguments' => $jobData['arguments'] ?? [],
 				'lastRun' => $jobData['lastRun'] ?? null,
 				'nextRun' => $jobData['nextRun'] ?? null,
@@ -1026,6 +1148,24 @@ class JobService implements JobServiceInterface {
 	}//end saveJobLog()
 
 	/**
+	 * The user a job runs as, or null when it runs as the system.
+	 *
+	 * @param array $jobData The job's data.
+	 *
+	 * @return string|null The run-as user id.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private static function runAsUserId(array $jobData): ?string {
+		$userId = ($jobData['userId'] ?? null);
+		if (is_string($userId) === false || $userId === '') {
+			return null;
+		}
+
+		return $userId;
+	}//end runAsUserId()
+
+	/**
 	 * Run all jobs that are scheduled to run (nextRun <= now).
 	 *
 	 * @return ObjectEntity[] Array of job log results.
@@ -1044,7 +1184,9 @@ class JobService implements JobServiceInterface {
 					'schema' => 'job',
 					'isEnabled' => true,
 				],
-			]
+			],
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 		$jobs = ($matches['results'] ?? $matches);
 		$results = [];

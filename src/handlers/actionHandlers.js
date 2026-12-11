@@ -21,11 +21,13 @@
 //   POST /api/jobs/{run,test}/{id}          — RunActionModal
 //   POST /api/synchronizations/{id}/{run,test} — RunActionModal
 
+import { generateUrl } from '@nextcloud/router'
 import { documentText, prefixFor } from '../dialogs/openApiImport.js'
 import { releaseHeldMessage, withdrawHeldMessage } from './heldMessage.js'
 import { logsLocation, VIEW_LOGS_TARGETS } from './logTargets.js'
 import {
 	EVENT_OPEN_ADD_ENDPOINT_RULE,
+	EVENT_OPEN_BANK_CONNECT,
 	EVENT_OPEN_CONFIGURATION_EXPORT,
 	EVENT_OPEN_CONFIGURATION_IMPORT,
 	EVENT_OPEN_DIRECTORY_RUN,
@@ -68,7 +70,7 @@ export function testSourceHandler({ item }) {
  * confirmation, which a fire-and-forget handler could neither show nor accept.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-directory-connection-synchronises-users-and-groups-req-ds-001
  */
 export function runDirectorySyncHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_DIRECTORY_RUN, { source: item, mode: 'run' })
@@ -78,7 +80,7 @@ export function runDirectorySyncHandler({ item }) {
  * Open the directory-run modal for a source's "Preview directory run" action.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
+ * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-a-run-can-be-previewed-and-a-large-removal-is-guarded-req-ds-005
  */
 export function previewDirectorySyncHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_DIRECTORY_RUN, { source: item, mode: 'preview' })
@@ -139,7 +141,7 @@ export function refreshPaymentHandler({ item }) {
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
  * @return {Promise<object|null>} The server's answer.
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
  */
 export function releaseHeldMessageHandler({ item }) {
 	return releaseHeldMessage(item)
@@ -150,7 +152,7 @@ export function releaseHeldMessageHandler({ item }) {
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
  * @return {Promise<object|null>} The server's answer.
- * @spec openspec/changes/outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
+ * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
  */
 export function withdrawHeldMessageHandler({ item }) {
 	return withdrawHeldMessage(item)
@@ -198,6 +200,25 @@ export function testJobHandler({ item }) {
 }
 
 /**
+ * Open the run modal for the Flows table's "Force run" row action.
+ *
+ * nextcloud-vue's `flows` named source (indexSources.js flowsSource()) names
+ * this handler by registry string: a source is shared across apps and cannot
+ * import one app's handler, and CnIndexPage hides the action in an app that
+ * registers nothing under that name.
+ *
+ * Targets `openregister-flow`: the rows are OpenRegister flow-engine flows,
+ * so runTargets.js's `openregister-flow/run` descriptor posts to
+ * OpenRegister's own run endpoint and shows the returned FlowRun, also when
+ * the run failed.
+ *
+ * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
+ */
+export function runFlowHandler({ item }) {
+	modalBus.emit(EVENT_OPEN_RUN_ACTION, { target: 'openregister-flow', mode: 'run', item })
+}
+
+/**
  * Open the Test mapping modal for the clicked mapping row.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
@@ -232,7 +253,7 @@ export function addEndpointRuleHandler({ item }) {
  * maps a sample hand-over and stops before the first write.
  *
  * @param {{ item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/form-submission-registration-targets/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
+ * @spec openspec/specs/submission-registration/spec.md#requirement-an-administrator-defines-a-registration-target-of-one-of-four-kinds-req-sreg-001
  */
 export function testRegistrationTargetHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_REGISTRATION_TEST, { target: item })
@@ -242,7 +263,7 @@ export function testRegistrationTargetHandler({ item }) {
  * Open the webhook signing-secret manager for a subscription row.
  *
  * @param {{ item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-5
  */
 export function manageSigningHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_SUBSCRIPTION_SIGNING, { subscription: item })
@@ -296,6 +317,17 @@ export function openRegistryLookupHandler() {
 }
 
 /**
+ * Open "Connect a bank account" (psd2-ais-bank-feed-connector): pick a PSD2
+ * source and the bank, and go to the bank to give consent. Wired to the
+ * Bank feeds page's "Connect a bank account" header action.
+ *
+ * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-redirect-based-sca-consent-flow-req-002
+ */
+export function openBankConnectHandler() {
+	modalBus.emit(EVENT_OPEN_BANK_CONNECT, {})
+}
+
+/**
  * Open the statutory gateway catalogue (statutory-gateways-and-frameworks):
  * filter by standard, read each claim and where each endpoint sits, and
  * download the overview. Wired to the Sources page's "Statutory gateways"
@@ -327,7 +359,7 @@ export function openOpenApiImportHandler() {
  * description.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
+ * @spec openspec/changes/archive/2026-11-30-gateway-federated-api-discovery/specs/federated-api-inventory/spec.md#requirement-a-discovered-api-can-be-brought-behind-integriq-req-fedg-003
  */
 export function bringApiBehindIntegriqHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_OPENAPI_IMPORT, {
@@ -342,7 +374,7 @@ export function bringApiBehindIntegriqHandler({ item }) {
  * Sources page's "Set residency" row action.
  *
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
- * @spec openspec/changes/connections-declare-data-residency/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
+ * @spec openspec/specs/data-residency/spec.md#requirement-a-source-records-its-residency-with-a-basis-and-evidence-req-res-001
  */
 export function setSourceResidencyHandler({ item }) {
 	modalBus.emit(EVENT_OPEN_SOURCE_RESIDENCY, { source: item })
@@ -418,4 +450,57 @@ export function viewLogsHandler({ actionId, item }) {
 			console.warn('[integriq] viewLogsHandler navigation failed', err)
 		}
 	})
+}
+
+/**
+ * Open a flow run on its flow's canvas, in run view.
+ *
+ * The Flow runs page lists OpenRegister's runs through the `flowRuns` named
+ * source, where a row click selects the row rather than opening it. This is
+ * the explicit way in: `/flows/:flowId?run=:uuid`, where CnFlowDetail shows
+ * the run step by step.
+ *
+ * @param {{ item: object }} ctx Row-action context from CnIndexPage.
+ */
+export function openFlowRunHandler({ item }) {
+	const flowId = item?.flowId
+	const uuid = item?.uuid || item?.id
+	const router = getRouter()
+	if (!flowId || !uuid || !router) {
+		// eslint-disable-next-line no-console
+		console.warn('[integriq] openFlowRunHandler: no flow, run or router')
+		return
+	}
+	router
+		.push({
+			path: `/flows/${encodeURIComponent(flowId)}`,
+			query: { run: String(uuid) },
+		})
+		.catch((err) => {
+			if (err && err.name !== 'NavigationDuplicated') {
+				// eslint-disable-next-line no-console
+				console.warn('[integriq] openFlowRunHandler navigation failed', err)
+			}
+		})
+}
+
+/**
+ * Open a flow run's full record and log on OpenRegister's run page.
+ *
+ * OpenRegister owns the run, and its page shows the status, the failed step,
+ * every step and the raw log, so this leaves the app rather than rebuilding
+ * that page here.
+ *
+ * @param {{ item: object }} ctx Row-action context from CnIndexPage.
+ */
+export function openFlowRunLogHandler({ item }) {
+	const uuid = item?.uuid || item?.id
+	if (!uuid) {
+		// eslint-disable-next-line no-console
+		console.warn('[integriq] openFlowRunLogHandler: no run uuid on row')
+		return
+	}
+	window.location.assign(
+		generateUrl(`/apps/openregister/flow-runs/${encodeURIComponent(uuid)}`),
+	)
 }

@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-6
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the shared webhook HMAC sign/verify service.
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-6
  */
 class WebhookSignatureServiceTest extends TestCase {
 
@@ -178,6 +178,7 @@ class WebhookSignatureServiceTest extends TestCase {
 		$this->assertTrue($this->service->isRotationGraceActive((new \DateTime('-1 hour'))->format('c')));
 		$this->assertFalse($this->service->isRotationGraceActive((new \DateTime('-25 hour'))->format('c')));
 		$this->assertFalse($this->service->isRotationGraceActive(null));
+		$this->assertFalse($this->service->isRotationGraceActive('not a timestamp'));
 	}//end testRotationGraceWindow()
 
 	/**

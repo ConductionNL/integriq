@@ -105,6 +105,7 @@ final class RemoteFilesAdapterTest extends TestCase {
 		$this->assertArrayHasKey('hostKeyFingerprint', $sftp->authRequirements()['configSchema']);
 		$this->assertSame('query-time', $sftp->getStorageStrategy());
 		$this->assertNull($sftp->getRequiredApp());
+		$this->assertSame('FolderNetworkOutline', $ftps->getIcon());
 	}//end testEachAdapterDeclaresItsContract()
 
 	/**
@@ -142,4 +143,20 @@ final class RemoteFilesAdapterTest extends TestCase {
 			$sftp->list('', '', '', ['source' => $source, 'path' => 'outgoing', 'pattern' => '*.csv'])
 		);
 	}//end testAListingNeedsASourceOfItsOwnProtocol()
+
+	/**
+	 * The FTPS adapter labels itself and says why it is unavailable when curl lacks TLS.
+	 *
+	 * @return void
+	 */
+	public function testFtpsLabelAndUnavailableMessage(): void {
+		$this->factory->method('isAvailable')->willReturn(false);
+		$ftps = $this->adapter(class: FtpsAdapter::class);
+
+		$this->assertSame('FTPS server (FTP over TLS, certificate checked)', $ftps->getLabel());
+		$this->assertSame(
+			['status' => 'unavailable', 'authStatus' => 'missing', 'message' => 'FTPS needs PHP curl with TLS support, which is missing on this instance.'],
+			$ftps->health()
+		);
+	}//end testFtpsLabelAndUnavailableMessage()
 }//end class

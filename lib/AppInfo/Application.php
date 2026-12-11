@@ -25,7 +25,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\AppInfo;
 
-// @todo Remove ViewUpdatedOrCreatedEventListener once it lives in the software catalog application.
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Middleware\ActionRefusalMiddleware;
 use OCA\Integriq\Middleware\ApiContractMiddleware;
@@ -219,6 +218,13 @@ class Application extends App implements IBootstrap {
 		(new FlowRegistrar())->registerListeners(dispatcher: $dispatcher);
 		$this->registerMappingFunctions(dispatcher: $dispatcher);
 
+		// A connector set as an OpenRegister shareable configuration type
+		// (ADR-022: OpenRegister owns the transport, integriq the document).
+		$dispatcher->addServiceListener(
+			eventName: \OCA\OpenRegister\Service\Config\RegisterShareableConfigTypesEvent::class,
+			className: \OCA\Integriq\Service\Sharing\ConnectorSetShareListener::class
+		);
+
 		// OpenTelemetry span command for other apps (REQ-OTEL-007).
 		(new ObservabilityRegistrar())->registerListeners(dispatcher: $dispatcher);
 
@@ -405,8 +411,6 @@ class Application extends App implements IBootstrap {
 	 * @return void
 	 */
 	private function registerIntegrationScript(IEventDispatcher $dispatcher): void {
-		// @todo Remove this temporary listener to the software catalog application.
-		// $dispatcher->addServiceListener(eventName: ViewUpdatedOrCreatedEventListener::class, className: ViewUpdatedOrCreatedEventListener::class);
 		// Path-2 integration leaf: load the tiny `integriq-integration`
 		// bundle on EVERY full-page render (not just Integriq's own SPA)
 		// so the "Synced from" component is registered on the OpenRegister
@@ -456,6 +460,10 @@ class Application extends App implements IBootstrap {
 		// registers the resolver in its OWN container, so nothing of that
 		// registration reaches here. What reaches here is this alias plus
 		// autowiring of the concrete class.
+		$context->registerServiceAlias(
+			\OCA\Integriq\Service\Script\ScriptRunnerInterface::class,
+			\OCA\Integriq\Service\Script\ScriptRunnerClient::class
+		);
 		$context->registerServiceAlias(
 			RegisterSlugResolverInterface::class,
 			'OCA\OpenRegister\Service\RegisterSlugResolver'
@@ -653,14 +661,14 @@ class Application extends App implements IBootstrap {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private function registerMappingFunctions(IEventDispatcher $dispatcher): void {
 		// Same shape, same reasoning, for mapping: the transformation engine is
-		// OpenRegister's, but three Twig functions need services only this app
-		// has — callSource (CallService) and the two synchronisation-contract
-		// id lookups. Contributing them keeps the dependency pointing the right
-		// way; OpenRegister must load on an instance without Integriq.
+		// OpenRegister's, but some Twig functions need services only this app
+		// has (callSource, uuidFor, the file reads, the contract id lookups,
+		// lookup/lookupAll). Contributing them keeps the dependency pointing the
+		// right way; OpenRegister must load on an instance without Integriq.
 		$dispatcher->addServiceListener(
 			eventName: \OCA\OpenRegister\Service\RegisterMappingFunctionsEvent::class,
 			className: \OCA\Integriq\Twig\MappingFunctionRegistrationListener::class

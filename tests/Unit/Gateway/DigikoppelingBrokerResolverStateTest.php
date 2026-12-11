@@ -25,6 +25,7 @@ use OCA\Integriq\Gateway\DigikoppelingBrokerResolver;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * How the resolver reads damaged stored state and what select() writes.
@@ -145,4 +146,28 @@ class DigikoppelingBrokerResolverStateTest extends TestCase {
 
 		$this->assertSame(['id' => 'x', 'endpoint' => 'https://x.test', 'label' => 'X'], $this->resolver()->resolve());
 	}//end testAResolvedBrokerCarriesItsId()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * An audit trail that cannot be encoded is stored as an empty trail; the selection itself still lands.
+	 *
+	 * @return void
+	 */
+	public function testAnUnencodableAuditIsStoredEmpty(): void {
+		$this->config[DigikoppelingBrokerResolver::BROKERS_KEY] = json_encode(['b' => ['endpoint' => 'https://b.test']]);
+		FunctionShadow::override(
+			'json_encode',
+			static fn (array $args, callable $real): string|false => (is_array($args[0]) && isset($args[0][0]['to'])) ? false : $real(...$args)
+		);
+
+		$audit = $this->resolver()->select('b', 'admin');
+
+		$this->assertCount(1, $audit);
+		$this->assertSame('[]', $this->config[DigikoppelingBrokerResolver::AUDIT_KEY]);
+		$this->assertSame('b', $this->config[DigikoppelingBrokerResolver::SELECTED_KEY]);
+	}//end testAnUnencodableAuditIsStoredEmpty()
 }//end class

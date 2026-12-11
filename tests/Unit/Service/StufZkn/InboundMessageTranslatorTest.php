@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * verwerkingssoort handling, noValue/nil handling, and the referentienummer/identificatie
  * literal-leak guards.
  *
- * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-inbound-zaklk01-edclk01-translation-with-a-literal-leak-guard-req-002
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-inbound-zaklk01-edclk01-translation-with-a-literal-leak-guard-req-002
  */
 class InboundMessageTranslatorTest extends TestCase {
 
@@ -90,12 +90,14 @@ class InboundMessageTranslatorTest extends TestCase {
         {$identificationXml}
         <zkn:omschrijving>Vergunningaanvraag kap boom</zkn:omschrijving>
         {$notesXml}
-        <zkn:zaaktype>
-          <zkn:code>B0337</zkn:code>
-          <zkn:omschrijving>Kapvergunning</zkn:omschrijving>
-        </zkn:zaaktype>
         <zkn:registratiedatum>20260716</zkn:registratiedatum>
         <zkn:startdatum>20260716</zkn:startdatum>
+        <zkn:isVan StUF:entiteittype="ZAKZKT">
+          <zkn:gerelateerde StUF:entiteittype="ZKT">
+            <zkn:omschrijving>Kapvergunning</zkn:omschrijving>
+            <zkn:code>B0337</zkn:code>
+          </zkn:gerelateerde>
+        </zkn:isVan>
       </zkn:object>
     </zkn:zakLk01>
   </soap:Body>
@@ -151,7 +153,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaklk01-toevoeging-translates-to-a-normalised-zaak-representation
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaklk01-toevoeging-translates-to-a-normalised-zaak-representation
 	 */
 	public function testCompleteZakLk01ToevoegingTranslatesToNormalisedZaak(): void {
 		$result = $this->translator->translate($this->zakLk01(processingKind: 'T'));
@@ -171,6 +173,25 @@ XML;
 		$this->assertNull($result['fields']['toelichting']);
 
 	}//end testCompleteZakLk01ToevoegingTranslatesToNormalisedZaak()
+
+	/**
+	 * The zaaktype element older integriq bridges wrote is still read when there is no isVan (#2705).
+	 *
+	 * @return void
+	 */
+	public function testALegacyZaaktypeElementIsStillRead(): void {
+		$legacy = preg_replace(
+			'#<zkn:isVan .*</zkn:isVan>#s',
+			'<zkn:zaaktype><zkn:code>B0337</zkn:code><zkn:omschrijving>Kapvergunning</zkn:omschrijving></zkn:zaaktype>',
+			$this->zakLk01(processingKind: 'T')
+		);
+		$this->assertStringNotContainsString('isVan', (string)$legacy);
+
+		$result = $this->translator->translate((string)$legacy);
+
+		$this->assertSame('B0337', $result['fields']['zaaktypeCode']);
+		$this->assertSame('Kapvergunning', $result['fields']['zaaktypeOmschrijving']);
+	}//end testALegacyZaaktypeElementIsStillRead()
 
 	/**
 	 * A complete `edcLk01` translates to a normalised document representation, including the
@@ -237,7 +258,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-novalue-nil-field-is-read-as-null-never-an-empty-string-literal
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-novalue-nil-field-is-read-as-null-never-an-empty-string-literal
 	 */
 	public function testNoValueNilFieldReadsAsNull(): void {
 		$result = $this->translator->translate($this->zakLk01());
@@ -263,7 +284,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-missing-referentienummer-or-identificatie-never-reaches-an-or-mapping--literal-leak-guard
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-missing-referentienummer-or-identificatie-never-reaches-an-or-mapping--literal-leak-guard
 	 */
 	public function testMissingReferentienummerThrows(): void {
 		$this->expectException(StufZknTranslationException::class);
@@ -326,7 +347,7 @@ XML;
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-an-xxe-payload-in-an-inbound-envelope-is-rejected-or-left-unexpanded
+	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-an-xxe-payload-in-an-inbound-envelope-is-rejected-or-left-unexpanded
 	 */
 	public function testXxePayloadIsRejectedOrNeverResolved(): void {
 		$xxe = '<?xml version="1.0"?>'

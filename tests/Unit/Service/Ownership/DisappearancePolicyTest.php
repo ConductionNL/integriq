@@ -84,6 +84,19 @@ class DisappearancePolicyTest extends TestCase {
 	}//end testANonStringDeclarationIsRefused()
 
 	/**
+	 * Every accepted declaration, and none at all, is valid.
+	 *
+	 * @return void
+	 */
+	public function testAnAcceptedDeclarationIsValid(): void {
+		$this->assertTrue(DisappearancePolicy::isValid([]));
+		foreach (DisappearancePolicy::ACCEPTED as $policy) {
+			$this->assertTrue(DisappearancePolicy::isValid(['disappearancePolicy' => $policy]));
+		}
+
+	}//end testAnAcceptedDeclarationIsValid()
+
+	/**
 	 * Under markEnded the record keeps its values and gains an end date.
 	 *
 	 * @return void

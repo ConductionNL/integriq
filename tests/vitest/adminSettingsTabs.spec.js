@@ -84,6 +84,9 @@ vi.mock('@/views/admin/DsoPkiSettings.vue', () => sectionStub('DsoPkiSettings'))
 vi.mock('@/views/admin/ErrorSinkSettings.vue', () =>
 	sectionStub('ErrorSinkSettings'),
 )
+vi.mock('@/views/admin/EudiIssuerKeySettings.vue', () =>
+	sectionStub('EudiIssuerKeySettings'),
+)
 vi.mock('@/views/admin/ExpressionSourceSettings.vue', () =>
 	sectionStub('ExpressionSourceSettings'),
 )
@@ -97,6 +100,9 @@ vi.mock('@/views/admin/OpenFormulierenConnectionSettings.vue', () =>
 	sectionStub('OpenFormulierenConnectionSettings'),
 )
 vi.mock('@/views/admin/OtelSettings.vue', () => sectionStub('OtelSettings'))
+vi.mock('@/views/admin/OutlookAddinSettings.vue', () =>
+	sectionStub('OutlookAddinSettings'),
+)
 vi.mock('@/views/admin/PersonalDataFieldsSettings.vue', () =>
 	sectionStub('PersonalDataFieldsSettings'),
 )
@@ -139,7 +145,7 @@ describe('adminSettingsTabs', () => {
 
 	it('puts every section on exactly one tab, each with a title', () => {
 		expect(new Set(COMPONENTS).size).toBe(COMPONENTS.length)
-		expect(COMPONENTS).toHaveLength(17)
+		expect(COMPONENTS).toHaveLength(19)
 		for (const tab of adminSettingsTabs()) {
 			expect(tab.label).not.toBe('')
 			expect(tab.sections.length).toBeGreaterThan(0)

@@ -15,7 +15,7 @@
  *
  * @link https://github.com/ConductionNL/integriq
  *
- * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+ * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use OCP\IURLGenerator;
  * needs these values to register at the vendor before approving the tool.
  * The endpoint that calls this is admin-only, and nothing here is secret.
  *
- * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+ * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
  */
 class LtiPlatformDetailsService implements ToolPlatformDetailsInterface {
 
@@ -65,7 +65,7 @@ class LtiPlatformDetailsService implements ToolPlatformDetailsInterface {
 	 *
 	 * @return array{issuer: string, clientId: string, deploymentIds: list<string>, authorizationUrl: string, tokenUrl: string, keySetUrl: string}|null
 	 *
-	 * @spec openspec/changes/connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-an-administrator-can-give-a-tool-the-platform-details-it-needs-req-ltil-004
 	 */
 	public function forTool(string $toolUuid): ?array {
 		if ($toolUuid === '') {
