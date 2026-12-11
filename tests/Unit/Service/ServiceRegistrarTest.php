@@ -297,8 +297,6 @@ use OCA\Integriq\Service\SearchService;
 use OCA\Integriq\Service\SearchServiceInterface;
 use OCA\Integriq\Service\Security\SecretRedactorInterface;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
-use OCA\Integriq\Service\SecurityService;
-use OCA\Integriq\Service\SecurityServiceInterface;
 use OCA\Integriq\Service\Security\AuthenticationConfigAuditor;
 use OCA\Integriq\Service\Security\AuthenticationConfigAuditorInterface;
 use OCA\Integriq\Service\Security\AuthenticationConfigRemover;
@@ -370,8 +368,6 @@ use OCA\Integriq\Service\Tables\TablesSyncAdapter;
 use OCA\Integriq\Service\Tables\TablesSyncAdapterInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DbalDatabaseConnectionFactory;
-use OCA\Integriq\Service\UserService;
-use OCA\Integriq\Service\UserServiceInterface;
 use OCA\Integriq\Service\UwlrEduVService;
 use OCA\Integriq\Service\UwlrEduVServiceInterface;
 use OCA\Integriq\Service\VerzuimloketService;
@@ -406,7 +402,6 @@ class ServiceRegistrarTest extends TestCase {
 		IBabsConnectorServiceInterface::class => IBabsConnectorService::class,
 		JobServiceInterface::class => JobService::class,
 		CatalogRegistryServiceInterface::class => CatalogRegistryService::class,
-		UserServiceInterface::class => UserService::class,
 		NotificatiesSubscriberServiceInterface::class => NotificatiesSubscriberService::class,
 		SynchronizationFlowGeneratorInterface::class => SynchronizationFlowGenerator::class,
 		PromotionServiceInterface::class => PromotionService::class,
@@ -538,7 +533,6 @@ class ServiceRegistrarTest extends TestCase {
 		EndpointWorkspaceListingInterface::class => EndpointWorkspaceListing::class,
 		EgressGuardInterface::class => EgressGuard::class,
 		SecretRedactorInterface::class => SensitiveFieldRegistry::class,
-		SecurityServiceInterface::class => SecurityService::class,
 		ResponseDecoderInterface::class => ResponseDecoder::class,
 		OpenRegisterCredentialBridgeInterface::class => OpenRegisterCredentialBridge::class,
 		WebhookProfilesInterface::class => WebhookProfiles::class,

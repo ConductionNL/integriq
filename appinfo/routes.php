@@ -831,16 +831,6 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'promotion#preview', 'url' => '/api/promotions/preview', 'verb' => 'POST'],
 		['name' => 'promotion#confirm', 'url' => '/api/promotions', 'verb' => 'POST'],
 
-		// User CORS preflight endpoints
-		['name' => 'user#preflightedCorsMe', 'url' => '/api/user/me', 'verb' => 'OPTIONS'],
-		['name' => 'user#preflightedCorsLogin', 'url' => '/api/user/login', 'verb' => 'OPTIONS'],
-
-		// User endpoints
-		['name' => 'user#me', 'url' => '/api/user/me', 'verb' => 'GET'],
-		['name' => 'user#updateMe', 'url' => '/api/user/me', 'verb' => 'PUT'],
-		['name' => 'user#login', 'url' => '/api/user/login', 'verb' => 'POST'],
-		['name' => 'user#logout', 'url' => '/api/user/logout', 'verb' => 'POST'],
-
 		// Settings endpoints
 		// - GET /api/settings/stats — replaced by manifest dashboard widgets resolving against OR's aggregate endpoint
 		// - GET /api/settings + PUT /api/settings — integriq's log retention (platform-admin-defaults).

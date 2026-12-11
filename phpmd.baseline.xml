@@ -76,8 +76,6 @@
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/SynchronizationContractsController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/SynchronizationsController.php"/>
   <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="lib/Controller/TablesBridgeController.php"/>
-  <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/UserController.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Controller/UserController.php"/>
   <violation rule="PHPMD\Rule\CleanCode\ElseExpression" file="lib/Controller/XMLResponse.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Directory/DirectoryEntry.php"/>
   <violation rule="PHPMD\Rule\CleanCode\BooleanArgumentFlag" file="lib/Directory/DirectorySnapshot.php"/>
@@ -453,8 +451,6 @@
   <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="lib/Service/SynchronizationService.php"/>
   <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/SynchronizationService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/Tables/TablesOcsClient.php"/>
-  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="lib/Service/UserService.php"/>
-  <violation rule="PHPMD\Rule\Naming\LongVariable" file="lib/Service/UserService.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/UwlrEduV/ExportPayloadGuard.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/UwlrEduV/UwlrEduVKennisnetClient.php"/>
   <violation rule="PHPMD\Rule\CleanCode\StaticAccess" file="lib/Service/UwlrEduV/UwlrEduVProviderRegistry.php"/>

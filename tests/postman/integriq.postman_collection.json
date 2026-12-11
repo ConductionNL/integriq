@@ -569,51 +569,6 @@
       ]
     },
     {
-      "name": "10 — User",
-      "item": [
-        {
-          "name": "GET /user/me",
-          "request": { "method": "GET", "url": { "raw": "{{ocBase}}/user/me", "host": ["{{ocBase}}"], "path": ["user", "me"] } },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "const b = pm.response.json();",
-            "pm.test('returns user object', () => pm.expect(b).to.be.an('object'));"
-          ] }}]
-        },
-        {
-          "name": "PUT /user/me",
-          "request": {
-            "method": "PUT",
-            "url": { "raw": "{{ocBase}}/user/me", "host": ["{{ocBase}}"], "path": ["user", "me"] },
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{}" }
-          },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds (200/204)', () => pm.expect([200, 204]).to.include(pm.response.code));"
-          ] }}]
-        },
-        {
-          "name": "POST /user/login",
-          "request": {
-            "method": "POST",
-            "url": { "raw": "{{ocBase}}/user/login", "host": ["{{ocBase}}"], "path": ["user", "login"] },
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\"login\":\"{{admin_user}}\",\"password\":\"{{admin_password}}\"}" }
-          },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds', () => pm.expect([200, 204, 400, 401, 405]).to.include(pm.response.code));"
-          ] }}]
-        },
-        {
-          "name": "POST /user/logout",
-          "request": { "method": "POST", "url": { "raw": "{{ocBase}}/user/logout", "host": ["{{ocBase}}"], "path": ["user", "logout"] } },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds', () => pm.expect([200, 204, 400, 401, 405]).to.include(pm.response.code));"
-          ] }}]
-        }
-      ]
-    },
-    {
       "name": "11 — Settings",
       "item": [
         {

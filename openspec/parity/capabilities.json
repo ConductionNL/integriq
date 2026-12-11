@@ -1003,7 +1003,6 @@
 		"register-vocabulary",
 		"repair-and-app-boot",
 		"storage-uploads",
-		"user-management-and-login",
 		"xml-response"
 	],
 	"specScreens": {
@@ -1082,10 +1081,6 @@
 		"translation-service": {
 			"board": null,
 			"reason": "A translation service other apps call (decidiq minutes); no page in integriq."
-		},
-		"user-management-and-login": {
-			"board": null,
-			"reason": "Engineering spec (tests, plumbing, migration or metadata); it delivers no screen."
 		},
 		"xml-response": {
 			"board": null,

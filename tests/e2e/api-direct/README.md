@@ -24,7 +24,6 @@ not change the gate-19 coverage totals (gate stays 0 uncovered).
 | `endpoint-runtime.api.spec.ts` | endpoint gateway dispatch (no-match), OR endpoint list | `05 — Endpoints (actions + gateway)` |
 | `rule-pipeline.api.spec.ts` | OR rule list, endpoint dispatch (pipeline not reached) | `05 — Endpoints (actions + gateway)` |
 | `synchronization-engine.api.spec.ts` | OR synchronization list, `/synchronizations/{id}/run` | `06 — Synchronizations (actions)` |
-| `user-management.spec.ts` | `/api/user/me`, `/api/user/login` | `10 — User` |
 | `configuration-export-import.spec.ts` | OR configurations/registers list, import page shell, OR CRUD tagging | `01/02 — OR-backed CRUD`, `12 — OR cutover smoke` |
 
 ## Known app state
