@@ -29,6 +29,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use OCA\Integriq\Service\ActionAuthServiceInterface;
+use OCA\Integriq\Service\Catalog\CatalogStatusRefresher;
 use OCA\Integriq\Service\CatalogRegistryServiceInterface;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -71,6 +72,7 @@ class CatalogController extends Controller {
 	 * @param IL10N $l The localization service.
 	 * @param IUserSession $userSession The user session.
 	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
+	 * @param CatalogStatusRefresher|null $statusRefresher Writes a changed card status back (#1187).
 	 *
 	 * @return void
 	 */
@@ -83,6 +85,7 @@ class CatalogController extends Controller {
 		private readonly IL10N $l,
 		private readonly IUserSession $userSession,
 		private readonly ActionAuthServiceInterface $actionAuth,
+		private readonly ?CatalogStatusRefresher $statusRefresher=null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -118,6 +121,8 @@ class CatalogController extends Controller {
 		$data = $item->getObject();
 		$entry = $this->entryFromStoredData(data: $data);
 		$status = $this->registryService->resolveStatus(entry: $entry);
+		// The card shows the stored status: write a changed one back (#1187).
+		$this->statusRefresher?->refresh(item: $item);
 
 		return new JSONResponse(
 			[
@@ -176,10 +181,17 @@ class CatalogController extends Controller {
 
 		try {
 			if ($mechanism === 'flag-gated') {
-				return $this->instantiateFlagGated(data: $data);
+				$response = $this->instantiateFlagGated(data: $data);
+			} else {
+				$response = $this->instantiateSourceBacked(data: $data);
 			}
 
-			return $this->instantiateSourceBacked(data: $data);
+			// The card shows the stored status: the action just changed what it resolves to (#1187).
+			if ($response->getStatus() === Http::STATUS_CREATED) {
+				$this->statusRefresher?->refresh(item: $item);
+			}
+
+			return $response;
 		} catch (\Throwable $e) {
 			return new JSONResponse(
 				['error' => $this->l->t('Failed to instantiate catalog item: %s', [$e->getMessage()])],
@@ -314,22 +326,32 @@ class CatalogController extends Controller {
 	 * @return ObjectEntity|null
 	 */
 	private function findSourceBySlug(string $slug): ?ObjectEntity {
-		$result = $this->objectService->findAll(
-			config: ['filters' => ['register' => 'integriq', 'schema' => 'source', 'slug' => $slug]]
-		);
-		$items = ($result['results'] ?? $result);
-		foreach ($items as $item) {
-			if ($item instanceof ObjectEntity === false) {
-				continue;
-			}
-
-			$itemData = $item->getObject();
-			if (($itemData['slug'] ?? '') === $slug) {
-				return $item;
-			}
+		if ($slug === '') {
+			return null;
 		}
 
-		return null;
+		// OpenRegister resolves a slug as the id. A `slug` filter does not work:
+		// it filters on a data property, and the slug is the object's own
+		// (@self.slug), so the lookup found nothing and every mock-seeded card
+		// read "dormant" while Instantiate created a duplicate Source (#1187).
+		// Unscoped: whether a Source is switched on is no secret, and a scoped
+		// read made the status depend on who looked (the source schema is admin-only).
+		try {
+			$item = $this->objectService->find(
+				id: $slug,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'source'),
+				_rbac: false,
+				_multitenancy: false
+			);
+		} catch (\Throwable) {
+			return null;
+		}
+
+		if ($item instanceof ObjectEntity === false || $item->getSlug() !== $slug) {
+			return null;
+		}
+
+		return $item;
 	}//end findSourceBySlug()
 
 	/**

@@ -254,9 +254,11 @@ class CatalogControllerTest extends TestCase {
 			'source-uuid'
 		);
 
-		$this->orObjectService->method('find')->willReturn($item);
-		$this->orObjectService->method('findAll')
-			->willReturn(['results' => [$existingSource], 'total' => 1]);
+		// The Source is found by its own slug, which OpenRegister resolves as the id (#1187).
+		$existingSource->setSlug('xwiki');
+		$this->orObjectService->method('find')->willReturnCallback(
+			static fn (string $id) => $id === 'xwiki' ? $existingSource : $item
+		);
 		$this->orObjectService->expects($this->once())
 			->method('saveObject')
 			->willReturnCallback(
@@ -396,16 +398,17 @@ class CatalogControllerTest extends TestCase {
 	}//end testInstantiateItemWithoutTemplateSlugReturns409()
 
 	/**
-	 * An existing, already-enabled source is a 409; non-entity rows and other slugs are passed over.
+	 * An existing, already-enabled source, found by its own slug, is a 409.
 	 *
 	 * @return void
 	 */
 	public function testInstantiateAlreadyEnabledSourceReturns409(): void {
 		$item = ObjectServiceMockBuilder::objectEntity($this, ['mechanism' => 'mock-seeded', 'sourceTemplateSlug' => 'xwiki'], 'item-uuid');
-		$other = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'other', 'isEnabled' => false], 'other-uuid');
-		$enabled = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'xwiki', 'isEnabled' => true], 'source-uuid');
-		$this->orObjectService->method('find')->willReturn($item);
-		$this->orObjectService->method('findAll')->willReturn(['results' => ['junk', $other, $enabled]]);
+		$enabled = ObjectServiceMockBuilder::objectEntity($this, ['isEnabled' => true], 'source-uuid');
+		$enabled->setSlug('xwiki');
+		$this->orObjectService->method('find')->willReturnCallback(
+			static fn (string $id) => $id === 'xwiki' ? $enabled : $item
+		);
 		$this->orObjectService->expects($this->never())->method('saveObject');
 
 		$response = $this->makeController()->instantiate('item-uuid');

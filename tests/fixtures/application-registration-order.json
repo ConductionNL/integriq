@@ -413,6 +413,8 @@
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatedEvent, OCA\\Integriq\\EventListener\\EndpointCacheInvalidationListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatedEvent, OCA\\Integriq\\EventListener\\EndpointCacheInvalidationListener, int)",
 	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectDeletedEvent, OCA\\Integriq\\EventListener\\EndpointCacheInvalidationListener, int)",
+	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectCreatedEvent, OCA\\Integriq\\EventListener\\CatalogStatusListener, int)",
+	"dispatcher.addServiceListener(OCA\\OpenRegister\\Event\\ObjectUpdatedEvent, OCA\\Integriq\\EventListener\\CatalogStatusListener, int)",
 	"dispatcher.addServiceListener(OCP\\Files\\Events\\Node\\NodeCreatedEvent, OCA\\Integriq\\EventListener\\NextcloudFileEventListener, int)",
 	"dispatcher.addServiceListener(OCP\\Files\\Events\\Node\\NodeWrittenEvent, OCA\\Integriq\\EventListener\\NextcloudFileEventListener, int)",
 	"dispatcher.addServiceListener(OCP\\Files\\Events\\Node\\NodeDeletedEvent, OCA\\Integriq\\EventListener\\NextcloudFileEventListener, int)",

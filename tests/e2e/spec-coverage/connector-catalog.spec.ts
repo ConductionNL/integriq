@@ -87,28 +87,14 @@ test.describe('Store page — manifest conformance (ADR-080) (openconnector-app-
 	})
 })
 
-// SKIPPED (unvalidated feature specs, not a Vue-3 migration regression):
-// these connector-catalog-ui interaction specs were authored "per the test
-// plan but NOT executed against a live instance" and assume a UI that the
-// live CnIndexPage cards view does not present:
-//   - target cards (BRP HaalCentraal, PDOK, xWiki) are `source-template`/
-//     paginated entries that sit BEYOND the 20-item first page, and the page
-//     paginates (First/Previous/1/2) rather than rendering all 57;
-//   - there is no inline card searchbox (the only `type=search` input is a
-//     vue-select's internal `.vs__search`); free-text search lives behind the
-//     "Search and columns" sidebar;
-//   - the expected status badges are feature-flag/mock-mode dependent (e.g.
-//     the spec expects BRP "available", but with no mock-mode flag seeded it
-//     materialises "dormant").
-// The MIGRATION itself is verified: the Catalog page mounts and renders all
-// 57 materialised catalog_item cards with status badges + quick-filter chips
-// (confirmed live). Re-enabling these requires feature-flag seeding + a card
-// locator strategy that matches the real paginated/sidebar UI — separate
-// feature-test work.
-//
-// TRACKED IN #1187. (The original comment said this was "tracked outside this
-// Vue-3 de-compat PR" — no issue existed; #1187 is now that tracker and carries
-// the full re-enable checklist.)
+// The store's catalog specs (#1187). What they rely on:
+//   - the grid pages at 20, so a target card (PDOK, BRP, xWiki) is usually
+//     past page 1: findCardAcrossPages walks the pages;
+//   - free-text search is the "Type to search…" field in the "Search and
+//     columns" sidebar, not a searchbox in the page body;
+//   - the card badge is the stored catalog_item status, written by the
+//     materialise repair step and refreshed when its Source is saved or a
+//     catalog action or live re-check changes it.
 /**
  * The h3 titles of the cards on screen.
  *
@@ -285,20 +271,15 @@ test.describe('Catalog page — browse, filter, badges (REQ-001)', () => {
 	test('BRP HaalCentraal card shows available (mock mode is not dormant)', async ({
 		page,
 	}) => {
-		// Measured 2026-09-07 against a seeded instance: BRP HaalCentraal is
-		// `dormant`, and `available` and `dormant` are the only two status values
-		// across all 57 rows. The scenario is about MOCK MODE making it available,
-		// and nothing in the e2e seed turns mock mode on, so the expectation
-		// cannot hold here. Seed mock mode, or correct the scenario. #1187.
-		test.skip(
-			true,
-			'BRP HaalCentraal is dormant on a plain seeded instance; the scenario asserts the mock-mode state and the seed does not enable mock mode. Measured 2026-09-07 — #1187.',
-		)
-
-		const brpCard = await findCardAcrossPages(page, 'BRP HaalCentraal')
-		await expect(brpCard.getByTestId('catalog-status-badge')).toHaveText(
-			/available/i,
-		)
+		// The seed ships the BRP HaalCentraal Source switched on with
+		// `configuration.mock: true`. It read "dormant" until #1187 because the
+		// status lookup searched the Source by a `slug` data filter that never
+		// matched (the slug is the object's own), so every mock-seeded card did.
+		await expect
+			.poll(async () => await readBadgeAcrossPages(page, 'BRP HaalCentraal'), {
+				timeout: 30_000,
+			})
+			.toMatch(/available/i)
 	})
 
 	// @e2e connector-catalog::search-narrows-the-catalog-grid
@@ -343,13 +324,21 @@ test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => 
 			&& /^(1|true)$/i.test(String((await before.json())?.ocs?.data?.data ?? ''))
 		test.skip(flagWasSet, 'pdok.feature_flag is already on for this instance, so PDOK is not dormant.')
 
+		let itemId: string | null = null
 		try {
 			await openCardDialog(page, 'PDOK Locatieserver & kaartlagen')
 
 			// The dialog re-checks live status before offering the action.
 			const action = page.getByTestId('catalog-detail-primary-action')
 			await expect(action).toHaveText(/Enable/i, { timeout: 10_000 })
-			await action.click()
+			const [response] = await Promise.all([
+				page.waitForResponse(
+					(r) => /\/api\/catalog\/items\/[^/]+\/instantiate$/.test(r.url())
+						&& r.request().method() === 'POST',
+				),
+				action.click(),
+			])
+			itemId = response.url().match(/\/items\/([^/]+)\/instantiate$/)?.[1] ?? null
 
 			await expect(page.getByText(/Feature enabled/i).first()).toBeVisible({
 				timeout: 10_000,
@@ -360,6 +349,10 @@ test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => 
 			)
 		} finally {
 			await page.request.delete(flag, { headers: OCS_HEADERS })
+			// The live re-check writes the card's status back, so PDOK reads
+			// dormant again for the next test.
+			if (itemId)
+				await page.request.get(`${APP_BASE}/api/catalog/items/${itemId}/status`)
 		}
 	})
 
