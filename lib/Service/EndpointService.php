@@ -2627,8 +2627,12 @@ class EndpointService implements EndpointServiceInterface {
 			'count' => $result['total'],
 		];
 
+		// OpenRegister pages on `_page`; a plain `page` is read as a property
+		// filter, so a link carrying it answered an empty page (integriq#1075).
+		unset($parameters['page']);
+
 		if ($result['page'] < $result['pages']) {
-			$parameters['page'] = $result['page'] + 1;
+			$parameters['_page'] = $result['page'] + 1;
 			$parameters['_path'] = implode('/', $pathParams);
 
 			$returnArray['next'] = $this->urlGenerator->getAbsoluteURL(
@@ -2640,7 +2644,7 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		if ($result['page'] > 1) {
-			$parameters['page'] = $result['page'] - 1;
+			$parameters['_page'] = $result['page'] - 1;
 			$parameters['_path'] = implode('/', $pathParams);
 
 			$returnArray['previous'] = $this->urlGenerator->getAbsoluteURL(
