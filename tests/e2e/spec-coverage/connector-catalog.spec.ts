@@ -305,24 +305,23 @@ test.describe('Catalog page — browse, filter, badges (REQ-001)', () => {
 	test('typing "brp" into the search narrows the grid to matching items', async ({
 		page,
 	}) => {
-		// Measured 2026-09-07: `getByRole('searchbox')` matches NOTHING on this
-		// page. The one visible `input[type=search]` belongs to Nextcloud's own
-		// header search, and filling it leaves "Showing 20 of 57" unchanged, so
-		// the store has no search affordance for a spec to drive yet. The
-		// narrowing behaviour itself is covered by the quick-filter test above.
-		test.skip(
-			true,
-			'the store page exposes no catalog searchbox: getByRole("searchbox") matches 0 elements and the visible input is Nextcloud\'s header search, which does not filter the grid. Measured 2026-09-07 — #1187.',
-		)
-
+		// The store has no searchbox in the page body: free-text search is the
+		// "Type to search…" field in the "Search and columns" sidebar. The one
+		// visible `input[type=search]` is Nextcloud's own header search.
+		await page.goto(`${APP_BASE}/store`, { waitUntil: 'domcontentloaded' })
 		const cards = page.getByTestId('catalog-item-card')
 		await expect(cards.first()).toBeVisible({ timeout: 15_000 })
 		const before = await shownTotal(page)
 
-		await page.getByRole('searchbox').first().fill('brp')
+		await page.getByRole('button', { name: 'Search and columns', exact: true }).click()
+		await page.getByPlaceholder('Type to search…').fill('brp')
 		await expect
 			.poll(async () => await shownTotal(page), { timeout: 10_000 })
 			.toBeLessThan(before)
+		expect(await shownTotal(page)).toBeGreaterThan(0)
+		// Only matching items remain: every card left names BRP in its title or description.
+		for (const text of await cards.allInnerTexts())
+			expect(text).toMatch(/brp/i)
 	})
 })
 
