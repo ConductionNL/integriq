@@ -40,6 +40,7 @@ use OCA\Integriq\Service\ProductPolicyService;
 use OCA\Integriq\Service\RateLimit\InboundRateLimitService;
 use OCA\Integriq\Service\RateLimit\RateLimitDecision;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Http\JSONResponse;
@@ -466,4 +467,27 @@ class EndpointServiceRequestEdgesTest extends TestCase {
 			$this->call($service, 'getHeaders', [$server, true])
 		);
 	}//end testProxyHeadersAreDroppedUnlessAskedFor()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A request body PHP cannot read is the empty body.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableRequestBodyIsEmpty(): void {
+		$service = (new \ReflectionClass(EndpointService::class))->newInstanceWithoutConstructor();
+		$read = new \ReflectionMethod(EndpointService::class, 'getRawContent');
+		$asked = [];
+		FunctionShadow::override('file_get_contents', static function (array $args) use (&$asked): bool {
+			$asked[] = ($args['filename'] ?? $args[0]);
+			return false;
+		});
+
+		$this->assertSame('', $read->invoke($service));
+		$this->assertSame(['php://input'], $asked);
+	}//end testAnUnreadableRequestBodyIsEmpty()
 }//end class

@@ -21,6 +21,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Mail;
 
 use OCA\Integriq\Service\Mail\MsgParser;
 use OCA\Integriq\Tests\Helpers\CompoundFileBuilder;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -124,4 +125,46 @@ class MsgParserPropertiesTest extends TestCase {
 
 	}//end testRecipientsAreSplitFromDisplayToOrTheToHeader()
 
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A unicode property iconv cannot convert reads as empty.
+	 *
+	 * @return void
+	 */
+	public function testAUnicodePropertyThatCannotBeConvertedIsEmpty(): void {
+		$raw = (new CompoundFileBuilder())
+			->addStream('__substg1.0_0e1d001f', $this->utf16('Normalised subject'))
+			->build();
+		$this->assertSame('Normalised subject', (new MsgParser())->parse($raw)->getSubject());
+		$subject = $this->utf16('Normalised subject');
+		FunctionShadow::override(
+			'iconv',
+			static fn (array $args, callable $real): string|false => ($args[2] ?? null) === $subject ? false : $real(...$args)
+		);
+
+		$message = (new MsgParser())->parse($raw);
+
+		$this->assertSame('', $message->getSubject());
+	}//end testAUnicodePropertyThatCannotBeConvertedIsEmpty()
+
+	/**
+	 * A recipient list that cannot be split gives no recipients.
+	 *
+	 * @return void
+	 */
+	public function testARecipientListThatCannotBeSplitGivesNoRecipients(): void {
+		$raw = (new CompoundFileBuilder())
+			->addStream('__substg1.0_0E04001F', $this->utf16('Jan <jan@example.org>; piet@example.org'))
+			->build();
+		FunctionShadow::override(
+			'preg_split',
+			static fn (array $args, callable $real): array|false => $args[0] === '/[;,]/' ? false : $real(...$args)
+		);
+
+		$this->assertSame([], (new MsgParser())->parse($raw)->getTo());
+	}//end testARecipientListThatCannotBeSplitGivesNoRecipients()
 }//end class

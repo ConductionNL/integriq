@@ -31,6 +31,7 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCP\EventDispatcher\Event;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * Each object listener synchronises its own event's object with its own mutation type and ignores every other event.
@@ -93,4 +94,29 @@ class ObjectEventSynchronizationListenersTest extends TestCase {
 		(new ObjectDeletedEventListener($this->sync))->handle(new ObjectCreatedEvent($object));
 		(new ObjectDeletedEventListener($this->sync))->handle(new Event());
 	}//end testEachListenerIgnoresEveryOtherEvent()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	public function testAnEventWithoutAnObjectAccessorIsNotSynchronised(): void {
+		$this->sync->expects($this->never())->method('handleObjectEventSynchronization');
+		$asked = [];
+		FunctionShadow::override('method_exists', static function (array $args, callable $real) use (&$asked): bool {
+			if (in_array($args[1], ['getObject', 'getNewObject'], true) === true) {
+				$asked[] = $args[1];
+				return false;
+			}
+
+			return $real(...$args);
+		});
+		$object = $this->object('o-4');
+
+		(new ObjectCreatedEventListener($this->sync))->handle(new ObjectCreatedEvent($object));
+		(new ObjectUpdatedEventListener($this->sync))->handle(new ObjectUpdatedEvent($object, $object));
+		(new ObjectDeletedEventListener($this->sync))->handle(new ObjectDeletedEvent($object));
+
+		$this->assertSame(['getObject', 'getNewObject', 'getObject'], $asked);
+	}//end testAnEventWithoutAnObjectAccessorIsNotSynchronised()
 }//end class

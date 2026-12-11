@@ -24,6 +24,7 @@ use OCA\Integriq\Repair\MaterializeCatalogItems;
 use OCA\Integriq\Service\CatalogRegistryService;
 use OCA\Integriq\Tests\Helpers\RegisterSchemaValidator;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Service\Integration\IntegrationProvider;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -662,4 +663,47 @@ class CatalogRegistryServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('sourceType', $bySlug['template:extension-card']);
 		$this->assertArrayHasKey('icon', $bySlug['template:extension-card']);
 	}//end testAGroupedProviderAndAContributedTemplate()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A seed fragment that cannot be read is skipped; the other templates are still listed.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableSeedFragmentIsSkipped(): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => str_ends_with((string)$args[0], '/brp-haalcentraal-source.json') ? false : $real(...$args)
+		);
+
+		$bySlug = array_column($this->makeService()->collect(), null, 'slug');
+
+		$this->assertArrayNotHasKey('source-template:brp-haalcentraal', $bySlug);
+		$this->assertArrayHasKey('source-template:github-api', $bySlug);
+	}//end testAnUnreadableSeedFragmentIsSkipped()
+
+	/**
+	 * A seed fragment that is not a JSON object is skipped with a warning naming the file.
+	 *
+	 * @return void
+	 */
+	public function testAMalformedSeedFragmentIsSkippedWithAWarning(): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => str_ends_with((string)$args[0], '/brp-haalcentraal-source.json') ? 'not json' : $real(...$args)
+		);
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('[integriq] CatalogRegistryService: skipping malformed seed fragment brp-haalcentraal-source.json');
+
+		$service = new CatalogRegistryService($this->registry, $this->orObjectService, $this->appConfig, $logger, null);
+		$bySlug = array_column($service->collect(), null, 'slug');
+
+		$this->assertArrayNotHasKey('source-template:brp-haalcentraal', $bySlug);
+		$this->assertArrayHasKey('source-template:github-api', $bySlug);
+	}//end testAMalformedSeedFragmentIsSkippedWithAWarning()
 }//end class

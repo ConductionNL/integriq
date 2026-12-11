@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Adapter\DataInfra\RemoteFiles;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\MappingRecordStore;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\PickedFileRecords;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileException;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -243,4 +244,60 @@ final class PickedFileRecordsTest extends TestCase {
 		rewind($stream);
 		return $stream;
 	}//end stream()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A CSV file is refused when no temporary stream can be opened to read it.
+	 *
+	 * @return void
+	 */
+	public function testCsvWithoutATemporaryStreamIsRefused(): void {
+		FunctionShadow::override(
+			'fopen',
+			static fn (array $args, callable $real): mixed => $args[0] === 'php://temp' ? false : $real(...$args)
+		);
+
+		$this->expectException(RemoteFileException::class);
+		$this->expectExceptionMessage('No temporary stream to read "x.csv".');
+
+		(new PickedFileRecords())->read(name: 'x.csv', content: "a,b\n1,2\n", config: []);
+	}//end testCsvWithoutATemporaryStreamIsRefused()
+
+	/**
+	 * JSON lines that cannot be split into lines read as no records.
+	 *
+	 * @return void
+	 */
+	public function testJsonLinesThatCannotBeSplitReadAsNoRecords(): void {
+		FunctionShadow::override('preg_split', static fn (): bool => false);
+
+		$this->assertSame([], (new PickedFileRecords())->read(name: 'x.ndjson', content: "{\"id\":1}\n{\"id\":2}\n", config: []));
+	}//end testJsonLinesThatCannotBeSplitReadAsNoRecords()
+
+	/**
+	 * A picked file whose stream cannot be read is refused by name and nothing is gathered.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableStreamIsRefusedByName(): void {
+		$stream = $this->stream("id\n1\n");
+		FunctionShadow::override(
+			'stream_get_contents',
+			static fn (array $args, callable $real): string|false => $args[0] === $stream ? false : $real(...$args)
+		);
+		$store = new MappingRecordStore(config: []);
+
+		try {
+			$store->store(folder: '', name: 'one.csv', stream: $stream);
+			$this->fail('an unreadable stream was stored');
+		} catch (RemoteFileException $exception) {
+			$this->assertSame('"one.csv" could not be read.', $exception->getMessage());
+		}
+
+		$this->assertSame([], $store->records());
+	}//end testAnUnreadableStreamIsRefusedByName()
 }//end class

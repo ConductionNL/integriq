@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Adapter\DataInfra\RemoteFiles;
 
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\FtpListing;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -94,4 +95,26 @@ final class FtpListingTest extends TestCase {
 			actual: (new FtpListing())->parse(answer: $answer, now: gmmktime(1, 0, 0, 11, 26, 2026))
 		);
 	}//end testAnUnknownMonthLeavesTheTimeUnknown()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A listed time the clock cannot represent leaves the entry's time unknown.
+	 *
+	 * @return void
+	 */
+	public function testATimeTheClockCannotRepresentIsUnknown(): void {
+		$now = gmmktime(1, 0, 0, 11, 26, 2026);
+		FunctionShadow::override('gmmktime', static fn (): bool => false);
+
+		$entries = (new FtpListing())->parse(
+			answer: "-rw-r--r--    1 1000     1000         1204 Nov 14 07:25 besluiten.csv\r\n",
+			now: $now
+		);
+
+		$this->assertSame([['name' => 'besluiten.csv', 'size' => 1204, 'modifiedAt' => null, 'isDirectory' => false]], $entries);
+	}//end testATimeTheClockCannotRepresentIsUnknown()
 }//end class

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\SeedFragments;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -79,4 +80,22 @@ final class SeedFragmentsTest extends TestCase {
 		$this->assertSame(['name' => 'KvK', 'slug' => 'kvk'], $fragments->sourcePayload(objects: $objects, slug: 'kvk'));
 		$this->assertNull($fragments->sourcePayload(objects: $objects, slug: 'brp'));
 	}//end testObjectsAndSourcePayload()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A directory glob() cannot list yields no fragments.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistableDirectoryYieldsNoFragments(): void {
+		$directory = dirname(__DIR__, 3) . '/lib/Settings/register.d';
+		$this->assertNotSame([], (new SeedFragments(directory: $directory))->files());
+		FunctionShadow::override('glob', static fn (): bool => false);
+
+		$this->assertSame([], (new SeedFragments(directory: $directory))->files());
+	}//end testAnUnlistableDirectoryYieldsNoFragments()
 }//end class

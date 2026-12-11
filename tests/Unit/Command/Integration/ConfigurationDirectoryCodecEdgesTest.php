@@ -24,6 +24,7 @@ use InvalidArgumentException;
 use OCA\Integriq\Command\Integration\ConfigurationDirectoryCodec;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * Malformed buckets are skipped, unusable slugs still get a file name, and
@@ -127,4 +128,61 @@ class ConfigurationDirectoryCodecEdgesTest extends TestCase {
 
 	}//end testAnUncreatableDirectoryIsReported()
 
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A file that cannot be written fails loudly, naming the file.
+	 *
+	 * @return void
+	 */
+	public function testAnUnwritableFileIsReported(): void {
+		$directory = sys_get_temp_dir().'/integriq-codec-'.bin2hex(random_bytes(6));
+		FunctionShadow::override(
+			'file_put_contents',
+			static fn (array $args, callable $real): int|false => str_starts_with((string)$args[0], $directory) ? false : $real(...$args)
+		);
+		try {
+			$this->expectException(\RuntimeException::class);
+			$this->expectExceptionMessage('Cannot write '.$directory.'/jobs/a.json.');
+			$this->codec->writeDirectory(directory: $directory, files: ['jobs/a.json' => "{}\n"]);
+		} finally {
+			@rmdir($directory.'/jobs');
+			@rmdir($directory);
+		}
+
+	}//end testAnUnwritableFileIsReported()
+
+	/**
+	 * A component folder glob() cannot list reads as empty; the index is still read.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistableComponentFolderReadsAsEmpty(): void {
+		$directory = sys_get_temp_dir().'/integriq-codec-'.bin2hex(random_bytes(6));
+		mkdir($directory.'/jobs', 0o700, true);
+		file_put_contents($directory.'/'.ConfigurationDirectoryCodec::INDEX_FILE, "{}\n");
+		file_put_contents($directory.'/jobs/a.json', "{\"a\":1}\n");
+		try {
+			$this->assertSame(
+				[ConfigurationDirectoryCodec::INDEX_FILE => "{}\n", 'jobs/a.json' => "{\"a\":1}\n"],
+				$this->codec->readDirectory(directory: $directory)
+			);
+
+			FunctionShadow::override('glob', static fn (): bool => false);
+
+			$this->assertSame(
+				[ConfigurationDirectoryCodec::INDEX_FILE => "{}\n"],
+				$this->codec->readDirectory(directory: $directory)
+			);
+		} finally {
+			unlink($directory.'/jobs/a.json');
+			unlink($directory.'/'.ConfigurationDirectoryCodec::INDEX_FILE);
+			rmdir($directory.'/jobs');
+			rmdir($directory);
+		}
+
+	}//end testAnUnlistableComponentFolderReadsAsEmpty()
 }//end class

@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\ObjectRightsService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -311,4 +312,76 @@ class ObjectRightsServiceTest extends TestCase {
 			}
 		}
 	}//end testTheSeedHoldsTheRegistersPostureForEveryObjectRight()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * The seeded defaults, read through the private reader.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	private function seedDefaults(): array {
+		return (new \ReflectionMethod(ObjectRightsService::class, 'seedDefaults'))
+			->invoke($this->service(mapper: new \stdClass()));
+	}//end seedDefaults()
+
+	/**
+	 * The seed file's contents as the reader sees them.
+	 *
+	 * @param string|false $contents What file_get_contents() returns for the seed.
+	 *
+	 * @return void
+	 */
+	private function seedReads(string|false $contents): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => str_ends_with((string)$args[0], '/actions.seed.json') ? $contents : $real(...$args)
+		);
+	}//end seedReads()
+
+	/**
+	 * The shipped seed gives object.* defaults only.
+	 *
+	 * @return void
+	 */
+	public function testTheShippedSeedGivesObjectDefaults(): void {
+		$defaults = $this->seedDefaults();
+
+		$this->assertNotSame([], $defaults);
+		foreach (array_keys($defaults) as $action) {
+			$this->assertStringStartsWith('object.', $action);
+		}
+	}//end testTheShippedSeedGivesObjectDefaults()
+
+	/**
+	 * Without a seed file there are no defaults.
+	 *
+	 * @return void
+	 */
+	public function testAMissingSeedGivesNoDefaults(): void {
+		FunctionShadow::override(
+			'is_file',
+			static fn (array $args, callable $real): bool => str_ends_with((string)$args[0], '/actions.seed.json') ? false : $real(...$args)
+		);
+
+		$this->assertSame([], $this->seedDefaults());
+	}//end testAMissingSeedGivesNoDefaults()
+
+	/**
+	 * An unreadable, malformed, scalar or action-less seed gives no defaults; only object.* lists survive.
+	 *
+	 * @return void
+	 */
+	public function testAnUnusableSeedGivesNoDefaults(): void {
+		foreach ([false, '{not json', '"a string"', '{"actions":"none"}'] as $contents) {
+			$this->seedReads(contents: $contents);
+			$this->assertSame([], $this->seedDefaults(), var_export($contents, true));
+		}
+
+		$this->seedReads(contents: '{"actions":{"object.read":["staff"],"schema.read":["x"],"object.update":"x","0":["y"]}}');
+		$this->assertSame(['object.read' => ['staff']], $this->seedDefaults());
+	}//end testAnUnusableSeedGivesNoDefaults()
 }//end class

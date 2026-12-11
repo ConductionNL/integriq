@@ -35,6 +35,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for Version2Date20260908000000.
@@ -444,5 +445,48 @@ class ConsolidatedMigrationTest extends TestCase {
 		$migration->postSchemaChange($output, fn () => $this->schemaWith($tables), []);
 
 		$this->assertSame([], $this->statements);
+	}
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without OpenRegister's ConfigurationService the drain warns, asks the container for nothing,
+	 * drops no table and leaves the flag unset.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterTheDrainWarnsAndDropsNothing(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === 'OCA\\OpenRegister\\Service\\ConfigurationService' ? false : $real(...$args)
+		);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$warnings = [];
+		$output = $this->createMock(IOutput::class);
+		$output->method('warning')->willReturnCallback(static function (string $message) use (&$warnings): void {
+			$warnings[] = $message;
+		});
+
+		(new Version2Date20260908000000(
+			$this->appConfig,
+			$this->db,
+			$this->createMock(IAppManager::class),
+			$this->createMock(LoggerInterface::class),
+			$container
+		))->postSchemaChange($output, fn () => $this->schemaWith($this->legacyTables()), []);
+
+		$this->assertCount(2, $warnings);
+		$this->assertSame(
+			'chain-B: openregister app not enabled or not loaded; skipping descriptor import + migration.'
+			.' Re-run `occ upgrade` after enabling openregister.',
+			$warnings[0]
+		);
+		$this->assertStringStartsWith('chain-B/C: legacy tables KEPT', $warnings[1]);
+		$this->assertSame([], $this->statements);
+		$this->assertArrayNotHasKey('storage_migrated', $this->appConfigStore);
 	}
 }

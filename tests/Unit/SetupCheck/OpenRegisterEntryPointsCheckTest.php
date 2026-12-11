@@ -17,6 +17,7 @@ use OCP\SetupCheck\SetupResult;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * The setup check reports an OpenRegister without the public credential checks as an error.
@@ -105,4 +106,30 @@ final class OpenRegisterEntryPointsCheckTest extends TestCase {
 		$this->assertSame('system', $check->getCategory());
 		$this->assertSame('Integriq: OpenRegister credential checks', $check->getName());
 	}//end testCategoryAndName()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without OpenRegister loaded the check warns that it could not probe, and never asks the container.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegisterLoadedTheCheckWarns(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => $args[0] === OpenRegisterEntryPointsCheck::AUTHORIZATION_SERVICE ? false : $real(...$args)
+		);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+
+		$result = (new OpenRegisterEntryPointsCheck(container: $container, l10n: $l10n))->run();
+
+		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
+		$this->assertSame('OpenRegister is not loaded, so its credential checks could not be probed.', $result->getDescription());
+	}//end testWithoutOpenRegisterLoadedTheCheckWarns()
 }//end class

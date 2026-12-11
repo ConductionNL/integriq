@@ -25,6 +25,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Exception\EntityNotMigratableException;
 use OCA\Integriq\Service\FlowStepsToGraphTranslator;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 
@@ -436,4 +437,66 @@ class FlowStepsToGraphTranslatorTest extends TestCase {
 		$this->assertArrayNotHasKey(key: 'condition', array: $byId['step-10']);
 
 	}//end testARunIfConditionBecomesASkipGate()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * The run-if refusals of a one-mapping flow whose step carries this condition.
+	 *
+	 * @param mixed $condition The step's run-if condition.
+	 *
+	 * @return array<int, string>
+	 */
+	private function runIfRefusals(mixed $condition): array {
+		try {
+			$this->translator->translate(
+				flow: [
+					'name' => 'run-if',
+					'steps' => [
+						['order' => 10, 'type' => 'mapping', 'configRef' => 'map', 'condition' => $condition, 'onError' => 'stop'],
+					],
+				]
+			);
+		} catch (EntityNotMigratableException $refusal) {
+			return $refusal->getReasons();
+		}
+
+		return [];
+
+	}//end runIfRefusals()
+
+	/**
+	 * On an OpenRegister without step conditions, any run-if condition is refused, naming the step.
+	 *
+	 * @return void
+	 */
+	public function testARunIfConditionIsRefusedWhereTheEngineHasNoStepConditions(): void {
+		$this->assertSame([], $this->runIfRefusals(condition: ['var' => 'ok']));
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => $args[0] === 'OCA\\OpenRegister\\Service\\Flow\\FlowStepCondition' ? false : $real(...$args)
+		);
+
+		$this->assertSame(
+			['Step 10 carries a run-if `condition`, and this OpenRegister does not apply step conditions yet.'],
+			$this->runIfRefusals(condition: ['var' => 'ok'])
+		);
+
+	}//end testARunIfConditionIsRefusedWhereTheEngineHasNoStepConditions()
+
+	/**
+	 * A run-if condition that is not an expression is refused, naming the step.
+	 *
+	 * @return void
+	 */
+	public function testARunIfConditionThatIsNotAnExpressionIsRefused(): void {
+		$this->assertSame(
+			['Step 10 carries a run-if `condition` that is not an expression.'],
+			$this->runIfRefusals(condition: 'ok === true')
+		);
+
+	}//end testARunIfConditionThatIsNotAnExpressionIsRefused()
 }//end class
