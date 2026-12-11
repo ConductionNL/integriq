@@ -29,6 +29,7 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * The matrix read merges the seeded action keys and lists the groups; the write stores what it is given.
@@ -266,4 +267,29 @@ class ActionMatrixControllerTest extends TestCase {
 			$method->invoke($this->controller(), ['labels' => ['a' => 'Label', 'b' => '', 'c' => 3, 0 => 'x']], 'labels')
 		);
 	}//end testSeedTextsSkipsMissingMembersAndNonTextEntries()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without the seed file the matrix lists only what is stored, with no labels or areas.
+	 *
+	 * @return void
+	 */
+	public function testGetMatrixWithoutASeedFileListsOnlyTheStoredActions(): void {
+		FunctionShadow::override(
+			'file_exists',
+			static fn (array $args, callable $real): bool => str_ends_with((string)$args[0], '/actions.seed.json') ? false : $real(...$args)
+		);
+		$this->actionAuth->method('getMatrix')->willReturn(['custom.action' => ['admin']]);
+		$this->groupManager->method('search')->willReturn([]);
+
+		$data = $this->controller()->getMatrix()->getData();
+
+		$this->assertSame(['custom.action'], $data['actions']);
+		$this->assertSame([], $data['labels']);
+		$this->assertSame([], $data['areas']);
+	}//end testGetMatrixWithoutASeedFileListsOnlyTheStoredActions()
 }//end class

@@ -21,6 +21,7 @@ use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * No register row, an unusable shard id, a response that is not JSON, and the step's name.
@@ -132,4 +133,38 @@ final class RedactStoredCallLogHeadersTail2Test extends TestCase {
 		)->run(output: $output);
 
 	}//end testNonJsonResponseIsLeftAlone()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A redacted response that cannot be encoded again is left as stored, not overwritten.
+	 *
+	 * @return void
+	 */
+	public function testARedactedResponseThatCannotBeEncodedIsLeftAlone(): void {
+		$stored = json_encode(['headers' => ['Authorization' => 'Bearer secret-token'], 'body' => '']);
+		$withSecret = $this->createMock(IDBConnection::class);
+		$withSecret->expects($this->once())->method('executeStatement');
+		$this->repair(
+			registerRow: ['register_id' => '12', 'schema_id' => '34'],
+			rows: [['_id' => '1', 'response' => $stored]],
+			db: $withSecret
+		)->run(output: $this->createMock(IOutput::class));
+
+		FunctionShadow::override('json_encode', static fn (): bool => false);
+		$db = $this->createMock(IDBConnection::class);
+		$db->expects($this->never())->method('executeStatement');
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('info')->with('Integriq: redacted the response of 0 stored call record(s).');
+
+		$this->repair(
+			registerRow: ['register_id' => '12', 'schema_id' => '34'],
+			rows: [['_id' => '1', 'response' => $stored]],
+			db: $db
+		)->run(output: $output);
+
+	}//end testARedactedResponseThatCannotBeEncodedIsLeftAlone()
 }//end class

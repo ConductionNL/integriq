@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * A descriptor that does not parse stops the import with a warning; a fragment
@@ -74,6 +75,7 @@ final class InitializeRegisterFileReadTest extends TestCase {
 	 * @return void
 	 */
 	protected function tearDown(): void {
+		FunctionShadow::reset();
 		foreach ((glob($this->dir . '/*') ?: []) as $file) {
 			unlink($file);
 		}
@@ -190,4 +192,63 @@ final class InitializeRegisterFileReadTest extends TestCase {
 		);
 		$this->assertSame('jobs.json:' . md5($content) . ';', $run->fragmentSignature);
 	}//end testAWellFormedFragmentIsMergedAndSigned()
+
+	public function testAMissingDescriptorWarnsAndImportsNothing(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === 'OCA\\OpenRegister\\Service\\ConfigurationService' ? true : $real(...$args)
+		);
+		FunctionShadow::override(
+			'file_exists',
+			static fn (array $args, callable $real): bool => str_ends_with((string)$args[0], '/integriq_register.json') ? false : $real(...$args)
+		);
+		$configuration = new class {
+			public int $imports = 0;
+
+			public function importFromApp(mixed ...$args): array {
+				$this->imports++;
+				return [];
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($configuration);
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->once())->method('warning')
+			->with($this->matchesRegularExpression('#^Integriq: register descriptor missing at .*/integriq_register\.json — nothing to import$#'));
+
+		(new InitializeRegister($container, $this->createMock(IAppConfig::class), $this->logger))->run($output);
+
+		$this->assertSame(0, $configuration->imports);
+	}//end testAMissingDescriptorWarnsAndImportsNothing()
+
+	public function testWithoutAFragmentFolderTheDescriptorStaysAsItIs(): void {
+		FunctionShadow::override(
+			'is_dir',
+			static fn (array $args, callable $real): bool => str_ends_with((string)$args[0], '/register.d') ? false : $real(...$args)
+		);
+		$run = new RegisterImportRun(output: $this->createMock(IOutput::class));
+		$run->descriptor = ['components' => ['schemas' => ['source' => ['type' => 'object']]]];
+
+		$this->invoke('mergeFragments', ['run' => $run]);
+
+		$this->assertSame(['components' => ['schemas' => ['source' => ['type' => 'object']]]], $run->descriptor);
+		$this->assertSame('', $run->fragmentSignature);
+	}//end testWithoutAFragmentFolderTheDescriptorStaysAsItIs()
+
+	public function testAnUnreadableFragmentIsSkippedSilently(): void {
+		$path = $this->file('jobs.json', '{"components":{"schemas":{"job":{"type":"object"}}}}');
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => $args[0] === $path ? false : $real(...$args)
+		);
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->never())->method('warning');
+		$run = new RegisterImportRun(output: $output);
+		$run->descriptor = ['components' => ['schemas' => ['source' => ['type' => 'object']]]];
+
+		$this->invoke('mergeFragment', ['run' => $run, 'fragmentFile' => $path]);
+
+		$this->assertSame(['components' => ['schemas' => ['source' => ['type' => 'object']]]], $run->descriptor);
+		$this->assertSame('', $run->fragmentSignature);
+	}//end testAnUnreadableFragmentIsSkippedSilently()
 }//end class

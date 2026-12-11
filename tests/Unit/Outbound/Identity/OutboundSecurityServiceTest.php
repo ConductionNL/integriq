@@ -29,6 +29,7 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\ICertificateManager;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 
 /**
  * Tests for signing, encryption, verification and recipient-key lookup.
@@ -394,4 +395,73 @@ class OutboundSecurityServiceTest extends TestCase {
 		}
 
 	}//end testAnUnusableCaBundleVerifiesNothing()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Make function_exists() deny one OpenSSL function.
+	 *
+	 * @param string $function The function the host lacks.
+	 *
+	 * @return void
+	 */
+	private function hostLacks(string $function): void {
+		FunctionShadow::override(
+			'function_exists',
+			static fn (array $args, callable $real): bool => $args[0] === $function ? false : $real(...$args)
+		);
+	}//end hostLacks()
+
+	/**
+	 * A host without openssl_pkcs7_verify says it cannot verify, even with a CA bundle.
+	 *
+	 * @return void
+	 */
+	public function testAHostWithoutPkcs7VerifyCannotVerify(): void {
+		$this->objectService->method('findAll')->willReturn(['results' => []]);
+		$signed = $this->protect(service: $this->service())['payload'];
+		$this->hostLacks('openssl_pkcs7_verify');
+
+		$this->assertSame(
+			['verified' => false, 'detail' => 'This host cannot verify S/MIME signatures.'],
+			$this->service(caBundle: self::$certificate)->verify(message: $signed)
+		);
+	}//end testAHostWithoutPkcs7VerifyCannotVerify()
+
+	/**
+	 * A host without openssl_pkcs7_sign sends the message unsigned.
+	 *
+	 * @return void
+	 */
+	public function testAHostWithoutPkcs7SignSendsTheMessageUnsigned(): void {
+		$this->objectService->expects($this->never())->method('findAll');
+		$this->hostLacks('openssl_pkcs7_sign');
+
+		$result = $this->protect(service: $this->service());
+
+		$this->assertFalse($result['signed']);
+		$this->assertFalse($result['encrypted']);
+		$this->assertSame('Signing failed; the message was not sent signed.', $result['detail']);
+	}//end testAHostWithoutPkcs7SignSendsTheMessageUnsigned()
+
+	/**
+	 * A host without openssl_pkcs7_encrypt sends the message signed only, even with a usable recipient key.
+	 *
+	 * @return void
+	 */
+	public function testAHostWithoutPkcs7EncryptSendsTheMessageSignedOnly(): void {
+		$this->objectService->method('findAll')->willReturn(
+			['results' => [$this->keyRow(['address' => 'dana@example.org', 'publicKey' => self::$certificate])]]
+		);
+		$this->hostLacks('openssl_pkcs7_encrypt');
+
+		$result = $this->protect(service: $this->service());
+
+		$this->assertTrue($result['signed']);
+		$this->assertFalse($result['encrypted']);
+		$this->assertStringContainsString('application/x-pkcs7-signature', $result['payload']);
+	}//end testAHostWithoutPkcs7EncryptSendsTheMessageSignedOnly()
 }//end class
