@@ -25,6 +25,9 @@ import * as fs from 'fs'
 import * as path from 'path'
 
 const APP_BASE = '/index.php/apps/integriq'
+const OR_OBJECTS = '/index.php/apps/openregister/api/objects/integriq'
+const OCS_APP_CONFIG = '/ocs/v2.php/apps/provisioning_api/api/v1/config/apps'
+const OCS_HEADERS = { 'OCS-APIRequest': 'true', Accept: 'application/json' }
 
 test.describe('Store page — manifest conformance (ADR-080) (openconnector-app-manifest delta)', () => {
 	const manifest = JSON.parse(
@@ -107,21 +110,46 @@ test.describe('Store page — manifest conformance (ADR-080) (openconnector-app-
 // Vue-3 de-compat PR" — no issue existed; #1187 is now that tracker and carries
 // the full re-enable checklist.)
 /**
- * Walk the paginated grid until a card matching `text` is on screen.
- *
- * The grid pages at 20 of 57, so a card is very often not on page 1: PDOK and
- * BRP are both on page 2 today, and a seed change moves them. Asserting
- * `toBeVisible()` on page 1 is what made these specs look broken.
+ * The h3 titles of the cards on screen.
  *
  * @param page The page.
- * @param text Text the card contains.
+ * @return The titles, in grid order.
+ */
+async function cardTitles(page) {
+	return (await page.getByTestId('catalog-item-card').locator('h3').allInnerTexts())
+		.map((title) => title.trim())
+}
+
+/**
+ * Walk the paginated grid until a card matching `text` is on screen.
+ *
+ * The grid pages at 20, so a card is very often not on page 1: PDOK and BRP
+ * sit past it today, and a seed change moves them. Asserting `toBeVisible()`
+ * on page 1 is what made these specs look broken.
+ *
+ * After Next, wait for the next page's response AND for the TITLES to change.
+ * Waiting for the first card's text to change was not enough: a card's text
+ * also changes on the same page when its status badge settles, so the wait
+ * passed at once, Next was clicked again while page 2 was still loading, and
+ * the card found on page 2 was replaced by page 3 a moment later. That is the
+ * "resolves, then detaches from the DOM" #1187 measured on every retry.
+ *
+ * @param page  The page.
+ * @param text  Text the card contains, or the exact title when `exact`.
+ * @param exact Match the card's h3 title exactly ("xWiki" is also in the
+ *              description of the Articles adapter).
  * @return The card locator, already visible.
  */
-async function findCardAcrossPages(page, text) {
+async function findCardAcrossPages(page, text, exact = false) {
 	const cards = page.getByTestId('catalog-item-card')
 	await expect(cards.first()).toBeVisible({ timeout: 15_000 })
+	const escaped = text.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')
+	const match = exact
+		? cards.filter({
+			has: page.locator('h3', { hasText: new RegExp('^\\s*' + escaped + '\\s*$') }),
+		}).first()
+		: cards.filter({ hasText: text }).first()
 	for (let attempt = 0; attempt < 10; attempt++) {
-		const match = cards.filter({ hasText: text }).first()
 		if ((await match.count()) > 0) {
 			await expect(match).toBeVisible()
 			return match
@@ -133,15 +161,39 @@ async function findCardAcrossPages(page, text) {
 		) {
 			break
 		}
-		// The old page stays on screen until the next page's query settles, so
-		// waiting for "a card is visible" passes at once and the next attempt
-		// reads (and pages on from) the old page: page 2 was skipped. Wait for
-		// the first card to change instead.
-		const firstBefore = await cards.first().innerText()
-		await next.click()
-		await expect(cards.first()).not.toHaveText(firstBefore, { timeout: 10_000 })
+		const titlesBefore = (await cardTitles(page)).join('|')
+		await Promise.all([
+			page.waitForResponse(
+				(response) => /\/catalog_item\?.*_page=/.test(response.url()),
+				{ timeout: 10_000 },
+			),
+			next.click(),
+		])
+		await expect
+			.poll(async () => (await cardTitles(page)).join('|'), { timeout: 10_000 })
+			.not.toBe(titlesBefore)
 	}
 	throw new Error(`no catalog card matching ${JSON.stringify(text)} on any page`)
+}
+
+/**
+ * Walk to a card from page 1 and open its detail dialog, in one attempt.
+ *
+ * Retried as a whole, so a slow page costs a retry, not the test.
+ *
+ * @param page  The page.
+ * @param title The card's exact h3 title.
+ * @return The dialog locator, already visible.
+ */
+async function openCardDialog(page, title) {
+	const dialog = page.getByTestId('catalog-item-detail-dialog')
+	await expect(async () => {
+		await page.goto(`${APP_BASE}/store`, { waitUntil: 'domcontentloaded' })
+		const card = await findCardAcrossPages(page, title, true)
+		await card.click({ timeout: 5_000 })
+		await expect(dialog).toBeVisible({ timeout: 5_000 })
+	}).toPass({ timeout: 60_000 })
+	return dialog
 }
 
 /**
@@ -219,13 +271,9 @@ test.describe('Catalog page — browse, filter, badges (REQ-001)', () => {
 	}) => {
 		await page.goto(`${APP_BASE}/store`, { waitUntil: 'domcontentloaded' })
 
-		// Walk AND read inside the same polled attempt. Walking first and then
-		// polling the badge is what made this flaky: the walk leaves the grid on
-		// PDOK's page, the page query settles a moment later and re-renders the
-		// grid back, and the poll then re-resolves a locator for a card that is
-		// no longer on screen. It reports "no badge" for a card that is dormant
-		// in the data, which is exactly the wrong conclusion. Each attempt here
-		// starts from page 1, so a re-render costs a retry rather than the test.
+		// Walk AND read inside the same polled attempt, from page 1 each time, so
+		// a slow page costs a retry rather than the test (see findCardAcrossPages
+		// for the paging race that used to make this flaky).
 		await expect
 			.poll(async () => await readBadgeAcrossPages(page, 'PDOK'), {
 				timeout: 30_000,
@@ -278,88 +326,93 @@ test.describe('Catalog page — browse, filter, badges (REQ-001)', () => {
 	})
 })
 
-// SKIPPED (same rationale as REQ-001 above): these detail-dialog specs need a
-// specific card (PDOK/xWiki) located past the first page + live feature-flag
-// state (Enable/Instantiate depend on a dormant flag-gated / source-template
-// item). Not a Vue-3 migration regression — the detail dialog itself opens and
-// renders live; re-enabling needs feature seeding + a paginated locator.
-//
-// TRACKED IN #1187.
+// The detail dialog: Enable for a dormant flag-gated item, Instantiate for a
+// dormant source template. Both walk to the card by its exact title, click it
+// in the same retried attempt (openCardDialog), and put the instance back
+// afterwards: the PDOK flag is deleted again, and an instantiated xWiki Source
+// is deleted (or switched off again when the action only enabled one). #1187.
 test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => {
-	// See the note on REQ-001 above: a reason must reach the report, not just
-	// the source.
-	test.skip(
-		true,
-		'catalog detail Enable/Instantiate specs depend on feature-flag and mock-mode seeding that CI does not provide, so the expected status badges never materialise — tracked in #1187.',
-	)
 	// @e2e connector-catalog::enable-action-flips-a-feature-flag-for-a-flag-gated-item
 	test('opening a dormant flag-gated item offers Enable and enabling updates the badge', async ({
 		page,
 	}) => {
-		// The integriq SPA is hash-routed (vue-router createWebHashHistory,
-		// unchanged from the Vue 2 `mode: 'hash'` build), so a bare path deep-link
-		// like `/apps/integriq/catalog` is ignored by the router and resolves
-		// to the default Dashboard route. Deep-link via the hash fragment so we
-		// actually land on the Catalog page. (These connector-catalog-ui specs were
-		// authored "per the test plan but NOT executed against a live instance", so
-		// this navigation was never validated before.)
-		await page.goto(`${APP_BASE}/catalog`, { waitUntil: 'domcontentloaded' })
+		// PDOK is flag-gated (flagKey pdok.feature_flag) and dormant while the
+		// flag is unset. Enable writes the flag as integriq app config.
+		const flag = `${OCS_APP_CONFIG}/integriq/pdok.feature_flag`
+		const before = await page.request.get(`${flag}?format=json`, { headers: OCS_HEADERS })
+		const flagWasSet = before.ok()
+			&& /^(1|true)$/i.test(String((await before.json())?.ocs?.data?.data ?? ''))
+		test.skip(flagWasSet, 'pdok.feature_flag is already on for this instance, so PDOK is not dormant.')
 
-		const pdokCard = page
-			.getByTestId('catalog-item-card')
-			.filter({ hasText: 'PDOK' })
-			.first()
-		await expect(pdokCard).toBeVisible({ timeout: 15_000 })
-		await pdokCard.click()
+		try {
+			await openCardDialog(page, 'PDOK Locatieserver & kaartlagen')
 
-		const dialog = page.getByTestId('catalog-item-detail-dialog')
-		await expect(dialog).toBeVisible({ timeout: 10_000 })
-		// The dialog re-checks live status before offering the action.
-		const action = page.getByTestId('catalog-detail-primary-action')
-		await expect(action).toHaveText(/Enable/i, { timeout: 10_000 })
-		await action.click()
+			// The dialog re-checks live status before offering the action.
+			const action = page.getByTestId('catalog-detail-primary-action')
+			await expect(action).toHaveText(/Enable/i, { timeout: 10_000 })
+			await action.click()
 
-		await expect(page.getByText(/Feature enabled/i).first()).toBeVisible({
-			timeout: 10_000,
-		})
-		await expect(page.getByTestId('catalog-detail-status')).toHaveText(
-			/available/i,
-			{ timeout: 10_000 },
-		)
+			await expect(page.getByText(/Feature enabled/i).first()).toBeVisible({
+				timeout: 10_000,
+			})
+			await expect(page.getByTestId('catalog-detail-status')).toHaveText(
+				/available/i,
+				{ timeout: 10_000 },
+			)
+		} finally {
+			await page.request.delete(flag, { headers: OCS_HEADERS })
+		}
 	})
 
 	// @e2e connector-catalog::instantiate-action-creates-a-source-from-a-seeded-template
-	test('instantiating a dormant source-template creates the Source (visible on Sources page)', async ({
+	test('instantiating a dormant source-template creates or enables its Source', async ({
 		page,
 	}) => {
-		// The integriq SPA is hash-routed (vue-router createWebHashHistory,
-		// unchanged from the Vue 2 `mode: 'hash'` build), so a bare path deep-link
-		// like `/apps/integriq/catalog` is ignored by the router and resolves
-		// to the default Dashboard route. Deep-link via the hash fragment so we
-		// actually land on the Catalog page. (These connector-catalog-ui specs were
-		// authored "per the test plan but NOT executed against a live instance", so
-		// this navigation was never validated before.)
-		await page.goto(`${APP_BASE}/catalog`, { waitUntil: 'domcontentloaded' })
-
 		// xWiki seeds with isEnabled:false → dormant → Instantiate offered.
-		const card = page
-			.getByTestId('catalog-item-card')
-			.filter({ hasText: 'xWiki' })
-			.first()
-		await expect(card).toBeVisible({ timeout: 15_000 })
-		await card.click()
+		let instantiated: { created?: boolean, id?: string } | null = null
+		try {
+			await openCardDialog(page, 'xWiki')
 
-		const action = page.getByTestId('catalog-detail-primary-action')
-		await expect(action).toHaveText(/Instantiate/i, { timeout: 10_000 })
-		await action.click()
-		await expect(page.getByText(/Source instantiated/i).first()).toBeVisible({
-			timeout: 10_000,
-		})
+			const action = page.getByTestId('catalog-detail-primary-action')
+			await expect(action).toHaveText(/Instantiate/i, { timeout: 10_000 })
+			const [response] = await Promise.all([
+				page.waitForResponse(
+					(r) => /\/api\/catalog\/items\/[^/]+\/instantiate$/.test(r.url())
+						&& r.request().method() === 'POST',
+				),
+				action.click(),
+			])
+			instantiated = await response.json().catch(() => null)
+			await expect(page.getByText(/Source instantiated/i).first()).toBeVisible({
+				timeout: 10_000,
+			})
 
-		// The Source now appears in the Sources index.
-		await page.goto(`${APP_BASE}/sources`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByText('xWiki', { exact: false }).first()).toBeVisible({
-			timeout: 15_000,
-		})
+			// The Source exists and is switched on. The seed already holds a
+			// switched-off xWiki Source, so Instantiate may enable that one
+			// instead of creating a new one; either way it is the Source in the
+			// response. Open it directly: the Sources index pages at 20, so a
+			// page-1 text search does not find it.
+			expect(instantiated?.id, 'the instantiate response names the Source').toBeTruthy()
+			const stored = await page.request.get(`${OR_OBJECTS}/source/${instantiated?.id}`, { headers: OCS_HEADERS })
+			expect(stored.ok()).toBe(true)
+			expect((await stored.json()).isEnabled).toBe(true)
+			await page.goto(`${APP_BASE}/sources/${instantiated?.id}`, { waitUntil: 'domcontentloaded' })
+			await expect(page.getByText('xWiki', { exact: false }).first()).toBeVisible({
+				timeout: 15_000,
+			})
+		} finally {
+			const id = instantiated?.id
+			if (id) {
+				const source = `${OR_OBJECTS}/source/${id}`
+				if (instantiated?.created === true) {
+					await page.request.delete(source, { headers: OCS_HEADERS })
+				} else {
+					await page.request.patch(source, {
+						headers: { ...OCS_HEADERS, 'Content-Type': 'application/json' },
+						data: { isEnabled: false },
+					})
+				}
+			}
+		}
 	})
 })
