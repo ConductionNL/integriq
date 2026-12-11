@@ -35,6 +35,7 @@ use OCA\Integriq\Service\Mtls\MtlsConfigResolver;
 use OCA\Integriq\Service\Mtls\MtlsTransportOptionsBuilder;
 use OCA\Integriq\Service\Mtls\MtlsTransportService;
 use OCA\Integriq\Service\PayloadTooLargeException;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
 use PHPUnit\Framework\TestCase;
@@ -274,4 +275,26 @@ class DsoClientDownloadTest extends TestCase {
 		$this->assertSame('R-9', $ref);
 
 	}//end testMtlsSendHandsTransportTheMessageOptions()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without a temporary stream the download is refused after the answer arrived.
+	 *
+	 * @return void
+	 */
+	public function testNoTemporaryStreamRefusesTheDownload(): void {
+		FunctionShadow::override(
+			'fopen',
+			static fn (array $args, callable $real): mixed => $args[0] === 'php://temp' ? false : $real(...$args)
+		);
+
+		$this->expectException(DsoProviderException::class);
+		$this->expectExceptionMessage('No temporary stream could be opened for the download.');
+
+		$this->tokenClient(answers: [new Response(200, [], 'bijlage-bytes')])->download(self::TOKEN_CONFIG, self::URL, 100);
+	}//end testNoTemporaryStreamRefusesTheDownload()
 }//end class

@@ -25,6 +25,7 @@ namespace OCA\Integriq\Tests\Unit\Service\OAuth;
 use OCA\Integriq\Service\OAuth\IssuerKeyService;
 use OCA\Integriq\Service\OrganisationBridgeService;
 use OCA\Integriq\Service\Security\InlineSecretMigrationExecutor;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Credential\CredentialMint;
 use OCA\OpenRegister\Service\Credential\CredentialMintOptions;
@@ -339,4 +340,28 @@ final class IssuerKeyServiceTest extends TestCase {
 		$this->expectExceptionMessage('The issuer key could not be stored in the credential broker.');
 		$service->create(owner: 'admin');
 	}//end testCreateRefusesWhenTheBrokerReturnsNoCredential()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * When OpenSSL cannot generate a key, nothing is minted or stored.
+	 *
+	 * @return void
+	 */
+	public function testCreateWhenOpenSslCannotMakeAKeyIsRefused(): void {
+		FunctionShadow::override('openssl_pkey_new', static fn (): bool => false);
+
+		try {
+			$this->service->create(owner: 'admin');
+			$this->fail('A key OpenSSL could not make must not be minted.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('The issuer key could not be generated.', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->minted);
+		$this->assertFalse($this->service->hasKey());
+	}//end testCreateWhenOpenSslCannotMakeAKeyIsRefused()
 }//end class

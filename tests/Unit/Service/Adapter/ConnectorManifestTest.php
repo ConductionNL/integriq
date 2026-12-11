@@ -25,6 +25,7 @@ use OCA\Integriq\Service\Adapter\DataInfra\DatabaseAdapter;
 use OCA\Integriq\Service\Adapter\DataInfra\S3Adapter;
 use OCA\Integriq\Service\Adapter\DataInfra\Database\DatabaseConnectionFactoryInterface;
 use OCA\Integriq\Service\BrokeredCallService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IAppConfig;
 use OCP\IL10N;
@@ -95,6 +96,7 @@ class ConnectorManifestTest extends TestCase {
 	 * @return void
 	 */
 	protected function tearDown(): void {
+		FunctionShadow::reset();
 		@unlink($this->path);
 		parent::tearDown();
 	}//end tearDown()
@@ -229,4 +231,21 @@ class ConnectorManifestTest extends TestCase {
 		self::assertSame(expected: [], actual: $copy->getCapabilities());
 		self::assertSame(expected: ['basicAuth'], actual: $database->getAuthModes());
 	}//end testWithConnectorManifestReturnsACopy()
+
+	/**
+	 * A readable manifest whose contents cannot be read yields nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableManifestYieldsNothing(): void {
+		$path = $this->path;
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => $args[0] === $path ? false : $real(...$args)
+		);
+		$manifest = new ConnectorManifest(manifestPath: $this->path);
+
+		self::assertNull(actual: $manifest->entry(id: 'data-infra-s3'));
+		self::assertSame(expected: [], actual: $manifest->capabilities(id: 'data-infra-s3'));
+	}//end testAnUnreadableManifestYieldsNothing()
 }//end class

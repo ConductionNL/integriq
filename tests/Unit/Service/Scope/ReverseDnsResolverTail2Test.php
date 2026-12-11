@@ -20,6 +20,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Scope;
 
 use OCA\Integriq\Service\Scope\IpMatcher;
 use OCA\Integriq\Service\Scope\ReverseDnsResolver;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -50,4 +51,28 @@ final class ReverseDnsResolverTail2Test extends TestCase {
 		$this->assertIsString($hostname);
 		$this->assertNotSame('', $hostname);
 	}//end testRealReverseLookupAnswersAStringForAValidAddress()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * The forward lookup adds every AAAA record that carries an IPv6 address.
+	 *
+	 * @return void
+	 */
+	public function testForwardLookupAddsTheIpv6AddressesOfTheAaaaRecords(): void {
+		$factory = $this->createMock(ICacheFactory::class);
+		$factory->method('createDistributed')->willReturn($this->createMock(ICache::class));
+		$resolver = new ReverseDnsResolver($factory, new IpMatcher());
+		FunctionShadow::override(
+			'dns_get_record',
+			static fn (array $args): array => [['type' => 'AAAA', 'ipv6' => '2001:db8::1'], ['type' => 'AAAA'], ['ipv6' => '2001:db8::2']]
+		);
+
+		$addresses = (new ReflectionMethod(ReverseDnsResolver::class, 'forwardLookup'))->invoke($resolver, 'no-such-host.invalid');
+
+		$this->assertSame(['2001:db8::1', '2001:db8::2'], $addresses);
+	}//end testForwardLookupAddsTheIpv6AddressesOfTheAaaaRecords()
 }//end class

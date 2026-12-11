@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Scope;
 
 use OCA\Integriq\Service\Scope\IpMatcher;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -70,4 +71,24 @@ final class IpMatcherTest extends TestCase {
 		$this->assertFalse($matcher->matchesAny('10.0.0.1', ['10.0.0.0/33']));
 		$this->assertFalse($matcher->matchesAny('10.0.0.1', ['::/0']));
 	}//end testMalformedRangesNeverMatch()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * An address inet_pton() cannot pack is no address and matches nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnAddressThatCannotBePackedMatchesNothing(): void {
+		$matcher = new IpMatcher();
+		$this->assertNotNull($matcher->pack('10.0.0.1'));
+
+		FunctionShadow::override('inet_pton', static fn (): bool => false);
+
+		$this->assertNull($matcher->pack('10.0.0.1'));
+		$this->assertFalse($matcher->matchesAny('10.0.0.1', ['10.0.0.1', '10.0.0.0/8']));
+	}//end testAnAddressThatCannotBePackedMatchesNothing()
 }//end class

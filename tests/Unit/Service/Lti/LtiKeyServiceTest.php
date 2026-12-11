@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Lti;
 use DateTime;
 use OCA\Integriq\Exception\LtiValidationException;
 use OCA\Integriq\Service\Lti\LtiKeyService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -532,4 +533,29 @@ class LtiKeyServiceTest extends TestCase {
 		$this->assertSame(1, openssl_verify('launch', $signature, $details['key'], OPENSSL_ALGO_SHA256));
 
 	}//end assertSignsAndMatchesPublishedKey()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * When OpenSSL cannot generate a key, generateKey() fails and the registration keeps no key.
+	 *
+	 * @return void
+	 */
+	public function testGenerateKeyFailsWhenOpenSslCannotMakeAKey(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('plat-1', 'lti_platform');
+		FunctionShadow::override('openssl_pkey_new', static fn (): bool => false);
+
+		try {
+			$service->generateKey('lti_platform', 'plat-1', 'RS256');
+			$this->fail('A key OpenSSL could not make must not be stored.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Unable to generate an LTI signing key (openssl_pkey_new failed)', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->registrations['plat-1']['signingKeys']);
+	}//end testGenerateKeyFailsWhenOpenSslCannotMakeAKey()
 }//end class
