@@ -435,9 +435,46 @@ class EndpointServiceObjectReadAndHelpersTest extends TestCase {
 
 		$this->assertSame(61, $result['count']);
 		$this->assertSame([['id' => 'o-1', 'naam' => 'a']], $result['results']);
-		$this->assertSame('https://nc/integriq.endpoints.handlePathRead?lifecycle=published&_limit=30&page=3&_path=motions', $result['next']);
-		$this->assertSame('https://nc/integriq.endpoints.handlePathRead?lifecycle=published&_limit=30&page=1&_path=motions', $result['previous']);
+		$this->assertSame('https://nc/integriq.endpoints.handlePathRead?lifecycle=published&_limit=30&_page=3&_path=motions', $result['next']);
+		$this->assertSame('https://nc/integriq.endpoints.handlePathRead?lifecycle=published&_limit=30&_page=1&_path=motions', $result['previous']);
 	}//end testAMiddlePageLinksBothWays()
+
+	/**
+	 * A link pages on `_page`, the key OpenRegister reads, and drops the `page`
+	 * an older link carried, which OpenRegister reads as a property filter (integriq#1075).
+	 *
+	 * @return void
+	 */
+	public function testPageLinksUseTheUnderscorePageKey(): void {
+		$urlGenerator = $this->createMock(IURLGenerator::class);
+		$urlGenerator->method('linkToRoute')->willReturnCallback(
+			static fn (string $routeName, array $arguments) => $routeName . '?' . http_build_query($arguments)
+		);
+		$urlGenerator->method('getAbsoluteURL')->willReturnCallback(static fn (string $url) => 'https://nc/' . $url);
+
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('getOpenRegisters')->willReturn($this->openRegisters());
+
+		$mapper = $this->createMock(ObjectServiceMapperAdapter::class);
+		$mapper->method('getSchema')->willReturn(7);
+		$mapper->method('findAllPaginated')
+			->willReturn(['results' => [], 'total' => 8, 'page' => 2, 'pages' => 4]);
+
+		$service = $this->service(
+			['urlGenerator' => $urlGenerator, 'objectService' => $objectService, 'schemaMapper' => $this->schemaMapper([])],
+			stubUrls: true
+		);
+
+		$status = 200;
+		$result = $this->call(
+			$service,
+			'getObjects',
+			[$mapper, ['_limit' => 2, '_page' => 2, 'page' => 3], ['hydra' => 'hydra', 'findings' => 'findings'], &$status, []]
+		);
+
+		$this->assertSame('https://nc/integriq.endpoints.handlePathRead?_limit=2&_page=3&_path=hydra%2Ffindings', $result['next']);
+		$this->assertSame('https://nc/integriq.endpoints.handlePathRead?_limit=2&_page=1&_path=hydra%2Ffindings', $result['previous']);
+	}//end testPageLinksUseTheUnderscorePageKey()
 
 	/**
 	 * A trusted endpoint url in a schema property is rewritten to [url, id]; anything else is left alone.
