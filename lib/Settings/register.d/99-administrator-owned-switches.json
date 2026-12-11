@@ -1,0 +1,18 @@
+{
+	"_comment": "ADR-037 register fragment, integriq#2459. A source's and a job's on/off switch and a job's schedule are the administrator's, not the seed's: OpenRegister's import keeps the stored value of a property marked x-openregister-administrator-owned when a newer seed version arrives, and refreshes every other field. Without it an upgrade that ships a seed source at a higher version (github-api isEnabled:false) switches off the source the administrator turned on. A fresh install still gets the shipped value.",
+	"components": {
+		"schemas": {
+			"source": {
+				"properties": {
+					"isEnabled": { "x-openregister-administrator-owned": true }
+				}
+			},
+			"job": {
+				"properties": {
+					"isEnabled": { "x-openregister-administrator-owned": true },
+					"interval": { "x-openregister-administrator-owned": true }
+				}
+			}
+		}
+	}
+}
