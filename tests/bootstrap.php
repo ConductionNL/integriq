@@ -25,6 +25,13 @@ define('PHPUNIT_RUN', 1);
 // ClassLoader instance is returned even when PHPUnit has already pulled it in.
 $autoloader = require __DIR__ . '/../vendor/autoload.php';
 
+// Namespaced pass-through shadows (tests/Support/function-shadows/) let a test
+// force the failure branch of a filesystem/class_exists/OpenSSL call. They must
+// be declared before any lib class runs: PHP caches where an unqualified call
+// resolves the first time it runs.
+require_once __DIR__ . '/Support/FunctionShadow.php';
+\OCA\Integriq\Tests\Support\FunctionShadow::loadShadows();
+
 // Whether a real Nextcloud will be bootstrapped at the foot of this file.
 //
 // Decided HERE rather than relied on through class_exists() below, because the
