@@ -23,11 +23,9 @@
  * {@see IRequest::getRemoteAddress()} and nothing else. Nextcloud core resolves
  * that value against the instance's `trusted_proxies` + `forwarded_for_headers`
  * config, so a forwarded header is honoured only when it arrives from a proxy
- * the admin actually trusts. This service deliberately does NOT use
- * {@see SecurityService::getClientIpAddress()}, which trusts `X-Forwarded-For`
- * / `CF-Connecting-IP` unconditionally — deriving an allowlist from a
- * caller-controlled header would make the allowlist trivially spoofable, i.e.
- * would replace one fabricated control with another.
+ * the admin actually trusts. A forwarded header such as `X-Forwarded-For` or
+ * `CF-Connecting-IP` is never read directly: deriving an allowlist from a
+ * caller-controlled header would make the allowlist trivially spoofable.
  *
  * @category Service
  * @package  OCA\Integriq\Service

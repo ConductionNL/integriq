@@ -149,9 +149,8 @@ class EndpointsControllerTest extends TestCase {
 	 *
 	 * `Allow-Origin: <attacker origin>` together with
 	 * `Allow-Credentials: true` lets any site read authenticated responses from
-	 * every published endpoint — the endpoint runtime's whole surface. Unlike
-	 * UserController's preflight (which pins a concrete origin BECAUSE it sets
-	 * credentials true), this one must stay credential-free.
+	 * every published endpoint — the endpoint runtime's whole surface, so this
+	 * preflight must stay credential-free.
 	 *
 	 * @return void
 	 */

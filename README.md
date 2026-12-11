@@ -307,8 +307,6 @@ Full documentation is available at **[conductionnl.github.io/integriq](https://c
 | [Endpoints](docs/tutorial/endpoints.md) | Exposing APIs through Nextcloud with rules and authentication |
 | [Rules](docs/rules.md) | Endpoint logic: auth, sync triggers, file handling, locking |
 | [Configurations](docs/configurations.md) | Grouping and exporting entity configurations |
-| [Security](docs/security-best-practices.md) | Security best practices and authentication patterns |
-| [User API](docs/user-api.md) | User management and authentication API reference |
 
 ## Standards & Compliance
 

@@ -329,7 +329,6 @@ final class ServiceBindings {
 		IBabsConnectorServiceInterface::class => IBabsConnectorService::class,
 		JobServiceInterface::class => JobService::class,
 		CatalogRegistryServiceInterface::class => CatalogRegistryService::class,
-		UserServiceInterface::class => UserService::class,
 		NotificatiesSubscriberServiceInterface::class => NotificatiesSubscriberService::class,
 		SynchronizationFlowGeneratorInterface::class => SynchronizationFlowGenerator::class,
 		PromotionServiceInterface::class => PromotionService::class,
@@ -477,7 +476,6 @@ final class ServiceBindings {
 	private const INJECTED_HELPERS = [
 		EgressGuardInterface::class => EgressGuard::class,
 		SecretRedactorInterface::class => SensitiveFieldRegistry::class,
-		SecurityServiceInterface::class => SecurityService::class,
 		ResponseDecoderInterface::class => ResponseDecoder::class,
 		OpenRegisterCredentialBridgeInterface::class => OpenRegisterCredentialBridge::class,
 		WebhookProfilesInterface::class => WebhookProfiles::class,
