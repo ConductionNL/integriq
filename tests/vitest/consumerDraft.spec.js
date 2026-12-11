@@ -270,7 +270,7 @@ describe('buildConsumerPayload — write-only credential (integriq#245)', () => 
 	})
 
 	it('KEEPS the credential of a lowercase `apikey` consumer edited elsewhere', () => {
-		// The regression the deny-list exists for. `resolveConsumerByApiKey()`
+		// The regression the deny-list exists for. `IntegriqConsumerSource::findByApiKey()`
 		// matches case-insensitively, so `apikey` authenticates; the old
 		// allow-list membership test did not, so it hid the credential editor AND
 		// nulled the property — silently retiring a working key when the operator
