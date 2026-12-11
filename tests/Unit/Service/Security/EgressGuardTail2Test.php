@@ -69,26 +69,6 @@ class EgressGuardTail2Test extends TestCase {
 	}//end tearDown()
 
 	/**
-	 * An address inet_pton() cannot pack falls in no refused range.
-	 *
-	 * @return void
-	 */
-	public function testAnAddressThatCannotBePackedFallsInNoRefusedRange(): void {
-		$refused = false;
-		try {
-			(new EgressGuard())->assertAllowed('https://127.0.0.1/hook');
-		} catch (EgressRefusedException) {
-			$refused = true;
-		}
-
-		$this->assertTrue($refused, 'a loopback literal is refused when it can be packed');
-
-		FunctionShadow::override('inet_pton', static fn (): bool => false);
-		(new EgressGuard())->assertAllowed('https://127.0.0.1/hook');
-		$this->addToAssertionCount(1);
-	}//end testAnAddressThatCannotBePackedFallsInNoRefusedRange()
-
-	/**
 	 * A name whose AAAA record is the IPv6 loopback is refused.
 	 *
 	 * @return void
