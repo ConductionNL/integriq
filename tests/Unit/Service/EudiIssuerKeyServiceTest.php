@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\EudiIssuerKeyService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\IAppConfig;
 use OCP\Security\ICrypto;
 use PHPUnit\Framework\TestCase;
@@ -344,4 +345,47 @@ class EudiIssuerKeyServiceTest extends TestCase {
 		$this->assertArrayNotHasKey('d', $jwk);
 		$this->assertSame($service->getJwks('org-1')['keys'][0], $jwk);
 	}//end testGetActivePublicJwkIsTheActiveKeysPublicHalf()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * When OpenSSL cannot generate a key nothing is stored and the failure is named.
+	 *
+	 * @return void
+	 */
+	public function testAKeyOpenSslCannotGenerateIsRefusedAndNothingIsStored(): void {
+		$service = $this->makeService();
+		FunctionShadow::override('openssl_pkey_new', static fn (): bool => false);
+
+		try {
+			$service->generateKey('org-1');
+			$this->fail('A failed key generation must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Unable to generate an EUDI issuer signing key (openssl_pkey_new failed)', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->configStore);
+	}//end testAKeyOpenSslCannotGenerateIsRefusedAndNothingIsStored()
+
+	/**
+	 * When the public half cannot be derived nothing is stored and the failure is named.
+	 *
+	 * @return void
+	 */
+	public function testAKeyWithoutReadableDetailsIsRefusedAndNothingIsStored(): void {
+		$service = $this->makeService();
+		FunctionShadow::override('openssl_pkey_get_details', static fn (): bool => false);
+
+		try {
+			$service->generateKey('org-1');
+			$this->fail('A key without a public half must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Unable to derive the EUDI issuer public key', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->configStore);
+	}//end testAKeyWithoutReadableDetailsIsRefusedAndNothingIsStored()
 }//end class

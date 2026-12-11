@@ -28,6 +28,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use JsonSerializable;
 use OCA\Integriq\Service\ActingUser;
 use OCA\Integriq\Service\EngineFlowRunner;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Exception\FlowRunRefused;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -383,4 +384,29 @@ class EngineFlowRunnerTest extends TestCase {
 		$this->assertSame(expected: [], actual: $flows->calls);
 
 	}//end testRunAsUserWithoutAUserIsRefused()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * An OpenRegister without the flow service class is a 503 and the container is never asked.
+	 *
+	 * @return void
+	 */
+	public function testAnOpenRegisterWithoutTheFlowServiceClassIsA503(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === ltrim(EngineFlowRunner::FLOW_SERVICE_CLASS, '\\') ? false : $real(...$args)
+		);
+		$flows = $this->fakeFlows(run: $this->runWith(status: 'completed'));
+
+		$answer = $this->runnerOver(flows: $flows)->runManually(flowId: 'flow-1');
+
+		$this->assertSame(expected: 503, actual: $answer['status']);
+		$this->assertSame(expected: "OpenRegister's flow engine is not available", actual: $answer['reason']);
+		$this->assertSame(expected: [], actual: $flows->calls);
+
+	}//end testAnOpenRegisterWithoutTheFlowServiceClassIsA503()
 }//end class

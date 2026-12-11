@@ -44,6 +44,7 @@ use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationFlowGenerator;
 use OCA\Integriq\Service\SynchronizationSemanticRefusals;
 use OCA\Integriq\Service\SynchronizationService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\Mapping as OrMapping;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IL10N;
@@ -1219,4 +1220,28 @@ class SynchronizationFlowGeneratorTest extends TestCase {
 		$this->assertSame('openconnector.resolve-references', $this->node(flow: $flow, id: 'references')['type']);
 
 	}//end testOriginIdRewritingBecomesReferenceStepsBeforeTheWrite()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * On an OpenRegister without step conditions a synchronization with conditions is refused: the gate would be ignored.
+	 *
+	 * @return void
+	 */
+	public function testConditionsAreRefusedWhereTheEngineHasNoStepConditions(): void {
+		$synchronization = $this->synchronization(overrides: ['conditions' => ['==' => [['var' => 'status'], 'open']]]);
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => $args[0] === 'OCA\\OpenRegister\\Service\\Flow\\FlowStepCondition' ? false : $real(...$args)
+		);
+
+		$this->assertSame(
+			['conditions: this OpenRegister does not apply step conditions yet, so the gate would be ignored.'],
+			$this->generator->refusalsFor(synchronization: $synchronization)
+		);
+
+	}//end testConditionsAreRefusedWhereTheEngineHasNoStepConditions()
 }//end class

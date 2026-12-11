@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\SynchronizationService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -480,4 +481,42 @@ class SynchronizationFetchSinglePageTest extends TestCase {
 		$this->assertSame([['id' => 1]], $page['objects']);
 		$this->assertSame(10, $this->read('lastPageFromLink'));
 	}//end testABodyTotalRecordsThePageCount()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * The JSON lines of a gzip file, read through the private reader.
+	 *
+	 * @param string $path The file.
+	 *
+	 * @return array<int, array>
+	 */
+	private function jsonLines(string $path): array {
+		return iterator_to_array((new \ReflectionMethod(SynchronizationService::class, 'readJsonLines'))->invoke($this->service, $path));
+	}//end jsonLines()
+
+	/**
+	 * A gzip JSONL file is read record by record, skipping blank and non-object lines; one gzopen() cannot open yields none.
+	 *
+	 * @return void
+	 */
+	public function testAGzipFileThatCannotBeOpenedYieldsNoRecords(): void {
+		$path = tempnam(sys_get_temp_dir(), 'integriq-jsonl-');
+		file_put_contents($path, gzencode("{\"id\":1}\n\n\"x\"\n{\"id\":2}\n"));
+
+		try {
+			$this->assertSame([0 => ['id' => 1], 1 => ['id' => 2]], $this->jsonLines(path: $path));
+			FunctionShadow::override(
+				'gzopen',
+				static fn (array $args, callable $real): mixed => $args[0] === $path ? false : $real(...$args)
+			);
+
+			$this->assertSame([], $this->jsonLines(path: $path));
+		} finally {
+			unlink($path);
+		}
+	}//end testAGzipFileThatCannotBeOpenedYieldsNoRecords()
 }//end class
