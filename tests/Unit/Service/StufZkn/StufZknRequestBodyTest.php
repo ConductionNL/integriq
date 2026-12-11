@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\StufZkn;
 
 use OCA\Integriq\Service\StufZkn\StufZknRequestBody;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 
 class StufZknRequestBodyTest extends TestCase {
@@ -62,4 +63,26 @@ class StufZknRequestBodyTest extends TestCase {
 
 		$this->assertSame('', (new StufZknRequestBody())->read(sys_get_temp_dir() . '/does-not-exist-' . uniqid()));
 	}//end testABodyWithinTheCeilingIsReadWhole()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A stream that opens but cannot be read is an empty body.
+	 *
+	 * @return void
+	 */
+	public function testAStreamThatCannotBeReadIsAnEmptyBody(): void {
+		$file = tempnam(sys_get_temp_dir(), 'stufbody');
+		file_put_contents($file, '<Envelope/>');
+		FunctionShadow::override('stream_get_contents', static fn (): bool => false);
+
+		try {
+			$this->assertSame('', (new StufZknRequestBody())->read($file));
+		} finally {
+			unlink($file);
+		}
+	}//end testAStreamThatCannotBeReadIsAnEmptyBody()
 }//end class

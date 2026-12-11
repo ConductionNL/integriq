@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Synchronization;
 
 use OCA\Integriq\Service\Synchronization\ZipArchiveMembers;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use ZipArchive;
@@ -153,4 +154,54 @@ class ZipArchiveMembersTest extends TestCase {
 		$this->assertFalse($members->looksLikeZip('[{"id":1}]'));
 		$this->assertFalse($members->looksLikeZip('PK'));
 	}//end testOnlyTheZipSignatureLooksLikeAnArchive()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without the zip extension an archive is refused before anything is written.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheZipExtensionTheArchiveIsRefused(): void {
+		$bytes = self::archive(['a.atom' => '<feed/>']);
+		$written = 0;
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === ZipArchive::class ? false : $real(...$args)
+		);
+		FunctionShadow::override('tempnam', static function (array $args, callable $real) use (&$written): string|false {
+			$written++;
+			return $real(...$args);
+		});
+
+		try {
+			(new ZipArchiveMembers())->read($bytes);
+			$this->fail('An archive without the zip extension was read.');
+		} catch (RuntimeException $e) {
+			$this->assertSame('the zip extension is not installed', $e->getMessage());
+		}
+
+		$this->assertSame(0, $written);
+	}//end testWithoutTheZipExtensionTheArchiveIsRefused()
+
+	/**
+	 * Without a temporary file the archive is refused.
+	 *
+	 * @return void
+	 */
+	public function testWithoutATemporaryFileTheArchiveIsRefused(): void {
+		$bytes = self::archive(['a.atom' => '<feed/>']);
+		FunctionShadow::override(
+			'tempnam',
+			static fn (array $args, callable $real): string|false => ($args[1] ?? '') === 'integriq-zip-' ? false : $real(...$args)
+		);
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('the archive could not be written to a temporary file');
+
+		(new ZipArchiveMembers())->read($bytes);
+	}//end testWithoutATemporaryFileTheArchiveIsRefused()
 }//end class

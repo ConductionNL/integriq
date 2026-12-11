@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\ApiDesign;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
 use OCA\Integriq\Service\ApiDesign\JsonPathSelector;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -196,4 +197,22 @@ class ApiDesignRuleServiceTest extends TestCase {
 		$this->assertSame('/paths', $findings[0]['path']);
 		$this->assertStringStartsWith('The rule cannot be evaluated: unknown check "spectral"', $findings[0]['message']);
 	}//end testARuleThatIsNotAnObjectIsSkippedAndAnUnknownCheckIsAFinding()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * A rules folder glob() cannot list ships no built-in rule sets.
+	 *
+	 * @return void
+	 */
+	public function testAnUnlistableRulesFolderShipsNoBuiltInRuleSets(): void {
+		$this->assertNotSame([], $this->service->builtInRuleSets());
+
+		FunctionShadow::override('glob', static fn (): bool => false);
+
+		$this->assertSame([], $this->service->builtInRuleSets());
+	}//end testAnUnlistableRulesFolderShipsNoBuiltInRuleSets()
 }//end class

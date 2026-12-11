@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Security;
 
 use OCA\Integriq\Exception\EgressRefusedException;
 use OCA\Integriq\Service\Security\EgressGuard;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -61,4 +62,63 @@ class EgressGuardTail2Test extends TestCase {
 		$this->addToAssertionCount(1);
 
 	}//end testUnresolvableNameIsNotRefused()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * An address inet_pton() cannot pack falls in no refused range.
+	 *
+	 * @return void
+	 */
+	public function testAnAddressThatCannotBePackedFallsInNoRefusedRange(): void {
+		$refused = false;
+		try {
+			(new EgressGuard())->assertAllowed('https://127.0.0.1/hook');
+		} catch (EgressRefusedException) {
+			$refused = true;
+		}
+
+		$this->assertTrue($refused, 'a loopback literal is refused when it can be packed');
+
+		FunctionShadow::override('inet_pton', static fn (): bool => false);
+		(new EgressGuard())->assertAllowed('https://127.0.0.1/hook');
+		$this->addToAssertionCount(1);
+	}//end testAnAddressThatCannotBePackedFallsInNoRefusedRange()
+
+	/**
+	 * A name whose AAAA record is the IPv6 loopback is refused.
+	 *
+	 * @return void
+	 */
+	public function testANameWithALoopbackAaaaRecordIsRefused(): void {
+		FunctionShadow::override(
+			'dns_get_record',
+			static fn (array $args): array => [['type' => 'AAAA'], ['type' => 'AAAA', 'ipv6' => '::1']]
+		);
+
+		$this->expectException(EgressRefusedException::class);
+		$this->expectExceptionMessage('"no-such-host.invalid" resolves to a loopback, private or reserved address');
+
+		(new EgressGuard())->assertAllowed('https://no-such-host.invalid/hook');
+	}//end testANameWithALoopbackAaaaRecordIsRefused()
+
+	/**
+	 * A failed AAAA lookup adds no addresses; the name is not refused on that account.
+	 *
+	 * @return void
+	 */
+	public function testAFailedAaaaLookupAddsNoAddresses(): void {
+		$asked = 0;
+		FunctionShadow::override('dns_get_record', static function () use (&$asked): bool {
+			$asked++;
+			return false;
+		});
+
+		(new EgressGuard())->assertAllowed('https://no-such-host.invalid/hook');
+
+		$this->assertSame(1, $asked);
+	}//end testAFailedAaaaLookupAddsNoAddresses()
 }//end class

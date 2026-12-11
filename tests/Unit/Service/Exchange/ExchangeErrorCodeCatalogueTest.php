@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Exchange;
 
 use OCA\Integriq\Service\Exchange\ExchangeErrorCodeCatalogue;
 use OCA\Integriq\Service\Exchange\ExchangeTargetCatalogue;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use PHPUnit\Framework\TestCase;
@@ -158,4 +159,36 @@ class ExchangeErrorCodeCatalogueTest extends TestCase {
 
 	}//end testATargetWithoutACatalogueUsesTheRunnersOrTheCode()
 
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without the shipped fragment a catalogued code falls back to the code itself.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheShippedFragmentACodeFallsBackToItself(): void {
+		FunctionShadow::override(
+			'is_file',
+			static fn (array $args, callable $real): bool => str_ends_with((string)$args[0], '/learniq-exchange-jobs.json') ? false : $real(...$args)
+		);
+
+		$this->assertSame('BRON-102', $this->catalogue()->resolve('bron-rod', 'BRON-102')['label']);
+	}//end testWithoutTheShippedFragmentACodeFallsBackToItself()
+
+	/**
+	 * A shipped fragment that cannot be read leaves a catalogued code falling back to itself.
+	 *
+	 * @return void
+	 */
+	public function testAnUnreadableShippedFragmentFallsBackToTheCode(): void {
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => str_ends_with((string)$args[0], '/learniq-exchange-jobs.json') ? false : $real(...$args)
+		);
+
+		$this->assertSame('BRON-102', $this->catalogue()->resolve('bron-rod', 'BRON-102')['label']);
+	}//end testAnUnreadableShippedFragmentFallsBackToTheCode()
 }//end class

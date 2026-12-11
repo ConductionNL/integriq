@@ -25,6 +25,7 @@ use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\PickedFileStore;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileClient;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileEntry;
 use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileException;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -286,4 +287,36 @@ final class FilePickupTest extends TestCase {
 			}
 		}
 	}//end testAWrongConfigurationIsRefused()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without a temporary stream a file is reported failed and left on the server.
+	 *
+	 * @return void
+	 */
+	public function testWithoutATemporaryStreamTheFileFailsAndStays(): void {
+		$this->client->method('listFiles')->willReturn($this->batch());
+		FunctionShadow::override(
+			'fopen',
+			static fn (array $args, callable $real): mixed => $args[0] === 'php://temp' ? false : $real(...$args)
+		);
+
+		$result = $this->pickup()->run(
+			source: [],
+			config: ['pattern' => '*.csv', 'after' => 'delete', 'filesFolder' => 'Partner'],
+			store: $this->store(),
+			now: self::NOW
+		);
+
+		$this->assertSame(
+			['no temporary stream'],
+			array_values(array_unique(array_column($result['failed'], 'reason')))
+		);
+		$this->assertNotContains('delete besluiten-1.csv', $this->events);
+		$this->assertSame([], $result['seen']);
+	}//end testWithoutATemporaryStreamTheFileFailsAndStays()
 }//end class
