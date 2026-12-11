@@ -228,6 +228,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Flow\\ContractMatchNodeInterface, OCA\\Integriq\\Flow\\ContractMatchNode)",
 	"context.registerServiceAlias(OCA\\Integriq\\Flow\\FetchFileNodeInterface, OCA\\Integriq\\Flow\\FetchFileNode)",
 	"context.registerServiceAlias(OCA\\Integriq\\Flow\\ApplyMappingNodeInterface, OCA\\Integriq\\Flow\\ApplyMappingNode)",
+	"context.registerServiceAlias(OCA\\Integriq\\Flow\\ResolveReferencesNodeInterface, OCA\\Integriq\\Flow\\ResolveReferencesNode)",
 	"context.registerServiceAlias(OCA\\Integriq\\Directory\\DirectorySyncServiceInterface, OCA\\Integriq\\Directory\\DirectorySyncService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Directory\\DirectorySourceInterface, OCA\\Integriq\\Directory\\DirectorySource)",
 	"context.registerServiceAlias(OCA\\Integriq\\Directory\\ScimProvisioningServiceInterface, OCA\\Integriq\\Directory\\ScimProvisioningService)",
