@@ -71,6 +71,7 @@ use OCA\Integriq\Service\UwlrEduV\UwlrEduVProviderRegistry;
 use OCA\Integriq\Service\Verzuimloket\LogVerzuimloketProvider;
 use OCA\Integriq\Service\Verzuimloket\VerzuimloketEdukoppelingClient;
 use OCA\Integriq\Service\Verzuimloket\VerzuimloketProviderRegistry;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
@@ -420,4 +421,25 @@ class ServiceBindingsFactoriesTest extends TestCase {
 	private function classOf(object $double): string {
 		return (string)array_search($double, $this->resolved, true);
 	}//end classOf()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * Without OpenRegister's integration registry the boot registers nothing and never touches the container.
+	 *
+	 * @return void
+	 */
+	public function testBootDoesNothingWithoutTheIntegrationRegistry(): void {
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => ltrim((string)$args[0], '\\') === IntegrationRegistry::class ? false : $real(...$args)
+		);
+		$context = $this->createMock(IBootContext::class);
+		$context->expects($this->never())->method('getServerContainer');
+
+		(new ServiceBindings())->boot(context: $context);
+	}
 }//end class
