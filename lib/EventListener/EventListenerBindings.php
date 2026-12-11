@@ -503,6 +503,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: EndpointCacheInvalidationListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: EndpointCacheInvalidationListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: EndpointCacheInvalidationListener::class);
+		// #1187: a Source write refreshes the stored status of the catalog cards it backs.
+		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: CatalogStatusListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: CatalogStatusListener::class);
 	}//end registerEndpointCacheListeners()
 
 	/**

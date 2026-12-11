@@ -331,9 +331,11 @@ class CatalogRegistryServiceTest extends TestCase {
 			],
 			'source-uuid-1'
 		);
+		// The slug is the object's own (@self.slug), and OpenRegister resolves it as the id (#1187).
+		$sourceEntity->setSlug('brp-haalcentraal');
 
-		$this->orObjectService->method('findAll')
-			->willReturn(['results' => [$sourceEntity], 'total' => 1]);
+		$this->orObjectService->method('find')
+			->willReturnCallback(static fn (string $id) => $id === 'brp-haalcentraal' ? $sourceEntity : throw new \OCP\AppFramework\Db\DoesNotExistException($id));
 
 		$status = $this->makeService()->resolveStatus(
 			[
@@ -352,8 +354,8 @@ class CatalogRegistryServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testResolveStatusMockSeededDormantWhenSourceMissing(): void {
-		$this->orObjectService->method('findAll')
-			->willReturn(['results' => [], 'total' => 0]);
+		$this->orObjectService->method('find')
+			->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('nonexistent-source'));
 
 		$status = $this->makeService()->resolveStatus(
 			[

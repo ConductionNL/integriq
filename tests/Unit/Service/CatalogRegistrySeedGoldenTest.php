@@ -215,14 +215,17 @@ class CatalogRegistrySeedGoldenTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueString')->willReturn($flag);
 		$objectService = $this->createMock(OrObjectService::class);
-		$results = [];
+		$entity = null;
 		if ($source !== null) {
 			$entity = new ObjectEntity();
 			$entity->setObject($source);
-			$results = ['not an entity', $entity];
+			// The slug is the object's own (@self.slug); OpenRegister resolves it as the id (#1187).
+			$entity->setSlug($source['slug']);
 		}
 
-		$objectService->method('findAll')->willReturn(['results' => $results]);
+		$objectService->method('find')->willReturnCallback(
+			static fn (string $id) => ($entity !== null && $entity->getSlug() === $id) ? $entity : throw new \OCP\AppFramework\Db\DoesNotExistException($id)
+		);
 
 		$this->assertSame($expected, $this->service($appConfig, $objectService)->resolveStatus($entry));
 
