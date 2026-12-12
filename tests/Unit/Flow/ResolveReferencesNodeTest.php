@@ -133,6 +133,13 @@ class ResolveReferencesNodeTest extends TestCase {
 		$this->resolve($items, ['position' => 'target', 'references' => ['parent' => 'true']]);
 	}//end testAFailedLookupStopsByDefaultAndIsCarriedUnderContinue()
 
+	public function testNoItemsAnswersNothingBeforeTheConfigIsRead(): void {
+		$this->service->expects($this->never())->method('replaceRelatedOriginIds');
+
+		// An empty page short-circuits: not even a config that would be refused is looked at.
+		$this->assertSame([], $this->resolve([], ['position' => 'target']));
+	}//end testNoItemsAnswersNothingBeforeTheConfigIsRead()
+
 	public function testTheConfigIsChecked(): void {
 		$this->assertSame(FlowNodeIds::RESOLVE_REFERENCES, $this->node->getId());
 		$this->assertSame(['position', 'references', 'replaceId', 'onError'], $this->node->configKeys());
