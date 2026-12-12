@@ -842,6 +842,51 @@
         "scope2": false,
         "scope3": false
     },
+    "OCA\\Integriq\\Flow\\SourceProbeNode": {
+        "getId": "openconnector.source-probe",
+        "getDisplayName": "t(Probe a source)",
+        "getDescription": "t(Check per item whether a source answers, how long it takes and when its certificate ends. A source that does not answer is recorded as down, and the run goes on.)",
+        "getIcon": "integriq/flow-source-probe.svg",
+        "configKeys": [
+            "source",
+            "endpoint",
+            "output",
+            "concurrency",
+            "certificate"
+        ],
+        "configForm": [
+            {
+                "key": "source",
+                "label": "t(Source)",
+                "type": "select",
+                "help": "t(The configured source this step checks. A template such as {{ json.source }} picks the source per item.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/source"
+            },
+            {
+                "key": "endpoint",
+                "label": "t(Endpoint)",
+                "type": "text",
+                "help": "t(Path appended to the source's base URL, for example /status.php.)"
+            },
+            {
+                "key": "output",
+                "label": "t(Field to store the result in)",
+                "type": "text",
+                "help": "t(The result is added to the item under this field. Probe when empty.)"
+            },
+            {
+                "key": "certificate",
+                "label": "t(Read the certificate end date)",
+                "type": "boolean",
+                "help": "t(Read when the TLS certificate of the source's host ends. On unless switched off.)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
     "OCA\\Integriq\\Flow\\SourcePaginateNode": {
         "getId": "openconnector.source-paginate",
         "getDisplayName": "t(Fetch pages from a source)",
