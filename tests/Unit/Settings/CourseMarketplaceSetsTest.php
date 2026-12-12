@@ -220,13 +220,14 @@ final class CourseMarketplaceSetsTest extends TestCase {
 	 * @return void
 	 */
 	public function testASelectionOfDutchAvgCoursesLetsOnlyThoseThrough(): void {
-		$fixture = json_decode((string)file_get_contents(dirname(__DIR__, 2) . '/fixtures/course-marketplace/selections.json'), true, 512, JSON_THROW_ON_ERROR);
-		$this->assertNotSame([], $fixture['cases']);
+		$path    = dirname(__DIR__, 2) . '/fixtures/course-marketplace/selections.json';
+		$fixture = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertNotSame(expected: [], actual: $fixture['cases']);
 
 		foreach ($fixture['cases'] as $case) {
 			foreach (self::PROVIDERS as $provider) {
 				$sync = $this->row(schema: 'synchronization', slug: 'course-marketplace-' . $provider . '-course');
-				$this->assertNotSame([], $sync['sourceConfig']['selectionFields'], $provider . ' declares its selection fields');
+				$this->assertNotSame(expected: [], actual: $sync['sourceConfig']['selectionFields'], message: $provider . ' declares its selection fields');
 
 				$passed = [];
 				foreach ($this->catalogue(provider: $provider) as $course) {
@@ -240,7 +241,7 @@ final class CourseMarketplaceSetsTest extends TestCase {
 					}
 				}
 
-				$this->assertSame($case['expected'][$provider], $passed, $case['name'] . ': ' . $provider);
+				$this->assertSame(expected: $case['expected'][$provider], actual: $passed, message: $case['name'] . ': ' . $provider);
 			}
 		}
 	}//end testASelectionOfDutchAvgCoursesLetsOnlyThoseThrough()
