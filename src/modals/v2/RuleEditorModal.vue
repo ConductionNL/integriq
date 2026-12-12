@@ -2,7 +2,8 @@
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl> -->
 
 <!--
-  RuleEditorModal — the create/edit surface for a Rule on the Rules index.
+  RuleEditorModal — the create surface for a Rule, opened from an endpoint's
+  "Add rule" dialog (the Rules index went with the old-pages removal, 7 Dec 2026).
 
   It carries the fields the schema-driven CnFormDialog could not
   express:
@@ -61,8 +62,10 @@
 
   ## How it is mounted
 
-  Through CnIndexPage's `form-dialog` slot, declared in the manifest as
-  `pages[Rules].slots["form-dialog"]`. Not `form-fields`: CnIndexPage does not
+  By AddEndpointRuleModal ("New rule"), which binds the same slot-scope props
+  CnIndexPage's `form-dialog` slot would (`show`, `item`, `confirm`, `close`);
+  its `confirm` POSTs the rule and pre-selects it. The modal was first
+  written for that slot on the former Rules index. Not `form-fields`: CnIndexPage does not
   forward `size` to CnFormDialog, so an inner-content override can never be
   wider than NcDialog's `normal`, and RuleConditionLeaf's operator select alone
   carries `min-width: 220px`. Same reasoning as MappingEditorModal and

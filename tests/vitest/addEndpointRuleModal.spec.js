@@ -11,9 +11,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const get = vi.fn()
 const patch = vi.fn()
+const post = vi.fn()
 const showError = vi.fn()
 const showSuccess = vi.fn()
-vi.mock('@nextcloud/axios', () => ({ default: { get, patch } }))
+vi.mock('@nextcloud/axios', () => ({ default: { get, patch, post } }))
 vi.mock('@nextcloud/dialogs', () => ({ showError, showSuccess }))
 vi.mock('@conduction/nextcloud-vue', async () => {
 	const { defineComponent, h } = await import('vue')
@@ -39,6 +40,8 @@ vi.mock('@nextcloud/vue', () => ({
 }))
 vi.mock('vue-material-design-icons/Cancel.vue', () => ({ default: {} }))
 vi.mock('vue-material-design-icons/ContentSaveOutline.vue', () => ({ default: {} }))
+vi.mock('vue-material-design-icons/Plus.vue', () => ({ default: {} }))
+vi.mock('@/modals/v2/RuleEditorModal.vue', () => ({ default: { name: 'RuleEditorModal' } }))
 
 const modal = (await import('@/modals/v2/AddEndpointRuleModal.vue')).default
 
@@ -65,6 +68,7 @@ beforeEach(() => {
 	globalThis.t = (app, text) => text
 	get.mockReset()
 	patch.mockReset()
+	post.mockReset()
 	showError.mockReset()
 	showSuccess.mockReset()
 	vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -235,5 +239,52 @@ describe('onSave', () => {
 		)
 		expect(await failWith({})).toBe('Failed to add rule to endpoint')
 		expect(showError).toHaveBeenLastCalledWith('Failed to add rule to endpoint')
+	})
+})
+
+describe('creating a rule from the dialog (REQ-RULEUI-006)', () => {
+	it('mounts the rule editor in create mode, closed until New rule is pressed', () => {
+		expect(modal.components.RuleEditorModal).toBeDefined()
+		const form = vm({ open: true, endpoint: { id: 1 } })
+		expect(form.creatingRule).toBe(false)
+		form.creatingRule = true
+		form.closeNewRule()
+		expect(form.creatingRule).toBe(false)
+	})
+
+	it('posts the new rule to OpenRegister and offers it pre-selected', async () => {
+		post.mockResolvedValue({ data: { id: 'r-new', name: 'Weiger zonder token' } })
+		const form = vm({ open: true, endpoint: { id: 1 } })
+		form.availableRules = [{ id: 'r-1', label: 'Oud' }]
+		const payload = { name: 'Weiger zonder token', type: 'error', action: 'POST', timing: 'before', order: 0 }
+
+		const created = await form.createRule(payload)
+
+		expect(post).toHaveBeenCalledWith(
+			'/index.php/apps/openregister/api/objects/integriq/rule',
+			payload,
+		)
+		expect(created.id).toBe('r-new')
+		expect(form.availableRules).toEqual([
+			{ id: 'r-1', label: 'Oud' },
+			{ id: 'r-new', label: 'Weiger zonder token' },
+		])
+		expect(form.selectedRules).toEqual([{ id: 'r-new', label: 'Weiger zonder token' }])
+		expect(form.canSave).toBe(true)
+	})
+
+	it("throws the server's refusal so the editor shows it, and selects nothing", async () => {
+		post.mockRejectedValue({ response: { data: { message: 'A flow rule needs a flow' } } })
+		const form = vm({ open: true, endpoint: { id: 1 } })
+
+		await expect(form.createRule({ name: 'x' })).rejects.toThrow('A flow rule needs a flow')
+		expect(form.selectedRules).toEqual([])
+	})
+
+	it('resetting on reopen closes a pending rule editor', () => {
+		const form = vm({ open: true, endpoint: { id: 1 } })
+		form.creatingRule = true
+		form.resetState()
+		expect(form.creatingRule).toBe(false)
 	})
 })

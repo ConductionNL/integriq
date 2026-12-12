@@ -166,19 +166,23 @@ The rule editor MUST offer the `flow` action with a labelled picker of the insta
 
 ### Requirement: Rules index offers a complete create/edit modal (REQ-RULEUI-006)
 
-The Rules index page SHALL replace the schema-generated form dialog with a wide bespoke
-modal, mounted through CnIndexPage's `form-dialog` slot, exposing every field needed to
+The rule create modal SHALL be a wide bespoke modal exposing every field needed to
 author a runnable rule: name, description, JsonLogic conditions, timing, execution order,
 action, and action type. Timing, action and type SHALL be closed-vocabulary selects, not
-free-text inputs. Persisting goes through the slot's `confirm` binding so the index list
-refreshes.
+free-text inputs. The standalone Rules index went with the old-pages removal (Ruben,
+7 Dec 2026), so the modal is opened from the endpoint's "Add rule" dialog through its
+"New rule" button: the rule is created in OpenRegister and comes back pre-selected in that
+dialog, so one Save attaches it to the endpoint. The requirement keeps its title so
+existing `@e2e` anchors stay valid. A rule is edited afterwards on the rule detail page.
 
 #### Scenario: Creating a runnable rule without a second screen
 
-- WHEN the user opens "+ Add" on the Rules index, fills name and action, picks a timing
-  and type, and saves
+- GIVEN an endpoint
+- WHEN the user opens "Add rule" on it, presses "New rule", fills name and action, picks
+  a timing and type, and saves
 - THEN the rule is persisted with a top-level `type`, an `action`, a `timing` and an
-  integer `order`, AND the new row appears in the index without a page reload
+  integer `order`, AND it is selected in the "Add rule" dialog without a page reload,
+  AND saving that dialog attaches it to the endpoint
 
 #### Scenario: Closed vocabularies are offered as selects
 
@@ -195,15 +199,15 @@ refreshes.
 
 #### Scenario: Cancelling leaves nothing behind
 
-- WHEN the user edits fields and cancels, then reopens the modal on another row
-- THEN the draft is re-seeded from that row, carrying none of the abandoned edits
+- WHEN the user edits fields in the new-rule modal and cancels, then presses "New rule" again
+- THEN the draft starts empty, carrying none of the abandoned edits, AND no rule was created
 
-Notes: `modals/v2/RuleEditorModal.vue`, option vocabularies in `views/Rule/ruleDraft.js`.
+Notes: `modals/v2/RuleEditorModal.vue`, hosted by `modals/v2/AddEndpointRuleModal.vue`; option vocabularies in `views/Rule/ruleDraft.js`.
 
 ### Requirement: Conditions are authored visually or as raw JSON, and persisted as an object (REQ-RULEUI-007)
 
 The conditions field SHALL offer the recursive `RuleConditionGroup` builder with a toggle
-to a raw-JSON editor, on both the Rules index modal and the rule detail page. Raw text
+to a raw-JSON editor, on both the new-rule modal and the rule detail page. Raw text
 SHALL be kept verbatim while typing and committed only when it parses; unparseable text
 SHALL surface an error and block saving rather than silently persisting the last valid
 tree. Conditions SHALL be persisted as a bare JsonLogic **object**, matching the `rule`
