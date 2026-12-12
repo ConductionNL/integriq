@@ -104,7 +104,6 @@ than what it would have done.
 - **AND** no request has been sent
 
 #### Scenario: test mode re-routes to the test endpoint
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** the Run modal for a synchronization
 - **WHEN** the user turns on `Test mode` and runs
@@ -204,7 +203,6 @@ Concretely:
   being built from the one `VIEW_LOGS_TARGETS` entry
 
 #### Scenario: The logs page lands scoped to one job
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a register holding `job_log` rows for several jobs
 - **WHEN** the user opens `/jobs/logs?jobId=<uuid>`

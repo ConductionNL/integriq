@@ -151,7 +151,6 @@ execution or a target write), or `dead_letter` (see REQ-005).
 
 
 #### Scenario: rejection without a comment is refused
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a `pending` `approval_request`
 - **WHEN** an authorized approver submits a reject with an empty comment
@@ -199,7 +198,6 @@ job's cadence) and refuse action on an already-expired request with HTTP
 - **THEN** the system returns HTTP 409 and does not resume the pipeline
 
 #### Scenario: dead-lettered requests are discoverable, not silently dropped
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** an `approval_request` with `status: dead_letter`
 - **WHEN** an admin views the Pending Approvals list with the

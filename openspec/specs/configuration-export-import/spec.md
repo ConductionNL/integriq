@@ -313,7 +313,6 @@ for Source alone (see prior Notes on this requirement).
   seeded plaintext secret values as a substring, for any entity type
 
 #### Scenario: imported entity has no credentials and needs re-entry
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an exported entity of any of the six types, imported into a target environment
 - WHEN import runs
