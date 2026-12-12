@@ -66,7 +66,7 @@
 			</NcButton>
 			<NcButton
 				variant="primary"
-				:disabled="saving || checkingLockout || !dirty || missingFlow"
+				:disabled="saving || checkingLockout || !dirty || missingFlow || !!rawConditionsError"
 				data-testid="rule-save"
 				@click="onSave">
 				<template #icon>
@@ -255,6 +255,7 @@ import {
 	emptyRootGroup,
 	flowRuleMissingFlow,
 	normaliseConditions,
+	serializeRuleConditions,
 	TIMING_OPTIONS,
 } from './ruleDraft.js'
 import {
@@ -464,6 +465,10 @@ export default {
 				} catch (_e) {
 					this.rawConditionsDraft = ''
 				}
+			} else {
+				// Back in the visual builder the unparsed text is dropped and the
+				// last committed tree shows, so its error no longer blocks Save.
+				this.rawConditionsError = ''
 			}
 		},
 	},
@@ -623,6 +628,9 @@ export default {
 				|| this.saving
 				|| this.checkingLockout
 				|| this.missingFlow
+				// Unparseable raw JSON must block the save rather than persist
+				// the last tree that parsed (REQ-RULEUI-007).
+				|| this.rawConditionsError
 			)
 				return
 			const added = addedScopes(
@@ -727,10 +735,12 @@ export default {
 			this.saving = true
 			this.error = null
 			try {
-				const saved = await this.objectStore.saveObject(
-					OBJECT_TYPE,
-					this.draft,
-				)
+				// An emptied builder leaves `{and: []}`; the rule schema stores
+				// a bare object, so an empty set is written as `{}` (REQ-RULEUI-007).
+				const saved = await this.objectStore.saveObject(OBJECT_TYPE, {
+					...this.draft,
+					conditions: serializeRuleConditions(this.draft.conditions),
+				})
 				if (!saved) {
 					const storeError = this.objectStore.errors?.[OBJECT_TYPE]
 					this.error =
