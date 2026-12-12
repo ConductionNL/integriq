@@ -30,13 +30,11 @@ the record.
 - GIVEN the same message
 - WHEN it is handed to the transport
 - THEN the transport receives three addresses: the two remaining standing ones and the added one
-- @e2e exclude a resolution step; covered by PHPUnit on the resolver
 
 #### Scenario: a suppressed recipient has no delivery state
 - GIVEN a suppressed recipient on a sent message
 - WHEN the record is read
 - THEN that recipient reads `suppressed` and carries no delivery state, and it is not reported as `not reported`
-- @e2e exclude a record shape; covered by PHPUnit on the recorder
 
 ### Requirement: An addition applies to one message only (REQ-MRS-002)
 
@@ -55,7 +53,6 @@ unless the caller adds it again.
 - GIVEN a message with an addition
 - WHEN the send completes
 - THEN no standing list, party record or subject is changed by integriq
-- @e2e exclude a write-scope assertion; covered by PHPUnit on the resolver
 
 ### Requirement: A suppression carries a reason and is refused without one (REQ-MRS-003)
 
@@ -74,7 +71,6 @@ NOT be sent until the request is corrected.
 - GIVEN a delivery request suppressing a recipient with no reason
 - WHEN it is handled
 - THEN it is refused, nothing is sent, no record of a send is written, and the refusal says a reason is required
-- @e2e exclude a validation path; covered by PHPUnit on the resolver
 
 ### Requirement: A required recipient cannot be suppressed (REQ-MRS-004)
 
@@ -93,7 +89,6 @@ that request. Integriq MUST NOT decide on its own which recipients are required.
 - GIVEN a standing recipient the caller did not mark required
 - WHEN it is suppressed with a reason
 - THEN the suppression is accepted and recorded
-- @e2e exclude a validation path; covered by PHPUnit on the resolver
 
 ### Requirement: The resolved list is shown before the send (REQ-MRS-005)
 
@@ -112,7 +107,6 @@ their reasons. The preview MUST run the same resolution as the send.
 - GIVEN a preview of a message
 - WHEN it returns
 - THEN no message record exists and no transport was called
-- @e2e exclude a no-write assertion; covered by PHPUnit on the resolver
 
 ### Requirement: The recipient decision travels on the delivery request (REQ-MRS-006)
 

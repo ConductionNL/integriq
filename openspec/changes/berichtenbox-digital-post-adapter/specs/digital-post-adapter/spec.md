@@ -34,7 +34,6 @@ PKIoverheid certificate and a sender OIN and MUST say which is missing.
 - GIVEN a source with `providerId = log`
 - WHEN a message is sent
 - THEN the provider logs it and the message reaches `delivered`
-- @e2e exclude the log provider is a backend fixture; covered by PHPUnit
 
 ### Requirement: A send is a typed command with a tracked message (REQ-DPA-002)
 
@@ -50,13 +49,11 @@ send MUST keep the message and its attachments.
 - GIVEN a case app dispatches `DigitalPostSendRequestedEvent` with a PDF and a BSN recipient
 - WHEN integriq handles it against a mock-mode Berichtenbox source
 - THEN a `digitalPostMessage` in `sent` exists, the result slot carries its id, and a later status poll moves it to `delivered` and dispatches `DigitalPostDeliveredEvent`
-- @e2e exclude cross-app typed events; covered by PHPUnit with a stub requester and a mock-mode source
 
 #### Scenario: A failed send keeps the letter
 - GIVEN the provider answers an error
 - WHEN the send runs
 - THEN the message is `failed` with `lastError` set and the PDF still attached
-- @e2e exclude failure path; covered by PHPUnit
 
 ### Requirement: Inbound post feeds the document intake inbox (REQ-DPA-003)
 
@@ -85,14 +82,12 @@ MUST NOT fall back to any local key.
 - WHEN a send runs
 - THEN the binding resolves the material through the credential resolver
 - AND no certificate or key appears in the call arguments
-- @e2e exclude backend credential path; covered by PHPUnit
 
 #### Scenario: An unavailable broker fails closed
 - GIVEN the credential broker cannot supply signing material
 - WHEN a send runs
 - THEN the send fails with the broker's reason
 - AND no message reaches `sent`
-- @e2e exclude backend credential path; covered by PHPUnit
 
 ### Requirement: The feature flag selects the binding, and a flagged instance without credentials refuses (REQ-DPA-005)
 
@@ -108,7 +103,6 @@ the instance.
 - WHEN the client is resolved
 - THEN it is the mock, and every send is reported as simulated
 - AND WHEN the flag is `1` and credentials are present, the resolved client is the live one
-- @e2e exclude dependency-injection binding; covered by PHPUnit
 
 #### Scenario: Flag set and credentials missing is a refusal, not a simulation
 - GIVEN the flag is `1` and no PKIoverheid certificate reference is configured
@@ -130,7 +124,6 @@ actually addresses and the credentials it requires.
 - WHEN the binding sends
 - THEN it calls the existing `BerichtenboxClient` contract
 - AND no second Berichtenbox client class exists in the repo
-- @e2e exclude structural rule; covered by PHPUnit and review
 
 #### Scenario: The catalog entry names the product and its credentials
 - GIVEN an operator reads the connector catalog

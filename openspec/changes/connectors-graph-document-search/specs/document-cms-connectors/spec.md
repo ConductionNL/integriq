@@ -10,13 +10,11 @@ A Microsoft 365 source MUST answer a search for terms in a date range over drive
 - GIVEN a Microsoft 365 source with an application grant and the officer's own delegated grant
 - WHEN she searches "Stationsplein" from 2025-01-01 to 2026-06-30
 - THEN she gets a SharePoint document, a mail and a Teams message as hits with name, location, date and snippet, each with a fetch handle
-- @e2e exclude backend search through a sibling app; covered by PHPUnit against recorded Graph answers
 
 #### Scenario: no delegated grant
 - GIVEN an officer who never connected her own Microsoft account
 - WHEN she searches
 - THEN she gets file hits and a notice that mail and chat need her own grant
-- @e2e exclude backend search; covered by PHPUnit
 
 ### Requirement: A sibling app searches and fetches through typed commands (REQ-DCC-009)
 
@@ -26,4 +24,3 @@ Integriq MUST offer `DocumentSearchRequestedEvent` and `DocumentFetchRequestedEv
 - GIVEN dossiq's search returned a SharePoint document hit
 - WHEN dossiq dispatches the fetch with that handle
 - THEN it receives the document's name, type and content, and no file remains in integriq
-- @e2e exclude backend command; covered by PHPUnit with the real event classes

@@ -26,7 +26,6 @@ and MUST NOT set an output.
 - GIVEN no mapping with slug `does-not-exist`
 - WHEN a sibling app dispatches the event with it
 - THEN the event is refused with code `not-found` and carries no output
-- @e2e exclude an in-process event; covered by PHPUnit
 
 ### Requirement: A mapping names the apps allowed to run it by event (REQ-WOOM-002)
 
@@ -39,7 +38,6 @@ list with code `not-allowed`, and MUST NOT run the mapping. Changing
 - GIVEN the seeded mapping `lowercase-keys` with no `callableBy`
 - WHEN a sibling app dispatches the event with its slug
 - THEN the event is refused with code `not-allowed` and the mapping does not run
-- @e2e exclude an in-process event; covered by PHPUnit
 
 ### Requirement: Integriq seeds an editable Woo-index mapping (REQ-WOOM-003)
 
@@ -58,4 +56,3 @@ re-import of the seed MUST NOT overwrite an administrator's edit.
 - GIVEN an administrator edited the `officieleTitel` rule
 - WHEN integriq is upgraded and the seed runs again
 - THEN the edited rule is unchanged
-- @e2e exclude an upgrade path; the create-once rule is OpenRegister's seed import (`ImportHandler::importSeedDataObjects` skips a seed object that already exists), not integriq code, and integriq has no test of it

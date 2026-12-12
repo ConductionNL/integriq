@@ -27,7 +27,6 @@ OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "endoflife-date"` exists in
   register `integriq`, schema `source`, with `location =
   "https://endoflife.date/api"`, `auth = "none"`, and `isEnabled = true`
-- @e2e exclude Backend seed materialisation — verified by PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
@@ -35,7 +34,6 @@ OpenRegister's `ImportHandler`.
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `endoflife-date` source is created (matched by
   `@self.slug`)
-- @e2e exclude Backend idempotency — verified by PHPUnit, not a browser flow.
 
 ### Requirement: `eol_product` and `eol_cycle` schemas are declared in the existing `integriq` register
 
@@ -71,7 +69,6 @@ shape as `eol`/`support`).
   exist in the merged register descriptor, both listed under register
   `integriq`'s `schemas` array
 - AND no second, separate OpenRegister register is created for them
-- @e2e exclude Backend register materialisation — verified by PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: eol_cycle schema covers the brief's required fields
 
@@ -80,7 +77,6 @@ shape as `eol`/`support`).
 - THEN `product`, `cycle`, `releaseDate`, `eol`, `support`, `latest`, and
   `lts` are all present, matching the field list a consuming app needs to
   match a catalog module's version against its EOL window
-- @e2e exclude Schema-shape assertion — verified by PHPUnit/JSON fixture, not a browser flow.
 
 ### Requirement: a curated starter set of tracked products is seeded declaratively
 
@@ -103,7 +99,6 @@ see this change's design.md discovery notes for the underlying finding).
 - THEN `eol_product` objects with `@self.slug` of `php`, `nodejs`, `python`,
   `postgresql`, `mysql`, `nextcloud`, `wordpress`, and `laravel` all exist
   in register `integriq`, schema `eol_product`
-- @e2e exclude Backend seed materialisation — verified by PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: extending the tracked set requires no code change
 
@@ -206,7 +201,6 @@ default 10% guard and block correct cleanup.
 - WHEN the same synchronization runs again with unchanged source data
 - THEN the same N `eol_cycle` objects exist afterward (no duplicates, no
   new objects created)
-- @e2e exclude Backend idempotency — verified by the live smoke test and PHPUnit, not a browser flow.
 
 #### Scenario: a retired cycle is garbage-collected within the raised deletion-ratio guard
 
@@ -246,7 +240,6 @@ wiring, controller, or frontend code.
 - THEN a card for "endoflife.date" is rendered among the source-template
   entries, with a status badge reading "available" (the source ships
   `isEnabled: true`, no mock/dormant gating applies)
-- @e2e exclude Existing Catalog rendering mechanism — covered by connector-catalog's own e2e/PHPUnit coverage; this change adds no new render path to test.
 
 ### Requirement: a live smoke test proves the preset against the real public API
 
@@ -318,7 +311,6 @@ exist, and SHALL never throw.
   object binds to its schema by numeric id and the shard tables are named from
   ids, so no slug appears anywhere in the physical layout
 - AND the eight endoflife-date synchronizations address `integriq/eol_cycle`
-- @e2e exclude a repair step runs at `occ upgrade` and nowhere else, so no browser session can reach it. The decision table is covered by `tests/Unit/Repair/MigrateEolSchemaSlugsTest.php`; the in-place rename itself was verified against a live instance by reading the schema rows and the synchronizations' `target_id` back before and after.
 
 #### Scenario: a second upgrade plans nothing
 
@@ -326,4 +318,3 @@ exist, and SHALL never throw.
 - WHEN the app is upgraded again
 - THEN the step reports nothing renamed and nothing refused
 - AND no schema is created, deleted or merged
-- @e2e exclude same reason as above. Idempotence is asserted directly in `tests/Unit/Repair/MigrateEolSchemaSlugsTest.php`.

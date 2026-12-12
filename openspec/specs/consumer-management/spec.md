@@ -57,7 +57,6 @@ enforced on save and would make existing rows unsaveable.
 - THEN the form renders name, description, allowed domains, allowed IPs, authorization type,
   authorization configuration, rate limit and quota — in that order, taken from the schema's
   `order`, not alphabetically
-- @e2e exclude asserted on the schema order — covered by tests/vitest/consumerDraft.spec.js
 
 #### Scenario: a consumer created without an allowlist is unrestricted
 
@@ -65,7 +64,6 @@ enforced on save and would make existing rows unsaveable.
 - WHEN the operator saves
 - THEN the persisted consumer has NO `domains` and NO `ips` value — not an empty array
 - AND inbound calls from any source SHALL NOT be rejected on source-scope grounds
-- @e2e exclude the assertion is on the persisted shape and on inbound enforcement — covered by vitest over the payload builder, and by PHPUnit for `isAllowed()`
 
 #### Scenario: removing the last allowlist entry stops restricting rather than denying all
 
@@ -73,7 +71,6 @@ enforced on save and would make existing rows unsaveable.
 - WHEN the operator removes that entry and saves
 - THEN the persisted `domains` is absent, so the consumer becomes unrestricted
 - AND it does NOT become an empty allowlist that rejects every request
-- @e2e exclude asserted on the persisted shape — covered by vitest
 
 #### Scenario: allowlist entries persist as an array, not a joined string
 
@@ -81,7 +78,6 @@ enforced on save and would make existing rows unsaveable.
 - WHEN the operator enters two domains as separate entries and saves
 - THEN `domains` persists as a two-element array of strings, which is the shape
   `ConsumerScopeService::isAllowed()` reads
-- @e2e exclude asserted on the persisted shape — covered by vitest
 
 #### Scenario: a legacy comma-joined allowlist is repaired on save
 
@@ -89,14 +85,12 @@ enforced on save and would make existing rows unsaveable.
   `"example.com, example.org"` — a value that matched nothing at run time
 - WHEN the operator opens that consumer and saves it
 - THEN `domains` persists as `["example.com", "example.org"]`
-- @e2e exclude asserted on the persisted shape — covered by vitest
 
 #### Scenario: the type select preserves an off-list value
 
 - WHEN a consumer holds an authorization type the picker does not offer
 - THEN the select displays that stored value instead of reading as unset, and saving the
   consumer does not silently replace it
-- @e2e exclude asserted on the draft seeding — covered by vitest
 
 ### Requirement: Webhook Management UI (REQ-WBHK-UI-001)
 
@@ -136,7 +130,6 @@ additive to, and does not regress, the pre-existing rule-inline key path.
 Source-scope restriction of an authenticated consumer is NOT part of this
 requirement; it is specified by `REQ-CON-SCOPE-001`, which runs after this one.
 
-@e2e exclude backend consumer auth enforcement — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: missing API key is rejected
 
@@ -213,28 +206,24 @@ subject to this requirement.
 - **GIVEN** a consumer with `ips` configured
 - **WHEN** a request arrives from an IP matching no entry
 - **THEN** the response is HTTP 403 and the endpoint target does not run
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: unlisted domain is forbidden
 
 - **GIVEN** a consumer with allowed `domains` configured
 - **WHEN** a request originates from an unlisted domain
 - **THEN** the response is HTTP 403
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: a consumer with no allowlist is unrestricted
 
 - **GIVEN** a consumer with neither `ips` nor `domains` configured
 - **WHEN** a request arrives from any source
 - **THEN** the request SHALL NOT be rejected on source-scope grounds
-- @e2e exclude backend config default — covered by PHPUnit
 
 #### Scenario: an empty-but-configured allowlist does not allow everything
 
 - **GIVEN** a consumer whose `ips` (or `domains`) is present but empty
 - **WHEN** a request arrives from any source
 - **THEN** the response is HTTP 403
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: a forged forwarded header cannot satisfy the allowlist
 
@@ -242,7 +231,6 @@ subject to this requirement.
 - **WHEN** a request arrives from an unlisted address carrying an
   `X-Forwarded-For` naming an allowed address, from an untrusted proxy
 - **THEN** the response is HTTP 403
-- @e2e exclude backend enforcement on trusted-proxy derivation — covered by PHPUnit
 
 #### Scenario: reverse DNS that does not forward-confirm cannot satisfy domains
 
@@ -250,7 +238,6 @@ subject to this requirement.
 - **WHEN** a request arrives from an IP whose PTR claims a listed hostname, but
   that hostname does not forward-resolve back to that IP
 - **THEN** the response is HTTP 403
-- @e2e exclude backend DNS enforcement — covered by PHPUnit
 
 #### Scenario: the scope gate runs before the rate limiter
 
@@ -258,7 +245,6 @@ subject to this requirement.
 - **WHEN** a request arrives from an unlisted source
 - **THEN** the response is HTTP 403 and the request SHALL NOT be counted against
   the consumer's rate limit
-- @e2e exclude backend ordering — covered by PHPUnit
 
 ### Requirement: Consumer rate-limit and quota configuration (REQ-CON-RL-001)
 
@@ -277,14 +263,12 @@ does not set them.
 - **GIVEN** a consumer whose `rateLimit` and `quota` are both absent
 - **WHEN** it calls an endpoint any number of times
 - **THEN** no request SHALL be throttled on rate-limit or quota grounds
-- @e2e exclude backend config default — covered by PHPUnit
 
 #### Scenario: rate-limit and quota are independent
 
 - **GIVEN** a consumer with only `rateLimit` set (no `quota`)
 - **WHEN** it calls within the window limit
 - **THEN** no quota check SHALL reject the call
-- @e2e exclude backend config default — covered by PHPUnit
 
 ### Requirement: Inbound rate-limit enforcement after authentication (REQ-CON-RL-002)
 
@@ -320,14 +304,12 @@ no configuration surface to set it from.
 - **WHEN** it exceeds `requestsPerWindow` within the window
 - **THEN** the response is HTTP 429, keyed on that consumer — choosing apiKey auth
   over jwt SHALL NOT yield an unlimited budget
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: over the short-window limit returns 429
 
 - **GIVEN** a consumer with `rateLimit {requestsPerWindow: 2, windowSeconds: 60}`
 - **WHEN** it makes 3 requests within the same 60-second window
 - **THEN** the first 2 SHALL succeed and the 3rd SHALL receive HTTP 429
-- @e2e exclude backend enforcement — covered by Newman
 
 #### Scenario: over the quota returns 429 until the period rolls over
 
@@ -337,14 +319,12 @@ no configuration surface to set it from.
 - **THEN** the response SHALL be HTTP 429
 - **AND** after the day rolls over the quota counter SHALL reset and requests
   SHALL succeed again
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: rate limiting never precedes authentication
 
 - **GIVEN** an endpoint whose consumer has a `rateLimit` configured
 - **WHEN** a request arrives without valid credentials
 - **THEN** the response SHALL be the authentication failure (401/403), not 429
-- @e2e exclude backend enforcement ordering — covered by PHPUnit
 
 #### Scenario: counters are correct under concurrency
 
@@ -395,7 +375,6 @@ MUST distinguish inbound consumer throttling from outbound source backoff via a
 - **GIVEN** a consumer that is rate-limited on an inbound call
 - **WHEN** the 429 is returned
 - **THEN** the 429 metric counter SHALL increment with label `direction=inbound`
-- @e2e exclude backend metrics — covered by PHPUnit
 
 ### Requirement: Rate-limit and quota configuration UI (REQ-CON-RL-005)
 
@@ -415,21 +394,18 @@ explicit null, which is what removes it on update.
 - **GIVEN** the Consumer editor for an existing consumer
 - **WHEN** the operator enters a requests-per-window and window-seconds value and saves
 - **THEN** the consumer's `rateLimit` SHALL be persisted and enforced on subsequent inbound calls
-- @e2e exclude consumer editor rate-limit UI — Playwright regression added in the implementation phase alongside the existing Consumers journey
 
 #### Scenario: a half-filled rate limit persists as unlimited
 
 - GIVEN the Consumer editor with a requests-per-window value but no window-seconds value
 - WHEN the operator saves
 - THEN `rateLimit` SHALL persist as null, and no request SHALL be throttled on rate-limit grounds
-- @e2e exclude asserted on the persisted shape — covered by vitest
 
 #### Scenario: clearing a configured limiter removes it
 
 - GIVEN a consumer with a configured `rateLimit`
 - WHEN the operator empties both inputs and saves
 - THEN `rateLimit` SHALL persist as null and the consumer SHALL become unlimited again
-- @e2e exclude asserted on the persisted shape — covered by vitest
 
 ### Requirement: apiKey consumer authentication MUST remain callable outside the endpoint-runtime dispatch path (REQ-CON-002)
 
@@ -470,7 +446,6 @@ it already renders (`REQ-CON-RL-005`). This requirement adds visibility
 only; subscription creation/approval happens on the API Products pages
 (`api-product-gateway` `REQ-APG-003`/`REQ-APG-004`), not here.
 
-@e2e exclude consumer detail subscription list — Playwright regression added in the implementation phase alongside the existing Consumer detail journey
 
 #### Scenario: an operator sees a consumer's active and pending subscriptions
 
@@ -525,7 +500,6 @@ The credential field SHALL be shown only for an authorization type that carries 
 Selecting a type that carries none MUST persist a null credential, so a decommissioned key is
 retired rather than left unreachable at rest.
 
-@e2e exclude the round-trip assertion is on the payload shape and on OpenRegister's preserve rule — covered by vitest and by OpenRegister's own suite
 
 #### Scenario: editing an unrelated field keeps the stored credential
 
@@ -572,7 +546,6 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - WHEN a correctly signed delivery arrives without a Nextcloud session
 - THEN it is stored
 - AND every write runs as that account
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A connection without a usable account refuses with 503
 
@@ -581,21 +554,18 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - THEN the answer is 503 `<channel>_account_unavailable`
 - AND nothing is written
 - AND the administrators get one notification that names the webhook
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A wrong signature is refused with 401
 
 - GIVEN a webhook consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A refused write is answered 503
 
 - GIVEN a webhook consumer whose account OpenRegister refuses to let write
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 `<channel>_delivery_not_stored`, never 200
-- @e2e exclude server-to-server webhook: covered by PHPUnit
 
 #### Scenario: An upgrade moves the source trust into the consumer
 
@@ -610,7 +580,6 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - GIVEN a `peppol-webhook` consumer
 - WHEN an administrator saves a second `peppol-webhook` consumer
 - THEN the save is refused with an error saying only one Peppol connection is allowed
-- @e2e exclude backend save guard: covered by PHPUnit
 
 ### Requirement: An administrator chooses each webhook's account (REQ-CM-021)
 
@@ -622,21 +591,18 @@ The integriq admin settings MUST list every webhook in `WebhookProfiles`, with w
 - WHEN an administrator opens the webhook connections section
 - THEN every webhook is listed with its account state
 - AND no secret appears in the response
-- @e2e exclude admin settings payload: covered by PHPUnit and the live settings GET
 
 #### Scenario: An administrator chooses a webhook's account
 
 - GIVEN a webhook consumer without an account
 - WHEN an administrator chooses an account that may write the webhook's schema and saves
 - THEN the consumer names that account and keeps its secret
-- @e2e exclude admin settings payload: covered by PHPUnit and the live settings PUT
 
 #### Scenario: An account that cannot write is refused
 
 - GIVEN a webhook whose schema the account may not create in
 - WHEN an administrator chooses that account
 - THEN the save is refused with a field error naming the missing right
-- @e2e exclude admin settings payload: covered by PHPUnit and the live settings PUT
 
 ### Requirement: A consumer can authenticate by Open Formulieren webhook signature (REQ-CON-OF-001)
 
@@ -647,14 +613,12 @@ A `consumer` with `authorizationType` `open-formulieren` MUST authenticate a cal
 - GIVEN an `open-formulieren` consumer with secret S and `userId` `of-intake`
 - WHEN a call arrives with a valid timestamped HMAC signature over its raw body under S
 - THEN authentication succeeds and resolves to the user `of-intake`
-- @e2e exclude backend signature verification: covered by PHPUnit
 
 #### Scenario: A second open-formulieren consumer is refused
 
 - GIVEN an `open-formulieren` consumer exists
 - WHEN an administrator saves another consumer with `authorizationType` `open-formulieren`
 - THEN the save is refused with an error saying only one Open Formulieren connection is allowed
-- @e2e exclude backend save guard: covered by PHPUnit
 
 ### Requirement: A consumer can authenticate by DSO STAM signature (REQ-CON-DSO-001)
 
@@ -715,7 +679,6 @@ Integriq MUST store a list of scopes on a consumer and MUST let an endpoint rule
 - GIVEN an endpoint that requires `zaken:write` on POST and a consumer with only `zaken:read`
 - WHEN the consumer posts to it
 - THEN the answer is 403 and names `zaken:write`, and a GET from the same consumer passes
-- @e2e exclude request-time check; covered by PHPUnit and Newman
 
 #### Scenario: an administrator sees who a new requirement locks out
 - GIVEN an administrator adding `zaken:write` to an endpoint's POST rule

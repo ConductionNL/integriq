@@ -44,7 +44,6 @@ Concretely this covers `CallService`, `EndpointService`, `EventService`, `JobSer
 - GIVEN `JobService` is constructed with a mocked `ObjectService`
 - WHEN `createJob(['name' => 'test-job', 'interval' => '0 * * * *'])` is called
 - THEN `$objectService->saveObject(object: $payload, register: 'integriq', schema: 'job')` is called exactly once with the correct register/schema/payload (verified via `Mock::expects(once())->method('saveObject')->with(object: $payload, register: 'integriq', schema: 'job')`)
-- @e2e exclude a PHPUnit behaviour, not a DOM one (tests/Unit/Service/JobServiceTest.php, which exists)
 
 ### Requirement: Every write-side DTO MUST have a PHPUnit test file
 
@@ -178,7 +177,6 @@ parallel workers to keep E2E wall time under 10 minutes.
 - GIVEN `playwright.config.ts` sets `workers: 4`
 - WHEN `npx playwright test --project regression` is invoked on a machine with ≥4 CPUs
 - THEN Playwright launches 4 worker processes simultaneously
-- @e2e exclude a CI or test-suite outcome, not a product behaviour a browser can observe (a PHPUnit/Playwright worker configuration)
 
 ### Requirement: Playwright MUST include a migration round-trip spec
 
@@ -217,12 +215,10 @@ passthrough, unrecognised format) using a mocked `IDBConnection`.
 - GIVEN `LegacyToRegisterMigrator` is constructed with a mocked `IDBConnection` and a source row with `id=42` and `uuid='00000000-0000-0000-0000-000000000042'`
 - WHEN `migrateAll(dryRun=false, entitySlug='synchronization', batchSize=1000)` is called with a synchronization row having `source_id='42'`
 - THEN the resulting OR object's `sourceId` field equals `'00000000-0000-0000-0000-000000000042'`
-- @e2e exclude a PHPUnit behaviour, not a DOM one
 
 #### Scenario: migrator passes UUID sourceId through unchanged
 
 - GIVEN a synchronization row has `source_id='a1b2c3d4-e5f6-7890-abcd-ef1234567890'`
 - WHEN `migrateAll` processes the row
 - THEN the OR object's `sourceId` equals `'a1b2c3d4-e5f6-7890-abcd-ef1234567890'` unchanged
-- @e2e exclude a PHPUnit behaviour, not a DOM one
 

@@ -24,7 +24,6 @@ integriq MUST store and update every `digitalPostMessage` as the account of the 
 - **WHEN** dossiq sends a letter for `behandelaar1`
 - **THEN** the letter is stored as `digitalepost` with `requestedBy` `behandelaar1`
 - **AND** `behandelaar1` is signed in again afterwards
-- @e2e exclude backend path, covered by PHPUnit and the live run
 
 #### Scenario: A missing or disabled account refuses the send out loud
 
@@ -33,7 +32,6 @@ integriq MUST store and update every `digitalPostMessage` as the account of the 
 - **THEN** the refusal reads code `no_service_account`
 - **AND** the provider is not called and nothing is stored
 - **AND** the reason is logged and the administrators get a notification
-- @e2e exclude backend path, covered by PHPUnit and the live run
 
 #### Scenario: The setup check names an unusable account
 

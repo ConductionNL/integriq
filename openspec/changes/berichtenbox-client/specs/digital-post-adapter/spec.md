@@ -14,20 +14,17 @@ The Berichtenbox binding MUST NOT sign letters or SOAP requests, because the Log
 - WHEN a subscription check runs
 - THEN the TLS client certificate is resolved through the mTLS transport
 - AND no certificate or key appears in the call arguments, the log or the source API response
-- @e2e exclude backend credential path; covered by PHPUnit with a recording logger and a test certificate
 
 #### Scenario: An expired certificate fails closed
 - GIVEN a live Berichtenbox source whose certificate has expired
 - WHEN a letter is sent
 - THEN the send is refused with a reason naming the expired certificate
 - AND nothing is posted to the ebMS adapter or to Logius
-- @e2e exclude backend credential path; covered by PHPUnit with an expired test certificate
 
 #### Scenario: Nothing is signed
 - GIVEN a live Berichtenbox source
 - WHEN a letter and a subscription check are sent to the fake provider
 - THEN neither payload carries an XML signature or a WS-Security header
-- @e2e exclude wire format; covered by PHPUnit against the recorded fake requests
 
 ### Requirement: One Berichtenbox code path, built on the client that ships (REQ-DPA-006)
 
@@ -38,7 +35,6 @@ The `berichtenbox` binding MUST be implemented over the existing `lib/Adapters/B
 - WHEN the binding sends
 - THEN it calls the existing `BerichtenboxClient` contract
 - AND no second Berichtenbox client class exists in the repo
-- @e2e exclude structural rule; covered by PHPUnit and review
 
 #### Scenario: The catalog entry names the product and what it needs
 - GIVEN an operator reads the connector catalog
@@ -57,7 +53,6 @@ With `logius.berichtenbox.feature_flag` set and a complete source, the Berichten
 - GIVEN the flag is `1` and the source has every required value
 - WHEN the client is resolved
 - THEN it is `BerichtenboxClientHttp`, and a send is not marked simulated
-- @e2e exclude dependency-injection binding; covered by PHPUnit
 
 #### Scenario: A flagged source without an adapter refuses and says why
 - GIVEN the flag is `1` and the source has no `adapterUrl`
@@ -72,7 +67,6 @@ With `logius.berichtenbox.feature_flag` set and a complete source, the Berichten
 - THEN the fake records one `POST messages` with action `GLOBE-R-BV-Request`
 - AND its payload validates against the vendored `GLOBEBatchRequest.xsd` with one `Bericht`
 - AND the `digitalPostMessage` stores `batchId`, `berichtId` as `providerReference`, and the adapter's message id
-- @e2e exclude backend transport; covered by PHPUnit and the live proof against the fake
 
 ### Requirement: The subscription is checked before every send (REQ-DPA-009)
 
@@ -83,14 +77,12 @@ Before a letter is offered, the binding MUST ask `ValidateAbonnementen` for the 
 - WHEN dossiq sends a besluit to that BSN
 - THEN the event carries refusal code `not_subscribed`
 - AND the fake records no `POST messages`
-- @e2e exclude cross-app typed event; covered by PHPUnit and the live proof against the fake
 
 #### Scenario: A WUS fault is a refusal, not a send
 - GIVEN the fake answers `ValidateAbonnementen` with an `ApplicationFault`
 - WHEN a letter is sent
 - THEN the send is refused with the fault text
 - AND nothing is posted to the adapter
-- @e2e exclude failure path; covered by PHPUnit
 
 ### Requirement: The letter is built to the official schema and its limits (REQ-DPA-010)
 
@@ -101,19 +93,16 @@ The binding MUST build every letter to the vendored Logius XSD and MUST validate
 - WHEN it is sent through a live source
 - THEN the send is refused with a message naming `Onderwerp` and the limit of 50
 - AND the fake records no `POST messages`
-- @e2e exclude backend validation; covered by PHPUnit
 
 #### Scenario: Attachments over 500 kB are refused
 - GIVEN a letter with two PDFs of 300 kB each
 - WHEN it is sent through a live source
 - THEN the send is refused with a message naming the 500 kB limit
-- @e2e exclude backend validation; covered by PHPUnit
 
 #### Scenario: A category with no BerichtType is refused
 - GIVEN a live source whose `berichtTypes` has no entry for `case-update`
 - WHEN a case update is sent
 - THEN the send is refused with a message naming the category
-- @e2e exclude backend validation; covered by PHPUnit
 
 ### Requirement: Logius results decide the status, and a Berichtenbox letter is never read (REQ-DPA-011)
 
@@ -143,7 +132,6 @@ The status job MUST collect results and transport events once per live Berichten
 - WHEN the status job runs
 - THEN the result is not marked processed at the adapter
 - AND the next run applies it
-- @e2e exclude failure path; covered by PHPUnit
 
 ### Requirement: A live Berichtenbox source has no inbound post (REQ-DPA-012)
 
@@ -163,19 +151,16 @@ The repo MUST vendor the Logius XSD package and example messages with their sour
 - GIVEN a letter with `SoortGebruiker` other than `Burger` injected into the payload
 - WHEN it reaches the fake
 - THEN the fake answers `XmlValidatieTegenXsdValtNegatiefUit` for it
-- @e2e exclude test harness; covered by the fake's own tests
 
 #### Scenario: A changed vendored file is caught
 - GIVEN a vendored XSD whose sha256 differs from its `SOURCE.md` entry
 - WHEN the unit suite runs
 - THEN a test fails naming the file
-- @e2e exclude test harness; covered by PHPUnit
 
 #### Scenario: No client certificate, no answer
 - GIVEN a WUS call to the fake without a client certificate
 - WHEN it connects
 - THEN the TLS handshake is refused
-- @e2e exclude test harness; covered by the fake's own tests
 
 ### Requirement: Opt-out and category rules run first and do not change (REQ-DPA-014)
 
@@ -186,11 +171,9 @@ The opt-out list and its category rules MUST run before the subscription check, 
 - WHEN a case update is sent through a live Berichtenbox source
 - THEN the send is refused with `opted-out`
 - AND the fake records no `ValidateAbonnementen` call
-- @e2e exclude cross-app typed event; covered by PHPUnit
 
 #### Scenario: A besluit overrides the opt-out and still needs a subscription
 - GIVEN a recipient opted out at instance scope and not subscribed in the fake
 - WHEN a besluit is sent through a live Berichtenbox source
 - THEN the send is refused with `not_subscribed`
 - AND the opt-out log records the override as it does today
-- @e2e exclude cross-app typed event; covered by PHPUnit

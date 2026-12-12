@@ -48,19 +48,16 @@ and the errors MUST be written to the call log.
 - GIVEN an endpoint in mode `refuse` whose request schema requires `bsn`
 - WHEN a consumer posts a body without `bsn`
 - THEN the answer is 400, the problem body names the path `/bsn`, and the target is not called
-- @e2e exclude an inbound API call; covered by Newman in `tests/postman/` and PHPUnit on EndpointService
 
 #### Scenario: record mode lets it through and writes the error
 - GIVEN the same endpoint in mode `record`
 - WHEN a consumer posts a body without `bsn`
 - THEN the request is dispatched and the call log carries the validation error
-- @e2e exclude an inbound API call; covered by PHPUnit on EndpointService
 
 #### Scenario: an OpenAPI operation checks the body
 - GIVEN an endpoint whose request schema is an OpenAPI description with operation `createZaak`
 - WHEN a consumer posts a body whose `startdatum` is not a date
 - THEN in mode `refuse` the answer is 400 naming `/startdatum`
-- @e2e exclude an inbound API call; covered by PHPUnit on MessageValidationService
 
 ### Requirement: A synchronization validates source objects and target bodies (REQ-MSV-003)
 
@@ -82,7 +79,6 @@ MUST continue.
 - GIVEN a synchronization in mode `refuse` whose target schema is an XSD
 - WHEN the rendered body does not match it
 - THEN no call is made to the target and the item is dead-lettered
-- @e2e exclude an absence of an outbound call; covered by PHPUnit with a mocked CallService
 
 ### Requirement: XML is validated without network access (REQ-MSV-004)
 
@@ -94,4 +90,3 @@ MUST fail to load with a message that names the location.
 - GIVEN an XSD with `xs:import schemaLocation="https://example.org/other.xsd"`
 - WHEN it is used to validate a message
 - THEN no request is made to example.org and the validation reports the unresolved import
-- @e2e exclude a network absence claim; covered by PHPUnit on the XSD checker

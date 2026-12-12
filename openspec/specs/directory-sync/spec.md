@@ -33,7 +33,6 @@ NOT hold a password.
 - GIVEN a synchronised user
 - WHEN the user record is read
 - THEN it is a Nextcloud account and integriq holds no credential for it
-- @e2e exclude an absence claim about storage; covered by PHPUnit asserting no credential is persisted
 
 ### Requirement: The directory-to-group mapping is declared, not coded (REQ-DS-002)
 
@@ -53,7 +52,6 @@ membership.
 - GIVEN a mapping onto a Nextcloud group that does not exist and creation turned off
 - WHEN the sync runs
 - THEN the run fails naming the group, and no membership is dropped
-- @e2e exclude covered by PHPUnit on the mapping resolver
 
 ### Requirement: SCIM provisioning creates, changes and deactivates accounts (REQ-DS-003)
 
@@ -69,20 +67,17 @@ account and MUST NOT delete it.
 - GIVEN an identity system that sends a SCIM deactivation for a user
 - WHEN the call is processed
 - THEN the Nextcloud account is disabled, remains present, and the act is recorded
-- @e2e exclude a SCIM client cannot be staged in the browser; covered by Newman against the SCIM endpoint
 
 #### Scenario: an unauthenticated SCIM call reads nothing
 - GIVEN a SCIM request with no valid credential
 - WHEN it arrives
 - THEN it is rejected before any user is read and the rejection is logged
-- @e2e exclude covered by Newman and PHPUnit on the endpoint
 
 #### Scenario: a valid credential is not by itself permission to write a group
 - GIVEN a SCIM request presenting the valid API key of a registered consumer
 - WHEN it sends a membership write that REQ-DS-008 or REQ-DS-009 refuses
 - THEN the call is refused although the credential is valid
 - AND the refusal is distinguishable in the log from an authentication failure
-- @e2e exclude covered by PHPUnit on the provisioning service
 
 #### Scenario: a SCIM client pages past the first page (#2116)
 - GIVEN 242 accounts and a client that lists `/Users?startIndex=201&count=200`
@@ -131,7 +126,6 @@ Integriq MUST NOT reassign anything.
 - GIVEN a consumer that is absent or does not implement the query
 - WHEN the run finishes
 - THEN the report reads `unknown` for that consumer and does not read zero
-- @e2e exclude an absent-consumer path; covered by PHPUnit on the reporter
 
 ### Requirement: A run can be previewed, and a large removal is guarded (REQ-DS-005)
 
@@ -150,7 +144,6 @@ per REQ-010. A stopped run MUST be resumable after an explicit confirmation.
 - GIVEN a directory answering with a fraction of its users
 - WHEN the sync runs and the removals exceed the configured ratio
 - THEN the run stops before writing, names the ratio it hit, and nothing is removed
-- @e2e exclude the guard is the engine's; covered by PHPUnit with a truncated fixture
 
 ### Requirement: Every run says what it changed (REQ-DS-006)
 
@@ -169,4 +162,3 @@ NOT abort the run, and MUST be readable afterwards with its reason.
 - GIVEN a directory entry integriq cannot map
 - WHEN the sync runs
 - THEN the remaining entries are processed and the bad one is captured with its reason
-- @e2e exclude per-item isolation is the engine's; covered by PHPUnit

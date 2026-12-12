@@ -17,7 +17,6 @@ BSN-pseudonym for DigiD, the eIDAS PersonIdentifier for eIDAS), `subType`,
 receive, parse, or store raw SAML assertions, OIDC id_tokens, or any IdP
 attribute not projected into the envelope.
 
-@e2e exclude Spec-first: no SP/RP endpoints, broker contract, or certificates exist yet; implementation arrives in the chained changes (proposal §Chaining narrative).
 
 #### Scenario: eHerkenning login yields a KvK-based envelope
 
@@ -47,7 +46,6 @@ callback request completes. The same subject SHALL map to the same pseudonym
 within one organisation across logins, and to different pseudonyms across
 different organisations.
 
-@e2e exclude Spec-first: pseudonymisation requires the D1 broker contract (polymorphie) or the D2-decided salt store; neither exists yet.
 
 #### Scenario: Polymorphic pseudonym used when contracted
 
@@ -112,7 +110,6 @@ an envelope SHALL never function as a session and a session SHALL never be
 accepted by the exchange endpoint (`use`-claim token-confusion guard, mirrors
 contract v2 A6).
 
-@e2e exclude Spec-first: the exchange endpoint and consumer-secret provisioning do not exist yet (chain links 1–2).
 
 #### Scenario: Envelope code is redeemed exactly once
 
@@ -262,13 +259,11 @@ Integriq MUST offer a browser start address per provider that takes the organisa
 - GIVEN portaliq registered with the return address `https://portal.example.nl/portal/api/session/broker/callback`
 - WHEN the browser arrives at `/api/idp/digid/start` for organisation `gemeente-x`, trust `substantial`, with that address and a relay state
 - THEN a state is stored and the browser is sent to the identity provider
-- @e2e exclude cross-app browser redirect; covered by Newman with the scripted adapter
 
 #### Scenario: a return address that is not registered
 - GIVEN portaliq registered with one return address
 - WHEN the start is called with another address
 - THEN integriq's error page shows and the browser is not redirected
-- @e2e exclude cross-app browser redirect; covered by Newman
 
 ### Requirement: The callback returns the browser with a one-time code (REQ-IDP-002)
 
@@ -278,20 +273,17 @@ The callback MUST read the assertion through the adapter bound to the registrati
 - GIVEN a stored state for portaliq and a DigiD assertion answering it
 - WHEN the callback runs
 - THEN the browser is redirected to portaliq's return address with a code and the relay state, and redeeming the code at the exchange yields one envelope whose audience is `portaliq` and whose subject is a pseudonym
-- @e2e exclude cross-app browser redirect; covered by a Newman round trip with the scripted adapter
 
 #### Scenario: an identity provider starts a login on its own
 - GIVEN an assertion that answers no stored state
 - WHEN it reaches the callback
 - THEN it is refused and no code is issued
-- @e2e exclude backend guard; covered by PHPUnit
 
 #### Scenario: a login below the floor is explained, not hidden
 - GIVEN a stored state for portaliq and a DigiD assertion at level Basis answering it
 - WHEN the callback runs
 - THEN no code is issued and integriq's refusal page names the level used and the level needed
 - AND its one action leads to portaliq's return address with `error=assurance_below_floor` and the relay state
-- @e2e exclude cross-app browser redirect; the page itself is covered by the floor e2e in idp-broker-configuration
 
 ### Requirement: A consuming app is registered with its return addresses (REQ-IDP-003)
 
@@ -311,7 +303,6 @@ When an eHerkenning assertion restricts the login to a branch, the envelope MUST
 - GIVEN an eHerkenning assertion for KvK 12345678 restricted to branch 000012345678
 - WHEN integriq mints the envelope
 - THEN the envelope carries `sub` 12345678, `subType` kvk and `branch` 000012345678
-- @e2e exclude backend envelope; covered by PHPUnit
 
 ### Requirement: Single-use artefacts refuse rather than degrade
 

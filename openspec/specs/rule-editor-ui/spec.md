@@ -164,7 +164,6 @@ The rule editor MUST offer the `flow` action with a labelled picker of the insta
 - GIVEN an endpoint `/meldingen` and a flow "Melding intake"
 - WHEN an administrator adds a rule with action Flow and picks "Melding intake", and a partner then posts to `/meldingen`
 - THEN the flow runs with the partner's request as its input
-- @e2e exclude needs a configured flow and an inbound call; covered by vitest on the form and PHPUnit on EndpointService processFlowRule
 
 ### Requirement: Rules index offers a complete create/edit modal (REQ-RULEUI-006)
 

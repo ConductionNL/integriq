@@ -46,7 +46,6 @@ applying source-configured authentication (bearer, basic, API key, JWT),
 headers, rate-limit tracking, and response normalisation. All call records are
 persisted as `call_log` objects in OpenRegister.
 
-@e2e exclude backend CallService HTTP dispatch — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: bearer auth header is applied
 
@@ -72,7 +71,6 @@ The system SHALL provide a `POST /api/sources/{id}/test` endpoint that
 dispatches a single test call to the source and returns the response body and
 status code without persisting a log record.
 
-@e2e exclude backend source-test endpoint — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: reachable source returns status and body
 
@@ -170,7 +168,6 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "brp-haalcentraal"` (location
   `https://api.haalcentraal.nl/brp/v2.0`) exists in register `openconnector`,
   schema `source`, with `auth = "oauth"` and `isEnabled = false`
-- @e2e exclude Backend seed materialisation — verified by Newman/PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed ships OAuth2 + mTLS config without secrets
 
@@ -180,14 +177,12 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   `configuration.authentication.grant_type` is `client_credentials` with an
   empty `client_id` / `client_secret` / `scope`, and `configuration.cert` /
   `configuration.ssl_key` are empty placeholders
-- @e2e exclude Backend config-shape assertion — verified by PHPUnit / JSON fixture, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
 - GIVEN the `brp-haalcentraal` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `brp-haalcentraal` source is created (matched by `@self.slug`)
-- @e2e exclude Backend idempotency — verified by Newman/PHPUnit, not a browser flow.
 
 #### Scenario: OR BRP lookup no longer reports source-missing
 
@@ -227,14 +222,12 @@ OpenRegister's `ImportHandler`.
   `@self.slug = "opencorporates"` (location
   `https://api.opencorporates.com/v0.4`) exist in register `openconnector`,
   schema `source`, each with `auth = "apikey"` and `isEnabled = false`
-- @e2e exclude Backend seed materialisation — verified by Newman/PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
 - GIVEN the `kvk` and `opencorporates` sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `kvk` or `opencorporates` source is created (matched by `@self.slug`)
-- @e2e exclude Backend idempotency — verified by Newman/PHPUnit, not a browser flow.
 
 #### Scenario: OR company lookup no longer reports source-missing
 
@@ -279,14 +272,12 @@ body/recipient travels in the POST body — so there is no SSRF surface.
   `twilio-sms`, `whatsapp-cloud-api`, and `whatsapp-bsp` exist in register
   `openconnector`, schema `source`, each with `auth = "apikey"` and
   `isEnabled = false`
-- @e2e exclude Backend seed materialisation — verified by Newman/PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
 - GIVEN the five messaging sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate messaging source is created (matched by `@self.slug`)
-- @e2e exclude Backend idempotency — verified by Newman/PHPUnit, not a browser flow.
 
 #### Scenario: OR messaging dispatch no longer reports source-missing
 
@@ -320,14 +311,12 @@ idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "xwiki"` exists in register
   `openconnector`, schema `source`, with `auth = "none"`, `isEnabled = false`,
   and a non-empty `location`
-- @e2e exclude Backend seed materialisation — verified by Newman/PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
 - GIVEN the `xwiki` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `xwiki` source is created (matched by `@self.slug`)
-- @e2e exclude Backend idempotency — verified by Newman/PHPUnit, not a browser flow.
 
 #### Scenario: OR xWiki search no longer reports source-missing
 
@@ -360,7 +349,6 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **WHEN** the synchronization runs
 - **THEN** it reads the two records from one page
 - **AND** no request is sent to the source's location
-- @e2e exclude covered by PHPUnit (`SynchronizationMockSourceFetchTest::testAMockSourceAnswersFromItsConfigurationWithoutACall`); the e2e below drives the same fetch end to end
 
 #### Scenario: a mock source that stopped carrying a record
 
@@ -375,4 +363,3 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **GIVEN** a source whose `configuration.mock` is absent or false
 - **WHEN** a synchronization over it runs
 - **THEN** the source's location is called as before
-- @e2e exclude covered by PHPUnit (`SynchronizationMockSourceFetchTest::testALiveSourceStillCallsOut`); an e2e instance has no live upstream to call

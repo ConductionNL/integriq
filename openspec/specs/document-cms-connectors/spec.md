@@ -260,7 +260,6 @@ the category-level contract.
   `docudesk` (for the persistence path); the proposal MUST
   cite REQ-DCC-002 (capabilities), REQ-DCC-004 (search
   envelope), and REQ-DCC-006 (docudesk persistence) by REQ id.
-- @e2e exclude a process rule for FUTURE changes: it asks that a not-yet-written change reference this spec. There is nothing to drive until that change exists
 
 ### Requirement: An administrator sets up SharePoint to publication intake from the Store (REQ-SPPI-001)
 
@@ -300,7 +299,6 @@ SharePoint item id, so a renamed folder updates the same publication.
 - GIVEN a SharePoint dossier with a filled "publicatiedatum" column
 - WHEN it is imported
 - THEN the publication has no `publicationDate`, and it is not visible on the public catalogue
-- @e2e exclude visibility on the public surface is OpenCatalogi's; covered by PHPUnit on the mapping output
 
 #### Scenario: a cron run keeps the files
 - GIVEN a synchronization run with no signed-in user
@@ -335,13 +333,11 @@ the same grant as the hit.
 - GIVEN a Teams channel hit "Stationsplein: planning aanbesteding" with 8 messages before it and 3 after it
 - WHEN dossiq fetches it with context 5
 - THEN the answer carries the channel name, its members, the 5 messages before, the 3 after and the hit marked, and the content is a transcript in that order
-- @e2e exclude a backend command against Microsoft Graph; covered by PHPUnit `Microsoft365AdapterThreadTest::testAChannelHitComesWithItsThread` against recorded Graph answers
 
 #### Scenario: system and deleted messages stay out
 - GIVEN a chat whose neighbouring messages include a member-added event and a deleted message
 - WHEN the hit is fetched
 - THEN neither appears in `messages`: system messages and deleted messages are never part of a thread
-- @e2e exclude a filter; covered by PHPUnit `Microsoft365AdapterThreadTest::testSystemAndDeletedMessagesAreDropped`
 
 #### Scenario: an oversized context is refused
 - GIVEN a fetch with context 100
@@ -363,16 +359,13 @@ through Talk that the person is still a participant, and SHALL answer
 - GIVEN Talk installed, and the officer in a conversation "Project Stationsplein" with a message "offerte Stationsplein ontvangen"
 - WHEN she searches "Stationsplein"
 - THEN a hit with platform `nextcloud-talk`, the conversation name and the message time comes back, and fetching it returns the conversation's participants and the messages around it as REQ-DCC-010 describes
-- @e2e exclude a backend command; covered by PHPUnit `TalkMessageSourceTest::testATalkHitIsFoundAndFetchedWithItsThread` with a test that skips only when Talk's classes are absent, and one live run against a Talk instance recorded in the PR
 
 #### Scenario: a conversation the officer left is not read
 - GIVEN a Talk hit in a conversation the officer has since left
 - WHEN she fetches it
 - THEN the answer is `not-a-participant` and carries no messages
-- @e2e exclude an authorization refusal; covered by PHPUnit `TalkMessageSourceTest::testALeftConversationIsRefused`
 
 #### Scenario: Talk is not installed
 - GIVEN Talk not installed
 - WHEN dossiq searches both platforms
 - THEN the Talk part answers the notice `talk-not-installed` and no hits, and the Teams hits come back unaffected
-- @e2e exclude an app-absent path; covered by PHPUnit `TalkMessageSourceTest::testTalkAbsentGivesANotice`

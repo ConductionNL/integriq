@@ -256,7 +256,6 @@ re-derive the category-level contract.
   MUST cite REQ-EWC-002 (capabilities), REQ-EWC-003 (user
   mapping), REQ-EWC-005 (destructive-action authorisation),
   and REQ-EWC-006 (no per-app TimedJob) by REQ id.
-- @e2e exclude a process rule for FUTURE changes: it asks that a not-yet-written change reference this spec. There is nothing to drive until that change exists
 
 
 ### Requirement: An administrator sees the sessions or devices of a connected workspace manager (REQ-EWC-008)

@@ -374,7 +374,6 @@ Integriq's start page MUST be a dashboard with a date range. It MUST show lead c
 - GIVEN an administrator on the dashboard
 - WHEN they set the date range to the last seven days
 - THEN the counts and the volume charts cover those seven days
-- @e2e exclude retroactive requirement for a built page; a Playwright test is a follow-up
 
 ### Requirement: One page shows operational health (REQ-SCB-011)
 
@@ -384,7 +383,6 @@ Integriq MUST offer an operational health page under Reports. It MUST bring toge
 - GIVEN failed runs and pending deliveries in the logs
 - WHEN an administrator opens the operational health page
 - THEN the page shows the failed runs and the pending deliveries next to the other statuses
-- @e2e exclude retroactive requirement for a built page; a Playwright test is a follow-up
 
 ### Requirement: One resolver supplies retention, with the schemas' defaults (REQ-ADEF-001)
 
@@ -398,13 +396,11 @@ A unit test MUST fail when a resolver default and a schema default differ.
 - GIVEN an instance with no `retention` app config key
 - WHEN a synchronization run writes its log
 - THEN the log's `expires` is 30 days after its creation, not 3
-- @e2e exclude a computed expiry; covered by PHPUnit on SynchronizationService with the resolver
 
 #### Scenario: the defaults cannot drift again
 - GIVEN a resolver default changed to 14 days for call logs while `call_log` still declares `P30D`
 - WHEN the unit suite runs
 - THEN the drift test fails naming `call_log`
-- @e2e exclude a build guard; covered by PHPUnit
 
 ### Requirement: An administrator sets retention on the admin page (REQ-ADEF-002)
 
@@ -424,7 +420,6 @@ save.
 - GIVEN a signed-in user who is not an administrator
 - WHEN they send an update to the settings route
 - THEN the response is 403 and the stored value is unchanged
-- @e2e exclude an authorization refusal; covered by PHPUnit on SettingsController
 
 ### Requirement: Changed retention can be applied to existing logs (REQ-ADEF-003)
 

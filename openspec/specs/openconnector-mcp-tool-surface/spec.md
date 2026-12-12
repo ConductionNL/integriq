@@ -19,14 +19,12 @@ tools and the payload-free read enumerated in REQ-MCP-105. Every curated tool id
 - **WHEN** the tool list is enumerated
 - **THEN** every `integriq.{schema}.{verb}` tool comes from the register dialect
 - **AND** `lib/Mcp/` contains no `IMcpToolProvider` implementation and no derived-read reimplementation
-- @e2e exclude backend catalogue/DI shape — covered by PHPUnit
 
 #### Scenario: curated action tools are discovered, not registered as a provider
 - **GIVEN** the app is installed and enabled
 - **WHEN** the container is asked for `IMcpToolProvider::integriq`
 - **THEN** no service exists under that alias
 - **AND** `IMcpScannableServices::integriq` resolves to `IntegriqScannableServices` returning `[IntegriqAgentTools::class]`
-- @e2e exclude backend DI registration — covered by PHPUnit bootstrap assertions
 
 ### Requirement: REQ-MCP-102 — Exactly 8 operational schemas MUST be exposed, read-only, and every declared `search` filter MUST be a real property of its schema
 
@@ -71,13 +69,11 @@ agent-principal attribution in the audit trail (REQ-MCP-108).
 - **WHEN** the MCP tool list is enumerated
 - **THEN** no `integriq.*.create`, `integriq.*.update`, or `integriq.*.delete` tool exists
 - **AND** no curated tool accepts an argument that names a schema property to write
-- @e2e exclude backend catalogue assertion — covered by PHPUnit
 
 #### Scenario: an agent still cannot redirect, create, toggle, or destroy a data flow
 - **GIVEN** an agent instructed (or prompt-injected via ingested upstream data) to repoint a source, add an endpoint, disable a job, or delete a mapping
 - **WHEN** it searches the tool registry
 - **THEN** no tool exists for any of those acts, and none of the action tools can be bent to them (they accept object ids to *execute*, never property values to *store*)
-- @e2e exclude negative-capability assertion — covered by PHPUnit over the tool argument schemas
 
 ### Requirement: REQ-MCP-104 — Credential-bearing schemas MUST be excluded from the tool surface entirely, including `get`, because controller-side redaction does not protect a derived tool
 
@@ -125,20 +121,17 @@ vocabulary; every tool that calls a remote system MUST declare `external`. No ot
 - **AND** `integriq.replayDeadLetters` is scope `update`, reach `external`, approval-gated, over a batch of ids
 - **AND** `integriq.discardDeadLetters` is scope `delete`, reach `instance`, `destructiveHint: true`, approval-gated, over a batch of ids
 - **AND** `integriq.listDeadLetters` is scope `read`, reach `instance`
-- @e2e exclude backend catalogue metadata — covered by PHPUnit
 
 #### Scenario: `forceDeletion` is unreachable through MCP
 - **GIVEN** an agent calls `integriq.runSynchronization` with a `forceDeletion` argument
 - **WHEN** arguments are validated
 - **THEN** the call is rejected as invalid arguments and nothing is staged
 - **AND** the deletion-ratio-guard override stays a human, UI-only act: `runSynchronization` never exposes `forceDeletion`, and runs with the sync-safety guardrails unchanged
-- @e2e exclude backend argument validation — covered by PHPUnit
 
 #### Scenario: refused and deferred actions stay absent
 - **WHEN** the tool list is enumerated
 - **THEN** no tool exists for job enable/disable (refused: an object write)
 - **AND** none exists for `resetCursor`, circuit-breaker trip/reset, contract activate/deactivate/execute, event-subscription management, environment promotion, or configuration import/export (deferred: each needs its own risk argument)
-- @e2e exclude backend catalogue assertion — covered by PHPUnit
 
 ### Requirement: REQ-MCP-106 — Every curated tool MUST run the existing ADR-023 action check and delegate to the existing controller-backed service path
 
@@ -154,14 +147,12 @@ other.
 - **WHEN** an agent invokes `integriq.runSynchronization`
 - **THEN** `requireAction()` denies with the forbidden error and no proposal is staged
 - **AND** each tool checks its own action id: `synchronization.run`, `synchronization.test`, `source.test` (existing seeds), or `sync-dead-letter.replay` / `sync-dead-letter.discard` (new, seeded `["admin"]` in `lib/actions.seed.json`)
-- @e2e exclude backend authorization — covered by PHPUnit
 
 #### Scenario: gate parity with the UI path
 - **GIVEN** a synchronization whose test run the UI path refuses for a fixture user
 - **WHEN** the same user's agent invokes `integriq.testSynchronization`
 - **THEN** the tool returns the same domain error and no remote call is made
 - **AND** the tools delegate to `SynchronizationsController::run()/test()`, `SourcesController::test()` and the audited dead-letter replay/discard paths of REQ-DLR-003/004/009/010, so guardrails, retry and terminal-state rules run unchanged
-- @e2e exclude backend gate parity — covered by PHPUnit against the same fixture
 
 ### Requirement: REQ-MCP-107 — Run, replay, and discard MUST be two-phase with a server-verified human approval bound to the batch
 
@@ -183,24 +174,20 @@ distinct from the acting agent, unexpired, and bound to that exact staged batch.
 - **GIVEN** an approval token minted for batch A
 - **WHEN** phase 2 of batch B is invoked with it
 - **THEN** execution is refused and batch B remains staged
-- @e2e exclude backend token binding — covered by PHPUnit
 
 #### Scenario: an unapproved run never executes
 - **GIVEN** a staged `runSynchronization` proposal with no token ever presented
 - **WHEN** the staging period ends
 - **THEN** no synchronization run occurred and the proposal is auditable as proposed-but-not-approved
-- @e2e exclude backend two-phase state machine — covered by PHPUnit
 
 #### Scenario: a client without a token never executes
 - **GIVEN** an MCP client other than Hermiq that holds no approval token
 - **WHEN** it invokes phase 2 of `runSynchronization`, `replayDeadLetters` or `discardDeadLetters`
 - **THEN** execution is refused, because the gate is enforced in Integriq's own tool path
-- @e2e exclude backend token gate — covered by PHPUnit
 
 #### Scenario: tests and the dead-letter list are single-phase
 - **WHEN** an agent invokes `testSynchronization`, `testSource` or `listDeadLetters`
 - **THEN** the tool answers in one call, with no proposal staged and no token asked
-- @e2e exclude backend two-phase classification — covered by PHPUnit
 
 ### Requirement: REQ-MCP-108 — Every invocation, including refusals, MUST be attributed to the agent principal in the audit trail
 
@@ -214,13 +201,11 @@ applies — alongside the existing audit fields the underlying service path alre
 - **WHEN** its audit trail is read
 - **THEN** it names the agent, the granting user, the tool id, the batch reference, and the approval token id
 - **AND** it reads as "agent A proposed, approver B approved, on behalf of user C", never as a purely human act; an executed run reads the same way
-- @e2e exclude backend audit assertion — covered by PHPUnit
 
 #### Scenario: a matrix refusal is auditable
 - **GIVEN** an invocation denied by `requireAction()`
 - **WHEN** the audit trail is read
 - **THEN** the denied attempt is present with agent and granting user
-- @e2e exclude backend audit assertion — covered by PHPUnit
 
 ### Requirement: REQ-MCP-109 — The dead-letter read MUST be payload-free, and no tool may return or accept payload content
 
@@ -235,11 +220,9 @@ reference, `phase`, `error` (truncated to a fixed length), `attempts`/`retryCoun
 - **GIVEN** pending dead letters with upstream error responses
 - **WHEN** an agent calls `integriq.listDeadLetters` filtered by synchronization and status
 - **THEN** each row carries the projection above and no `payload` or `lastResponse` key
-- @e2e exclude backend projection key-set assertion — covered by PHPUnit
 
 #### Scenario: no derived dead-letter tool exists
 - **WHEN** the tool list is enumerated
 - **THEN** no `integriq.sync_item_dead_letter.*` or `integriq.event_message.*` tool exists: neither schema may gain the `x-openregister-mcp` dialect
-- @e2e exclude backend catalogue assertion — covered by PHPUnit
 </content>
 

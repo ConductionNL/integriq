@@ -135,7 +135,6 @@ Synchronization-failed, contract-broken, and job-failed notifications SHALL be d
 - **WHEN** `SynchronizationService` transitions a run to `error`
 - **THEN** the notification SHALL fire automatically
 - **AND** no direct `notificationManager->notify()` call SHALL exist for this event.
-- @e2e exclude an ADR-031 declaration in the register descriptor, asserted by gate-18 notification-dialect rather than by a browser
 
 ### Requirement: Tenant-tunable values move to admin-config
 
@@ -234,4 +233,3 @@ The detail pages for sources, endpoints, consumers and CloudEvents SHALL show th
 - **GIVEN** a source whose location an administrator changed
 - **WHEN** the administrator opens the source's detail page and its audit trail tab
 - **THEN** the tab lists the change with who made it and when, read from OpenRegister
-- @e2e exclude the audit tab is OpenRegister's shared sidebar component; covered by OpenRegister's audit trail tests

@@ -14,13 +14,11 @@ The `openconnector.source-call` and `openconnector.apply-mapping` nodes MUST acc
 - GIVEN humaniq's flow iterating a vacancy over the channels `werk-nl` and `linkedin`
 - WHEN the source call step runs with source `jobboard-{{ json.channel }}`
 - THEN the werk-nl item is sent through `jobboard-werk-nl` and the LinkedIn item through `jobboard-linkedin`
-- @e2e exclude flow node behaviour; covered by PHPUnit
 
 #### Scenario: a board without a source
 - GIVEN a vacancy whose channels include a board with no configured source
 - WHEN the step runs with `onError: continue`
 - THEN that item is an error item saying "no source configured" with the name, and the other boards are posted
-- @e2e exclude flow node behaviour; covered by PHPUnit
 
 ### Requirement: LinkedIn and Indeed are job board templates (REQ-JBC-002)
 
@@ -36,4 +34,3 @@ Integriq MUST ship dormant templates for LinkedIn and Indeed with credentials by
 - GIVEN a vacancy whose channels list `werk-nl` and `linkedin`
 - WHEN the posting step runs with `onError: continue`
 - THEN the werk.nl item is an error item naming the missing source and the LinkedIn item is posted
-- @e2e exclude flow node behaviour; covered by PHPUnit

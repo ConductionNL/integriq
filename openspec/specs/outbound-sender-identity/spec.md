@@ -254,14 +254,12 @@ cause was the latter.
 - GIVEN an identity configured to sign, whose key is held in the broker
 - WHEN a message is protected
 - THEN the key is obtained and the message is signed
-- @e2e exclude covered by PHPUnit on the identity and security services
 
 #### Scenario: an unresolvable key is reported as such, not as an absent one
 - GIVEN an identity configured to sign, whose reference the broker cannot resolve
 - WHEN a message is protected
 - THEN the message is not reported as signed
 - AND the recorded reason says the key could not be resolved, not that none is configured
-- @e2e exclude covered by PHPUnit on the security service
 
 ### Requirement: REQ-OSI-012 An inline secret is refused where a reference belongs
 
@@ -291,18 +289,15 @@ beneficiary is a developer who can already use the broker locally.
 - WHEN a write places PEM private key material in the reference field
 - THEN the write is refused by schema validation
 - AND the refusal names `smimePrivateKeyRef` as the property that failed
-- @e2e exclude covered by PHPUnit on the schema pattern
 
 #### Scenario: a legitimate reference is never refused
 - WHEN a write places a credential reference in the reference field
 - THEN the write is accepted
-- @e2e exclude covered by PHPUnit on the schema pattern
 
 #### Scenario: an empty reference is accepted
 - WHEN a write leaves the reference field empty
 - THEN the write is accepted, because an identity that has not been enrolled yet
   is a normal state and not a violation
-- @e2e exclude covered by PHPUnit on the schema pattern
 
 ### Requirement: REQ-OSI-013 A signing key is held in the broker, not in the register
 
@@ -323,7 +318,6 @@ credential has been verified.
 - WHEN the object is read over the generic object API, as an administrator
 - THEN the response carries the reference
 - AND the response carries no S/MIME private key material
-- @e2e exclude covered by PHPUnit on the render boundary and the identity service
 
 #### Scenario: a mint that cannot be verified changes nothing
 - GIVEN an identity holding an inline signing key
@@ -337,7 +331,6 @@ credential has been verified.
 - GIVEN an identity whose reference points at a credential the broker cannot resolve
 - WHEN an operator reads the identity
 - THEN the reference is visible, so the entry to repair can be identified
-- @e2e exclude covered by PHPUnit on the identity service
 
 ### Requirement: REQ-OSI-014 Opt-outs live in a table integriq owns
 
@@ -350,21 +343,18 @@ The system MUST store opt-outs in its own database table, written through a mapp
 - **THEN** the page answers 200 and says the updates stopped
 - **AND** the table holds one row for that address and case, and OpenRegister holds nothing new
 - **AND** following it again adds no second row
-- @e2e exclude public link with a signed token: covered by PHPUnit and the live proof
 
 #### Scenario: The send decision honours the table
 
 - **GIVEN** an opt-out for an address on one case
 - **WHEN** a status update for that case is decided
 - **THEN** it is not sent, while an update on another case and a besluit on the same case are
-- @e2e exclude no sender calls the decision yet: covered by PHPUnit and a live call of the real service
 
 #### Scenario: The old opt-out schema is retired
 
 - **GIVEN** the register and repair steps as shipped
 - **WHEN** they are read
 - **THEN** no register declares, lists or seeds `recipient_opt_out`, and no repair step reads it
-- @e2e exclude register content: covered by PHPUnit (RetiredOptOutSchemaTest)
 
 ### Requirement: REQ-OSI-015 A new unsubscribe link expires and an old one still works
 
@@ -375,21 +365,18 @@ A new link MUST carry its expiry inside the signed claims, with a signature that
 - **GIVEN** a link whose claims were changed after signing
 - **WHEN** it is followed
 - **THEN** the answer is 400 and no row is added
-- @e2e exclude signed token: covered by PHPUnit and the live proof
 
 #### Scenario: An expired link is refused
 
 - **GIVEN** a correctly signed new link past its expiry
 - **WHEN** it is followed
 - **THEN** the answer is 410, the page says the link expired, and no row is added
-- @e2e exclude signed token: covered by PHPUnit and the live proof
 
 #### Scenario: A link from before expiry existed still works
 
 - **GIVEN** a correctly signed link in the old format
 - **WHEN** it is followed without a login
 - **THEN** the answer is 200 and the row records `unsubscribe-link-v1`
-- @e2e exclude signed token: covered by PHPUnit and the live proof
 
 ## Non-Functional Requirements
 

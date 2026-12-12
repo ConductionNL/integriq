@@ -57,7 +57,6 @@ values (`YOUR_API_KEY_HERE`).
 - WHEN cards are listed and transactions pulled
 - THEN canned data SHALL be returned for each step with no outbound HTTP call
   and no credential read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the rest provider brokers its api key
 
@@ -67,7 +66,6 @@ values (`YOUR_API_KEY_HERE`).
 - THEN the call SHALL route through the credential broker with the API key
   injected at call time
 - AND the key SHALL NOT appear in the source configuration, exports, or logs
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 ### Requirement: Source enrollment and card discovery (REQ-002)
 
@@ -86,7 +84,6 @@ default admin-only) because it grants access to real card data.
 - WHEN `POST /api/cardfeed/sources/{sourceSlug}/enroll` is called twice
 - THEN a single `cardfeed_account` SHALL exist with each discovered card recorded
   once (no duplicates), carrying `lifecycleState='active'` and no secret
-- @e2e exclude backend enrollment — covered by PHPUnit
 
 ### Requirement: Scheduled transaction sync emitting a synced event with a batch URI (REQ-003)
 
@@ -118,7 +115,6 @@ re-attempts the same window without gaps.
 - GIVEN an account whose `lifecycleState` is `disabled`
 - WHEN the sync job runs
 - THEN no provider call SHALL be made for it and no synced event SHALL be emitted
-- @e2e exclude backend lifecycle guard — covered by PHPUnit
 
 ### Requirement: Idempotent sync on transaction id (REQ-004)
 
@@ -137,7 +133,6 @@ limit.
 - THEN no new `cardfeed_batch` SHALL be persisted AND no
   `nl.conduction.cardfeed.transactions.synced` event SHALL be emitted on the
   second sweep
-- @e2e exclude backend idempotency — covered by PHPUnit
 
 ### Requirement: Card-provider credentials brokered, never plaintext (REQ-005)
 
@@ -155,7 +150,6 @@ remain usable with none configured.
 - WHEN a sync is attempted
 - THEN it SHALL fail with an actionable config error
 - AND no plaintext-key fallback SHALL be used
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 ## Non-Functional Requirements
 

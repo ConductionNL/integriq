@@ -357,7 +357,6 @@ statistics/performance/export), and SHALL register an ADR-019
 contracts for an object and reports id/label/icon/group/required-app/storage-
 strategy/health/enablement.
 
-@e2e exclude backend sync rule pipeline and integration provider — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: ordered rule pipeline transforms running data
 
@@ -433,7 +432,6 @@ requirement does not itself define the deletion-safety guard (that is
 `nextcloud-table` is a recognised branch of that shared dispatch, not a
 type that silently no-ops or bypasses the guard.
 
-@e2e exclude backend Tables source/target adapter dispatch — covered by PHPUnit, not browser UI
 
 #### Scenario: source fetch dispatches to the Tables adapter
 
@@ -816,7 +814,6 @@ This tightens REQ-013, which only requires duplicates to be *detected* after the
 fact. Persisting the mapping first makes the duplicate class structurally
 impossible rather than merely reportable.
 
-@e2e exclude backend contract-persistence ordering — covered by PHPUnit, not browser UI
 
 #### Scenario: a failure in the after-rules does not lose the mapping
 
@@ -1080,7 +1077,6 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **WHEN** `fetchSinglePageData()` runs
 - **THEN** the result is byte-identical to the pre-existing
   json_decode-then-simplexml-fallback behaviour
-- @e2e exclude backend regression, covered by PHPUnit
 
 ### Requirement: Markdown and HTML source extraction (REQ-007)
 
@@ -1162,7 +1158,6 @@ unchanged.
 - **THEN** the result is byte-identical to the pre-existing behaviour
   (REQ-002's JSON/XML parsing, and REQ-006's gzip/JSONL handling where
   applicable)
-- @e2e exclude backend regression — covered by PHPUnit
 
 **Notes:**
 
@@ -1496,7 +1491,6 @@ type: nextcloud-form`, unchanged from the base spec's existing `default`
 branch behaviour (`nextcloud-forms-connector` REQ-002 explicitly excludes a
 target/write direction).
 
-@e2e exclude backend Forms source adapter dispatch — covered by PHPUnit, not browser UI
 
 #### Scenario: source fetch dispatches to the Forms adapter
 
@@ -1794,7 +1788,6 @@ A synchronization MAY carry conditions, written as JsonLogic in the conditions b
 - GIVEN a synchronization with the condition `status == "open"` and a source with three open and two closed cases
 - WHEN the synchronization runs
 - THEN three objects are written and the two closed cases are skipped
-- @e2e exclude synchronization run; covered by PHPUnit on SynchronizationService
 
 ### Requirement: A synchronization runs on its job's schedule (REQ-SCB-012)
 
@@ -1826,13 +1819,11 @@ A push from a `register/schema` source MUST be able to declare, in `sourceConfig
 - GIVEN a push declaring `mutations` as the `PayrollHandoffMutation` objects whose `handoffId` is the pushed object's `id`
 - WHEN a handoff with three such mutations is pushed
 - THEN the mapping reads the three mutations under `mutations`
-- @e2e exclude backend synchronization; covered by PHPUnit on RelatedObjectEmbedder and the payroll set
 
 #### Scenario: a filter reads nothing
 - GIVEN a declared relation whose filter path is empty on the pushed object
 - WHEN the object is pushed
 - THEN the relation is embedded empty and no query is made
-- @e2e exclude backend synchronization; covered by PHPUnit on RelatedObjectEmbedder
 
 ### Requirement: A pull can move the object its written objects point at (REQ-HRX-004)
 
@@ -1842,7 +1833,6 @@ A pull into a register schema MUST be able to declare, in `targetConfig.relatedW
 - GIVEN a `verzonden` handoff and a pull that writes two payslips naming it
 - WHEN the run finishes
 - THEN the handoff is saved once with status `ontvangen` and `receivedAt`
-- @e2e exclude backend synchronization; covered by PHPUnit on RelatedWriteBack and the payroll set
 
 ### Requirement: A push can deliver a file to an SFTP or FTPS server (REQ-HRX-005)
 
@@ -1852,7 +1842,6 @@ A push MUST accept the target types `sftp` and `ftps`. The mapped object MUST na
 - GIVEN a push with target type `sftp` and path `incoming`
 - WHEN a handoff mapped to `812345671L01-2026-09.csv` with three rows is pushed
 - THEN `incoming/812345671L01-2026-09.csv` holds a header and three rows, and the handoff's delivery reference is that path
-- @e2e exclude backend synchronization; covered by PHPUnit on RemoteFileTarget and SynchronizationService
 
 ### Requirement: A write-back can stamp the time (REQ-HRX-006)
 
@@ -1862,7 +1851,6 @@ A push's `writeBack` MUST offer `{{ now }}`, the time of the write-back in ISO 8
 - GIVEN a push whose write-back sets `deliveredAt` to `{{ now }}`
 - WHEN the target accepts the object
 - THEN the source object's `deliveredAt` holds the time of the delivery
-- @e2e exclude backend synchronization; covered by PHPUnit on SynchronizationService
 
 ### Requirement: A synchronization can purge a vanished record and its files (REQ-SDP-001)
 
@@ -1881,7 +1869,6 @@ on an incomplete fetch, or past the deletion ratio.
 - GIVEN a `purge` synchronization whose fetch stopped halfway
 - WHEN the run finishes
 - THEN no object is purged, and the run log gives the incomplete fetch as the reason
-- @e2e exclude a fetch completeness branch; covered by PHPUnit on SynchronizationService
 
 ### Requirement: A destruction notice purges one object without a full run (REQ-SDP-002)
 
@@ -1906,7 +1893,6 @@ nothing when the synchronization has no owner that still exists.
 - GIVEN a call to the destroyed route with a bad signature
 - WHEN it arrives
 - THEN it is refused before the body is read, and nothing is deleted
-- @e2e exclude a refused public request; covered by PHPUnit on the controller
 
 #### Scenario: a signed notice acts as the synchronization's owner
 - GIVEN a synchronization owned by its administrator, and a signed destruction call with no signed-in user
@@ -1932,7 +1918,6 @@ and MUST NOT fall back to a soft delete.
 - GIVEN a publication another object restricts
 - WHEN a purge is attempted
 - THEN the publication stays with its files, and the run lists the refusal with OpenRegister's reason
-- @e2e exclude a referential integrity branch; covered by an integration test against OpenRegister
 
 ### Requirement: Run on a register/schema synchronization pushes the ready objects (REQ-RSR-001)
 

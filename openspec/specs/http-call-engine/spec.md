@@ -592,7 +592,6 @@ a guess.
 - **WHEN** `CallService::call(...)` runs
 - **THEN** the call SHALL proceed to brokered dispatch (REQ-SBC-002)
 - **AND** no `authentication` material SHALL appear in the outbound request config
-- @e2e exclude backend config validation — covered by PHPUnit
 
 #### Scenario: sibling embedded secret next to credentialRef is a hard config error
 
@@ -602,7 +601,6 @@ a guess.
 - **THEN** a synthetic 409 `call_log` SHALL be persisted with an actionable
   message stating embedded secrets are forbidden alongside `credentialRef`
 - **AND** no outbound request SHALL be dispatched (neither brokered nor Guzzle)
-- @e2e exclude backend config validation — covered by PHPUnit
 
 #### Scenario: ambiguous credentialName is a hard config error, never a guess
 
@@ -612,7 +610,6 @@ a guess.
 - **THEN** a synthetic 409 `call_log` SHALL be persisted naming the reference
   and the match count (2)
 - **AND** no outbound request SHALL be dispatched
-- @e2e exclude backend config validation — covered by PHPUnit
 
 ### Requirement: A credential placeholder may configure any field of a source (REQ-SBC-005)
 
@@ -635,7 +632,6 @@ fail closed with a 409 naming the missing capability (integriq#2103).
 - **WHEN** `CallService::call(...)` runs
 - **THEN** the request SHALL go to the credential's URL with its login and secret
 - **AND** the credential's fields SHALL be read once for the readable placeholders
-- @e2e exclude backend credential resolution — covered by PHPUnit
 
 #### Scenario: a secret field outside the secret positions is refused
 
@@ -643,7 +639,6 @@ fail closed with a 409 naming the missing capability (integriq#2103).
 - **WHEN** `call(...)` runs
 - **THEN** a synthetic 409 `call_log` SHALL name `configuration.query.apiKey` and the secret field
 - **AND** no outbound request SHALL be dispatched and the secret SHALL NOT appear in the log
-- @e2e exclude backend config validation — covered by PHPUnit
 
 ### Requirement: Brokered dispatch through CredentialBrokerService (REQ-SBC-002)
 
@@ -677,7 +672,6 @@ config alongside `credentialRef`.
 - **AND** the internal Guzzle client SHALL NOT be invoked
 - **AND** a `call_log` SHALL be persisted with the same envelope shape as a
   Guzzle-path call (statusCode 200, headers, body, responseTime, retention)
-- @e2e exclude backend dispatch plumbing — covered by PHPUnit
 
 #### Scenario: each synchronization page is one brokered request
 
@@ -687,7 +681,6 @@ config alongside `credentialRef`.
 - **THEN** the broker SHALL be invoked exactly 3 times (one per page)
 - **AND** rate-limit headers returned by the broker SHALL feed the engine's
   existing `sourceRateLimit()` tracking
-- @e2e exclude backend sync pagination — covered by PHPUnit
 
 #### Scenario: upstream 404 through the broker is a completed call
 
@@ -695,7 +688,6 @@ config alongside `credentialRef`.
 - **WHEN** `call(...)` runs
 - **THEN** a `call_log` SHALL be persisted with `statusCode = 404` (not a
   broker refusal, not a config error)
-- @e2e exclude backend dispatch plumbing — covered by PHPUnit
 
 ### Requirement: Acting user for sessionless brokered calls (REQ-SBC-003)
 
@@ -754,7 +746,6 @@ config-error CallLog; the engine MUST NOT fall back to embedded secrets.
   statusMessage naming the failing guard and the allowedApps remedy
 - **AND** neither the request payload nor any secret material SHALL appear in
   the log or error message
-- @e2e exclude backend error mapping — covered by PHPUnit
 
 #### Scenario: broker absent soft-fails with a config error, no fallback
 
@@ -763,7 +754,6 @@ config-error CallLog; the engine MUST NOT fall back to embedded secrets.
 - **THEN** a synthetic 409 `call_log` SHALL be persisted stating the credential
   broker is unavailable
 - **AND** no outbound request SHALL be dispatched with embedded secrets
-- @e2e exclude backend error mapping — covered by PHPUnit
 
 #### Scenario: deleted credential soft-fails with a config error
 
@@ -773,7 +763,6 @@ config-error CallLog; the engine MUST NOT fall back to embedded secrets.
 - **THEN** a synthetic 409 `call_log` SHALL be persisted naming the missing
   reference
 - **AND** no outbound request SHALL be dispatched
-- @e2e exclude backend error mapping — covered by PHPUnit
 
 ### Requirement: POST body sources and body-based pagination (REQ-010)
 
@@ -853,7 +842,6 @@ before.
 - **THEN** the page value SHALL be substituted into the query string at
   `paginationQuery`, exactly as before this change
 - **AND** no `body` key SHALL be introduced by the pagination step
-- @e2e exclude backend regression — covered by PHPUnit
 
 **Notes:**
 
@@ -892,7 +880,6 @@ when present, as the `call` step's snapshot, WITHOUT running a second,
 independent redaction pass over the same data — the trace layer MUST NOT
 re-derive redaction from the pre-redaction config.
 
-@e2e exclude backend dispatch plumbing — covered by PHPUnit
 
 #### Scenario: sessionId is populated for a call inside a traced execution
 
@@ -952,13 +939,11 @@ repair step (REQ-SDL-002).
 - GIVEN a source whose configuration has the header `API-KEY` with a key
 - WHEN integriq calls the source
 - THEN the request carries the key in `API-KEY`, and the call log does not show it
-- @e2e exclude outbound request shape; covered by PHPUnit on CallService
 
 #### Scenario: a deprecated field is ignored
 - GIVEN a source with `auth` apikey and a key in the deprecated `apikey` field, and nothing in configuration
 - WHEN integriq calls the source
 - THEN the request carries no key
-- @e2e exclude outbound request shape; covered by PHPUnit on CallService
 
 ### Requirement: Logins in deprecated fields are moved into configuration (REQ-SDL-002)
 
@@ -983,19 +968,16 @@ Integriq MUST render every value in a source's own configuration and headers tha
 - GIVEN a source with header `X-Tenant: {{ source.configuration.tenant }}` and tenant `zuiddrecht`
 - WHEN integriq calls the source
 - THEN the request carries `X-Tenant: zuiddrecht`
-- @e2e exclude outbound request rendering; covered by PHPUnit on CallService
 
 #### Scenario: a body field is worked out per call
 - GIVEN a source whose configured body holds a field written as a template
 - WHEN integriq sends the call
 - THEN the body carries the rendered value, not the template text
-- @e2e exclude outbound request rendering; covered by PHPUnit on CallService
 
 #### Scenario: data passed with a call is never rendered
 - GIVEN a consumer calling a proxy endpoint with the query `q={{ source.configuration.authentication.password }}`
 - WHEN integriq forwards the call to the source
 - THEN the source receives the literal text, the source's credentials stay out of the request, and the consumer's cookies and Authorization header are not forwarded
-- @e2e exclude outbound request rendering; covered by PHPUnit on CallService (CallServiceCallerInputTest)
 
 ### Requirement: Calls to a source are spaced to stay under its limit (REQ-RLPC-001)
 
@@ -1015,7 +997,6 @@ Integriq MUST let a live gateway call wait at most a configured short time for i
 - GIVEN a paced source whose next turn is five seconds away and a live wait limit of two seconds
 - WHEN a consumer calls an endpoint proxied to that source
 - THEN the answer is 429 with `Retry-After: 5`, and the source received nothing
-- @e2e exclude covered by PHPUnit and Newman
 
 ### Requirement: A source can call with the signed-in user's own account (REQ-PUOA-001)
 
@@ -1025,7 +1006,6 @@ Integriq MUST let a source reference an OAuth 2.0 provider per user instead of o
 - GIVEN a source on a calendar API set to each user's own account, and two users who connected their accounts
 - WHEN each opens a buildiq page that calls the endpoint `me/calendar`
 - THEN each sees their own events, and the call log names the user each call ran as
-- @e2e exclude cross-app flow; covered by PHPUnit with a fake broker and a Playwright run against a mock provider
 
 ### Requirement: A user without a connected account is sent to connect it (REQ-PUOA-002)
 
@@ -1035,7 +1015,6 @@ When a user calls through a per-user source without a connected account, integri
 - GIVEN a user who never connected their account
 - WHEN they call the endpoint `me/calendar`
 - THEN the answer is 401 with type `connect-account-required` and a `connectUrl`, and after connecting the same call succeeds
-- @e2e exclude covered by Newman and the Playwright run in task 3
 
 ### Requirement: A user sees and disconnects their own accounts (REQ-PUOA-003)
 

@@ -71,7 +71,6 @@ that entity's existing service method — `CallService::call()` for `call`,
 `EventService::emitCloudEvent()` for `event`. No step type's dispatch MUST
 reimplement the logic of the service it calls.
 
-@e2e exclude backend flow execution engine — covered by PHPUnit, not browser UI
 
 #### Scenario: a 3-step flow (call → mapping → synchronization) runs in order
 
@@ -108,7 +107,6 @@ seeded once at flow start from the triggering request so step conditions
 MAY reference `request.parameters.*`, matching how an endpoint rule's
 JsonLogic condition can already do so.
 
-@e2e exclude backend flow context threading — covered by PHPUnit, not browser UI
 
 #### Scenario: a step's output becomes the next step's input
 
@@ -130,7 +128,6 @@ downstream service called) and recorded in `flow_run_log` with
 `status: skipped`. A step with no `condition` (absent or empty) MUST
 always run.
 
-@e2e exclude backend condition evaluation — covered by PHPUnit, not browser UI
 
 #### Scenario: a false condition skips the step
 
@@ -166,7 +163,6 @@ MUST cause the flow run to fail with a fatal error (not a silent skip),
 regardless of any step's individual `onError` policy — an unresolvable
 branch target is a configuration error, not a runtime step failure.
 
-@e2e exclude backend branch step evaluation — covered by PHPUnit, not browser UI
 
 #### Scenario: branch selects the first matching target
 
@@ -216,7 +212,6 @@ rejection, the flow run's status MUST be set to `stopped`. On timeout
 run's status MUST be set per the approval step's `onTimeout` config,
 matching the endpoint-rule case's `onTimeout` semantics.
 
-@e2e exclude backend approval suspend/resume — covered by PHPUnit, not browser UI
 
 #### Scenario: an approval step suspends the run
 
@@ -262,7 +257,6 @@ MUST catch the throwable, record `flow_run_log` for that step with
   runs can be filtered/queried separately from cleanly-stopped ones (an
   operator worklist, matching the existing `SyncDeadLetters` pattern).
 
-@e2e exclude backend error-policy dispatch — covered by PHPUnit, not browser UI
 
 #### Scenario: onError stop halts the run on the failing step
 
@@ -307,7 +301,6 @@ Flow detail page calling `POST /api/flows/{id}/run`, which invokes
 `FlowRunnerService::run()` synchronously and returns the resulting
 `flow_run`.
 
-@e2e exclude backend job/rule/event trigger wiring — covered by PHPUnit/Newman, not browser UI (manual-trigger UI is covered under REQ-009)
 
 #### Scenario: a cron job triggers a flow
 
@@ -346,7 +339,6 @@ per REQ-003) MUST append a `flow_run_log` entry with `stepOrder`, `type`,
 `status` (`completed` | `skipped` | `failed`), `startedAt`, `finishedAt`,
 and `error` (present only when `status: failed`).
 
-@e2e exclude backend trace persistence — covered by PHPUnit, not browser UI
 
 #### Scenario: a completed run's log reflects every step outcome
 
@@ -411,7 +403,6 @@ replaced by a uniformity rule:
   type `NcSelect`, and then open the config-ref picker
 - **THEN** the config-ref picker's options are scoped to existing
   Mapping entities only (not Sources, Synchronizations, or Endpoints)
-- @e2e exclude the flow EDITOR interactions. `spec-coverage/flow-orchestration.spec.ts` covers the index listing, the canvas render, a failed trace timeline and the Replay confirmation, and stops short of the editor's own save-validation, step picker and reordering. Uncovered rather than covered elsewhere
 
 #### Scenario: reordering is possible without a pointer drag
 
@@ -421,7 +412,6 @@ replaced by a uniformity rule:
   step's `order` value
 - **AND** the reorder is achievable by keyboard alone, with no
   drag-and-drop interaction required
-- @e2e exclude the flow EDITOR interactions. `spec-coverage/flow-orchestration.spec.ts` covers the index listing, the canvas render, a failed trace timeline and the Replay confirmation, and stops short of the editor's own save-validation, step picker and reordering. Uncovered rather than covered elsewhere
 
 #### Scenario: graph editing, if offered, reuses the shared canvas
 
@@ -432,7 +422,6 @@ replaced by a uniformity rule:
 - **AND** the typed step list remains reachable as the keyboard-operable
   authoring surface for the same flow
 
-@e2e exclude graph view not yet offered — the canvas is introduced with the
 OpenRegister engine relocation (ADR-065); this scenario becomes testable when
 the Flow pages gain a graph view, and the step-list scenarios above cover the
 current UI
@@ -474,7 +463,6 @@ while the route says flow B will PUT A's steps over B on the next save.
 - **WHEN** the route changes to flow B
 - **THEN** flow B is loaded from the server and the editor shows B's steps
 - **AND** a subsequent save writes B, never A
-- @e2e exclude needs two seeded flows and a route change mid-edit — covered by
   the store's unit tests
 
 ### Requirement: A flow is validated before it can be saved (REQ-011)
@@ -516,7 +504,6 @@ an error.
 - **GIVEN** a flow whose most recent run is suspended at an approval step
 - **WHEN** the detail page renders its last-run state
 - **THEN** it is presented as awaiting action, not as an error
-- @e2e exclude requires an approval-suspended run — covered by the engine's
   unit tests
 
 ### Requirement: The step row authors the same conditions the engine evaluates (REQ-013)
@@ -539,7 +526,6 @@ document.
 - **GIVEN** an admin editing a `branch` step in a flow with three steps
 - **WHEN** they add a branch and open its target picker
 - **THEN** the options are the flow's existing step orders
-- @e2e exclude needs a seeded multi-step branch flow — covered by the step
   row's unit tests
 
 #### Scenario: clearing a condition removes it rather than storing an empty one
@@ -619,7 +605,6 @@ would be the regression this requirement exists to prevent.
 - **WHEN** the step's `onError` policy is `continue`
 - **THEN** the failing item carries the error record and the succeeding item
   keeps its response, exactly as it did when the node looped
-- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php`
 
 #### Scenario: an out-of-bounds endpoint on a later item prevents every call
 
@@ -651,14 +636,12 @@ the editor holds unsaved state.
   and a `callLog`
 - **WHEN** the engine asks the node for that entry's actions
 - **THEN** links to the Source and to the CallLog are returned
-- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php`
 
 #### Scenario: an entry from another node type earns nothing
 
 - **GIVEN** a log entry written by a node this app does not own
 - **WHEN** the engine asks this node for its actions
 - **THEN** no links are returned, rather than links built from absent ids
-- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php`
 
 ### Requirement: Integriq's Flow pages are the shared canvas over the one native flow store (REQ-017)
 
@@ -709,14 +692,12 @@ A small table of reference data (code lists, lookup values, per-partner settings
 - **GIVEN** a register schema `codes` with an object `{code: "A1", label: "Aanvraag"}`
 - **WHEN** a flow runs an object read node on that schema filtered on `code = A1`
 - **THEN** the next node receives the object with `label = "Aanvraag"`
-- @e2e exclude the read runs inside OpenRegister's flow engine; covered by OpenRegister's node tests, not by an integriq page
 
 #### Scenario: A flow updates a reference table
 
 - **GIVEN** the same schema
 - **WHEN** a flow runs an object write node in upsert mode with `{code: "A1", label: "Aanvraag omgevingsvergunning"}`
 - **THEN** the existing object is updated in place and no second object with code `A1` is created
-- @e2e exclude the write runs inside OpenRegister's flow engine; covered by OpenRegister's node tests, not by an integriq page
 
 ### Requirement: Integriq MUST NOT declare its own flow schema
 

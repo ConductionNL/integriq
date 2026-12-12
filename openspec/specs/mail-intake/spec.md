@@ -99,26 +99,22 @@ object, both of which are evaluated before the declared rule lists.
 - GIVEN an account that is not an administrator and owns no messages
 - WHEN it reads `mail_message` over the generic object API
 - THEN no message is returned
-- @e2e exclude covered by PHPUnit asserting the declared blocks
 
 #### Scenario: an administrator can still read
 - GIVEN an administrator
 - WHEN it reads `mail_message`
 - THEN messages are returned, because the admin check precedes the rule lists
-- @e2e exclude covered by PHPUnit on PermissionHandler's documented precedence
 
 #### Scenario: the declaration is a rule list, not an empty block
 - GIVEN any schema this requirement covers
 - WHEN its declared `authorization` block is inspected
 - THEN the block is non-empty
 - AND every rule list it declares is present and empty
-- @e2e exclude a structural claim about a declaration; covered by PHPUnit
 
 #### Scenario: a schema added later is not silently open
 - GIVEN a schema holding message content added after this change
 - WHEN it declares no `authorization` block
 - THEN the omission is detectable rather than defaulting to readable
-- @e2e exclude covered by the fragment coverage test
 
 ### Requirement: A mailbox's handler group reads that mailbox's mail (REQ-MAIL-011)
 
@@ -135,7 +131,6 @@ and after every save or delete of a mailbox source.
 - GIVEN mailbox source `S` with `configuration.handlerGroup` `post-burgerzaken`
 - WHEN a member of `post-burgerzaken` lists `mail_message`
 - THEN the messages with `sourceId` `S` are returned, and no message of another mailbox
-- @e2e exclude covered by PHPUnit on the rules written (MailHandlerAccessTest)
 
 #### Scenario: a mailbox without a handler group stays administrator-only
 - GIVEN a mailbox source without `handlerGroup`

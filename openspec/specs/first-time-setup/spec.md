@@ -16,7 +16,6 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - THEN the wizard posts `{ "dataset": <card value> }` to `/api/setup/action/load-demo-data`
 - AND the server loads that dataset
 - AND the server records the dataset as the pick only after the load succeeds
-- @e2e exclude the card and its spinner are CnSetupWizard UI, tested in nextcloud-vue; the posted body is covered by tests/Unit/Controller/SetupControllerTest.php
 
 #### Scenario: An unknown dataset is refused
 
@@ -39,7 +38,6 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN the server answers
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
-- @e2e exclude needs a load that fails on a live instance; covered by tests/Unit/Controller/SetupControllerTest.php
 
 ### Requirement: Setup status reports every manifest step
 

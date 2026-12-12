@@ -33,7 +33,6 @@ A claim MUST NOT be rendered as a certification.
 - GIVEN a gateway entry with no `standard`
 - WHEN the adapter metadata registry loads
 - THEN registration fails naming the entry and the missing field
-- @e2e exclude registry validation; covered by PHPUnit on the adapter metadata registry
 
 #### Scenario: a claim is not a certificate
 - GIVEN a `conformant` claim on the Archiefregeling
@@ -53,13 +52,11 @@ before any call is attempted, naming the missing configuration.
 - GIVEN a WUS profile configured against broker A
 - WHEN an administrator selects broker B and saves
 - THEN subsequent calls run over broker B and the previous configuration is kept in the audit trail
-- @e2e exclude broker dispatch needs two broker endpoints; covered by PHPUnit with two configured brokers
 
 #### Scenario: no broker fails before the call
 - GIVEN a Digikoppeling gateway with no broker configured
 - WHEN a message is sent
 - THEN the send fails naming the missing broker configuration and no HTTP call is made
-- @e2e exclude covered by PHPUnit on the adapter
 
 ### Requirement: CORV and GGK ship as sector gateways (REQ-SG-003)
 
@@ -72,13 +69,11 @@ routing through the existing delivery machinery rather than its own client.
 - GIVEN a configured CORV gateway and a message that validates against its schema
 - WHEN the message is sent
 - THEN it leaves over the configured route and the attempt is recorded with its outcome
-- @e2e exclude the CORV endpoint is a statutory route with no test instance; covered by PHPUnit against a mock-mode fixture
 
 #### Scenario: an invalid message never leaves
 - GIVEN a GGK message missing a required element
 - WHEN it is sent
 - THEN validation refuses it, the failure names the element, and nothing is transmitted
-- @e2e exclude covered by PHPUnit on the adapter
 
 ### Requirement: An electronic route declares the Wmebv obligations it meets (REQ-SG-004)
 
@@ -98,7 +93,6 @@ the consumer MUST be named, so a consumer can be asked for it.
 - GIVEN a message received on a declared route
 - WHEN the receipt is recorded
 - THEN the record carries the route id and the obligations that route met
-- @e2e exclude inbound receipt recording; covered by PHPUnit on the route
 
 ### Requirement: Official publication is a gateway and the document is published by reference (REQ-SG-005)
 
@@ -112,13 +106,11 @@ returns and MUST make a failed publication visible as a failed delivery.
 - GIVEN a document held by its owning app and a publication instruction
 - WHEN the gateway publishes
 - THEN the platform's publication identifier is recorded against the instruction and no copy of the document is stored in integriq
-- @e2e exclude the publication platform has no test instance; covered by PHPUnit against a mock-mode fixture
 
 #### Scenario: a refused publication is a failed delivery
 - GIVEN the platform refuses a publication
 - WHEN the attempt finishes
 - THEN it is recorded as a failed delivery with the platform's reason and is replayable
-- @e2e exclude covered by PHPUnit on the gateway
 
 ### Requirement: The ZGW registry is a deployment binding (REQ-SG-006)
 
@@ -132,7 +124,6 @@ unreachable registry MUST fail at configuration test time, not at first use.
 - GIVEN a binding configured against an external Zaken API
 - WHEN a consumer reads a case through integriq
 - THEN the answer has the same shape it has on OpenRegister, and the consumer is unchanged
-- @e2e exclude a second ZGW registry cannot be staged on CI; covered by PHPUnit against a mock-mode registry
 
 #### Scenario: an unreachable binding fails at test time
 - GIVEN a binding with a wrong base URL
@@ -152,7 +143,6 @@ transport. Integriq MUST NOT require an inbound firewall opening.
 - GIVEN a registered bridge and a gateway configured to use it
 - WHEN a call is made to a system with no public endpoint
 - THEN the call travels over the bridge and is recorded with the bridge as its transport
-- @e2e exclude the bridge needs a second network; covered by PHPUnit with a loopback bridge
 
 #### Scenario: a revoked bridge stops answering
 - GIVEN a bridge an administrator revokes
@@ -178,7 +168,6 @@ MUST NOT render as a default.
 - GIVEN a gateway entry with no jurisdiction declared
 - WHEN the overview renders
 - THEN the row reads `unknown` and is not silently shown as local
-- @e2e exclude rendering of a declared-absent value; covered by PHPUnit on the overview service
 
 ### Requirement: A WKPB restriction is registered through a gateway (REQ-SG-009)
 
@@ -191,13 +180,11 @@ and MUST make a refused registration visible as a failed delivery.
 - GIVEN a case declaring a WKPB restriction and a resolvable property reference
 - WHEN the registration is sent
 - THEN the returned identifier is recorded against the case's instruction
-- @e2e exclude the WKPB register has no test instance; covered by PHPUnit against a mock-mode fixture
 
 #### Scenario: an unresolvable property is refused before sending
 - GIVEN a property reference that does not resolve
 - WHEN the registration is attempted
 - THEN it is refused naming the reference, and nothing is transmitted
-- @e2e exclude covered by PHPUnit on the gateway
 
 ### Requirement: A sibling app sends through a gateway with a typed event (REQ-SG-010)
 

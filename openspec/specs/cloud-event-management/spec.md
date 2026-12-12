@@ -52,7 +52,6 @@ send CloudEvents to a receiver that checks and routes them"), built by the
 archived change `cloudevents-receiver`. Before that change this requirement
 was marked implemented while no receiver route existed.
 
-@e2e exclude backend CloudEvents inbound routing — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: valid CloudEvents envelope is persisted and routed
 

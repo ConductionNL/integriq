@@ -600,7 +600,6 @@ dates to skip. A job without `schedule` MUST behave as `type: interval`.
 - GIVEN a job saved before this change with `interval` 3600 and no `schedule`
 - WHEN it runs
 - THEN its next run is one hour later, as before
-- @e2e exclude a regression on the run loop; covered by PHPUnit on JobService
 
 ### Requirement: The next run follows the calendar after success and after failure (REQ-JCAL-002)
 
@@ -613,19 +612,16 @@ computed, MUST get its next run computed and MUST NOT run on that tick.
 - GIVEN a job with `dayOfMonth: lastWorkingDay` at 18:00 and 31 October 2026 falling on a Saturday
 - WHEN the calculator computes the next run from 1 October 2026
 - THEN the result is Friday 30 October 2026 at 18:00
-- @e2e exclude a date calculation; covered by PHPUnit on JobCalendarSchedule
 
 #### Scenario: a skipped date is skipped
 - GIVEN a working-day job at 07:00 with 25 December 2026 in its skipped dates
 - WHEN the calculator computes the next run from 24 December 2026 at 08:00
 - THEN the result is Monday 28 December 2026 at 07:00
-- @e2e exclude a date calculation; covered by PHPUnit on JobCalendarSchedule
 
 #### Scenario: a failure waits for the next slot
 - GIVEN a calendar job at 07:00 on working days whose run fails on Tuesday
 - WHEN `JobService` advances the timeline
 - THEN the next run is Wednesday at 07:00, not the next tick
-- @e2e exclude a failure path; covered by PHPUnit on JobService
 
 #### Scenario: an edited calendar is picked up
 - GIVEN a calendar job whose next run is Monday at 07:00
@@ -657,13 +653,11 @@ field a cron cannot express, and MUST NOT round or drop it.
 - GIVEN a job at 07:00 on Monday to Friday
 - WHEN the generator runs
 - THEN the generated flow's cron is `0 7 * * 1-5`
-- @e2e exclude a document generator; covered by PHPUnit on JobToFlowGenerator
 
 #### Scenario: the last day of the month is refused
 - GIVEN a job with `dayOfMonth: last`
 - WHEN the generator runs
 - THEN it refuses with a reason naming `dayOfMonth`, and no flow document is produced
-- @e2e exclude a refusal; covered by PHPUnit on JobToFlowGenerator
 
 ### Requirement: A scheduled job without a user acts as the system (REQ-JSYS-001)
 

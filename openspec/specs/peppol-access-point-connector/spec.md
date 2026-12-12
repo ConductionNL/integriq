@@ -58,14 +58,12 @@ is the production binding for shillinq's
 - GIVEN a participant id not present in the AP directory
 - WHEN the lookup endpoint is called
 - THEN the response SHALL be `{exists: false, supportedDocTypes: []}`
-- @e2e exclude backend SMP lookup — covered by PHPUnit
 
 #### Scenario: a malformed participant id is rejected with 400
 
 - GIVEN a request for `GET /api/peppol/participants/not-a-peppol-id`
 - WHEN the endpoint runs
 - THEN the response SHALL be HTTP 400 with a descriptive error, not a 500
-- @e2e exclude backend input validation — covered by PHPUnit
 
 ### Requirement: Access-point provider abstraction with log and generic-REST bindings (REQ-002)
 
@@ -94,7 +92,6 @@ not by editing the transmission service.
 - WHEN a document is submitted
 - THEN a synthetic `MOCK-PEPPOL-<n>` transmission id SHALL be returned with no
   outbound HTTP call and no credential read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the rest provider brokers its API key
 
@@ -104,7 +101,6 @@ not by editing the transmission service.
 - THEN the outbound call SHALL be dispatched through the credential broker with
   the AP API key injected at call time
 - AND the API key SHALL NOT appear in the source configuration, exports, or logs
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 ### Requirement: Event-driven outbound transmission with status lifecycle (REQ-003)
 
@@ -127,7 +123,6 @@ never silently dropped. Consuming the event MUST be idempotent per
 - WHEN the connector consumes the event
 - THEN a `peppol_transmission` SHALL be persisted `status='queued'` then `sent`
   carrying the AP `transmissionId`
-- @e2e exclude backend event consumer + transmission — covered by PHPUnit
 
 #### Scenario: an exhausted transmission is dead-lettered, not dropped
 
@@ -135,7 +130,6 @@ never silently dropped. Consuming the event MUST be idempotent per
 - WHEN the retry budget is exhausted
 - THEN the transmission SHALL land on the dead-letter surface for audited replay
 - AND its status SHALL be `failed`
-- @e2e exclude backend retry/dead-letter — covered by PHPUnit
 
 #### Scenario: a redelivered request does not double-transmit
 
@@ -143,7 +137,6 @@ never silently dropped. Consuming the event MUST be idempotent per
   a given `objectUri`+`documentType`
 - WHEN the same event is delivered again
 - THEN no second AP submission SHALL occur (idempotent)
-- @e2e exclude backend idempotency — covered by PHPUnit
 
 ### Requirement: Delivery-status CloudEvents on every state change (REQ-004)
 
@@ -162,14 +155,12 @@ standard subscription/delivery machinery.
 - WHEN the three transitions occur
 - THEN exactly three `nl.conduction.peppol.delivery.status` events SHALL be
   emitted, each carrying the same `transmissionId` and the new `status`
-- @e2e exclude backend event emission — covered by PHPUnit
 
 #### Scenario: a rejection carries a detail message
 
 - GIVEN an AP callback reporting a rejected transmission with a reason
 - WHEN the status event is emitted
 - THEN its payload SHALL have `status='rejected'` and a non-empty `detail`
-- @e2e exclude backend event emission — covered by PHPUnit
 
 ### Requirement: Inbound receive webhook that republishes AP callbacks as events (REQ-005)
 
@@ -193,7 +184,6 @@ recorded and MUST NOT 500.
 - WHEN `POST /api/peppol/inbound` receives it
 - THEN the transmission SHALL become `delivered` and a delivery-status event
   SHALL be emitted
-- @e2e exclude backend inbound webhook — covered by PHPUnit/Newman
 
 #### Scenario: an unsigned callback is rejected before any side effect
 
@@ -201,7 +191,6 @@ recorded and MUST NOT 500.
 - WHEN it arrives at the inbound endpoint
 - THEN the response SHALL be HTTP 401
 - AND no transmission SHALL change status and no event SHALL be emitted
-- @e2e exclude backend signature gate — covered by PHPUnit
 
 #### Scenario: an inbound document is republished as a CloudEvent
 
@@ -209,7 +198,6 @@ recorded and MUST NOT 500.
 - WHEN it is received
 - THEN a `nl.conduction.peppol.inbound.received` CloudEvent SHALL be emitted
   carrying the sender id, document type, and a payload reference
-- @e2e exclude backend republish — covered by PHPUnit
 
 ### Requirement: AP credentials brokered, never plaintext (REQ-006)
 
@@ -227,7 +215,6 @@ usable with none configured.
 - WHEN a lookup or transmission is dispatched
 - THEN the AP key SHALL be resolved through the credential broker
 - AND the key SHALL NOT appear in source config, exports, logs, or errors
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 #### Scenario: absent key material fails closed with no plaintext fallback
 
@@ -235,7 +222,6 @@ usable with none configured.
 - WHEN a transmission is attempted
 - THEN it SHALL fail with an actionable config error
 - AND no plaintext-key fallback SHALL be used
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 ### Requirement: The inbound webhook acts as the Peppol connection's account (REQ-020)
 
@@ -248,7 +234,6 @@ usable with none configured.
 - WHEN the access point posts a correctly signed delivery callback without a session
 - THEN the answer is 200
 - AND the transmission is updated by that account
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A connection without a usable account answers 503
 
@@ -256,14 +241,12 @@ usable with none configured.
 - WHEN a correctly signed callback arrives
 - THEN the answer is 503 `peppol_account_unavailable`
 - AND nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN a `peppol-webhook` consumer
 - WHEN a callback arrives signed with another secret
 - THEN the answer is 401 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 ### Requirement: The outbound consumer reacts only to integriq's own event schema (REQ-007)
 
@@ -273,7 +256,6 @@ The outbound consumer MUST start a transmission for a created object whose regis
 - GIVEN shillinq saves an object in register `integriq`, schema `event`, with type `nl.conduction.peppol.outbound.requested` for invoice 2026-0142, and OpenRegister stamps numeric ids on it
 - WHEN the object is created
 - THEN a `peppol_transmission` for that invoice is queued
-- @e2e exclude backend listener; covered by PHPUnit with numeric ids and a live check on a dev instance
 
 #### Scenario: another register carries the same type
 - GIVEN an object in another app's register whose payload has type `nl.conduction.peppol.outbound.requested`
@@ -289,13 +271,11 @@ Before submitting, the connector MUST read the UBL named by `payloadFileUri` whe
 - GIVEN shillinq stored the UBL of invoice 2026-0142 in Nextcloud Files and names it in `payloadFileUri`
 - WHEN the transmission is submitted
 - THEN the access point receives the XML of that file, and the transmission moves to `sent` with the access point's transmission id
-- @e2e exclude backend transmission; covered by PHPUnit against a recorded access point
 
 #### Scenario: the reference cannot be read
 - GIVEN a request whose `payloadFileUri` names a file that does not exist
 - WHEN the transmission is submitted
 - THEN the transmission is `failed` with "payload not readable" and the reference, and no call reaches the access point
-- @e2e exclude backend transmission; covered by PHPUnit
 
 ### Requirement: An inbound document is stored where the receiving app can read it (REQ-009)
 
@@ -305,10 +285,8 @@ For a verified inbound-document notification, the connector MUST fetch the docum
 - GIVEN a signed notification that supplier `0106:12345678` sent an invoice
 - WHEN `POST /api/peppol/inbound` receives it
 - THEN a `peppol_inbound_document` holds the UBL as a file, and the emitted event names its path and file id, so shillinq can read the invoice
-- @e2e exclude backend webhook; covered by PHPUnit and Newman
 
 #### Scenario: the access point fails on the fetch
 - GIVEN a signed notification whose document fetch answers HTTP 500
 - WHEN the notification is received
 - THEN the webhook answers 200, the object is `fetch-failed`, and no inbound event is emitted until a retry succeeds
-- @e2e exclude backend webhook; covered by PHPUnit

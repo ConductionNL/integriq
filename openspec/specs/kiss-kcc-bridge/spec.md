@@ -24,19 +24,16 @@ persisted decrypted.
 - GIVEN a future alternative VNG-Klantinteracties-compatible backend
 - WHEN it implements `KlantinteractiesProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to `KissSyncService` or `KissController`
-- @e2e exclude backend provider seam — covered by PHPUnit
 
 #### Scenario: the log provider pulls nothing without a network call or secret
 - GIVEN a KISS source with `configuration.provider: log` (or absent)
 - WHEN `listKlantcontacten()` is called
 - THEN an empty page (`items: [], nextCursor: null`) SHALL be returned with no outbound HTTP call and no credential read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the REST provider sends the expected auth header and expansion params
 - GIVEN a KISS source with `configuration.provider: rest` and a valid `encryptedToken`
 - WHEN a klantcontacten list call is dispatched
 - THEN the request SHALL carry `Authorization: Token <decrypted-token>` and query params `expand=betrokkenen,onderwerpobjecten`, `sorteer=registratiedatum`
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 ### Requirement: Pull sync of klantcontacten with a persisted cursor (REQ-002)
 
@@ -65,13 +62,11 @@ log an error.
 - THEN the failing record SHALL be logged and skipped
 - AND every other record in the page SHALL still be processed
 - AND the cursor SHALL still advance to the page's maximum `registratiedatum`
-- @e2e exclude backend per-record isolation — covered by PHPUnit
 
 #### Scenario: an unconfigured KISS bridge no-ops cleanly
 - GIVEN no active KISS source is configured
 - WHEN `KissPullJob` runs
 - THEN it SHALL complete with 0 records processed, no thrown exception, and no error-level log entry
-- @e2e exclude backend no-op path — covered by PHPUnit
 
 ### Requirement: Mapping onderwerpobjecten to a case reference (REQ-003)
 
@@ -91,26 +86,22 @@ never be persisted.
 - GIVEN a klantcontact whose onderwerpobjecten include one with `codeObjecttype: "zaak"` and `objectId: "<uuid>"`
 - WHEN the record is persisted
 - THEN `caseReference` SHALL equal that `objectId` and `caseObjectType` SHALL equal `"zaak"`
-- @e2e exclude backend mapping logic — covered by PHPUnit
 
 #### Scenario: a missing onderwerpobject leaves the case reference null
 - GIVEN a klantcontact with no onderwerpobjecten
 - WHEN the record is persisted
 - THEN `caseReference` and `caseObjectType` SHALL both be `null`
-- @e2e exclude backend mapping logic — covered by PHPUnit
 
 #### Scenario: a foreign onderwerpobject is not misattributed as a case
 - GIVEN a klantcontact whose only onderwerpobject has `codeObjecttype: "partij"`
 - WHEN the record is persisted
 - THEN `caseReference` and `caseObjectType` SHALL both be `null`
 - AND the raw onderwerpobjecten array SHALL still be preserved on the record
-- @e2e exclude backend mapping logic — covered by PHPUnit
 
 #### Scenario: a raw BSN is never stored
 - GIVEN a klantcontact whose betrokkenen include a `partijIdentificator` with `codeSoortObjectId: "bsn"` and a raw BSN value
 - WHEN the record is persisted
 - THEN the stored `objectId` SHALL be the SHA-256 hash of the raw value, never the raw value itself
-- @e2e exclude backend AVG guard — covered by PHPUnit
 
 ### Requirement: Push endpoint registering a klantcontact and linking a case (REQ-004)
 
@@ -130,27 +121,23 @@ other provider failure MUST return HTTP 502 with a secret-free message.
 - WHEN `POST /api/kiss/klantcontacten` is called with `{onderwerp, kanaal, caseReference: "<case-uuid>"}`
 - THEN the provider's `createKlantcontact` SHALL be called, followed by `linkOnderwerpobject` with that case reference
 - AND the response SHALL be `{id: "<kiss-id>", localUuid: "<local-uuid>"}`
-- @e2e exclude backend push endpoint — covered by PHPUnit
 
 #### Scenario: a push without a case reference never calls the linking method
 - GIVEN an authenticated caller and an active KISS source
 - WHEN `POST /api/kiss/klantcontacten` is called without `caseReference`
 - THEN the klantcontact SHALL still be created
 - AND `linkOnderwerpobject` SHALL NOT be called
-- @e2e exclude backend push endpoint — covered by PHPUnit
 
 #### Scenario: an unconfigured KISS bridge reports 503 cleanly
 - GIVEN no active KISS source is configured
 - WHEN `POST /api/kiss/klantcontacten` is called with valid required fields
 - THEN the response SHALL be HTTP 503 with `error: "not_configured"` — never a 500 crash
-- @e2e exclude backend not-configured path — covered by PHPUnit
 
 #### Scenario: missing required fields are rejected before any provider call
 - GIVEN an authenticated caller
 - WHEN `POST /api/kiss/klantcontacten` is called without `onderwerp` or `kanaal`
 - THEN the response SHALL be HTTP 400 with `error: "missing_fields"`
 - AND no provider call SHALL be made
-- @e2e exclude backend input validation — covered by PHPUnit
 
 ### Requirement: A telephony provider seam with a verified webhook (REQ-005)
 
@@ -165,13 +152,11 @@ apiKey mechanism, answer 401 without processing on failure, and treat
 - GIVEN a CTI source with a consumer apiKey
 - WHEN a request arrives without a valid key
 - THEN the endpoint answers 401 and no event is dispatched
-- @e2e exclude webhook authentication; covered by PHPUnit on `CtiController`
 
 #### Scenario: A repeated event is processed once
 - GIVEN a `ringing` event for `callId = 42` already processed
 - WHEN the same event arrives again
 - THEN no second `CallEvent` is dispatched
-- @e2e exclude idempotency guard; covered by PHPUnit
 
 ### Requirement: A call carries its caller context as a typed event (REQ-006)
 
@@ -186,13 +171,11 @@ number MUST still dispatch with `caller = null`.
 - GIVEN a `partij` with the phone number `+31612345678` and one open case
 - WHEN a `ringing` event for that number arrives
 - THEN a `CallEvent` with the partij and that case reference is dispatched and a CloudEvent `nl.conduction.integriq.call.ringing` is published
-- @e2e exclude event dispatch; covered by PHPUnit with a log CTI provider and a stub klantinteracties provider
 
 #### Scenario: An unknown number still rings
 - GIVEN no `partij` matches the number
 - WHEN a `ringing` event arrives
 - THEN a `CallEvent` with `caller = null` is dispatched
-- @e2e exclude event dispatch; covered by PHPUnit
 
 ### Requirement: A contact moment is written only when the agent asks (REQ-007)
 
@@ -206,7 +189,6 @@ MUST be kept 30 days through a declared retention and then dropped.
 - GIVEN an `ended` event for `callId = 42` and an agent panel that posts it with a case reference
 - WHEN integriq handles the push
 - THEN one klantcontact with `kanaal = telefoon` and the duration exists, linked to the case
-- @e2e exclude push endpoint; covered by PHPUnit on the REQ-004 path
 
 #### Scenario: Nobody asks
 - GIVEN an `ended` event and no push

@@ -22,19 +22,16 @@ yields and the identifier each is keyed on.
 - GIVEN a configured migration source
 - WHEN a read runs to completion
 - THEN records are yielded in the declared shape and the source system is unchanged
-- @e2e exclude an incumbent system cannot be staged on CI; covered by PHPUnit against a mock-mode fixture
 
 #### Scenario: describe says what an adapter can yield
 - GIVEN an adapter for an incumbent
 - WHEN `describe()` is read
 - THEN it names each record kind and the identifier it keys on, before any read is attempted
-- @e2e exclude contract shape; covered by PHPUnit
 
 #### Scenario: an unknown source id fails loudly
 - GIVEN a migration configured against a source id no adapter answers to
 - WHEN it starts
 - THEN it fails naming the source id and reads nothing
-- @e2e exclude covered by PHPUnit on the registry
 
 ### Requirement: A file is read through a stored column mapping (REQ-MSA-002)
 
@@ -60,7 +57,6 @@ field before the run rather than during it.
 - GIVEN a mapping that leaves a required target field unmapped
 - WHEN the run is started
 - THEN it refuses before reading a row and names the field
-- @e2e exclude a pre-run validation; covered by PHPUnit on the file source
 
 ### Requirement: A named incumbent has an adapter, and a supported path is rehearsable (REQ-MSA-003)
 
@@ -74,13 +70,11 @@ write nothing.
 - GIVEN a configured incumbent adapter against a live source
 - WHEN the test run executes
 - THEN the counts and a sample are reported and nothing is written anywhere
-- @e2e exclude a live incumbent cannot be staged on CI; covered by PHPUnit against a mock-mode fixture and by `synchronization-engine` REQ-011
 
 #### Scenario: a second incumbent needs no engine change
 - GIVEN a new adapter registered for a second incumbent
 - WHEN a migration is configured against it
 - THEN it runs through the same contract and no engine or consumer code changed
-- @e2e exclude an absence claim about code; covered by PHPUnit on the registry
 
 ### Requirement: A read-only pass reports what a migration would bring (REQ-MSA-004)
 
@@ -94,13 +88,11 @@ consumes these and integriq draws no conclusion from them.
 - GIVEN a configured source holding 14,000 cases and 61,000 documents
 - WHEN the read-only pass runs
 - THEN both counts and a sample of each kind are reported
-- @e2e exclude a large-source read; covered by PHPUnit against a mock-mode fixture
 
 #### Scenario: a truncated read says truncated, not small
 - GIVEN a source that stops answering halfway through pagination
 - WHEN the pass ends
 - THEN it reports the read as incomplete, and the partial count is labelled as partial
-- @e2e exclude fetch-completeness is the engine's; covered by PHPUnit with a truncated fixture
 
 ### Requirement: Every yielded record carries its foreign identity (REQ-MSA-005)
 
@@ -114,10 +106,8 @@ MUST NOT decide what the engine does with a match.
 - GIVEN a completed migration and a second run of the same source
 - WHEN the read runs
 - THEN each record carries the same foreign identifier and source, and the engine is told it is a match
-- @e2e exclude re-run matching; covered by PHPUnit against a mock-mode fixture
 
 #### Scenario: a source with no stable identifier says so before the run
 - GIVEN an adapter for a record kind whose source has no stable key
 - WHEN `describe()` is read
 - THEN it declares that kind as having no stable identifier, so the engine can refuse or ask
-- @e2e exclude contract shape; covered by PHPUnit

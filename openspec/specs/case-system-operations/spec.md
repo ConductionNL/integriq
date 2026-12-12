@@ -22,13 +22,11 @@ a call log for each like any other source.
 - WHEN CallService posts {reference: "ZAAK-2026-0001"} to /case-system/read-case
 - THEN the answer is 200 with its url, identification and title
 - AND a call log names the source
-- @e2e exclude backend operation; covered by PHPUnit with the mock fixture
 
 #### Scenario: An unknown operation is refused
 - GIVEN a case-system source
 - WHEN CallService posts to /case-system/delete-case
 - THEN the answer is 404 with a message naming the five operations
-- @e2e exclude backend operation; covered by PHPUnit
 
 ### Requirement: Adding a document maps kind and confidentiality onto ZGW (REQ-CSO-002)
 
@@ -41,13 +39,11 @@ answer 422 naming the kind, and a failed link MUST remove the document again.
 - GIVEN a source whose kinds table maps decision to a type url
 - WHEN add-document is called with kind decision and confidential true
 - THEN the Documenten API receives that type and vertrouwelijk, and the Zaken API receives the link
-- @e2e exclude backend mapping; covered by PHPUnit against recorded ZGW requests
 
 #### Scenario: A failed link leaves no orphan document
 - GIVEN the Zaken API refuses the link
 - WHEN add-document is called
 - THEN the created document is deleted and the answer carries the refusal's status
-- @e2e exclude backend compensation; covered by PHPUnit
 
 ### Requirement: A seeded zgw-zaken template links a connection at once (REQ-CSO-003)
 

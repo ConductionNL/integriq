@@ -9,7 +9,6 @@ Integriq receives permit applications, notifications and their attachments from 
 
 The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq that receives vergunningaanvragen, meldingen, and informatieverzoeken pushed from DSO-LV. The endpoint path follows `/api/dso/stam/verzoeken`. The endpoint accepts the DSO-verzoek payload (JSON or XML) and **cryptographically verifies the request signature against the trust configuration of the instance's one `dso-stam` consumer (PKIoverheid certificate chain, or HMAC shared secret in pre-production mode) via `DSOSignatureVerifierService`**. A request whose signature does not verify MUST be rejected with 401 before any payload parsing occurs. A verified request MUST be stored while acting as the consumer's configured Nextcloud account (REQ-DSO-070). The endpoint MUST answer HTTP 202 Accepted with the verzoekId only once the verzoek is stored. When the verzoek is not stored, for any reason other than a bad signature or a malformed payload, the endpoint MUST answer HTTP 503 and log the reason, so that DSO-LV delivers it again. A repeated delivery of a verzoek that is already stored MUST NOT create a second record.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration: covered by PHPUnit, not browser UI
 
 #### Scenario: Valid vergunningaanvraag accepted and enqueued
 - **WHEN** a `dso-stam` consumer with valid trust and a valid account is configured, and DSO-LV pushes a signed vergunningaanvraag to the STAM endpoint
@@ -59,7 +58,6 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 
 The adapter MUST support receiving meldingen (notifications of activities not requiring a permit) from DSO-LV via the same STAM endpoint. Meldingen follow a simplified flow: they create a zaak in Procest with a "Melding" zaaktype but do not require a vergunningbesluit response.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Sloopactiviteit melding creates zaak
 - **WHEN** an initiatiefnemer submits a melding via het Omgevingsloket for a sloopactiviteit and DSO-LV pushes the melding to the STAM endpoint
@@ -77,7 +75,6 @@ The adapter MUST support receiving meldingen (notifications of activities not re
 
 The adapter MUST support receiving informatieverzoeken (requests for information about applicability of rules) and vooroverleg-aanvragen (pre-application consultations) from DSO-LV. These create lightweight zaak objects in Procest with distinct zaaktypen that do not follow the full vergunningbesluit workflow.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Vooroverleg-aanvraag creates simplified zaak
 - **WHEN** a burger submits a vooroverleg-aanvraag via the Omgevingsloket and DSO-LV pushes the vooroverleg to the STAM endpoint
@@ -95,7 +92,6 @@ The adapter MUST support receiving informatieverzoeken (requests for information
 
 The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data including aanvrager (initiatiefnemer), locatie, activiteiten, bijlagen, and projectbeschrijving. Per activiteit the parser MUST keep the STAM identifiers `imowId`, `activityId`, `activityName` and `volgnr`, and the onderliggende activiteit when present. Parsing uses configurable mapping rules stored as OpenRegister mapping objects so municipalities can adapt field extraction to their internal data model.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration: covered by PHPUnit, not browser UI
 
 #### Scenario: Aanvrager block mapped via BRP mapping
 - **WHEN** a DSO-verzoek payload contains an aanvrager with BSN, naam, adres, and contactgegevens and the parser extracts the aanvrager block
@@ -125,7 +121,6 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 
 The adapter MUST download every bijlage a DSO-verzoek references from DSO-LV in a background job after intake, and MUST attach each one as a file to the request's `dso_verzoek` object through OpenRegister, stored in Nextcloud Files under the object's access rights. It MUST record each bijlage's outcome on the request, and MUST NOT write a bijlage anywhere outside Nextcloud Files.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Multiple bijlagen downloaded and linked
 - **WHEN** a verzoek references 5 bijlagen including PDFs, DWG drawings, and a structural calculation and the background job runs
@@ -159,7 +154,6 @@ The adapter MUST download every bijlage a DSO-verzoek references from DSO-LV in 
 
 The adapter MUST validate the received verzoek against the DSO-LV STAM schema definition and reject malformed requests with descriptive HTTP 400 error responses. Validation includes required field checks, enum value validation, date format validation, and BSN/KVK check-digit verification.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Missing required activiteiten array rejected
 - **WHEN** a verzoek payload is missing the required `activiteiten` array and validation runs
@@ -177,7 +171,6 @@ The adapter MUST validate the received verzoek against the DSO-LV STAM schema de
 
 The adapter MUST map DSO activiteiten to zaaktypen through a mapping table stored as `dso_activity_mapping` OpenRegister objects. A row MUST identify a DSO activity by the identifiers a STAM verzoekbericht carries: its `imowId` and, as a fallback, its `activityId` (the functionele structuurreferentie). The mapper MUST match the onderliggende activiteit before its parent, then the `imowId`, then the `activityId`, and MUST ignore inactive rows. One row MUST be able to map to one or more zaaktypen, each with the afdeling that handles it. The adapter MUST NOT ship real DSO activity codes, because no public static list exists; the production table MUST start empty.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration: covered by PHPUnit, not browser UI
 
 #### Scenario: One-to-one activiteit mapping creates zaak
 - **WHEN** a row maps imowId "nl.imow-gm0000.activiteit.DemoBouwen" to zaaktype "Omgevingsvergunning Bouwen" and a verzoek contains that activiteit
@@ -218,7 +211,6 @@ The adapter MUST map DSO activiteiten to zaaktypen through a mapping table store
 
 The adapter MUST support samenloop: when one DSO-verzoek contains multiple activiteiten, the adapter creates either multiple deelzaken under one hoofdzaak or one combined zaak. The strategy MUST come from the mapping table: a `samenloopRules` entry for an activity combination decides for that pair, and without rules every mapped row's own `samenloopStrategy` applies, giving `gecombineerd` only when all of them say so.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration: covered by PHPUnit, not browser UI
 
 #### Scenario: Deelzaken strategy creates hoofdzaak plus deelzaken
 - **WHEN** a verzoek contains two mapped activities whose rows say "deelzaken" and no rule covers the pair, and the adapter processes the verzoek
@@ -244,7 +236,6 @@ The adapter MUST support samenloop: when one DSO-verzoek contains multiple activ
 
 The adapter MUST handle unmapped activiteiten gracefully: creating a zaak with a generic "Onbekend DSO-activiteit" zaaktype, flagging it for manual triage, and notifying the configured VTH-behandelaar.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Unmapped activiteit creates triage zaak
 - **WHEN** a verzoek contains activiteitcode "experimenteel-gebruik-2025" which has no mapping and the adapter processes the verzoek
@@ -262,7 +253,6 @@ The adapter MUST handle unmapped activiteiten gracefully: creating a zaak with a
 
 Each received DSO-verzoek that integriq has mapped MUST become exactly one zaak, created automatically by the case system from the mapped `dso_verzoek`. Integriq prepares the verzoek (parsed data, `mappedCaseTypes`, attachments) and MUST NOT create the zaak itself. The zaak MUST carry the parsed data and the original DSO-verzoek reference, as the first scenario lists.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration, covered by PHPUnit, not browser UI
 
 #### Scenario: Parsed vergunningaanvraag creates fully populated zaak
 - **WHEN** a valid vergunningaanvraag is received, parsed and mapped, and the case system reads the mapped verzoek
@@ -288,7 +278,6 @@ Each received DSO-verzoek that integriq has mapped MUST become exactly one zaak,
 
 The adapter MUST support coordination with other bevoegde gezagen (provincies, waterschappen, omgevingsdiensten) via the DSO-SWF (SamenWerkingsFunctionaliteit). This includes sending adviesverzoeken to ketenpartners, receiving adviezen, and tracking samenwerking status per zaak.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Adviesverzoek sent to waterschap
 - **WHEN** a vergunningaanvraag requires advies from the waterschap and the behandelaar marks the zaak for samenwerking
@@ -306,7 +295,6 @@ The adapter MUST support coordination with other bevoegde gezagen (provincies, w
 
 The adapter MUST push zaak status updates back to DSO-LV so that the aanvrager can track progress via the Omgevingsloket. Status mapping translates Procest zaak statussen to DSO-LV statuscodes. The vergunningbesluit (verleend, geweigerd, buiten behandeling) and the beschikking PDF are also pushed to DSO-LV.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: In-behandeling status pushed
 - **WHEN** a zaak originated from a DSO-verzoek and the zaak status changes to "In behandeling" in Procest and the status transition event fires
@@ -351,7 +339,6 @@ The adapter MUST authenticate with DSO-LV using PKIoverheid certificates for mut
 
 The adapter MUST be registered as an Integriq source type with DSO-LV-specific configuration fields. Connection settings include: DSO-LV API URL, PKIoverheid certificates, organisatie OIN, bevoegd-gezag code, and STAM API version. The source supports health checks validating connectivity and certificate validity.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: DSO source created with configuration
 - **WHEN** an administrator creates a new source of type "dso" and fills in the DSO-LV API URL, uploads PKIoverheid certificates, and enters the organisatie OIN
@@ -371,14 +358,13 @@ Every `#### Scenario:` in this capability MUST carry either an `@e2e` reference 
 browser test, or a reason-bearing `@e2e exclude <reason>` line — except the REQ-DSO-050
 (PKIoverheid Certificate Authentication) scenarios, which are tracked separately.
 
-@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Backend-only scenario carries an exclude reason
 
 - GIVEN a scenario describes STAM koppelvlak HTTP/XML wire behavior with no Vue UI
   surface (confirmed: no `src/**/*dso*` or `*omgevingsloket*` Vue files exist)
 - WHEN the scenario is reviewed for e2e traceability
-- THEN it MUST carry `@e2e exclude backend DSO/Omgevingsloket STAM integration — covered by PHPUnit, not browser UI`
+- THEN it MUST carry
 
 #### Scenario: REQ-DSO-050 scenarios are exempt from this change
 
@@ -396,7 +382,6 @@ browser test, or a reason-bearing `@e2e exclude <reason>` line — except the RE
 - GIVEN an account that is in neither group and is not an administrator
 - WHEN it reads, creates or updates a `dso_verzoek` through the OpenRegister API
 - THEN every request is refused
-- @e2e exclude backend RBAC: covered by the register test and the live proof per role
 
 #### Scenario: A DSO handler reads and updates
 
@@ -404,7 +389,6 @@ browser test, or a reason-bearing `@e2e exclude <reason>` line — except the RE
 - WHEN it reads and updates a verzoek
 - THEN both succeed
 - AND it cannot create one
-- @e2e exclude backend RBAC: covered by the live proof per role
 
 #### Scenario: The chosen intake account joins the intake group
 
@@ -413,7 +397,6 @@ browser test, or a reason-bearing `@e2e exclude <reason>` line — except the RE
 - THEN the account is a member of `dso-intake`
 - AND the account chosen before is no longer a member
 - AND an account the save refuses is not left in the group
-- @e2e exclude group membership: covered by PHPUnit
 
 ### Requirement: A case type entry of a mapping row may name its variant (REQ-DSO-013)
 
@@ -549,7 +532,6 @@ Integriq MUST offer a "DSO activities" section on its admin settings page (`/set
 - **GIVEN** a user outside the admin group
 - **WHEN** they try to create or change a `dso_activity_mapping` row through any API
 - **THEN** OpenRegister refuses the write
-- @e2e exclude RBAC refusal is enforced by OpenRegister's schema authorization: covered by PHPUnit against the register fragment
 
 ### Requirement: Received DSO applications are visible in the app
 

@@ -24,7 +24,6 @@ silent `none`.
 - GIVEN a BRP source without a volgindicatie contract
 - WHEN `subscribe()` is called for a BSN
 - THEN the result carries `state = failed` and the source's error text
-- @e2e exclude {provider failure; covered by PHPUnit with a mock-mode source}
 
 ### Requirement: A subscription request is turned into a live subscription (REQ-RSC-002)
 
@@ -75,7 +74,6 @@ A provider whose source names fields differently from a requesting schema MUST d
 - GIVEN a BRP change carrying `naam` and a field the `brpPerson` map does not list
 - WHEN the change is mapped to `brpPerson`
 - THEN only `name` is posted
-- @e2e exclude {pure mapping; covered by PHPUnit}
 
 #### Scenario: An identity with no recorded target is posted once, unchanged
 - GIVEN an active subscription whose identity has no recorded target schema
@@ -87,4 +85,3 @@ A provider whose source names fields differently from a requesting schema MUST d
 - GIVEN a change whose fields the target schema's map does not list
 - WHEN the change is mapped to that schema
 - THEN nothing is posted for that schema
-- @e2e exclude {pure mapping; covered by PHPUnit}

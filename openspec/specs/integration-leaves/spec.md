@@ -34,7 +34,6 @@ The declaration SHALL be written as `configuration.linkedTypes` and SHALL carry 
 - GIVEN a `linkedTypes` value naming a provider that does not exist
 - WHEN the register is imported
 - THEN the import fails with the list of valid ids rather than silently dropping the leaf
-- @e2e exclude backend import validation — OpenRegister's own `Schema::validateLinkedTypesValue()`, covered by its suite. Integriq cannot exercise the failure path without shipping a deliberately broken fragment.
 
 ### Requirement: Leaves are pure link surfaces and never read or write source properties (REQ-OCL-002)
 
@@ -74,7 +73,6 @@ exists.
 - WHEN an admin links a Talk conversation via the `src-talk` widget on SourceDetail
 - THEN the conversation is linked to the source object and shown in the widget
 - AND the source object's properties are byte-identical before and after linking
-- @e2e exclude the linking half is uncovered. `integration-leaves.spec.ts` proves the widgets render, that no credential reaches the DOM and that rendering leaves the source unchanged, and stops short of driving a link: creating a conversation is Talk's own UI reached through OpenRegister's linked-entity API, and Talk is not installed on every instance the suite runs against. Uncovered rather than covered elsewhere.
 
 ### Requirement: The synchronization calendar leaf is planning-only and never a scheduler (REQ-OCL-003)
 

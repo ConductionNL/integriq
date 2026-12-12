@@ -27,19 +27,16 @@ basis `declared-by-app`.
 - GIVEN dossiq's `connections.json` declares `brp` with residency `{country: NL, evidence: "Haal Centraal BRP, RvIG"}` and a linked source without residency
 - WHEN the declaration sync runs
 - THEN the linked source's residency is `NL` with basis `declared-by-app`
-- @e2e exclude a sync side effect; covered by PHPUnit `ConnectionRegistryServiceTest::testADeclaredResidencyIsCopiedToTheLinkedSource`
 
 #### Scenario: an administrator's residency is not overwritten
 - GIVEN a source whose residency an administrator set to `DE`
 - WHEN a declaration says `NL`
 - THEN the source keeps `DE` with basis `set-by-admin`: a residency an administrator set always wins over a declaration
-- @e2e exclude a precedence rule; covered by PHPUnit `ConnectionRegistryServiceTest::testAnAdminResidencyWins`
 
 #### Scenario: a declaration file without residency is still valid
 - GIVEN a `connections.json` written before this change
 - WHEN the validator reads it
 - THEN it is accepted unchanged
-- @e2e exclude a validator rule; covered by PHPUnit `ConnectionDeclarationValidatorTest::testResidencyIsOptional` and `::testAnInvalidCountryIsRefused`
 
 ### Requirement: One page lists every outbound destination with its location (REQ-RES-002)
 
@@ -60,7 +57,6 @@ SHALL state that calls made by other apps without integriq are not covered.
 - GIVEN a user who is not an administrator
 - WHEN they call `GET /api/egress/destinations`
 - THEN the answer is 403 and lists nothing
-- @e2e exclude an authorization refusal; covered by PHPUnit `EgressDestinationControllerTest::testANonAdminIsRefused`
 
 ### Requirement: The destinations carry a verdict that only proven EU zones pass (REQ-RES-004)
 
@@ -73,19 +69,16 @@ states and the three EEA states that are not in the EU.
 - GIVEN two sources in `NL` and one source without residency
 - WHEN the destinations are listed
 - THEN the verdict is `not-proven` with `unknown: 1`, and the row without residency is named
-- @e2e exclude a verdict computation; covered by PHPUnit `EgressDestinationServiceTest::testAnUnknownDestinationBlocksTheVerdict`
 
 #### Scenario: a host nobody declared shows up
 - GIVEN a call log entry to `api.example.com` that matches no source
 - WHEN the destinations are listed
 - THEN `api.example.com` is listed as an undeclared destination with `sourceId` null and zone `unknown`
-- @e2e exclude a call log join; covered by PHPUnit `EgressDestinationServiceTest::testACallLogHostWithoutASourceIsListed`
 
 #### Scenario: Norway is not the EU
 - GIVEN a source with residency `NO`
 - WHEN the destinations are listed
 - THEN its zone is `eea` and the verdict is `not-proven`
-- @e2e exclude a constant list; covered by PHPUnit `EgressDestinationServiceTest::testAnEeaCountryIsNotCountedAsEu`
 
 ### Requirement: An administrator can enforce EU-only egress (REQ-RES-003)
 
@@ -100,19 +93,16 @@ SHALL be refused while the destinations verdict is `not-proven`.
 - GIVEN EU-only mode on and a source without residency
 - WHEN a synchronization calls that source
 - THEN no HTTP request is sent, and the call log holds a record with status `refused-residency` and country `unknown`
-- @e2e exclude an outbound refusal; covered by PHPUnit `CallServiceResidencyTest::testAnUnknownDestinationIsRefusedBeforeSending`
 
 #### Scenario: a call to an EU destination goes out
 - GIVEN EU-only mode on and a source with residency `NL`
 - WHEN a synchronization calls it
 - THEN the request is sent as today
-- @e2e exclude an outbound call; covered by PHPUnit `CallServiceResidencyTest::testAnEuDestinationIsCalled`
 
 #### Scenario: a failed settings read refuses rather than sends
 - GIVEN the settings read fails, and a source without residency
 - WHEN a synchronization calls that source
 - THEN the call is treated as if EU-only mode were on: no HTTP request is sent and the call log holds a `refused-residency` record
-- @e2e exclude a fail-closed path; covered by PHPUnit `CallServiceResidencyTest`
 
 #### Scenario: the mode cannot be switched on over a gap
 - GIVEN one source without residency

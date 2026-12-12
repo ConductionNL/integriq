@@ -21,14 +21,12 @@ Integriq MUST expose `POST /api/open-formulieren/submissions` as a `#[PublicPage
 - GIVEN an `open-formulieren` consumer with a configured secret
 - WHEN a submission POST arrives with a signature computed against a different secret
 - THEN the endpoint returns HTTP 401 with no state change and no submission record is created
-- @e2e exclude backend HMAC verification: covered by PHPUnit
 
 #### Scenario: Missing signature is rejected
 
 - GIVEN an `open-formulieren` consumer with a configured secret
 - WHEN a submission POST arrives with no signature header at all
 - THEN the endpoint returns HTTP 401 with no state change
-- @e2e exclude backend HMAC verification: covered by PHPUnit
 
 #### Scenario: No active source configured fails closed
 
@@ -39,7 +37,6 @@ The trust no longer lives on a source: the "source" of this scenario is now the 
 - THEN the endpoint returns HTTP 503 with error `openformulieren_connection_not_configured`
 - AND nothing is written
 - AND the administrators get one notification
-- @e2e exclude backend webhook refusal: covered by PHPUnit and the live proof
 
 ### Requirement: Per-form mapping onto `ns#Case` contract fields (REQ-002)
 
@@ -61,7 +58,6 @@ path/template string as if it were resolved data (the known
   `priority`, each resolvable against the submitted values
 - WHEN `FormFieldMapper` runs
 - THEN all four normalised fields are populated with no error
-- @e2e exclude backend mapping logic — covered by PHPUnit
 
 #### Scenario: Partial mapping omits an undeclared optional field
 
@@ -69,14 +65,12 @@ path/template string as if it were resolved data (the known
   `priority` key)
 - WHEN `FormFieldMapper` runs
 - THEN `mappedPriority` is omitted (null) with no error
-- @e2e exclude backend mapping logic — covered by PHPUnit
 
 #### Scenario: Mapping config missing a mandatory field is rejected
 
 - GIVEN a form mapping whose `fieldMapping` has no `channel` key
 - WHEN the mapping config is validated
 - THEN it is rejected before any submission is processed against it
-- @e2e exclude backend mapping config validation — covered by PHPUnit
 
 #### Scenario: Unresolvable declared field errors, never leaks the literal
 
@@ -86,7 +80,6 @@ path/template string as if it were resolved data (the known
 - THEN `FormFieldMapper` throws `MappingResolutionException` naming the
   field and the missing key — it never returns the literal string
   `"toelichting"` as the resolved summary
-- @e2e exclude backend mapping logic — covered by PHPUnit
 
 #### Scenario: Unresolvable template placeholder errors, never leaks the template
 
@@ -96,7 +89,6 @@ path/template string as if it were resolved data (the known
 - THEN `FormFieldMapper` throws `MappingResolutionException` — it never
   returns the unexpanded `"Aanvraag: {{aanvraagType}}"` string as the
   resolved title
-- @e2e exclude backend mapping logic — covered by PHPUnit
 
 ### Requirement: The intake acts as the Open Formulieren connection's account (REQ-006)
 
@@ -107,7 +99,6 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - GIVEN an `open-formulieren` consumer with `userId` `of-intake`, an account with `create` on the destination schema of the enabled mapping
 - WHEN a correctly signed submission arrives without a login
 - THEN the case is created with owner `of-intake`
-- @e2e exclude backend identity: covered by PHPUnit through the real path and by the live proof
 
 #### Scenario: A missing account fails loud
 
@@ -116,7 +107,6 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - THEN the endpoint answers 503 with error `openformulieren_account_unavailable`
 - AND nothing is written
 - AND the administrators are told the Open Formulieren connection has no usable account
-- @e2e exclude backend identity: covered by PHPUnit and the live proof
 
 #### Scenario: An account without rights writes nothing
 
@@ -124,7 +114,6 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - WHEN a correctly signed submission arrives
 - THEN the endpoint answers 503 with error `openformulieren_account_lacks_rights`
 - AND nothing is written
-- @e2e exclude backend identity: covered by PHPUnit and the live proof
 
 #### Scenario: A submission that was not stored is answered with 503
 
@@ -132,7 +121,6 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - WHEN OpenRegister refuses the case write with a 5xx or fails unexpectedly
 - THEN the endpoint answers 503 with error `submission_not_stored`
 - AND the administrators get one notification
-- @e2e exclude backend refusal path: covered by PHPUnit
 
 #### Scenario: Existing configuration migrates without an account
 
@@ -216,7 +204,6 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **THEN** the response is 201 with the case reference
 - **AND** a job is queued with the created object, the connection's account and the ref
 - **AND** when the job runs, the case object has the file, tagged `open-formulieren-bijlage`
-- @e2e exclude backend attachment handling — covered by PHPUnit
 
 #### Scenario: An attachment that cannot be fetched does not fail the submission
 
@@ -224,28 +211,24 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** it arrives and the job runs
 - **THEN** the response is 201 with the case reference and the case stays as created
 - **AND** the attachment is logged `failed`
-- @e2e exclude backend attachment handling — covered by PHPUnit
 
 #### Scenario: An attachment that cannot be fetched does not stop the others
 
 - **GIVEN** a submission with three attachment refs, the second pointing at an unreachable URL
 - **WHEN** the job runs
 - **THEN** the first and third are stored on the case and the second is logged `failed`
-- @e2e exclude backend attachment handling — covered by PHPUnit
 
 #### Scenario: A redelivered submission adds no second copy
 
 - **GIVEN** a case that already has `foto.jpg` from the first delivery
 - **WHEN** Open Formulieren delivers the same submission again and the job runs
 - **THEN** `foto.jpg` is skipped and not downloaded again
-- @e2e exclude backend attachment handling — covered by PHPUnit
 
 #### Scenario: Only https attachment URLs are fetched
 
 - **GIVEN** attachment refs with an `http`, a `file` and an `https` URL carrying a user and password
 - **WHEN** the job runs
 - **THEN** none is downloaded and each is logged `failed`
-- @e2e exclude backend attachment handling — covered by PHPUnit
 
 #### Scenario: An attachment is scanned before it is stored
 
@@ -253,7 +236,6 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** the job runs
 - **THEN** the first is stored on the case with its clean verdict recorded and the second is logged `failed` and not written
 - **AND** when OpenRegister offers no malware check, or `files_antivirus` has no working scanner, no attachment is written and each is logged `failed`
-- @e2e exclude backend attachment handling — covered by PHPUnit
 
 #### Scenario: Attachments beyond the limits are not stored
 
@@ -261,4 +243,3 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** the job runs
 - **THEN** the first 50 are stored and the 51st is logged `skipped`, and the oversized attachment is logged `failed` and not written
 - **AND** the files live in the created object's own folder, since the `ns#Case` contract has no attachment field
-- @e2e exclude backend attachment handling — covered by PHPUnit

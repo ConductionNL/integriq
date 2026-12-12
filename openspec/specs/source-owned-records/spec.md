@@ -22,13 +22,11 @@ presence of a contract alone.
 - GIVEN an object maintained by a synchronisation whose ownership mode is `source`
 - WHEN the object is read
 - THEN it carries the source, its identifier at that source, the mode `source` and the last-seen timestamp
-- @e2e exclude a projected state on an object; covered by PHPUnit on the projection
 
 #### Scenario: a hand-made record says nobody else owns it
 - GIVEN an object no synchronisation maintains
 - WHEN the object is read
 - THEN it reads `local` and carries no source and no origin identifier
-- @e2e exclude a projected state on an object; covered by PHPUnit on the projection
 
 #### Scenario: before the first run the last-seen answer is unknown, not a guess
 - GIVEN a contract written before this change and a synchronisation that has not run since
@@ -97,13 +95,11 @@ the whole set.
 - GIVEN a synchronisation with `markEnded` whose fetch is marked incomplete
 - WHEN the run finishes
 - THEN no end date is written, no object is flagged, and the run records that the policy was skipped and why
-- @e2e exclude a guarded path; covered by PHPUnit on the engine
 
 #### Scenario: the ratio guard stops flagging too
 - GIVEN a synchronisation with `keepAndFlag` and a complete fetch that would affect more objects than the configured ratio allows
 - WHEN the run reaches the policy
 - THEN nothing is flagged, the run names the ratio it hit, and an override is still required to proceed
-- @e2e exclude a guarded path; covered by PHPUnit on the engine
 
 ### Requirement: A local delete of a source-owned record is refused unless somebody says why (REQ-SOR-005)
 
@@ -129,7 +125,6 @@ without a reason MUST be refused.
 - GIVEN the same object and an override carrying no reason
 - WHEN the delete runs
 - THEN it is refused, nothing is deleted, and the message says a reason is required
-- @e2e exclude a validation path; covered by PHPUnit on the guard
 
 ### Requirement: The consuming app reads ownership through one contract (REQ-SOR-006)
 
@@ -143,10 +138,8 @@ the answer onto anyone else's record.
 - GIVEN an object maintained by a synchronisation with mode `source`
 - WHEN a consuming app asks for its ownership
 - THEN one answer carries the mode, the source, the origin identifier, the last-seen timestamp and the absence state
-- @e2e exclude a read contract; covered by PHPUnit on the read service
 
 #### Scenario: an unknown object answers local rather than failing
 - GIVEN an object reference no synchronisation maintains
 - WHEN a consuming app asks for its ownership
 - THEN the answer reads `local` and the call succeeds
-- @e2e exclude a read contract; covered by PHPUnit on the read service

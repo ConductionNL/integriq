@@ -32,7 +32,6 @@ fully attributed in the log.
 - WHEN the call is authorised
 - THEN the resolved consumer is available to the route
 - AND the log line for the call names that consumer
-- @e2e exclude a SCIM client cannot be staged in the browser; covered by PHPUnit on the controller
 
 #### Scenario: an unresolvable credential is refused without hinting why
 - GIVEN a SCIM request presenting a credential matching no consumer
@@ -40,7 +39,6 @@ fully attributed in the log.
 - THEN it is refused before any account is read
 - AND the response body is identical to the body returned for a missing credential
 - AND the refusal is logged
-- @e2e exclude covered by PHPUnit on the controller
 
 ### Requirement: SCIM MUST NOT write the administrator group (REQ-DS-008)
 
@@ -67,7 +65,6 @@ tracked separately rather than assumed here.
 - THEN the write is refused before any membership is changed
 - AND the user is not added to `admin`
 - AND the refusal is logged naming the consumer and the group
-- @e2e exclude covered by PHPUnit on the provisioning service
 
 #### Scenario: a consumer cannot empty the administrator group
 - GIVEN a SCIM request presenting a valid consumer API key
@@ -75,7 +72,6 @@ tracked separately rather than assumed here.
 - WHEN it sends a reconciling membership write naming `admin` with an empty member list
 - THEN the write is refused
 - AND every existing member of `admin` remains a member
-- @e2e exclude covered by PHPUnit on the provisioning service
 
 ### Requirement: SCIM writes only the groups a connection declares it manages (REQ-DS-009)
 
@@ -96,14 +92,12 @@ out of scope and requires a permission property on the `consumer` schema.
 - THEN the write is refused before any membership is changed
 - AND the refusal names `finance`
 - AND the refusal is logged naming the consumer
-- @e2e exclude covered by PHPUnit on the provisioning service
 
 #### Scenario: a managed group is written normally
 - GIVEN a directory connection whose mapping declares `vergunningen` as managed
 - GIVEN a SCIM request presenting a valid consumer API key
 - WHEN it sends a membership write naming `vergunningen`
 - THEN the membership is reconciled as before this change
-- @e2e exclude covered by PHPUnit on the provisioning service
 
 #### Scenario: no configured connection means no writable group
 - GIVEN an instance with no directory connection configured
@@ -111,7 +105,6 @@ out of scope and requires a permission property on the `consumer` schema.
 - WHEN it sends any membership write
 - THEN the write is refused
 - AND no group is created or modified
-- @e2e exclude covered by PHPUnit on the provisioning service
 
 ## MODIFIED Requirements
 
@@ -139,27 +132,23 @@ Reads are not constrained by the write rules of this requirement; see Notes for 
 - GIVEN an identity system that sends a SCIM deactivation for a user
 - WHEN the call is processed
 - THEN the Nextcloud account is disabled, remains present, and the act is recorded
-- @e2e exclude a SCIM client cannot be staged in the browser; covered by Newman against the SCIM endpoint
 
 #### Scenario: an unauthenticated SCIM call reads nothing
 - GIVEN a SCIM request with no valid credential
 - WHEN it arrives
 - THEN it is rejected before any user is read and the rejection is logged
-- @e2e exclude covered by Newman and PHPUnit on the endpoint
 
 #### Scenario: a valid credential is not by itself permission to write a group
 - GIVEN a SCIM request presenting the valid API key of a registered consumer
 - WHEN it sends a membership write that REQ-DS-008 or REQ-DS-009 refuses
 - THEN the call is refused although the credential is valid
 - AND the refusal is distinguishable in the log from an authentication failure
-- @e2e exclude covered by PHPUnit on the provisioning service
 
 #### Scenario: a page size is bounded, and an unreadable one is treated as absent
 - GIVEN a SCIM list call on `Users` or `Groups`
 - WHEN it names a `count` that is not a number, or names none
 - THEN the default page size is used
 - AND a numeric `count` is honoured, clamped to the server maximum, with a value of 0 or less answering no resources
-- @e2e exclude a SCIM client cannot be staged in the browser; covered by PHPUnit on the controller and the provisioning service
 
 ## Non-Functional Requirements
 

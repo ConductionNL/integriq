@@ -74,7 +74,6 @@ scoped to a single `ApprovalService` method. Independently, the
 `openconnector-ops` group, for passive operational visibility of every
 approval request regardless of its specific approver group.
 
-@e2e exclude backend notification dispatch — covered by PHPUnit, not browser UI
 
 #### Scenario: approver group receives an actionable notification
 

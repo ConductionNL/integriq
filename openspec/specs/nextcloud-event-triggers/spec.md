@@ -247,7 +247,6 @@ OpenRegister's flow-run entrypoint with the CloudEvent envelope as the run
 input, and MUST record a start failure through the existing delivery
 failure/retry path.
 
-@e2e exclude backend dispatch into OpenRegister's flow engine — covered by
 PHPUnit on the dispatch arm plus the flow engine's own run coverage; the only
 browser surface is the picker below.
 
@@ -266,7 +265,6 @@ browser surface is the picker below.
 The action-type picker MUST offer `flow` alongside synchronization, job and
 webhook, with an OpenRegister flow picker for `flowId`.
 
-@e2e exclude the picker is covered by `tests/vitest/subscriptionFlowAction.spec.js`; the browser round-trip is task 3 of `nextcloud-event-hub-verification`, which authors `tests/e2e/spec-coverage/nextcloud-event-triggers.spec.ts`.
 
 #### Scenario: Choosing flow persists the target
 - GIVEN the subscription modal

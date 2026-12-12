@@ -32,7 +32,6 @@ teacher. Every Untis call MUST go through the credential broker.
 - GIVEN a teacher whose assignment ends on 30 June
 - WHEN the end date is saved
 - THEN Untis marks the teacher inactive from 30 June, and lessons they gave before keep their teacher
-- @e2e exclude a state on the Untis side; covered by PHPUnit against the mock target
 
 ### Requirement: Only approved leave becomes an Untis teacher absence (REQ-HRS-002)
 
@@ -51,7 +50,6 @@ absence. A draft or submitted request MUST NOT reach Untis.
 - GIVEN a leave request with status `submitted`
 - WHEN it is saved
 - THEN nothing is sent to Untis
-- @e2e exclude a negative on an outbound call; covered by PHPUnit on the synchronization trigger
 
 ### Requirement: Only allow-listed fields leave the HR register (REQ-HRS-003)
 
@@ -64,7 +62,6 @@ Untis.
 - GIVEN an employee with a BSN and an IBAN
 - WHEN the employee is pushed to Untis
 - THEN the request to Untis carries neither
-- @e2e exclude an outbound payload check; covered by PHPUnit on the mapping and the set's install check
 
 ### Requirement: A nightly run repairs drift without making teachers inactive on a partial read (REQ-HRS-004)
 
@@ -83,4 +80,3 @@ unmatched Untis teachers in the run log instead of creating duplicates.
 - GIVEN a nightly run whose read of Untis stopped halfway
 - WHEN the run finishes
 - THEN no teacher is made inactive, and the log says the read was incomplete
-- @e2e exclude a fetch completeness branch; covered by PHPUnit against REQ-009

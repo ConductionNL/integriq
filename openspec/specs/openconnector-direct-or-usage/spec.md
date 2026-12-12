@@ -298,7 +298,6 @@ WHEN the test calls `SourceService::getSource($uuid)` with a mocked `ObjectServi
 THEN the test passes and the assertion verifies that `objectService->find` was called with `('openconnector', 'source', $uuid)`
 
 #### Scenario: All unit tests pass after rewrite
-- @e2e exclude a statement about the PHPUnit suite itself, not about the product
 
 GIVEN all unit tests under `tests/Unit/` have been rewritten
 WHEN `composer phpunit` is run targeting the `tests/Unit/` directory
@@ -521,7 +520,6 @@ THEN OR's generic objects endpoint MUST return the Source object JSON (no integr
 AND if the request includes `X-Slug-Translation: true`, the response JSON MUST have integer FK fields replaced with their portable slug form by the `SlugTranslatorService` decorator (per local ADR-015)
 
 #### Scenario: Dashboard page uses declarative manifest widgets, not the deleted controller
-- @e2e exclude the manifest type and the page mount are proven by `manifest-pages.spec.ts`, and that file's own header already records this scenario as deliberately NOT anchored: that widget counts resolve via dataSource blocks against OpenRegister's aggregate endpoint is not asserted anywhere
 
 GIVEN integriq is post-chain-C
 WHEN the user navigates to the Dashboard page

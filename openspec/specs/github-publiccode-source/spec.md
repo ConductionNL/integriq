@@ -23,19 +23,16 @@ Integriq MUST seed a source `github-api` with location `https://api.github.com`,
 - GIVEN a source-call step on `github-raw` with `decode: yaml`
 - WHEN the response is a valid publiccode.yml version 0.4
 - THEN the item's `body` holds `publiccodeYmlVersion` "0.4", the `name` and the `url` from the file
-- @e2e exclude backend flow node; covered by PHPUnit with the real fixture
 
 #### Scenario: a contents API answer becomes an object
 - GIVEN a source-call step with `decode: base64+yaml`
 - WHEN the response is a contents API object whose `content` is a base64 publiccode.yml version 0.2
 - THEN the item's `body` holds the parsed file, not the envelope
-- @e2e exclude backend flow node; covered by PHPUnit with a recorded answer
 
 #### Scenario: a PHP object tag is refused
 - GIVEN a YAML body carrying `!php/object`
 - WHEN it is decoded
 - THEN decoding fails and no object is built
-- @e2e exclude backend decoder; covered by PHPUnit
 
 ### Requirement: A file that does not decode fails its item (REQ-GHP-003)
 
@@ -45,7 +42,6 @@ A response that does not decode in the asked mode MUST fail that item with kind 
 - GIVEN three items whose files are a valid v0.2, a malformed file and a valid v0.4, and `onError: continue`
 - WHEN the step runs
 - THEN two items carry a parsed body and the second carries `__error` with kind `decode`
-- @e2e exclude backend flow node; covered by PHPUnit
 
 ### Requirement: A spent quota suspends the run (REQ-GHP-004)
 
@@ -55,4 +51,3 @@ When a synchronization page answers 403 or 429 and its headers say `X-RateLimit-
 - GIVEN a code search synchronization whose source answers page 3 with 403 and `X-RateLimit-Remaining: 0`
 - WHEN the synchronization-run step runs
 - THEN the run is suspended until `X-RateLimit-Reset`, clamped to between 60 seconds and one hour
-- @e2e exclude backend engine; covered by PHPUnit and the live run recorded in the PR

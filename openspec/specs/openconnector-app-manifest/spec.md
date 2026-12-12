@@ -56,7 +56,6 @@ manifest SCHEMA generation, which `$schema` also names, not the app release.
 - WHEN reading `manifest.version`
 - THEN it MUST be a `2.x` version, matching the `app-manifest-v2` schema the
   `$schema` key names
-- @e2e exclude asserted by `check:specs` (`validate-manifest`) against the real
   Ajv schema on every CI run, which is a stronger check than a browser can make
 
 ---

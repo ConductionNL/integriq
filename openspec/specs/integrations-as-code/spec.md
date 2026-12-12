@@ -63,7 +63,6 @@ the same configuration twice without changes MUST produce identical files.
 - GIVEN a source with a password stored inline and another with a `credentialRef`
 - WHEN the configuration is exported
 - THEN the first source's password is redacted, the second keeps its `credentialRef`, and no secret value is written
-- @e2e exclude a file content check; covered by PHPUnit on ConfigurationDirectoryCodec
 
 ### Requirement: A directory imports with a preview and only when confirmed (REQ-IAC-003)
 
@@ -97,4 +96,3 @@ and exporting again from that instance MUST produce identical files.
 - GIVEN a configuration with two sources, three mappings and one synchronization, all with slugs
 - WHEN it is exported, imported into a clean instance and exported there
 - THEN the two directories are identical
-- @e2e exclude a two-instance round trip; covered by an integration test

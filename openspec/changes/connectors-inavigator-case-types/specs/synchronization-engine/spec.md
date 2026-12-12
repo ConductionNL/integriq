@@ -51,4 +51,3 @@ request as superseded, and open a new request with the new change set.
 - GIVEN an approval request whose source did not change
 - WHEN the approver accepts
 - THEN exactly the previewed creates, changes and removals are written
-- @e2e exclude write counts are checked on the run log; covered by PHPUnit

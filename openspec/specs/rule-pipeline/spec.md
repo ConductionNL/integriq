@@ -60,7 +60,6 @@ MUST be returned immediately. Any exception thrown while applying a rule MUST be
 caught and surfaced as an HTTP 500 `JSONResponse` whose body carries the
 endpoint name, rule name, rule type, and error message.
 
-@e2e exclude backend rule pipeline execution — covered by PHPUnit, not browser UI
 
 #### Scenario: rules execute in ascending order
 
@@ -379,7 +378,6 @@ through the pipeline's existing short-circuit contract (the same contract
 An `approval` rule configured with `timing: after` MUST be treated as
 invalid configuration and MUST NOT be dispatched.
 
-@e2e exclude backend rule pipeline execution — covered by PHPUnit, not browser UI
 
 #### Scenario: approval rule short-circuits the before-phase pipeline
 
@@ -424,7 +422,6 @@ identically to its current, untraced behaviour — no step buffering, no
 additional OpenRegister writes, no change to REQ-RULE-001's
 ordering/condition/short-circuit contract.
 
-@e2e exclude backend rule pipeline execution — covered by PHPUnit, not browser UI
 
 #### Scenario: a traced pipeline records a step per evaluated rule
 
@@ -466,7 +463,6 @@ MUST forward `isTest: true` to `SynchronizationService::synchronize()`
 rather than being unconditionally skipped, since the target synchronization
 already knows how to no-op safely.
 
-@e2e exclude backend rule pipeline execution — covered by PHPUnit, not browser UI
 
 #### Scenario: dryRun suppresses a save_object rule's write
 
@@ -531,7 +527,6 @@ through the pipeline's existing error contract) — a flow rule does not
 introduce a new pipeline-level failure mode beyond what `error`/`approval`
 rule types already establish.
 
-@e2e exclude backend rule pipeline dispatch — covered by PHPUnit, not browser UI
 
 #### Scenario: a `flow` rule triggers a flow run mid-pipeline
 
@@ -602,7 +597,6 @@ A rule of type `custom` MUST run the plug-in registered under the id in its `con
 - GIVEN a sibling app that registered the rule plug-in `bsn-mask`
 - WHEN a request passes an endpoint with a custom rule naming `bsn-mask`
 - THEN the plug-in's output is what the next rule and the consumer receive
-- @e2e exclude extension contract for sibling apps; covered by PHPUnit
 
 ### Requirement: A JavaScript rule is refused (REQ-GTP-003)
 
@@ -612,7 +606,6 @@ Integriq MUST NOT offer a JavaScript rule in the rule editor, MUST refuse to sto
 - GIVEN the rule editor
 - WHEN an administrator opens the rule type list
 - THEN JavaScript is not in it
-- @e2e exclude editor option list; covered by vitest on ruleDraft ACTION_TYPES
 
 ### Requirement: A script rule runs in the isolated runner (REQ-GTP-004)
 
@@ -625,7 +618,6 @@ Every run MUST leave a call log entry with its duration, its outcome, the source
 - WHEN a request reaches the endpoint
 - THEN the next rule sees the body with `reshaped: true`
 - AND the call log entry of the run names the duration, the outcome and the source hash
-- @e2e exclude backend rule execution; covered by PHPUnit with a stub runner
 
 ### Requirement: A script sees the request as data without credentials (REQ-GTP-007)
 
@@ -637,7 +629,6 @@ Integriq MUST take back only `query`, `headers` and `body` (and `status` on an `
 - WHEN a `script` rule runs on it
 - THEN the item sent to the runner carries no `authorization` header
 - AND a credential header the script adds is not applied
-- @e2e exclude backend rule execution; covered by PHPUnit asserting the runner request
 
 ### Requirement: A script that exceeds a limit fails the request (REQ-GTP-005)
 
@@ -649,7 +640,6 @@ A run that loops past its time limit, allocates past its memory limit, returns m
 - WHEN a request reaches the endpoint
 - THEN the request fails within about 200 ms plus the runner hop
 - AND the answer says the code ran longer than 200 ms
-- @e2e exclude needs the runner ExApp; covered by PHPUnit with a stub runner and by the runner's own test suite
 
 #### Scenario: a script reaches for the network
 - GIVEN a `script` rule whose source calls `fetch`
@@ -666,7 +656,6 @@ The `javascript` type MUST stay refused whether or not the runner is present (RE
 - WHEN an administrator opens the rule type list
 - THEN `script` is not in it
 - AND JavaScript is not in it either
-- @e2e exclude editor option list; covered by vitest on the rule type list with the runner flag off
 
 ## Non-Functional Requirements
 

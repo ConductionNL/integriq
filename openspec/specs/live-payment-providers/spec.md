@@ -69,7 +69,6 @@ crash. The endpoint requires an authenticated Nextcloud session
 - WHEN `POST /api/payments` is called
 - THEN the response SHALL be HTTP 200 with a non-empty `checkoutUrl` and a
   provider-assigned `providerPaymentId`
-- @e2e exclude backend payment creation — covered by PHPUnit/Newman, no
   browser UI
 
 #### Scenario: a request missing a required amount field is rejected with 400
@@ -77,14 +76,12 @@ crash. The endpoint requires an authenticated Nextcloud session
 - GIVEN a request for `POST /api/payments` with no `amount.currency`
 - WHEN the endpoint runs
 - THEN the response SHALL be HTTP 400 with a descriptive error, not a 500
-- @e2e exclude backend input validation — covered by PHPUnit
 
 #### Scenario: an unreachable provider returns a descriptive 502
 
 - GIVEN a `mollie` payment source whose configured endpoint is unreachable
 - WHEN `POST /api/payments` is called
 - THEN the response SHALL be HTTP 502 with a secret-free descriptive error
-- @e2e exclude backend provider failure handling — covered by PHPUnit
 
 ### Requirement: Payment-provider abstraction with log and Mollie bindings (REQ-LPP-002)
 
@@ -116,7 +113,6 @@ changing the interface signature.
 - WHEN a payment is created
 - THEN a synthetic `MOCK-PAY-<n>` provider payment id and a canned checkout
   URL SHALL be returned with no outbound HTTP call and no credential read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the Mollie provider brokers its API key
 
@@ -127,7 +123,6 @@ changing the interface signature.
   with the Mollie API key injected at call time
 - AND the API key SHALL NOT appear in the source configuration, exports, or
   logs
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 ### Requirement: Signature-gated webhook that never trusts an inbound status claim (REQ-LPP-003)
 
@@ -149,7 +144,6 @@ provider before doing anything else.
 - WHEN it arrives at `POST /api/payments/webhook`
 - THEN the response SHALL be HTTP 401
 - AND no payment_intent SHALL change state and no event SHALL be emitted
-- @e2e exclude backend signature gate — covered by PHPUnit
 
 #### Scenario: a verified callback ignores any status claim in the body
 
@@ -158,7 +152,6 @@ provider before doing anything else.
 - WHEN the webhook is processed
 - THEN the connector SHALL call `fetchPaymentStatus()` and use ITS answer
   (`open`) — the body's claimed status SHALL have no effect
-- @e2e exclude backend authoritative status re-derivation — covered by
   PHPUnit
 
 ### Requirement: Status mapping to shillinq's outcome vocabulary and CloudEvent emission (REQ-LPP-004)
@@ -184,14 +177,12 @@ gatewayFeeAmount}`, where `paymentIntentId` carries the *provider* payment id
 - WHEN the webhook is processed
 - THEN one `nl.conduction.payment.status` CloudEvent SHALL be emitted with
   `outcome="captured"` and `paymentIntentId` equal to the provider payment id
-- @e2e exclude backend event emission — covered by PHPUnit
 
 #### Scenario: an unmapped status is a no-op
 
 - GIVEN a verified webhook call whose re-fetched status is `open`
 - WHEN the webhook is processed
 - THEN no `payment_intent` state change and no CloudEvent SHALL occur
-- @e2e exclude backend status mapping — covered by PHPUnit
 
 ### Requirement: Idempotency on payment id — a replayed webhook must not double-reconcile (REQ-LPP-005)
 
@@ -208,7 +199,6 @@ the provider stops retrying.
   (mapping to `captured` again)
 - THEN no second `nl.conduction.payment.status` CloudEvent SHALL be emitted
 - AND the response SHALL still be HTTP 200 `{"received": true}`
-- @e2e exclude backend webhook idempotency — covered by PHPUnit
 
 ### Requirement: Payment-provider credentials brokered, never plaintext (REQ-LPP-006)
 
@@ -227,7 +217,6 @@ remain usable with none configured.
 - WHEN a payment is created or its status is fetched
 - THEN the Mollie key SHALL be resolved through the credential broker
 - AND the key SHALL NOT appear in source config, exports, logs, or errors
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 #### Scenario: absent key material fails closed with no plaintext fallback
 
@@ -237,7 +226,6 @@ remain usable with none configured.
   `YOUR_API_KEY_HERE` placeholder text in documentation only, never a
   fallback value used at runtime)
 - AND no plaintext-key fallback SHALL be used
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 ### Requirement: An administrator reviews payments on the payments page (REQ-PRV-001)
 
@@ -277,13 +265,11 @@ changed.
 - GIVEN a payment whose last outcome is already `captured`
 - WHEN it is refreshed again
 - THEN no second status event is emitted
-- @e2e exclude event emission is not visible in the browser; covered by PHPUnit on PaymentsController::refresh
 
 #### Scenario: a user without the review action cannot refresh
 - GIVEN a signed-in user who does not hold `payments.review`
 - WHEN they post to `/api/payments/{id}/refresh`
 - THEN the request is refused and no provider call is made
-- @e2e exclude an authorization refusal on the endpoint; covered by PHPUnit
 
 ### Requirement: A payment source moves to a live provider with a checked key (REQ-PRV-003)
 
@@ -304,7 +290,6 @@ and report whether the key is accepted and whether it is a `test` or a
 - GIVEN a brokered key Mollie does not accept
 - WHEN the administrator chooses "Check provider"
 - THEN the form reports the refusal, and the key value is not shown
-- @e2e exclude needs a real refused Mollie key; covered by PHPUnit on MolliePaymentProvider::probe with a stubbed response
 
 ### Requirement: An unknown provider value is refused, not run as the stub (REQ-PRV-004)
 
@@ -328,7 +313,6 @@ administrator and object owner bypasses in place.
 - GIVEN a signed-in user who is not an administrator and did not create the payment
 - WHEN they list `payment_intent` objects through OpenRegister
 - THEN no payment is returned
-- @e2e exclude an OpenRegister RBAC filter; covered by an integration test on the schema import
 
 ### Requirement: A log-provider payment is settled on the sandbox checkout (REQ-LPP-010)
 

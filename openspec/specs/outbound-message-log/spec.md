@@ -29,7 +29,6 @@ written even when the first step fails.
 - GIVEN a message whose rendering fails before any transport is called
 - WHEN the attempt ends
 - THEN a record exists with the failed step and no recipient marked delivered
-- @e2e exclude a pre-transport failure path; covered by PHPUnit on the recorder
 
 #### Scenario: the queue is readable as a queue
 - GIVEN twelve messages, four of them failed
@@ -55,13 +54,11 @@ recorded.
 - GIVEN a principal holding the read-body permission
 - WHEN they open the stored body
 - THEN the read is recorded with the principal and the message id
-- @e2e exclude audit write on read; covered by PHPUnit on the reader
 
 #### Scenario: secrets never reach the stored body
 - GIVEN a message whose render context carries a credential
 - WHEN the body is stored
 - THEN the credential is redacted before the write, not after
-- @e2e exclude redaction is the trace spec's; covered by PHPUnit on the recorder
 
 ### Requirement: A failed send is retried from the screen, and the retry is recorded (REQ-OCL-003)
 
@@ -81,7 +78,6 @@ per-item outcome for a bulk retry.
 - GIVEN nine failed messages selected, two of which fail again
 - WHEN the bulk retry runs
 - THEN seven succeed, two report their reason, and no item is silently skipped
-- @e2e exclude bulk outcome aggregation; covered by PHPUnit on the replay service
 
 ### Requirement: A message is forwarded onward and the forwarding is a record (REQ-OCL-004)
 
@@ -100,7 +96,6 @@ from both sides. A forward MUST NOT alter the original record.
 - GIVEN a forwarded message
 - WHEN either record is opened
 - THEN it names the other
-- @e2e exclude record linkage; covered by PHPUnit
 
 ### Requirement: Delivery and read status are recorded where the transport reports them, and absent where it does not (REQ-OCL-005)
 
@@ -114,13 +109,11 @@ from a delivery. A channel that cannot report a state MUST render
 - GIVEN a channel that returns a delivery receipt
 - WHEN the receipt arrives
 - THEN the recipient's delivery state reads `reported` with its timestamp
-- @e2e exclude an inbound receipt callback; covered by PHPUnit on the channel
 
 #### Scenario: silence is not delivery
 - GIVEN a channel that reports nothing after a successful handover
 - WHEN the record is read
 - THEN the delivery state reads `not reported`, never `delivered`
-- @e2e exclude an absence claim; covered by PHPUnit on the recorder
 
 #### Scenario: a channel without read receipts says so
 - GIVEN a channel with no read reporting at all
@@ -139,13 +132,11 @@ integriq stores on anyone else's record.
 - GIVEN a case with three messages to the requester, the latest six weeks ago
 - WHEN the last-contact query runs for that requester
 - THEN it answers that timestamp
-- @e2e exclude a query contract; covered by PHPUnit on the log service
 
 #### Scenario: never contacted answers never, not now
 - GIVEN a case with no message to a given recipient
 - WHEN the query runs
 - THEN it answers that there is none, and does not answer with the case's own dates
-- @e2e exclude covered by PHPUnit on the log service
 
 ### Requirement: An address outside the instance is a first-class recipient (REQ-OCL-007)
 
@@ -164,4 +155,3 @@ it from a send.
 - GIVEN an external address the transport refuses
 - WHEN the send runs
 - THEN that recipient is marked failed with the transport's reason and the other recipients are unaffected
-- @e2e exclude per-recipient isolation; covered by PHPUnit on the recorder

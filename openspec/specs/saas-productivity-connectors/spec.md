@@ -280,5 +280,4 @@ contract.
   default), REQ-SPC-005 (CloudEvent normalisation),
   REQ-SPC-006 (bulk-action authorisation), and REQ-SPC-007
   (attachments via docudesk) by REQ id.
-- @e2e exclude a process rule for FUTURE changes: it asks that a not-yet-written change reference this spec. There is nothing to drive until that change exists
 

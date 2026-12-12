@@ -33,13 +33,11 @@ libxml error, letting each caller raise its own domain exception.
 - GIVEN a raw XML string carrying a `<!ENTITY xxe SYSTEM "file:///etc/passwd">` external entity reference
 - WHEN `StufXmlParser::parse()` is called
 - THEN the entity SHALL NEVER be expanded — the parse SHALL either fail (return null) or leave the entity reference inert
-- @e2e exclude backend XML hardening — covered by PHPUnit
 
 #### Scenario: iwmo-ijw-adapter's own retour parsing is unaffected by the extraction
 - GIVEN `IwmoIjw\InboundRetourTranslator` refactored to delegate to `StufXmlParser`
 - WHEN its existing PHPUnit suite runs unmodified
 - THEN every prior scenario SHALL still pass, including its own XXE hardening and malformed-XML rejection
-- @e2e exclude backend refactor-safety — covered by PHPUnit
 
 ### Requirement: Shared literal-leak guard (REQ-000)
 
@@ -53,7 +51,6 @@ rendered envelope.
 - GIVEN a rendered XML string containing `{{identificatie}}` or the literal `%%UNRESOLVED%%`
 - WHEN `StufLiteralLeakGuard::hasUnresolvedPlaceholder()` is called
 - THEN it SHALL return true, and the calling translator SHALL refuse to send the envelope
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
 
 ### Requirement: Inbound zakLk01/edcLk01 translation with a literal-leak guard (REQ-002)
 
@@ -73,37 +70,31 @@ value. Parsing MUST be XXE-hardened via the shared `StufXmlParser`.
 - GIVEN a well-formed `zakLk01` SOAP envelope with `verwerkingssoort="T"` and every zaak field populated
 - WHEN `InboundBerichtTranslator::translate()` is called
 - THEN a normalised `{kind: "zaak", berichttype: "zakLk01", referentienummer, verwerkingssoort: "T", fields: {...}}` array SHALL be returned
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: a complete edcLk01 translates to a normalised document representation
 - GIVEN a well-formed `edcLk01` SOAP envelope carrying `isRelevantVoor.gerelateerde.identificatie`
 - WHEN `InboundBerichtTranslator::translate()` is called
 - THEN a normalised `{kind: "document", ...}` array SHALL be returned, including the related zaak's `zaakIdentificatie`
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: each recognised verwerkingssoort (T/W/I/V) is accepted
 - GIVEN a `zakLk01` envelope with `verwerkingssoort` set to each of `T`, `W`, `I`, `V` in turn
 - WHEN translated
 - THEN each SHALL be accepted and echoed back on the normalised result, and an unrecognised code SHALL raise `StufZknTranslationException`
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: a noValue/nil field is read as null, never an empty-string literal
 - GIVEN an object field marked `StUF:noValue="geenWaarde" xsi:nil="true"`
 - WHEN translated
 - THEN the corresponding normalised field SHALL be `null`, distinct from a present-but-empty value
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: a missing referentienummer or identificatie never reaches an OR mapping — literal-leak guard
 - GIVEN a `zakLk01` envelope missing `stuurgegevens.referentienummer` (or, separately, `object.identificatie`)
 - WHEN `InboundBerichtTranslator::translate()` is called
 - THEN `StufZknTranslationException` SHALL be raised before any mapping is returned — no guessed correlation reference or business key
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
 
 #### Scenario: an XXE payload in an inbound envelope is rejected or left unexpanded
 - GIVEN an inbound envelope carrying an external entity reference
 - WHEN translated
 - THEN the entity SHALL never be resolved into the translation result — proven by the translator either raising `StufZknTranslationException` (malformed after the DOCTYPE-carrying parse) or, if parsed, the result never surfacing external file content
-- @e2e exclude backend XML hardening — covered by PHPUnit
 
 ### Requirement: Outbound zakLk01 kennisgeving translation with a literal-leak guard (REQ-003)
 
@@ -122,19 +113,16 @@ shared `StufLiteralLeakGuard` as defense in depth.
 - GIVEN an OR/ZGW zaak object with every required field populated
 - WHEN `OutboundKennisgevingTranslator::translate()` is called with `verwerkingssoort: "T"`
 - THEN a well-formed `zakLk01` envelope SHALL be returned with `StUF:verwerkingssoort="T"` and every populated field present
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: a missing required field never reaches the XML — literal-leak guard
 - GIVEN an OR/ZGW zaak object missing `zaaktypeCode`
 - WHEN `OutboundKennisgevingTranslator::translate()` is called
 - THEN `StufZknTranslationException` SHALL be raised before any XML is built
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
 
 #### Scenario: the rendered envelope round-trips structurally through the inbound translator
 - GIVEN a zaak translated outbound to a `zakLk01` envelope
 - WHEN that envelope is fed back through `InboundBerichtTranslator::translate()`
 - THEN the same `kind`, `verwerkingssoort`, `identificatie`, and `referentienummer` SHALL be recovered — proving both directions agree on the same wire shape
-- @e2e exclude backend round-trip proof — covered by PHPUnit
 
 ### Requirement: Bv03/Fo03 acknowledgement shaping (REQ-004)
 
@@ -151,13 +139,11 @@ caught exception's own message text.
 - GIVEN an inbound `zakLk01` that translates and upserts successfully
 - WHEN the reply is built
 - THEN a well-formed `Bv03Bericht` SHALL be returned carrying `StUF:crossRefnummer` equal to the inbound message's `referentienummer`
-- @e2e exclude backend ack shaping — covered by PHPUnit
 
 #### Scenario: an unprocessable message replies with a Fo03 and leaks no internal detail
 - GIVEN an inbound message that fails translation or OR upsert with an exception carrying sensitive detail
 - WHEN the fault reply is built
 - THEN the `Fo03Bericht`'s `omschrijving` SHALL be the fixed catalogue text only — the raw exception message SHALL NEVER appear anywhere in the reply XML
-- @e2e exclude backend fault-safety — covered by PHPUnit
 
 ### Requirement: Inbound SOAP endpoint with Bv03/Fo03 shaping (REQ-005)
 
@@ -177,19 +163,16 @@ never throws out to the controller.
 - GIVEN no active `type=stuf-zkn` source exists
 - WHEN a request is posted to the inbound endpoint
 - THEN the response SHALL be 401, and signature verification SHALL never even run
-- @e2e exclude backend auth gate — covered by PHPUnit
 
 #### Scenario: an unsigned or tampered request is rejected before any processing
 - GIVEN an active source with a configured webhook secret
 - WHEN a request arrives with a missing or invalid signature
 - THEN the response SHALL be 401 with an undifferentiated error body, and `receiveInbound()` SHALL never be called
-- @e2e exclude backend auth gate — covered by PHPUnit
 
 #### Scenario: a verified request always receives an XML Bv03/Fo03 reply
 - GIVEN a verified signature
 - WHEN the request is processed (successfully or not)
 - THEN the HTTP response SHALL be 200 with `Content-Type: text/xml; charset=utf-8` carrying the sync service's `Bv03`/`Fo03` reply verbatim
-- @e2e exclude backend endpoint shaping — covered by PHPUnit
 
 ### Requirement: StufZkn outbound provider abstraction with log and REST bindings (REQ-001)
 
@@ -209,19 +192,16 @@ implementing a new/bespoke TLS layer.
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `send()` is called
 - THEN a synthetic `MOCK-STUFZKN-<n>` ref SHALL be returned with no outbound HTTP call
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the REST provider sends the expected content-type and mTLS routing
 - GIVEN a source with `configuration.provider: rest`
 - WHEN `send()` is dispatched with `authentication.mode=mtls` configured
 - THEN the request SHALL route through `MtlsTransportService` (not the plain Guzzle client) carrying `Content-Type: text/xml; charset=utf-8` and the envelope XML verbatim as the raw body
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: token mode never routes through the mTLS transport
 - GIVEN a source with `authentication.mode` absent or `token`
 - WHEN `send()` is dispatched
 - THEN `MtlsTransportService::request()` SHALL never be invoked — token mode is unchanged
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 ### Requirement: Outbound kennisgeving dispatch with per-message audit (REQ-006)
 
@@ -240,25 +220,21 @@ exception MUST be logged and skipped, never aborting the sweep.
 - GIVEN a valid zaak and an active source (log provider)
 - WHEN `sendKennisgeving()` is called
 - THEN a `stuf_message` row SHALL be persisted with `direction: outbound`, `status: sent`
-- @e2e exclude backend per-message audit — covered by PHPUnit
 
 #### Scenario: a failed outbound send persists a failed record and rethrows
 - GIVEN an active source whose provider transport fails
 - WHEN `sendKennisgeving()` is called
 - THEN a `stuf_message` row SHALL be persisted with `status: failed` and the error detail BEFORE `StufZknProviderException` is rethrown
-- @e2e exclude backend per-message audit — covered by PHPUnit
 
 #### Scenario: a request with no active source returns not_configured
 - GIVEN no active `type=stuf-zkn` source
 - WHEN the outbound endpoint is called
 - THEN the response SHALL be 503 with `error: "not_configured"`, not an unhandled exception
-- @e2e exclude backend not-configured behaviour — covered by PHPUnit
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed `stuf_message` rows, one of which fails again on retry
 - WHEN `StufZknRetryJob::run()` executes
 - THEN the other row SHALL still be retried and marked `sent` — the sweep SHALL NOT abort on the first failure
-- @e2e exclude backend retry isolation — covered by PHPUnit
 
 ### Requirement: Idempotent redelivery and OR upsert-by-identificatie (REQ-007)
 
@@ -268,19 +244,16 @@ A redelivered inbound message (identical `stuurgegevens.referentienummer`, previ
 - GIVEN a `zakLk01` already processed once (its `stuf_message` row has `status: processed`)
 - WHEN the identical envelope (same `referentienummer`) is received again
 - THEN a `Bv03` SHALL still be returned, but no new `stuf_message` row and no new OR upsert SHALL occur
-- @e2e exclude backend idempotency — covered by PHPUnit
 
 #### Scenario: vervallen marks an existing zaak vervallen rather than deleting it
 - GIVEN an existing OR zaak matching the inbound `identificatie`
 - WHEN a `zakLk01` with `verwerkingssoort="V"` is received
 - THEN the OR record's `status` SHALL be set to `vervallen`, and no other fields SHALL be wiped
-- @e2e exclude backend vervallen handling — covered by PHPUnit
 
 #### Scenario: inbound receipt works even with no active source configured
 - GIVEN no active `type=stuf-zkn` source exists
 - WHEN a signature-verified `zakLk01` is received (signature verified against a source that DOES exist but is not `isEnabled`, or against a fallback path)
 - THEN the message SHALL still translate, upsert into the default target register/schema, and receive a `Bv03` — inbound receipt never depends on outbound configuration
-- @e2e exclude backend not-configured resilience — covered by PHPUnit
 
 ### Requirement: stuf_message OR schema and orphaned-capability-proof routing (REQ-008)
 
@@ -298,13 +271,11 @@ invocation, not merely declared.
 - GIVEN `lib/Settings/integriq_register.json`
 - WHEN `RegisterDescriptorTest` runs
 - THEN `stuf_message` SHALL appear in both the register's `schemas[]` list and `components.schemas`, with a non-empty `properties` block
-- @e2e exclude backend descriptor integrity — covered by PHPUnit
 
 #### Scenario: the retry job actually invokes the sync service
 - GIVEN `StufZknRetryJob::run()`
 - WHEN executed
 - THEN `StufZknSyncService::retryFailed()` SHALL be invoked exactly once per run — proving wiring, not just declaration
-- @e2e exclude backend orphaned-capability proof — covered by PHPUnit
 
 ### Requirement: The inbound endpoint acts as the StUF-ZKN connection's account (REQ-020)
 
@@ -317,7 +288,6 @@ invocation, not merely declared.
 - THEN it is stored
 - AND the zaak or document write runs as that account
 - AND the `stuf_message` row is written by the engine, not as that account
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A write the account may not make is answered with a Fo03
 
@@ -325,14 +295,12 @@ invocation, not merely declared.
 - WHEN a correctly signed delivery arrives
 - THEN the answer is a Fo03
 - AND a `failed` `stuf_message` row records it
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A connection without a usable account answers 503
 
 - GIVEN a `stuf-zkn-webhook` consumer without an account
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A body over the ceiling answers 413
 
@@ -346,7 +314,6 @@ invocation, not merely declared.
 - GIVEN a `stuf-zkn-webhook` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 ### Requirement: The zaaktype travels as the ZDS isVan relation
 

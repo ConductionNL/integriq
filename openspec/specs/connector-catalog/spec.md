@@ -56,7 +56,6 @@ The system MUST provide a detail modal for each catalog item, opened from its ca
 - GIVEN an operator's groups ARE mapped to `catalog.instantiate` in the action matrix, but that operator is not a Nextcloud admin
 - WHEN the operator calls the instantiate endpoint for a source-template catalog item
 - THEN the underlying Source create call is rejected by OpenRegister's admin-only authorization on the `source` schema, independent of the action-matrix result
-- @e2e exclude OpenRegister data-layer authorization (`99-source-lockdown.json`) is enforced inside OR's saveObject, not reachable as an integriq UI flow — verified by the ocon#147 lockdown fragment; the action-layer gate is covered by PHPUnit
 
 ### Requirement: A single PHP-side adapter metadata registry is the source of truth for catalog entries (REQ-003)
 
@@ -67,7 +66,6 @@ The system MUST assemble catalog entries from exactly one service, `CatalogRegis
 - WHEN the next `CatalogRegistryService` materialization repair-step run occurs
 - THEN a corresponding `catalog_item` object is created or updated
 - AND it appears on the Catalog page without any change to `CatalogItemCard.vue` or the manifest
-- @e2e exclude backend registry/materialisation behaviour (registering a 5th provider is not a browser flow) — covered by PHPUnit `CatalogRegistryServiceTest::testNewProviderAppearsWithoutCodeChange`
 
 #### Scenario: Materialization is idempotent
 - GIVEN a `catalog_item` object already exists for the PDOK WMS adapter with a given slug
@@ -111,7 +109,6 @@ curated template or a recorded reason in the back-office README.
 - GIVEN a curated template with no `verifiedAgainst`
 - WHEN the library is validated
 - THEN validation fails naming the file
-- @e2e exclude a build-time validation; covered by `tests/validate-connector-templates.js`
 
 ### Requirement: Generated SaaS templates come from a pinned directory and a reviewed allow-list (REQ-CCX-003)
 
@@ -131,7 +128,6 @@ NOT carry a credential. The Marketplace card MUST say the template is generated.
 - GIVEN an API in the snapshot that is not on the allow-list
 - WHEN the generator runs
 - THEN no template is written for it
-- @e2e exclude a build-time script; covered by PHPUnit on the generator
 
 ### Requirement: The Store counts only real connectors, once each (REQ-CCX-004)
 
@@ -160,4 +156,3 @@ Integriq MUST list a dormant source template in its catalogue for the Peppol acc
 - GIVEN a developer adds a bookkeeping template whose slug has no category override
 - WHEN the unit tests run
 - THEN the catalogue category test fails and names the slug
-- @e2e exclude a unit test guard; covered by PHPUnit

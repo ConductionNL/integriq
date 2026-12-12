@@ -19,14 +19,12 @@ as `taskUuid`. A mirror failure SHALL NOT fail the suspension.
 - **GIVEN** an endpoint rule pipeline suspending on an approval rule
 - **WHEN** the approval_request is persisted
 - **THEN** a shared task is created with the approver group, expiry and behaviours, and the record carries its uuid
-- @e2e exclude {cross-app persistence seam; covered by unit tests against the stubbed shared service}
 
 #### Scenario: a failing shared service does not block the suspension
 
 - **GIVEN** a shared task service that throws on import
 - **WHEN** the pipeline suspends
 - **THEN** the approval_request is created and pending, without a `taskUuid`, and the failure is logged
-- @e2e exclude {fault injection on a peer app; covered by unit tests}
 
 ### Requirement: A decision closes the mirrored task
 
@@ -40,14 +38,12 @@ missing or already-closed mirror SHALL NOT fail the decision.
 - **GIVEN** a pending approval_request carrying a `taskUuid`
 - **WHEN** an authorized approver approves it
 - **THEN** the mirrored task is closed with outcome `approved`, attributed to the deciding user
-- @e2e exclude {cross-app close seam; covered by unit tests against the stubbed shared service}
 
 #### Scenario: a dead-letter rejection routes the mirror the same way
 
 - **GIVEN** a pending approval_request with `onReject: dead_letter` and a `taskUuid`
 - **WHEN** an authorized approver rejects it with a comment
 - **THEN** the record and the mirrored task both end dead-lettered
-- @e2e exclude {cross-app close seam; covered by unit tests}
 
 ### Requirement: The shared sweep owns the mirror's expiry
 
@@ -89,14 +85,12 @@ cancelled mirror SHALL change nothing.
 - **GIVEN** a pending approval_request with a mirrored task
 - **WHEN** a member of its approver group claims the task and completes it as `approved`
 - **THEN** the suspended run resumes and the record is `approved`, attributed to that member
-- @e2e exclude {cross-app decision seam; covered by unit tests through the real decision service}
 
 #### Scenario: a completer outside the approver group decides nothing
 
 - **GIVEN** a pending approval_request with a mirrored task
 - **WHEN** the task is completed by a user who is not in the approver group, or whom the action matrix refuses
 - **THEN** the record stays pending and the refusal is logged
-- @e2e exclude {cross-app decision seam; covered by unit tests}
 
 ### Requirement: The approver group is notified once
 
@@ -111,14 +105,12 @@ left unnotified and never notified twice.
 - **GIVEN** a suspension whose mirror is created and offered to the approver group
 - **WHEN** the approval_request is announced
 - **THEN** integriq sends no notification of its own
-- @e2e exclude {cross-app notification seam; covered by unit tests}
 
 #### Scenario: a refused offer falls back to integriq's notification
 
 - **GIVEN** a shared task service that refuses the offer
 - **WHEN** the approval_request is announced
 - **THEN** integriq notifies every member of the approver group itself
-- @e2e exclude {fault injection on a peer app; covered by unit tests}
 
 ### Requirement: The mirror speaks the user's language
 
@@ -130,4 +122,3 @@ integriq's catalogue, in every locale the app ships.
 - **GIVEN** a suspension created in a Dutch session
 - **WHEN** the mirror is created
 - **THEN** its title and description are the Dutch catalogue entries
-- @e2e exclude {cross-app persistence seam; covered by unit tests}
