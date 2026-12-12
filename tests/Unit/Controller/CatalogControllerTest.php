@@ -333,6 +333,62 @@ class CatalogControllerTest extends TestCase {
 	}//end testInstantiateMockSeededCreatesFromSeedTemplate()
 
 	/**
+	 * OpenRegister answers the Source lookup by slug with an exception when no
+	 * Source carries that slug yet: that counts as "no Source", so one is
+	 * created from the seed template instead of the error surfacing.
+	 *
+	 * @return void
+	 */
+	public function testInstantiateCreatesFromSeedWhenTheSourceLookupThrows(): void {
+		$item = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'slug' => 'source-template:brp-haalcentraal',
+				'mechanism' => 'mock-seeded',
+				'sourceTemplateSlug' => 'brp-haalcentraal',
+			],
+			'item-uuid'
+		);
+		$createdSource = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['slug' => 'brp-haalcentraal', 'isEnabled' => true],
+			'new-source-uuid'
+		);
+
+		$lookups = [];
+		$this->orObjectService->method('find')->willReturnCallback(
+			static function (string $id) use ($item, &$lookups) {
+				$lookups[] = $id;
+				if ($id === 'brp-haalcentraal') {
+					throw new DoesNotExistException('no source with this slug');
+				}
+
+				return $item;
+			}
+		);
+		$this->orObjectService->expects($this->once())
+			->method('saveObject')
+			->willReturnCallback(
+				function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use ($createdSource) {
+					$this->assertSame('brp-haalcentraal', $object['slug']);
+					$this->assertTrue($object['isEnabled']);
+					$this->assertSame('source', $options->target->schema);
+					$this->assertNull($options->uuid);
+					return $createdSource;
+				}
+			);
+
+		$response = $this->makeController()->instantiate('item-uuid');
+
+		$this->assertSame(['item-uuid', 'brp-haalcentraal'], $lookups);
+		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
+		$this->assertSame(
+			['created' => true, 'type' => 'source', 'id' => 'new-source-uuid', 'action' => 'enabled'],
+			$response->getData()
+		);
+	}//end testInstantiateCreatesFromSeedWhenTheSourceLookupThrows()
+
+	/**
 	 * instantiate() answers 404 for an unknown catalog item and writes nothing.
 	 *
 	 * @return void

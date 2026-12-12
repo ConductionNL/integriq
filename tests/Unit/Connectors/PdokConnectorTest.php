@@ -289,6 +289,8 @@ class PdokConnectorTest extends TestCase {
 			'lookup-stored-other-address' => ['lookup', ['stored' => [['pdokId' => 'weg-9', 'fetchedAt' => $fresh]], 'status' => 200]],
 			'lookup-stored-stale' => ['lookup', ['stored' => [['pdokId' => 'adr-1', 'fetchedAt' => '2001-01-01T00:00:00Z']], 'status' => 200]],
 			'lookup-no-register' => ['lookup', ['noRegister' => true, 'status' => 200]],
+			// The register holds no address for this id: the lookup goes to PDOK.
+			'lookup-stored-empty' => ['lookup', ['stored' => [], 'status' => 200]],
 			'reverse-stored-empty-upstream-200' => ['reverse', ['stored' => [], 'status' => 200]],
 			'reverse-write-fails' => ['reverse', ['stored' => [], 'status' => 200, 'saveFails' => true]],
 			'reverse-stored-fresh' => ['reverse', ['stored' => [['pdokId' => 'adr-2', 'fetchedAt' => $fresh], ['pdokId' => 'adr-3', 'fetchedAt' => $fresh]]]],
