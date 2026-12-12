@@ -170,7 +170,7 @@ test.describe('developer portal', () => {
 		await ensureAccount(request, OUTSIDER, false)
 	})
 
-	// @e2e access-developer-portal-and-subscriptions::a-developer-browses-the-portal
+	// @e2e api-product-gateway::a-developer-browses-the-portal
 	test('a developer sees the public products with their tiers, and no private product', async ({
 		browser,
 		playwright,
@@ -249,7 +249,7 @@ test.describe('developer portal', () => {
 		}
 	})
 
-	// @e2e access-developer-portal-and-subscriptions::a-request-waits-for-the-approver
+	// @e2e api-product-gateway::a-request-waits-for-the-approver
 	test('a developer creates an application and a request on an approval tier waits for the approver', async ({
 		browser,
 		playwright,
@@ -356,7 +356,7 @@ test.describe('developer portal', () => {
 		}
 	})
 
-	// @e2e access-developer-portal-and-subscriptions::a-developer-replaces-a-leaked-key
+	// @e2e api-product-gateway::a-developer-replaces-a-leaked-key
 	test('a developer replaces a key of their own application, and another developer cannot reach it', async ({
 		browser,
 		playwright,
