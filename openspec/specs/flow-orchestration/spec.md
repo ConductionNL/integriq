@@ -454,8 +454,6 @@ while the route says flow B will PUT A's steps over B on the next save.
 - **WHEN** they Discard
 - **THEN** the name and the step list return to what was loaded
 - **AND** Save and Discard are no longer offered
-- @e2e exclude requires a seeded flow with steps and a multi-field edit —
-  covered by the store's unit tests
 
 #### Scenario: switching flows does not carry the draft across
 
@@ -496,8 +494,6 @@ an error.
 - **WHEN** they trigger a manual run
 - **THEN** a flow run is created for that flow
 - **AND** its status is reflected on the page without a reload
-- @e2e exclude needs a runnable seeded flow and a run to complete, which the e2e
-  seed does not build. Covered by the engine's unit tests only.
 
 #### Scenario: a suspended run is not shown as a failure
 
@@ -552,15 +548,12 @@ the operator has asked for any of them.
 - **WHEN** the admin expands that run in the run log
 - **THEN** the run's per-step entries are fetched and listed with their type,
   status and any error
-- @e2e exclude needs a flow with recorded runs, which the e2e seed does not
-  create. Covered by the engine's unit tests only.
 
 #### Scenario: an empty history says so
 
 - **GIVEN** a flow that has never run
 - **WHEN** the admin opens its run log
 - **THEN** an empty state is shown rather than an empty list
-- @e2e exclude the empty run-log state has no e2e covering it.
 
 ### Requirement: A node that calls a Source once per item dispatches those calls concurrently (REQ-015)
 
