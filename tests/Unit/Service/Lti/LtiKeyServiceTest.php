@@ -558,4 +558,24 @@ class LtiKeyServiceTest extends TestCase {
 
 		$this->assertSame([], $this->registrations['plat-1']['signingKeys']);
 	}//end testGenerateKeyFailsWhenOpenSslCannotMakeAKey()
+
+	/**
+	 * When no temp file can be allocated for the public JWK, generateKey() fails and the registration keeps no key.
+	 *
+	 * @return void
+	 */
+	public function testGenerateKeyFailsWhenNoTempFileCanBeAllocated(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('plat-1', 'lti_platform');
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+
+		try {
+			$service->generateKey('lti_platform', 'plat-1', 'RS256');
+			$this->fail('A key without a public JWK must not be stored.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Could not allocate temp file for LTI key generation', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->registrations['plat-1']['signingKeys']);
+	}//end testGenerateKeyFailsWhenNoTempFileCanBeAllocated()
 }//end class

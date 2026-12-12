@@ -26,8 +26,7 @@
  * Never shadow a function in a namespace where a test already declares one
  * without a function_exists() guard: that is a redeclaration fatal.
  * Never shadow a function a test fixture already shadows in that namespace
- * (OCA\Integriq\Controller file_get_contents, OCA\Integriq\Service tempnam
- * and chmod, OCA\Integriq\Service\Helper, OCA\Integriq\Service\Mail\Transport
+ * (OCA\Integriq\Controller file_get_contents, OCA\Integriq\Service\Helper, OCA\Integriq\Service\Mail\Transport
  * imap_*, OCA\Integriq\Outbound\Identity dns_get_record): whichever file
  * loads first wins, and the fixture's own behaviour would be lost.
  *

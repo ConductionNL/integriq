@@ -330,4 +330,35 @@ class DSOSignatureVerifierServiceCoverageTest extends TestCase {
 
 		$this->assertFalse($this->service->verify($signature, $body, $trust));
 	}//end testASigningCertificateWithoutALoadablePublicKeyFailsVerification()
+
+	/**
+	 * Without a temp file for the untrusted bundle, the chain check is refused
+	 * and the root CA file already written is removed again.
+	 *
+	 * @return void
+	 */
+	public function testAChainCheckWithoutATempFileIsRefusedAndLeavesNoFile(): void {
+		$made = [];
+		FunctionShadow::override(
+			'tempnam',
+			static function (array $args, callable $real) use (&$made): string|false {
+				if ($made !== []) {
+					return false;
+				}
+
+				$made[] = $real(...$args);
+				return $made[0];
+			}
+		);
+
+		try {
+			$this->service->chainIsTrusted(self::$signingCertPem, self::$rootCaPem);
+			$this->fail('A chain check without a temp file must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Unable to allocate a temporary file for PKIoverheid chain validation.', $e->getMessage());
+		}
+
+		$this->assertCount(1, $made);
+		$this->assertFileDoesNotExist($made[0]);
+	}//end testAChainCheckWithoutATempFileIsRefusedAndLeavesNoFile()
 }//end class

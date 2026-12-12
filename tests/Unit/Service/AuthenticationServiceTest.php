@@ -19,63 +19,16 @@
 
 declare(strict_types=1);
 
-// Test spy for AuthenticationService::getRSJWK()'s temp-file creation calls.
-// PHP resolves an unqualified function call against the CALLER's namespace
-// before falling back to the global namespace, so declaring `tempnam()` /
-// `chmod()` here (in the SAME namespace as AuthenticationService) lets the
-// tests below observe the exact filename/permission calls the private
-// getRSJWK() method makes — every call is transparently delegated to the
-// real global function, so production behaviour is completely unchanged.
-// This is the "decorated temp-dir helper / spy pattern" the secret-hygiene
-// test plan (TC-14/TC-15) calls out as acceptable, since getRSJWK() deletes
-// its temp file in a `finally` block before control returns to the caller,
-// making the live file otherwise unobservable from a black-box test.
-
-namespace OCA\Integriq\Service {
-	if (function_exists(__NAMESPACE__ . '\\tempnam') === false) {
-		$GLOBALS['__oc_tempnam_spy_calls'] = [];
-
-		/**
-		 * Spy wrapper around the global tempnam().
-		 *
-		 * @param string $directory Directory in which to create the file.
-		 * @param string $prefix Filename prefix.
-		 *
-		 * @return string|false The real tempnam() return value.
-		 */
-		function tempnam(string $directory, string $prefix): string|false {
-			$result = \tempnam($directory, $prefix);
-			$GLOBALS['__oc_tempnam_spy_calls'][] = $result;
-
-			return $result;
-		}//end tempnam()
-	}//end if
-
-	if (function_exists(__NAMESPACE__ . '\\chmod') === false) {
-		$GLOBALS['__oc_chmod_spy_calls'] = [];
-
-		/**
-		 * Spy wrapper around the global chmod().
-		 *
-		 * @param string $filename The file to chmod.
-		 * @param integer $permissions The permission bits to apply.
-		 *
-		 * @return boolean The real chmod() return value.
-		 */
-		function chmod(string $filename, int $permissions): bool {
-			$GLOBALS['__oc_chmod_spy_calls'][] = [
-				'filename' => $filename,
-				'permissions' => $permissions,
-			];
-
-			return \chmod($filename, $permissions);
-		}//end chmod()
-	}//end if
-}//end namespace
+// getRSJWK()'s temp-file calls (tempnam/chmod in OCA\Integriq\Service,
+// made by PemKeyFile) are observed through the shared pass-through shadows in
+// tests/Support/function-shadows/OCA.Integriq.Service.php: getRSJWK() deletes
+// its temp file in a `finally` block, so the file is otherwise unobservable
+// from a black-box test (secret-hygiene TC-14/TC-15).
 
 namespace OCA\Integriq\Tests\Unit\Service {
 
 	use OCA\Integriq\Service\AuthenticationService;
+	use OCA\Integriq\Tests\Support\FunctionShadow;
 	use PHPUnit\Framework\TestCase;
 	use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 	use Twig\Loader\ArrayLoader;
@@ -111,7 +64,45 @@ namespace OCA\Integriq\Tests\Unit\Service {
 
 			$this->service = new AuthenticationService(new ArrayLoader([]));
 
+			// Spy on getRSJWK()'s temp-file calls (PemKeyFile, same namespace)
+			// through the shared shadows; every call reaches the real function
+			// unless a test sets __oc_tempnam_fail.
+			$GLOBALS['__oc_tempnam_spy_calls'] = [];
+			$GLOBALS['__oc_chmod_spy_calls'] = [];
+			$GLOBALS['__oc_tempnam_fail'] = false;
+			FunctionShadow::override(
+				'tempnam',
+				static function (array $args, callable $real): string|false {
+					if ($GLOBALS['__oc_tempnam_fail'] === true) {
+						return false;
+					}
+
+					$result = $real(...$args);
+					$GLOBALS['__oc_tempnam_spy_calls'][] = $result;
+
+					return $result;
+				}
+			);
+			FunctionShadow::override(
+				'chmod',
+				static function (array $args, callable $real): bool {
+					$GLOBALS['__oc_chmod_spy_calls'][] = ['filename' => $args[0], 'permissions' => $args[1]];
+
+					return $real(...$args);
+				}
+			);
+
 		}//end setUp()
+
+		/**
+		 * Drop the spies.
+		 *
+		 * @return void
+		 */
+		protected function tearDown(): void {
+			FunctionShadow::reset();
+			parent::tearDown();
+		}//end tearDown()
 
 		/**
 		 * REQ-STUF-012 scenario "UsernameToken header added to SOAP request":
@@ -432,6 +423,34 @@ namespace OCA\Integriq\Tests\Unit\Service {
 			$tempPath = $GLOBALS['__oc_tempnam_spy_calls'][0];
 			$this->assertFileDoesNotExist($tempPath);
 		}//end testGetRSJWKRemovesTempFileWhenKeyParsingFails()
+
+		/**
+		 * No temp file can be allocated for the RSA key: the JWT is refused
+		 * with that reason and no key material was written anywhere.
+		 *
+		 * @return void
+		 *
+		 * @spec openspec/specs/authentication-twig/spec.md#requirement-jwt-token-minting-with-hsrsps-algorithms-req-002
+		 */
+		public function testGetRSJWKRefusesWhenNoTempFileCanBeAllocated(): void {
+			$GLOBALS['__oc_chmod_spy_calls'] = [];
+			$GLOBALS['__oc_tempnam_fail'] = true;
+
+			try {
+				$this->service->fetchJWTToken(
+					[
+						'payload' => '{"sub":"x"}',
+						'secret' => base64_encode('-----BEGIN PRIVATE KEY-----'),
+						'algorithm' => 'RS256',
+					]
+				);
+				$this->fail('Expected the JWT to be refused.');
+			} catch (\Exception $exception) {
+				$this->assertSame('Could not allocate a temp file for the private key.', $exception->getMessage());
+			}
+
+			$this->assertSame([], $GLOBALS['__oc_chmod_spy_calls']);
+		}//end testGetRSJWKRefusesWhenNoTempFileCanBeAllocated()
 
 		/**
 		 * The OAuth basic_auth option is the string pair Guzzle's typed `auth`

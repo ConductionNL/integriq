@@ -388,4 +388,29 @@ class EudiIssuerKeyServiceTest extends TestCase {
 
 		$this->assertSame([], $this->configStore);
 	}//end testAKeyWithoutReadableDetailsIsRefusedAndNothingIsStored()
+
+	/**
+	 * Without a temp file for the key, neither the public JWK nor a signature is produced.
+	 *
+	 * @return void
+	 */
+	public function testNoTempFileRefusesThePublicJwkAndTheSignature(): void {
+		$service = $this->makeService();
+		$service->generateKey('org-1');
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+
+		try {
+			$service->getActivePublicJwk('org-1');
+			$this->fail('A public JWK without a key file must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Could not allocate temp file for EUDI issuer key', $e->getMessage());
+		}
+
+		try {
+			$service->signJwt('org-1', ['sub' => 'x']);
+			$this->fail('A signature without a key file must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Could not allocate temp file for EUDI issuer signing key', $e->getMessage());
+		}
+	}//end testNoTempFileRefusesThePublicJwkAndTheSignature()
 }//end class

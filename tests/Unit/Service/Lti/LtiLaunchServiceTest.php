@@ -38,6 +38,7 @@ use OCA\Integriq\Service\Lti\LtiKeyService;
 use OCA\Integriq\Service\Lti\LtiLaunchService;
 use OCA\Integriq\Service\Lti\LtiRegistrationResolverService;
 use OCA\Integriq\Tests\Helpers\ArrayCache;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\ICacheFactory;
 use OCP\IGroupManager;
@@ -817,6 +818,82 @@ class LtiLaunchServiceTest extends TestCase {
 		$this->assertSame($activeKey['kid'], $header['kid']);
 
 	}//end testPlatformRoleLaunchSignedWithToolActiveKey()
+
+	/**
+	 * With no temp file for the tool's private key, the launch is refused as a
+	 * server error and no id_token is produced.
+	 *
+	 * @return void
+	 */
+	public function testPlatformLaunchWithoutATempFileForTheKeyIsAServerError(): void {
+		$toolUuid = 'tool-uuid-1';
+		$tool = new ObjectEntity();
+		$tool->setUuid($toolUuid);
+		$tool->setObject(['clientId' => 'tool-client-id', 'launchUrl' => 'https://tool.example/launch']);
+
+		$deployment = new ObjectEntity();
+		$deployment->setUuid('dep-tool-1');
+		$deployment->setObject(['deploymentId' => 'deploy-2', 'ltiToolId' => $toolUuid]);
+
+		$resolver = $this->createMock(LtiRegistrationResolverService::class);
+		$resolver->method('findDeploymentByUuid')->willReturnCallback(
+			fn ($uuid) => ($uuid === 'dep-tool-1') ? $deployment : null
+		);
+		$resolver->method('findRegistrationByUuid')->willReturnCallback(
+			fn ($type, $uuid) => ($type === 'lti_tool' && $uuid === $toolUuid) ? $tool : null
+		);
+
+		// Real LtiKeyService with an in-memory registration store so the
+		// tool has a genuine generated active key.
+		$registrations = [$toolUuid => ['signingKeys' => []]];
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('find')->willReturnCallback(
+			function ($id) use (&$registrations) {
+				$entity = new ObjectEntity();
+				$entity->setUuid($id);
+				$entity->setObject($registrations[$id]);
+				return $entity;
+			}
+		);
+		$objectService->method('saveObject')->willReturnCallback(
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$registrations) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
+				$registrations[$uuid] = $object;
+				$entity = new ObjectEntity();
+				$entity->setUuid($uuid);
+				$entity->setObject($object);
+				return $entity;
+			}
+		);
+		$keyService = new LtiKeyService($objectService, new NullLogger(), new \OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto());
+		$keyService->generateKey('lti_tool', $toolUuid);
+
+		$cacheFactory = $this->createMock(ICacheFactory::class);
+		$cacheFactory->method('createDistributed')->willReturn(new ArrayCache());
+
+		$service = new LtiLaunchService(
+			$resolver,
+			$this->makeAuthorizationService(),
+			$this->makeJwksResolver(),
+			$keyService,
+			$cacheFactory,
+			new NullLogger()
+		);
+
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+
+		try {
+			$service->initiatePlatformLaunch('dep-tool-1', 'https://our-platform.example', 'user-42', 'LtiResourceLinkRequest');
+			$this->fail('A launch without a signing key file must be refused.');
+		} catch (LtiValidationException $e) {
+			$this->assertSame('Could not allocate temp file for LTI signing', $e->getMessage());
+			$this->assertSame(500, $e->getHttpStatus());
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testPlatformLaunchWithoutATempFileForTheKeyIsAServerError()
 
 	/**
 	 * buildDeepLinkingResponse() signs the response with the platform
