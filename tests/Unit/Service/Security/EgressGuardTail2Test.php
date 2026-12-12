@@ -101,4 +101,25 @@ class EgressGuardTail2Test extends TestCase {
 
 		$this->assertSame(1, $asked);
 	}//end testAFailedAaaaLookupAddsNoAddresses()
+
+	/**
+	 * An address inet_pton cannot pack is in no range: the range check answers false instead of comparing garbage.
+	 *
+	 * @return void
+	 */
+	public function testAnAddressThatCannotBePackedIsInNoRange(): void {
+		$guard = (new \ReflectionClass(EgressGuard::class))->newInstanceWithoutConstructor();
+		$inAnyRange = new \ReflectionMethod(EgressGuard::class, 'inAnyRange');
+		self::assertTrue($inAnyRange->invoke($guard, '10.1.2.3', ['10.0.0.0/8']), 'the address is in the range when it packs');
+
+		FunctionShadow::override(
+			'inet_pton',
+			static fn (array $args, callable $real): string|false => ($args[0] === '10.1.2.3' ? false : $real(...$args))
+		);
+		try {
+			self::assertFalse($inAnyRange->invoke($guard, '10.1.2.3', ['10.0.0.0/8']));
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testAnAddressThatCannotBePackedIsInNoRange()
 }//end class
