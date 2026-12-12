@@ -381,6 +381,11 @@
 							)
 						}}
 					</p>
+					<SyncSelectionFields
+						v-if="selectionFields.length > 0"
+						:fields="selectionFields"
+						:values="draft.selection || {}"
+						@update:values="draft.selection = $event" />
 					<RuleConditionGroup
 						v-if="!rawConditions"
 						:node="rootConditionGroup"
@@ -455,10 +460,12 @@ import RuleConditionGroup from '../Rule/RuleConditionGroup.vue'
 import SyncConfigWidget from './SyncConfigWidget.vue'
 import SyncMappingPicker from './SyncMappingPicker.vue'
 import SyncReferenceList from './SyncReferenceList.vue'
+import SyncSelectionFields from './SyncSelectionFields.vue'
 import { subjectIdOf } from '../../components/regression/regressionCases.js'
 import liveObjectSubscription from '../../mixins/liveObjectSubscription.js'
 import syncKindOptions from '../../mixins/syncKindOptions.js'
 import { useObjectStore } from '../../store/objectStore.js'
+import { compileSelection, extractSelection, selectionFieldsOf } from './selectionConditions.js'
 // Shared with modals/v2/SynchronizationEditorModal.vue — see syncDraft.js.
 import {
 	CURSOR_COMPARATOR_OPTIONS,
@@ -589,6 +596,7 @@ export default {
 		SyncConfigWidget,
 		SyncMappingPicker,
 		SyncReferenceList,
+		SyncSelectionFields,
 	},
 
 	mixins: [liveObjectSubscription, syncKindOptions],
@@ -724,6 +732,16 @@ export default {
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
 		canSave() {
 			return Boolean(this.draft?.name && this.draft.name.trim().length > 0)
+		},
+
+		/**
+		 * The selection fields this synchronization declares (REQ-CMKT-002).
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
+		 */
+		selectionFields() {
+			return selectionFieldsOf(this.draft?.sourceConfig)
 		},
 
 		/**
@@ -917,6 +935,11 @@ export default {
 		normalizeForDiff(obj) {
 			const base = emptyDraft()
 			const out = { ...base }
+			// A declared selection is read out of the stored conditions; the
+			// builder gets the rest (REQ-CMKT-002).
+			const fields = selectionFieldsOf(obj?.sourceConfig)
+			const { values, rest } = extractSelection(fields, obj?.conditions)
+			out.selection = values
 			for (const key of Object.keys(base)) {
 				if (hasValue(obj, key)) {
 					// Conditions has three valid storage shapes (string, array,
@@ -924,7 +947,7 @@ export default {
 					// JsonLogic coercer so the visual builder sees a group node.
 					out[key] =
 						key === 'conditions'
-							? normaliseConditions(obj[key])
+							? normaliseConditions(fields.length > 0 ? rest : obj[key])
 							: copyLike(base[key], obj[key])
 				}
 			}
@@ -1168,10 +1191,15 @@ export default {
 		 * @spec openspec/specs/sync-editor-ui/spec.md
 		 */
 		savePayload() {
+			const { selection: _stored, ...original } = this.original || {}
+			const { selection, ...draft } = this.draft
 			return {
-				...this.original,
-				...this.draft,
-				conditions: serializeConditions(this.draft.conditions),
+				...original,
+				...draft,
+				conditions: [
+					...serializeConditions(this.draft.conditions),
+					...compileSelection(selectionFieldsOf(draft.sourceConfig), selection),
+				],
 			}
 		},
 

@@ -18,6 +18,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "",
+      "selection": {},
       "sourceConfig": {},
       "sourceHashMapping": "",
       "sourceId": "",
@@ -40,6 +41,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "",
+      "selection": {},
       "sourceConfig": {},
       "sourceHashMapping": "",
       "sourceId": "",
@@ -62,6 +64,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "",
+      "selection": {},
       "sourceConfig": "picked",
       "sourceHashMapping": "",
       "sourceId": "",
@@ -84,6 +87,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "",
+      "selection": {},
       "sourceConfig": "picked",
       "sourceHashMapping": "",
       "sourceId": "picked",
@@ -106,6 +110,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "",
+      "selection": {},
       "sourceConfig": "picked",
       "sourceHashMapping": "",
       "sourceId": "picked",
@@ -128,6 +133,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -159,6 +165,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -196,6 +203,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -228,6 +236,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -260,6 +269,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -292,6 +302,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -324,6 +335,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -356,6 +368,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -388,6 +401,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -420,6 +434,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": "picked",
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -455,6 +470,7 @@ exports[`template handlers > the detail page writes each pick as recorded 1`] = 
       "description": "",
       "followUps": "picked",
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",

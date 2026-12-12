@@ -178,6 +178,7 @@ exports[`SynchronizationDetailPage > loads a stored record 1`] = `
         "f1",
       ],
       "name": "Nightly",
+      "selection": {},
       "sourceConfig": {
         "a": 1,
       },
@@ -309,6 +310,7 @@ exports[`SynchronizationDetailPage > normalises a full record 1`] = `
     "f1",
   ],
   "name": "Nightly",
+  "selection": {},
   "sourceConfig": {
     "a": 1,
   },
@@ -339,6 +341,7 @@ exports[`SynchronizationDetailPage > normalises conditions as a list 1`] = `
   "description": "",
   "followUps": [],
   "name": "",
+  "selection": {},
   "sourceConfig": {},
   "sourceHashMapping": "",
   "sourceId": "",
@@ -360,6 +363,7 @@ exports[`SynchronizationDetailPage > normalises conditions as an object 1`] = `
   "description": "",
   "followUps": [],
   "name": "",
+  "selection": {},
   "sourceConfig": {},
   "sourceHashMapping": "",
   "sourceId": "",
@@ -381,6 +385,7 @@ exports[`SynchronizationDetailPage > normalises null 1`] = `
   "description": "",
   "followUps": [],
   "name": "",
+  "selection": {},
   "sourceConfig": {},
   "sourceHashMapping": "",
   "sourceId": "",
@@ -402,6 +407,7 @@ exports[`SynchronizationDetailPage > normalises nulls everywhere 1`] = `
   "description": "",
   "followUps": [],
   "name": "",
+  "selection": {},
   "sourceConfig": {},
   "sourceHashMapping": "",
   "sourceId": "",
@@ -423,6 +429,7 @@ exports[`SynchronizationDetailPage > normalises objects given as lists 1`] = `
   "description": "",
   "followUps": [],
   "name": "",
+  "selection": {},
   "sourceConfig": {},
   "sourceHashMapping": "",
   "sourceId": "",
@@ -444,6 +451,7 @@ exports[`SynchronizationDetailPage > normalises undefined 1`] = `
   "description": "",
   "followUps": [],
   "name": "",
+  "selection": {},
   "sourceConfig": {},
   "sourceHashMapping": "",
   "sourceId": "",
@@ -634,6 +642,7 @@ exports[`SynchronizationDetailPage > saves with a failed save 1`] = `
         "f1",
       ],
       "name": "Edited",
+      "selection": {},
       "sourceConfig": {
         "a": 1,
       },
@@ -727,6 +736,7 @@ exports[`SynchronizationDetailPage > saves with a failed save without message 1`
         "f1",
       ],
       "name": "Edited",
+      "selection": {},
       "sourceConfig": {
         "a": 1,
       },
@@ -820,6 +830,7 @@ exports[`SynchronizationDetailPage > saves with a saved record 1`] = `
         "f1",
       ],
       "name": "Saved",
+      "selection": {},
       "sourceConfig": {
         "a": 1,
       },
@@ -928,6 +939,7 @@ exports[`SynchronizationDetailPage > saves with nothing saved 1`] = `
         "f1",
       ],
       "name": "Edited",
+      "selection": {},
       "sourceConfig": {
         "a": 1,
       },
@@ -1021,6 +1033,7 @@ exports[`SynchronizationDetailPage > saves with nothing saved with a store error
         "f1",
       ],
       "name": "Edited",
+      "selection": {},
       "sourceConfig": {
         "a": 1,
       },
