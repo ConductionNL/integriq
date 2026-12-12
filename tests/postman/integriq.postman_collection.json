@@ -18,6 +18,16 @@
       "script": {
         "type": "text/javascript",
         "exec": [
+          "// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+          "(function () {",
+          "    const auth = pm.request.auth;",
+          "    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+          "    const admin = pm.variables.get('adminUser') || 'admin';",
+          "    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+          "    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+          "    const url = pm.variables.replaceIn(pm.request.url.toString());",
+          "    pm.cookies.jar().clear(url, function () {});",
+          "})();",
           "// Nextcloud's CSRF/precondition middleware rejects requests that do not",
           "// carry the OCS-APIRequest header with HTTP 412 (Precondition Failed).",
           "// Apply it collection-wide so every request (incl. the action/journey",
