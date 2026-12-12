@@ -7,7 +7,6 @@ status: in-progress
 ## Purpose
 Dispatches outbound HTTP and SOAP calls to configured sources and records each one as a CallLog. It renders templated request configuration, materialises inline certificates to temp files, enforces per-source enablement and rate limits (short-circuiting with synthetic 409/429 logs), translates HTTP verbs to per-CRUD method overrides, supports pre- and post-request support calls, and persists each call with retention-bounded expiry.
 
-@e2e exclude backend outbound HTTP call engine + CallLog persistence (no browser UI) — covered by PHPUnit/Newman
 
 **OpenSpec changes**
 - `source-broker-credentials` (active) — Sources gain a `credentialRef` authentication option; brokered sources dispatch in-process through OpenRegister's `CredentialBrokerService` (constrained proxy, secret injected server-side, never held by Integriq). While active, the normative brokered-dispatch requirements (REQ-SBC-001..004) live in the change's delta spec and merge here on archive.
@@ -50,6 +49,7 @@ recursively call itself with `runningSupportRequest = true` before/after the mai
 respectively, so support-call payloads do not themselves trigger nested support calls.
 
 #### Scenario: a disabled source short-circuits with a synthetic 409 CallLog
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a Source ObjectEntity with `isEnabled = false`
 - **WHEN** `call($source, $endpoint, $method, $config)` runs
@@ -58,6 +58,7 @@ respectively, so support-call payloads do not themselves trigger nested support 
   "This source is not enabled"`, and the source UUID
 
 #### Scenario: a rate-limited source short-circuits with a synthetic 429 CallLog
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a Source with `rateLimitRemaining <= 0` and `rateLimitReset` in the future
 - **WHEN** `call(...)` runs
@@ -65,6 +66,7 @@ respectively, so support-call payloads do not themselves trigger nested support 
 - **AND** the Guzzle client SHALL NOT be invoked
 
 #### Scenario: a successful REST call persists a CallLog without the response body by default
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a healthy Source AND a 200 OK upstream response
 - **WHEN** `call(...)` runs with `config.logBody = false` (or unset)
@@ -74,6 +76,7 @@ respectively, so support-call payloads do not themselves trigger nested support 
   `response.body` for downstream processing
 
 #### Scenario: a 4xx/5xx with logBody=true persists the response body
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a Source with `config.logBody = true` AND an upstream 500 response
 - **WHEN** `call(...)` runs
@@ -81,6 +84,7 @@ respectively, so support-call payloads do not themselves trigger nested support 
   (UTF-8 verbatim, or base64-encoded if the body fails UTF-8 validation)
 
 #### Scenario: preRequest support call does not trigger its own support call
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `config.preRequest = {endpoint: 'x', config: {...}}` AND the main call
   context has `runningSupportRequest = false`
@@ -150,6 +154,7 @@ outcome.
      cert/key files leaked on disk for every async call. See #1012. -->
 
 #### Scenario: an inline cert blob is materialised to an unpredictable, 0600-permissioned file
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `$config = ['cert' => '-----BEGIN CERTIFICATE-----\n…']`
 - **WHEN** `getCertificate($config)` runs
@@ -160,6 +165,7 @@ outcome.
   or world access)
 
 #### Scenario: removeFiles deletes every materialised path without warnings on partial cleanup
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a `$config` with `cert`, `ssl_key`, and `verify` all pointing at
   previously-materialised file paths, and one of the three already deleted by an
@@ -170,6 +176,7 @@ outcome.
 - **AND** the method SHALL return without exception
 
 #### Scenario: asynchronous dispatch still cleans up temp cert files on both success and rejection
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** an asynchronous call configured with an inline `cert` blob
 - **WHEN** the returned Promise settles, whether fulfilled or rejected
@@ -206,6 +213,7 @@ when `CallService::call()` enters with `rateLimitReset <= time()` AND a non-null
 dispatch (rate-limit window has rolled over).
 
 #### Scenario: upstream X-RateLimit-Reset is mirrored to the source
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** an upstream response with header `X-RateLimit-Reset: 1700000000`
 - **WHEN** `sourceRateLimit(...)` runs
@@ -213,6 +221,7 @@ dispatch (rate-limit window has rolled over).
 - **AND** OR `saveObject` SHALL be called for the source
 
 #### Scenario: rate-limit window rolls over before dispatch
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a source with `rateLimitReset = (time() - 60)` (60 seconds in the past)
   AND `rateLimitRemaining = 0`
@@ -221,6 +230,7 @@ dispatch (rate-limit window has rolled over).
 - **AND** the dispatch SHALL proceed (no 429 short-circuit)
 
 #### Scenario: synthetic headers are injected when only a window is configured
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source with `rateLimitWindow = 3600` AND `rateLimitLimit = null`
 - **WHEN** `sourceRateLimit(...)` returns
@@ -261,6 +271,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
 `BadRequestHttpException`; any other value falls through to `SOAP_1_2`.
 
 #### Scenario: a SOAP source dispatch returns a 200 Response with JSON body
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a healthy SOAP Source with a valid WSDL configured AND `soapAction = 'doThing'`
 - **WHEN** `callSoapSource(...)` runs
@@ -269,6 +280,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
   JSON-encoded body
 
 #### Scenario: setupEngine without a WSDL throws
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a Source whose configuration lacks a `wsdl` field
 - **WHEN** `setupEngine(...)` runs
@@ -276,6 +288,7 @@ an integer in `(0,3)` is returned as-is; any other integer throws
   thrown with `message = "No wsdl provided"`
 
 #### Scenario: getSoapVersion accepts string and integer variants
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the input `'soap_1_1'`
 - **WHEN** `getSoapVersion(...)` runs
@@ -308,6 +321,7 @@ payload with the `diffgr` namespace registered. The method MUST navigate to
 and otherwise return the `QueryExecResult` child of the `DocumentElement`.
 
 #### Scenario: a diffgram payload with QueryExecResult returns the parsed child
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** an `$xmlString` containing a `<NewDataSet>` envelope and a
   `<QueryExecResult>` child
@@ -316,6 +330,7 @@ and otherwise return the `QueryExecResult` child of the `DocumentElement`.
 - **AND** the method SHALL return the `QueryExecResult` `SimpleXMLElement`
 
 #### Scenario: a payload without a DocumentElement returns null
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** an `$xmlString` that does not contain a `DocumentElement` XPath match
 - **WHEN** `parseDynamicXsd($xmlString)` runs
@@ -376,6 +391,7 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 `buildAndPersistCallLog()`.
 
 #### Scenario: a CallLog written after an authenticated call contains no plaintext Authorization header
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN a Source configured with `configuration.headers.Authorization = "Bearer live-secret-token-123"`
 - WHEN `CallService::call()` dispatches a request to that source and persists the resulting `call_log`
@@ -399,6 +415,7 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 - AND non-secret query parameters (e.g. `page`) SHALL be retained unmodified
 
 #### Scenario: the brokered-dispatch path redacts identically to the legacy Guzzle path
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - GIVEN a `credentialRef` Source dispatched through `BrokeredCallService`
 - WHEN the resulting CallLog is persisted
@@ -434,6 +451,7 @@ CallLog for the **final** attempt MUST be persisted; intermediate retried
 attempts MUST NOT each produce a separate CallLog row.
 
 #### Scenario: default policy preserves single-attempt behavior
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a Source with no `retryPolicy` configured AND an upstream that
   returns `503` on every call
@@ -442,6 +460,7 @@ attempts MUST NOT each produce a separate CallLog row.
 - **AND** the persisted `call_log.statusCode` SHALL be `503`
 
 #### Scenario: exponential backoff retries a 503 up to maxAttempts
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a Source with `retryPolicy = {maxAttempts: 3, backoffStrategy:
   "exponential", baseDelayMs: 100, maxDelayMs: 1000, jitter: false,
@@ -453,6 +472,7 @@ attempts MUST NOT each produce a separate CallLog row.
 - **AND** the persisted `call_log.statusCode` SHALL be `200`
 
 #### Scenario: a non-retryable status code returns immediately
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a Source with `retryPolicy = {maxAttempts: 3, retryableStatusCodes:
   [429, 503]}` AND an upstream returning `404`
@@ -462,6 +482,7 @@ attempts MUST NOT each produce a separate CallLog row.
 - **AND** the persisted `call_log.statusCode` SHALL be `404`
 
 #### Scenario: synchronization-level override widens the retryable set
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a Source with `retryPolicy = {maxAttempts: 1}` AND a
   Synchronization with `retryPolicyOverride = {maxAttempts: 2,
@@ -494,6 +515,7 @@ excluding configured retryable codes) response MUST reset
 `circuitBreakerState = 'closed'` and `circuitBreakerFailureCount = 0`.
 
 #### Scenario: five consecutive failures open the breaker
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a Source with default breaker thresholds and
   `retryPolicy.retryableStatusCodes` including `503`
@@ -502,6 +524,7 @@ excluding configured retryable codes) response MUST reset
   `circuitBreakerOpenedAt` SHALL be set
 
 #### Scenario: an open breaker short-circuits without dispatching
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a Source with `circuitBreakerState = 'open'` and
   `circuitBreakerOpenedAt` 10 seconds ago (cooldown 30s)
@@ -511,6 +534,7 @@ excluding configured retryable codes) response MUST reset
   `"Circuit breaker is open for this source"`
 
 #### Scenario: a successful half-open probe closes the breaker
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a Source with `circuitBreakerState = 'open'` and
   `circuitBreakerOpenedAt` 35 seconds ago (cooldown 30s)
@@ -520,6 +544,7 @@ excluding configured retryable codes) response MUST reset
   `circuitBreakerFailureCount = 0`
 
 #### Scenario: a failed half-open probe reopens the breaker immediately
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a Source with `circuitBreakerState = 'open'` and
   `circuitBreakerOpenedAt` 35 seconds ago (cooldown 30s)
@@ -547,6 +572,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 `@NoAdminRequired` or `@NoCSRFRequired`.
 
 #### Scenario: an admin manually trips the breaker for a misbehaving upstream
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a healthy Source (`circuitBreakerState = 'closed'`)
 - **WHEN** an admin calls `POST .../sources/{id}/circuit-breaker/trip`
@@ -555,6 +581,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
   until the cooldown elapses or an admin resets it
 
 #### Scenario: an admin manually resets an open breaker
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a Source with `circuitBreakerState = 'open'`
 - **WHEN** an admin calls `POST .../sources/{id}/circuit-breaker/reset`
@@ -563,6 +590,7 @@ endpoints MUST return `404` for an unknown source id and MUST NOT carry
 - **AND** the next call SHALL dispatch normally (no short-circuit)
 
 #### Scenario: a non-admin is rejected
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** an authenticated non-admin user
 - **WHEN** they call either circuit-breaker endpoint
@@ -586,6 +614,7 @@ MUST be a hard config error naming the reference and the match count — never
 a guess.
 
 #### Scenario: a clean credentialId ref is accepted
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a source whose `configuration.authentication` is exactly
   `{"credentialRef": {"credentialId": "00000000-0000-0000-0000-000000000000"}}`
@@ -594,6 +623,7 @@ a guess.
 - **AND** no `authentication` material SHALL appear in the outbound request config
 
 #### Scenario: sibling embedded secret next to credentialRef is a hard config error
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** `configuration.authentication = {"credentialRef": {"credentialId":
   "00000000-0000-0000-0000-000000000000"}, "client_secret": "YOUR_API_KEY_HERE"}`
@@ -603,6 +633,7 @@ a guess.
 - **AND** no outbound request SHALL be dispatched (neither brokered nor Guzzle)
 
 #### Scenario: ambiguous credentialName is a hard config error, never a guess
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** `credentialRef = {"credentialName": "doffin-subscription"}` AND the
   acting user owns two `brokeredcredential` objects with that name
@@ -625,6 +656,7 @@ once per call and never reused across calls. A broker without the field read MUS
 fail closed with a 409 naming the missing capability (integriq#2103).
 
 #### Scenario: one credential supplies the URL, client id and secret
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source with an empty `location`, `configuration.location =
   {"credentialRef": {"credentialId": "<uuid>", "field": "url"}}` and authentication
@@ -634,6 +666,7 @@ fail closed with a 409 naming the missing capability (integriq#2103).
 - **AND** the credential's fields SHALL be read once for the readable placeholders
 
 #### Scenario: a secret field outside the secret positions is refused
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** `configuration.query.apiKey = {"credentialRef": {"credentialId": "<uuid>", "field": "key"}}`
 - **WHEN** `call(...)` runs
@@ -663,6 +696,7 @@ v1 the engine MUST reject as a 409 config error: `credentialRef` on
 config alongside `credentialRef`.
 
 #### Scenario: a brokered call bypasses Guzzle and persists a normal CallLog
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a healthy source with a valid `credentialRef` AND the broker
   reachable in-process AND an upstream 200 response
@@ -674,6 +708,7 @@ config alongside `credentialRef`.
   Guzzle-path call (statusCode 200, headers, body, responseTime, retention)
 
 #### Scenario: each synchronization page is one brokered request
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a synchronization against a brokered source whose upstream
   paginates across 3 pages
@@ -683,6 +718,7 @@ config alongside `credentialRef`.
   existing `sourceRateLimit()` tracking
 
 #### Scenario: upstream 404 through the broker is a completed call
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a brokered source AND the provider upstream returns 404
 - **WHEN** `call(...)` runs
@@ -738,6 +774,7 @@ referenced credential no longer exists, the call MUST fail with a clear 409
 config-error CallLog; the engine MUST NOT fall back to embedded secrets.
 
 #### Scenario: a broker 403 logs the guard name, not the payload
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a brokered source whose credential's allowedApps does not include
   `openconnector`
@@ -748,6 +785,7 @@ config-error CallLog; the engine MUST NOT fall back to embedded secrets.
   the log or error message
 
 #### Scenario: broker absent soft-fails with a config error, no fallback
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a source with a `credentialRef` AND the openregister app disabled
 - **WHEN** `call(...)` runs
@@ -756,6 +794,7 @@ config-error CallLog; the engine MUST NOT fall back to embedded secrets.
 - **AND** no outbound request SHALL be dispatched with embedded secrets
 
 #### Scenario: deleted credential soft-fails with a config error
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a source referencing `credentialId =
   00000000-0000-0000-0000-000000000000` that no longer exists
@@ -788,6 +827,7 @@ MUST continue substituting the page value into the query string exactly as
 before.
 
 #### Scenario: a Source-level method override promotes a default-GET call to POST
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a Source whose `configuration.listMethod` is `"POST"`
 - **WHEN** `call(source, endpoint)` runs with no explicit `method`/`config`
@@ -799,6 +839,7 @@ before.
   before persistence)
 
 #### Scenario: the source's static body template is sent as the request body
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** the same POST-method Source, with `configuration.body` set to a
   static JSON string template
@@ -807,6 +848,7 @@ before.
   byte-for-byte
 
 #### Scenario: a source without a method override keeps dispatching its default method
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a Source with no `createMethod`/`updateMethod`/`destroyMethod`/
   `listMethod`/`readMethod` in its `configuration`
@@ -815,6 +857,7 @@ before.
   a list/fetch call), unchanged from pre-existing behaviour
 
 #### Scenario: body-based pagination substitutes the page value across successive pages
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a synchronization with `sourceConfig.paginationIn: "body"` and
   `sourceConfig.paginationQuery: "page"`, and a Source whose
@@ -827,6 +870,7 @@ before.
   three requests
 
 #### Scenario: body-based pagination without a static body template still sets the page key
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** `sourceConfig.paginationIn: "body"` but the Source has no
   `configuration.body`
@@ -836,6 +880,7 @@ before.
   directive
 
 #### Scenario: query-string pagination is unaffected when paginationIn is omitted
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a synchronization with no `sourceConfig.paginationIn`
 - **WHEN** a page fetch runs
@@ -882,6 +927,7 @@ re-derive redaction from the pre-redaction config.
 
 
 #### Scenario: sessionId is populated for a call inside a traced execution
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a `CallService::call()` dispatch made from within a traced
   endpoint execution (an active `ExecutionTraceContext` with `traceId =
@@ -890,6 +936,7 @@ re-derive redaction from the pre-redaction config.
 - **THEN** `call_log.sessionId` equals `'abc-123'`
 
 #### Scenario: sessionId stays unset for an untraced call
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a `CallService::call()` dispatch with no active
   `ExecutionTraceContext` (e.g. `SourcesController::test()`)
@@ -898,6 +945,7 @@ re-derive redaction from the pre-redaction config.
   behaviour
 
 #### Scenario: the trace's call step reuses the persisted call_log's redacted data
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a traced call to a source configured with a `client_secret`
   form parameter
@@ -936,11 +984,13 @@ MUST NOT offer them. Values stored in them are moved into `configuration` once, 
 repair step (REQ-SDL-002).
 
 #### Scenario: an administrator sets up a source with an API key header
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a source whose configuration has the header `API-KEY` with a key
 - WHEN integriq calls the source
 - THEN the request carries the key in `API-KEY`, and the call log does not show it
 
 #### Scenario: a deprecated field is ignored
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a source with `auth` apikey and a key in the deprecated `apikey` field, and nothing in configuration
 - WHEN integriq calls the source
 - THEN the request carries no key
@@ -965,16 +1015,19 @@ log a secret.
 Integriq MUST render every value in a source's own configuration and headers that is written as a template, just before it sends the call. The template MUST see the source's own data. Rendering MUST run in a sandbox that allows only the functions integriq declares. Request data passed with the call (its query, headers, body, a proxy caller's input, a paging cursor) MUST be sent as written and never rendered, and a template found there MUST be logged as a warning that names the source and the keys but not the values.
 
 #### Scenario: a header carries a value from the source's settings
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a source with header `X-Tenant: {{ source.configuration.tenant }}` and tenant `zuiddrecht`
 - WHEN integriq calls the source
 - THEN the request carries `X-Tenant: zuiddrecht`
 
 #### Scenario: a body field is worked out per call
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a source whose configured body holds a field written as a template
 - WHEN integriq sends the call
 - THEN the body carries the rendered value, not the template text
 
 #### Scenario: data passed with a call is never rendered
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a consumer calling a proxy endpoint with the query `q={{ source.configuration.authentication.password }}`
 - WHEN integriq forwards the call to the source
 - THEN the source receives the literal text, the source's credentials stay out of the request, and the consumer's cookies and Authorization header are not forwarded
@@ -994,6 +1047,7 @@ Integriq MUST pace calls to a source by a configured rate, held in a budget shar
 Integriq MUST let a live gateway call wait at most a configured short time for its turn and otherwise answer 429 with `Retry-After`, without sending the call. Synchronizations, jobs and flows MUST wait as long as the window requires up to a configured maximum, after which a synchronization MUST stop and resume from its cursor on its next run.
 
 #### Scenario: a busy gateway call is told when to come back
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - GIVEN a paced source whose next turn is five seconds away and a live wait limit of two seconds
 - WHEN a consumer calls an endpoint proxied to that source
 - THEN the answer is 429 with `Retry-After: 5`, and the source received nothing
@@ -1012,6 +1066,7 @@ Integriq MUST let a source reference an OAuth 2.0 provider per user instead of o
 When a user calls through a per-user source without a connected account, integriq MUST answer 401 with a problem document that names the provider and gives a link to the credential broker's connect flow.
 
 #### Scenario: a first call leads to the connect screen
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - GIVEN a user who never connected their account
 - WHEN they call the endpoint `me/calendar`
 - THEN the answer is 401 with type `connect-account-required` and a `connectUrl`, and after connecting the same call succeeds
@@ -1021,6 +1076,7 @@ When a user calls through a per-user source without a connected account, integri
 Integriq MUST show each user, in their personal settings, the accounts they connected for integriq sources with the account identity and the last use, and MUST let them disconnect one, which revokes it in the credential broker.
 
 #### Scenario: a user disconnects an account
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a user with a connected Microsoft account
 - WHEN they open personal settings and disconnect it
 - THEN it is gone from the list, and their next call gets the connect prompt

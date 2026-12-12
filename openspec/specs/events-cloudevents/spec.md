@@ -3,7 +3,6 @@
 ## Purpose
 TBD - created by archiving change retrofit-2026-05-24-events-cloudevents. Update Purpose after archive.
 
-@e2e exclude backend CloudEvent fan-out service (event dispatch, no browser UI) — covered by PHPUnit/Newman
 
 ## Requirements
 
@@ -29,6 +28,7 @@ instead of `deliverMessage`. The method MUST log + rethrow on any exception, and
 created `event_message` ObjectEntities.
 
 #### Scenario: an event with no matching subscriptions produces zero messages
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** an event with `type = 'com.example.foo'` and no active subscriptions
   whose `types` array contains that type
@@ -37,6 +37,7 @@ created `event_message` ObjectEntities.
 - **AND** no `event_message` SHALL be persisted
 
 #### Scenario: a matching push subscription with no configured action triggers immediate webhook delivery
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** an event matching subscription `S` (style=push, sink=https://x/cb, `action` absent)
 - **WHEN** `processEvent($event)` runs
@@ -45,6 +46,7 @@ created `event_message` ObjectEntities.
 - **AND** the message persists `status='delivered'` on 2xx response
 
 #### Scenario: filter array short-circuits on first fail
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `filters = [{exact: {a: 1}}, {prefix: {b: 'pre-'}}]`
   and an event with `a = 2`
@@ -53,12 +55,14 @@ created `event_message` ObjectEntities.
 - **AND** the `prefix` filter SHALL NOT be evaluated
 
 #### Scenario: a subscription with empty types[] matches every event type
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `types = []`
 - **WHEN** `doesEventMatchSubscription` runs against any event
 - **THEN** the `types` gate SHALL be a no-op (no rejection on type mismatch)
 
 #### Scenario: a jsonlogic filter evaluates against the event payload
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `filters = [{jsonlogic: {"in": ["invoice", {"var":
   "data.attributes.tags"}]}}]` and an event whose `data.attributes.tags` includes `"invoice"`
@@ -128,6 +132,7 @@ NOT select messages whose `status` is `delivered` or `abandoned`, and MUST NOT r
 its `nextAttempt`.
 
 #### Scenario: 2xx delivery marks the message delivered
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a `pending` push message
 - **WHEN** `deliverMessage(...)` runs AND the sink returns HTTP 200
@@ -136,6 +141,7 @@ its `nextAttempt`.
 - **AND** the method SHALL return `true`
 
 #### Scenario: a failed delivery increments retryCount and schedules a backoff retry
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a `pending` push message with `retryCount = 0`, no `retryPolicy` set on its subscription, AND a
   sink returning HTTP 500
@@ -146,6 +152,7 @@ its `nextAttempt`.
 - **AND** the method SHALL return `false`
 
 #### Scenario: Retry-After delays the next attempt beyond the backoff
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a push message with `retryCount = 0` AND a sink returning HTTP 429
   with `Retry-After: 600`
@@ -154,6 +161,7 @@ its `nextAttempt`.
   because it exceeds the 60s backoff step)
 
 #### Scenario: the final failed attempt transitions the message to terminal abandoned
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a push message with `retryCount = 4` and `$maxRetries = 5` AND a
   failing sink
@@ -163,6 +171,7 @@ its `nextAttempt`.
 - **AND** subsequent `processRetries` sweeps SHALL never select it again
 
 #### Scenario: the sweep retries failed messages whose nextAttempt has passed
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a `failed` message with `retryCount = 2` and `nextAttempt` in the
   past, AND a `failed` message with `nextAttempt` one hour in the future
@@ -170,18 +179,21 @@ its `nextAttempt`.
 - **THEN** `deliverMessage` SHALL be invoked for the first message only
 
 #### Scenario: processRetries respects the maxRetries cap
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a `failed` message with `retryCount = 5` and `processRetries($maxRetries=5)`
 - **WHEN** the sweep runs
 - **THEN** `deliverMessage` SHALL NOT be invoked for that message
 
 #### Scenario: delivered and abandoned messages are never swept
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** one `delivered` message and one `abandoned` message
 - **WHEN** `processRetries(5)` runs
 - **THEN** `deliverMessage` SHALL NOT be invoked for either message
 
 #### Scenario: a subscription-declared retryPolicy overrides the default backoff schedule
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `retryPolicy = {baseSeconds: 30, factor: 2, capSeconds: 1800,
   maxRetries: 3}` and a message at `retryCount = 0` whose delivery fails
@@ -190,6 +202,7 @@ its `nextAttempt`.
 - **AND** the message SHALL reach `status='abandoned'` after its 3rd failed attempt (not the default 5th)
 
 #### Scenario: a partial retryPolicy only overrides the keys it sets
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `retryPolicy = {maxRetries: 8}` only
 - **WHEN** a delivery fails at `retryCount = 0`
@@ -221,6 +234,7 @@ is empty), so the caller can pass it on the next `pull` call to continue paginat
 request.
 
 #### Scenario: a pull call without a cursor returns the first page
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a pull subscription with 150 pending messages and `pull(subscriptionId)`
   with `limit=100`
@@ -230,12 +244,14 @@ request.
 - **AND** subsequent `pull` calls with that cursor SHALL return the remaining 50
 
 #### Scenario: a pull call on a push-style subscription returns 400
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `style='push'`
 - **WHEN** `EventsController::pull($subscriptionId)` runs
 - **THEN** the response SHALL be HTTP 400 with `error = "Subscription is not pull-based"`
 
 #### Scenario: an empty result returns a null cursor
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a pull subscription with zero pending messages
 - **WHEN** `pullEvents(...)` runs
@@ -262,6 +278,7 @@ old state. After persisting the `event`, each handler MUST invoke `processEvent`
 and return its result.
 
 #### Scenario: created handler emits a CloudEvent with full attributes
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a newly-created `ObjectEntity` of type `person` with UUID `uuid-1`
 - **WHEN** `handleObjectCreated($object)` runs
@@ -271,6 +288,7 @@ and return its result.
 - **AND** `processEvent` SHALL be invoked
 
 #### Scenario: updated handler carries previous state under data.previous
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** an `oldObject` (state A) AND a `newObject` (state B)
 - **WHEN** `handleObjectUpdated($oldObject, $newObject)` runs
@@ -278,6 +296,7 @@ and return its result.
 - **AND** the persisted `event.data.attributes` SHALL equal state B
 
 #### Scenario: deleted handler omits attributes (object is gone)
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a deleted `ObjectEntity` of type `person` with UUID `uuid-1`
 - **WHEN** `handleObjectDeleted($object)` runs
@@ -314,6 +333,7 @@ Every list method MUST honour optional `limit` (default 50) and `offset` (defaul
 query parameters.
 
 #### Scenario: subscribing with a valid payload returns the saved subscription
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a request `POST /api/events/subscriptions` with body
   `{types: ['com.x'], style: 'push', sink: 'https://x/cb'}`
@@ -322,6 +342,7 @@ query parameters.
 - **AND** the response SHALL be HTTP 200 with the saved object's serialised state
 
 #### Scenario: updating a missing subscription returns 404
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** `updateSubscription('missing-uuid')`
 - **WHEN** the controller runs
@@ -354,6 +375,7 @@ existing `deliveryResponse`/`error` fields continue to reflect only the most
 recent outcome.
 
 #### Scenario: each failed attempt appends one audit entry
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a message that fails twice (HTTP 503, then a connection timeout) and
   then succeeds
@@ -373,6 +395,7 @@ and log any exception from the sweep so a single poisoned message cannot wedge
 the cron pipeline.
 
 #### Scenario: the retry job is registered and runs the sweep
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** the app is installed and cron runs
 - **WHEN** the `EventRetryJob` interval elapses
@@ -381,6 +404,7 @@ the cron pipeline.
   `delivered` without any manual intervention
 
 #### Scenario: a sweep exception is contained
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** `processRetries()` throws for one corrupt message
 - **WHEN** `EventRetryJob` runs
@@ -413,6 +437,7 @@ parameter). The listener's top-level exception handling MUST catch
 into the host app's save operation that triggered the underlying OR event.
 
 #### Scenario: a matching event with an active subscription is forwarded
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an OR object of register `someapp`/schema `person` is created
@@ -421,6 +446,7 @@ into the host app's save operation that triggered the underlying OR event.
   `EventService::handleObjectCreated($object)`
 
 #### Scenario: zero active subscriptions means zero forwarding, for every event type
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** no `event_subscription` with `status = 'active'` exists anywhere
   on the instance
@@ -431,6 +457,7 @@ into the host app's save operation that triggered the underlying OR event.
 - **AND** no `event` OR object MUST be persisted
 
 #### Scenario: the CloudEvent machinery's own writes are never re-forwarded
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an OR object of register `openconnector`/schema `event` (or
@@ -441,6 +468,7 @@ into the host app's save operation that triggered the underlying OR event.
   result (breaking the recursion described in `design.md`)
 
 #### Scenario: an ordinary openconnector-register object still forwards
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an OR object of register `openconnector`/schema `source` (NOT
@@ -450,6 +478,7 @@ into the host app's save operation that triggered the underlying OR event.
   guard is schema-specific, not register-wide)
 
 #### Scenario: a null previous-object-state update is skipped, not crashed
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** at least one active `event_subscription` exists
 - **AND** an `ObjectUpdatedEvent` fires whose `getOldObject()` returns `null`
@@ -459,6 +488,7 @@ into the host app's save operation that triggered the underlying OR event.
 - **AND** it MUST NOT throw
 
 #### Scenario: a Throwable from EventService does not unwind into the host save
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** `EventService::handleObjectCreated()` throws a `\TypeError` (not
   an `\Exception`)
@@ -492,6 +522,7 @@ config error will not self-resolve on retry) — surfaced to operators via the d
 (`dead-letter-replay` REQ-DLR-002).
 
 #### Scenario: action.kind=synchronization runs the synchronization instead of an HTTP call
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'synchronization', synchronizationId: '<uuid>'}` matching
   an incoming event
@@ -501,6 +532,7 @@ config error will not self-resolve on retry) — surfaced to operators via the d
 - **AND** on a successful run the message SHALL be persisted `status='delivered'`
 
 #### Scenario: action.kind=synchronization failure follows the standard retry/backoff/abandon machine
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** the same subscription AND `SynchronizationService::synchronize` throws
 - **WHEN** the dispatch runs
@@ -509,6 +541,7 @@ config error will not self-resolve on retry) — surfaced to operators via the d
 - **AND** repeated failures SHALL eventually reach `status='abandoned'` exactly as a webhook would
 
 #### Scenario: action.kind=job runs the job instead of an HTTP call
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'job', jobId: '<uuid>'}` matching an incoming event
 - **WHEN** `processEvent` dispatches the created `event_message`
@@ -516,6 +549,7 @@ config error will not self-resolve on retry) — surfaced to operators via the d
 - **AND** `deliverMessage` SHALL NOT be invoked
 
 #### Scenario: an unrecognised action.kind fails once without entering the retry loop
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'carrier-pigeon'}`
 - **WHEN** `processEvent` dispatches the created `event_message`
@@ -530,6 +564,7 @@ override semantics and defaults). Adding this field MUST NOT change the behaviou
 does not set it.
 
 #### Scenario: a subscription without retryPolicy uses the unchanged global defaults
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with no `retryPolicy` key
 - **WHEN** its deliveries fail repeatedly
@@ -554,6 +589,7 @@ under `notificaties-api-connector` REQ-006's terms (not a transient failure — 
 incremented), following REQ-008's existing "unrecognised kind" pattern.
 
 #### Scenario: action.kind=notificaties publishes the ZGW notification body instead of an HTTP webhook
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'notificaties', sourceId: '<uuid>', kanaal: 'zaken'}`
   matching an incoming event
@@ -564,6 +600,7 @@ incremented), following REQ-008's existing "unrecognised kind" pattern.
 - **AND** on a 2xx response the message SHALL be persisted `status='delivered'`
 
 #### Scenario: action.kind=notificaties failure follows the standard retry/backoff/abandon machine
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** the same subscription AND the remote Notificaties API returns HTTP 500
 - **WHEN** the dispatch runs
@@ -573,6 +610,7 @@ incremented), following REQ-008's existing "unrecognised kind" pattern.
   synchronization dispatch would
 
 #### Scenario: an unresolvable sourceId is a retryable failure, not a hard error
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'notificaties', sourceId: 'missing-uuid', kanaal:
   'zaken'}`
@@ -595,6 +633,7 @@ exactly like any other CloudEvent — a matched `event_subscription` may dispatc
 `synchronization`, `job` (REQ-008), or `notificaties` (REQ-010) unchanged.
 
 #### Scenario: emitCloudEvent is the only construction path for a normalized notification
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** `notificaties-api-connector`'s `handleInboundNotification` normalizes a verified inbound
   notification
@@ -604,6 +643,7 @@ exactly like any other CloudEvent — a matched `event_subscription` may dispatc
   `handleObjectCreated`/`handleNextcloudEvent`/any other `emitCloudEvent` caller
 
 #### Scenario: a normalized notification fans out to every dispatch kind uniformly
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** three active subscriptions matching the same normalized notification event, with
   `action.kind` = `webhook`, `synchronization`, and `notificaties` respectively
@@ -630,6 +670,7 @@ is absent or one of the three pre-existing values — 100% unchanged for
 every subscription created before this requirement existed.
 
 #### Scenario: action.kind=mapping is dispatched to dispatchMappingAction, not deliverMessage
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'mapping', mappingId:
   '<uuid>', sourceId: '<uuid>', endpoint: '/leads'}` matching an incoming
@@ -639,6 +680,7 @@ every subscription created before this requirement existed.
 - **AND** `deliverMessage` SHALL NOT be invoked
 
 #### Scenario: pre-existing action kinds are unaffected
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** subscriptions with `action.kind` absent, `'webhook'`,
   `'synchronization'`, or `'job'`
@@ -648,6 +690,7 @@ every subscription created before this requirement existed.
   (unrecognised-kind) branch changes
 
 #### Scenario: mapping-kind failures retry exactly like a webhook failure
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `action.kind: 'mapping'` whose dispatch
   throws
@@ -677,6 +720,7 @@ retry policy. A `brokerId` that names no registered transport, and an absent
 recorded as such rather than entering the retry loop.
 
 #### Scenario: A matched event is published to the named broker
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** an active push subscription with `action = {kind: 'broker', brokerId: 'rabbitmq', topic: 'zaken'}`
 - **WHEN** a matching event is processed
@@ -684,6 +728,7 @@ recorded as such rather than entering the retry loop.
 - **AND** the message SHALL persist `status = 'delivered'`
 
 #### Scenario: An unknown brokerId is a configuration error, not a retry
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription with `action = {kind: 'broker', brokerId: 'nothing-answers-to-this'}`
 - **WHEN** a matching event is processed
@@ -691,6 +736,7 @@ recorded as such rather than entering the retry loop.
 - **AND** `retryCount` SHALL remain 0 and `nextAttempt` SHALL be null
 
 #### Scenario: A refused publish retries like any other failed delivery
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription whose transport refuses the publish
 - **WHEN** a matching event is processed
@@ -712,6 +758,7 @@ that reached nobody, and a delivery that reached nobody looks exactly like one
 that arrived.
 
 #### Scenario: RabbitMQ routes the message to no queue
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a `rabbitmq` transport and an exchange with no queue bound to the routing key
 - **WHEN** the publish returns HTTP 200 with `{"routed": false}`
@@ -719,6 +766,7 @@ that arrived.
 - **AND** the message SHALL NOT be recorded as delivered
 
 #### Scenario: The Kafka REST Proxy reports a per-record error under HTTP 200
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a `kafka-rest` transport
 - **WHEN** the produce returns HTTP 200 with `offsets[0].error_code = 1`
@@ -726,6 +774,7 @@ that arrived.
 - **AND** the message SHALL NOT be recorded as delivered
 
 #### Scenario: A routed publish is a delivery
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a `rabbitmq` transport and an exchange bound to a queue
 - **WHEN** the publish returns HTTP 200 with `{"routed": true}`
@@ -749,6 +798,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 `Array` is a lie the receiver cannot detect.
 
 #### Scenario: Binary mode moves the attributes into headers
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a CloudEvent with `type = 'nl.conduction.zaak.created'` and a JSON `data` object
 - **WHEN** it is rendered in binary content mode
@@ -757,6 +807,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 - **AND** `Content-Type` SHALL be the data's own content type, not `application/cloudevents+json`
 
 #### Scenario: Structured mode keeps the envelope in the body
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** the same event
 - **WHEN** it is rendered in structured content mode
@@ -765,6 +816,7 @@ not a scalar SHALL NOT be written as a header, because a header carrying
 - **AND** no `ce-` header SHALL be written
 
 #### Scenario: A non-scalar attribute is left out of the headers
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a CloudEvent carrying an extension attribute whose value is an array
 - **WHEN** it is rendered in binary content mode
@@ -782,6 +834,7 @@ wired, and it exists because a silent no-op and a working integration produce
 the same green.
 
 #### Scenario: The dormant transport never reports a send
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a subscription pointing at the `log` transport
 - **WHEN** a matching event is processed
@@ -796,11 +849,13 @@ modes, as `BrokerTransportRegistry::describeAll()` reports them. The route MUST
 require the action `event.subscriptions`.
 
 #### Scenario: the list reflects the registry
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - GIVEN an instance with the RabbitMQ, Kafka REST, CloudEvents HTTP and log transports registered
 - WHEN an administrator's browser calls `GET /api/events/brokers`
 - THEN four entries are returned with their ids and labels, and `log` is labelled "No broker configured"
 
 #### Scenario: the list needs the action
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - GIVEN a signed-in user outside every group allowed `event.subscriptions`
 - WHEN they call `GET /api/events/brokers`
 - THEN the response is 403
@@ -821,6 +876,7 @@ key field. Saving MUST write `action.kind: broker` with `brokerId`, `topic`,
 - e2e: tests/e2e/events-broker-subscription.spec.ts
 
 #### Scenario: Kafka offers only the modes it supports
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 - GIVEN the Kafka REST transport describes structured mode only
 - WHEN the administrator picks Kafka
 - THEN the content mode select offers structured only and the routing key field is hidden
@@ -835,11 +891,13 @@ that cannot be resolved MUST be recorded as a configuration error on the event
 message and MUST NOT enter the retry loop.
 
 #### Scenario: a publish uses the referenced credential
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 - GIVEN a broker subscription whose `credentialRef` names credential `rabbitmq-zaken`
 - WHEN a matching event is dispatched
 - THEN the RabbitMQ transport receives the username stored on the subscription and the password held by that credential, and the subscription object holds no secret
 
 #### Scenario: an unknown credential fails once
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 - GIVEN a broker subscription whose `credentialRef` names a credential that does not exist
 - WHEN a matching event is dispatched
 - THEN the event message records a configuration error and is not scheduled for retry
@@ -852,6 +910,7 @@ secrets. The form MUST tell the administrator when a masked value is present
 and offer a credential to replace it.
 
 #### Scenario: an old plaintext password is not returned
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - GIVEN a subscription written through the API with `protocolSettings.broker.password` set
 - WHEN an administrator lists subscriptions through `GET /api/events/subscriptions`
 - THEN the password is returned as a mask, never in clear
@@ -868,6 +927,7 @@ status code, reference, detail) or the error as output, both passed through
 `SensitiveFieldRegistry`. The step SHALL NOT carry the event's `data`.
 
 #### Scenario: a published event is traced without its data
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a broker subscription and an event whose `data` holds a BSN
 - **WHEN** the broker accepts the publish
@@ -875,6 +935,7 @@ status code, reference, detail) or the error as output, both passed through
 - **AND** the step holds no `data` and no BSN
 
 #### Scenario: a failed publish is traced as an error
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a broker subscription whose transport throws
 - **WHEN** a matching event is processed
@@ -904,14 +965,17 @@ Rows: `evt-receive` (integriq matrix).
 - @e2e exclude needs an outside system sending signed binary-mode requests; covered by PHPUnit (CloudEventHttpBindingDecodeTest, CloudEventReceiverControllerTest)
 
 #### Scenario: An envelope without a type is refused
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 - **WHEN** a source POSTs a CloudEvent without `type`
 - **THEN** the receiver answers 400 naming the missing field and stores nothing
 
 #### Scenario: A repeated event is not processed twice
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 - **GIVEN** an event with `id` `a1` from a source was received
 - **WHEN** the same source sends `a1` again
 - **THEN** the receiver answers 200 without running any subscription again
 
 #### Scenario: An unsigned request is refused
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - **WHEN** a request reaches the receiver without a valid signature or credential for its source
 - **THEN** the receiver answers 401 and stores nothing
