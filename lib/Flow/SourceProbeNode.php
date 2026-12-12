@@ -34,7 +34,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
-use DateTimeInterface;
 use OCA\Integriq\Kernel\FlowNodeIds;
 use OCA\Integriq\Service\PeerCertificateReader;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
@@ -124,7 +123,8 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
-			'Check per item whether a source answers, how long it takes and when its certificate ends. A source that does not answer is recorded as down, and the run goes on.'
+			'Check per item whether a source answers, how long it takes and when its certificate ends. '
+			. 'A source that does not answer is recorded as down, and the run goes on.'
 		);
 	}//end getDescription()
 
@@ -208,6 +208,8 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 	 *
 	 * @throws FlowNodeException When the step's source cannot be resolved or its endpoint escapes the source.
 	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) FlowTemplate::write() is the shared, pure item writer every node uses.
+	 *
 	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-001-a-probe-reports-a-down-source-as-data-with-latency-and-certificate-end
 	 */
 	public function execute(FlowNodeCall $call): array {
@@ -229,7 +231,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 			)
 		);
 
-		$checkedAt = $this->timeFactory->getDateTime()->format(DateTimeInterface::ATOM);
+		$checkedAt = $this->timeFactory->getDateTime()->format(DATE_ATOM);
 		$outputKey = trim((string)($call->config['output'] ?? ''));
 		if ($outputKey === '') {
 			$outputKey = self::DEFAULT_OUTPUT_KEY;
@@ -371,7 +373,7 @@ class SourceProbeNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCo
 			return null;
 		}
 
-		return $this->certificates->notAfter(location: $location)?->format(DateTimeInterface::ATOM);
+		return $this->certificates->notAfter(location: $location)?->format(DATE_ATOM);
 
 	}//end certificateEnd()
 }//end class
