@@ -110,6 +110,27 @@ class CatalogStatusListenerTest extends TestCase {
 		$this->listener(registerSlug: 'other')->handle($event);
 	}
 
+	public function testASourceWithoutASlugRefreshesNothing(): void {
+		$event = $this->createMock(ObjectUpdatedEvent::class);
+		$event->method('getNewObject')->willReturn(self::source(null, ['slug' => '']));
+		$this->refresher->expects($this->never())->method('refreshForSource');
+
+		$this->listener()->handle($event);
+	}
+
+	public function testAnUnresolvableRegisterRefreshesNothingAndIsLogged(): void {
+		$event = $this->createMock(ObjectUpdatedEvent::class);
+		$event->method('getNewObject')->willReturn(self::source('brp-haalcentraal'));
+		$this->refresher->expects($this->never())->method('refreshForSource');
+		$registers = $this->createMock(RegisterMapper::class);
+		$registers->method('find')->willThrowException(new \RuntimeException('no register 1'));
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('debug')
+			->with('CatalogStatusListener: could not resolve register/schema slug: no register 1');
+
+		(new CatalogStatusListener($this->refresher, $registers, $this->createMock(SchemaMapper::class), $logger))->handle($event);
+	}
+
 	public function testOtherEventsAreIgnored(): void {
 		$this->refresher->expects($this->never())->method('refreshForSource');
 

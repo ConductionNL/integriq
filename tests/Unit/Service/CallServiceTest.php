@@ -2651,6 +2651,41 @@ class CallServiceTest extends TestCase {
 	}//end testInjectedCredentialsRefuseOrReachTheDispatch()
 
 	/**
+	 * A readable configuration placeholder that cannot be resolved is a 409 log with
+	 * nothing sent, carrying the refusal's message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function testAReadableConfigurationThatCannotBeResolvedIsRefused(): void {
+		$brokered = $this->createMock(BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$brokered->method('hasInjectableCredentials')->willReturn(false);
+		$brokered->method('hasInjectableTlsIdentity')->willReturn(false);
+		$brokered->method('hasInjectableConfiguration')->willReturn(true);
+		$brokered->method('hydrateInjectableConfiguration')->willThrowException(
+			new BrokeredCallConfigurationException(message: 'The client id could not be read.')
+		);
+
+		$service = $this->buildBrokeredCallService($brokered);
+		$mockClient = $this->createMock(\GuzzleHttp\Client::class);
+		$mockClient->expects($this->never())->method('request');
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setAccessible(true);
+		$clientProperty->setValue($service, $mockClient);
+
+		$service->call(source: $this->makePlainSource(), endpoint: '/v1/items');
+
+		$logs = $this->savedCallLogs();
+		$this->assertSame(
+			[1, 409, 'The client id could not be read.'],
+			[count($logs), $logs[0]['object']['statusCode'], $logs[0]['object']['statusMessage']]
+		);
+
+	}//end testAReadableConfigurationThatCannotBeResolvedIsRefused()
+
+	/**
 	 * The logged request and response of a finished call, and the trace step it adds:
 	 * a non-UTF-8 body is logged base64, the remote IP falls back from X-Real-IP to
 	 * X-Forwarded-For, and an error status is a failed step with the logged exchange.
