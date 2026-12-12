@@ -114,6 +114,7 @@ test.describe('consumer credentials', () => {
 		}
 	})
 
+	// @e2e consumer-management::an-administrator-hands-a-new-key-to-a-partner
 	test('an administrator hands a new key to a partner', async ({
 		page,
 		context,
