@@ -15,6 +15,12 @@
  * with the real engine and the real store, refuses a run whose deployment id is
  * empty and says in its log what to set.
  *
+ * It also fills the selection (Languages, Text filter) on the synchronization
+ * form, opened from a flow's synchronization step, and reads back that the
+ * synchronization stored exactly the conditions `CourseMarketplaceSetsTest`
+ * runs through the engine (fixture selections.json, REQ-CMKT-002). The
+ * synchronization's conditions are put back and the flow deleted afterwards.
+ *
  * WHAT IT DOES NOT COVER, AND WHY. A run that imports courses needs a provider
  * catalogue the instance can reach. There is no mock catalogue source yet
  * (Task 6's mock source), and the real providers need contracts, so the
@@ -30,10 +36,21 @@
 import type { APIRequestContext } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { gotoAppRoute } from './support/appRoot.ts'
 import { withRequestToken } from './support/requestToken.ts'
 
 /** OpenRegister's objects in integriq's register. */
 const OBJECTS = '/index.php/apps/openregister/api/objects/integriq'
+
+/** OpenRegister's API. */
+const OR = '/index.php/apps/openregister/api'
+
+/** The selections the form writes, as the engine tests run them. */
+const SELECTIONS = JSON.parse(
+	readFileSync(join(__dirname, '..', 'fixtures', 'course-marketplace', 'selections.json'), 'utf8'),
+)
 
 /** The three providers, by the slug their set shares. */
 const PROVIDERS = ['go1', 'linkedin-learning', 'udemy-business']
@@ -157,5 +174,92 @@ test.describe('Course marketplace connectors', () => {
 		)
 		expect(text).toContain('course-marketplace-udemy-business-placement')
 		expect(text).toContain('Nothing was fetched or written')
+	})
+
+	test('the selection is filled on the synchronization form and saved as conditions', async ({
+		page,
+		request,
+	}) => {
+		test.setTimeout(180_000)
+		const synchronization = (await bySlug(request, 'synchronization'))[
+			'course-marketplace-go1-course'
+		]
+		expect(synchronization, 'the Go1 course synchronization is imported').toBeTruthy()
+		const syncId = idOf(synchronization)
+		const original = synchronization.conditions ?? []
+		const dutchAvg = SELECTIONS.cases.find((c: any) => c.name === 'Dutch courses on AVG')
+		const headers = {
+			...(await withRequestToken(request)),
+			'Content-Type': 'application/json',
+		}
+
+		const created = await request.post(`${OR}/flows`, {
+			headers,
+			data: {
+				name: 'e2e course marketplace selection',
+				app: 'openconnector',
+				enabled: false,
+				nodes: [
+					{ id: 'trigger', type: 'openregister.trigger-manual', config: {} },
+					{
+						id: 'step-10',
+						type: 'openconnector.synchronization-run',
+						config: { synchronization: syncId },
+					},
+				],
+				edges: [{ id: 'trigger-step-10', from: 'trigger', to: 'step-10' }],
+			},
+		})
+		expect(created.status(), await created.text()).toBeLessThan(300)
+		const flow = await created.json()
+		const flowId = String(flow.id ?? flow.uuid)
+
+		try {
+			await page.addInitScript(() => {
+				const original = Storage.prototype.getItem
+				Storage.prototype.getItem = function patched(key: string) {
+					return typeof key === 'string' && key.startsWith('cn-support-dialog-shown:')
+						? '1'
+						: original.call(this, key)
+				}
+			})
+			await page.setViewportSize({ width: 1920, height: 1080 })
+			await gotoAppRoute(page, `/flows/${flowId}`)
+			// The flow sidebar may lie over the canvas; the step's own
+			// double-click handler opens its editor.
+			const step = page.locator('.cn-flow-detail__node--openconnector-synchronization-run').first()
+			await expect(step, 'the flow draws the synchronization step').toBeVisible({ timeout: 30_000 })
+			await step.dispatchEvent('dblclick')
+
+			const selection = page.getByTestId('sync-selection')
+			await expect(selection, 'the Conditions tab offers the selection').toBeVisible({
+				timeout: 30_000,
+			})
+			for (const label of ['Collections', 'Languages', 'Text filter']) {
+				await expect(selection.getByLabel(label, { exact: true })).toBeVisible()
+			}
+			await selection.getByLabel('Languages', { exact: true }).fill('nl')
+			await selection.getByLabel('Text filter', { exact: true }).fill('AVG')
+			await page
+				.getByRole('dialog')
+				.filter({ has: selection })
+				.getByRole('button', { name: 'Save', exact: true })
+				.click()
+
+			await expect
+				.poll(
+					async () =>
+						(await bySlug(request, 'synchronization'))['course-marketplace-go1-course']
+							?.conditions,
+					{ message: 'the synchronization stores the selection as its conditions', timeout: 30_000 },
+				)
+				.toEqual(dutchAvg.conditions.go1)
+		} finally {
+			await request.put(`${OBJECTS}/synchronization/${syncId}`, {
+				headers,
+				data: { ...synchronization, conditions: original },
+			})
+			await request.delete(`${OR}/flows/${flowId}`, { headers })
+		}
 	})
 })
