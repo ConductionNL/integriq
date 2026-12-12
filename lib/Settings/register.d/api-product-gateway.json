@@ -47,7 +47,7 @@
     ],
     "registers": {
       "integriq": {
-        "schemas": ["api_product", "api_product_subscription"]
+        "schemas": ["api_product", "api_product_subscription", "product_change_notice"]
       }
     },
     "schemas": {

@@ -156,6 +156,7 @@
 									"    pm.response.to.have.status(200);",
 									"});",
 									"pm.test(\"issued\", function () {",
+									"    pm.expect(pm.response.json().ocs.data.apppassword, 'an app password').to.be.a('string').and.not.empty;",
 									"    pm.collectionVariables.set('pr_admin_token', pm.response.json().ocs.data.apppassword);",
 									"});"
 								]
@@ -224,6 +225,7 @@
 									"    pm.response.to.have.status(200);",
 									"});",
 									"pm.test(\"issued\", function () {",
+									"    pm.expect(pm.response.json().ocs.data.apppassword, 'an app password').to.be.a('string').and.not.empty;",
 									"    pm.collectionVariables.set('pr_user_token', pm.response.json().ocs.data.apppassword);",
 									"});"
 								]
