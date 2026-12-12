@@ -183,4 +183,3 @@ Until this page the audit was written and never shown. Source: integriq#2174.
 - **THEN** the newest row reads From `test`, To `prod`, Outcome `failed`,
   with the failure message
 
-@e2e exclude config-only logs page; its route is in tests/e2e/regression/manifest-pages.spec.ts

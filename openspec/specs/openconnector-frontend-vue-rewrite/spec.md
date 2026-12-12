@@ -264,7 +264,6 @@ WHEN `find src/modals -name "Modals.vue"` is run
 THEN the command MUST return no results
 
 #### Scenario: Sidebars are preserved
-- @e2e exclude no test asserts sidebar presence per page. `manifest-pages.spec.ts` mounts every page but says nothing about its sidebar, so claiming this would be annotation without coverage
 
 GIVEN the Modals.vue deletion has been committed
 WHEN `find src/sidebars -type f -name "*.vue"` is run

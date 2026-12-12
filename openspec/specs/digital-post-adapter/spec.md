@@ -38,4 +38,3 @@ integriq MUST store and update every `digitalPostMessage` as the account of the 
 - **GIVEN** a source of type `digital-post` and no usable digital post account
 - **WHEN** an administrator opens the overview
 - **THEN** the setup check warns that digital post cannot be stored
-- @e2e exclude setup check, covered by PHPUnit and occ setupchecks live
