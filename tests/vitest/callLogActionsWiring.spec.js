@@ -146,11 +146,15 @@ describe('the call log row actions', () => {
 		expect(modal().props('open')).toBe(false)
 	})
 
-	it('refresh the log page after a replay', async () => {
+	it('refresh the log page once the dialog closes after a replay', async () => {
 		const { wrapper, refresh } = mountInLogsPage(CallLogRowActions, {
 			row: { id: 'c-1' },
 		})
-		await wrapper.findComponent({ name: 'CallReplayModal' }).vm.$emit('replayed')
+		const replayModal = wrapper.findComponent({ name: 'CallReplayModal' })
+		await replayModal.vm.$emit('replayed')
+		// Refreshing now would unmount the row and the dialog showing the outcome.
+		expect(refresh).not.toHaveBeenCalled()
+		await replayModal.vm.$emit('close')
 		expect(refresh).toHaveBeenCalledTimes(1)
 	})
 
