@@ -36,6 +36,7 @@ use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\CaseSystem\CaseSystemOperations;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -198,6 +199,36 @@ class CallServiceTailBranchesTest extends TestCase {
 
 		return $logs;
 	}//end callLogs()
+
+	/**
+	 * When tempnam() fails, the certificate still lands in a 0600 file under the legacy `<base>-<stamp>` name.
+	 *
+	 * @return void
+	 */
+	public function testCertificateFallsBackToTheLegacyNameWhenTempnamFails(): void {
+		$service = $this->service();
+		$config = ['cert' => 'pem1\npem2'];
+		$cwd = (string)getcwd();
+		$dir = sys_get_temp_dir() . '/integriq-legacy-cert-' . bin2hex(random_bytes(4));
+		mkdir($dir);
+		chdir($dir);
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+
+		try {
+			$service->getCertificate($config);
+			$path = $config['cert'];
+			$this->tempFiles[] = $dir . '/' . $path;
+
+			$this->assertMatchesRegularExpression('/^certificate-0\.[0-9]+ [0-9]+[0-9]+$/', $path);
+			$this->assertSame(expected: "pem1\npem2", actual: file_get_contents($path));
+			$this->assertSame(expected: '0600', actual: substr(sprintf('%o', fileperms($path)), -4));
+		} finally {
+			FunctionShadow::reset();
+			chdir($cwd);
+			array_map('unlink', (glob($dir . '/*') ?: []));
+			rmdir($dir);
+		}
+	}//end testCertificateFallsBackToTheLegacyNameWhenTempnamFails()
 
 	/**
 	 * A private key given as [contents, passphrase] is written to a 0600 temp file and removed again.

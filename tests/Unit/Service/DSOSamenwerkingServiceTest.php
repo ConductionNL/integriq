@@ -21,11 +21,13 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\DSOSamenwerkingService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+
 
 /**
  * Tests for the DSO-SWF samenwerking service.
@@ -172,4 +174,33 @@ class DSOSamenwerkingServiceTest extends TestCase {
 		$this->assertNull($seen['cert']);
 
 	}//end testCertificateIsMaterialisedForTheCallOnly()
+
+	/**
+	 * Without a temp file for the client certificate, nothing is sent.
+	 *
+	 * @return void
+	 */
+	public function testNoTempFileForTheCertificateSendsNothing(): void {
+		$client = $this->createMock(IClient::class);
+		$client->expects($this->never())->method('post');
+		$clientService = $this->createMock(IClientService::class);
+		$clientService->method('newClient')->willReturn($client);
+		$service = new DSOSamenwerkingService(logger: $this->createMock(LoggerInterface::class), clientService: $clientService);
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+
+		try {
+			$service->sendAdviesverzoekWithCertificate(
+				case: ['id' => 'z-3'],
+				partnerOin: '00000001234567890000',
+				term: '2027-01-15',
+				dsoSwfUrl: 'https://swf.example.nl',
+				certificate: 'PEM'
+			);
+			$this->fail('A call without its client certificate must not be sent.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Could not create a temporary file for the DSO-SWF client certificate', $e->getMessage());
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testNoTempFileForTheCertificateSendsNothing()
 }//end class

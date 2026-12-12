@@ -166,3 +166,29 @@ if (function_exists('OCA\\Integriq\\Service\\method_exists') === false) {
 		return FunctionShadow::call('method_exists', $args);
 	}
 }
+
+if (function_exists('OCA\\Integriq\\Service\\tempnam') === false) {
+	/**
+	 * Shadow of \tempnam().
+	 *
+	 * @param mixed ...$args The call's arguments.
+	 *
+	 * @return mixed
+	 */
+	function tempnam(mixed ...$args): mixed {
+		return FunctionShadow::call('tempnam', $args);
+	}
+}
+
+if (function_exists('OCA\\Integriq\\Service\\chmod') === false) {
+	/**
+	 * Shadow of \chmod().
+	 *
+	 * @param mixed ...$args The call's arguments.
+	 *
+	 * @return mixed
+	 */
+	function chmod(mixed ...$args): mixed {
+		return FunctionShadow::call('chmod', $args);
+	}
+}
