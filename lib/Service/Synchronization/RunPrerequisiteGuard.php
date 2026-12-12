@@ -32,7 +32,7 @@ use OCA\OpenRegister\Service\ObjectService;
  * target app then refuses to launch, so the run does not start, and the
  * refusal says what to set and where.
  *
- * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+ * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
  */
 class RunPrerequisiteGuard {
 
@@ -61,7 +61,7 @@ class RunPrerequisiteGuard {
 	 *
 	 * @return string|null The refusal, or null when the run may start.
 	 *
-	 * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
 	 */
 	public function missing(array $sourceConfig): ?string {
 		$required = ($sourceConfig[self::KEY] ?? []);
@@ -86,7 +86,7 @@ class RunPrerequisiteGuard {
 	 *
 	 * @return string|null The refusal, or null when the value is set.
 	 *
-	 * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
 	 */
 	private function check(mixed $entry): ?string {
 		$entry   = (array)$entry;
@@ -126,7 +126,7 @@ class RunPrerequisiteGuard {
 	 *
 	 * @return array<string, mixed>|null
 	 *
-	 * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
 	 */
 	private function mappingValues(string $mapping): ?array {
 		try {

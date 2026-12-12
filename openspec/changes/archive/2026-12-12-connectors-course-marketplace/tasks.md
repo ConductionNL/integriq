@@ -4,7 +4,7 @@ Kind: code. Size M. Row `learniq:cont-outside-provider-catalogue`. Depends on
 `connectors-lti-platform-launch` for the launch route.
 
 ### Task 1: The shared mappings onto learniq
-- **spec_ref**: openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+- **spec_ref**: openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
 - **files**: `lib/Settings/register.d/course-marketplace-connectors.json` (design D5: `configurations/` is read for the ZGW sets only), `lib/Twig/MappingRuntime.php` + `lib/Twig/MappingExtension.php` (`uuidFor()`, design D6), `tests/fixtures/course-marketplace/learniq-schemas.json`
 - **acceptance_criteria**:
   - GIVEN one provider course fixture WHEN the three mappings run THEN a draft `Course`, an `lti` `Lesson` and a placement with the deployment id are produced and pass learniq's required fields
@@ -14,7 +14,7 @@ Kind: code. Size M. Row `learniq:cont-outside-provider-catalogue`. Depends on
   - `tests/Unit/Settings/CourseMarketplaceSetsTest.php` runs the real MappingService over each provider's canned page and validates every object with Opis against learniq's Course, Lesson and LtiToolPlacement (copied from learniq development ac27f3f); `tests/Unit/Twig/MappingRuntimeUuidForTest.php` pins `uuidFor()`.
 
 ### Task 2: The Go1 set
-- **spec_ref**: openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+- **spec_ref**: openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
 - **files**: `lib/Settings/register.d/course-marketplace-connectors.json` (the Go1 source, mappings and synchronizations), `tests/fixtures/course-marketplace/go1/`
 - **acceptance_criteria**:
   - GIVEN Go1's published API documentation WHEN the set is written THEN its description cites the endpoints and auth it uses
@@ -27,7 +27,7 @@ Kind: code. Size M. Row `learniq:cont-outside-provider-catalogue`. Depends on
   - `tests/e2e/course-marketplace.spec.ts` is written for what an instance shows without a provider catalogue: the three sets imported, one demo deployment per provider, and Task 4's refused run. The one-collection run still needs a mock catalogue the instance can reach.
 
 ### Task 3: The LinkedIn Learning set
-- **spec_ref**: openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
+- **spec_ref**: openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
 - **files**: `lib/Settings/register.d/course-marketplace-connectors.json` (the LinkedIn Learning source, mappings and synchronizations), `tests/fixtures/course-marketplace/linkedin-learning/`
 - **acceptance_criteria**:
   - GIVEN a selection of language `nl` WHEN the synchronization runs against the fixture THEN only Dutch courses are written
@@ -37,7 +37,7 @@ Kind: code. Size M. Row `learniq:cont-outside-provider-catalogue`. Depends on
   - `CourseMarketplaceSetsTest::testASelectionOfDutchAvgCoursesLetsOnlyThoseThrough` (all three providers) and `testASecondRunDerivesTheSameIdsAndDifferentCoursesDoNot`.
 
 ### Task 4: The Udemy Business set
-- **spec_ref**: openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+- **spec_ref**: openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
 - **files**: `lib/Settings/register.d/course-marketplace-connectors.json` (the Udemy Business source, mappings and synchronizations), `tests/fixtures/course-marketplace/udemy-business/`
 - **acceptance_criteria**:
   - GIVEN no `lti_deployment` WHEN the synchronization runs THEN nothing is written and the log names the missing deployment
@@ -49,7 +49,7 @@ Kind: code. Size M. Row `learniq:cont-outside-provider-catalogue`. Depends on
   - Written: the spec's third test runs the Udemy Business course synchronization through the run route without its deployment and asserts the log names `openconnectorDeploymentId`, the placement mapping and that nothing was fetched or written. Left: running it on an instance.
 
 ### Task 5: Retire withdrawn courses
-- **spec_ref**: openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-withdrawn-course-is-retired-never-deleted-req-cmkt-003
+- **spec_ref**: openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-withdrawn-course-is-retired-never-deleted-req-cmkt-003
 - **files**: the three sets' deletion configuration, `lib/Service/SynchronizationService.php` only if REQ-010 cannot write a lifecycle value instead of deleting
 - **acceptance_criteria**:
   - GIVEN a course missing from a complete fetch WHEN the run finishes THEN the course is `archived` and the placement `retired`, and neither is deleted
@@ -60,7 +60,7 @@ Kind: code. Size M. Row `learniq:cont-outside-provider-catalogue`. Depends on
   - `tests/Unit/Service/SynchronizationServiceRetireValuesTest.php` runs `deleteInvalidObjects()` with two contracts and one course gone: complete fetch archives it and deletes nothing, incomplete fetch writes nothing. `CourseMarketplaceSetsTest::testAWithdrawnCourseIsRetiredToAValueLearniqAccepts` validates each retired object against learniq's schema; `DisappearancePolicyTest` covers the values and their refusal.
 
 ### Task 6: Selection fields on the synchronization form and demo data
-- **spec_ref**: openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
+- **spec_ref**: openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
 - **files**: `src/views/Synchronization/SyncSelectionFields.vue`, `src/views/Synchronization/selectionConditions.js`, `src/modals/v2/SynchronizationEditorModal.vue`, `lib/Settings/register.d/course-marketplace-connectors.json` (`sourceConfig.selectionFields`), `lib/Settings/integriq_mock_register.json` (`lti_tool` and `lti_deployment` per provider), `l10n/en.json`, `l10n/nl.json`
 - **acceptance_criteria**:
   - GIVEN a course marketplace synchronization WHEN the synchronization form opens THEN it shows collection, language and text filter fields, and what is filled there is saved as the synchronization's `conditions` (Ruben, 10 Dec 2026, decision 6)
@@ -73,7 +73,7 @@ Kind: code. Size M. Row `learniq:cont-outside-provider-catalogue`. Depends on
   - 12 Dec 2026, lane integriq-c1, live on Nextcloud 34.0.7 + PostgreSQL 16.15 (OpenRegister main af1b5236, integriq this branch): `the selection is filled on the synchronization form and saved as conditions` opens the Go1 course synchronization from a flow's synchronization step, finds Collections, Languages and Text filter on the Conditions tab, fills `nl` and `AVG`, saves, and reads back exactly the conditions of `tests/fixtures/course-marketplace/selections.json` (the ones `CourseMarketplaceSetsTest` runs through the engine's JsonLogic over the three catalogue pages); the conditions are put back and the flow deleted. Whole file twice: 3 passed, 1 skipped (the demo-data test skips when integriq_mock_register.json is not loaded). A run that imports courses still needs a catalogue the instance can reach, so the filtering itself stays with PHPUnit.
 
 ### Task 7: Tell the provider's tool which course to open
-- **spec_ref**: openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+- **spec_ref**: openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
 - **files**: `lib/Service/Lti/LtiPlatformLoginService.php` (launch claims), `lib/Service/SynchronizationContractService.php` (read)
 - **acceptance_criteria**:
   - GIVEN a placement written by a course marketplace synchronization WHEN it is launched THEN the id_token carries the provider course id (the contract's origin id) in the LTI custom claim (design D8)

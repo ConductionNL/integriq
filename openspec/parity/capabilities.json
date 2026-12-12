@@ -13154,14 +13154,15 @@
 			"area": "connectors",
 			"name": "Offer courses from Go1, LinkedIn Learning or Udemy inside the learning platform.",
 			"source": "open-change-triage-2026-11-12",
-			"integriq": "partial",
+			"integriq": "yes",
 			"built": {
-				"state": "building",
+				"state": "built",
 				"owner": "ConductionNL/integriq",
-				"plan": "openspec/changes/connectors-course-marketplace",
+				"spec": "openspec/specs/course-marketplace-connectors",
+				"plan": "openspec/changes/archive/2026-12-12-connectors-course-marketplace",
 				"change": "connectors-course-marketplace",
-				"requirement": "openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors :: A provider's catalogue arrives in learniq as draft courses that launch through LTI (REQ-CMKT-001)",
-				"evidence": "Partly built; 10 of 14 ticked (course-marketplace-connectors.json exists); Task 6 selection fields on the source form still open."
+				"requirement": "openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors :: A provider's catalogue arrives in learniq as draft courses that launch through LTI (REQ-CMKT-001)",
+				"evidence": "Built and archived 2026-12-12: three dormant provider sets in lib/Settings/register.d/course-marketplace-connectors.json (source, three mappings, three synchronizations each), retirement values, the LTI custom claim, and the selection fields on the synchronization form writing conditions (integriq#4689). A run against a real provider account needs that provider's contract."
 			},
 			"feature": "course-marketplace-connectors",
 			"featureConfidence": "medium",
