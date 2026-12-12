@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Spec coverage: openspec/specs/outbound-sender-identity/spec.md
- * (REQ-OSI-005, REQ-OSI-014, REQ-OSI-015).
+ * (REQ-OSI-005, REQ-OSI-014, REQ-OSI-015) and
+ * openspec/specs/outbound-opt-out-authority/spec.md (the link pages).
  *
  * A recipient follows the unsubscribe link from a case notification in a
  * browser with no session, presses the button, and reads the answer. The
@@ -50,6 +51,16 @@ function sign(secret: string, payload: string): string {
 /** A current link: `v3.<claims>.<hmac>`, one address, one case. */
 function linkV3(secret: string, address: string, caseRef: string, expiresAt: number): string {
 	const signed = 'v3.' + encode({ a: address, s: 'case', ch: '', r: caseRef, e: expiresAt })
+	return `${signed}.${sign(secret, signed)}`
+}
+
+/** A current link for a channel stop, optionally for one purpose. */
+function linkV3Channel(secret: string, address: string, channel: string, purpose = ''): string {
+	const claims: Record<string, unknown> = { a: address, s: 'channel', ch: channel, r: '', e: Math.floor(Date.now() / 1000) + 86400 }
+	if (purpose !== '') {
+		claims.p = purpose
+	}
+	const signed = 'v3.' + encode(claims)
 	return `${signed}.${sign(secret, signed)}`
 }
 
@@ -206,5 +217,77 @@ test.describe('the unsubscribe link in a case notification', () => {
 		await expect(rows).toHaveCount(1)
 		await expect(rows.first()).toContainText('unsubscribe-link-v1')
 		await expect(rows.first()).toContainText(caseRef)
+	})
+
+	// @e2e outbound-opt-out-authority::a-get-does-not-unsubscribe
+	test('following a channel link asks first and stores nothing', async ({
+		browser,
+		baseURL,
+		page,
+	}) => {
+		const address = uniqueAddress('get')
+		const token = linkV3Channel(secret, address, 'email')
+
+		const recipient = await recipientPage(browser, baseURL)
+		const shown = await recipient.goto(`${APP_BASE}/unsubscribe/${token}`)
+		expect(shown?.status()).toBe(200)
+		await expect(recipient.getByRole('heading', { name: 'Stop these messages?' })).toBeVisible()
+		await expect(recipient.locator('div.guest-box')).toContainText('You will no longer receive these messages by email.')
+		await expect(recipient.locator('div.guest-box')).toContainText('Nothing has changed yet.')
+		await expect(recipient.getByRole('button', { name: 'Stop these messages', exact: true })).toBeVisible()
+		await recipient.context().close()
+
+		await expect(await optOutRows(page, address)).toHaveCount(0)
+	})
+
+	// @e2e outbound-opt-out-authority::an-old-case-link-still-works
+	test('a version 2 case link minted before channel links still stops its case', async ({
+		browser,
+		baseURL,
+		page,
+	}) => {
+		const address = uniqueAddress('v2')
+		const caseRef = `ZAAK-E2E-V2-${Date.now()}`
+		const token = linkV2(secret, address, caseRef, Math.floor(Date.now() / 1000) + 86400)
+
+		const recipient = await recipientPage(browser, baseURL)
+		expect(await stopFromLink(recipient, token)).toBe(200)
+		await expect(recipient.getByRole('heading', { name: 'Updates stopped' })).toBeVisible()
+		await expect(recipient.locator('div.guest-box')).toContainText('You will no longer receive updates about this case.')
+		await recipient.context().close()
+
+		const rows = await optOutRows(page, address)
+		await expect(rows).toHaveCount(1)
+		await expect(rows.first()).toContainText('This case')
+		await expect(rows.first()).toContainText(caseRef)
+	})
+
+	// @e2e outbound-opt-out-authority::the-link-in-a-marketing-mail-stops-marketing
+	test('the link in a marketing mail stops marketing only, and says so', async ({
+		browser,
+		baseURL,
+		page,
+	}) => {
+		const address = uniqueAddress('marketing')
+		const token = linkV3Channel(secret, address, 'email', 'marketing')
+
+		const recipient = await recipientPage(browser, baseURL)
+		expect(await stopFromLink(recipient, token)).toBe(200)
+		const box = recipient.locator('div.guest-box')
+		await expect(recipient.getByRole('heading', { name: 'Updates stopped' })).toBeVisible()
+		await expect(box).toContainText('You will no longer receive newsletters and campaigns by email.')
+		await expect(box).toContainText('Other messages, such as appointment reminders, still arrive.')
+		await expect(box).toContainText('Statutory notices, such as a besluit, are still sent.')
+		await recipient.context().close()
+
+		await expect(await optOutRows(page, address)).toHaveCount(1)
+		// The page shows no purpose column; the list it reads carries it.
+		const list = await page.request.get(`${APP_BASE}/api/outbound/opt-outs?limit=500`, {
+			headers: { 'OCS-APIRequest': 'true' },
+		})
+		const row = ((await list.json()).results as Array<Record<string, string>>).find((r) => r.address === address)
+		expect(row?.purpose).toBe('marketing')
+		expect(row?.channel).toBe('email')
+		expect(row?.state).toBe('opted-out')
 	})
 })
