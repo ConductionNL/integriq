@@ -61,6 +61,13 @@
             "pm.test(\"the body has the recorded shape\", function () {",
             "    if (pm.response.code !== 200) { return; }",
             "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/plain\");",
+            "});",
+            "pm.test(\"the body is the Prometheus exposition with integriq up\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const text = pm.response.text();",
+            "    pm.expect(text).to.include(\"# TYPE integriq_up gauge\");",
+            "    pm.expect(text).to.match(/^integriq_up 1$/m);",
+            "    pm.expect(text).to.match(/^integriq_info\\{version=\"[^\"]+\"/m);",
             "});"
           ] }}]
         },
@@ -3979,7 +3986,16 @@
                 "exec": [
                   "pm.test('401', () => pm.response.to.have.status(401));",
                   "const challenge = pm.response.headers.get('WWW-Authenticate') || '';",
-                  "pm.test('a Bearer challenge with resource_metadata', () => pm.expect(challenge).to.match(/^Bearer resource_metadata=\"[^\"]+\\/apps\\/integriq\\/\\.well-known\\/oauth-protected-resource\\/newman-oauth\"$/));"
+                  "pm.test('a Bearer challenge with resource_metadata', () => pm.expect(challenge).to.match(/^Bearer resource_metadata=\"[^\"]+\\/apps\\/integriq\\/\\.well-known\\/oauth-protected-resource\\/newman-oauth\"$/));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 401) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"https://integriq.nl/problems/authentication-failed\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"The caller could not be authenticated\");",
+                  "    pm.expect(b[\"code\"]).to.eql(401);",
+                  "    pm.expect(b.status).to.eql(401);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4396,7 +4412,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('not found', () => pm.response.to.have.status(404));"
+                  "pm.test('not found', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Not found\");",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4419,7 +4443,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(401));"
+                  "pm.test('refused', () => pm.response.to.have.status(401));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 401) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Refused\");",
+                  "    pm.expect(b.status).to.eql(401);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4474,7 +4506,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('not found (REQ-OAF-005: an unknown objecttype is a 404; a published one the token does not name is a 403, covered by Playwright)', () => pm.response.to.have.status(404));"
+                  "pm.test('not found (REQ-OAF-005: an unknown objecttype is a 404; a published one the token does not name is a 403, covered by Playwright)', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Refused\");",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4537,7 +4577,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(403));"
+                  "pm.test('refused', () => pm.response.to.have.status(403));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 403) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Refused\");",
+                  "    pm.expect(b.status).to.eql(403);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4616,7 +4664,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(400));"
+                  "pm.test('refused', () => pm.response.to.have.status(400));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 400) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Bad request\");",
+                  "    pm.expect(b.status).to.eql(400);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4808,7 +4864,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(400));"
+                  "pm.test('refused', () => pm.response.to.have.status(400));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 400) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Bad request\");",
+                  "    pm.expect(b.status).to.eql(400);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4875,7 +4939,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(403));"
+                  "pm.test('refused', () => pm.response.to.have.status(403));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 403) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Refused\");",
+                  "    pm.expect(b.status).to.eql(403);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4929,7 +5001,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('gone', () => pm.response.to.have.status(404));"
+                  "pm.test('gone', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Not found\");",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
