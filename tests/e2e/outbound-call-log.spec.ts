@@ -14,7 +14,7 @@
  * both pre-check paths) are covered by PHPUnit and Newman.
  */
 
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
@@ -72,20 +72,167 @@ async function seedCall(
 	return String(body.id ?? body.uuid)
 }
 
+/**
+ * Open the call log page and the detail of the newest row that shows `text`.
+ *
+ * @param page The Playwright page.
+ * @param text A text only the wanted row carries.
+ * @return The open row-detail dialog.
+ */
+async function openCallDetail(page: Page, text: string): Promise<Locator> {
+	const row = page.getByRole('row').filter({ hasText: text }).first()
+	await expect(row, `the call "${text}" is listed`).toBeVisible({
+		timeout: 20_000,
+	})
+	await row.getByText(text).first().click()
+	const detail = page.getByTestId('call-log-detail')
+	await expect(detail).toBeVisible()
+
+	return detail
+}
+
+/**
+ * Allow the server to call itself over http for the duration of a test: the
+ * egress guard refuses loopback and plain http unless the host is listed.
+ *
+ * @param request The Playwright request context.
+ * @return A function that puts the previous value back.
+ */
+async function allowLocalEgress(
+	request: APIRequestContext,
+): Promise<() => Promise<void>> {
+	const url =
+		'/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/egress_allowed_hosts?format=json'
+	const before = await (
+		await request.get(url, { headers: { 'OCS-APIRequest': 'true' } })
+	).json()
+	const previous = String(before?.ocs?.data?.data ?? '')
+	const hosts = new Set(
+		previous
+			.split(',')
+			.map((h) => h.trim())
+			.filter((h) => h !== ''),
+	)
+	hosts.add('localhost')
+	const set = await request.post(url, {
+		headers: { 'OCS-APIRequest': 'true' },
+		form: { value: [...hosts].join(',') },
+	})
+	expect(set.status(), 'allowing localhost egress must succeed').toBe(200)
+
+	return async () => {
+		await request.post(url, {
+			headers: { 'OCS-APIRequest': 'true' },
+			form: { value: previous },
+		})
+	}
+}
+
 test.describe('outbound call log', () => {
 	test('a failed call is found without a container log', async ({
 		page,
 		request,
 	}) => {
-		await seedCall(request, { statusMessage: 'E2E StUF fout op de partner' })
+		// @e2e outbound-call-log::a-failed-stuf-call-is-found-without-a-container-log
+		const fault = `E2E StUF fout op de partner ${Date.now()}`
+		await seedCall(request, {
+			statusMessage: fault,
+			request: {
+				method: 'POST',
+				endpoint: '/stuf',
+				body: '<Lk01>e2e-verzonden</Lk01>',
+			},
+			response: { body: '<Fo01>e2e-fout-van-partner</Fo01>' },
+		})
 
 		await page.goto(`${APP_BASE}/sources/logs`, {
 			waitUntil: 'domcontentloaded',
 		})
+		// Filter the call log by failed status: the partner answered a 500.
+		await page.getByRole('combobox', { name: 'Status' }).click()
+		await page.getByRole('option', { name: 'Server error' }).click()
 		await expect(
-			page.getByText('E2E StUF fout op de partner').first(),
+			page.getByText(fault).first(),
 			'the failure is on the screen, with the fault the partner returned',
 		).toBeVisible({ timeout: 20_000 })
+
+		// Opening it shows the request that was sent and the fault returned.
+		const detail = await openCallDetail(page, fault)
+		await expect(detail).toContainText('e2e-verzonden')
+		await expect(detail).toContainText('e2e-fout-van-partner')
+		await expect(detail.getByTestId('call-log-no-body')).toHaveCount(0)
+	})
+
+	test('a call without a window says why it has no body', async ({
+		page,
+		request,
+	}) => {
+		// @e2e outbound-call-log::a-record-without-a-window-says-why-it-has-no-body
+		const message = `E2E geen venster ${Date.now()}`
+		await seedCall(request, {
+			statusMessage: message,
+			bodyCaptured: false,
+			request: { method: 'POST', endpoint: '/stuf' },
+			response: {},
+		})
+
+		await page.goto(`${APP_BASE}/sources/logs`, {
+			waitUntil: 'domcontentloaded',
+		})
+		const detail = await openCallDetail(page, message)
+		await expect(detail.getByTestId('call-log-no-body')).toHaveText(
+			'No body stored: no investigation window was open',
+		)
+	})
+
+	test('a dry run from the screen shows the request and sends nothing', async ({
+		page,
+		request,
+	}) => {
+		// @e2e outbound-call-log::a-dry-run-changes-nothing
+		const message = `E2E proefdraai ${Date.now()}`
+		const id = await seedCall(request, {
+			statusMessage: message,
+			request: {
+				method: 'POST',
+				endpoint: '/stuf',
+				body: '<Lk01>e2e-proefdraai</Lk01>',
+			},
+		})
+		const before = await (
+			await request.get(`${OR_BASE}/call_log?replayOf=${id}&_limit=50`)
+		).json()
+
+		await page.goto(`${APP_BASE}/sources/logs`, {
+			waitUntil: 'domcontentloaded',
+		})
+		const row = page.getByRole('row').filter({ hasText: message }).first()
+		await expect(row).toBeVisible({ timeout: 20_000 })
+		// One action renders inline as its own button rather than in a menu.
+		await row.getByRole('button', { name: 'Replay' }).click()
+
+		const modal = page.getByTestId('call-replay-modal')
+		await expect(modal.getByTestId('call-replay-request')).toContainText(
+			'/stuf',
+			{ timeout: 20_000 },
+		)
+		await modal.getByTestId('call-replay-dry-run').click()
+		await expect(modal.getByTestId('call-replay-outcome')).toContainText(
+			'Dry run: this is what would be sent. Nothing was sent.',
+		)
+		await expect(modal.getByTestId('call-replay-outcome')).toContainText(
+			'e2e-proefdraai',
+		)
+
+		// Nothing was written: the call has no new attempt and no replay row.
+		const after = await (await request.get(`${OR_BASE}/call_log/${id}`)).json()
+		expect(after.attempts?.length ?? 0).toBe(1)
+		const replays = await (
+			await request.get(`${OR_BASE}/call_log?replayOf=${id}&_limit=50`)
+		).json()
+		expect((replays.results ?? []).filter((r) => r.replayOf === id).length).toBe(
+			(before.results ?? []).filter((r) => r.replayOf === id).length,
+		)
 	})
 
 	test('a replay shows what it would send before it sends it', async ({
@@ -235,6 +382,32 @@ test.describe('outbound call log', () => {
 		page,
 		request,
 	}) => {
+		// @e2e outbound-call-log::an-administrator-investigates-a-partner-for-a-day-from-the-page
+		const restoreEgress = await allowLocalEgress(request)
+		try {
+			const after = await investigationWindow(page, request)
+			expect(
+				after.bodyCaptured,
+				'a call after the window is stopped keeps no bodies',
+			).toBe(false)
+		} finally {
+			await restoreEgress()
+		}
+	})
+})
+
+/**
+ * The investigation window flow, from the source page to the call log detail.
+ *
+ * @param page The Playwright page.
+ * @param request The Playwright request context.
+ * @return The call log row of the call made after the window was stopped.
+ */
+async function investigationWindow(
+	page: Page,
+	request: APIRequestContext,
+): Promise<{ bodyCaptured?: boolean }> {
+	{
 		// A source the server can reach on itself: Nextcloud's own status.php.
 		const created = await request.post(`${OR_BASE}/source`, {
 			failOnStatusCode: false,
@@ -362,16 +535,27 @@ test.describe('outbound call log', () => {
 		).toBe(true)
 		expect(String(captured.response?.body ?? '')).toContain('installed')
 
+		// The call made in the window shows its bodies in the call log detail.
+		const sourcePage = page.url()
+		await page.goto(`${APP_BASE}/sources/logs`, {
+			waitUntil: 'domcontentloaded',
+		})
+		const detail = await openCallDetail(page, `${reached}/status.php`)
+		await expect(detail).toContainText('installed')
+		await expect(detail.getByTestId('call-log-no-body')).toHaveCount(0)
+		await page.keyboard.press('Escape')
+		await page.goto(sourcePage, { waitUntil: 'domcontentloaded' })
+		await expect(page.getByTestId('body-capture-state')).toHaveText(
+			/Bodies are stored until/,
+			{ timeout: 20_000 },
+		)
+
 		await page.getByTestId('body-capture-stop').click()
 		await expect(page.getByTestId('body-capture-state')).toHaveText(
 			/No investigation window is open/,
 			{ timeout: 10_000 },
 		)
 
-		const after = await runAndReadLog()
-		expect(
-			after.bodyCaptured,
-			'a call after the window is stopped keeps no bodies',
-		).toBe(false)
-	})
-})
+		return runAndReadLog()
+	}
+}
