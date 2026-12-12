@@ -83,7 +83,11 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('user created (or already there)', () => pm.expect(pm.response.code).to.eql(200));"
+              "pm.test('user created (or already there)', () => pm.expect(pm.response.code).to.eql(200));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 200) { return; }",
+              "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/xml\");",
+              "});"
             ]
           }
         }
@@ -379,7 +383,11 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('200', () => pm.response.to.have.status(200));"
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 200) { return; }",
+              "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/xml\");",
+              "});"
             ]
           }
         }

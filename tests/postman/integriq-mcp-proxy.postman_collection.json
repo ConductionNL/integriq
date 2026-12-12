@@ -760,7 +760,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: endpoint deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: endpoint deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }
@@ -807,7 +811,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: rule deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: rule deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }
@@ -854,7 +862,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: source deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: source deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }

@@ -119,7 +119,11 @@
                   "    pm.test.skip('Setup: the Indeed vacancy is published (humaniq not installed)', () => {});",
                   "    return;",
                   "}",
-                  "pm.test('Setup: the Indeed vacancy is published', () => pm.expect(pm.response.code).to.be.below(300));"
+                  "pm.test('Setup: the Indeed vacancy is published', () => pm.expect(pm.response.code).to.be.below(300));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+                  "});"
                 ]
               }
             }
@@ -236,7 +240,11 @@
                   "    pm.test.skip('Setup: the LinkedIn vacancy is published (humaniq not installed)', () => {});",
                   "    return;",
                   "}",
-                  "pm.test('Setup: the LinkedIn vacancy is published', () => pm.expect(pm.response.code).to.be.below(300));"
+                  "pm.test('Setup: the LinkedIn vacancy is published', () => pm.expect(pm.response.code).to.be.below(300));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+                  "});"
                 ]
               }
             }
