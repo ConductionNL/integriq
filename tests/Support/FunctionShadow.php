@@ -19,10 +19,13 @@
  * there before any lib class runs: PHP caches where an unqualified call resolves
  * the first time it runs, so a shadow declared later is never seen.
  *
- * Never shadow a function that takes a parameter by reference (preg_match's
- * $matches, preg_replace's $count, openssl_sign's $signature, exec's $output):
- * the shadow's variadic `mixed ...$args` receives a copy, so the caller's
+ * A function that takes a parameter by reference (preg_match's $matches,
+ * openssl_sign's $signature, openssl_pkey_export's $output) must not get the
+ * plain variadic shadow: `mixed ...$args` receives a copy, so the caller's
  * variable is never filled and the lib code breaks silently in every test.
+ * Declare that parameter by reference in the shadow, call the global function
+ * directly while overrides() is false, and pass `&$param` in the args array
+ * otherwise (see openssl_sign in OCA.Integriq.Adapters.Digikoppeling.php).
  * Never shadow a function in a namespace where a test already declares one
  * without a function_exists() guard: that is a redeclaration fatal.
  * Never shadow a function a test fixture already shadows in that namespace
@@ -76,6 +79,17 @@ final class FunctionShadow {
 	public static function override(string $name, callable $override): void {
 		self::$overrides[$name] = $override;
 	}//end override()
+
+	/**
+	 * Whether a test has overridden $name; a by-reference shadow calls the global function itself when not.
+	 *
+	 * @param string $name The global function's name.
+	 *
+	 * @return bool
+	 */
+	public static function overrides(string $name): bool {
+		return isset(self::$overrides[$name]);
+	}//end overrides()
 
 	/**
 	 * Drop every override.

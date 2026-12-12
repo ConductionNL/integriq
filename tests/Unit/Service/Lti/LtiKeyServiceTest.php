@@ -578,4 +578,24 @@ class LtiKeyServiceTest extends TestCase {
 
 		$this->assertSame([], $this->registrations['plat-1']['signingKeys']);
 	}//end testGenerateKeyFailsWhenNoTempFileCanBeAllocated()
+
+	/**
+	 * When OpenSSL cannot export the new key, generateKey() fails and the registration keeps no key.
+	 *
+	 * @return void
+	 */
+	public function testGenerateKeyFailsWhenOpenSslCannotExportTheKey(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('plat-1', 'lti_platform');
+		FunctionShadow::override('openssl_pkey_export', static fn (): bool => false);
+
+		try {
+			$service->generateKey('lti_platform', 'plat-1', 'RS256');
+			$this->fail('A key OpenSSL could not export must not be stored.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Unable to export the generated LTI signing key', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->registrations['plat-1']['signingKeys']);
+	}//end testGenerateKeyFailsWhenOpenSslCannotExportTheKey()
 }//end class

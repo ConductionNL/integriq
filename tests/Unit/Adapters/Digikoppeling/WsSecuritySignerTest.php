@@ -24,6 +24,7 @@ namespace OCA\Integriq\Tests\Unit\Adapters\Digikoppeling;
 
 use OCA\Integriq\Adapters\Digikoppeling\WsSecuritySigner;
 use OCA\Integriq\Exception\DigikoppelingException;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -124,4 +125,22 @@ class WsSecuritySignerTest extends TestCase {
 
 		(new WsSecuritySigner())->sign(self::ENVELOPE, $this->certPem, 'not-a-key');
 	}//end testInvalidKeyMaterialThrows()
+
+	/**
+	 * When OpenSSL refuses to sign the SignedInfo, nothing half-signed comes back.
+	 *
+	 * @return void
+	 */
+	public function testASignatureOpenSslRefusesIsAnError(): void {
+		FunctionShadow::override('openssl_sign', static fn (): bool => false);
+
+		try {
+			(new WsSecuritySigner())->sign(self::ENVELOPE, $this->certPem, $this->keyPem);
+			$this->fail('A refused signature must not produce an envelope.');
+		} catch (DigikoppelingException $e) {
+			$this->assertSame('Cannot sign: RSA-SHA256 signing failed over the SignedInfo.', $e->getMessage());
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testASignatureOpenSslRefusesIsAnError()
 }//end class

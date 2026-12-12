@@ -36,3 +36,22 @@ if (function_exists('OCA\\Integriq\\Service\\Lti\\openssl_pkey_new') === false) 
 		return FunctionShadow::call('openssl_pkey_new', $args);
 	}
 }
+
+if (function_exists('OCA\\Integriq\\Service\\Lti\\openssl_pkey_export') === false) {
+	/**
+	 * Shadow of \openssl_pkey_export(); the exported key stays by reference.
+	 *
+	 * @param mixed $first  The first argument.
+	 * @param mixed $output The exported key, by reference.
+	 * @param mixed ...$rest The remaining arguments.
+	 *
+	 * @return mixed
+	 */
+	function openssl_pkey_export(mixed $first, mixed &$output, mixed ...$rest): mixed {
+		if (FunctionShadow::overrides('openssl_pkey_export') === false) {
+			return \openssl_pkey_export($first, $output, ...$rest);
+		}
+
+		return FunctionShadow::call('openssl_pkey_export', [$first, &$output, ...$rest]);
+	}
+}
