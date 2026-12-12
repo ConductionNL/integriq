@@ -470,11 +470,6 @@ import SyncConfigWidget from '../../views/Synchronization/SyncConfigWidget.vue'
 import SyncMappingPicker from '../../views/Synchronization/SyncMappingPicker.vue'
 import SyncReferenceList from '../../views/Synchronization/SyncReferenceList.vue'
 import SyncSelectionFields from '../../views/Synchronization/SyncSelectionFields.vue'
-import {
-	compileSelection,
-	extractSelection,
-	selectionFieldsOf,
-} from '../../views/Synchronization/selectionConditions.js'
 import SyncWriteBackFields from '../../views/Synchronization/SyncWriteBackFields.vue'
 import EditorIdentityFields from './EditorIdentityFields.vue'
 import EditorSaveButton from './EditorSaveButton.vue'
@@ -488,6 +483,11 @@ import {
 	purges,
 	sourceDestroyedOptions,
 } from '../../views/Synchronization/ownershipOptions.js'
+import {
+	compileSelection,
+	extractSelection,
+	selectionFieldsOf,
+} from '../../views/Synchronization/selectionConditions.js'
 import {
 	CURSOR_COMPARATOR_OPTIONS,
 	emptyDraft,

@@ -117,15 +117,15 @@ export function compileSelection(fields, values) {
  * The top-level entries of stored conditions: a list as it is, an `and`
  * group's members, anything else as one entry.
  *
- * @param {*} raw The stored conditions.
- * @return {Array<*>} The entries.
+ * @param {unknown} raw The stored conditions.
+ * @return {Array<unknown>} The entries.
  */
 function entriesOf(raw) {
 	if (raw === null || raw === undefined || raw === '') return []
 	if (typeof raw === 'string') {
 		try {
 			return entriesOf(JSON.parse(raw))
-		} catch (_e) {
+		} catch {
 			return []
 		}
 	}
@@ -139,7 +139,7 @@ function entriesOf(raw) {
  * exactly what this field would write.
  *
  * @param {object} field A declared field.
- * @param {*}      entry One stored conditions entry.
+ * @param {unknown}      entry One stored conditions entry.
  * @return {string|null} The form text, null when it is not this field's.
  */
 function entryOf(field, entry) {
@@ -161,12 +161,12 @@ function entryOf(field, entry) {
  * The value one test compares with, read from where this field's tests put it.
  *
  * @param {object} field A declared field.
- * @param {*}      test  One JsonLogic test.
+ * @param {unknown}      test  One JsonLogic test.
  * @return {string|null} The value, null when the test has another shape.
  */
 function valueIn(field, test) {
 	if (!test || typeof test !== 'object') return null
-	let value = null
+	let value
 	if (field.kind === 'language') {
 		value = test['==']?.[1]
 	} else if (field.kind === 'collection' && typeof field.itemPath === 'string' && field.itemPath !== '') {
@@ -180,8 +180,8 @@ function valueIn(field, test) {
 /**
  * Whether two JSON values are the same.
  *
- * @param {*} left  One value.
- * @param {*} right The other.
+ * @param {unknown} left  One value.
+ * @param {unknown} right The other.
  * @return {boolean} True when they serialise alike.
  */
 function same(left, right) {
@@ -194,7 +194,7 @@ function same(left, right) {
  * else is left for the condition builder.
  *
  * @param {Array<object>} fields The declared fields (selectionFieldsOf).
- * @param {*}             raw    The stored conditions.
+ * @param {unknown}             raw    The stored conditions.
  * @return {{values: object, rest: Array<*>}} The form values by kind and the remaining entries.
  */
 export function extractSelection(fields, raw) {

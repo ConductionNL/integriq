@@ -20,10 +20,10 @@
 			v-for="field in fields"
 			:key="field.kind"
 			:label="labelOf(field.kind)"
-			:helper-text="hintOf(field.kind)"
-			:value="values[field.kind] || ''"
+			:helperText="hintOf(field.kind)"
+			:modelValue="values[field.kind] || ''"
 			:data-testid="'sync-selection-' + field.kind"
-			@update:value="onInput(field.kind, $event)" />
+			@update:modelValue="(text) => onInput(field.kind, text)" />
 	</fieldset>
 </template>
 
@@ -41,6 +41,7 @@ export default {
 			type: Array,
 			required: true,
 		},
+
 		/** What is typed, by field kind. */
 		values: {
 			type: Object,
