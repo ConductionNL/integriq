@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Notification;
 
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\Integriq\Notification\DsoConnectionNotifier;
 use OCA\Integriq\Service\Dso\DsoConnectionAlerts;
 use OCA\Integriq\Service\Intake\WebhookProfiles;
@@ -339,4 +340,22 @@ class DsoConnectionNotifierTest extends TestCase {
 		$this->assertSame('nl:DSO connection', $notifier->getName());
 
 	}//end testIdAndName()
+
+	/**
+	 * On a platform without UnknownNotificationException the refusal is a plain InvalidArgumentException.
+	 *
+	 * @return void
+	 */
+	public function testAnOlderPlatformRefusesWithAPlainInvalidArgument(): void {
+		FunctionShadow::override('class_exists', static fn (array $args, callable $real): bool => $args[0] === 'OCP\\Notification\\UnknownNotificationException' ? false : $real(...$args));
+
+		try {
+			$this->prepareAs('files', DsoConnectionAlerts::SUBJECT, ['reason' => 'no_account']);
+			$this->fail('A foreign notification must be refused.');
+		} catch (\InvalidArgumentException $exception) {
+			$this->assertSame(\InvalidArgumentException::class, get_class($exception));
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testAnOlderPlatformRefusesWithAPlainInvalidArgument()
 }//end class

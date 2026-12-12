@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Notification;
 
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\Integriq\Notification\ApprovalNotifier;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -211,4 +212,24 @@ class ApprovalNotifierTest extends TestCase {
 
 		$this->assertSame([$approve, $reject, $other], $parsed);
 	}//end testActionsAreLabelledApproveOrReject()
+
+	/**
+	 * On a platform without UnknownNotificationException the refusal is a plain InvalidArgumentException.
+	 *
+	 * @return void
+	 */
+	public function testAnOlderPlatformRefusesWithAPlainInvalidArgument(): void {
+		$notification = $this->notification('files', 'approval_pending');
+		$notification->expects($this->never())->method('setParsedSubject');
+		FunctionShadow::override('class_exists', static fn (array $args, callable $real): bool => $args[0] === 'OCP\\Notification\\UnknownNotificationException' ? false : $real(...$args));
+
+		try {
+			$this->notifier->prepare($notification, 'nl');
+			$this->fail('A foreign notification must be refused.');
+		} catch (\InvalidArgumentException $exception) {
+			$this->assertSame(\InvalidArgumentException::class, get_class($exception));
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testAnOlderPlatformRefusesWithAPlainInvalidArgument()
 }//end class
