@@ -47,7 +47,11 @@
             "header": [{ "key": "Accept", "value": "application/json" }]
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/plain\");",
+            "});"
           ] }}]
         },
         {
@@ -57,7 +61,16 @@
             "url": { "raw": "{{ocBase}}/health", "host": ["{{ocBase}}"], "path": ["health"] }
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"app\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"checks\"]).to.be.an('object');",
+            "    pm.expect(b[\"status\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"version\"]).to.be.a(\"string\");",
+            "});"
           ] }}]
         }
       ]
@@ -227,63 +240,190 @@
             "body": { "mode": "raw", "raw": "{\"name\":\"newman-fixture-source\",\"type\":\"api\",\"location\":\"https://example.test/api\",\"isEnabled\":true,\"auth\":\"none\",\"description\":\"updated by newman\"}" }
           },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b).to.have.property(\"accept\");",
+            "    pm.expect(b).to.have.property(\"alertThresholds\");",
+            "    pm.expect(b[\"auth\"]).to.be.a(\"string\");",
+            "    pm.expect(b).to.have.property(\"authorizationHeader\");",
+            "    pm.expect(b).to.have.property(\"authorizationPassthroughMethod\");",
+            "    pm.expect(b).to.have.property(\"bodyCaptureBy\");",
+            "    pm.expect(b).to.have.property(\"bodyCaptureReason\");",
+            "    pm.expect(b).to.have.property(\"bodyCaptureUntil\");",
+            "    pm.expect(b[\"circuitBreakerCooldownSeconds\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET endpoints",
           "request": { "method": "GET", "url": { "raw": "{{orBase}}/endpoint", "host": ["{{orBase}}"], "path": ["endpoint"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b[\"facets\"]).to.be.an('array');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"syncWatermark\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET mappings",
           "request": { "method": "GET", "url": { "raw": "{{orBase}}/mapping", "host": ["{{orBase}}"], "path": ["mapping"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b[\"facets\"]).to.be.an('array');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"syncWatermark\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET jobs",
           "request": { "method": "GET", "url": { "raw": "{{orBase}}/job", "host": ["{{orBase}}"], "path": ["job"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b[\"facets\"]).to.be.an('array');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"syncWatermark\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET synchronizations",
           "request": { "method": "GET", "url": { "raw": "{{orBase}}/synchronization", "host": ["{{orBase}}"], "path": ["synchronization"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b[\"facets\"]).to.be.an('array');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"syncWatermark\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET consumers",
           "request": { "method": "GET", "url": { "raw": "{{orBase}}/consumer", "host": ["{{orBase}}"], "path": ["consumer"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b[\"facets\"]).to.be.an('array');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"syncWatermark\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET rules",
           "request": { "method": "GET", "url": { "raw": "{{orBase}}/rule", "host": ["{{orBase}}"], "path": ["rule"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b[\"facets\"]).to.be.an('array');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"syncWatermark\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET events",
           "request": { "method": "GET", "url": { "raw": "{{orBase}}/event", "host": ["{{orBase}}"], "path": ["event"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b[\"facets\"]).to.be.an('array');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"syncWatermark\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET call_logs",
           "request": { "method": "GET", "url": { "raw": "{{orBase}}/call_log", "host": ["{{orBase}}"], "path": ["call_log"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"@self\"]).to.be.an('object');",
+            "    pm.expect(b[\"facets\"]).to.be.an('array');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"syncWatermark\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         }
       ]
@@ -305,7 +445,17 @@
           "name": "GET /sources/logs",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/sources/logs?_limit=5", "host": ["{{ocBase}}"], "path": ["sources", "logs"], "query": [{ "key": "_limit", "value": "5" }] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"results_count\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         }
       ]
@@ -331,7 +481,17 @@
           "name": "GET /jobs/logs",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/jobs/logs", "host": ["{{ocBase}}"], "path": ["jobs", "logs"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"results_count\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         }
       ]
@@ -343,7 +503,18 @@
           "name": "GET /endpoints/logs",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/endpoints/logs", "host": ["{{ocBase}}"], "path": ["endpoints", "logs"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"limit\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"offset\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
@@ -376,35 +547,87 @@
           "name": "GET /synchronizations/logs",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronizations/logs", "host": ["{{ocBase}}"], "path": ["synchronizations", "logs"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"page\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"pages\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "    pm.expect(b[\"results_count\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"total\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET /synchronizations/statistics",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronizations/statistics", "host": ["{{ocBase}}"], "path": ["synchronizations", "statistics"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"disabledCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"enabledCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"enabledPercentage\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"generatedAt\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"statusDistribution\"]).to.be.an('object');",
+            "    pm.expect(b[\"totalCount\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET /synchronizations/contracts/{fxSyncUuid}",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronizations/contracts/{{fxSyncUuid}}", "host": ["{{ocBase}}"], "path": ["synchronizations", "contracts", "{{fxSyncUuid}}"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "});"
           ] }}]
         },
         {
           "name": "GET /synchronizations/logs/statistics",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronizations/logs/statistics", "host": ["{{ocBase}}"], "path": ["synchronizations", "logs", "statistics"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"debugCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"errorCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"generatedAt\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"infoCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"recentActivity\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"statusDistribution\"]).to.be.an('object');",
+            "    pm.expect(b[\"successCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"successRate\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"totalCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"warningCount\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET /synchronizations/logs/export",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronizations/logs/export?format=json", "host": ["{{ocBase}}"], "path": ["synchronizations", "logs", "export"], "query": [{ "key": "format", "value": "json" }] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"content\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"contentType\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"filename\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"generatedAt\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"recordCount\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
@@ -449,7 +672,14 @@
           "name": "GET /mappings/objects",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/mappings/objects", "host": ["{{ocBase}}"], "path": ["mappings", "objects"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"availableRegisters\"]).to.be.an('array');",
+            "    pm.expect(b[\"openRegisters\"]).to.be.a(\"boolean\");",
+            "});"
           ] }}]
         }
       ]
@@ -476,7 +706,13 @@
           "name": "GET /events/subscriptions",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/events/subscriptions", "host": ["{{ocBase}}"], "path": ["events", "subscriptions"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"results\"]).to.be.an('array');",
+            "});"
           ] }}]
         },
         {
@@ -528,21 +764,46 @@
           "name": "GET /synchronization-contracts/statistics",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronization-contracts/statistics", "host": ["{{ocBase}}"], "path": ["synchronization-contracts", "statistics"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"activeCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"errorCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"inactiveCount\"]).to.be.a(\"number\");",
+            "    pm.expect(b[\"totalCount\"]).to.be.a(\"number\");",
+            "});"
           ] }}]
         },
         {
           "name": "GET /synchronization-contracts/performance",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronization-contracts/performance", "host": ["{{ocBase}}"], "path": ["synchronization-contracts", "performance"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"last_30_days\"]).to.be.an('object');",
+            "    pm.expect(b[\"last_7_days\"]).to.be.an('object');",
+            "    pm.expect(b[\"last_90_days\"]).to.be.an('object');",
+            "});"
           ] }}]
         },
         {
           "name": "GET /synchronization-contracts/export",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronization-contracts/export?format=json", "host": ["{{ocBase}}"], "path": ["synchronization-contracts", "export"], "query": [{ "key": "format", "value": "json" }] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test(\"the body has the recorded shape\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const b = pm.response.json();",
+            "    pm.expect(b).to.be.an('object');",
+            "    pm.expect(b[\"content\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"contentType\"]).to.be.a(\"string\");",
+            "    pm.expect(b[\"filename\"]).to.be.a(\"string\");",
+            "});"
           ] }}]
         },
         {
@@ -730,7 +991,15 @@
                 "body": { "mode": "raw", "raw": "{\"mapping\":{\"mapping\":{\"target.x\":\"source.a\",\"target.y\":\"source.b\"}},\"inputObject\":{\"source\":{\"a\":\"foo\",\"b\":\"bar\"}}}" }
               },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test(\"the body has the recorded shape\", function () {",
+                "    if (pm.response.code !== 200) { return; }",
+                "    const b = pm.response.json();",
+                "    pm.expect(b).to.be.an('object');",
+                "    pm.expect(b[\"isValid\"]).to.be.a(\"boolean\");",
+                "    pm.expect(b[\"resultObject\"]).to.be.an('object');",
+                "    pm.expect(b[\"validationErrors\"]).to.be.an('array');",
+                "});"
               ] }}]
             },
             {
@@ -811,7 +1080,13 @@
               "name": "J2.5 verify contract listing",
               "request": { "method": "GET", "url": { "raw": "{{ocBase}}/synchronizations/contracts/{{j2SyncUuid}}", "host": ["{{ocBase}}"], "path": ["synchronizations", "contracts", "{{j2SyncUuid}}"] } },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test(\"the body has the recorded shape\", function () {",
+                "    if (pm.response.code !== 200) { return; }",
+                "    const b = pm.response.json();",
+                "    pm.expect(b).to.be.an('object');",
+                "    pm.expect(b[\"results\"]).to.be.an('array');",
+                "});"
               ] }}]
             },
             {
@@ -1352,7 +1627,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 error page', () => pm.response.to.have.status(400));",
-                  "pm.test('the browser is not redirected', () => pm.expect(pm.response.headers.has('Location')).to.be.false);"
+                  "pm.test('the browser is not redirected', () => pm.expect(pm.response.headers.has('Location')).to.be.false);",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 400) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+                  "});"
                 ]
               }
             }
@@ -1675,7 +1954,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('404', () => pm.response.to.have.status(404));"
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -1713,7 +2003,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('404', () => pm.response.to.have.status(404));"
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -1817,7 +2118,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403', () => pm.response.to.have.status(403));"
+                  "pm.test('403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 403) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -1856,7 +2168,20 @@
                 "type": "text/javascript",
                 "exec": [
                   "// The answer is the resumed run's own: whatever the upstream source answers.",
-                  "pm.test('decided (not refused)', () => pm.expect([401, 403, 404, 409]).to.not.include(pm.response.code));"
+                  "pm.test('decided (not refused)', () => pm.expect([401, 403, 404, 409]).to.not.include(pm.response.code));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 500) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"_approval\"]).to.be.an('object');",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -1928,7 +2253,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('409', () => pm.response.to.have.status(409));"
+                  "pm.test('409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 409) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -1966,7 +2302,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('400', () => pm.response.to.have.status(400));"
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 400) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -2049,7 +2396,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('409', () => pm.response.to.have.status(409));"
+                  "pm.test('409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 409) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -3231,7 +3589,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('404', () => pm.response.to.have.status(404));"
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -5145,7 +5514,19 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('404', () => pm.response.to.have.status(404));"
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -5878,7 +6259,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('admitted: not refused by the authentication rule', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));",
-                  "pm.test('the endpoint answered without a server error', () => pm.expect(pm.response.code).to.be.below(500));"
+                  "pm.test('the endpoint answered without a server error', () => pm.expect(pm.response.code).to.be.below(500));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 200) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b[\"count\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"next\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"results\"]).to.be.an('array');",
+                  "});"
                 ]
               }
             }
@@ -6002,7 +6391,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('admitted: not refused by the authentication rule', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));",
-                  "pm.test('the endpoint answered without a server error', () => pm.expect(pm.response.code).to.be.below(500));"
+                  "pm.test('the endpoint answered without a server error', () => pm.expect(pm.response.code).to.be.below(500));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 200) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b[\"count\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"next\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"results\"]).to.be.an('array');",
+                  "});"
                 ]
               }
             }
