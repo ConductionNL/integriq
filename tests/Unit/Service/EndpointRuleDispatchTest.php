@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\Service\Helper\FlowToken;
 use OCA\Integriq\Service\EndpointRuleDispatch;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -49,4 +50,12 @@ final class EndpointRuleDispatchTest extends TestCase {
 
 		(new EndpointRuleDispatch())->requiredFlowToken();
 	}//end testAMissingFlowTokenIsRefused()
+
+	public function testAFlowTokenIsAnsweredWhenSet(): void {
+		$token = (new \ReflectionClass(FlowToken::class))->newInstanceWithoutConstructor();
+		$dispatch = new EndpointRuleDispatch();
+		$dispatch->flowToken = $token;
+
+		self::assertSame($token, $dispatch->requiredFlowToken());
+	}//end testAFlowTokenIsAnsweredWhenSet()
 }//end class
