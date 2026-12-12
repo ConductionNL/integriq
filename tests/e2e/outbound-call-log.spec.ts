@@ -18,6 +18,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
+import { BASE_URL } from './support/baseUrl.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const API_BASE = '/index.php/apps/integriq/api'
@@ -378,6 +379,91 @@ test.describe('outbound call log', () => {
 		})
 	})
 
+	test('a failed call outside a window is replayed from the screen', async ({
+		page,
+		request,
+	}) => {
+		// @e2e outbound-call-log::a-failed-delivery-can-still-be-replayed
+		const restoreEgress = await allowLocalEgress(request)
+		try {
+			// A source the server reaches on itself; the failed call targets it.
+			const created = await request.post(`${OR_BASE}/source`, {
+				failOnStatusCode: false,
+				headers: { 'OCS-APIRequest': 'true' },
+				data: {
+					name: `E2E replay target ${Date.now()}`,
+					location: new URL(BASE_URL).origin,
+					type: 'api',
+					isEnabled: true,
+				},
+			})
+			expect(created.status(), 'seeding a source must succeed').toBeLessThan(
+				300,
+			)
+			const source = await created.json()
+			const sourceId = String(source.id ?? source.uuid)
+
+			// Outside a window the record keeps no body, only the request it
+			// sent as replayRequest, because the call failed.
+			const message = `E2E mislukte levering ${Date.now()}`
+			const id = await seedCall(request, {
+				target: sourceId,
+				source: sourceId,
+				statusMessage: message,
+				bodyCaptured: false,
+				request: { method: 'GET', endpoint: '/status.php' },
+				response: {},
+				replayRequest: { method: 'GET', endpoint: '/status.php' },
+				mapping: '',
+				mappingVersion: '',
+			})
+
+			await page.goto(`${APP_BASE}/sources/logs`, {
+				waitUntil: 'domcontentloaded',
+			})
+			const row = page.getByRole('row').filter({ hasText: message }).first()
+			await expect(row).toBeVisible({ timeout: 20_000 })
+			await row.getByRole('button', { name: 'Replay' }).click()
+
+			const modal = page.getByTestId('call-replay-modal')
+			await expect(modal.getByTestId('call-replay-request')).toContainText(
+				'/status.php',
+				{ timeout: 20_000 },
+			)
+			await modal.getByTestId('call-replay-send').click()
+			await expect(modal.getByTestId('call-replay-outcome')).toContainText(
+				'The partner answered 200.',
+				{ timeout: 30_000 },
+			)
+			await modal
+				.getByRole('button', { name: 'Close', exact: true })
+				.last()
+				.click()
+			await expect(modal).toBeHidden()
+
+			// The replay is its own row: it sent the request again, got the
+			// answer, and keeps no replayRequest because it succeeded.
+			const replays = await (
+				await request.get(`${OR_BASE}/call_log?replayOf=${id}&_limit=50`)
+			).json()
+			const replay = (replays.results ?? []).find((r) => r.replayOf === id)
+			expect(replay, 'the replay is recorded as its own row').toBeTruthy()
+			expect(Number(replay.statusCode)).toBe(200)
+			expect(replay.request?.endpoint ?? replay.request?.url ?? '').toContain(
+				'/status.php',
+			)
+			expect(replay.replayRequest ?? null).toBeFalsy()
+			const original = await (
+				await request.get(`${OR_BASE}/call_log/${id}`)
+			).json()
+			expect(original.statusCode, 'the failed call is left as it was').toBe(
+				500,
+			)
+		} finally {
+			await restoreEgress()
+		}
+	})
+
 	test('an investigation window stores bodies until it is stopped early', async ({
 		page,
 		request,
@@ -523,6 +609,7 @@ async function investigationWindow(
 				timeout: 10_000,
 			},
 		)
+		await expect(page.getByTestId('body-capture-stop')).toBeVisible()
 
 		const captured = await runAndReadLog()
 		expect(

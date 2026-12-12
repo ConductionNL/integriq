@@ -163,11 +163,26 @@ describe('CallLogRowActions', () => {
 		expect(context(rowActions, { row: {} }).replayOpen).toBe(false)
 	})
 
-	it('refreshes the surrounding log page after a replay', () => {
+	it('refreshes the surrounding log page when the dialog closes after a replay', () => {
 		const page = logsPage()
 		const ctx = context(rowActions, { row: { id: 'c-1' } })
 		ctx.$parent = { $parent: page }
+		ctx.replayOpen = true
 		ctx.onReplayed()
+		// Not yet: refreshing now would unmount the dialog showing the outcome.
+		expect(page.refresh).not.toHaveBeenCalled()
+		ctx.onClose()
+		expect(ctx.replayOpen).toBe(false)
 		expect(page.refresh).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not refresh the log page when the dialog closes without a replay', () => {
+		const page = logsPage()
+		const ctx = context(rowActions, { row: { id: 'c-1' } })
+		ctx.$parent = { $parent: page }
+		ctx.replayOpen = true
+		ctx.onClose()
+		expect(ctx.replayOpen).toBe(false)
+		expect(page.refresh).not.toHaveBeenCalled()
 	})
 })
