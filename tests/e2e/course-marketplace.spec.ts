@@ -30,7 +30,7 @@
  * Read-only apart from the refused run: the run is answered before any fetch
  * or write, so there is nothing to clean up.
  *
- * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
+ * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-a-providers-catalogue-arrives-in-learniq-as-draft-courses-that-launch-through-lti-req-cmkt-001
  */
 
 import type { APIRequestContext } from '@playwright/test'

@@ -690,7 +690,7 @@ export default {
 		 * The selection fields this synchronization declares (REQ-CMKT-002).
 		 *
 		 * @return {Array<object>}
-		 * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
+		 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
 		 */
 		selectionFields() {
 			return selectionFieldsOf(this.draft?.sourceConfig)

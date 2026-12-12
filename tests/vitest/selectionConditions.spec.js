@@ -8,7 +8,7 @@
  * marketplace synchronizations are exactly the fixture CourseMarketplaceSetsTest
  * applies with the engine's JsonLogic.
  *
- * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
+ * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

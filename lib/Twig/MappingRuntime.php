@@ -259,7 +259,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 *
 	 * @throws InvalidArgumentException When the name is empty, which would give every caller the same uuid.
 	 *
-	 * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md
+	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md
 	 */
 	public function uuidFor(string $name): string {
 		if (trim($name) === '') {

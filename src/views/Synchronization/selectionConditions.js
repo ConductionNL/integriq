@@ -22,7 +22,7 @@
  *   { "kind": "collection", "path": "classifications", "itemPath": "name" }
  *       any item of the list at the path has one of the given names
  *
- * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
+ * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
  */
 
 /** The field kinds a selection knows, in the order the form shows them. */
