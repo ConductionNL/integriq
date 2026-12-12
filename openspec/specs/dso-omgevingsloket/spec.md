@@ -551,4 +551,3 @@ this page received applications were reachable only through
 - **WHEN** a DSO handler opens the DSO applications page
 - **THEN** its row shows status `failed` in red with the error detail
 
-@e2e exclude config-only logs page; its route is in tests/e2e/regression/manifest-pages.spec.ts
