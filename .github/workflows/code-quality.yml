@@ -41,7 +41,7 @@ on:
     # none of which run on a pull_request event.
     branches:
       - main
-      - development
+      - 'stable*'
   pull_request:
     # Spelled out rather than left to the default so the set is reviewable.
     # `synchronize` — a push to an open PR — is the load-bearing one: without
@@ -49,7 +49,7 @@ on:
     # under the first run's green tick. Cost is bounded by the `concurrency`
     # block below, which cancels the in-flight run for the same head ref.
     types: [opened, reopened, synchronize]
-    branches: [main, beta, development]
+    branches: [main, 'stable*']
   workflow_dispatch:
 
 # Deduplicating a `push` run against the `pull_request` run for the SAME head
@@ -153,7 +153,7 @@ jobs:
     # Skip the duplicate run a branch-creation push fires alongside the PR event.
     if: >-
       (github.event_name != 'push' || github.event.created != true)
-      && (github.event_name != 'pull_request' || github.head_ref != 'development')
+      && (github.event_name != 'pull_request')
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: integriq

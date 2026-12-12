@@ -3,9 +3,8 @@ name: Lint Check
 on:
   pull_request:
     branches:
-      - development
       - main
-      - beta
+      - 'stable*'
 
 jobs:
   lint-check:

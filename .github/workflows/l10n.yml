@@ -2,9 +2,9 @@ name: l10n
 
 on:
   push:
-    branches: [main, development]
+    branches: [main, 'stable*']
   pull_request:
-    branches: [main, beta, development]
+    branches: [main, 'stable*']
 
 permissions:
   contents: read
