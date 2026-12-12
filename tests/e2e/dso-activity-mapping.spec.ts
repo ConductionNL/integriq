@@ -117,4 +117,46 @@ test.describe('dso activity mapping', () => {
 			'E2E unmapped',
 		)
 	})
+	// @e2e dso-omgevingsloket::unmapped-activiteiten-summarised-on-dashboard
+	test('unmapped activities that recur over a week are summarised with how often they came', async ({
+		page,
+		request,
+	}) => {
+		// One activity no row maps arrives on three verzoeken over a week.
+		const imowId = `nl.imow-gm0000.activiteit.E2eWeekly${Date.now().toString(36)}`
+		const day = 24 * 60 * 60 * 1000
+		const now = Date.now()
+		for (const ago of [6, 3, 0]) {
+			const seed = await request.post(`${OR_BASE}/dso_verzoek`, {
+				failOnStatusCode: false,
+				data: {
+					verzoekId: `e2e-weekly-${ago}-${now}`,
+					status: 'mapped',
+					receivedAt: new Date(now - ago * day).toISOString(),
+					activityUnmapped: true,
+					mappedCaseTypes: [],
+					mappedActivities: [
+						{
+							imowId,
+							activityId: 'E2E-0000-Weekly',
+							activityName: 'E2E terugkerende activiteit',
+							mapped: false,
+						},
+					],
+				},
+			})
+			expect(seed.status(), 'seeding a verzoek must succeed').toBeLessThan(300)
+		}
+
+		await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
+		const row = page.getByTestId('admin-dso-unmapped-row').filter({ hasText: imowId })
+		await expect(row).toHaveCount(1, { timeout: 20_000 })
+		await expect(row).toContainText('E2E terugkerende activiteit')
+		// Times seen: the frequency, one row per activity rather than one per verzoek.
+		await expect(row.locator('td').nth(2)).toHaveText('3')
+		// Last seen is the newest of the three, today.
+		await expect(row.locator('td').nth(3)).toContainText(new Date(now).toISOString().slice(0, 10))
+		// And the admin can add a mapping for it from the summary.
+		await expect(row.getByTestId('admin-dso-unmapped-map')).toBeVisible()
+	})
 })
