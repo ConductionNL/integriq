@@ -13,6 +13,7 @@
  */
 
 import type { Browser, BrowserContext } from '@playwright/test'
+
 import { seedFirstVisitOverlaysSeen } from '@conduction/nextcloud-vue/testing/playwright'
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
