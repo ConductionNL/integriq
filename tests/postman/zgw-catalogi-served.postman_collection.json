@@ -653,7 +653,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('404', () => pm.response.to.have.status(404));"
+              "pm.test('404', () => pm.response.to.have.status(404));",
+              "pm.test(\"the body is the recorded problem document\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+              "    pm.expect(b[\"title\"]).to.eql(\"No such informatieobjecttype.\");",
+              "    pm.expect(b[\"code\"]).to.eql(\"not-found\");",
+              "    pm.expect(b.status).to.eql(404);",
+              "});"
             ]
           }
         }
@@ -743,7 +751,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('404', () => pm.response.to.have.status(404));"
+              "pm.test('404', () => pm.response.to.have.status(404));",
+              "pm.test(\"the body is the recorded problem document\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+              "    pm.expect(b[\"title\"]).to.eql(\"No such informatieobjecttype.\");",
+              "    pm.expect(b[\"code\"]).to.eql(\"not-found\");",
+              "    pm.expect(b.status).to.eql(404);",
+              "});"
             ]
           }
         }
