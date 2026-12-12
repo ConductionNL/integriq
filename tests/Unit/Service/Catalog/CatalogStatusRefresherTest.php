@@ -102,6 +102,27 @@ class CatalogStatusRefresherTest extends TestCase {
 		$this->assertSame(1, $this->refresher()->refreshForSource('brp'));
 	}
 
+	public function testAFailedReadOfTheCardsChangesNothingAndIsLogged(): void {
+		$this->objects->method('findAll')->willThrowException(new \RuntimeException('register down'));
+		$this->objects->expects($this->never())->method('saveObject');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with('Integriq: could not read the catalog cards of a source', $this->callback(
+				static fn (array $context): bool => $context['sourceSlug'] === 'brp' && $context['exception'] === 'register down'
+			));
+
+		$refresher = new CatalogStatusRefresher($this->registry, $this->objects, $logger);
+
+		$this->assertSame(0, $refresher->refreshForSource('brp'));
+	}
+
+	public function testAReadThatIsNoListChangesNothing(): void {
+		$this->objects->method('findAll')->willReturn(['results' => 'not a list']);
+		$this->registry->expects($this->never())->method('resolveStatus');
+
+		$this->assertSame(0, $this->refresher()->refreshForSource('brp'));
+	}
+
 	public function testRefreshForSourceWithoutASlugReadsNothing(): void {
 		$this->objects->expects($this->never())->method('findAll');
 
