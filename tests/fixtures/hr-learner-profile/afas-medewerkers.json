@@ -1,0 +1,22 @@
+{
+  "skip": 0,
+  "take": 100,
+  "rows": [
+    {
+      "Medewerker": "10045",
+      "Gebruiker": "s.yilmaz",
+      "Afdeling": "Kantoor",
+      "Functie": "Planner",
+      "Leidinggevende": "m.bakker",
+      "Gewijzigd": "2026-11-28T08:30:00Z"
+    },
+    {
+      "Medewerker": "10046",
+      "Gebruiker": null,
+      "Afdeling": "Kantoor",
+      "Functie": "Stagiair",
+      "Leidinggevende": "m.bakker",
+      "Gewijzigd": "2026-11-28T08:31:00Z"
+    }
+  ]
+}

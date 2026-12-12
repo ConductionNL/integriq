@@ -20,6 +20,9 @@
  * @link https://conduction.nl
  *
  * @spec openspec/specs/lti-platform/spec.md
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -28,10 +31,10 @@ namespace OCA\Integriq\Controller;
 
 use DateTime;
 use OCA\Integriq\Exception\LtiValidationException;
-use OCA\Integriq\Service\Lti\LtiAgsService;
-use OCA\Integriq\Service\Lti\LtiKeyService;
-use OCA\Integriq\Service\Lti\LtiLaunchService;
-use OCA\Integriq\Service\Lti\LtiNrpsService;
+use OCA\Integriq\Service\Lti\LtiAgsServiceInterface;
+use OCA\Integriq\Service\Lti\LtiKeyServiceInterface;
+use OCA\Integriq\Service\Lti\LtiLaunchServiceInterface;
+use OCA\Integriq\Service\Lti\LtiNrpsServiceInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -67,19 +70,19 @@ class LtiController extends Controller {
 	 *
 	 * @param string $appName The app id.
 	 * @param IRequest $request The current request.
-	 * @param LtiLaunchService $launchService OIDC login + launch validation + Deep Linking.
-	 * @param LtiAgsService $agsService Service-token issuance + AGS.
-	 * @param LtiNrpsService $nrpsService NRPS roster read/pull.
-	 * @param LtiKeyService $keyService Signing-key lifecycle + JWKS publish.
+	 * @param LtiLaunchServiceInterface $launchService OIDC login + launch validation + Deep Linking.
+	 * @param LtiAgsServiceInterface $agsService Service-token issuance + AGS.
+	 * @param LtiNrpsServiceInterface $nrpsService NRPS roster read/pull.
+	 * @param LtiKeyServiceInterface $keyService Signing-key lifecycle + JWKS publish.
 	 * @param LoggerInterface $logger Logger for protocol-level rejections.
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly LtiLaunchService $launchService,
-		private readonly LtiAgsService $agsService,
-		private readonly LtiNrpsService $nrpsService,
-		private readonly LtiKeyService $keyService,
+		private readonly LtiLaunchServiceInterface $launchService,
+		private readonly LtiAgsServiceInterface $agsService,
+		private readonly LtiNrpsServiceInterface $nrpsService,
+		private readonly LtiKeyServiceInterface $keyService,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -124,17 +127,7 @@ class LtiController extends Controller {
 	 * @return string|null The token value, or null when absent/malformed.
 	 */
 	private function extractBearerToken(): ?string {
-		$header = $this->request->getHeader('Authorization');
-		if (str_starts_with($header, 'Bearer ') === false) {
-			return null;
-		}
-
-		$token = trim(substr($header, strlen('Bearer ')));
-		if ($token === '') {
-			return null;
-		}
-
-		return $token;
+		return BearerToken::fromRequest(request: $this->request);
 	}//end extractBearerToken()
 
 	// =========================================================================
@@ -190,6 +183,10 @@ class LtiController extends Controller {
 	 * @return RedirectResponse|JSONResponse 302 to `launchTargetUrl` on success; 400/401 on any validation failure.
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
+	 * @no-admin-idor-exempt LTI 1.3 launch POST from the tool platform, which has no Nextcloud session.
+	 *                       LtiLaunchService::validateLaunch() authenticates it: state cookie match, the
+	 *                       platform's signed id_token, a single-use nonce, and a deployment_id claim that
+	 *                       must belong to the {deployment} in the route.
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -229,15 +226,17 @@ class LtiController extends Controller {
 	/**
 	 * RFC 7523 JWT-bearer client-credentials token endpoint.
 	 *
-	 * Accepts `deployment_id` (this instance's `lti_deployment` UUID) as an
-	 * additional form parameter beyond the RFC 7523 baseline — required
-	 * because design.md D8 mandates the issued token be scoped to exactly
-	 * one deployment, and the base RFC provides no deployment-selection
-	 * mechanism of its own.
+	 * A conformant LTI Advantage request (1EdTech Security Framework 4.1)
+	 * carries grant_type, client_assertion_type, client_assertion and scope,
+	 * and no deployment: the token is scoped to the asserting tool's only
+	 * deployment. The token stays scoped to exactly one deployment (design.md
+	 * D8), so a tool with several still names one in the optional
+	 * `deployment_id` form parameter (an `lti_deployment` UUID).
 	 *
 	 * @return JSONResponse The access token on success; 400/401/403 per the specific failure.
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
@@ -252,18 +251,23 @@ class LtiController extends Controller {
 		if ($grantType !== 'client_credentials'
 			|| $assertionType !== 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
 			|| $clientAssertion === ''
-			|| $deploymentId === ''
 		) {
 			return $this->renderRejection(
 				exception: new LtiValidationException(message: 'Invalid token request', details: [], httpStatus: 400)
 			);
 		}
 
+		// A conformant request names no deployment; the former `deployment_id` narrows it.
+		$narrowTo = null;
+		if ($deploymentId !== '') {
+			$narrowTo = $deploymentId;
+		}
+
 		try {
 			$token = $this->agsService->issueAccessToken(
 				clientAssertion: $clientAssertion,
 				requestedScope: $scope,
-				deploymentUuid: $deploymentId
+				deploymentUuid: $narrowTo
 			);
 		} catch (LtiValidationException $exception) {
 			return $this->renderRejection(exception: $exception);
@@ -303,7 +307,7 @@ class LtiController extends Controller {
 				accessToken: $token,
 				deploymentUuid: $deployment,
 				lineItemId: $lineItemId,
-				scorePayload: $this->request->getParams()
+				scorePayload: $this->scorePayload()
 			);
 		} catch (LtiValidationException $exception) {
 			return $this->renderRejection(exception: $exception);
@@ -311,6 +315,19 @@ class LtiController extends Controller {
 
 		return new JSONResponse(data: $result);
 	}//end agsScore()
+
+	/**
+	 * The tool's score: the request parameters without the ones Nextcloud's
+	 * router adds (`_route` and the URL's `deployment` and `lineItemId`), which
+	 * would otherwise be stored inside the score of the CloudEvent.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
+	 */
+	private function scorePayload(): array {
+		return array_diff_key($this->request->getParams(), ['_route' => true, 'deployment' => true, 'lineItemId' => true]);
+	}//end scorePayload()
 
 	/**
 	 * Inbound AGS line-item scope check (thin — line-item storage/CRUD is
@@ -338,7 +355,7 @@ class LtiController extends Controller {
 			$this->agsService->assertScopedToDeployment(
 				accessToken: $token,
 				deploymentUuid: $deployment,
-				requiredScope: LtiAgsService::SCOPE_LINEITEM
+				requiredScope: [LtiAgsServiceInterface::SCOPE_LINEITEM, LtiAgsServiceInterface::SCOPE_LINEITEM_READONLY]
 			);
 		} catch (LtiValidationException $exception) {
 			return $this->renderRejection(exception: $exception);

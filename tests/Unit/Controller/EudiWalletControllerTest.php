@@ -10,7 +10,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md
+ * @spec openspec/changes/archive/2026-07-13-eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -20,7 +23,8 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 use OCA\Integriq\Controller\EudiWalletController;
 use OCA\Integriq\Exception\AuthenticationException;
 use OCA\Integriq\Exception\EudiIssuanceException;
-use OCA\Integriq\Service\AuthorizationService;
+use OCA\Integriq\Service\Consumer\ConsumerPrivilegeGate;
+use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\EudiCredentialOfferService;
 use OCA\Integriq\Service\EudiIssuerKeyService;
 use OCA\Integriq\Service\EudiStatusListService;
@@ -37,7 +41,7 @@ use Psr\Log\LoggerInterface;
  * Tests for the EUDI wallet issuance controller — auth gating on the
  * app-facing routes and dispatch/error-mapping on the wallet-facing routes.
  *
- * @spec openspec/changes/eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md
+ * @spec openspec/changes/archive/2026-07-13-eudi-wallet-credential-issuance/specs/eudi-wallet-credential-issuance/spec.md
  */
 class EudiWalletControllerTest extends TestCase {
 
@@ -67,9 +71,21 @@ class EudiWalletControllerTest extends TestCase {
 	private $authorizationService;
 
 	/**
+	 * @var \PHPUnit\Framework\MockObject\MockObject|IThrottler
+	 */
+	private $throttler;
+
+	/**
 	 * @var EudiWalletController
 	 */
 	private EudiWalletController $controller;
+
+	/**
+	 * The consumer privilege gate.
+	 *
+	 * @var ConsumerPrivilegeGate|\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private $privilegeGate;
 
 	/**
 	 * Set up test fixtures.
@@ -83,7 +99,12 @@ class EudiWalletControllerTest extends TestCase {
 		$this->offerService = $this->createMock(EudiCredentialOfferService::class);
 		$this->keyService = $this->createMock(EudiIssuerKeyService::class);
 		$this->statusListService = $this->createMock(EudiStatusListService::class);
-		$this->authorizationService = $this->createMock(AuthorizationService::class);
+		$this->authorizationService = $this->createMock(OpenRegisterCredentialBridge::class);
+		$this->throttler = $this->createMock(IThrottler::class);
+		$this->privilegeGate = $this->createMock(ConsumerPrivilegeGate::class);
+		$this->privilegeGate->method('mayUse')->willReturnCallback(
+			fn (ObjectEntity $consumer, string $scope): bool => ($scope === ConsumerPrivilegeGate::SCOPE_EUDI_ISSUE && $consumer->getUuid() !== 'consumer-without-scope')
+		);
 
 		$this->request->method('getServerProtocol')->willReturn('https');
 		$this->request->method('getServerHost')->willReturn('example.test');
@@ -95,8 +116,9 @@ class EudiWalletControllerTest extends TestCase {
 			$this->keyService,
 			$this->statusListService,
 			$this->authorizationService,
-			$this->createMock(IThrottler::class),
-			$this->createMock(LoggerInterface::class)
+			$this->throttler,
+			$this->createMock(LoggerInterface::class),
+			$this->privilegeGate
 		);
 
 	}//end setUp()
@@ -166,6 +188,24 @@ class EudiWalletControllerTest extends TestCase {
 	}//end testCreateOfferSuccessReturnsOfferUrls()
 
 	/**
+	 * A consumer without the `eudi.issue` scope can neither create nor revoke an offer.
+	 *
+	 * @return void
+	 */
+	public function testCreateOfferWithoutIssueScopeIs403(): void {
+		$this->request->method('getHeader')->with('Authorization')->willReturn('Bearer valid.jwt.token');
+
+		$consumer = new ObjectEntity();
+		$consumer->setUuid('consumer-without-scope');
+		$this->authorizationService->method('getResolvedConsumer')->willReturn($consumer);
+		$this->offerService->expects($this->never())->method('createOffer');
+		$this->offerService->expects($this->never())->method('revoke');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller->createOffer()->getStatus());
+		$this->assertSame(Http::STATUS_FORBIDDEN, $this->controller->revoke(id: 'offer-1')->getStatus());
+	}//end testCreateOfferWithoutIssueScopeIs403()
+
+	/**
 	 * A service-level rejection (EudiIssuanceException) is rendered with its
 	 * declared HTTP status.
 	 *
@@ -190,12 +230,17 @@ class EudiWalletControllerTest extends TestCase {
 	}//end testCreateOfferMapsServiceRejectionToDeclaredStatus()
 
 	/**
-	 * REQ-EUDI-005: an unresolvable offer id returns a generic 404.
+	 * REQ-EUDI-005: an unresolvable offer id returns a generic 404 and counts
+	 * as one brute-force attempt.
 	 *
 	 * @return void
 	 */
 	public function testResolveOfferNotFoundReturns404(): void {
 		$this->offerService->method('resolveOfferForWallet')->willReturn(null);
+		$this->request->method('getRemoteAddress')->willReturn('203.0.113.7');
+		$this->throttler->expects($this->once())
+			->method('registerAttempt')
+			->with('openconnector_eudi_wallet_credential', '203.0.113.7');
 
 		$response = $this->controller->resolveOffer('unknown-id');
 
@@ -377,4 +422,142 @@ class EudiWalletControllerTest extends TestCase {
 		$this->assertSame('invalid_proof', $response->getData()['error']);
 
 	}//end testCredentialMapsAnIssuanceRejectionToItsDeclaredStatusAndCode()
+
+	/**
+	 * Authenticate the request as consumer `consumer-1`.
+	 *
+	 * @return void
+	 */
+	private function authenticateAsConsumer(): void {
+		$this->request->method('getHeader')->with('Authorization')->willReturn('Bearer valid.jwt.token');
+		$consumer = new ObjectEntity();
+		$consumer->setUuid('consumer-1');
+		$this->authorizationService->method('getResolvedConsumer')->willReturn($consumer);
+
+	}//end authenticateAsConsumer()
+
+	/**
+	 * A verified token that resolves no consumer is still a 401, and no offer is made.
+	 *
+	 * @return void
+	 */
+	public function testCreateOfferWithoutResolvedConsumerIs401(): void {
+		$this->request->method('getHeader')->with('Authorization')->willReturn('Bearer valid.jwt.token');
+		$this->authorizationService->expects($this->once())->method('authorizeJwt')->with('Bearer valid.jwt.token');
+		$this->authorizationService->method('getResolvedConsumer')->willReturn(null);
+		$this->offerService->expects($this->never())->method('createOffer');
+
+		$response = $this->controller->createOffer();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(
+			['error' => 'invalid_token', 'message' => 'No consumer could be resolved for this token'],
+			$response->getData()
+		);
+
+	}//end testCreateOfferWithoutResolvedConsumerIs401()
+
+	/**
+	 * REQ-EUDI-009: an authenticated consumer revokes its offer by id.
+	 *
+	 * @return void
+	 */
+	public function testRevokeRevokesTheOfferForTheAuthenticatedConsumer(): void {
+		$this->authenticateAsConsumer();
+		$this->offerService->expects($this->once())
+			->method('revoke')
+			->with('offer-1', 'consumer-1')
+			->willReturn(['alreadyRevoked' => true]);
+
+		$response = $this->controller->revoke('offer-1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['status' => 'revoked', 'alreadyRevoked' => true], $response->getData());
+
+	}//end testRevokeRevokesTheOfferForTheAuthenticatedConsumer()
+
+	/**
+	 * A revoke rejection (another consumer's offer, unknown id) renders with its declared status.
+	 *
+	 * @return void
+	 */
+	public function testRevokeMapsServiceRejectionToDeclaredStatus(): void {
+		$this->authenticateAsConsumer();
+		$this->offerService->method('revoke')
+			->willThrowException(new EudiIssuanceException('not yours', 404, 'not_found'));
+
+		$response = $this->controller->revoke('offer-1');
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame('not_found', $response->getData()['error']);
+
+	}//end testRevokeMapsServiceRejectionToDeclaredStatus()
+
+	/**
+	 * A resolvable offer is returned to the wallet as-is, and no failed attempt is counted.
+	 *
+	 * @return void
+	 */
+	public function testResolveOfferReturnsTheOffer(): void {
+		$offer = ['credential_issuer' => 'https://example.test', 'credential_configuration_ids' => ['x']];
+		$this->offerService->expects($this->once())->method('resolveOfferForWallet')->with('offer-1')->willReturn($offer);
+		$this->throttler->expects($this->never())->method('registerAttempt');
+
+		$response = $this->controller->resolveOffer('offer-1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame($offer, $response->getData());
+
+	}//end testResolveOfferReturnsTheOffer()
+
+	/**
+	 * A failing throttler is logged as a warning and never changes the wallet's 404.
+	 *
+	 * @return void
+	 */
+	public function testThrottlerFailureIsLoggedAndTheResponseUnchanged(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with('EudiWalletController: registerAttempt failed: cache down');
+		$controller = new EudiWalletController(
+			'integriq',
+			$this->request,
+			$this->offerService,
+			$this->keyService,
+			$this->statusListService,
+			$this->authorizationService,
+			$this->throttler,
+			$logger,
+			$this->privilegeGate
+		);
+		$this->offerService->method('resolveOfferForWallet')->willReturn(null);
+		$this->throttler->method('registerAttempt')->willThrowException(new \RuntimeException('cache down'));
+
+		$response = $controller->resolveOffer('unknown-id');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('not_found', $response->getData()['error']);
+
+	}//end testThrottlerFailureIsLoggedAndTheResponseUnchanged()
+
+	/**
+	 * A successful token exchange returns the service's token response for the request parameters.
+	 *
+	 * @return void
+	 */
+	public function testTokenReturnsTheExchangedToken(): void {
+		$params = ['grant_type' => 'urn:ietf:params:oauth:grant-type:pre-authorized_code', 'pre-authorized_code' => 'c'];
+		$this->request->method('getParams')->willReturn($params);
+		$this->offerService->expects($this->once())
+			->method('exchangeToken')
+			->with($params)
+			->willReturn(['access_token' => 'at', 'token_type' => 'Bearer']);
+
+		$response = $this->controller->token();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['access_token' => 'at', 'token_type' => 'Bearer'], $response->getData());
+
+	}//end testTokenReturnsTheExchangedToken()
 }//end class

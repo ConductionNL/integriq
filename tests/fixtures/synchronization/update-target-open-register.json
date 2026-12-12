@@ -1,0 +1,1107 @@
+{
+    "no-target-id": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ]
+        ]
+    },
+    "target-id-without-slash": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "t-1"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ]
+        ]
+    },
+    "save-create": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-1",
+                "uuid": "random-uuid-2",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-1",
+                    "uuid": "random-uuid-2"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-2",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x",
+                    "zaak": "origin-z"
+                },
+                "4",
+                "9",
+                "random-uuid-1",
+                false,
+                true
+            ]
+        ]
+    },
+    "save-update": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "t-1",
+                "targetLastAction": "update"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x",
+                    "zaak": "origin-z",
+                    "id": "t-1"
+                },
+                "4",
+                "9",
+                "t-1",
+                false,
+                true
+            ]
+        ]
+    },
+    "save-object-id-adopted": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "given",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "id": "given",
+            "naam": "x"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "id": "given",
+                    "naam": "x"
+                },
+                "4",
+                "9",
+                "given",
+                false,
+                true
+            ]
+        ]
+    },
+    "save-contract-id-wins": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "t-1",
+                "targetLastAction": "update"
+            }
+        },
+        "targetObject": {
+            "id": "t-1",
+            "naam": "x"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "id": "t-1",
+                    "naam": "x"
+                },
+                "4",
+                "9",
+                "t-1",
+                false,
+                true
+            ]
+        ]
+    },
+    "save-null-target-id": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-3",
+                "uuid": "random-uuid-4",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-3",
+                    "uuid": "random-uuid-4"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-4",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x",
+                    "zaak": "origin-z"
+                },
+                "4",
+                "9",
+                "random-uuid-3",
+                false,
+                true
+            ]
+        ]
+    },
+    "save-logs-off": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-5",
+                "uuid": "random-uuid-6",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                {
+                    "logs": false,
+                    "validation": false
+                }
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-5",
+                    "uuid": "random-uuid-6"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-6",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x",
+                    "zaak": "origin-z"
+                },
+                "4",
+                "9",
+                "random-uuid-5",
+                true,
+                false
+            ]
+        ]
+    },
+    "save-logs-truthy": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-7",
+                "uuid": "random-uuid-8",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                {
+                    "logs": 0,
+                    "validation": 0,
+                    "events": true
+                }
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-7",
+                    "uuid": "random-uuid-8"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-8",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x",
+                    "zaak": "origin-z"
+                },
+                "4",
+                "9",
+                "random-uuid-7",
+                false,
+                true
+            ]
+        ]
+    },
+    "save-replace-origin-ids": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-9",
+                "uuid": "random-uuid-10",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                {
+                    "originIdsToReplace": {
+                        "zaak": true
+                    }
+                }
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-9",
+                    "uuid": "random-uuid-10"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-10",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x",
+                    "zaak": "origin-z"
+                },
+                "4",
+                "9",
+                "random-uuid-9",
+                false,
+                true
+            ]
+        ]
+    },
+    "save-throws": {
+        "outcome": {
+            "throws": "RuntimeException",
+            "message": "The contract could not record its new target uuid before the write, so nothing was written: save failed"
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-11",
+                    "uuid": "random-uuid-12"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-12",
+                false,
+                true
+            ]
+        ]
+    },
+    "save-sub-objects": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "t-1",
+                "targetLastAction": "update"
+            }
+        },
+        "targetObject": {
+            "rendered": "t-1",
+            "sub": {
+                "naam": "kind"
+            }
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                {
+                    "subObjects": {
+                        "sub": []
+                    }
+                }
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x",
+                    "sub": {
+                        "naam": "k"
+                    },
+                    "id": "t-1"
+                },
+                "4",
+                "9",
+                "t-1",
+                false,
+                true
+            ],
+            [
+                "or.renderEntity",
+                "t-1",
+                [
+                    "all"
+                ]
+            ]
+        ]
+    },
+    "save-sub-objects-list": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-13",
+                "uuid": "random-uuid-14",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "rendered": "random-uuid-13",
+            "sub": {
+                "naam": "kind"
+            }
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                {
+                    "subObjects": {
+                        "sub": []
+                    }
+                }
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-13",
+                    "uuid": "random-uuid-14"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-14",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x"
+                },
+                "4",
+                "9",
+                "random-uuid-13",
+                false,
+                true
+            ],
+            [
+                "or.renderEntity",
+                "random-uuid-13",
+                [
+                    "all"
+                ]
+            ]
+        ]
+    },
+    "buffer-create": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-15",
+                "uuid": "random-uuid-16",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": true,
+        "buffer": {
+            "4/9": {
+                "register": "4",
+                "schema": "9",
+                "validation": true,
+                "events": true,
+                "audit": true,
+                "rows": {
+                    "random-uuid-15": {
+                        "naam": "x",
+                        "zaak": "origin-z",
+                        "id": "random-uuid-15"
+                    }
+                }
+            }
+        },
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-15",
+                    "uuid": "random-uuid-16"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-16",
+                false,
+                true
+            ]
+        ]
+    },
+    "buffer-update": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "t-1",
+                "targetLastAction": "update"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": true,
+        "buffer": {
+            "4/9": {
+                "register": "4",
+                "schema": "9",
+                "validation": false,
+                "events": false,
+                "audit": false,
+                "rows": {
+                    "t-1": {
+                        "naam": "x",
+                        "zaak": "origin-z",
+                        "id": "t-1"
+                    }
+                }
+            }
+        },
+        "log": [
+            [
+                "callService.applyConfigDot",
+                {
+                    "validation": false,
+                    "events": false,
+                    "logs": false
+                }
+            ]
+        ]
+    },
+    "buffer-empty-target-id": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-17",
+                "uuid": "random-uuid-18",
+                "targetLastAction": "update"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": ""
+        },
+        "buffered": true,
+        "buffer": {
+            "4/9": {
+                "register": "4",
+                "schema": "9",
+                "validation": true,
+                "events": true,
+                "audit": true,
+                "rows": {
+                    "random-uuid-17": {
+                        "naam": "x",
+                        "zaak": "origin-z",
+                        "id": "random-uuid-17"
+                    }
+                }
+            }
+        },
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-17",
+                    "uuid": "random-uuid-18"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-18",
+                false,
+                true
+            ]
+        ]
+    },
+    "buffer-blocked-by-actions": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-19",
+                "uuid": "random-uuid-20",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-19",
+                    "uuid": "random-uuid-20"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-20",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x",
+                    "zaak": "origin-z"
+                },
+                "4",
+                "9",
+                "random-uuid-19",
+                false,
+                true
+            ]
+        ]
+    },
+    "buffer-empty-actions": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-21",
+                "uuid": "random-uuid-22",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": true,
+        "buffer": {
+            "4/9": {
+                "register": "4",
+                "schema": "9",
+                "validation": true,
+                "events": true,
+                "audit": true,
+                "rows": {
+                    "random-uuid-21": {
+                        "naam": "x",
+                        "zaak": "origin-z",
+                        "id": "random-uuid-21"
+                    }
+                }
+            }
+        },
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-21",
+                    "uuid": "random-uuid-22"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-22",
+                false,
+                true
+            ]
+        ]
+    },
+    "buffer-blocked-by-sub-objects": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "random-uuid-23",
+                "uuid": "random-uuid-24",
+                "targetLastAction": "create"
+            }
+        },
+        "targetObject": {
+            "rendered": "random-uuid-23",
+            "sub": {
+                "naam": "kind"
+            }
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                {
+                    "subObjects": {
+                        "sub": []
+                    }
+                }
+            ],
+            [
+                "or.saveObject",
+                {
+                    "originId": "o-1",
+                    "targetId": "random-uuid-23",
+                    "uuid": "random-uuid-24"
+                },
+                "integriq",
+                "synchronization_contract",
+                "random-uuid-24",
+                false,
+                true
+            ],
+            [
+                "or.saveObject",
+                {
+                    "naam": "x"
+                },
+                "4",
+                "9",
+                "random-uuid-23",
+                false,
+                true
+            ],
+            [
+                "or.renderEntity",
+                "random-uuid-23",
+                [
+                    "all"
+                ]
+            ]
+        ]
+    },
+    "delete": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": null,
+                "targetLastAction": "delete"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.deleteObject",
+                "t-1",
+                false
+            ]
+        ]
+    },
+    "delete-without-target": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": null,
+                "targetLastAction": "delete"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ]
+        ]
+    },
+    "delete-empty-target": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": null,
+                "targetLastAction": "delete"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": ""
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ]
+        ]
+    },
+    "delete-numeric-target": {
+        "outcome": {
+            "return": {
+                "targetId": null,
+                "targetLastAction": "delete"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": 77
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.deleteObject",
+                "77",
+                false
+            ]
+        ]
+    },
+    "delete-throws": {
+        "outcome": {
+            "throws": "RuntimeException",
+            "message": "delete refused"
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.deleteObject",
+                "t-1",
+                false
+            ]
+        ]
+    },
+    "delete-without-register": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "t-1"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ]
+        ]
+    },
+    "purge": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": null,
+                "targetLastAction": "purge"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.deleteObject",
+                "t-1",
+                true
+            ]
+        ]
+    },
+    "purge-without-target": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": null,
+                "targetLastAction": "purge"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ]
+        ]
+    },
+    "purge-throws": {
+        "outcome": {
+            "throws": "RuntimeException",
+            "message": "delete refused"
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ],
+            [
+                "or.deleteObject",
+                "t-1",
+                true
+            ]
+        ]
+    },
+    "unknown-action": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "t-1"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ]
+        ]
+    },
+    "null-action": {
+        "outcome": {
+            "return": {
+                "id": 11,
+                "originId": "o-1",
+                "targetId": "t-1"
+            }
+        },
+        "targetObject": {
+            "naam": "x",
+            "zaak": "origin-z",
+            "id": "t-1"
+        },
+        "buffered": false,
+        "buffer": [],
+        "log": [
+            [
+                "callService.applyConfigDot",
+                []
+            ]
+        ]
+    }
+}

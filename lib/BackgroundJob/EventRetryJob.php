@@ -16,14 +16,17 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\BackgroundJob;
 
-use OCA\Integriq\Service\EventService;
+use OCA\Integriq\Service\EventServiceInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
@@ -40,7 +43,7 @@ use Throwable;
  *
  * @psalm-api
  *
- * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
  */
 class EventRetryJob extends TimedJob {
 
@@ -55,14 +58,14 @@ class EventRetryJob extends TimedJob {
 	 * EventRetryJob constructor.
 	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
-	 * @param EventService $eventService The event delivery service.
+	 * @param EventServiceInterface $eventService The event delivery service.
 	 * @param LoggerInterface $logger Logger for sweep outcomes and containment.
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
 	 */
 	public function __construct(
 		ITimeFactory $time,
-		private readonly EventService $eventService,
+		private readonly EventServiceInterface $eventService,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(time: $time);
@@ -92,7 +95,7 @@ class EventRetryJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
-	 * @spec openspec/changes/openconnector-event-retry-hardening/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-event-retry-hardening/tasks.md#task-4
 	 */
 	public function run(mixed $argument): void {
 		try {

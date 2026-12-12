@@ -3,6 +3,9 @@
 /**
  * Rewrites a Rule's JsonLogic from the request envelope onto a flow item.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Split out of {@see \OCA\Integriq\Service\RuleToFlowGenerator} because it
  * is the part of that translation with a right answer independent of flows: a
  * dialect question, testable on its own.
@@ -31,14 +34,11 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -48,7 +48,7 @@ namespace OCA\Integriq\Service;
 /**
  * Translates rule conditions onto flow items, and names what it cannot.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 final class RuleConditionTranslator {
 
@@ -82,7 +82,7 @@ final class RuleConditionTranslator {
 	 *
 	 * @return array{scopes: array<int, string>, paths: array<int, string>} What blocks translation.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function problemsIn(array $conditions): array {
 		$found = ['scopes' => [], 'paths' => []];
@@ -103,7 +103,7 @@ final class RuleConditionTranslator {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function collect(mixed $logic, array &$found): void {
 		if (is_array($logic) === false) {
@@ -140,7 +140,7 @@ final class RuleConditionTranslator {
 	 *
 	 * @return string|null The item path, or null when it has no equivalent.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function pathFor(string $path): ?string {
 		$trimmed = trim($path);
@@ -166,7 +166,7 @@ final class RuleConditionTranslator {
 	 *
 	 * @return mixed The rewritten expression.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function translate(mixed $logic): mixed {
 		if (is_array($logic) === false) {

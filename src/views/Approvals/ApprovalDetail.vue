@@ -30,7 +30,7 @@
 				<span
 					class="approvalDetail__badge"
 					:class="`approvalDetail__badge--${request.status}`">
-					{{ request.status }}
+					{{ approvalLabel(request.status) }}
 				</span>
 			</div>
 
@@ -44,9 +44,9 @@
 				<dt>{{ t('integriq', 'Expires') }}</dt>
 				<dd>{{ request.expiresAt || '—' }}</dd>
 				<dt>{{ t('integriq', 'On reject') }}</dt>
-				<dd>{{ request.onReject || '—' }}</dd>
+				<dd>{{ approvalLabel(request.onReject) || '—' }}</dd>
 				<dt>{{ t('integriq', 'On timeout') }}</dt>
-				<dd>{{ request.onTimeout || '—' }}</dd>
+				<dd>{{ approvalLabel(request.onTimeout) || '—' }}</dd>
 				<template v-if="request.snapshotPreview">
 					<dt>{{ t('integriq', 'Request') }}</dt>
 					<dd>
@@ -55,6 +55,10 @@
 					</dd>
 				</template>
 			</dl>
+
+			<ApprovalChangeSet
+				v-if="request.changeSet"
+				:changeSet="request.changeSet" />
 
 			<!-- Audit trail (visible for resolved requests) -->
 			<div
@@ -79,7 +83,16 @@
 				</p>
 				<p v-if="request.resumeResult">
 					<strong>{{ t('integriq', 'Resume result') }}:</strong>
-					{{ request.resumeResult }}
+					{{ approvalLabel(request.resumeResult) }}
+				</p>
+				<p v-if="request.supersededBy">
+					<NcButton
+						variant="tertiary"
+						@click="openRequest(request.supersededBy)">
+						{{
+							t('integriq', 'Open the request that replaced this one')
+						}}
+					</NcButton>
 				</p>
 			</div>
 
@@ -134,11 +147,14 @@
 
 <script>
 import axios from '@nextcloud/axios'
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcEmptyContent, NcLoadingIcon } from '@nextcloud/vue'
 import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
+import ApprovalChangeSet from '../../components/Approvals/ApprovalChangeSet.vue'
+import { failureSuffix, supersededBy } from './approvalErrors.js'
+import { approvalLabel } from './approvalLabels.js'
 
 let uidCounter = 0
 
@@ -150,6 +166,7 @@ export default {
 		NcEmptyContent,
 		NcLoadingIcon,
 		AlertCircleOutline,
+		ApprovalChangeSet,
 	},
 
 	data() {
@@ -169,12 +186,24 @@ export default {
 		},
 	},
 
+	watch: {
+		/**
+		 * Opening the request that replaced this one reuses this page.
+		 *
+		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+		 */
+		requestId() {
+			this.load()
+		},
+	},
+
 	mounted() {
 		this.load()
 	},
 
 	methods: {
 		t,
+		approvalLabel,
 		/**
 		 * Navigate back to the approvals list.
 		 *
@@ -182,6 +211,33 @@ export default {
 		 */
 		goBack() {
 			this.$router.push('/approvals')
+		},
+
+		/**
+		 * Open another approval request, such as the one that replaced this.
+		 *
+		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+		 * @param {string} id The approval_request id.
+		 */
+		openRequest(id) {
+			this.$router.push(`/approvals/${id}`)
+		},
+
+		/**
+		 * Say that the source changed after the preview, and open the request
+		 * that carries the new change set.
+		 *
+		 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+		 * @param {string} id The replacing approval_request id.
+		 */
+		openReplacement(id) {
+			showWarning(
+				t(
+					'integriq',
+					'The source changed after this preview. Nothing was written. A new request shows the new changes.',
+				),
+			)
+			this.openRequest(id)
 		},
 
 		/**
@@ -220,10 +276,14 @@ export default {
 				showSuccess(t('integriq', 'Approved'))
 				await this.load()
 			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				showError(
-					t('integriq', 'Approve failed') + (detail ? `: ${detail}` : ''),
-				)
+				// The source changed after the preview (REQ-INAV-004): nothing
+				// was written and a new request carries the new change set.
+				const replacedBy = supersededBy(err)
+				if (replacedBy) {
+					this.openReplacement(replacedBy)
+					return
+				}
+				showError(t('integriq', 'Approve failed') + failureSuffix(err))
 			} finally {
 				this.busy = false
 			}
@@ -249,10 +309,7 @@ export default {
 				showSuccess(t('integriq', 'Rejected'))
 				await this.load()
 			} catch (err) {
-				const detail = err?.response?.data?.error || err?.message || ''
-				showError(
-					t('integriq', 'Reject failed') + (detail ? `: ${detail}` : ''),
-				)
+				showError(t('integriq', 'Reject failed') + failureSuffix(err))
 			} finally {
 				this.busy = false
 			}
@@ -286,19 +343,22 @@ export default {
 }
 
 .approvalDetail__badge--pending {
-	background: var(--color-warning, #e9a13b);
-	color: var(--color-primary-text);
+	background: var(--color-warning, #ffeec5);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-warning-text, #664700);
 }
 
 .approvalDetail__badge--approved {
-	background: var(--color-success, #46ba61);
-	color: var(--color-primary-text);
+	background: var(--color-success, #d8f3da);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-success-text, #005416);
 }
 
 .approvalDetail__badge--rejected,
 .approvalDetail__badge--dead_letter {
-	background: var(--color-error, #e9322d);
-	color: var(--color-primary-text);
+	background: var(--color-error, #ffe7e7);
+	/* The paired text colour: the primary text colour is white and unreadable on the light status backgrounds. */
+	color: var(--color-error-text, #8a0000);
 }
 
 .approvalDetail__badge--expired {

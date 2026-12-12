@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/notifynl-sms-channel/tasks.md
+ * @spec openspec/changes/archive/2026-07-13-notifynl-sms-channel/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for the pure E.164 phone number normaliser/validator.
  *
- * @spec openspec/changes/notifynl-sms-channel/specs/notifynl-sms-channel/spec.md#requirement-e164-phone-validation-with-nl-default-region
+ * @spec openspec/changes/archive/2026-07-13-notifynl-sms-channel/specs/notifynl-sms-channel/spec.md#requirement-e164-phone-validation-with-nl-default-region
  */
 class PhoneNumberValidatorTest extends TestCase {
 

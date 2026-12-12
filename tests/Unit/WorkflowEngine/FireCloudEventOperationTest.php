@@ -176,6 +176,19 @@ class FireCloudEventOperationTest extends TestCase {
 	}//end testValidateOperationRejectsMalformedJson()
 
 	/**
+	 * validateOperation() throws when the JSON is valid but not an object.
+	 *
+	 * @return void
+	 */
+	public function testValidateOperationRejectsAScalarJson(): void {
+		$this->expectException(\UnexpectedValueException::class);
+
+		$operation = $this->makeOperation($this->createMock(EventService::class));
+		$operation->validateOperation('rule', [], '42');
+
+	}//end testValidateOperationRejectsAScalarJson()
+
+	/**
 	 * validateOperation() throws UnexpectedValueException when `type`/`source` is missing/empty.
 	 *
 	 * @return void

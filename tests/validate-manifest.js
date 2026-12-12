@@ -33,7 +33,8 @@ const path = require('path')
 
 const REPO_ROOT = path.resolve(__dirname, '..')
 
-const MANIFEST_PATH = path.join(REPO_ROOT, 'src', 'manifest.json')
+const MANIFEST_PATH =
+	process.env.APP_MANIFEST_PATH || path.join(REPO_ROOT, 'src', 'manifest.json')
 
 // Integriq ships a v2 manifest (`$schema` references
 // `app-manifest-v2.schema.json`). Pick the schema file from the manifest's
@@ -121,9 +122,53 @@ function loadAjv() {
 	return { Ajv: Ajv2020, addFormats }
 }
 
+// The REQ-DIC-002 minimum field set of a connectors[] entry. The schema's own
+// `required` list wins when the schema declares the block.
+const CONNECTOR_REQUIRED_FIELDS = [
+	'id',
+	'category',
+	'subCategory',
+	'adapterClass',
+	'label',
+	'icon',
+	'authModes',
+	'capabilities',
+	'rateLimits',
+	'pollingMode',
+	'schemaDiscovery',
+	'documentationUrl',
+]
+
+// Names a connectors[] entry by its id when a required field is missing, so the
+// failure says which adapter to fix (data-infra-connectors REQ-DIC-002).
+function connectorErrors(manifest, schema) {
+	const declared =
+		schema &&
+		schema.properties &&
+		schema.properties.connectors &&
+		schema.properties.connectors.items &&
+		schema.properties.connectors.items.required
+	const required = Array.isArray(declared) ? declared : CONNECTOR_REQUIRED_FIELDS
+	const errors = []
+	const entries = Array.isArray(manifest.connectors) ? manifest.connectors : []
+	entries.forEach((entry, index) => {
+		if (!entry || typeof entry !== 'object') {
+			errors.push(`connectors[${index}]: must be an object`)
+			return
+		}
+		const name = typeof entry.id === 'string' && entry.id !== '' ? entry.id : String(index)
+		for (const field of required) {
+			if (!(field in entry)) {
+				errors.push(`connectors[${name}]: missing required field "${field}"`)
+			}
+		}
+	})
+	return errors
+}
+
 function structuralLint(manifest) {
 	// Minimal structural fallback when Ajv isn't available.
-	const errors = []
+	const errors = connectorErrors(manifest, null)
 	if (!manifest.version || typeof manifest.version !== 'string') {
 		errors.push('top-level: version (string) is required')
 	}
@@ -256,11 +301,13 @@ function main() {
 		process.exit(1)
 	}
 	const ok = validate(manifest)
-	if (ok) {
+	const named = connectorErrors(manifest, schema)
+	if (ok && named.length === 0) {
 		console.log('[validate-manifest] Ajv validation: PASS (0 errors)')
 		process.exit(0)
 	}
 	console.error('[validate-manifest] Ajv validation: FAIL')
+	for (const err of named) console.error(`  - ${err}`)
 	for (const err of validate.errors || []) {
 		console.error(
 			`  - ${err.instancePath || '(root)'} ${err.message} (keyword=${err.keyword})`,

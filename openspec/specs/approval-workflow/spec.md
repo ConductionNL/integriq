@@ -24,9 +24,9 @@ short-circuiting rules) and return HTTP 202 Accepted with the created
 configured with `timing: after` MUST be rejected as invalid configuration
 (the rule pipeline only supports pre-write suspension).
 
-@e2e exclude backend suspension internals — covered by PHPUnit, not browser UI
 
 #### Scenario: approval rule suspends the pipeline and persists an ApprovalRequest
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** an endpoint with a `before`-timing `approval` rule at order 20,
   configured with `approverGroup: "woo-approvers"`
@@ -38,6 +38,7 @@ configured with `timing: after` MUST be rejected as invalid configuration
   status-polling URL, and no later rules run
 
 #### Scenario: sensitive headers are stripped from the persisted snapshot
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** an incoming request carrying an `Authorization` header
 - **WHEN** the pipeline suspends on an `approval` rule
@@ -45,6 +46,7 @@ configured with `timing: after` MUST be rejected as invalid configuration
   `Authorization` header value
 
 #### Scenario: an `after`-timing approval rule is rejected as invalid configuration
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** an `approval` rule configured with `timing: after`
 - **WHEN** the rule is evaluated
@@ -74,7 +76,6 @@ scoped to a single `ApprovalService` method. Independently, the
 `openconnector-ops` group, for passive operational visibility of every
 approval request regardless of its specific approver group.
 
-@e2e exclude backend notification dispatch — covered by PHPUnit, not browser UI
 
 #### Scenario: approver group receives an actionable notification
 
@@ -109,9 +110,9 @@ request would. On successful completion the system MUST set
 `approvedAt`, and optional `comment`, set `resumeResult = 'success'`, and
 return the resumed pipeline's final result (not another 202).
 
-@e2e exclude backend resume internals — covered by PHPUnit, not browser UI
 
 #### Scenario: approval resumes the pipeline with the original context and completes
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a `pending` `approval_request` at `resumeOrder: 20` for an
   endpoint whose rule chain has a `save_object` rule at order 30
@@ -123,6 +124,7 @@ return the resumed pipeline's final result (not another 202).
   `approvedAt`, and `resumeResult: 'success'` recorded
 
 #### Scenario: a resumed chain failure is recorded, not silently swallowed
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** an approved `approval_request` whose resumed rule chain throws
 - **WHEN** the resumed pipeline fails
@@ -131,6 +133,7 @@ return the resumed pipeline's final result (not another 202).
   is set to `'error'`
 
 #### Scenario: an already-resolved request cannot be approved again
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** an `approval_request` with `status: approved`
 - **WHEN** a second approve call is made against the same id
@@ -146,15 +149,16 @@ original caller's eventual status poll reflects a configured error
 response), `skip` (the run is marked resolved without further rule
 execution or a target write), or `dead_letter` (see REQ-005).
 
-@e2e exclude backend rejection internals — covered by PHPUnit, not browser UI
 
 #### Scenario: rejection without a comment is refused
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a `pending` `approval_request`
 - **WHEN** an authorized approver submits a reject with an empty comment
 - **THEN** the system returns HTTP 400 and the request remains `pending`
 
 #### Scenario: rejection is fully audited
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a `pending` `approval_request` configured `onReject: error`
 - **WHEN** an authorized approver rejects it with comment "Missing legal
@@ -179,6 +183,7 @@ job's cadence) and refuse action on an already-expired request with HTTP
 @e2e exclude backend cron sweep — covered by PHPUnit, not browser UI
 
 #### Scenario: expired pending request is swept to its configured fallback
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a `pending` `approval_request` with `expiresAt` in the past and
   `onTimeout: dead_letter`
@@ -186,6 +191,7 @@ job's cadence) and refuse action on an already-expired request with HTTP
 - **THEN** `approval_request.status` becomes `dead_letter`
 
 #### Scenario: approving an already-expired request is refused
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a `pending` `approval_request` with `expiresAt` in the past that
   the sweep job has not yet processed
@@ -193,6 +199,7 @@ job's cadence) and refuse action on an already-expired request with HTTP
 - **THEN** the system returns HTTP 409 and does not resume the pipeline
 
 #### Scenario: dead-lettered requests are discoverable, not silently dropped
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** an `approval_request` with `status: dead_letter`
 - **WHEN** an admin views the Pending Approvals list with the
@@ -211,9 +218,9 @@ member of that specific `approval_request`'s `approverGroup` (or an NC
 admin). Both checks MUST pass; failing either MUST return HTTP 403 without
 mutating the request.
 
-@e2e exclude backend authorization internals — covered by PHPUnit, not browser UI
 
 #### Scenario: unauthorized user cannot approve
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a user who is in the app-wide `approval.approve` action-matrix
   group but is NOT a member of the specific `approval_request`'s
@@ -223,6 +230,7 @@ mutating the request.
   `pending`
 
 #### Scenario: a user outside the action matrix cannot approve even if in the approver group
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** a non-admin user who IS a member of `"woo-approvers"` but whose
   groups do not intersect the app-wide `approval.approve` action-matrix
@@ -232,6 +240,7 @@ mutating the request.
   before the per-request group check runs)
 
 #### Scenario: an NC admin may approve regardless of approverGroup membership
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** an NC admin who is not a member of `"woo-approvers"`
 - **WHEN** that admin calls `POST /api/approvals/{id}/approve`

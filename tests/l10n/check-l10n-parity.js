@@ -2,6 +2,9 @@
 /**
  * l10n translation-PARITY gate.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Guards that every REQUIRED locale carries a real translation for every
  * English source key. Without this, a new English string ships and the other
  * languages silently fall back to English with a green pipeline — the app
@@ -30,9 +33,6 @@
  * Exit codes:
  *   0  every required locale is at full parity for every existing source set
  *   1  one or more locales are missing keys, missing files, or empty values
- *
- * SPDX-License-Identifier: EUPL-1.2
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  */
 
 'use strict'
@@ -40,6 +40,7 @@
 const fs = require('fs')
 const path = require('path')
 const vm = require('vm')
+const { loadSourceCatalogue } = require('../../scripts/lib/l10n.js')
 
 const ROOT = process.cwd()
 const L10N_DIR = path.join(ROOT, 'l10n')
@@ -104,6 +105,9 @@ const sets = [
 		enFile: path.join(L10N_DIR, 'en.js'),
 		file: (loc) => path.join(L10N_DIR, `${loc}.js`),
 		load: loadJs,
+		// en.js is generated without its identity entries; the source key set
+		// is en.js completed from en.json (scripts/lib/l10n.js).
+		loadEn: (file) => loadSourceCatalogue(file).translations,
 	},
 	{
 		kind: 'backend (.json)',
@@ -121,7 +125,7 @@ for (const set of sets) {
 		continue // this app does not ship this translation set
 	}
 	checkedSets++
-	const enKeys = Object.keys(set.load(set.enFile))
+	const enKeys = Object.keys((set.loadEn || set.load)(set.enFile))
 	for (const loc of REQUIRED) {
 		const locFile = set.file(loc)
 		if (!fs.existsSync(locFile)) {

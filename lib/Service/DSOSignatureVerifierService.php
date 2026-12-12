@@ -18,28 +18,33 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use OCA\Integriq\AppInfo\Application;
-use OCP\IAppConfig;
+use OCA\Integriq\Service\Helper\QuietCall;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * PKIoverheid certificate-chain / HMAC body-signature verifier for DSO STAM.
  *
- * Two signing modes, selected via admin config (`dso_pki_mode`):
+ * Two signing modes, selected by the `mode` of the trust configuration the
+ * caller passes in. Since dso-intake-through-an-integriq-connection that
+ * configuration lives on the instance's `dso-stam` consumer, not in app config:
  *   - `hmac`: shared-secret HMAC-SHA256, for the DSO-LV pre-production
  *             environment. Delegates the actual HMAC comparison to the
  *             already-hardened {@see WebhookSignatureService} (GitHub-style
  *             `sha256=<hex>` scheme) so the constant-time comparison logic is
  *             not duplicated.
- *   - `rsa`:  PKIoverheid certificate-chain + RSA-SHA256 body signature, for
+ *   - `pkioverheid` (legacy name `rsa`): PKIoverheid certificate-chain +
+ *             RSA-SHA256 body signature, for
  *             production. The signing certificate, intermediate chain, and
  *             trusted root CA are all admin-configured (never hardcoded).
  *
@@ -48,54 +53,12 @@ use RuntimeException;
  * `false` rather than throwing, so a misconfiguration cannot be mistaken for
  * "verification skipped, allow the request".
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
  */
-class DSOSignatureVerifierService {
+class DSOSignatureVerifierService implements SignedPayloadVerifierInterface {
 
 	/**
-	 * App-config key selecting the signing mode (`hmac` or `rsa`).
-	 *
-	 * @var string
-	 */
-	public const CONFIG_MODE = 'dso_pki_mode';
-
-	/**
-	 * App-config key for the HMAC shared secret (pre-production mode).
-	 *
-	 * @var string
-	 */
-	public const CONFIG_HMAC_SECRET = 'dso_pki_hmac_secret';
-
-	/**
-	 * App-config key for the PEM-encoded signing (leaf) certificate.
-	 *
-	 * @var string
-	 */
-	public const CONFIG_SIGNING_CERTIFICATE = 'dso_pki_signing_certificate';
-
-	/**
-	 * App-config key for the PEM-encoded intermediate certificate chain.
-	 *
-	 * @var string
-	 */
-	public const CONFIG_INTERMEDIATE_CHAIN = 'dso_pki_intermediate_chain';
-
-	/**
-	 * App-config key for the PEM-encoded trusted PKIoverheid root CA.
-	 *
-	 * @var string
-	 */
-	public const CONFIG_ROOT_CA = 'dso_pki_root_ca';
-
-	/**
-	 * Pre-production HMAC shared-secret signing mode.
-	 *
-	 * @var string
-	 */
-	public const MODE_HMAC = 'hmac';
-
-	/**
-	 * Production PKIoverheid certificate-chain signing mode.
+	 * Legacy name of the PKIoverheid mode, as the app config stored it.
 	 *
 	 * @var string
 	 */
@@ -104,12 +67,10 @@ class DSOSignatureVerifierService {
 	/**
 	 * Constructor.
 	 *
-	 * @param IAppConfig $appConfig App config for the PKI/HMAC configuration.
 	 * @param WebhookSignatureService $webhookSignatureService Shared HMAC verifier (pre-production mode).
 	 * @param LoggerInterface $logger Logger for fail-closed diagnostics.
 	 */
 	public function __construct(
-		private readonly IAppConfig $appConfig,
 		private readonly WebhookSignatureService $webhookSignatureService,
 		private readonly LoggerInterface $logger,
 	) {
@@ -121,22 +82,25 @@ class DSOSignatureVerifierService {
 	 *
 	 * @param string|null $signatureHeader The raw `X-DSO-Signature` header value.
 	 * @param string $rawBody The exact raw request body bytes.
+	 * @param array<string, mixed> $trust The trust configuration: `mode`, `hmacSecret`,
+	 *                                    `signingCertificate`, `intermediateChain`, `rootCa`.
 	 *
 	 * @return boolean True only when the signature cryptographically verifies.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-1
 	 */
-	public function verify(?string $signatureHeader, string $rawBody): bool {
+	public function verify(?string $signatureHeader, string $rawBody, array $trust): bool {
 		if ($signatureHeader === null || $signatureHeader === '') {
 			return false;
 		}
 
 		try {
-			if ($this->getMode() === self::MODE_RSA) {
-				return $this->verifyRsaChain(signatureHeader: $signatureHeader, rawBody: $rawBody);
+			if ($this->normalizeMode(mode: ($trust['mode'] ?? null)) === self::MODE_PKIOVERHEID) {
+				return $this->verifyRsaChain(signatureHeader: $signatureHeader, rawBody: $rawBody, trust: $trust);
 			}
 
-			return $this->verifyHmac(signatureHeader: $signatureHeader, rawBody: $rawBody);
+			return $this->verifyHmac(signatureHeader: $signatureHeader, rawBody: $rawBody, trust: $trust);
 		} catch (\Throwable $e) {
 			// Fail closed: any unexpected error (malformed PEM, filesystem
 			// failure while staging a temp CA bundle, etc.) rejects the
@@ -151,32 +115,34 @@ class DSOSignatureVerifierService {
 	}//end verify()
 
 	/**
-	 * The configured signing mode.
+	 * Normalise a stored signing mode.
 	 *
-	 * @return string {@see self::MODE_HMAC} or {@see self::MODE_RSA}. Defaults to HMAC
-	 *                (pre-production) until an admin explicitly switches to RSA.
+	 * @param mixed $mode The stored mode: `hmac`, `pkioverheid`, or the legacy `rsa`.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+	 * @return string {@see self::MODE_HMAC} or {@see self::MODE_PKIOVERHEID}. Anything
+	 *                else reads as HMAC (pre-production) until an admin switches.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-1
 	 */
-	public function getMode(): string {
-		$mode = $this->appConfig->getValueString(Application::APP_ID, self::CONFIG_MODE, self::MODE_HMAC);
-		if ($mode === self::MODE_RSA) {
-			return self::MODE_RSA;
+	public function normalizeMode(mixed $mode): string {
+		if ($mode === self::MODE_PKIOVERHEID || $mode === self::MODE_RSA) {
+			return self::MODE_PKIOVERHEID;
 		}
 
 		return self::MODE_HMAC;
-	}//end getMode()
+	}//end normalizeMode()
 
 	/**
 	 * Verify an HMAC-SHA256 body signature (pre-production mode).
 	 *
 	 * @param string $signatureHeader The `sha256=<hex>` (or bare hex) signature header.
 	 * @param string $rawBody The raw request body.
+	 * @param array<string, mixed> $trust The trust configuration.
 	 *
 	 * @return boolean
 	 */
-	private function verifyHmac(string $signatureHeader, string $rawBody): bool {
-		$secret = $this->appConfig->getValueString(Application::APP_ID, self::CONFIG_HMAC_SECRET, '');
+	private function verifyHmac(string $signatureHeader, string $rawBody, array $trust): bool {
+		$secret = (string)($trust['hmacSecret'] ?? '');
 		if ($secret === '') {
 			return false;
 		}
@@ -198,24 +164,25 @@ class DSOSignatureVerifierService {
 	 *
 	 * @param string $signatureHeader Base64-encoded RSA signature over the raw body.
 	 * @param string $rawBody The raw request body.
+	 * @param array<string, mixed> $trust The trust configuration.
 	 *
 	 * @return boolean
 	 */
-	private function verifyRsaChain(string $signatureHeader, string $rawBody): bool {
-		$certPem = $this->appConfig->getValueString(Application::APP_ID, self::CONFIG_SIGNING_CERTIFICATE, '');
-		$rootPem = $this->appConfig->getValueString(Application::APP_ID, self::CONFIG_ROOT_CA, '');
+	private function verifyRsaChain(string $signatureHeader, string $rawBody, array $trust): bool {
+		$certPem = (string)($trust['signingCertificate'] ?? '');
+		$rootPem = (string)($trust['rootCa'] ?? '');
 		if ($certPem === '' || $rootPem === '') {
 			return false;
 		}
 
-		$intermediatePem = $this->appConfig->getValueString(Application::APP_ID, self::CONFIG_INTERMEDIATE_CHAIN, '');
+		$intermediatePem = (string)($trust['intermediateChain'] ?? '');
 
 		$decodedSignature = base64_decode($signatureHeader, true);
 		if ($decodedSignature === false || $decodedSignature === '') {
 			return false;
 		}
 
-		$certResource = openssl_x509_read($certPem);
+		$certResource = $this->readCertificate(pem: $certPem);
 		if ($certResource === false) {
 			return false;
 		}
@@ -243,7 +210,7 @@ class DSOSignatureVerifierService {
 	 *
 	 * @return boolean False for unparseable, not-yet-valid, or expired certificates.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 */
 	public function isCertificateCurrentlyValid(string $certPem): bool {
 		$parsed = openssl_x509_parse($certPem);
@@ -277,7 +244,7 @@ class DSOSignatureVerifierService {
 	 *
 	 * @return boolean True when the certificate chains to the trusted root.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
 	 */
 	public function chainIsTrusted(string $certPem, string $rootPem, string $intermediatePem = ''): bool {
 		$caFile = null;
@@ -289,7 +256,7 @@ class DSOSignatureVerifierService {
 			$untrustedBundle = trim($certPem . "\n" . $intermediatePem);
 			$untrustedFile = $this->writeTempPem(pem: $untrustedBundle);
 
-			$certResource = openssl_x509_read($certPem);
+			$certResource = $this->readCertificate(pem: $certPem);
 			if ($certResource === false) {
 				return false;
 			}
@@ -314,12 +281,12 @@ class DSOSignatureVerifierService {
 	 *
 	 * @return array<int, string> Human-readable errors; empty when the chain is valid.
 	 *
-	 * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
 	 */
 	public function validateChainConfig(string $certPem, string $rootPem, string $intermediatePem = ''): array {
 		$errors = [];
 
-		if (openssl_x509_read($certPem) === false) {
+		if ($this->readCertificate(pem: $certPem) === false) {
 			$errors[] = 'Signing certificate is not a valid X.509 PEM certificate.';
 		} elseif ($this->isCertificateCurrentlyValid(certPem: $certPem) === false) {
 			$errors[] = 'Signing certificate is expired or not yet valid.';
@@ -327,7 +294,7 @@ class DSOSignatureVerifierService {
 
 		if ($rootPem === '') {
 			$errors[] = 'A trusted root CA certificate is required.';
-		} elseif (openssl_x509_read($rootPem) === false) {
+		} elseif ($this->readCertificate(pem: $rootPem) === false) {
 			$errors[] = 'Root CA is not a valid X.509 PEM certificate.';
 		}
 
@@ -359,4 +326,23 @@ class DSOSignatureVerifierService {
 
 		return $path;
 	}//end writeTempPem()
+
+	/**
+	 * Read a PEM certificate, or false when it is not one.
+	 *
+	 * The function openssl_x509_read() reports an unreadable certificate twice: by
+	 * returning false and by raising a PHP warning. Every caller already
+	 * handles the false, so the warning is only noise in the log and a
+	 * warning in the test run; it is dropped for the duration of the read.
+	 *
+	 * @param string $pem The certificate in PEM.
+	 *
+	 * @return \OpenSSLCertificate|false The certificate, or false.
+	 *
+	 * @spec openspec/changes/archive/2026-11-29-stop-cloudevent-recursion/tasks.md
+	 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-1
+	 */
+	private function readCertificate(string $pem): \OpenSSLCertificate|false {
+		return (new QuietCall())->run(call: static fn (): \OpenSSLCertificate|false => openssl_x509_read($pem));
+	}//end readCertificate()
 }//end class

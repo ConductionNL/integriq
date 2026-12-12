@@ -1,7 +1,16 @@
-const path = require('path')
-const webpack = require('webpack')
+const {
+	LibraryStylesheetCopy,
+	withLeanBundles,
+} = require('@conduction/nextcloud-vue/webpack')
 const webpackConfig = require('@nextcloud/webpack-vue-config')
+/**
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+const fs = require('fs')
+const path = require('path')
 const { VueLoaderPlugin } = require('vue-loader')
+const webpack = require('webpack')
 
 const buildMode = process.env.NODE_ENV
 const isDev = buildMode === 'development'
@@ -34,9 +43,22 @@ webpackConfig.entry = {
 	},
 	// ADR-023 admin settings entry — renders the action-authorization matrix
 	// via templates/settings/admin.php (NC admin panel).
-	settings: {
+	adminSettings: {
 		import: path.join(__dirname, 'src', 'settings.js'),
-		filename: appId + '-settings.js',
+		filename: appId + '-adminSettings.js',
+	},
+	// The Outlook task pane (messaging-intake-routing-rules task 6): plain
+	// JavaScript for templates/outlook-pane.php, no Vue, so the pane Outlook
+	// frames stays small.
+	outlookPane: {
+		import: path.join(__dirname, 'src', 'outlook', 'pane.js'),
+		filename: appId + '-outlookPane.js',
+	},
+	// The Word and Excel task pane (office-document-intake-pane): the same plain
+	// JavaScript pane, reading the open document instead of the open mail.
+	officePane: {
+		import: path.join(__dirname, 'src', 'office', 'pane.js'),
+		filename: appId + '-officePane.js',
 	},
 	// NC-core Dashboard API widget entries (jobQueueWidget / recentCallsWidget
 	// / sourceSyncWidget) removed alongside lib/Dashboard/*Widget.php: the
@@ -94,7 +116,9 @@ webpackConfig.resolve = {
 			__dirname,
 			'node_modules/vue/dist/vue.runtime.esm-bundler.js',
 		),
-		pinia$: path.resolve(__dirname, 'node_modules/pinia'),
+		// pinia 4 is ESM-only: exports maps '.' -> ./dist/pinia.js with no main,
+		// so a directory alias can't resolve it. Point at the explicit entry file.
+		pinia$: path.resolve(__dirname, 'node_modules/pinia/dist/pinia.js'),
 		// Dedupe vue-router to ONE copy (absolute file): a per-importer resolve
 		// gives @nextcloud/vue's RouterLink a different router instance than
 		// app.use(router) provided → NcAppNavigationItem's <router-link> crash.
@@ -117,14 +141,15 @@ webpackConfig.resolve = {
 		// above, and the reason v6 (a vue@2.7 package) had been kept: it still
 		// had a main, so the directory alias worked and nobody noticed a Vue 2
 		// package was being bundled into a Vue 3 app. Point at the explicit
-		// entry file, and alias the one subpath the library imports.
+		// entry file. v8 imports its own CSS and dropped ./style.css, so a
+		// stray import of that subpath gets dist/assets/index.css.
 		'@nextcloud/dialogs$': path.resolve(
 			__dirname,
 			'node_modules/@nextcloud/dialogs/dist/index.mjs',
 		),
 		'@nextcloud/dialogs/style.css$': path.resolve(
 			__dirname,
-			'node_modules/@nextcloud/dialogs/dist/style.css',
+			'node_modules/@nextcloud/dialogs/dist/assets/index.css',
 		),
 		'@nextcloud/axios$': path.resolve(
 			__dirname,
@@ -208,4 +233,96 @@ webpackConfig.plugins = [
 // can resolve past the render wiring and the workaround is obsolete. Turning
 // tree-shaking off wholesale only cost bundle size; it is not reinstated.
 
-module.exports = webpackConfig
+// Keep the library's lazy chunks lazy (icon packs, charts, the code editor)
+// and stop css-loader writing source maps into the JavaScript. Applied last,
+// after the app has set its own rules and optimization.
+// nextcloud-vue's stylesheet goes to css/nextcloud-vue.css, which
+// templates/index.php links instead of integriq-main inserting ~1.1 MB of CSS
+// text on every load.
+webpackConfig.plugins.push(new LibraryStylesheetCopy())
+
+/**
+ * The `export { … as x }` pairs of a built @nextcloud/dialogs chunk, or null.
+ *
+ * @param {string} file chunk file
+ * @return {Set<string>|null} the pairs as 'name as letter' strings
+ */
+function chunkExportPairs(file) {
+	let source
+	try {
+		source = fs.readFileSync(file, 'utf8')
+	} catch {
+		return null
+	}
+	const blocks = source.match(/export\s*\{[^}]*\}/g)
+	if (!blocks) {
+		return null
+	}
+	const block = blocks[blocks.length - 1]
+	return new Set(
+		block
+			.replace(/^export\s*\{|\}$/g, '')
+			.split(',')
+			.map((pair) => pair.trim().replace(/\s+/g, ' '))
+			.filter(Boolean),
+	)
+}
+
+// ONE @nextcloud/dialogs in every bundle (admin settings speed, hydra
+// admin-settings-tabs 3.1). nextcloud-vue ships its own built copy under
+// dist/esm/node_modules/@nextcloud/dialogs and its components import that
+// copy by RELATIVE path, so the '@nextcloud/dialogs$' alias above never sees
+// them: every bundle carried both copies (~276 kB minified each, most of it
+// the dialogs' translations). Both are rollup builds of the same 7.x line,
+// whose shared chunk exports its API under one-letter names; the library's
+// copy is pointed at the app's chunk only when every letter the library's
+// copy exports means the same thing in the app's chunk. Otherwise (another
+// dialogs release with a different letter map) the build keeps both copies,
+// which is merely heavier, never wrong.
+const libraryDialogsDir = path.join(
+	__dirname,
+	'node_modules/@conduction/nextcloud-vue/dist/esm/node_modules/@nextcloud/dialogs/dist',
+)
+const appDialogsChunk = path.join(
+	__dirname,
+	'node_modules/@nextcloud/dialogs/dist/chunks/index.mjs',
+)
+const libraryPairs = chunkExportPairs(
+	path.join(libraryDialogsDir, 'chunks/index.js'),
+)
+const appPairs = chunkExportPairs(appDialogsChunk)
+if (
+	libraryPairs
+	&& appPairs
+	&& [...libraryPairs].every((pair) => appPairs.has(pair))
+) {
+	const libraryChunk =
+		/nextcloud-vue[\\/]dist[\\/]esm[\\/]node_modules[\\/]@nextcloud[\\/]dialogs[\\/]dist[\\/](chunks[\\/])?index\.js$/
+	webpackConfig.plugins.push(
+		new webpack.NormalModuleReplacementPlugin(
+			/@nextcloud[\\/]dialogs[\\/]dist[\\/](chunks[\\/])?index\.js$|^\.\.?[\\/](chunks[\\/])?index\.js$/,
+			(resolveData) => {
+				if (
+					!resolveData.context
+					|| !resolveData.request
+					|| resolveData.createData?.resource
+				) {
+					return
+				}
+				const target = path.resolve(resolveData.context, resolveData.request)
+				if (libraryChunk.test(target)) {
+					resolveData.request = target.endsWith(
+						`chunks${path.sep}index.js`,
+					)
+						? appDialogsChunk
+						: path.join(
+								__dirname,
+								'node_modules/@nextcloud/dialogs/dist/index.mjs',
+							)
+				}
+			},
+		),
+	)
+}
+
+module.exports = withLeanBundles(webpackConfig)

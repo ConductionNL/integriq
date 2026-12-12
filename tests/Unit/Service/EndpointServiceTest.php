@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -18,10 +21,11 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Rule\AvgBsnPolicyRule;
 use OCA\Integriq\Rule\CompositeFanoutRule;
 use OCA\Integriq\Rule\ReferenceNumberRule;
-use OCA\Integriq\Service\AuthorizationService;
+use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\EndpointRuleDispatch;
 use OCA\Integriq\Service\EndpointService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\RuleService;
@@ -36,9 +40,12 @@ use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for the endpoint request handling service (OR cutover — no deleted Db types).
+ *
+ * @covers \OCA\Integriq\Service\EndpointService
  */
 class EndpointServiceTest extends TestCase {
 
@@ -73,9 +80,16 @@ class EndpointServiceTest extends TestCase {
 	private $approvalService;
 
 	/**
-	 * @var FlowRunnerService|\PHPUnit\Framework\MockObject\MockObject
+	 * @var EngineFlowRunnerInterface|\PHPUnit\Framework\MockObject\MockObject
 	 */
-	private $flowRunnerService;
+	private $engineFlowRunner;
+
+	/**
+	 * The credential bridge: names the consumer an endpoint's authentication resolved.
+	 *
+	 * @var OpenRegisterCredentialBridge|\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private $authService;
 
 	/**
 	 * @var \OCA\Integriq\Service\ConsumerScopeService|\PHPUnit\Framework\MockObject\MockObject
@@ -96,6 +110,13 @@ class EndpointServiceTest extends TestCase {
 	private $schemaMapper;
 
 	/**
+	 * The call engine double.
+	 *
+	 * @var CallService&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private $callService;
+
+	/**
 	 * Set up test fixtures.
 	 *
 	 * @return void
@@ -107,6 +128,7 @@ class EndpointServiceTest extends TestCase {
 
 		$this->objectService = $this->createMock(ObjectService::class);
 		$callService = $this->createMock(CallService::class);
+		$this->callService = $callService;
 		$logger = $this->createMock(LoggerInterface::class);
 		$this->urlGenerator = $this->createMock(IURLGenerator::class);
 		$this->urlGenerator->method('getBaseUrl')->willReturn('https://example.org');
@@ -115,7 +137,8 @@ class EndpointServiceTest extends TestCase {
 		$config = $this->createMock(IConfig::class);
 		$appConfig = $this->createMock(IAppConfig::class);
 		$storageService = $this->createMock(StorageService::class);
-		$authService = $this->createMock(AuthorizationService::class);
+		$authService = $this->createMock(OpenRegisterCredentialBridge::class);
+		$this->authService = $authService;
 		$this->container = $this->createMock(ContainerInterface::class);
 		$container = $this->container;
 		$syncService = $this->createMock(SynchronizationService::class);
@@ -127,8 +150,8 @@ class EndpointServiceTest extends TestCase {
 		$avgBsnPolicyRule = new AvgBsnPolicyRule();
 		$this->approvalService = $this->createMock(\OCA\Integriq\Service\ApprovalService::class);
 		$approvalService = $this->approvalService;
-		$this->flowRunnerService = $this->createMock(FlowRunnerService::class);
-		$flowRunnerService = $this->flowRunnerService;
+		$this->engineFlowRunner = $this->createMock(originalClassName: EngineFlowRunnerInterface::class);
+		$engineFlowRunner = $this->engineFlowRunner;
 
 		// Source-scope enforcement (REQ-CON-SCOPE-001) is exercised by
 		// ConsumerScopeServiceTest + EndpointServiceConsumerScopeTest. Here it
@@ -144,7 +167,7 @@ class EndpointServiceTest extends TestCase {
 		//   rateLimitService, compositeFanoutRule, referentienummerRule, avgBsnPolicyRule,
 		//   approvalService (hitl-approval-rule-action), requestId
 		//   (flow-workflowengine-integration — triggerFromFlow()'s synthetic request),
-		//   flowRunnerService (visual-flow-orchestration — the `flow` rule action type).
+		//   engineFlowRunner (visual-flow-orchestration: the `flow` rule action type).
 		// The previous version slipped $appConfig into position 8 which made
 		// $storageService land on $authService — a pre-existing test bug
 		// surfaced once #1015 unblocked the suite from crashing in setUp.
@@ -175,7 +198,7 @@ class EndpointServiceTest extends TestCase {
 			$avgBsnPolicyRule,
 			$approvalService,
 			$requestId,
-			$flowRunnerService,
+			$engineFlowRunner,
 			$this->consumerScopeService,
 			$this->schemaMapper,
 			$orFileService,
@@ -273,6 +296,45 @@ class EndpointServiceTest extends TestCase {
 	}//end testHandleRequestWithProxyTargetTypeReturnsResponse()
 
 	/**
+	 * An endpoint with targets is routed: when its only target's breaker is open
+	 * it answers 503 naming the group, and the call engine is never called.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-gateway-upstream-routing/specs/endpoint-runtime/spec.md#requirement-a-target-that-is-down-is-skipped-req-uprt-002
+	 */
+	public function testAnEndpointWithTargetsIsRoutedAndAnswers503WhenNoneIsHealthy(): void {
+		$down = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['location' => 'https://example.com', 'circuitBreakerState' => 'open', 'circuitBreakerOpenedAt' => time()],
+			'source-down'
+		);
+		$this->orObjectService->method('find')->willReturn($down);
+		$this->callService->expects($this->never())->method('call');
+
+		$endpointEntity = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'method' => 'GET',
+				'path' => '/api/routed',
+				'targetType' => 'api',
+				'targets' => [['source' => 'source-down', 'weight' => 1]],
+			],
+			'endpoint-routed'
+		);
+
+		$request = $this->createMock(\OCP\IRequest::class);
+		$request->method('getMethod')->willReturn('GET');
+		$request->method('getParams')->willReturn([]);
+		$request->method('getHeader')->willReturn('');
+
+		$response = $this->service->handleRequest($endpointEntity, $request, '/api/routed');
+
+		$this->assertSame(503, $response->getStatus());
+		$this->assertSame('', $response->getData()['group']);
+	}//end testAnEndpointWithTargetsIsRoutedAndAnswers503WhenNoneIsHealthy()
+
+	/**
 	 * Test that generateEndpointUrl returns a string (does not throw) for a valid schema mapper mock.
 	 *
 	 * @return void
@@ -297,6 +359,33 @@ class EndpointServiceTest extends TestCase {
 	}//end testGenerateEndpointUrlReturnsString()
 
 	/**
+	 * A rule pipeline run over the given rule, as dispatchEndpointRule() hands it to a rule processor.
+	 *
+	 * @param \OCA\OpenRegister\Db\ObjectEntity           $rule      The rule.
+	 * @param string|null                                $objectId  The object id.
+	 * @param \OCA\OpenRegister\Db\ObjectEntity|null      $endpoint  The endpoint.
+	 * @param \OCA\Integriq\Service\Helper\FlowToken|null $flowToken The flow token.
+	 * @param string                                     $timing    The timing.
+	 *
+	 * @return EndpointRuleDispatch
+	 */
+	private function ruleRun(
+		\OCA\OpenRegister\Db\ObjectEntity $rule,
+		?string $objectId = null,
+		?\OCA\OpenRegister\Db\ObjectEntity $endpoint = null,
+		?\OCA\Integriq\Service\Helper\FlowToken $flowToken = null,
+		string $timing = 'before',
+	): EndpointRuleDispatch {
+		$run = new EndpointRuleDispatch();
+		$run->rule = $rule;
+		$run->objectId = $objectId;
+		$run->endpoint = ($endpoint ?? ObjectServiceMockBuilder::objectEntity($this, [], 'endpoint-1'));
+		$run->flowToken = $flowToken;
+		$run->timing = $timing;
+		return $run;
+	}//end ruleRun()
+
+	/**
 	 * Test that locking rules keep the OpenRegister lock payload shape.
 	 *
 	 * @return void
@@ -315,7 +404,7 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processLockingRule');
 		$method->setAccessible(true);
 
-		$result = $method->invoke($this->service, $rule, ['body' => []], 'object-uuid');
+		$result = $method->invoke($this->service, $this->ruleRun(rule: $rule, objectId: 'object-uuid'), ['body' => []]);
 
 		$this->assertSame(['locked' => true, 'process' => 'test-process'], $result['body']);
 	}//end testProcessLockingRuleReturnsLockPayloadArray()
@@ -339,7 +428,7 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processLockingRule');
 		$method->setAccessible(true);
 
-		$result = $method->invoke($this->service, $rule, ['body' => []], 'object-uuid');
+		$result = $method->invoke($this->service, $this->ruleRun(rule: $rule, objectId: 'object-uuid'), ['body' => []]);
 
 		$this->assertSame(['unlocked' => true], $result['body']);
 	}//end testProcessLockingRuleNormalisesUnlockBoolean()
@@ -363,7 +452,7 @@ class EndpointServiceTest extends TestCase {
 		$method = new \ReflectionMethod(EndpointService::class, 'processApprovalRule');
 		$method->setAccessible(true);
 
-		$result = $method->invoke($this->service, $rule, $endpoint, $flowToken, 'before');
+		$result = $method->invoke($this->service, $this->ruleRun(rule: $rule, endpoint: $endpoint, flowToken: $flowToken, timing: 'before'));
 
 		$this->assertInstanceOf(\OCP\AppFramework\Http\JSONResponse::class, $result);
 		$this->assertSame(202, $result->getStatus());
@@ -390,69 +479,214 @@ class EndpointServiceTest extends TestCase {
 		$method->setAccessible(true);
 
 		$this->expectException(\Exception::class);
-		$method->invoke($this->service, $rule, $endpoint, $flowToken, 'after');
+		$method->invoke($this->service, $this->ruleRun(rule: $rule, endpoint: $endpoint, flowToken: $flowToken, timing: 'after'));
 	}//end testProcessApprovalRuleAfterThrows()
 
 	/**
-	 * A `flow` rule calls FlowRunnerService::run() with the pipeline's
-	 * $data as input and returns $data unmodified when the run completes
-	 * successfully — rule-pipeline REQ-RULE-009 / TC-16.
+	 * Run the private processFlowRule() on a rule naming flow-1.
+	 *
+	 * @param array $data          The pipeline data.
+	 * @param bool  $authenticated Whether the endpoint's authentication resolved a consumer.
+	 *
+	 * @return array|\OCP\AppFramework\Http\JSONResponse
+	 */
+	private function processFlowRule(array $data, bool $authenticated=true): array|\OCP\AppFramework\Http\JSONResponse {
+		$consumer = null;
+		if ($authenticated === true) {
+			$consumer = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Planning'], 'consumer-1');
+		}
+
+		$this->authService->method('getResolvedConsumer')->willReturn($consumer);
+		$rule = ObjectServiceMockBuilder::objectEntity($this, ['order' => 20, 'configuration' => ['flow' => 'flow-1']], 'rule-1');
+
+		$method = new \ReflectionMethod(EndpointService::class, 'processFlowRule');
+		$method->setAccessible(true);
+
+		return $method->invoke($this->service, $rule, $data);
+	}//end processFlowRule()
+
+	/**
+	 * A `flow` rule runs the flow on OpenRegister's engine as the session user
+	 * (the authenticated consumer), with the pipeline's $data as the subject,
+	 * and returns $data unmodified when the run answers 200 (rule-pipeline
+	 * REQ-RULE-009 / TC-16; retire-integriq-flow-schema 3.2).
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
 	 *
 	 * @return void
 	 */
 	public function testProcessFlowRuleRunsAndReturnsDataUnmodified(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'completed'], 'flow-run-1');
-
-		$this->flowRunnerService->expects($this->once())->method('findFlow')->with('flow-1')->willReturn($flow);
-		$this->flowRunnerService->expects($this->once())
+		$this->engineFlowRunner->expects($this->once())
 			->method('run')
-			->with($this->identicalTo($flow), ['foo' => 'bar'], 'endpoint')
-			->willReturn($flowRun);
+			->with('flow-1', 'endpoint', [], ['foo' => 'bar'])
+			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
 
-		$rule = ObjectServiceMockBuilder::objectEntity($this, ['order' => 20, 'configuration' => ['flow' => 'flow-1']], 'rule-1');
-		$data = ['foo' => 'bar'];
-
-		$method = new \ReflectionMethod(EndpointService::class, 'processFlowRule');
-		$method->setAccessible(true);
-
-		$result = $method->invoke($this->service, $rule, $data);
-
-		$this->assertSame($data, $result);
+		$this->assertSame(expected: ['foo' => 'bar'], actual: $this->processFlowRule(data: ['foo' => 'bar']));
 	}//end testProcessFlowRuleRunsAndReturnsDataUnmodified()
 
 	/**
-	 * A `flow` rule whose referenced flow run ends `stopped`/`dead_letter`/
-	 * `failed` surfaces as a rule-pipeline failure (an Exception), matching
-	 * the same failure contract every other rule type already uses —
-	 * rule-pipeline REQ-RULE-009.
+	 * An anonymous call to an endpoint with a `flow` rule is refused with a 401
+	 * and the engine is never asked, so no run starts (rule-pipeline REQ-RULE-009;
+	 * buildiq REQ-BQTR-003 'a call without the key does nothing').
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleRefusesAnAnonymousCallWithoutRunning(): void {
+		$this->engineFlowRunner->expects($this->never())->method('run');
+		$this->container->method('get')->willThrowException(new \RuntimeException('no session'));
+
+		$result = $this->processFlowRule(data: ['foo' => 'bar'], authenticated: false);
+
+		$this->assertInstanceOf(expected: \OCP\AppFramework\Http\JSONResponse::class, actual: $result);
+		$this->assertSame(expected: 401, actual: $result->getStatus());
+		$this->assertSame(expected: 'unauthorized', actual: $result->getData()['error']);
+	}//end testProcessFlowRuleRefusesAnAnonymousCallWithoutRunning()
+
+	/**
+	 * A call carrying a consumer's key in its Authorization header resolves
+	 * that consumer, so the flow runs without a separate authentication rule.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleResolvesTheConsumerFromItsKey(): void {
+		$this->container->method('get')->willThrowException(new \RuntimeException('no session'));
+		$this->authService->expects($this->once())->method('authorizeApiKey')->with('key-123', []);
+		$this->engineFlowRunner->expects($this->once())
+			->method('run')
+			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
+
+		$data = ['headers' => ['Authorization' => ['key-123']]];
+		$this->assertSame(expected: $data, actual: $this->processFlowRule(data: $data, authenticated: false));
+	}//end testProcessFlowRuleResolvesTheConsumerFromItsKey()
+
+	/**
+	 * A key no consumer holds is refused with a 401 and no run starts.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleRefusesAnUnknownKeyWithoutRunning(): void {
+		$this->container->method('get')->willThrowException(new \RuntimeException('no session'));
+		$this->authService->method('authorizeApiKey')
+			->willThrowException(new \OCA\Integriq\Exception\AuthenticationException(message: 'Invalid API key', details: []));
+		$this->engineFlowRunner->expects($this->never())->method('run');
+
+		$result = $this->processFlowRule(data: ['headers' => ['authorization' => 'wrong']], authenticated: false);
+
+		$this->assertSame(expected: 401, actual: $result->getStatus());
+		$this->assertSame(expected: 'Invalid API key', actual: $result->getData()['error']);
+	}//end testProcessFlowRuleRefusesAnUnknownKeyWithoutRunning()
+
+	/**
+	 * A signed-in session user without a resolved consumer may still run the
+	 * flow: the engine decides whether it is theirs to run.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-flow-rule-action-type-triggers-a-flow-run-req-rule-009
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleRunsForASessionUser(): void {
+		$user = $this->createMock(originalClassName: \OCP\IUser::class);
+		$session = $this->createMock(originalClassName: \OCP\IUserSession::class);
+		$session->method('getUser')->willReturn($user);
+		// The only container lookup on this path is the user session.
+		$this->container->method('get')->willReturn($session);
+		$this->engineFlowRunner->expects($this->once())
+			->method('run')
+			->willReturn(['status' => 200, 'data' => ['status' => 'completed']]);
+
+		$this->assertSame(expected: ['foo' => 'bar'], actual: $this->processFlowRule(data: ['foo' => 'bar'], authenticated: false));
+	}//end testProcessFlowRuleRunsForASessionUser()
+
+	/**
+	 * An endpoint without a target whose `flow` rule ran answers 200 with the
+	 * run's outcome instead of the no-target error; without a run the error
+	 * stands (endpoint-runtime, buildiq REQ-BQTR-003 'a webhook starts the flow').
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md
+	 *
+	 * @return void
+	 */
+	public function testAnEndpointThatOnlyStartsAFlowAnswersTheRun(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Webhook', 'rules' => ['rule-1']], 'endpoint-1');
+		$request = $this->createMock(originalClassName: \OCP\IRequest::class);
+		$method = new \ReflectionMethod(EndpointService::class, 'dispatchAfterBeforeRules');
+		$ran = new \ReflectionProperty(EndpointService::class, 'flowRuleRan');
+		$ruleResult = ['body' => ['_parameters' => [], '_method' => 'POST', '_headers' => []]];
+
+		$ran->setValue($this->service, false);
+		try {
+			$method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), $ruleResult, false);
+			$this->fail(message: 'An endpoint without a target and without a flow run must still be refused');
+		} catch (\Exception $exception) {
+			$this->assertSame(expected: 'Endpoint must specify either a schema or source connection', actual: $exception->getMessage());
+		}
+
+		$ran->setValue($this->service, true);
+		$response = $method->invoke($this->service, $endpoint, $request, '', new \OCA\Integriq\Service\Helper\FlowToken(), $ruleResult, false);
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: ['status' => 'completed'], actual: $response->getData());
+	}//end testAnEndpointThatOnlyStartsAFlowAnswersTheRun()
+
+	/**
+	 * A `flow` rule whose run ends `stopped`/`dead_letter`/`failed` surfaces
+	 * as a rule-pipeline failure (an Exception) naming the status;
+	 * see rule-pipeline REQ-RULE-009.
 	 *
 	 * @return void
 	 */
 	public function testProcessFlowRuleThrowsWhenFlowRunFails(): void {
-		$flow = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Test flow'], 'flow-1');
-		$flowRun = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'stopped'], 'flow-run-1');
+		$this->engineFlowRunner->method('run')->willReturn(['status' => 500, 'data' => ['uuid' => 'run-1', 'status' => 'stopped']]);
 
-		$this->flowRunnerService->method('findFlow')->willReturn($flow);
-		$this->flowRunnerService->method('run')->willReturn($flowRun);
-
-		$rule = ObjectServiceMockBuilder::objectEntity($this, ['order' => 20, 'configuration' => ['flow' => 'flow-1']], 'rule-1');
-
-		$method = new \ReflectionMethod(EndpointService::class, 'processFlowRule');
-		$method->setAccessible(true);
-
-		$this->expectException(\Exception::class);
-		$method->invoke($this->service, $rule, ['foo' => 'bar']);
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'flow run ended with status "stopped"');
+		$this->processFlowRule(data: ['foo' => 'bar']);
 	}//end testProcessFlowRuleThrowsWhenFlowRunFails()
 
 	/**
+	 * The engine's refusal (no authenticated consumer to run as, not theirs to
+	 * run) is a rule failure carrying the engine's reason; no system context.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#3-retire-the-runner
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleThrowsWhenTheEngineRefuses(): void {
+		$this->engineFlowRunner->method('run')
+			->willReturn(['status' => 422, 'data' => ['error' => 'Nobody to run as'], 'reason' => 'Nobody to run as']);
+
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'flow rule: flow run refused: Nobody to run as');
+		$this->processFlowRule(data: []);
+	}//end testProcessFlowRuleThrowsWhenTheEngineRefuses()
+
+	/**
+	 * A flow neither the engine nor the legacy store has is a configuration error naming it.
+	 *
+	 * @return void
+	 */
+	public function testProcessFlowRuleThrowsWhenTheFlowIsUnknown(): void {
+		$this->engineFlowRunner->method('run')->willReturn(['status' => 404, 'data' => ['error' => 'Flow not found']]);
+
+		$this->expectException(exception: \Exception::class);
+		$this->expectExceptionMessage(message: 'referenced flow not found: flow-1');
+		$this->processFlowRule(data: []);
+	}//end testProcessFlowRuleThrowsWhenTheFlowIsUnknown()
+
+	/**
 	 * A `flow` rule with no `configuration.flow` is a configuration error —
-	 * throws before ever calling FlowRunnerService.
+	 * throws before ever calling the flow engine.
 	 *
 	 * @return void
 	 */
 	public function testProcessFlowRuleThrowsWithoutConfiguredFlow(): void {
-		$this->flowRunnerService->expects($this->never())->method('run');
+		$this->engineFlowRunner->expects($this->never())->method('run');
 
 		$rule = ObjectServiceMockBuilder::objectEntity($this, ['order' => 20, 'configuration' => []], 'rule-1');
 
@@ -462,6 +696,30 @@ class EndpointServiceTest extends TestCase {
 		$this->expectException(\Exception::class);
 		$method->invoke($this->service, $rule, ['foo' => 'bar']);
 	}//end testProcessFlowRuleThrowsWithoutConfiguredFlow()
+
+	/**
+	 * A `javascript` rule that still exists fails when it runs, saying integriq
+	 * runs no scripts. It used to return its input unchanged, a rule that
+	 * silently did nothing (gateway-endpoint-transform-and-plugins REQ-GTP-003).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-javascript-rule-is-refused-req-gtp-003
+	 */
+	public function testAJavaScriptRuleIsRefusedWhenItRuns(): void {
+		$rule = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['name' => 'Oud script', 'type' => 'javascript', 'configuration' => ['javascript' => 'return data;']],
+			'rule-js'
+		);
+
+		$method = new \ReflectionMethod(EndpointService::class, 'processJavaScriptRule');
+		$method->setAccessible(true);
+
+		$this->expectException(\Exception::class);
+		$this->expectExceptionMessage('Integriq runs no scripts');
+		$method->invoke($this->service, $rule, ['body' => ['a' => 1]]);
+	}//end testAJavaScriptRuleIsRefusedWhenItRuns()
 
 	/**
 	 * renderSelfUrlAndHal stamps an absolute `url` self-link built from the endpoint's own path.
@@ -508,7 +766,7 @@ class EndpointServiceTest extends TestCase {
 			$this->orObjectService,
 			$this->createMock(IConfig::class),
 			$this->createMock(StorageService::class),
-			$this->createMock(AuthorizationService::class),
+			$this->createMock(OpenRegisterCredentialBridge::class),
 			$this->container,
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(RuleService::class),
@@ -519,7 +777,7 @@ class EndpointServiceTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->createMock(\OCA\Integriq\Service\ConsumerScopeService::class),
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -532,22 +790,39 @@ class EndpointServiceTest extends TestCase {
 	}//end testRenderSelfUrlAndHalReflectsItsOwnHost()
 
 	/**
+	 * An OpenRegister ObjectService mock whose getSchema() answers the given id.
+	 *
+	 * Newer OpenRegister declares getSchema() on ObjectService, older releases
+	 * reach it through __call; PHPUnit refuses addMethods() for a declared method
+	 * and onlyMethods() for an undeclared one, so pick by what the class has.
+	 *
+	 * @param integer $schemaId The schema id getSchema() returns.
+	 *
+	 * @return ORObjectService
+	 */
+	private function objectServiceWithSchema(int $schemaId): ORObjectService {
+		$builder = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor();
+		if (method_exists(ORObjectService::class, 'getSchema') === true) {
+			$builder->onlyMethods(['getSchema']);
+		} else {
+			$builder->addMethods(['getSchema']);
+		}
+
+		$mapper = $builder->getMock();
+		$mapper->method('getSchema')->willReturn($schemaId);
+		return $mapper;
+	}//end objectServiceWithSchema()
+
+	/**
 	 * checkPutMandatoryFields returns the schema's required fields absent from the PUT body.
 	 *
 	 * @return void
 	 */
 	public function testCheckPutMandatoryFieldsReturnsMissingFields(): void {
-		$mapper = $this->getMockBuilder(ORObjectService::class)
-			->disableOriginalConstructor()
-			->addMethods(['getSchema'])
-			->getMock();
-		$mapper->method('getSchema')->willReturn(42);
+		$mapper = $this->objectServiceWithSchema(schemaId: 42);
 
-		$schema = new class {
-			public function getRequired(): array {
-				return ['name', 'email'];
-			}
-		};
+		$schema = new \OCA\OpenRegister\Db\Schema();
+		$schema->setRequired(['name', 'email']);
 		// Configure the INJECTED mapper, not a container lookup: ADR-083 rule 1
 		// moved SchemaMapper into the constructor, so `$this->container` is never
 		// consulted here any more and a container stub would leave the subject
@@ -565,17 +840,10 @@ class EndpointServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testCheckPutMandatoryFieldsReturnsEmptyWhenComplete(): void {
-		$mapper = $this->getMockBuilder(ORObjectService::class)
-			->disableOriginalConstructor()
-			->addMethods(['getSchema'])
-			->getMock();
-		$mapper->method('getSchema')->willReturn(42);
+		$mapper = $this->objectServiceWithSchema(schemaId: 42);
 
-		$schema = new class {
-			public function getRequired(): array {
-				return ['name'];
-			}
-		};
+		$schema = new \OCA\OpenRegister\Db\Schema();
+		$schema->setRequired(['name']);
 		// See the sibling test: the subject holds the constructor-injected mapper,
 		// so this must configure $this->schemaMapper rather than the container.
 		$this->schemaMapper->method('find')->willReturn($schema);
@@ -615,7 +883,7 @@ class EndpointServiceTest extends TestCase {
 					$this->orObjectService,
 					$this->createMock(IConfig::class),
 					$this->createMock(StorageService::class),
-					$this->createMock(AuthorizationService::class),
+					$this->createMock(OpenRegisterCredentialBridge::class),
 					$this->container,
 					$this->createMock(SynchronizationService::class),
 					$this->createMock(RuleService::class),
@@ -626,7 +894,7 @@ class EndpointServiceTest extends TestCase {
 					new AvgBsnPolicyRule(),
 					$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 					$requestId,
-					$this->createMock(FlowRunnerService::class),
+					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 					$this->consumerScopeService,
 					// ADR-083 rule 1 additions. This is a setConstructorArgs()
 					// ARRAY, not a `new EndpointService(` call, so a sweep for the
@@ -656,6 +924,67 @@ class EndpointServiceTest extends TestCase {
 
 		$this->assertSame($expectedResponse, $result);
 	}//end testTriggerFromFlowSynthesizesRequestAndDelegatesToHandleRequest()
+
+	/**
+	 * When the synthetic request cannot be built, triggerFromFlow() logs it and
+	 * answers a 500 problem document instead of throwing, and never reaches
+	 * handleRequest().
+	 *
+	 * @return void
+	 */
+	public function testTriggerFromFlowAnswersAProblemWhenNoRequestCanBeBuilt(): void {
+		if (property_exists(\OC\AppFramework\Http\Request::class, 'failNextConstruction') === false) {
+			$this->markTestSkipped('Only the Request stub can be made to fail construction.');
+		}
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'WorkflowEngine "Call endpoint" operation could not synthesize a request: constructor changed',
+			$this->callback(static fn (array $context): bool => $context['exception'] instanceof \RuntimeException)
+		);
+		$service = $this->getMockBuilder(EndpointService::class)
+			->setConstructorArgs(
+				[
+					$this->objectService,
+					$this->createMock(CallService::class),
+					$logger,
+					$this->urlGenerator,
+					$this->createMock(MappingService::class),
+					$this->orObjectService,
+					$this->createMock(IConfig::class),
+					$this->createMock(StorageService::class),
+					$this->createMock(OpenRegisterCredentialBridge::class),
+					$this->container,
+					$this->createMock(SynchronizationService::class),
+					$this->createMock(RuleService::class),
+					new \OCA\Integriq\Service\WebhookSignatureService($this->createMock(LoggerInterface::class)),
+					$this->createMock(\OCA\Integriq\Service\RateLimit\InboundRateLimitService::class),
+					new CompositeFanoutRule($this->orObjectService, $this->createMock(LoggerInterface::class)),
+					new ReferenceNumberRule(),
+					new AvgBsnPolicyRule(),
+					$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
+					$this->createMock(IRequestId::class),
+					$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
+					$this->consumerScopeService,
+					$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
+					$this->createMock(\OCA\OpenRegister\Service\FileService::class),
+				]
+			)
+			->onlyMethods(['handleRequest'])
+			->getMock();
+		$service->expects($this->never())->method('handleRequest');
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['endpoint' => 'test/trigger'], 'endpoint-uuid-flow-2');
+
+		\OC\AppFramework\Http\Request::$failNextConstruction = new \RuntimeException('constructor changed');
+		try {
+			$result = $service->triggerFromFlow($endpoint, ['foo' => 'bar']);
+		} finally {
+			\OC\AppFramework\Http\Request::$failNextConstruction = null;
+		}
+
+		$this->assertSame(500, $result->getStatus());
+		$this->assertStringContainsString('Unable to synthesize a request for this endpoint trigger', (string)json_encode($result->getData()));
+	}//end testTriggerFromFlowAnswersAProblemWhenNoRequestCanBeBuilt()
 
 	/**
 	 * Build a dedicated EndpointService instance for the trace-propagation
@@ -692,7 +1021,7 @@ class EndpointServiceTest extends TestCase {
 			$this->orObjectService,
 			$this->createMock(IConfig::class),
 			$this->createMock(StorageService::class),
-			$this->createMock(AuthorizationService::class),
+			$this->createMock(OpenRegisterCredentialBridge::class),
 			$container,
 			$syncService,
 			$ruleService,
@@ -703,7 +1032,7 @@ class EndpointServiceTest extends TestCase {
 			new AvgBsnPolicyRule(),
 			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
 			$this->createMock(IRequestId::class),
-			$this->createMock(FlowRunnerService::class),
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			$this->consumerScopeService,
 			$this->createMock(\OCA\OpenRegister\Db\SchemaMapper::class),
 			$this->createMock(\OCA\OpenRegister\Service\FileService::class),
@@ -739,6 +1068,7 @@ class EndpointServiceTest extends TestCase {
 
 		$this->orObjectService->method('find')->willReturnCallback(
 			static function (string $id, ...$rest) use ($skippedRule, $customRule) {
+				$rest = array_slice(LegacyObjectArgs::positional(method: 'find', args: [$id, ...$rest]), 1);
 				unset($rest);
 				return match ($id) {
 					'rule-skip' => $skippedRule,
@@ -1008,4 +1338,278 @@ class EndpointServiceTest extends TestCase {
 		// processRules() swallowed into a generic 500 + an `error` step.
 		$this->assertSame('success', $steps[0]['status']);
 	}//end testProcessRulesDryRunForwardsIsTestToSynchronizationRule()
+	/**
+	 * A single-object GET through an endpoint's handler, with its mapper answering one object.
+	 *
+	 * @param array<string, mixed> $endpointData The endpoint configuration.
+	 * @param array<string, mixed> $object       The object the mapper finds.
+	 * @param string               $path         The requested path.
+	 *
+	 * @return \OCP\AppFramework\Http\JSONResponse The response.
+	 */
+	private function singleObjectGet(array $endpointData, array $object, string $path): \OCP\AppFramework\Http\JSONResponse {
+		$mapper = $this->createMock(\OCA\OpenRegister\Service\ObjectServiceMapperAdapter::class);
+		$mapper->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, $object, 'obj-1'));
+		$this->objectService->method('getMapper')->willReturn($mapper);
+
+		// A double, because a real FlowToken serialises the response through
+		// Response::getHeaders(), which needs a booted Nextcloud.
+		$flowToken = $this->createMock(\OCA\Integriq\Service\Helper\FlowToken::class);
+		$flowToken->method('getRequestAmended')->willReturn(['method' => 'GET', 'parameters' => [], 'headers' => []]);
+
+		$handle = new \ReflectionMethod(EndpointService::class, 'handleSchemaRequest');
+
+		return $handle->invokeArgs(
+			$this->service,
+			[ObjectServiceMockBuilder::objectEntity($this, $endpointData, 'endpoint-1'), &$flowToken, $path]
+		);
+	}//end singleObjectGet()
+
+	/**
+	 * REQ-EP-010: an object of the wrong type answers 404 on a single-object GET.
+	 *
+	 * Red before the guard: the id branch fetched by id with no filter, so
+	 * /motions/{id} answered an amendment to anyone who knew its uuid.
+	 *
+	 * @return void
+	 */
+	public function testASingleObjectFailingTheEndpointsFixedFiltersAnswersNotFound(): void {
+		$response = $this->singleObjectGet(
+			endpointData: [
+				'targetId' => '1/2',
+				'endpointArray' => ['motions', '{{id}}'],
+				'fixedFilters' => ['decisionType' => 'motion', 'lifecycle' => 'published'],
+			],
+			object: ['decisionType' => 'amendment', 'lifecycle' => 'published'],
+			path: 'motions/obj-1'
+		);
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame('not found', $response->getData()['error']);
+		$this->assertStringNotContainsString('amendment', (string)json_encode($response->getData()), 'The 404 must not disclose what the object is.');
+	}//end testASingleObjectFailingTheEndpointsFixedFiltersAnswersNotFound()
+
+	/**
+	 * REQ-EP-010: a draft answers 404 on a published-only endpoint, the same 404 as a missing object.
+	 *
+	 * @return void
+	 */
+	public function testADraftAnswersTheSameNotFoundAsAMissingObject(): void {
+		$response = $this->singleObjectGet(
+			endpointData: [
+				'targetId' => '1/2',
+				'endpointArray' => ['meetings', '{{id}}'],
+				'fixedFilters' => ['lifecycle' => 'published'],
+			],
+			object: ['lifecycle' => 'draft'],
+			path: 'meetings/obj-1'
+		);
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'not found', 'message' => 'the object with id obj-1 does not exist'], $response->getData());
+	}//end testADraftAnswersTheSameNotFoundAsAMissingObject()
+
+	/**
+	 * REQ-EP-012: a sub-resource path reads through its main object, and a
+	 * main object the endpoint's fixed filters refuse answers the same 404.
+	 *
+	 * Red before: /motions/{id}/{property} fetched the main object by id with
+	 * no guard, so an amendment's sub-objects were read through /motions.
+	 *
+	 * @return void
+	 */
+	public function testASubResourceOfAnObjectFailingTheFixedFiltersAnswersNotFound(): void {
+		$response = $this->singleObjectGet(
+			endpointData: [
+				'targetId' => '1/2',
+				'endpointArray' => ['motions', '{{id}}', '{{property}}'],
+				'fixedFilters' => ['decisionType' => 'motion'],
+			],
+			object: ['decisionType' => 'amendment', 'votes' => []],
+			path: 'motions/obj-1/votes'
+		);
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: ['error' => 'not found', 'message' => 'the object with id obj-1 does not exist'], actual: $response->getData());
+	}//end testASubResourceOfAnObjectFailingTheFixedFiltersAnswersNotFound()
+
+	/**
+	 * REQ-EP-012: a sub-resource of an object the fixed filters admit is read as before.
+	 *
+	 * @return void
+	 */
+	public function testASubResourceOfAnAdmittedObjectIsRead(): void {
+		$response = $this->singleObjectGet(
+			endpointData: [
+				'targetId' => '1/2',
+				'endpointArray' => ['motions', '{{id}}', '{{property}}'],
+				'fixedFilters' => ['decisionType' => 'motion'],
+			],
+			object: ['decisionType' => 'motion', 'votes' => []],
+			path: 'motions/obj-1/votes'
+		);
+
+		$this->assertSame(expected: 200, actual: $response->getStatus());
+		$this->assertSame(expected: ['count' => 0, 'results' => []], actual: $response->getData());
+	}//end testASubResourceOfAnAdmittedObjectIsRead()
+	/**
+	 * Run processRules() over the given rules with a custom-rule service.
+	 *
+	 * @param array      $rules            Rule bodies by uuid, in endpoint order.
+	 * @param RuleService $ruleService     The rule service the custom rules call.
+	 * @param array      $options          `resumeAfterOrder`, `trace` and the request `body`.
+	 *
+	 * @return mixed The pipeline result.
+	 */
+	private function runRulePipeline(array $rules, RuleService $ruleService, array $options = []): mixed {
+		$service = $this->buildServiceForTraceTests($ruleService, $this->createMock(ContainerInterface::class));
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'ep', 'rules' => array_keys($rules)], 'endpoint-pipeline');
+		$this->orObjectService->method('find')->willReturnCallback(
+			fn (...$args) => ObjectServiceMockBuilder::objectEntity($this, $rules[($args['id'] ?? $args[0])], ($args['id'] ?? $args[0]))
+		);
+
+		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
+		$method->setAccessible(true);
+
+		return $method->invoke(
+			$service,
+			$endpoint,
+			$this->createMock(\OCP\IRequest::class),
+			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => ($options['body'] ?? [])],
+			'before',
+			null,
+			new \OCA\Integriq\Service\Helper\FlowToken(),
+			($options['resumeAfterOrder'] ?? null),
+			($options['trace'] ?? null),
+			false
+		);
+	}//end runRulePipeline()
+
+	/**
+	 * A resumed pipeline skips the rules up to the suspended order.
+	 *
+	 * @return void
+	 */
+	public function testProcessRulesResumeSkipsRulesThatAlreadyRan(): void {
+		$seen = [];
+		$ruleService = $this->createMock(RuleService::class);
+		$ruleService->method('processCustomRule')->willReturnCallback(
+			function (...$args) use (&$seen) {
+				$seen[] = ($args['rule'] ?? $args[0])->getUuid();
+				return ($args['data'] ?? $args[1]);
+			}
+		);
+
+		$this->runRulePipeline(
+			[
+				'r-5' => ['order' => 5, 'name' => 'first', 'type' => 'custom', 'timing' => 'before'],
+				'r-10' => ['order' => 10, 'name' => 'second', 'type' => 'custom', 'timing' => 'before'],
+			],
+			$ruleService,
+			['resumeAfterOrder' => 5]
+		);
+
+		$this->assertSame(['r-10'], $seen);
+	}//end testProcessRulesResumeSkipsRulesThatAlreadyRan()
+
+	/**
+	 * A JSON string from the rule conditions reaches the rule decoded, and `_extendedInput` is dropped from the result.
+	 *
+	 * @return void
+	 */
+	public function testProcessRulesDecodesLogicResultAndDropsExtendedInput(): void {
+		$received = null;
+		$ruleService = $this->createMock(RuleService::class);
+		$ruleService->method('processCustomRule')->willReturnCallback(
+			function (...$args) use (&$received) {
+				$received = ($args['data'] ?? $args[1]);
+				return ['body' => ['ok' => true, '_extendedInput' => ['x' => 1]]];
+			}
+		);
+
+		$result = $this->runRulePipeline(
+			['r-1' => ['order' => 1, 'name' => 'json', 'type' => 'custom', 'timing' => 'before', 'conditions' => ['cat' => ['{"a":', '1}']]]],
+			$ruleService
+		);
+
+		$this->assertSame(['a' => 1], $received['logicResult']);
+		$this->assertArrayNotHasKey('flowToken', $received);
+		$this->assertSame(['ok' => true], $result['body']);
+	}//end testProcessRulesDecodesLogicResultAndDropsExtendedInput()
+
+	/**
+	 * A failing rule ends the pipeline with a 500 and an `error` step naming the rule type.
+	 *
+	 * @return void
+	 */
+	public function testProcessRulesFailingRuleRecordsAnErrorStep(): void {
+		$ruleService = $this->createMock(RuleService::class);
+		$ruleService->method('processCustomRule')->willThrowException(new \Exception('boom'));
+		$trace = new \OCA\Integriq\Service\Helper\ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'endpoint-pipeline');
+
+		$result = $this->runRulePipeline(
+			['r-1' => ['order' => 1, 'name' => 'fails', 'type' => 'custom', 'timing' => 'before']],
+			$ruleService,
+			['trace' => $trace]
+		);
+
+		$this->assertInstanceOf(\OCP\AppFramework\Http\JSONResponse::class, $result);
+		$this->assertSame(500, $result->getStatus());
+		$steps = $trace->getSteps();
+		$this->assertCount(1, $steps);
+		$this->assertSame('error', $steps[0]['status']);
+		$this->assertSame('fails', $steps[0]['name']);
+		$this->assertSame('custom', $steps[0]['output']['ruleType']);
+		$this->assertSame('boom', $steps[0]['output']['message']);
+	}//end testProcessRulesFailingRuleRecordsAnErrorStep()
+
+	/**
+	 * An unsupported rule type ends the pipeline with a 500.
+	 *
+	 * @return void
+	 */
+	public function testProcessRulesUnsupportedTypeFails(): void {
+		$result = $this->runRulePipeline(
+			['r-1' => ['order' => 1, 'name' => 'odd', 'type' => 'no_such_type', 'timing' => 'before']],
+			$this->createMock(RuleService::class)
+		);
+
+		$this->assertInstanceOf(\OCP\AppFramework\Http\JSONResponse::class, $result);
+		$this->assertSame(500, $result->getStatus());
+	}//end testProcessRulesUnsupportedTypeFails()
+	/**
+	 * A successful rule's step carries its input and output with secrets redacted.
+	 *
+	 * @return void
+	 */
+	public function testProcessRulesSuccessStepIsRedacted(): void {
+		$ruleService = $this->createMock(RuleService::class);
+		$ruleService->method('processCustomRule')->willReturn(['body' => ['password' => 'out-secret']]);
+		$trace = new \OCA\Integriq\Service\Helper\ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'endpoint-pipeline');
+
+		$this->runRulePipeline(
+			['r-1' => ['order' => 1, 'name' => 'ok', 'type' => 'custom', 'timing' => 'before']],
+			$ruleService,
+			['trace' => $trace, 'body' => ['password' => 'in-secret']]
+		);
+
+		$step = $trace->getSteps()[0];
+		$this->assertSame('success', $step['status']);
+		$this->assertNotSame('in-secret', $step['input']['body']['password']);
+		$this->assertNotSame('out-secret', $step['output']['body']['password']);
+	}//end testProcessRulesSuccessStepIsRedacted()
+
+	/**
+	 * The raw request body is always a string: an unreadable php://input
+	 * (or an empty one, as under the CLI) yields '' instead of false.
+	 *
+	 * @return void
+	 */
+	public function testRawContentIsAlwaysAString(): void {
+		$service = (new \ReflectionClass(EndpointService::class))->newInstanceWithoutConstructor();
+		$method = new \ReflectionMethod(EndpointService::class, 'getRawContent');
+		$method->setAccessible(true);
+
+		$this->assertSame(expected: '', actual: $method->invoke($service));
+	}//end testRawContentIsAlwaysAString()
 }//end class

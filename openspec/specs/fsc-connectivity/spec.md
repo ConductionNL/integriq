@@ -23,19 +23,16 @@ persisted decrypted.
 - GIVEN a future alternative FSC-compatible transport (e.g. one backed by a real Outway sidecar with client-certificate auth)
 - WHEN it implements `FscConnectivityProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to `FscCallService` or `FscController`
-- @e2e exclude backend provider seam — covered by PHPUnit
 
 #### Scenario: the log provider performs no network call
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `resolveService()` and `call()` are invoked
 - THEN neither SHALL make an outbound HTTP call, and no credential SHALL be read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the REST provider sends the expected bearer auth header on call
 - GIVEN a source with `configuration.provider: rest` and a valid `encryptedToken`
 - WHEN `call()` is dispatched against an already-resolved endpoint
 - THEN the request SHALL carry `Authorization: Bearer <decrypted-token>`
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 ### Requirement: Directory resolution (REQ-002)
 
@@ -54,19 +51,16 @@ FSC Directory.
 - GIVEN a directory configuration with `organisation: "00000001823288444000"` publishing service `"brp-bevragen"`
 - WHEN `resolveService()` is called with that organisation and service
 - THEN a resolution SHALL be returned carrying a non-empty `endpoint`
-- @e2e exclude backend directory resolution — covered by PHPUnit
 
 #### Scenario: an unknown organisation is rejected before any call is attempted
 - GIVEN a directory configuration with no entry for organisation `"unknown-org"`
 - WHEN `resolveService()` is called with that organisation
 - THEN `FscDirectoryException` SHALL be raised naming "organisation", and no downstream call SHALL be attempted
-- @e2e exclude backend directory resolution — covered by PHPUnit
 
 #### Scenario: a known organisation with an unknown service is rejected
 - GIVEN a directory configuration where the organisation exists but does not publish service `"unknown-service"`
 - WHEN `resolveService()` is called
 - THEN `FscDirectoryException` SHALL be raised naming "service"
-- @e2e exclude backend directory resolution — covered by PHPUnit
 
 ### Requirement: Call routing through the provider seam (REQ-003)
 
@@ -87,25 +81,21 @@ NOT impede or corrupt a subsequent, independent call.
 - WHEN `callService()` completes
 - THEN an `fsc_call` record SHALL be persisted with `status: sent` and the provider-returned `ref`
 - AND an `fsc_service` record SHALL exist for that organisation+service
-- @e2e exclude backend persistence — covered by PHPUnit
 
 #### Scenario: a failed transport call persists a failed record and rethrows
 - GIVEN a `rest` provider whose `call()` raises `FscConnectivityException`
 - WHEN `callService()` is invoked
 - THEN an `fsc_call` record SHALL be persisted with `status: failed` and `error` set, and the exception SHALL propagate
-- @e2e exclude backend persistence — covered by PHPUnit
 
 #### Scenario: no active source produces a clean not-configured failure
 - GIVEN no active `type=fsc` source is configured
 - WHEN `callService()` or `listResolvableServices()` is invoked
 - THEN a clean, distinguishable failure/empty result SHALL be produced, with no HTTP attempted
-- @e2e exclude backend not-configured behaviour — covered by PHPUnit
 
 #### Scenario: one call's failure does not affect an independent second call
 - GIVEN two independent `callService()` invocations against different organisation/service pairs, the first of which fails transport
 - WHEN both are invoked in sequence
 - THEN the second call's own resolution and dispatch SHALL succeed unaffected by the first's failure
-- @e2e exclude backend per-call isolation — covered by PHPUnit
 
 ### Requirement: REST surface for sibling apps (REQ-005)
 
@@ -127,31 +117,26 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session and a configured `fsc` source with cached resolutions
 - WHEN `GET /api/fsc/services` is called
 - THEN the current `fsc_service` cache SHALL be returned
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 #### Scenario: listing services when unconfigured returns an empty list, not an error
 - GIVEN no active `type=fsc` source
 - WHEN `GET /api/fsc/services` is called
 - THEN an empty list SHALL be returned with no error status
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 #### Scenario: a valid call request returns ref, statusCode, and body
 - GIVEN an authenticated session and a configured `log` or `rest` FSC source
 - WHEN `POST /api/fsc/call` is called with `{organisation, service}`
 - THEN HTTP 200 SHALL be returned with `{ref, statusCode, body}`
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 #### Scenario: a call request with no active source returns not_configured
 - GIVEN no active `type=fsc` source
 - WHEN `POST /api/fsc/call` is called
 - THEN HTTP 503 `not_configured` SHALL be returned, no HTTP attempted
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 #### Scenario: a call request for an unknown organisation or service returns 404
 - GIVEN a configured source whose directory does not know the requested organisation/service
 - WHEN `POST /api/fsc/call` is called
 - THEN HTTP 404 `unknown_service` SHALL be returned
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 ### Requirement: Persistence and observability — `fsc_service` cache and `fsc_call` log (REQ-004)
 
@@ -166,11 +151,9 @@ success or failure, never merged into a single mutable row across attempts.
 - GIVEN two successful `resolveService()` calls for the same organisation+service
 - WHEN both complete
 - THEN exactly one `fsc_service` record SHALL exist for that pair, reflecting the most recent resolution
-- @e2e exclude backend persistence — covered by PHPUnit
 
 #### Scenario: every call attempt produces its own fsc_call record
 - GIVEN two `callService()` invocations, one succeeding and one failing
 - WHEN both complete
 - THEN two distinct `fsc_call` records SHALL exist, each reflecting its own outcome
-- @e2e exclude backend persistence — covered by PHPUnit
 

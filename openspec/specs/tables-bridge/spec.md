@@ -152,6 +152,7 @@ attempting any HTTP call to a Tables endpoint.
 - **THEN** it fails with a config-error log entry stating the Tables app is
   not enabled
 - **AND** no HTTP call is attempted against any Tables endpoint
+- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive, which is also the state this scenario describes; nothing asserts the clean failure
 
 ### Requirement: Source-deleted rows are removed only under the shared deletion-safety guard (REQ-005)
 

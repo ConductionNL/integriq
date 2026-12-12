@@ -14,6 +14,9 @@ declare(strict_types=1);
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @version   1.0.0
  * @link      https://github.com/ConductionNL/opencatalogi
+ *
+ * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Tests\Unit\Service;
@@ -193,5 +196,91 @@ class OrganisationBridgeServiceTest extends TestCase {
 
 		$result = $service->getActiveOrganisation();
 		$this->assertNull($result);
+	}
+	/**
+	 * A bridge whose OpenRegister organisation service answers the default uuid with the given callback.
+	 *
+	 * @param callable $answer Produces the default organisation uuid (or throws).
+	 *
+	 * @return OrganisationBridgeService
+	 */
+	private function bridgeAnswering(callable $answer): OrganisationBridgeService {
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getEnabledApps')->willReturn(['openregister']);
+
+		$organisations = new class($answer) extends \OCA\OpenRegister\Service\OrganisationService {
+			/**
+			 * @var callable
+			 */
+			private $answer;
+
+			/**
+			 * @param callable $answer The answer.
+			 */
+			public function __construct(callable $answer) {
+				$this->answer = $answer;
+			}
+
+			/**
+			 * @return mixed
+			 */
+			public function getDefaultOrganisationUuid() {
+				return ($this->answer)();
+			}
+		};
+
+		$container = $this->createMock(IContainer::class);
+		$container->method('get')->with('OCA\OpenRegister\Service\OrganisationService')->willReturn($organisations);
+
+		return new OrganisationBridgeService($appManager, $container, $this->createMock(LoggerInterface::class));
+	}
+
+	/**
+	 * The default organisation uuid is passed through from OpenRegister.
+	 *
+	 * @return void
+	 */
+	public function testGetDefaultOrganisationUuidReturnsOpenRegistersUuid(): void {
+		$this->assertSame('org-uuid-1', $this->bridgeAnswering(static fn () => 'org-uuid-1')->getDefaultOrganisationUuid());
+	}
+
+	/**
+	 * Without OpenRegister there is no default organisation.
+	 *
+	 * @return void
+	 */
+	public function testGetDefaultOrganisationUuidWithoutOpenRegisterIsNull(): void {
+		$appManager = $this->createMock(IAppManager::class);
+		$appManager->method('getEnabledApps')->willReturn(['integriq']);
+		$container = $this->createMock(IContainer::class);
+		$container->expects($this->never())->method('get');
+
+		$service = new OrganisationBridgeService($appManager, $container, $this->createMock(LoggerInterface::class));
+
+		$this->assertNull($service->getDefaultOrganisationUuid());
+	}
+
+	/**
+	 * A failing lookup yields null instead of an error.
+	 *
+	 * @return void
+	 */
+	public function testGetDefaultOrganisationUuidSwallowsFailures(): void {
+		$service = $this->bridgeAnswering(static function () {
+			throw new \RuntimeException('database gone');
+		});
+
+		$this->assertNull($service->getDefaultOrganisationUuid());
+	}
+
+	/**
+	 * An empty or non-string uuid is no default organisation.
+	 *
+	 * @return void
+	 */
+	public function testGetDefaultOrganisationUuidRejectsEmptyOrNonStringUuid(): void {
+		$this->assertNull($this->bridgeAnswering(static fn () => '')->getDefaultOrganisationUuid());
+		$this->assertNull($this->bridgeAnswering(static fn () => null)->getDefaultOrganisationUuid());
+		$this->assertNull($this->bridgeAnswering(static fn () => 42)->getDefaultOrganisationUuid());
 	}
 }

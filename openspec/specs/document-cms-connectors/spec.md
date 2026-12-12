@@ -20,9 +20,10 @@ attachment-ingestion endpoint — no such public route currently exists in the
 docudesk app. Wiring a real docudesk hand-off is deferred as a follow-up, not
 invented against a route that doesn't exist. The remaining named vendors
 stay explicit backlog (see
-`openspec/changes/connector-category-adapter-scaffolding`).
+`openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding`).
 
 ## Requirements
+
 ### Requirement: Document/CMS connector adapters SHALL register through the integration registry per ADR-019 and target EXTERNAL document systems only (REQ-DCC-001)
 
 Document/CMS connector adapters MUST register through the integration
@@ -56,6 +57,7 @@ DCC adapter is the transport, docudesk is the home.
 - **THEN** no such calls SHALL exist; documents that need to
   land on the Conduction side MUST go through docudesk's file
   API (per ADR-022).
+- @e2e exclude a review checklist, not a behaviour. It asks a REVIEWER to confirm something about SIBLING APPS' source, which is neither a DOM behaviour nor even a fact about this repository
 
 #### Scenario: Reviewer confirms no per-app DMS HTTP client in sibling apps
 
@@ -64,6 +66,7 @@ DCC adapter is the transport, docudesk is the home.
   `Box\\*`, `Alfresco\\*`, or any SharePoint REST client
 - **THEN** no such imports SHALL exist; DMS access MUST route
   through integriq by integration slot slug.
+- @e2e exclude a review checklist, not a behaviour. It asks a REVIEWER to confirm something about SIBLING APPS' source, which is neither a DOM behaviour nor even a fact about this repository
 
 ### Requirement: Each DCC adapter manifest entry SHALL declare the four canonical capabilities — file-crud, metadata-sync, search-federation, acl-bridging — with explicit support flags (REQ-DCC-002)
 
@@ -90,6 +93,7 @@ manifest validator MUST reject any unknown capability literal.
 - **GIVEN** the SharePoint adapter manifest entry
 - **WHEN** inspected
 - **THEN** `capabilities[]` SHALL include `file-crud`,
+- @e2e exclude a static or manifest-shape assertion, not a DOM behaviour
   `file-versioning`, `metadata-sync`, `search-federation`,
   `acl-bridging`, `event-subscribe`, `checkin-checkout`.
 
@@ -103,6 +107,7 @@ manifest validator MUST reject any unknown capability literal.
   `metadata-sync` (read only), `search-federation`; and MUST
   NOT include `acl-bridging` (NLX does not surface upstream
   ACLs) or `checkin-checkout`.
+- @e2e exclude the adapter this names does not exist. Verified 2026-09-07: each connector family ships exactly ONE reference adapter (Saas: Microsoft365Adapter, DocumentCms: SharePointOnlineAdapter, EndpointWorkspace: AzureVirtualDesktopAdapter, DataInfra: S3Adapter), and no file under lib/ carries the adapter named here. The scenario is forward-looking rather than unmet
 
 ### Requirement: ACL bridging SHALL be read-by-default; write-side ACL propagation is opt-in per source (REQ-DCC-003)
 
@@ -131,12 +136,14 @@ through integriq's existing CallLog.
 - **THEN** the call MUST throw `AclWriteDisabledException`;
   **AND** an entry MUST land in the existing integriq
   `CallLog` table with outcome `rejected-acl-write-disabled`.
+- @e2e exclude driving this needs the external SaaS tenant the adapter talks to. The e2e instance has no such credentials and no such account, so the call cannot be made from a browser session
 
 #### Scenario: Operator opts in and ACL write-back succeeds
 
 - **GIVEN** an operator sets `aclWriteBack: true` on the source
 - **WHEN** the same `setRemoteAcl(...)` call runs
 - **THEN** the remote DMS MUST receive the ACL change; **AND**
+- @e2e exclude driving this needs the external SaaS tenant the adapter talks to. The e2e instance has no such credentials and no such account, so the call cannot be made from a browser session
   the audit trail on the source MUST record the operator who
   enabled write-back and the date of enablement.
 
@@ -177,6 +184,7 @@ reach into DMS-native response shapes.
   above regardless of source; `sourceSlug` MUST distinguish
   the two; `score` MUST be normalised to `0..1` so the
   caller can merge-sort.
+- @e2e exclude driving this needs the external SaaS tenant the adapter talks to. The e2e instance has no such credentials and no such account, so the call cannot be made from a browser session
 
 ### Requirement: Each adapter SHALL declare a `readOnly` posture per source so reviewers can audit blast radius (REQ-DCC-005)
 
@@ -204,6 +212,7 @@ which is itself derivable from the manifest's `capabilities[]`.
 - **THEN** the call MUST throw `ReadOnlySourceException`; **AND**
   no remote-side state SHALL change; **AND** the rejection MUST
   land in CallLog.
+- @e2e exclude the adapter this names does not exist. Verified 2026-09-07: each connector family ships exactly ONE reference adapter (Saas: Microsoft365Adapter, DocumentCms: SharePointOnlineAdapter, EndpointWorkspace: AzureVirtualDesktopAdapter, DataInfra: S3Adapter), and no file under lib/ carries the adapter named here. The scenario is forward-looking rather than unmet
 
 ### Requirement: Documents persisted on the Conduction side from a DCC adapter SHALL land as docudesk attachments referenced by URI, never as integriq-owned files (REQ-DCC-006)
 
@@ -228,6 +237,7 @@ bytes anywhere itself beyond the request-scoped transfer buffer.
   endpoint; the OR object MUST carry a docudesk URI; no file
   bytes SHALL be written under integriq's app data or
   any integriq-owned table.
+- @e2e exclude driving this needs the external SaaS tenant the adapter talks to. The e2e instance has no such credentials and no such account, so the call cannot be made from a browser session
 
 ### Requirement: Individual per-DMS adapters are explicitly out of scope for this spec — each adapter MUST ship in its own `add-openconnector-{slug}-adapter` change (REQ-DCC-007)
 
@@ -251,3 +261,111 @@ the category-level contract.
   cite REQ-DCC-002 (capabilities), REQ-DCC-004 (search
   envelope), and REQ-DCC-006 (docudesk persistence) by REQ id.
 
+### Requirement: An administrator sets up SharePoint to publication intake from the Store (REQ-SPPI-001)
+
+The SharePoint card in the Marketplace MUST offer a setup that picks a brokered
+credential, a site found by search, a document library, a folder and an
+OpenCatalogi catalogue, each loaded live from Graph or OpenRegister. Saving
+MUST create one source, one synchronization and one mapping from the
+`sharepoint-publications` set, and MUST NOT store a secret in any of them.
+
+#### Scenario: a Woo coordinator's library is connected
+- GIVEN an administrator with a brokered Graph credential and a SharePoint site "Woo verzoeken"
+- WHEN they open the SharePoint card, choose "Route to publications", search "Woo", pick the site, the "Dossiers" library, its "Gereed" folder and the Woo catalogue, and save
+- THEN a source, a synchronization and a mapping exist, and the source holds a broker reference and no secret
+- e2e: `tests/e2e/sharepoint-publications.spec.ts`
+
+#### Scenario: Graph refuses the site search
+- GIVEN a credential without permission to list sites
+- WHEN the administrator searches for a site
+- THEN the dialog names the missing Graph permission and creates nothing
+- e2e: `tests/e2e/sharepoint-publications.spec.ts`
+
+### Requirement: Each dossier folder becomes a draft publication with its documents (REQ-SPPI-002)
+
+A run MUST write one OpenCatalogi `publication` per subfolder of the chosen
+folder, with `title` from the dossier's title column or the folder name, and
+MUST attach every file in the subfolder to that publication object. The
+mapping MUST NOT write `publicationDate`. The origin identity MUST be the
+SharePoint item id, so a renamed folder updates the same publication.
+
+#### Scenario: a dossier arrives as a draft with two documents
+- GIVEN a subfolder "Woo-2026-014" holding a besluit and an inventarislijst
+- WHEN the synchronization runs from cron
+- THEN one publication titled from the dossier exists in the Woo catalogue with both documents attached and no publication date
+- e2e: `tests/e2e/sharepoint-publications.spec.ts`
+
+#### Scenario: nothing goes live without an editor
+- GIVEN a SharePoint dossier with a filled "publicatiedatum" column
+- WHEN it is imported
+- THEN the publication has no `publicationDate`, and it is not visible on the public catalogue
+
+#### Scenario: a cron run keeps the files
+- GIVEN a synchronization run with no signed-in user
+- WHEN it fetches the documents
+- THEN every document is attached to its publication, and none is written to a person's Files folder
+- @e2e exclude a cron-context run; covered by an integration test on the synchronization
+
+### Requirement: The legacy SharePoint Woo template is marked deprecated (REQ-SPPI-003)
+
+The configuration import MUST mark every entry from
+`configurations/sharepoint-woo/` as deprecated, name the
+`sharepoint-publications` set as its replacement, and warn before importing
+it.
+
+#### Scenario: an administrator is steered to the new set
+- GIVEN the configuration import screen
+- WHEN an administrator selects the SharePoint Woo template
+- THEN the import warns that it is deprecated and names the SharePoint to publication set
+- e2e: `tests/e2e/sharepoint-publications.spec.ts`
+
+### Requirement: A fetched chat message comes with its conversation (REQ-DCC-010)
+
+A fetch of a chat message hit SHALL answer, besides the message, a `thread`
+with `platform`, `conversation` (`id`, `name`, `kind`), `participants` (each
+`id` and `label`) and `messages` (each `id`, `at`, `actorLabel`, `text`,
+`isHit`), holding up to `context` messages before and after the hit (default
+5, maximum 25, a larger value refused). The `content` SHALL be a plain text
+transcript of that thread with the hit marked. The thread SHALL be read with
+the same grant as the hit.
+
+#### Scenario: a Teams channel message keeps its conversation
+- GIVEN a Teams channel hit "Stationsplein: planning aanbesteding" with 8 messages before it and 3 after it
+- WHEN dossiq fetches it with context 5
+- THEN the answer carries the channel name, its members, the 5 messages before, the 3 after and the hit marked, and the content is a transcript in that order
+
+#### Scenario: system and deleted messages stay out
+- GIVEN a chat whose neighbouring messages include a member-added event and a deleted message
+- WHEN the hit is fetched
+- THEN neither appears in `messages`: system messages and deleted messages are never part of a thread
+
+#### Scenario: an oversized context is refused
+- GIVEN a fetch with context 100
+- WHEN it is dispatched
+- THEN the result is the error `context-too-large` naming the maximum 25, and nothing is fetched
+- @e2e exclude a validation; covered by PHPUnit `DocumentFetchRequestedListenerTest::testAContextAboveTheMaximumIsRefused`
+
+### Requirement: Nextcloud Talk is a searchable source, as the requesting person (REQ-DCC-011)
+
+When Talk is installed, `DocumentSearchRequestedEvent` SHALL search Talk
+messages as the requesting person through Talk's unified search provider, so
+only conversations that person is in can match, and answer them as REQ-DCC-004
+hits with `entityType` `chatMessage`, `platform` `nextcloud-talk`,
+`conversationId` and a handle. A fetch of a Talk hit SHALL first confirm
+through Talk that the person is still a participant, and SHALL answer
+`not-a-participant` with no messages when they are not.
+
+#### Scenario: an officer finds a Talk discussion about a project
+- GIVEN Talk installed, and the officer in a conversation "Project Stationsplein" with a message "offerte Stationsplein ontvangen"
+- WHEN she searches "Stationsplein"
+- THEN a hit with platform `nextcloud-talk`, the conversation name and the message time comes back, and fetching it returns the conversation's participants and the messages around it as REQ-DCC-010 describes
+
+#### Scenario: a conversation the officer left is not read
+- GIVEN a Talk hit in a conversation the officer has since left
+- WHEN she fetches it
+- THEN the answer is `not-a-participant` and carries no messages
+
+#### Scenario: Talk is not installed
+- GIVEN Talk not installed
+- WHEN dossiq searches both platforms
+- THEN the Talk part answers the notice `talk-not-installed` and no hits, and the Teams hits come back unaffected

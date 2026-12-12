@@ -1,0 +1,59 @@
+# Known drift between tests/stubs/OCA/OpenRegister and OpenRegister's real classes.
+#
+# Read by tests/Unit/Stubs/OpenRegisterStubDriftTest.php. Each line is one
+# difference the test reports; the test fails on a difference that is not
+# listed here (new drift) and on a line here that no longer occurs (fixed
+# drift: delete the line). Recorded against OpenRegister main f65508f3 on 2026-12-08 (issue #1241).
+# Shrink this list, never grow it: fix the stub instead of adding a line.
+OCA\OpenRegister\AppHost\Controller\GenericHealthController::__construct(): stub lacks $manifestLoader, $executor
+OCA\OpenRegister\AppHost\Controller\GenericMetricsController::__construct(): stub lacks $manifestLoader, $engine, $accessGuard
+OCA\OpenRegister\Contract\ObjectServiceInterface::countSearchObjects(): stub has $ids, $uses, the real method does not
+OCA\OpenRegister\Contract\ObjectServiceInterface::countSearchObjects(): stub lacks $selection
+OCA\OpenRegister\Contract\ObjectServiceInterface::searchObjects(): stub has $ids, $uses, $views, the real method does not
+OCA\OpenRegister\Contract\ObjectServiceInterface::searchObjects(): stub lacks $options
+OCA\OpenRegister\Contract\ObjectServiceInterface::searchObjectsBySlug(): stub has $registerSlug, $schemaSlug, the real method does not
+OCA\OpenRegister\Contract\ObjectServiceInterface::searchObjectsBySlug(): stub lacks $target
+OCA\OpenRegister\Contract\ObjectServiceInterface::searchObjectsPaginated(): stub has $deleted, $ids, $uses, $views, the real method does not
+OCA\OpenRegister\Contract\ObjectServiceInterface::searchObjectsPaginated(): stub lacks $options
+OCA\OpenRegister\Db\RegisterMapper::findAll(): stub lacks $searchConditions, $searchParams, $_rbac, $_multitenancy
+OCA\OpenRegister\Db\SchemaMapper::findAll(): stub lacks $searchConditions, $searchParams, $_extend, $_rbac, $_multitenancy
+OCA\OpenRegister\Db\SchemaMapper::findBySlug(): stub lacks $query, $_rbac, $_multitenancy, $positionalTenancy, $limit, $offset
+OCA\OpenRegister\Dto\DeletionAnalysis::__construct(): stub has $cascadeTargets, $nullifyTargets, $defaultTargets, the real method does not
+OCA\OpenRegister\Dto\DeletionAnalysis::__construct(): stub lacks $effects
+OCA\OpenRegister\Exception\ReferentialIntegrityException::__construct(): stub has $code, $previous, the real method does not
+OCA\OpenRegister\Exception\ValidationException::__construct(): stub lacks $errors
+OCA\OpenRegister\Kernel\Contracts\Value\SaveActor::__construct(): stub lacks $organisation
+OCA\OpenRegister\Mcp\AttributeToolScanner::scanClass(): stub has $appId, $className, $logger, the real method does not
+OCA\OpenRegister\Mcp\AttributeToolScanner::scanClass(): stub lacks $subject
+OCA\OpenRegister\Mcp\AttributeToolScanner::scanClasses(): stub has $appId, $logger, the real method does not
+OCA\OpenRegister\Mcp\AttributeToolScanner::scanClasses(): stub lacks $app
+OCA\OpenRegister\Mcp\Attribute\McpTool::__construct(): stub lacks $reach, $annotations
+OCA\OpenRegister\Service\AuthorizationService::__construct(): stub has $userManager, $userSession, $groupManager, the real method does not
+OCA\OpenRegister\Service\AuthorizationService::__construct(): stub lacks $directory
+OCA\OpenRegister\Service\Consumer\EndpointAllowList::assertAllowed(): not on the real class
+OCA\OpenRegister\Service\Consumer\JwtValidator::verifyPinned(): stub has $token, $header, the real method does not
+OCA\OpenRegister\Service\Consumer\JwtValidator::verifyPinned(): stub lacks $jwt
+OCA\OpenRegister\Service\Consumer\JwtValidator::verifySignature(): stub has $algorithm, the real method does not
+OCA\OpenRegister\Service\Consumer\RsaJwsVerifier::verify(): stub has $algorithm, the real method does not
+OCA\OpenRegister\Service\Credential\CredentialBrokerService::mint(): not on the real class
+OCA\OpenRegister\Service\Deferral\DeferredListenerContext::__construct(): stub lacks $cause
+OCA\OpenRegister\Service\FileService::addFile(): stub lacks $content, $share, $tags, $_schema, $_register, $registerId, $objectEntity, $fileName
+OCA\OpenRegister\Service\FileService::saveFile(): stub lacks $content, $share, $tags, $fileName
+OCA\OpenRegister\Service\Flow\FlowConcurrency::map(): stub has $limit, the real method does not
+OCA\OpenRegister\Service\Flow\FlowItems::item(): stub lacks $options
+OCA\OpenRegister\Service\Flow\FlowNodeRegistry::all(): stub lacks $scope
+OCA\OpenRegister\Service\Flow\FlowResumeState::storableWhen(): stub has $suspended, the real method does not
+OCA\OpenRegister\Service\Flow\FlowResumeState::storableWhen(): stub lacks $live
+OCA\OpenRegister\Service\Form\FormSubmission::__construct(): stub lacks $uuids
+OCA\OpenRegister\Service\Handoff\HandoffService::listAvailability(): stub has $register, $schema, $id, the real method does not
+OCA\OpenRegister\Service\Handoff\HandoffService::listAvailability(): stub lacks $ref
+OCA\OpenRegister\Service\OrganisationService::getOrganisation(): not on the real class
+OCA\OpenRegister\Service\OrganisationService::setOrganisation(): not on the real class
+OCA\OpenRegister\Service\RegisterResolverService::resolvePair(): not on the real class
+OCA\OpenRegister\Service\RegisterResolverService::resolveProperty(): not on the real class
+OCA\OpenRegister\Service\RegisterResolverService::resolvePropertyId(): not on the real class
+OCA\OpenRegister\Service\RegisterResolverService::resolveRegister(): not on the real class
+OCA\OpenRegister\Service\RegisterResolverService::resolveRegisterId(): not on the real class
+OCA\OpenRegister\Service\RegisterResolverService::resolveSchema(): not on the real class
+OCA\OpenRegister\Service\RegisterResolverService::resolveSchemaId(): not on the real class
+OCA\OpenRegister\Service\Task\TaskService::offer(): stub lacks $actor, $uuid

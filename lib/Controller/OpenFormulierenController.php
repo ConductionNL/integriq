@@ -4,12 +4,11 @@
  * Integriq Open Formulieren Controller.
  *
  * REST controller for the open-formulieren-intake bridge: the signed
- * inbound submission webhook (gated by HMAC, not an NC session — mirrors
- * `PeppolController::inbound()` / `NotifyNlController::inbound()`), a
- * status-read endpoint, and the authenticated handoff-trigger endpoint that
- * executes the declared `ns#Case` handoff under the calling user's own
- * session/RBAC (see design.md §1.1 for why this is a separate, authenticated
- * step rather than automatic at webhook-receipt time).
+ * inbound submission webhook, gated by HMAC against the `open-formulieren`
+ * consumer and run as that consumer's account, like the DSO STAM intake. The
+ * submit creates its case in the inbound request; nothing is staged, so there
+ * is no status read or handoff trigger (open-formulieren-submits-into-its-case
+ * task 1.4 removed them with the staging schema).
  *
  * @category Controller
  * @package  OCA\Integriq\Controller
@@ -30,33 +29,33 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use OCA\Integriq\Exception\OpenFormulierenException;
-use OCA\Integriq\Service\ActionAuthService;
-use OCA\Integriq\Service\OpenFormulierenIntakeService;
-use OCA\Integriq\Service\WebhookSignatureService;
-use OCA\OpenRegister\Exception\HandoffException;
-use OCA\OpenRegister\Exception\NotAuthorizedException;
+use OCA\Integriq\Exception\DsoConnectionUnavailableException;
+use OCA\Integriq\Exception\DsoSignatureException;
+use OCA\Integriq\Service\Portal\PortalConnectionAlertsInterface;
+use OCA\Integriq\Service\Dso\DsoIdentity;
+use OCA\Integriq\Service\OpenFormulieren\AttachingSubmitter;
+use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
+use OCA\OpenRegister\Exception\FormSubmitRefusedException;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
-use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
-use OCP\IUserSession;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Signed inbound submission webhook + status read + authenticated handoff trigger.
+ * Signed inbound submission webhook.
  *
  * @SuppressWarnings(PHPMD.ShortVariable)
- * @SuppressWarnings(PHPMD.CouplingBetweenObjects) -- the handoff-trigger error mapping
- * (REQ-004) legitimately switches on OpenFormulierenException/HandoffException/
- * NotAuthorizedException/Throwable in addition to the controller's normal HTTP/auth
- * collaborators (mirrors PeppolController's error-mapping breadth).
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) -- the webhook maps the
+ * connection's signature/availability refusals, OpenRegister's submit refusal
+ * and DoesNotExistException onto HTTP answers, next to the controller's
+ * normal request/response collaborators (was suppressed before task 1.4 too).
  *
  * @spec openspec/specs/open-formulieren-intake/spec.md
  */
@@ -66,22 +65,20 @@ class OpenFormulierenController extends Controller {
 	 *
 	 * @param string $appName App identifier ("integriq").
 	 * @param IRequest $request Current request.
-	 * @param OpenFormulierenIntakeService $intakeService Ingest / mapping / handoff orchestration.
-	 * @param WebhookSignatureService $signatureService HMAC verification for the inbound webhook.
-	 * @param IUserSession $userSession The user session (status/handoff endpoints).
-	 * @param ActionAuthService $actionAuth The action authorization service.
+	 * @param OpenFormulierenConnection $connection The consumer that authenticates the webhook and its account.
+	 * @param PortalConnectionAlertsInterface $alerts Admin alerts when a submission is refused (shared with DSO).
 	 * @param IL10N $l The localization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
+	 * @param AttachingSubmitter $submitter Creates the case in the inbound request, then queues its attachments.
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly OpenFormulierenIntakeService $intakeService,
-		private readonly WebhookSignatureService $signatureService,
-		private readonly IUserSession $userSession,
-		private readonly ActionAuthService $actionAuth,
+		private readonly OpenFormulierenConnection $connection,
+		private readonly PortalConnectionAlertsInterface $alerts,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
+		private readonly AttachingSubmitter $submitter,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -90,188 +87,162 @@ class OpenFormulierenController extends Controller {
 	/**
 	 * Receive a signed Open Formulieren submission.
 	 *
-	 * Gated by HMAC (constant-time compare, timestamp tolerance) verified
-	 * against the active `open-formulieren` source's
-	 * `configuration.webhookSignature` — an unsigned or tampered submission
-	 * is rejected 401 BEFORE any state change, no active source fails
-	 * closed. Expected JSON body: see design.md §5.
+	 * Open Formulieren is an integriq consumer (`authorizationType:
+	 * open-formulieren`). The HMAC over the exact raw body authenticates it
+	 * against that consumer's trust, and the consumer's account (`userId`) is
+	 * who every write runs as, inside OpenRegister's `runAs()`. A bad signature
+	 * answers 401 before any state change. A missing connection, account or
+	 * right answers 503 before anything is written, so Open Formulieren
+	 * delivers again. The submission is mapped and its case created in this
+	 * request through OpenRegister's form submit path, with the submission id
+	 * as idempotency key and `externalReference`: 201 with the case reference,
+	 * or the refusal's status (422 with findings) so Open Formulieren reports
+	 * the failure on its side. No submission is stored to process later.
+	 * Expected JSON body: see design.md §5 of open-formulieren-intake.
 	 *
-	 * @return JSONResponse The persisted `openformulieren_submission` record, or a 400/401 error envelope.
+	 * @return JSONResponse 201 with OpenRegister's answer (reference, id, ...), or a 400/401/422/503 error envelope.
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-signed-inbound-submission-webhook-req-001
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/specs/open-formulieren-intake/spec.md#requirement-the-intake-acts-as-the-open-formulieren-connections-account-req-006
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]
 	#[AnonRateLimit(limit: 300, period: 60)]
 	public function inbound(): JSONResponse {
-		$rawBody = $this->getRawContent();
-
-		try {
-			$source = $this->intakeService->resolveActiveSource();
-		} catch (OpenFormulierenException) {
-			// No source configured => no secret to verify against => fail closed.
-			return new JSONResponse(['error' => 'invalid signature'], Http::STATUS_UNAUTHORIZED);
-		}
-
-		$webhookConfig = ($source->getObject()['configuration']['webhookSignature'] ?? []);
-		$scheme = ($webhookConfig['scheme'] ?? 'openconnector');
-		$secret = (string)($webhookConfig['secret'] ?? '');
-		$headerName = ($webhookConfig['header'] ?? 'X-OpenFormulieren-Signature');
-		$tolerance = (int)($webhookConfig['toleranceSeconds'] ?? WebhookSignatureService::DEFAULT_TOLERANCE_SECONDS);
-
-		$headerValue = (string)$this->request->getHeader($headerName);
-
-		$verified = $this->signatureService->verify(
-			rawBody: $rawBody,
-			headerValue: $headerValue,
-			config: ['scheme' => $scheme, 'secret' => $secret, 'toleranceSeconds' => $tolerance]
-		);
-
-		if ($verified === false) {
-			// Undifferentiated error body: never leak which check failed.
-			return new JSONResponse(['error' => 'invalid signature'], Http::STATUS_UNAUTHORIZED);
+		$rawBody  = $this->getRawContent();
+		$identity = $this->identify(rawBody: $rawBody);
+		if ($identity instanceof JSONResponse) {
+			return $identity;
 		}
 
 		// Payload access goes through the framework's normalised params (NC decodes
-		// a JSON body into params), NOT a second json_decode($rawBody) — signature
+		// a JSON body into params), NOT a second json_decode($rawBody): signature
 		// verification already ran over the exact raw bytes above.
 		$body = $this->request->getParams();
-
-		$formSlug = (string)($body['form']['slug'] ?? '');
-		if ($formSlug === '') {
+		if ((string)($body['form']['slug'] ?? '') === '') {
 			return new JSONResponse(
 				['error' => 'missing_form_slug', 'message' => $this->l->t('The "form.slug" field is required')],
 				Http::STATUS_BAD_REQUEST
 			);
 		}
 
-		$formUuid = ($body['form']['uuid'] ?? null);
-		$submissionMeta = (array)($body['submission'] ?? []);
-		$values = (array)($body['values'] ?? []);
-		$attachmentRefs = (array)($body['attachments'] ?? []);
-		$authContext = ($body['auth'] ?? null);
-		if (is_array($authContext) === false) {
-			$authContext = null;
-		}
-
-		$formUuidValue = null;
-		if ($formUuid !== null) {
-			$formUuidValue = (string)$formUuid;
-		}
-
-		$submission = $this->intakeService->ingest(
-			formSlug: $formSlug,
-			formUuid: $formUuidValue,
-			submissionMeta: $submissionMeta,
-			values: $values,
-			attachmentRefs: $attachmentRefs,
-			authContext: $authContext
-		);
-
-		return new JSONResponse($submission->getObject() + ['id' => $submission->getUuid()]);
+		return $this->submitCase(identity: $identity, body: $body, payloadHash: hash('sha256', $rawBody));
 	}//end inbound()
 
 	/**
-	 * Read one submission's current status.
+	 * Create the case as the connection's account and answer 201, or the refusal.
 	 *
-	 * @param string $id The `openformulieren_submission` uuid.
+	 * @param DsoIdentity          $identity    The authenticated consumer.
+	 * @param array<string, mixed> $body        The decoded body.
+	 * @param string               $payloadHash The sha256 of the raw body, for the audit log.
 	 *
-	 * @return JSONResponse The submission record, or a 401/404 error envelope.
+	 * @return JSONResponse
 	 *
-	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-openformulieren-submission-lifecycle-with-per-submission-isolation-req-003
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-an-open-formulieren-submit-must-create-its-case-in-the-inbound-request-req-010
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-attachments-are-stored-on-the-case-the-submission-created-req-005
 	 */
-	#[NoAdminRequired]
-	#[NoCSRFRequired]
-	public function status(string $id = ''): JSONResponse {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return new JSONResponse(['error' => $this->l->t('Not authenticated')], Http::STATUS_UNAUTHORIZED);
-		}
-
-		$this->actionAuth->requireAction(user: $user, action: 'open-formulieren.status');
-
-		if ($id === '') {
-			return new JSONResponse(
-				['error' => 'missing_id', 'message' => $this->l->t('The submission id is required')],
-				Http::STATUS_BAD_REQUEST
-			);
-		}
-
+	private function submitCase(DsoIdentity $identity, array $body, string $payloadHash): JSONResponse {
+		$submissionMeta = (array)($body['submission'] ?? []);
 		try {
-			$result = $this->intakeService->getSubmission(submissionUuid: $id);
-		} catch (OpenFormulierenException $exception) {
-			return new JSONResponse(
-				['error' => 'submission_not_found', 'message' => $exception->getMessage()],
-				Http::STATUS_NOT_FOUND
+			$answer = $this->connection->runAs(
+				$identity->account,
+				fn (): array => $this->submitter->submit(body: $body, payloadHash: $payloadHash)
 			);
+		} catch (FormSubmitRefusedException $refusal) {
+			return $this->refused(refusal: $refusal, submissionMeta: $submissionMeta);
+		} catch (DoesNotExistException $exception) {
+			// An unknown OpenRegister object: ApiContractMiddleware answers 404.
+			throw $exception;
+		} catch (Throwable $exception) {
+			return $this->notStored(submissionMeta: $submissionMeta, reason: $exception->getMessage());
 		}
 
-		return new JSONResponse($result);
-	}//end status()
+		return new JSONResponse($answer, Http::STATUS_CREATED);
+	}//end submitCase()
 
 	/**
-	 * Trigger the declared `submission-to-case` handoff for a `mapped`
-	 * submission, as the authenticated caller — never a system-account
-	 * shortcut (design.md §1.1).
+	 * The answer to a refused submit: OpenRegister's status and body; a 5xx
+	 * refusal is answered as "not stored" so Open Formulieren delivers again.
 	 *
-	 * @param string $id The `openformulieren_submission` uuid.
+	 * @param FormSubmitRefusedException $refusal        The refusal.
+	 * @param array<string, mixed>       $submissionMeta The submission metadata.
 	 *
-	 * @return JSONResponse The engine's execute() result, or a 400/401/403/404/409 error envelope.
-	 *
-	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-declared-ns-case-handoff-executed-by-a-real-authenticated-actor-req-004
+	 * @return JSONResponse
 	 */
-	#[NoAdminRequired]
-	#[NoCSRFRequired]
-	public function handoff(string $id = ''): JSONResponse {
-		$user = $this->userSession->getUser();
-		if ($user === null) {
-			return new JSONResponse(['error' => $this->l->t('Not authenticated')], Http::STATUS_UNAUTHORIZED);
+	private function refused(FormSubmitRefusedException $refusal, array $submissionMeta): JSONResponse {
+		if ($refusal->getStatus() >= 500) {
+			return $this->notStored(submissionMeta: $submissionMeta, reason: $refusal->getMessage());
 		}
 
-		$this->actionAuth->requireAction(user: $user, action: 'open-formulieren.handoff');
+		return new JSONResponse(['error' => 'submission_refused'] + $refusal->toBody(), $refusal->getStatus());
+	}//end refused()
 
-		if ($id === '') {
-			return new JSONResponse(
-				['error' => 'missing_id', 'message' => $this->l->t('The submission id is required')],
-				Http::STATUS_BAD_REQUEST
-			);
-		}
-
+	/**
+	 * Authenticate the submission against the Open Formulieren connection.
+	 *
+	 * @param string $rawBody The exact raw request body.
+	 *
+	 * @return DsoIdentity|JSONResponse The identity, or the 401/503 answer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
+	 */
+	private function identify(string $rawBody): DsoIdentity|JSONResponse {
 		try {
-			$result = $this->intakeService->handoff(submissionUuid: $id);
-			return new JSONResponse($result);
-		} catch (OpenFormulierenException $exception) {
-			return new JSONResponse(
-				['error' => 'submission_not_ready', 'message' => $exception->getMessage()],
-				Http::STATUS_BAD_REQUEST
+			return $this->connection->authenticate(
+				rawBody: $rawBody,
+				headerOf: fn (string $name): string => (string)$this->request->getHeader($name)
 			);
-		} catch (HandoffException $exception) {
-			$status = Http::STATUS_CONFLICT;
-			if ($exception->getErrorCode() === HandoffException::NOT_DECLARED) {
-				$status = Http::STATUS_NOT_FOUND;
-			}
+		} catch (DsoSignatureException) {
+			// Undifferentiated error body: never leak which check failed.
+			$this->logger->warning('[OpenFormulierenController] webhook signature validation failed');
+			return new JSONResponse(['error' => 'invalid signature'], Http::STATUS_UNAUTHORIZED);
+		} catch (DsoConnectionUnavailableException $exception) {
+			$this->logger->error(
+				'[OpenFormulierenController] submission refused, the Open Formulieren connection is not usable; answering 503 so the sender retries',
+				['reason' => $exception->getReason(), 'detail' => $exception->getMessage()]
+			);
+			$this->alerts->notify(reason: $exception->getReason(), channel: DsoConnectionUnavailableException::CHANNEL_OPEN_FORMULIEREN);
 
 			return new JSONResponse(
-				['error' => $exception->getErrorCode(), 'message' => $exception->getMessage()],
-				$status
-			);
-		} catch (NotAuthorizedException $exception) {
-			return new JSONResponse(
-				['error' => 'handoff_not_authorized', 'message' => $exception->getMessage()],
-				Http::STATUS_FORBIDDEN
-			);
-		} catch (Throwable $exception) {
-			$this->logger->error(
-				'[OpenFormulierenController] handoff failed unexpectedly: ' . $exception->getMessage(),
-				['exception' => $exception]
-			);
-			return new JSONResponse(
-				['error' => 'handoff_failed', 'message' => $exception->getMessage()],
-				Http::STATUS_BAD_GATEWAY
+				[
+					'error' => $exception->getErrorCode(),
+					'message' => $this->l->t('The submission could not be stored. Try again later.'),
+				],
+				Http::STATUS_SERVICE_UNAVAILABLE
 			);
 		}//end try
 
-	}//end handoff()
+	}//end identify()
+
+	/**
+	 * Answer 503 for a submission that was not stored, log it and alert the admins.
+	 *
+	 * @param array<string, mixed> $submissionMeta The payload's `submission` block.
+	 * @param string               $reason         Why it was not stored (secret-free).
+	 *
+	 * @return JSONResponse The 503 answer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-2
+	 */
+	private function notStored(array $submissionMeta, string $reason): JSONResponse {
+		$this->logger->error(
+			'[OpenFormulierenController] submission not stored, answering 503 so the sender retries',
+			['submissionUuid' => (string)($submissionMeta['uuid'] ?? ''), 'exception' => $reason]
+		);
+		$this->alerts->notify(
+			reason: PortalConnectionAlertsInterface::REASON_SUBMISSION_NOT_STORED,
+			channel: DsoConnectionUnavailableException::CHANNEL_OPEN_FORMULIEREN
+		);
+
+		return new JSONResponse(
+			[
+				'error' => PortalConnectionAlertsInterface::REASON_SUBMISSION_NOT_STORED,
+				'message' => $this->l->t('The submission could not be stored. Try again later.'),
+			],
+			Http::STATUS_SERVICE_UNAVAILABLE
+		);
+
+	}//end notStored()
 
 	/**
 	 * Read the raw request body bytes for signature verification.
@@ -279,11 +250,6 @@ class OpenFormulierenController extends Controller {
 	 * @return string The raw request body.
 	 */
 	private function getRawContent(): string {
-		$content = file_get_contents(filename: 'php://input');
-		if ($content === false) {
-			return '';
-		}
-
-		return $content;
+		return (new RawRequestBody())->read();
 	}//end getRawContent()
 }//end class

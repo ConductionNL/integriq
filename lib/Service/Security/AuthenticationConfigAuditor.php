@@ -3,6 +3,9 @@
 /**
  * Read-only audit of the vestigial `source.authenticationConfig` field (ocon#232).
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * ─────────────────────────────────────────────────────────────────────────────
  * WHY THIS FIELD IS TREATED AS DEAD DATA RATHER THAN MIGRATED
  * ─────────────────────────────────────────────────────────────────────────────
@@ -68,9 +71,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
@@ -83,16 +83,9 @@ namespace OCA\Integriq\Service\Security;
 /**
  * Reports, per source, what `authenticationConfig` holds — key names only, never values.
  *
- * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
+ * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
  */
-class AuthenticationConfigAuditor {
-
-	/**
-	 * The vestigial field this auditor reports on.
-	 *
-	 * @var string
-	 */
-	public const FIELD = 'authenticationConfig';
+class AuthenticationConfigAuditor implements AuthenticationConfigAuditorInterface {
 
 	/**
 	 * A source whose `authenticationConfig` is absent / null / empty.
@@ -157,54 +150,49 @@ class AuthenticationConfigAuditor {
 	 *
 	 * @return array<string, mixed> The audit report (key names only — never a value).
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
 	 */
 	public function auditAll(int $limit = 1000): array {
 		$uuids = $this->planner->listSourceUuids(limit: $limit);
 
 		$sources = [];
-		$holdValue = 0;
-		$referenced = 0;
-		$clear = 0;
-		$unreadable = 0;
-
 		foreach ($uuids as $uuid => $name) {
-			$record = $this->auditSource(uuid: (string)$uuid, name: (string)$name);
-			$sources[] = $record;
-
-			if ($record['state'] === self::STATE_HOLDS_VALUE) {
-				$holdValue++;
-			}
-
-			if ($record['state'] === self::STATE_CLEAR) {
-				$clear++;
-			}
-
-			if ($record['state'] === self::STATE_UNREADABLE) {
-				$unreadable++;
-			}
-
-			if ($record['referenced'] === true) {
-				$referenced++;
-			}
+			$sources[] = $this->auditSource(uuid: (string)$uuid, name: (string)$name);
 		}
 
-		// The schema property may only be dropped when the whole fleet is clear,
-		// nothing still references it from a Twig template, and every source was
-		// actually READABLE (an unreadable source's state is unknown — fail closed).
-		$removable = ($holdValue === 0 && $referenced === 0 && $unreadable === 0);
+		$counts = $this->countsOf(sources: $sources);
 
 		return [
 			'field' => self::FIELD,
 			'totalSources' => count($uuids),
-			'holdValue' => $holdValue,
-			'clear' => $clear,
-			'unreadable' => $unreadable,
-			'referenced' => $referenced,
-			'schemaPropertyRemovable' => $removable,
+			'holdValue' => $counts[self::STATE_HOLDS_VALUE],
+			'clear' => $counts[self::STATE_CLEAR],
+			'unreadable' => $counts[self::STATE_UNREADABLE],
+			'referenced' => $counts['referenced'],
+			// The schema property may only be dropped when the whole fleet is clear,
+			// nothing still references it from a Twig template, and every source was
+			// actually READABLE (an unreadable source's state is unknown — fail closed).
+			'schemaPropertyRemovable' => ($counts[self::STATE_HOLDS_VALUE] === 0 && $counts['referenced'] === 0 && $counts[self::STATE_UNREADABLE] === 0),
 			'sources' => $sources,
 		];
 	}//end auditAll()
+
+	/**
+	 * How many sources are in each state, and how many are referenced from a template.
+	 *
+	 * @param list<array<string, mixed>> $sources The per-source records.
+	 *
+	 * @return array<string, int>
+	 */
+	private function countsOf(array $sources): array {
+		$counts = array_count_values(array_column($sources, 'state'));
+		return [
+			self::STATE_HOLDS_VALUE => ($counts[self::STATE_HOLDS_VALUE] ?? 0),
+			self::STATE_CLEAR => ($counts[self::STATE_CLEAR] ?? 0),
+			self::STATE_UNREADABLE => ($counts[self::STATE_UNREADABLE] ?? 0),
+			'referenced' => count(array_keys(array_column($sources, 'referenced'), true, true)),
+		];
+	}//end countsOf()
 
 	/**
 	 * Audit ONE source.
@@ -221,30 +209,18 @@ class AuthenticationConfigAuditor {
 	 *
 	 * @return array<string, mixed> The per-source record (key names only — never a value).
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
 	 */
 	public function auditSource(string $uuid, string $name): array {
 		$rawData = $this->planner->readRawSource(uuid: $uuid);
 		if ($rawData === []) {
 			// Unknown, NOT clear. readRawSource() has already logged (secret-free).
-			return [
-				'uuid' => $uuid,
-				'name' => $name,
-				'state' => self::STATE_UNREADABLE,
-				'keys' => [],
-				'shapes' => [],
-				'referenced' => false,
-				'references' => [],
-			];
+			return $this->unreadableRecord(uuid: $uuid, name: $name);
 		}
 
 		$value = ($rawData[self::FIELD] ?? null);
 		$references = $this->findTwigReferences(configuration: ($rawData['configuration'] ?? []));
-
-		$state = self::STATE_HOLDS_VALUE;
-		if ($value === null || $value === [] || $value === '') {
-			$state = self::STATE_CLEAR;
-		}
+		$state = $this->stateOf(value: $value);
 
 		$described = ['keys' => [], 'shapes' => []];
 		if ($state === self::STATE_HOLDS_VALUE) {
@@ -263,6 +239,41 @@ class AuthenticationConfigAuditor {
 	}//end auditSource()
 
 	/**
+	 * The record of a source whose raw row could not be read: unknown, never clear.
+	 *
+	 * @param string $uuid The source UUID.
+	 * @param string $name The source name.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function unreadableRecord(string $uuid, string $name): array {
+		return [
+			'uuid' => $uuid,
+			'name' => $name,
+			'state' => self::STATE_UNREADABLE,
+			'keys' => [],
+			'shapes' => [],
+			'referenced' => false,
+			'references' => [],
+		];
+	}//end unreadableRecord()
+
+	/**
+	 * Whether the field holds a value: null, an empty array and an empty string are clear.
+	 *
+	 * @param mixed $value The raw field value.
+	 *
+	 * @return string self::STATE_CLEAR or self::STATE_HOLDS_VALUE.
+	 */
+	private function stateOf(mixed $value): string {
+		if ($value === null || $value === [] || $value === '') {
+			return self::STATE_CLEAR;
+		}
+
+		return self::STATE_HOLDS_VALUE;
+	}//end stateOf()
+
+	/**
 	 * Describe a non-empty `authenticationConfig` bag: key NAMES + per-key shapes.
 	 *
 	 * Extracted from {@see auditSource()} to keep that method's branching honest, and
@@ -273,7 +284,7 @@ class AuthenticationConfigAuditor {
 	 *
 	 * @return array{keys: array<int, string>, shapes: array<string, array{shape: string, fingerprint: string|null}>}
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
 	 */
 	private function describeBag(mixed $value): array {
 		if (is_array($value) === false) {
@@ -306,7 +317,7 @@ class AuthenticationConfigAuditor {
 	 *
 	 * @return array{shape: string, fingerprint: string|null} The non-reversible description.
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
 	 */
 	private function describeValue(mixed $value): array {
 		if ($value === null) {
@@ -350,7 +361,7 @@ class AuthenticationConfigAuditor {
 	 *
 	 * @return string 8 hex characters (the first 4 bytes of the sha256 digest).
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
 	 */
 	private function fingerprint(string $value): string {
 		return substr(hash('sha256', $value), 0, 8);
@@ -367,7 +378,7 @@ class AuthenticationConfigAuditor {
 	 *
 	 * @return array<int, string> The configuration paths holding a reference.
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-authentication-config-audit
 	 */
 	private function findTwigReferences(mixed $configuration, string $path = ''): array {
 		if (is_string($configuration) === true) {

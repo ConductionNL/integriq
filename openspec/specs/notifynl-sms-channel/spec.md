@@ -15,7 +15,6 @@ lets multiple gateway vendors implement the same contract; this change ships a
 notification service, a GOV.UK Notify fork) so MessageBird/Twilio adapters can
 follow later without touching the dispatch service or the REST surface.
 
-@e2e exclude backend SMS channel (send, status poll, inbound webhook, JWT signing) — covered by PHPUnit, no browser UI
 
 **OpenSpec changes**
 - `notifynl-sms-channel` (done) — introduces the `SmsProviderInterface`
@@ -43,12 +42,12 @@ never depend on a specific vendor's status strings. A source's
 `PeppolAccessPointProviderInterface` / `Psd2AggregatorProviderInterface`.
 
 #### Scenario: the interface is the single seam for adding a new gateway vendor
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - GIVEN a future MessageBird or Twilio adapter
 - WHEN it implements `SmsProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to
   `SmsDispatchService` or `NotifyNlController`
-- @e2e exclude backend provider seam — covered by PHPUnit
 
 ### Requirement: Log and NotifyNL REST provider bindings (REQ-002)
 
@@ -60,12 +59,12 @@ and `GET /v2/notifications/{id}` endpoints. `log` MUST remain usable with no
 configuration and MUST be the default when `configuration.provider` is absent.
 
 #### Scenario: the log provider sends without a network call or secret
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an SMS source with `configuration.provider: log`
 - WHEN a message is sent
 - THEN a synthetic `MOCK-SMS-<n>` id SHALL be returned with no outbound HTTP
   call and no credential read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 ### Requirement: NotifyNL REST provider with JWT-signed requests (REQ-003)
 
@@ -84,19 +83,19 @@ dependency is added — the two-endpoint contract is implemented directly agains
 dependencies).
 
 #### Scenario: the rest provider signs a fresh JWT per request
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a NotifyNL source with a valid `authentication.encryptedApiKey`
 - WHEN a message is sent
 - THEN the request SHALL carry `Authorization: Bearer <jwt>` with `alg=HS256`
   and `iss` equal to the API key's service-id segment
-- @e2e exclude backend JWT signing — covered by PHPUnit
 
 #### Scenario: an upstream error is mapped, never a crash
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN NotifyNL responds with a non-2xx status
 - WHEN `send()` or `fetchStatus()` processes the response
 - THEN a descriptive `SmsProviderException` SHALL be raised, not an unhandled 500
-- @e2e exclude backend error mapping — covered by PHPUnit
 
 ### Requirement: NotifyNL credential handling — encrypted at rest, never plaintext (REQ-004)
 
@@ -118,20 +117,20 @@ full analysis. A missing or undecryptable credential MUST fail closed with an
 actionable, secret-free error; there is no plaintext-key fallback.
 
 #### Scenario: the API key never appears in config, exports, or logs
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a NotifyNL source with `authentication.encryptedApiKey` set
 - WHEN a message is sent or its status polled
 - THEN the raw API key SHALL NOT appear in source configuration reads,
   exports, logs, or error messages
-- @e2e exclude backend credential hygiene — covered by PHPUnit
 
 #### Scenario: a missing credential fails closed with no plaintext fallback
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a NotifyNL source with no `authentication.encryptedApiKey`
 - WHEN a send is attempted
 - THEN it SHALL fail with an actionable config error and no plaintext-key
   fallback SHALL be used
-- @e2e exclude backend credential hygiene — covered by PHPUnit
 
 ### Requirement: E.164 phone validation with NL default region (REQ-005)
 
@@ -145,19 +144,19 @@ normalised to valid E.164 MUST cause `SmsDispatchService::sendMessage()` to
 fail before any provider call or persistence.
 
 #### Scenario: a national-format NL number is normalised to E.164
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN the raw number `0612345678`
 - WHEN it is normalised with the default NL calling code
 - THEN the result SHALL be `+31612345678`
-- @e2e exclude backend pure validator — covered by PHPUnit
 
 #### Scenario: an unnormalisable number is rejected before any send
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a recipient value that yields no valid E.164 candidate
 - WHEN `sendMessage()` is called
 - THEN it SHALL fail with a descriptive error and no `sms_message` record or
   provider call SHALL be made
-- @e2e exclude backend input validation — covered by PHPUnit
 
 ### Requirement: Send endpoint consumable by sibling apps (REQ-006)
 
@@ -172,13 +171,13 @@ ADR-023. A provider/config failure MUST return a descriptive 4xx/502 error
 envelope, never a 500.
 
 #### Scenario: a sibling app sends a templated SMS over REST
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN an authenticated session and a configured SMS source
 - WHEN `POST /api/notifynl/messages` is called with `{to, templateId,
   personalisation}`
 - THEN the response SHALL include the created `sms_message`'s `id`,
   `providerMessageId`, and `status`
-- @e2e exclude backend send endpoint — covered by PHPUnit
 
 ### Requirement: Delivery-status polling and callback (REQ-007)
 
@@ -193,16 +192,170 @@ callback MUST be rejected 401 before any state change. A callback for an
 unknown `providerMessageId` MUST be recorded and MUST NOT 500.
 
 #### Scenario: polling picks up a delivered status
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN a message in `sent` state whose provider reports `delivered`
 - WHEN `GET /api/notifynl/messages/{id}` is called
 - THEN the message SHALL be persisted `status=delivered` and one
   `nl.conduction.sms.delivery.status` event SHALL be emitted
-- @e2e exclude backend status poll — covered by PHPUnit
 
 #### Scenario: an unsigned inbound callback is rejected before any side effect
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN an inbound callback whose signature is missing or does not verify
 - WHEN it arrives at `POST /api/notifynl/inbound`
 - THEN the response SHALL be HTTP 401 and no message SHALL change status
-- @e2e exclude backend signature gate — covered by PHPUnit
+
+### Requirement: The status callback acts as the NotifyNL connection's account (REQ-020)
+
+`POST /api/notifynl/inbound` MUST authenticate a delivery against the `notifynl-webhook` consumer, as REQ-CM-020 of `consumer-management` describes, and MUST run every OpenRegister write as that consumer's account. A bad signature MUST answer 401. A missing connection, account or right MUST answer 503 and write nothing. A write OpenRegister refuses MUST answer 503, never 200. Ruben approved this model on 2026-10-04.
+
+#### Scenario: A signed status callback without a session is stored as the connection's account
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+
+- GIVEN a `notifynl-webhook` consumer whose account may write `sms_message`
+- AND a sent message
+- WHEN NotifyNL posts a correctly signed status callback without a session
+- THEN the answer is 200
+- AND the message is updated by that account
+
+#### Scenario: A missing connection answers 503
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+
+- GIVEN no `notifynl-webhook` consumer, or one whose account lacks `update` on `sms_message`
+- WHEN a correctly signed callback arrives
+- THEN the answer is 503 and nothing is written
+
+#### Scenario: A wrong signature answers 401
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+
+- GIVEN a `notifynl-webhook` consumer
+- WHEN a callback arrives signed with another secret
+- THEN the answer is 401 and nothing is written
+
+### Requirement: CM.com, MessageBird and Twilio send through the SMS provider seam (REQ-SMSP-001)
+
+Integriq MUST offer SMS bindings with provider ids `cmcom`, `messagebird`
+and `twilio`, each implementing `SmsProviderInterface`. Each MUST dispatch
+through the OpenRegister credential broker from the source's
+`authentication.credentialRef` and MUST fail closed when none is configured.
+A send through any binding MUST write an `sms_message` naming the provider
+and the source.
+
+#### Scenario: a sibling app sends a reminder through MessageBird
+- GIVEN an enabled SMS source with provider `messagebird` and a brokered access key
+- WHEN pipelinq posts a message to `/api/notifynl/messages` naming that source
+- THEN MessageBird receives the message, and the SMS page lists it as sent through `messagebird` with its source
+- e2e: `tests/e2e/sms-providers.spec.ts`
+
+#### Scenario: a Twilio source without a credential sends nothing
+- GIVEN an SMS source with provider `twilio` and no `credentialRef`
+- WHEN a message is sent through it
+- THEN no request leaves the instance, and the stored message is `failed` with a reason that names the missing credential
+- @e2e exclude a fail-closed path with no screen of its own; covered by PHPUnit on TwilioSmsProvider
+
+### Requirement: An unknown SMS provider value is refused (REQ-SMSP-002)
+
+When an SMS source names a provider no binding answers to, the send MUST
+fail and the stored `sms_message` MUST say which value was unknown. A source
+with no provider value MUST keep using the log binding.
+
+#### Scenario: a mistyped provider shows as a failure, not a success
+- GIVEN an SMS source whose provider is `twillio`
+- WHEN a message is sent
+- THEN the message is stored as `failed` naming `twillio`, and no message reports `sent`
+- e2e: `tests/e2e/sms-providers.spec.ts`
+
+### Requirement: A caller picks the SMS source, and the form picks the provider (REQ-SMSP-003)
+
+The send MUST accept an optional `sourceSlug` and MUST refuse a slug that is
+not an enabled source of type `sms`. Without it, the first enabled SMS
+source MUST send, as today. The source form MUST offer a provider picker for
+a source of type `sms`, built from `GET /api/sms/providers`.
+
+#### Scenario: an administrator sets up a CM.com source
+- GIVEN an administrator creating a source of type `sms`
+- WHEN they open the provider picker
+- THEN it offers log, NotifyNL, CM.com, MessageBird and Twilio, and picking CM.com shows the fields CM.com needs
+- e2e: `tests/e2e/sms-providers.spec.ts`
+
+#### Scenario: a slug that is not an SMS source is refused
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+- GIVEN a source `brp-haalcentraal` of type `api`
+- WHEN a caller sends with `sourceSlug` `brp-haalcentraal`
+- THEN the send is refused with a reason naming the slug, and nothing is sent
+
+### Requirement: Vendor delivery status reaches the stored message (REQ-SMSP-004)
+
+A delivery callback from CM.com, MessageBird or Twilio MUST arrive on a
+route that carries a per-source token, compared in constant time, and MUST
+also pass the vendor's signature check where the vendor signs. A checked
+callback MUST update the `sms_message` it names and MUST leave an unknown id
+unchanged. Polling MUST read the vendor's status where the vendor offers a
+status read.
+
+#### Scenario: a Twilio delivery receipt marks the message delivered
+- GIVEN a message sent through Twilio and a callback signed with the source's signing key
+- WHEN Twilio posts the delivered status to the source's callback URL
+- THEN the message shows `delivered` on the SMS page
+- e2e: `tests/e2e/sms-providers.spec.ts`
+
+#### Scenario: a forged callback changes nothing
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN a callback with a wrong token or a bad signature
+- WHEN it arrives
+- THEN it is refused before its body is read, and no message changes
+
+### Requirement: NotifyNL sends e-mail and the send is logged per recipient (REQ-SMSP-005)
+
+Integriq MUST send an e-mail through NotifyNL's `/v2/notifications/email`
+with a template and personalisation, from `POST /api/notifynl/emails`
+behind the `notifynl.email` action. Each send MUST be recorded in the
+outbound message log on channel `notifynl` with NotifyNL's id as reference.
+NotifyNL's delivery callback and status read MUST update that record.
+
+#### Scenario: a case worker's app sends a NotifyNL mail
+- GIVEN an enabled NotifyNL source with a mail template mapped as `ontvangstbevestiging`
+- WHEN dossiq posts an e-mail for that template and an address
+- THEN NotifyNL receives it, and the outbound message log shows it handed over with NotifyNL's reference
+- e2e: `tests/e2e/sms-providers.spec.ts`
+
+#### Scenario: NotifyNL reports the mail delivered
+- GIVEN a NotifyNL mail handed over
+- WHEN NotifyNL's signed callback reports it delivered
+- THEN the outbound message record shows the recipient delivered
+- @e2e exclude a provider callback; covered by PHPUnit on NotifyNlController::inbound
+
+#### Scenario: an invalid address is refused before sending
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+- GIVEN an address with no domain
+- WHEN a caller posts an e-mail for it
+- THEN the request is refused and nothing is sent or recorded
+
+### Requirement: A vendor delivery receipt acts as the SMS status connection's account (REQ-SMSP-006)
+
+`POST /api/sms/{provider}/status/{token}` MUST resolve the `sms-status-webhook` consumer, its account and that account's `read` and `update` rights on `sms_message` before it looks at the token, as REQ-CM-020 of `consumer-management` describes, and MUST run the source lookup and every OpenRegister write as that account. The route token and the vendor's signature, checked with the source's own signing key (REQ-SMSP-004), take the place of the connection's body signature, and MUST be checked before the first write. A missing connection, account or right MUST answer 503, alert the administrators and write nothing. A wrong token or a bad signature MUST answer 401. A write OpenRegister refuses MUST answer 503, never 200. No system context is used and RBAC stays on.
+
+#### Scenario: A signed receipt without a session is stored as the connection's account
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+
+- GIVEN an `sms-status-webhook` consumer whose account may read and update `sms_message` and read the SMS sources
+- AND a message sent through a Twilio source
+- WHEN Twilio posts a correctly signed delivered status to the source's callback URL without a session
+- THEN the answer is 200
+- AND the source is found and the message updated by that account
+- @e2e sms-providers::a-twilio-delivery-receipt-marks-the-message-delivered
+
+#### Scenario: A missing connection answers 503
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+
+- GIVEN no `sms-status-webhook` consumer, or one whose account lacks `read` or `update` on `sms_message`
+- WHEN a receipt arrives
+- THEN the answer is 503, the administrators are alerted and nothing is written
+
+#### Scenario: A refused write answers 503
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+
+- GIVEN an `sms-status-webhook` consumer and a correctly signed receipt
+- WHEN OpenRegister refuses the account's update of the message
+- THEN the answer is 503, so the vendor delivers again

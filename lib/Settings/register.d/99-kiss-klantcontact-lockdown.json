@@ -1,0 +1,15 @@
+{
+	"_comment": "ADR-037 register fragment, KISS contact moment lockdown (INTEGRIQ-FIXES batch 7 part 9, integriq#2145). `kiss_klantcontact` shipped with NO `authorization` block, so the generic `/api/objects/integriq/kiss_klantcontact` API let every signed-in account read every mirrored contact moment (subject, text, involved party, caller's phone number) and create, edit or delete them. A contact moment is personal data, so the block is the lockdown shape of `call_event` (cti-call-events.json) and 99-mail-schemas-lockdown.json: four EMPTY rule lists deny everyone except the `admin` group and an object's owner. Integriq's own writers keep working: KissSyncService reads and writes the mirror and the KISS `source` with `_rbac: false`, behind the kiss.push action gate (KissController) and the hourly KissPullJob, which runs with nobody signed in.",
+	"components": {
+		"schemas": {
+			"kiss_klantcontact": {
+				"authorization": {
+					"create": [],
+					"read": [],
+					"update": [],
+					"delete": []
+				}
+			}
+		}
+	}
+}

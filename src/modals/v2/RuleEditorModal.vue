@@ -4,9 +4,8 @@
 <!--
   RuleEditorModal — the create/edit surface for a Rule on the Rules index.
 
-  It restores the field set the pre-manifest modal
-  (`src/modals/Rule/EditRule.vue`) offered, which the schema-driven
-  CnFormDialog could not express:
+  It carries the fields the schema-driven CnFormDialog could not
+  express:
 
       name │ description
 
@@ -52,8 +51,9 @@
 
   ## Scope: error is the only action type configured here
 
-  `type` can be set to any of the 17 authorable action types, but only `error`
-  gets its parameters on this screen. The other 16 have bespoke forms under
+  `type` can be set to any of the 18 authorable action types. `error` and
+  `flow` get their parameters on this screen (flow is a single picker, and a
+  flow rule without a flow is refused at save). The other 16 have bespoke forms under
   `views/Rule/actionForms/`, hosted by RuleActionConfig on the rule detail
   page, and cramming 16 conditional blocks back into a dialog is what made the
   1919-line legacy modal unmaintainable. Picking another type here creates a
@@ -85,7 +85,7 @@
   @spec openspec/specs/rule-editor-ui/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="large"
@@ -97,28 +97,19 @@
 				<p>{{ saveError }}</p>
 			</NcNoteCard>
 
-			<!-- Identity fields — the rule's own metadata, so they sit above the
+			<!-- Identity fields — the rule metadata itself, so they sit above the
 			     when/then sections rather than inside one, stacked and capped
 			     short of the modal width. -->
-			<div class="cn-rule-editor__identity">
-				<NcTextField
-					:modelValue="draft.name"
-					:label="nameLabel"
-					:error="!!nameError"
-					:helperText="nameError"
-					:disabled="saving"
-					@update:modelValue="(value) => updateDraft('name', value)"
-					@blur="nameTouched = true" />
-				<NcTextArea
-					:modelValue="draft.description"
-					:label="t('integriq', 'Description')"
-					:disabled="saving"
-					rows="1"
-					resize="vertical"
-					@update:modelValue="
-						(value) => updateDraft('description', value)
-					" />
-			</div>
+			<EditorIdentityFields
+				block="cn-rule-editor"
+				:name="draft.name"
+				:description="draft.description"
+				:nameLabel="nameLabel"
+				:nameError="nameError"
+				:disabled="saving"
+				@update:name="updateDraft('name', $event)"
+				@update:description="updateDraft('description', $event)"
+				@blur="nameTouched = true" />
 
 			<!-- ── When: conditions ────────────────────────────────────── -->
 			<section class="cn-rule-editor__section">
@@ -213,8 +204,7 @@
 							:disabled="saving"
 							:aria-label-combobox="t('integriq', 'Timing')"
 							@update:modelValue="
-								(option) =>
-									updateDraft('timing', option?.id || 'before')
+								updateDraft('timing', $event?.id || 'before')
 							" />
 						<span class="cn-rule-editor__helper">
 							{{
@@ -238,7 +228,7 @@
 							{{
 								t(
 									'integriq',
-									'Execution order within the timing slot — lower runs first.',
+									'Execution order within the timing slot. Lower runs first.',
 								)
 							}}
 						</span>
@@ -258,7 +248,7 @@
 							:disabled="saving"
 							:aria-label-combobox="t('integriq', 'Action')"
 							@update:modelValue="
-								(option) => updateDraft('action', option?.id || '')
+								updateDraft('action', $event?.id || '')
 							" />
 						<span class="cn-rule-editor__helper">
 							{{
@@ -291,10 +281,15 @@
 											'integriq',
 											'The error response is configured below.',
 										)
-									: t(
-											'integriq',
-											'Configure this type with the Open full editor row action.',
-										)
+									: isFlowType
+										? t(
+												'integriq',
+												'Pick the flow below. The endpoint path is the address a partner calls to start it.',
+											)
+										: t(
+												'integriq',
+												'Configure this type with the Open full editor row action.',
+											)
 							}}
 						</span>
 					</div>
@@ -328,9 +323,7 @@
 							maxlength="255"
 							:disabled="saving"
 							:placeholder="t('integriq', 'Something went wrong')"
-							@update:modelValue="
-								(value) => updateErrorField('name', value)
-							" />
+							@update:modelValue="updateErrorField('name', $event)" />
 					</div>
 				</div>
 
@@ -344,19 +337,34 @@
 					:placeholder="
 						t('integriq', 'We encountered an unexpected problem')
 					"
-					@update:modelValue="
-						(value) => updateErrorField('message', value)
-					" />
+					@update:modelValue="updateErrorField('message', $event)" />
 
 				<NcCheckboxRadioSwitch
 					type="checkbox"
 					:modelValue="!!errorConfig.includeJsonLogicResult"
 					:disabled="saving"
 					@update:modelValue="
-						(value) => updateErrorField('includeJsonLogicResult', value)
+						updateErrorField('includeJsonLogicResult', $event)
 					">
 					{{ t('integriq', 'Include JSON Logic results in errors array') }}
 				</NcCheckboxRadioSwitch>
+			</section>
+
+			<!-- ── Flow: one picker, so it is configured here too ── -->
+			<section v-if="isFlowType" class="cn-rule-editor__section">
+				<header class="cn-rule-editor__section-header">
+					<PlayOutlineIcon :size="20" />
+					<h3>{{ t('integriq', 'Flow to start') }}</h3>
+				</header>
+				<FlowForm
+					:id="draft.configuration?.flow || ''"
+					:disabled="saving"
+					@update:id="onFlowIdUpdate" />
+				<span
+					v-if="flowError"
+					class="cn-rule-editor__helper cn-rule-editor__helper--error">
+					{{ flowError }}
+				</span>
 			</section>
 		</div>
 
@@ -364,26 +372,21 @@
 			<NcButton :disabled="saving" @click="onCancel">
 				{{ t('integriq', 'Cancel') }}
 			</NcButton>
-			<NcButton variant="primary" :disabled="!canSave" @click="onSave">
-				<template #icon>
-					<NcLoadingIcon v-if="saving" :size="20" />
-					<PlusIcon v-else-if="isCreate" :size="20" />
-					<ContentSaveOutlineIcon v-else :size="20" />
-				</template>
-				{{ isCreate ? t('integriq', 'Create') : t('integriq', 'Save') }}
-			</NcButton>
+			<EditorSaveButton
+				:disabled="!canSave"
+				:saving="saving"
+				:isCreate="isCreate"
+				@click="onSave" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { showSuccess } from '@nextcloud/dialogs'
+import { CnDialog } from '@conduction/nextcloud-vue'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
-	NcDialog,
 	NcInputField,
-	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
@@ -391,24 +394,25 @@ import {
 } from '@nextcloud/vue'
 import AlertCircleOutlineIcon from 'vue-material-design-icons/AlertCircleOutline.vue'
 import CodeJsonIcon from 'vue-material-design-icons/CodeJson.vue'
-import ContentSaveOutlineIcon from 'vue-material-design-icons/ContentSaveOutline.vue'
 import FilterOutlineIcon from 'vue-material-design-icons/FilterOutline.vue'
 import PlayOutlineIcon from 'vue-material-design-icons/PlayOutline.vue'
-import PlusIcon from 'vue-material-design-icons/Plus.vue'
+import FlowForm from '../../views/Rule/actionForms/FlowForm.vue'
 import RuleConditionGroup from '../../views/Rule/RuleConditionGroup.vue'
+import EditorIdentityFields from './EditorIdentityFields.vue'
+import EditorSaveButton from './EditorSaveButton.vue'
+import confirmSave from '../../mixins/confirmSave.js'
+import namedEditorDialog from '../../mixins/namedEditorDialog.js'
 import {
 	ACTION_OPTIONS,
-	ACTION_TYPES,
 	DEFAULT_ERROR_CONFIG,
 	emptyRootGroup,
 	emptyRuleDraft,
+	flowRuleMissingFlow,
 	normaliseConditions,
+	offeredActionTypes,
 	serializeRuleConditions,
 	TIMING_OPTIONS,
 } from '../../views/Rule/ruleDraft.js'
-
-/** A name has to carry at least one letter or digit — punctuation alone is not a name. */
-const NAME_PATTERN = /[\p{L}\p{N}]/u
 
 /**
  * Example condition tree shown in the raw editor. Deliberately not run through
@@ -418,27 +422,41 @@ const NAME_PATTERN = /[\p{L}\p{N}]/u
 const CONDITIONS_PLACEHOLDER =
 	'{"and": [{"==": [{"var": "status"}, "active"]}, {">=": [{"var": "age"}, 18]}]}'
 
+/**
+ * Whether a rule draft carries the fields the rule schema requires: a valid
+ * name, an action and a type.
+ *
+ * @param {object} draft The rule draft.
+ * @param {string} nameError The current name validation message.
+ * @return {boolean} True when the draft is complete.
+ */
+function draftComplete(draft, nameError) {
+	return !!draft.name && !nameError && !!draft.action && !!draft.type
+}
+
 export default {
 	name: 'RuleEditorModal',
 
 	components: {
+		EditorSaveButton,
+		EditorIdentityFields,
 		NcButton,
 		NcCheckboxRadioSwitch,
-		NcDialog,
+		CnDialog,
 		NcInputField,
-		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,
 		NcTextField,
 		RuleConditionGroup,
+		FlowForm,
 		AlertCircleOutlineIcon,
 		CodeJsonIcon,
-		ContentSaveOutlineIcon,
 		FilterOutlineIcon,
 		PlayOutlineIcon,
-		PlusIcon,
 	},
+
+	mixins: [namedEditorDialog, confirmSave],
 
 	props: {
 		/** Slot scope: whether CnIndexPage wants the form dialog open. */
@@ -506,42 +524,10 @@ export default {
 		},
 
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
-		isCreate() {
-			return !this.item
-		},
-
-		/** @spec openspec/specs/rule-editor-ui/spec.md */
 		dialogTitle() {
 			return this.isCreate
 				? this.t('integriq', 'Create rule')
 				: this.t('integriq', 'Edit rule')
-		},
-
-		/**
-		 * Required marker on the label. NcTextField/NcInputField has no
-		 * `required` prop and renders no marker of its own, so the ` *` suffix
-		 * is appended here — the same convention CnFormDialog uses for
-		 * schema-required fields.
-		 *
-		 * @return {string} Label text.
-		 *
-		 * @spec openspec/specs/rule-editor-ui/spec.md
-		 */
-		nameLabel() {
-			return this.t('integriq', 'Name') + ' *'
-		},
-
-		/** @spec openspec/specs/rule-editor-ui/spec.md */
-		nameError() {
-			if (!this.draft.name) {
-				return this.nameTouched ? this.t('integriq', 'Name is required') : ''
-			}
-			return NAME_PATTERN.test(this.draft.name)
-				? ''
-				: this.t(
-						'integriq',
-						'Name must contain at least one letter or number',
-					)
 		},
 
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
@@ -562,10 +548,8 @@ export default {
 		canSave() {
 			return (
 				!this.saving
-				&& !!this.draft.name
-				&& !this.nameError
-				&& !!this.draft.action
-				&& !!this.draft.type
+				&& draftComplete(this.draft, this.nameError)
+				&& !this.flowError
 				&& !this.rawConditionsError
 				// No `confirm` means the host did not bind the slot scope, so
 				// there is nothing to save through.
@@ -596,7 +580,7 @@ export default {
 
 		/** @spec exclude static option list — presentation only */
 		typeOptions() {
-			return ACTION_TYPES.map((entry) => ({
+			return offeredActionTypes().map((entry) => ({
 				id: entry.id,
 				label: this.t('integriq', entry.label),
 			}))
@@ -645,6 +629,25 @@ export default {
 			return this.draft?.type === 'error'
 		},
 
+		/** @spec openspec/specs/rule-editor-ui/spec.md#requirement-an-administrator-can-start-a-flow-from-an-endpoint-rule-req-aft-001 */
+		isFlowType() {
+			return this.draft?.type === 'flow'
+		},
+
+		/**
+		 * Why a flow rule cannot be saved yet: it names no flow, which the
+		 * runtime would refuse on the first call. Empty when it can.
+		 *
+		 * @return {string} The reason, or ''.
+		 *
+		 * @spec openspec/specs/rule-editor-ui/spec.md#requirement-an-administrator-can-start-a-flow-from-an-endpoint-rule-req-aft-001
+		 */
+		flowError() {
+			return flowRuleMissingFlow(this.draft)
+				? this.t('integriq', 'Pick the flow this rule starts.')
+				: ''
+		},
+
 		/**
 		 * The error block's values, with the pre-manifest modal's defaults
 		 * filling any gap so the fields never render empty.
@@ -679,21 +682,6 @@ export default {
 	},
 
 	watch: {
-		show: {
-			immediate: true,
-			/**
-			 * Re-seed the draft every time the dialog opens, so a cancelled edit
-			 * leaves nothing behind for the next one.
-			 *
-			 * @param {boolean} value Whether the dialog is now open.
-			 *
-			 * @spec openspec/specs/rule-editor-ui/spec.md
-			 */
-			handler(value) {
-				if (value) this.seedDraft()
-			},
-		},
-
 		/**
 		 * Seed the raw-JSON textarea from the current condition tree whenever
 		 * the editor is switched into raw mode, so the user starts from the
@@ -719,6 +707,42 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * The record to save.
+		 *
+		 * @return {object} The payload for the slot's `confirm` binding.
+		 * @spec openspec/specs/rule-editor-ui/spec.md
+		 */
+		savePayload() {
+			return {
+				...(this.item || {}),
+				...this.draft,
+				conditions: serializeRuleConditions(this.draft.conditions),
+			}
+		},
+
+		/**
+		 * The toast after a save.
+		 *
+		 * @return {string} The translated text.
+		 * @spec openspec/specs/rule-editor-ui/spec.md
+		 */
+		savedText() {
+			return this.isCreate
+				? this.t('integriq', 'Rule created')
+				: this.t('integriq', 'Rule saved')
+		},
+
+		/**
+		 * The reason shown when a save fails without one.
+		 *
+		 * @return {string} The translated text.
+		 * @spec openspec/specs/rule-editor-ui/spec.md
+		 */
+		saveFailedText() {
+			return this.t('integriq', 'Failed to save rule')
+		},
+
 		/**
 		 * Copy the row being edited into the local draft, normalising the
 		 * conditions tree — persisted records carry it as an object, but rows
@@ -807,6 +831,25 @@ export default {
 				}
 			}
 			this.draft = { ...this.draft, type: option.id, configuration }
+		},
+
+		/**
+		 * Write the picked flow's id to `configuration.flow`, the key
+		 * `EndpointService::processFlowRule()` reads, keeping every sibling key.
+		 * A cleared pick drops the key.
+		 *
+		 * @param {string} id The picked flow id, or '' when cleared.
+		 *
+		 * @spec openspec/specs/rule-editor-ui/spec.md#requirement-an-administrator-can-start-a-flow-from-an-endpoint-rule-req-aft-001
+		 */
+		onFlowIdUpdate(id) {
+			const configuration = { ...(this.draft.configuration || {}) }
+			if (id) {
+				configuration.flow = String(id)
+			} else {
+				delete configuration.flow
+			}
+			this.updateDraft('configuration', configuration)
 		},
 
 		/**
@@ -914,46 +957,6 @@ export default {
 					'Invalid JSON: {message}',
 					{ message: parseErr.message },
 				)
-			}
-		},
-
-		/** @spec openspec/specs/rule-editor-ui/spec.md */
-		onCancel() {
-			if (this.saving) return
-			this.close?.()
-		},
-
-		/**
-		 * Persist through the slot's `confirm` binding. The item's own keys are
-		 * spread underneath the draft so server-managed fields the draft does
-		 * not carry (`uuid`, `slug`, `created`, `version`, …) survive the round
-		 * trip.
-		 *
-		 * @return {Promise<void>} Resolves once the save has settled.
-		 *
-		 * @spec openspec/specs/rule-editor-ui/spec.md
-		 */
-		async onSave() {
-			if (!this.canSave) return
-			this.saving = true
-			this.saveError = ''
-			try {
-				await this.confirm({
-					...(this.item || {}),
-					...this.draft,
-					conditions: serializeRuleConditions(this.draft.conditions),
-				})
-				showSuccess(
-					this.isCreate
-						? this.t('integriq', 'Rule created')
-						: this.t('integriq', 'Rule saved'),
-				)
-				this.close?.()
-			} catch (err) {
-				this.saveError =
-					err?.message || this.t('integriq', 'Failed to save rule')
-			} finally {
-				this.saving = false
 			}
 		},
 	},

@@ -1,0 +1,15 @@
+{
+	"_comment": "ADR-037 register fragment, approval request lockdown (INTEGRIQ-FIXES batch 7 part 11, integriq#2145). `approval_request` shipped with NO `authorization` block, so the generic `/api/objects/integriq/approval_request` API let every signed-in account read every held request (its snapshot carries the gated payload) and create, edit or delete one, which could approve its own change by rewriting `status`. The approvals UI never used that API: it goes through the two-layer-authorized `/api/approvals` endpoints (ApprovalsController: the approval.* action gate, then isAuthorizedApprover per row). So the block is the lockdown shape of call_event / 99-mail-schemas-lockdown: four EMPTY rule lists deny everyone except the `admin` group and an object's owner. ApprovalService and SynchronizationApprovalGate read and write the schema with `_rbac: false`; listFor() filters rows per approver group and requester, as it always did.",
+	"components": {
+		"schemas": {
+			"approval_request": {
+				"authorization": {
+					"create": [],
+					"read": [],
+					"update": [],
+					"delete": []
+				}
+			}
+		}
+	}
+}

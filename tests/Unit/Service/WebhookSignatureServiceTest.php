@@ -10,7 +10,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-6
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -24,7 +27,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the shared webhook HMAC sign/verify service.
  *
- * @spec openspec/changes/openconnector-webhook-signing/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-06-14-openconnector-webhook-signing/tasks.md#task-6
  */
 class WebhookSignatureServiceTest extends TestCase {
 
@@ -175,5 +178,126 @@ class WebhookSignatureServiceTest extends TestCase {
 		$this->assertTrue($this->service->isRotationGraceActive((new \DateTime('-1 hour'))->format('c')));
 		$this->assertFalse($this->service->isRotationGraceActive((new \DateTime('-25 hour'))->format('c')));
 		$this->assertFalse($this->service->isRotationGraceActive(null));
+		$this->assertFalse($this->service->isRotationGraceActive('not a timestamp'));
 	}//end testRotationGraceWindow()
+
+	/**
+	 * REQ-WHS-005: a correctly signed Teams post passes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#requirement-inbound-verification-reads-the-microsoft-teams-scheme-req-whs-005
+	 */
+	public function testTeamsSchemeAcceptsACorrectlySignedPost(): void {
+		$secret = base64_encode('teams-shared-secret-bytes-0123456789');
+		$body = '{"type":"message","text":"hello"}';
+		$header = 'HMAC ' . base64_encode(hash_hmac('sha256', $body, base64_decode($secret, true), true));
+
+		$this->assertTrue(
+			$this->service->verify(
+				rawBody: $body,
+				headerValue: $header,
+				config: ['scheme' => 'teams', 'secret' => $secret]
+			)
+		);
+	}//end testTeamsSchemeAcceptsACorrectlySignedPost()
+
+	/**
+	 * REQ-WHS-005: the secret is used base64-decoded, so a signature made
+	 * under the literal secret string is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#requirement-inbound-verification-reads-the-microsoft-teams-scheme-req-whs-005
+	 */
+	public function testTeamsSchemeRefusesASignatureMadeUnderTheLiteralSecret(): void {
+		$secret = base64_encode('teams-shared-secret-bytes-0123456789');
+		$body = '{"type":"message","text":"hello"}';
+		$header = 'HMAC ' . base64_encode(hash_hmac('sha256', $body, $secret, true));
+
+		$this->assertFalse(
+			$this->service->verify(
+				rawBody: $body,
+				headerValue: $header,
+				config: ['scheme' => 'teams', 'secret' => $secret]
+			)
+		);
+	}//end testTeamsSchemeRefusesASignatureMadeUnderTheLiteralSecret()
+
+	/**
+	 * REQ-WHS-005: a tampered body fails, and so does a missing header.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#requirement-inbound-verification-reads-the-microsoft-teams-scheme-req-whs-005
+	 */
+	public function testTeamsSchemeRefusesTamperedBodyAndMissingHeader(): void {
+		$secret = base64_encode('teams-shared-secret-bytes-0123456789');
+		$body = '{"type":"message","text":"hello"}';
+		$header = 'HMAC ' . base64_encode(hash_hmac('sha256', $body, base64_decode($secret, true), true));
+
+		$this->assertFalse(
+			$this->service->verify(
+				rawBody: '{"type":"message","text":"tampered"}',
+				headerValue: $header,
+				config: ['scheme' => 'teams', 'secret' => $secret]
+			)
+		);
+		$this->assertFalse(
+			$this->service->verify(
+				rawBody: $body,
+				headerValue: '',
+				config: ['scheme' => 'teams', 'secret' => $secret]
+			)
+		);
+		$this->assertFalse(
+			$this->service->verify(
+				rawBody: $body,
+				headerValue: base64_encode(hash_hmac('sha256', $body, base64_decode($secret, true), true)),
+				config: ['scheme' => 'teams', 'secret' => $secret]
+			)
+		);
+	}//end testTeamsSchemeRefusesTamperedBodyAndMissingHeader()
+
+	/**
+	 * REQ-WHS-005: `toleranceSeconds` is ignored with a logged warning rather
+	 * than refused, the way `github` already ignores it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/webhook-signing/spec.md#requirement-inbound-verification-reads-the-microsoft-teams-scheme-req-whs-005
+	 */
+	public function testTeamsSchemeIgnoresToleranceWithAWarning(): void {
+		$secret = base64_encode('teams-shared-secret-bytes-0123456789');
+		$body = '{"type":"message","text":"hello"}';
+		$header = 'HMAC ' . base64_encode(hash_hmac('sha256', $body, base64_decode($secret, true), true));
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())
+			->method('warning')
+			->with($this->stringContains('toleranceSeconds is ignored for scheme "teams"'));
+		$service = new WebhookSignatureService($logger);
+
+		$this->assertTrue(
+			$service->verify(
+				rawBody: $body,
+				headerValue: $header,
+				config: ['scheme' => 'teams', 'secret' => $secret, 'toleranceSeconds' => 900]
+			)
+		);
+	}//end testTeamsSchemeIgnoresToleranceWithAWarning()
+
+	/**
+	 * A secret equal to the export placeholder never verifies, even with a matching signature.
+	 *
+	 * @return void
+	 */
+	public function testThePlaceholderSecretNeverVerifies(): void {
+		$placeholder = '***REDACTED***';
+		$body = '{"a":1}';
+		$header = $this->service->sign(rawBody: $body, secret: $placeholder, timestamp: time());
+
+		$this->assertFalse($this->service->verify(rawBody: $body, headerValue: $header, config: ['secret' => $placeholder]));
+		$this->assertTrue($this->service->verify(rawBody: $body, headerValue: $this->service->sign(rawBody: $body, secret: 'whsec_x', timestamp: time()), config: ['secret' => 'whsec_x']));
+	}//end testThePlaceholderSecretNeverVerifies()
 }//end class

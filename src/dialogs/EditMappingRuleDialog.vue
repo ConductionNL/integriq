@@ -20,12 +20,8 @@
   touch the parent's data here — pure form-state.
 -->
 <template>
-	<NcModal :name="dialogTitle" size="normal" @close="$emit('cancel')">
+	<CnDialog :name="dialogTitle" size="normal" @closing="$emit('cancel')">
 		<div class="cn-rule-dialog">
-			<h2 class="cn-rule-dialog__title">
-				{{ dialogTitle }}
-			</h2>
-
 			<form class="cn-rule-dialog__form" @submit.prevent="onSubmit">
 				<label class="cn-rule-dialog__field">
 					<span class="cn-rule-dialog__label">{{ propertyLabel }}</span>
@@ -64,25 +60,25 @@
 						inputId="cn-rule-dialog-cast-type"
 						@update:modelValue="onCastTypeInput" />
 				</label>
-
-				<div class="cn-rule-dialog__actions">
-					<NcButton variant="tertiary" @click="$emit('cancel')">
-						{{ t('integriq', 'Cancel') }}
-					</NcButton>
-					<NcButton
-						variant="primary"
-						:disabled="!canSubmit"
-						@click="onSubmit">
-						{{ submitLabel }}
-					</NcButton>
-				</div>
 			</form>
 		</div>
-	</NcModal>
+		<template #actions>
+			<NcButton variant="tertiary" @click="$emit('cancel')">
+				{{ t('integriq', 'Cancel') }}
+			</NcButton>
+			<NcButton
+				variant="primary"
+				:disabled="!canSubmit"
+				@click="onSubmit">
+				{{ submitLabel }}
+			</NcButton>
+		</template>
+	</CnDialog>
 </template>
 
 <script>
-import { NcButton, NcModal, NcSelect, NcTextField } from '@nextcloud/vue'
+import { CnDialog } from '@conduction/nextcloud-vue'
+import { NcButton, NcSelect, NcTextField } from '@nextcloud/vue'
 
 /**
  * Cast type vocabulary, mirrored from the legacy
@@ -100,12 +96,40 @@ const CAST_TYPE_OPTIONS = [
 	{ id: 'htmlDecode', label: 'HTML Decode' },
 ]
 
+/**
+ * A prop value as draft text: strings as they are, other values stringified,
+ * null and undefined as empty.
+ *
+ * @param {string|number|boolean|object|null|undefined} value The prop value.
+ * @return {string} The draft text.
+ */
+function draftText(value) {
+	if (typeof value === 'string') {
+		return value
+	}
+	return value == null ? '' : String(value)
+}
+
+/**
+ * The initial property draft. An unset rule without a property falls back to
+ * a string value, since its value is the property name itself.
+ *
+ * @param {{kind: string, property: ?string, value: unknown}} props The dialog props.
+ * @return {string} The property draft.
+ */
+function initialPropertyDraft(props) {
+	if (props.kind === 'unset') {
+		return props.property ?? (typeof props.value === 'string' ? props.value : '')
+	}
+	return props.property ?? ''
+}
+
 export default {
 	name: 'EditMappingRuleDialog',
 
 	components: {
 		NcButton,
-		NcModal,
+		CnDialog,
 		NcSelect,
 		NcTextField,
 	},
@@ -150,18 +174,8 @@ export default {
 
 	data() {
 		return {
-			propertyDraft:
-				this.kind === 'unset'
-					? (this.property
-						?? (typeof this.value === 'string' ? this.value : ''))
-					: (this.property ?? ''),
-
-			valueDraft:
-				typeof this.value === 'string'
-					? this.value
-					: this.value != null
-						? String(this.value)
-						: '',
+			propertyDraft: initialPropertyDraft(this),
+			valueDraft: draftText(this.value),
 		}
 	},
 
@@ -320,16 +334,10 @@ export default {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	padding: 20px;
 	min-width: 480px;
 	max-width: 640px;
 }
 
-.cn-rule-dialog__title {
-	margin: 0;
-	font-size: 18px;
-	font-weight: 600;
-}
 
 .cn-rule-dialog__form {
 	display: flex;
@@ -363,12 +371,5 @@ export default {
 	margin: 0;
 	font-size: 12px;
 	color: var(--color-text-maxcontrast);
-}
-
-.cn-rule-dialog__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 8px;
 }
 </style>

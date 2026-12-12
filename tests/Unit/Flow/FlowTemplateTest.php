@@ -15,6 +15,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -123,6 +126,30 @@ class FlowTemplateTest extends TestCase {
 	}//end testSelectorGrammar()
 
 	/**
+	 * `$` alone selects the whole payload; `*` over a scalar selects nothing.
+	 *
+	 * @return void
+	 */
+	public function testSelectorRootAndWildcardOverAScalar(): void {
+		$payload = ['status' => 'ok'];
+
+		$this->assertSame($payload, FlowTemplate::select(payload: $payload, selector: ' $ '));
+		$this->assertNull(FlowTemplate::select(payload: $payload, selector: '$.status[*]'));
+	}//end testSelectorRootAndWildcardOverAScalar()
+
+	/**
+	 * A boolean inside a string renders as `true` / `false`.
+	 *
+	 * @return void
+	 */
+	public function testABooleanRendersAsItsWord(): void {
+		$this->assertSame(
+			'on=true off=false',
+			FlowTemplate::renderString(template: 'on={{a}} off={{b}}', json: ['a' => true, 'b' => false])
+		);
+	}//end testABooleanRendersAsItsWord()
+
+	/**
 	 * Placeholder detection drives the "check the rendered value too" rule.
 	 *
 	 * @return void
@@ -132,5 +159,50 @@ class FlowTemplateTest extends TestCase {
 		$this->assertFalse(FlowTemplate::hasPlaceholder(value: '/issues/42'));
 
 	}//end testHasPlaceholder()
+
+	/**
+	 * `{{ @item }}` is the whole record: typed as a whole placeholder, JSON inside text.
+	 *
+	 * @return void
+	 */
+	public function testWholeItemPlaceholderResolvesToTheRecord(): void {
+		$item = ['id' => 'c-1', 'title' => 'Bouwvergunning', 'status' => ['code' => 'open']];
+
+		$this->assertSame(
+			['case' => $item, 'kind' => 'c-1'],
+			FlowTemplate::renderValue(value: ['case' => '{{ @item }}', 'kind' => '{{ id }}'], json: $item)
+		);
+		$this->assertSame('x' . json_encode($item), FlowTemplate::renderString(template: 'x{{@item}}', json: $item));
+
+		// Only the exact path is reserved; a dotted path under it still misses.
+		$this->assertNull(FlowTemplate::lookup(path: '@item.id', json: $item));
+
+	}//end testWholeItemPlaceholderResolvesToTheRecord()
+
+	/**
+	 * A per-item reference reads the item's field with or without the `json.` prefix.
+	 *
+	 * @return void
+	 */
+	public function testRenderReferenceAcceptsBothItemPathForms(): void {
+		$item = ['channel' => 'linkedin'];
+
+		$this->assertSame('jobboard-linkedin', FlowTemplate::renderReference(template: 'jobboard-{{ json.channel }}', json: $item));
+		$this->assertSame('jobboard-linkedin', FlowTemplate::renderReference(template: 'jobboard-{{channel}}', json: $item));
+		$this->assertSame('jobboard-', FlowTemplate::renderReference(template: ' jobboard-{{ json.missing }} ', json: $item));
+
+	}//end testRenderReferenceAcceptsBothItemPathForms()
+
+	/**
+	 * A record with its own `json` field keeps it: the record's key wins over the alias.
+	 *
+	 * @return void
+	 */
+	public function testRenderReferenceKeepsARecordsOwnJsonField(): void {
+		$item = ['channel' => 'werk-nl', 'json' => ['channel' => 'indeed']];
+
+		$this->assertSame('jobboard-indeed', FlowTemplate::renderReference(template: 'jobboard-{{ json.channel }}', json: $item));
+
+	}//end testRenderReferenceKeepsARecordsOwnJsonField()
 
 }//end class

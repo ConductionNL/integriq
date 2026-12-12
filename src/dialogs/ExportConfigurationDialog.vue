@@ -13,16 +13,51 @@
   download hits integriq's POST /api/configurations/{id}/export,
   which wraps the existing ConfigurationService::exportConfiguration()
   (slug translation + REQ-005 credential redaction, unchanged).
+
+  "Everything that writes into one register" lists OpenRegister's registers
+  and downloads GET /api/registers/{id}/export: the endpoints and
+  synchronizations that target the register, with the sources, mappings,
+  rules and jobs they use, through the same redacting handlers (#2174 row
+  plt-export).
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		:open="open"
 		:name="t('integriq', 'Export configuration')"
 		size="normal"
 		data-testid="export-configuration-dialog"
 		@update:open="onOpenChanged">
 		<div class="oc-export-dialog">
-			<p>
+			<div class="oc-export-dialog__scope" role="radiogroup" :aria-label="t('integriq', 'What to export')">
+				<NcCheckboxRadioSwitch
+					:modelValue="scope"
+					value="configuration"
+					name="oc-export-scope"
+					type="radio"
+					data-testid="export-scope-configuration"
+					@update:modelValue="onScope">
+					{{ t('integriq', 'A configuration group') }}
+				</NcCheckboxRadioSwitch>
+				<NcCheckboxRadioSwitch
+					:modelValue="scope"
+					value="register"
+					name="oc-export-scope"
+					type="radio"
+					data-testid="export-scope-register"
+					@update:modelValue="onScope">
+					{{ t('integriq', 'Everything that writes into one register') }}
+				</NcCheckboxRadioSwitch>
+			</div>
+
+			<p v-if="scope === 'register'">
+				{{
+					t(
+						'integriq',
+						'Download the endpoints and synchronizations that write into one register, with the sources, mappings, rules and jobs they use. Credentials are always stripped from the export.',
+					)
+				}}
+			</p>
+			<p v-else>
 				{{
 					t(
 						'integriq',
@@ -32,6 +67,18 @@
 			</p>
 
 			<NcSelect
+				v-if="scope === 'register'"
+				:modelValue="selectedRegister"
+				:options="registerOptions"
+				:loading="loadingRegisters"
+				:inputLabel="t('integriq', 'Register')"
+				:placeholder="t('integriq', 'Select a register')"
+				label="label"
+				data-testid="export-register-select"
+				@update:modelValue="onSelectRegister" />
+
+			<NcSelect
+				v-else
 				:modelValue="selected"
 				:options="options"
 				:loading="loading"
@@ -41,7 +88,7 @@
 				data-testid="export-configuration-select"
 				@update:modelValue="onSelect" />
 
-			<NcNoteCard v-if="options.length === 0 && !loading" type="info">
+			<NcNoteCard v-if="scope === 'configuration' && options.length === 0 && !loading" type="info">
 				{{
 					t(
 						'integriq',
@@ -60,31 +107,37 @@
 				</NcButton>
 				<NcButton
 					variant="primary"
-					:disabled="!selected || exporting"
+					:disabled="!chosen || exporting"
 					data-testid="export-configuration-confirm"
 					@click="runExport">
 					{{ t('integriq', 'Export') }}
 				</NcButton>
 			</div>
 		</div>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
+import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcDialog, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import closableDialog from '../mixins/closableDialog.js'
+import { downloadJson } from './downloadJson.js'
 
 export default {
 	name: 'ExportConfigurationDialog',
 
 	components: {
 		NcButton,
-		NcDialog,
+		NcCheckboxRadioSwitch,
+		CnDialog,
 		NcNoteCard,
 		NcSelect,
 	},
+
+	mixins: [closableDialog],
 
 	props: {
 		open: { type: Boolean, default: false },
@@ -97,9 +150,25 @@ export default {
 			options: [],
 			selected: null,
 			loading: false,
+			scope: 'configuration',
+			registerOptions: [],
+			selectedRegister: null,
+			loadingRegisters: false,
 			exporting: false,
 			errorMessage: '',
 		}
+	},
+
+	computed: {
+		/**
+		 * The choice the Export button acts on, for the current scope.
+		 *
+		 * @return {object|null} The chosen group or register.
+		 * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-what-writes-into-one-register-from-the-ui
+		 */
+		chosen() {
+			return this.scope === 'register' ? this.selectedRegister : this.selected
+		},
 	},
 
 	watch: {
@@ -116,6 +185,8 @@ export default {
 			if (isOpen) {
 				this.errorMessage = ''
 				this.selected = null
+				this.selectedRegister = null
+				this.scope = 'configuration'
 				this.fetchConfigurations()
 			}
 		},
@@ -168,6 +239,9 @@ export default {
 		 * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-a-configuration-from-the-ui-produces-a-redacted-downloadable-file
 		 */
 		async runExport() {
+			if (this.scope === 'register') {
+				return this.runRegisterExport()
+			}
 			if (!this.selected) {
 				return
 			}
@@ -178,16 +252,7 @@ export default {
 					`/apps/integriq/api/configurations/${this.selected.id}/export`,
 				)
 				const { data } = await axios.post(url)
-				const blob = new Blob([JSON.stringify(data, null, 2)], {
-					type: 'application/json',
-				})
-				const link = document.createElement('a')
-				link.href = URL.createObjectURL(blob)
-				link.download = `configuration-${this.selected.id}.json`
-				document.body.appendChild(link)
-				link.click()
-				document.body.removeChild(link)
-				URL.revokeObjectURL(link.href)
+				downloadJson(`configuration-${this.selected.id}.json`, data)
 				showSuccess(t('integriq', 'Configuration exported'))
 				this.close()
 			} catch (err) {
@@ -200,26 +265,79 @@ export default {
 		},
 
 		/**
-		 * NcDialog open-state relay.
+		 * Switch between a configuration group and one register; the first
+		 * switch to a register lists OpenRegister's registers.
 		 *
-		 * @param {boolean} isOpen New open state from NcDialog.
+		 * @param {string} value 'configuration' or 'register'.
 		 * @return {void}
-		 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-006--export-a-configuration-from-the-ui
+		 * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-what-writes-into-one-register-from-the-ui
 		 */
-		onOpenChanged(isOpen) {
-			if (!isOpen) {
-				this.close()
+		onScope(value) {
+			this.scope = value
+			this.errorMessage = ''
+			if (value === 'register' && this.registerOptions.length === 0) {
+				this.fetchRegisters()
 			}
 		},
 
 		/**
-		 * Ask ModalHost to close the dialog.
+		 * List OpenRegister's registers for the register export.
 		 *
-		 * @return {void}
-		 * @spec openspec/specs/configuration-export-import/spec.md#requirement-req-006--export-a-configuration-from-the-ui
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-what-writes-into-one-register-from-the-ui
 		 */
-		close() {
-			this.$emit('close')
+		async fetchRegisters() {
+			this.loadingRegisters = true
+			try {
+				const { data } = await axios.get(generateUrl('/apps/openregister/api/registers'), { params: { _limit: 500 } })
+				this.registerOptions = (data?.results || []).map((row) => ({
+					id: row.slug || row.uuid || String(row.id),
+					label: row.title || row.slug || row.uuid || String(row.id),
+				}))
+			} catch (err) {
+				const detail = err?.response?.data?.error || err?.message || ''
+				this.errorMessage = t('integriq', 'Could not load registers') + (detail ? `: ${detail}` : '')
+			} finally {
+				this.loadingRegisters = false
+			}
+		},
+
+		/**
+		 * NcSelect selection relay for the register.
+		 *
+		 * @param {object|null} option The chosen register.
+		 * @return {void}
+		 * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-what-writes-into-one-register-from-the-ui
+		 */
+		onSelectRegister(option) {
+			this.selectedRegister = option || null
+		},
+
+		/**
+		 * Download what writes into the chosen register (endpoint gated by the
+		 * same `configuration.export` action as the group export).
+		 *
+		 * @return {Promise<void>}
+		 * @spec openspec/specs/configuration-export-import/spec.md#scenario-exporting-what-writes-into-one-register-from-the-ui
+		 */
+		async runRegisterExport() {
+			if (!this.selectedRegister) {
+				return
+			}
+			this.exporting = true
+			this.errorMessage = ''
+			try {
+				const id = encodeURIComponent(this.selectedRegister.id)
+				const { data } = await axios.get(generateUrl(`/apps/integriq/api/registers/${id}/export`))
+				downloadJson(`register-${this.selectedRegister.id}.json`, data)
+				showSuccess(t('integriq', 'Register exported'))
+				this.close()
+			} catch (err) {
+				const detail = err?.response?.data?.error || err?.message || ''
+				this.errorMessage = t('integriq', 'Export failed') + (detail ? `: ${detail}` : '')
+			} finally {
+				this.exporting = false
+			}
 		},
 	},
 }
@@ -231,6 +349,12 @@ export default {
 	flex-direction: column;
 	gap: 12px;
 	padding: 4px 12px 12px;
+}
+
+.oc-export-dialog__scope {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
 }
 
 .oc-export-dialog__actions {

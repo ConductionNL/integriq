@@ -20,14 +20,36 @@ resent every turn.
 | `l10n/*.js` | **frontend** | `OC.L10N.register` → `t()` / `n()` |
 | `l10n/*.json` | **backend** | PHP `IL10N` |
 
-They are **separate catalogues with separate consumers**, not two renderings of
-one source. Both are real and both are maintained. Do not assume a change to one
-implies the other.
+They have **separate consumers**, but they are **not separate sources**.
+`scripts/build-l10n-js.js` regenerates `l10n/<locale>.js` **from**
+`l10n/<locale>.json` for every shipped locale, and `npm run check:l10n-js`
+fails when the two drift. So:
 
-**A `t()` call in `.vue`/`.js` belongs in `en.js`, never in `en.json`.** The gate
-used to assert frontend keys against `en.json` — a file no frontend code path
-reads — which demanded bookkeeping in the backend catalogue while the one the
-browser loads went unaudited. `tests/l10n/check-l10n.js` now targets `en.js`.
+> 🔴 **`l10n/*.json` is the source. `l10n/*.js` is generated. Edit the JSON,
+> then run `npm run l10n:build`.**
+
+**This means `scripts/l10n-ai.js` is the wrong tool for adding a key.** Its own
+help says *"Operates on `l10n/*.js` only. Backend `l10n/*.json` is never
+touched"* — so everything it writes is discarded by the next `l10n:build`,
+silently and with no error. Measured 2026-09-07: 60 keys added with
+`l10n-ai.js add` left `check:l10n-js` reporting *"Stale browser catalogue:
+l10n/en.js"*, and rebuilding would have dropped all 60. Add to the JSON and
+rebuild instead. `l10n-ai.js has|get|find` remain useful for reading.
+
+The audit still targets `en.js`, which is correct: that is the file the browser
+loads. The gate used to assert frontend keys against `en.json` while the one the
+browser reads went unaudited; `tests/l10n/check-l10n.js` now targets `en.js`.
+Auditing the generated file and editing the source is the intended shape.
+
+**`en.js` carries no identity entries** (2026-11-24, PERF-HANDOFF): the build
+drops every `en` entry whose value equals its key, because `t()` falls back to
+the key anyway; that took `en.js` from 502 KB to about 4 KB. `en.json` stays
+complete. So the audits read `en.js` completed from `en.json`
+(`loadSourceCatalogue` in `scripts/lib/l10n.js`), and `test:l10n:write` adds
+missing keys to `en.json`; run `npm run l10n:build` after it. A key that is in
+`en.js` and not in `en.json` is lost on the next build, which is how 310 `en`
+and 132 `nl` strings had drifted: they were backfilled into the JSON in the
+same change.
 
 There is **no scanner for the backend set**. Auditing `en.json` would mean
 walking `lib/` for PHP `$l->t()` calls, not `src/`. Until that exists, `en.json`
@@ -98,8 +120,15 @@ mutually incompatible rules. Never copy a plural array from one language to
 another. A wrong-length array makes the string render blank at runtime, and it is
 the only l10n defect you cannot see by reading the file.
 
-An `n()` call has two source strings but **one** catalogue key — the singular,
-whose value is the forms array. The plural source is never its own key.
+An `n()` call is looked up under **one combined key**,
+`_<singular>_::_<plural>_`, whose value is the forms array: `@nextcloud/l10n` 3
+`translatePlural` (and PHP `IL10N::n`) read the forms from that key and nowhere
+else. An array stored only under the bare singular is never consulted, so the
+string renders English in every locale while it looks translated (integriq#4405
+found seven). Every locale that translates a plural needs the lookup key;
+`npm run test:l10n` fails when `en` lacks one, and `--write` emits it. The bare
+plural source is never its own key. `check:l10n` and `clean:l10n` treat a colon
+key as live when its singular is used.
 
 **Never overwrite an existing real translation.** `l10n-ai.js` refuses without
 `--force`; trust the refusal and investigate. Only replace a real value when it

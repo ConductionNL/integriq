@@ -22,6 +22,7 @@ every source ships with empty placeholder credentials and `isEnabled: false`.
 ### sources/
 - `ibabs-ris-v1.json` — iBabs RIS REST API. Placeholders: `headers.Authorization` (API key) + `organisatieId`.
 - `notubiz-ris-v1.json` — Notubiz public read API (`https://api.notubiz.nl`). Placeholders: `organisation_id` + optional `oauth.*` block for gated feeds.
+- `go-ris-v1.json` — GemeenteOplossingen (GO) RIS. Base URL, auth model and organisation id are empty on purpose: GO publishes no API documentation yet (openspec change `decidesk-ris-import-go-investigation`, section 1). Placeholders: `location`, `headers.Authorization`, `organisatieId` and an `oauth.*` block. No GO mappings or synchronizations until its payloads are known.
 
 ### mappings/
 RIS payload → decidesk OR object shape (Twig mappings, lenient on source field names):

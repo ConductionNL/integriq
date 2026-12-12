@@ -10,7 +10,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/lti-13-platform/specs/lti-platform/spec.md#requirement-own-signing-key-lifecycle-with-rotation-and-a-per-registration-jwks-publish-endpoint-req-lti-002
+ * @spec openspec/changes/archive/2026-07-13-lti-13-platform/specs/lti-platform/spec.md#requirement-own-signing-key-lifecycle-with-rotation-and-a-per-registration-jwks-publish-endpoint-req-lti-002
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -20,11 +23,15 @@ namespace OCA\Integriq\Tests\Unit\Service\Lti;
 use DateTime;
 use OCA\Integriq\Exception\LtiValidationException;
 use OCA\Integriq\Service\Lti\LtiKeyService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
+use OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for signing-key generation, rotation, grace-window JWKS content, and retirement.
@@ -47,15 +54,29 @@ class LtiKeyServiceTest extends TestCase {
 	private function makeService(): LtiKeyService {
 		$objectService = $this->createMock(ObjectService::class);
 
+		// Mirrors OpenRegister's read contract: find() renders by default, and the
+		// render strips every writeOnly property unconditionally, also under
+		// `_rbac: false` (openregister#460). `signingKeys` is writeOnly on both LTI
+		// registration schemas (register.d/99-lti-*-secrets-writeonly.json), so
+		// only a `_render: false` read sees the keys. Parameter order follows the
+		// stub (tests/stubs/OCA/OpenRegister/Service/ObjectService.php).
 		$objectService->method('find')->willReturnCallback(
-			function ($id, $_extend = [], $files = false, $register = null, $schema = null, $_rbac = true, $_multitenancy = true) {
+			function ($id, ?ObjectFindOptions $options = null, bool $_rbac = true, bool $_multitenancy = true) {
+				$register = $options?->register;
+				$schema = $options?->schema;
+				$_render = $options?->render ?? true;
 				if (isset($this->registrations[$id]) === false) {
 					throw new \OCP\AppFramework\Db\DoesNotExistException('not found');
 				}
 
+				$data = $this->registrations[$id];
+				if ($_render === true) {
+					unset($data['signingKeys']);
+				}
+
 				$entity = new ObjectEntity();
 				$entity->setUuid($id);
-				$entity->setObject($this->registrations[$id]);
+				$entity->setObject($data);
 				return $entity;
 			}
 		);
@@ -69,6 +90,8 @@ class LtiKeyServiceTest extends TestCase {
 						continue;
 					}
 
+					// findAll() always renders: writeOnly `signingKeys` never reach a list row.
+					unset($data['signingKeys']);
 					$entity = new ObjectEntity();
 					$entity->setUuid($uuid);
 					$entity->setObject($data);
@@ -80,7 +103,10 @@ class LtiKeyServiceTest extends TestCase {
 		);
 
 		$objectService->method('saveObject')->willReturnCallback(
-			function ($object = [], $register = null, $schema = null, $uuid = null) {
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$this->registrations[$uuid] = $object;
 
 				$entity = new ObjectEntity();
@@ -90,7 +116,7 @@ class LtiKeyServiceTest extends TestCase {
 			}
 		);
 
-		return new LtiKeyService($objectService, new NullLogger());
+		return new LtiKeyService($objectService, new NullLogger(), new AesTestCrypto());
 	}//end makeService()
 
 	/**
@@ -135,6 +161,36 @@ class LtiKeyServiceTest extends TestCase {
 		}
 
 	}//end testGenerateKeyProducesActiveKeyRedacted()
+
+	/**
+	 * A generated key is published and signs, although `signingKeys` is writeOnly.
+	 *
+	 * OpenRegister's rendered read strips writeOnly properties, so a key read
+	 * through it finds no keys: the JWKS publishes nothing and no id_token can
+	 * be signed. The key reads must bypass the render.
+	 *
+	 * @return void
+	 */
+	public function testKeysAreReadPastTheWriteOnlyRenderBoundary(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('tool-wo', 'lti_tool');
+
+		$entry = $service->generateKey('lti_tool', 'tool-wo', 'RS256');
+
+		$jwks = $service->getPublishableJwks('lti_tool', 'tool-wo');
+		$this->assertCount(1, $jwks['keys'] ?? $jwks, 'the JWKS must publish the active key');
+
+		$active = $service->getActiveKeyEntry('lti_tool', 'tool-wo');
+		$this->assertNotNull($active, 'the active key must be readable for signing');
+		$this->assertSame($entry['kid'], $active['kid']);
+		$this->assertStringContainsString('PRIVATE KEY', (string)base64_decode((string)$active['privateKeySecret']));
+
+		// A second generate sees the existing active key and refuses, instead
+		// of reading an empty list and writing a second active key.
+		$this->expectException(BadRequestException::class);
+		$service->generateKey('lti_tool', 'tool-wo', 'RS256');
+
+	}//end testKeysAreReadPastTheWriteOnlyRenderBoundary()
 
 	/**
 	 * generateKey() refuses to run when an active key already exists.
@@ -350,4 +406,176 @@ class LtiKeyServiceTest extends TestCase {
 		$this->assertSame('suspended', $suspended['status']);
 
 	}//end testApproveAndSuspendWorkForLtiToolToo()
+
+	/**
+	 * The private half of a generated key is not a readable PEM at rest
+	 * (integriq#2213). Before the fix `privateKeySecret` held base64(PEM),
+	 * so a database dump carried every registration's signing key in clear.
+	 *
+	 * @return void
+	 */
+	public function testStoredPrivateKeyIsNotReadablePemAtRest(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('plat-rest-1', 'lti_platform');
+
+		$service->generateKey('lti_platform', 'plat-rest-1', 'RS256');
+
+		$stored = (string)$this->registrations['plat-rest-1']['signingKeys'][0]['privateKeySecret'];
+		$this->assertNotSame('', $stored);
+		$this->assertStringNotContainsString('-----BEGIN', $stored, 'the stored key must not be a raw PEM');
+		$this->assertStringNotContainsString(
+			'-----BEGIN',
+			(string)base64_decode($stored),
+			'the stored key must not be a base64-encoded PEM'
+		);
+
+	}//end testStoredPrivateKeyIsNotReadablePemAtRest()
+
+	/**
+	 * The active key read back for signing still signs, and the signature
+	 * verifies against the key the registration publishes.
+	 *
+	 * @return void
+	 */
+	public function testActiveKeyEntryFromEncryptedStorageStillSigns(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('tool-rest-1', 'lti_tool');
+		$generated = $service->generateKey('lti_tool', 'tool-rest-1', 'RS256');
+
+		$entry = $service->getActiveKeyEntry('lti_tool', 'tool-rest-1');
+		$this->assertNotNull($entry);
+		$this->assertSame($generated['kid'], $entry['kid']);
+
+		$this->assertSignsAndMatchesPublishedKey(
+			privateKeySecret: (string)$entry['privateKeySecret'],
+			publicJwk: $generated['publicJwk']
+		);
+
+	}//end testActiveKeyEntryFromEncryptedStorageStillSigns()
+
+	/**
+	 * A row written before encryption (plain base64 PEM) still signs, and the
+	 * next write through this service stores it encrypted.
+	 *
+	 * @return void
+	 */
+	public function testLegacyPlaintextKeyStillSignsAndIsEncryptedOnNextWrite(): void {
+		$resource = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+		openssl_pkey_export($resource, $pem);
+		$details = openssl_pkey_get_details($resource);
+		$legacySecret = base64_encode($pem);
+		$legacyJwk = ['kty' => 'RSA', 'n' => rtrim(strtr(base64_encode($details['rsa']['n']), '+/', '-_'), '=')];
+
+		$service = $this->makeService();
+		$this->seedRegistration(
+			'plat-legacy-1',
+			'lti_platform',
+			['signingKeys' => [['kid' => 'legacy-kid', 'algorithm' => 'RS256', 'publicJwk' => $legacyJwk, 'privateKeySecret' => $legacySecret, 'status' => 'active', 'rotatedAt' => null]]]
+		);
+
+		$entry = $service->getActiveKeyEntry('lti_platform', 'plat-legacy-1');
+		$this->assertNotNull($entry);
+		$this->assertSame($legacySecret, $entry['privateKeySecret'], 'a legacy row reads back unchanged');
+		$this->assertSignsAndMatchesPublishedKey(privateKeySecret: (string)$entry['privateKeySecret'], publicJwk: $legacyJwk);
+
+		// Rotation is the next write: the legacy key becomes `previous` and is sealed.
+		$service->rotateKey('lti_platform', 'plat-legacy-1');
+		foreach ($this->registrations['plat-legacy-1']['signingKeys'] as $stored) {
+			$this->assertStringNotContainsString('-----BEGIN', (string)base64_decode((string)$stored['privateKeySecret']));
+		}
+
+		$this->assertSame('previous', $this->registrations['plat-legacy-1']['signingKeys'][0]['status']);
+
+	}//end testLegacyPlaintextKeyStillSignsAndIsEncryptedOnNextWrite()
+
+	/**
+	 * A stored key that cannot be decrypted (the instance secret changed)
+	 * fails closed with a validation error, never an unsigned launch.
+	 *
+	 * @return void
+	 */
+	public function testUndecryptableKeyFailsClosed(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('plat-bad-1', 'lti_platform');
+		$service->generateKey('lti_platform', 'plat-bad-1', 'RS256');
+
+		// Ciphertext whose HMAC does not verify, as after a changed instance secret.
+		$this->registrations['plat-bad-1']['signingKeys'][0]['privateKeySecret'] = LtiKeyService::ENCRYPTED_PREFIX . 'deadbeef|00|00|3';
+
+		$this->expectException(LtiValidationException::class);
+		$service->getActiveKeyEntry('lti_platform', 'plat-bad-1');
+
+	}//end testUndecryptableKeyFailsClosed()
+
+	/**
+	 * Sign with a stored base64(PEM) key and verify with its public half,
+	 * whose modulus must be the one the registration publishes.
+	 *
+	 * @param string $privateKeySecret The base64(PEM) private key as signing code receives it.
+	 * @param array  $publicJwk        The published public JWK.
+	 *
+	 * @return void
+	 */
+	private function assertSignsAndMatchesPublishedKey(string $privateKeySecret, array $publicJwk): void {
+		$pem = base64_decode($privateKeySecret, true);
+		$this->assertIsString($pem);
+		$privateKey = openssl_pkey_get_private($pem);
+		$this->assertNotFalse($privateKey, 'the key handed to signing code must parse as a private key');
+
+		$details = openssl_pkey_get_details($privateKey);
+		$this->assertSame(
+			$publicJwk['n'],
+			rtrim(strtr(base64_encode($details['rsa']['n']), '+/', '-_'), '='),
+			'the signing key must be the key the registration publishes'
+		);
+
+		$this->assertTrue(openssl_sign('launch', $signature, $privateKey, OPENSSL_ALGO_SHA256));
+		$this->assertSame(1, openssl_verify('launch', $signature, $details['key'], OPENSSL_ALGO_SHA256));
+
+	}//end assertSignsAndMatchesPublishedKey()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * When OpenSSL cannot generate a key, generateKey() fails and the registration keeps no key.
+	 *
+	 * @return void
+	 */
+	public function testGenerateKeyFailsWhenOpenSslCannotMakeAKey(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('plat-1', 'lti_platform');
+		FunctionShadow::override('openssl_pkey_new', static fn (): bool => false);
+
+		try {
+			$service->generateKey('lti_platform', 'plat-1', 'RS256');
+			$this->fail('A key OpenSSL could not make must not be stored.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Unable to generate an LTI signing key (openssl_pkey_new failed)', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->registrations['plat-1']['signingKeys']);
+	}//end testGenerateKeyFailsWhenOpenSslCannotMakeAKey()
+
+	/**
+	 * When no temp file can be allocated for the public JWK, generateKey() fails and the registration keeps no key.
+	 *
+	 * @return void
+	 */
+	public function testGenerateKeyFailsWhenNoTempFileCanBeAllocated(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('plat-1', 'lti_platform');
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+
+		try {
+			$service->generateKey('lti_platform', 'plat-1', 'RS256');
+			$this->fail('A key without a public JWK must not be stored.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Could not allocate temp file for LTI key generation', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->registrations['plat-1']['signingKeys']);
+	}//end testGenerateKeyFailsWhenNoTempFileCanBeAllocated()
 }//end class

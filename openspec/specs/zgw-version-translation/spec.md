@@ -21,7 +21,6 @@ than forward the unresolved/malformed value.
 - GIVEN a future 8th ZGW resource needing version translation
 - WHEN it implements `ZgwResourceTranslatorInterface`
 - THEN it SHALL be selectable by `ZgwVersionTranslationService` by its `getResource()` slug with no change to the negotiation or orchestration services
-- @e2e exclude backend translator seam — covered by PHPUnit
 
 #### Scenario: resultaat translates the verified resultaattoelichting delta both directions
 - GIVEN a `resultaat` payload in `1.0` shape carrying only `toelichting`
@@ -29,7 +28,6 @@ than forward the unresolved/malformed value.
 - THEN the `1.6` output SHALL NOT carry a `resultaattoelichting` key
 - WHEN `ResultaatTranslator::translateToV1x()` is called on a `1.6` payload
 - THEN the legacy output SHALL carry `resultaattoelichting` mirroring `toelichting`
-- @e2e exclude backend translator matrix — covered by PHPUnit
 
 #### Scenario: rol's betrokkeneType gap is a documented, lossy best-effort translation
 - GIVEN a `rol` payload in `1.0` shape with `betrokkeneIdentificatie` set and no `betrokkeneType`
@@ -37,31 +35,26 @@ than forward the unresolved/malformed value.
 - THEN the output SHALL carry `betrokkeneType: "natuurlijk_persoon"` as a documented default
 - WHEN `RolTranslator::translateToV1x()` is called on that same `1.6` payload
 - THEN the output SHALL NOT carry `betrokkeneType`, matching the fleet's own scalar shape
-- @e2e exclude backend translator matrix — covered by PHPUnit
 
 #### Scenario: a structurally malformed zaaktype array field is rejected, never forwarded
 - GIVEN a `zaaktype` payload where `besluittypen` is the bare scalar string `"decisionTypes"` instead of an array
 - WHEN `ZaakTypeTranslator::translateToV16()` or `::translateToV1x()` is called
 - THEN `ZgwLiteralLeakException` SHALL be raised and no payload SHALL be returned
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
 
 #### Scenario: an out-of-set enum value is rejected, never forwarded
 - GIVEN a `zaak` payload where `vertrouwelijkheidaanduiding` is `"top-secret"` (not one of the 8 documented values)
 - WHEN `ZaakTranslator::translateToV16()` is called
 - THEN `ZgwLiteralLeakException` SHALL be raised
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
 
 #### Scenario: a payload missing a required field is rejected, never forwarded
 - GIVEN a `besluit` payload missing `besluittype`
 - WHEN `BesluitTranslator::translateToV16()` is called
 - THEN `ZgwLiteralLeakException` SHALL be raised naming the missing field
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
 
 #### Scenario: round-trip translation is lossless for structurally-identical resources
 - GIVEN a conformant `status` payload in `1.0` shape
 - WHEN it is translated `translateToV16()` then the result is translated `translateToV1x()`
 - THEN the final payload SHALL equal the original payload
-- @e2e exclude backend translator matrix — covered by PHPUnit
 
 ### Requirement: Version negotiation with passthrough default (REQ-002)
 
@@ -78,31 +71,26 @@ input payload unchanged, without invoking any translator or its guards.
 - GIVEN a translate request with no `fromVersion`/`toVersion` body fields, no `X-ZGW-Version` header, and no `Accept` version parameter
 - WHEN `ZgwVersionTranslationService::translate()` is called
 - THEN the payload SHALL be returned byte-for-byte unchanged
-- @e2e exclude backend negotiation — covered by PHPUnit
 
 #### Scenario: an explicit body field takes precedence over headers
 - GIVEN a request with body `fromVersion: "1.0", toVersion: "1.6"` and header `X-ZGW-Version: 1.0`
 - WHEN version negotiation resolves
 - THEN the resolved `toVersion` SHALL be `"1.6"` (the body field wins)
-- @e2e exclude backend negotiation — covered by PHPUnit
 
 #### Scenario: an unknown version is rejected before any translator runs
 - GIVEN a request with `toVersion: "0.9"`
 - WHEN `ZgwVersionTranslationService::translate()` is called
 - THEN `ZgwUnknownVersionException` SHALL be raised, and no translator SHALL be invoked
-- @e2e exclude backend negotiation — covered by PHPUnit
 
 #### Scenario: the next-generation placeholder version is recognised but not implemented
 - GIVEN a request with `toVersion: "2.0"`
 - WHEN `ZgwVersionTranslationService::translate()` is called
 - THEN `ZgwVersionNotImplementedException` SHALL be raised, distinguishable from an unknown-version error
-- @e2e exclude backend negotiation — covered by PHPUnit
 
 #### Scenario: an unresolvable expand hint is stripped, not silently honoured
 - GIVEN a query parameter set containing `expand=hoofdzaak`
 - WHEN `ZgwVersionNegotiationService::stripUnsupportedExpandHint()` is called
 - THEN the returned parameter set SHALL NOT contain `expand`
-- @e2e exclude backend negotiation — covered by PHPUnit
 
 ### Requirement: REST surface for sibling apps and external consumers (REQ-003)
 
@@ -124,31 +112,26 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session
 - WHEN `POST /api/zgw-translate` is called with `{resource: "status", fromVersion: "1.0", toVersion: "1.6", payload: {...conformant status...}}`
 - THEN HTTP 200 SHALL be returned with the translated payload under `payload`
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 #### Scenario: a missing resource field returns 400
 - GIVEN an authenticated session
 - WHEN `POST /api/zgw-translate` is called with no `resource` field
 - THEN HTTP 400 `missing_fields` SHALL be returned
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 #### Scenario: an unknown resource returns 400
 - GIVEN an authenticated session
 - WHEN `POST /api/zgw-translate` is called with `resource: "besluittype"` (not one of the 7 supported)
 - THEN HTTP 400 `unknown_resource` SHALL be returned
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 #### Scenario: an unauthenticated request is rejected
 - GIVEN no authenticated session
 - WHEN `POST /api/zgw-translate` is called
 - THEN HTTP 401 SHALL be returned and `ZgwVersionTranslationService` SHALL NOT be invoked
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 #### Scenario: a literal-leak rejection surfaces as a clean typed error
 - GIVEN an authenticated session
 - WHEN `POST /api/zgw-translate` is called with a `zaak` payload carrying an out-of-set `vertrouwelijkheidaanduiding`
 - THEN HTTP 422 `literal_leak` SHALL be returned, never a 500
-- @e2e exclude backend REST surface — covered by PHPUnit
 
 ### Requirement: Persistence and observability — zgw_version_translation_log (REQ-004)
 
@@ -161,17 +144,14 @@ Every `ZgwVersionTranslationService::translate()` attempt MUST persist one
 - GIVEN a conformant `status` payload translated `1.0` → `1.6`
 - WHEN the translation completes
 - THEN a `zgw_version_translation_log` record SHALL exist with `status: "success"`
-- @e2e exclude backend persistence — covered by PHPUnit
 
 #### Scenario: a passthrough call logs status passthrough
 - GIVEN a request with `fromVersion === toVersion`
 - WHEN the translation completes
 - THEN a `zgw_version_translation_log` record SHALL exist with `status: "passthrough"`
-- @e2e exclude backend persistence — covered by PHPUnit
 
 #### Scenario: a rejected translation logs status failed with the error
 - GIVEN a payload that fails a translator's literal-leak guard
 - WHEN the translation attempt completes
 - THEN a `zgw_version_translation_log` record SHALL exist with `status: "failed"` and `error` set, and the exception SHALL still propagate to the caller
-- @e2e exclude backend persistence — covered by PHPUnit
 

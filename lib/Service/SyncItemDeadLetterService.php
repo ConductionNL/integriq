@@ -32,7 +32,10 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use OCA\Integriq\Exception\InvalidMessageStateException;
+use OCA\Integriq\Service\Exchange\ExchangeRejectionService;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -42,7 +45,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-per-item-isolation-and-dead-letter-capture-during-extern-to-intern-sync-req-008
  */
-class SyncItemDeadLetterService {
+class SyncItemDeadLetterService implements SyncItemDeadLetterServiceInterface {
 	/**
 	 * Constructor.
 	 *
@@ -137,8 +140,10 @@ class SyncItemDeadLetterService {
 
 		return $this->objectService->saveObject(
 			object: $entry,
-			register: 'integriq',
-			schema: 'sync_item_dead_letter'
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter'),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 	}//end recordFailure()
@@ -166,7 +171,7 @@ class SyncItemDeadLetterService {
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-manual-replay-of-a-dead-lettered-sync-item-req-dlr-009
 	 */
 	public function replayMessage(string $id, string $actorUid): ObjectEntity {
-		$entry = $this->objectService->find(id: $id, register: 'integriq', schema: 'sync_item_dead_letter');
+		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'), _rbac: false);
 		$data = $entry->getObject();
 		$status = ($data['status'] ?? '');
 
@@ -174,6 +179,16 @@ class SyncItemDeadLetterService {
 			throw new InvalidMessageStateException(
 				message: 'Cannot replay a sync item dead letter in state "' . $status . '"; only failed entries are replayable.'
 			);
+		}
+
+		// An exchange rejection has no synchronization to re-run: replaying it
+		// resubmits the record as a single-record exchange job
+		// (learniq-exchange-jobs-native design D6).
+		if (empty($data['exchangeJob']) === false) {
+			$resubmitter = $this->containerInterface->get(ExchangeRejectionService::class);
+			if ($resubmitter instanceof ExchangeRejectionService) {
+				return $resubmitter->resubmit(rejectionId: $entry->getUuid(), actor: $actorUid)['rejection'];
+			}
 		}
 
 		$nowIso = (new DateTime())->format('c');
@@ -214,9 +229,10 @@ class SyncItemDeadLetterService {
 
 		return $this->objectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'sync_item_dead_letter',
-			uuid: $entry->getUuid()
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $entry->getUuid()),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 	}//end replayMessage()
@@ -238,7 +254,7 @@ class SyncItemDeadLetterService {
 	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-discard-of-a-dead-lettered-sync-item-req-dlr-010
 	 */
 	public function discardMessage(string $id, string $actorUid): ObjectEntity {
-		$entry = $this->objectService->find(id: $id, register: 'integriq', schema: 'sync_item_dead_letter');
+		$entry = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'sync_item_dead_letter'), _rbac: false);
 		$data = $entry->getObject();
 		$status = ($data['status'] ?? '');
 
@@ -254,9 +270,10 @@ class SyncItemDeadLetterService {
 
 		return $this->objectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'sync_item_dead_letter',
-			uuid: $entry->getUuid()
+			options: RegisterSave::options(register: 'integriq', schema: 'sync_item_dead_letter', uuid: $entry->getUuid()),
+			// Engine-written record; the schema is admin-only to write through the
+			// object API (99-audit-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 	}//end discardMessage()

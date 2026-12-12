@@ -16,19 +16,28 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service;
 
 use DateTime;
+use DateTimeImmutable;
 use Exception;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Job\MovedJobClasses;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\BackgroundJob\IJob;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
+use OCP\IGroupManager;
+use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use Psr\Container\ContainerExceptionInterface;
@@ -58,7 +67,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @spec openspec/specs/job-scheduling/spec.md
  * @spec openspec/specs/execution-trace/spec.md#requirement-execution-id-minted-at-every-entry-point-and-propagated-through-the-pipeline-req-001
  */
-class JobService {
+class JobService implements JobServiceInterface {
 
 	/**
 	 * Retention (ms) applied to error JobLogs.
@@ -81,6 +90,20 @@ class JobService {
 	private int $successRetention;
 
 	/**
+	 * The calendar calculator for jobs whose `schedule.type` is `calendar`.
+	 *
+	 * @var JobCalendarSchedule
+	 */
+	private JobCalendarSchedule $calendar;
+
+	/**
+	 * The clock a calendar job's next slot is measured from; the system clock when null.
+	 *
+	 * @var ITimeFactory|null
+	 */
+	private ?ITimeFactory $timeFactory;
+
+	/**
 	 * JobService constructor.
 	 *
 	 * Initializes the job service with required dependencies for job execution
@@ -93,6 +116,9 @@ class JobService {
 	 * @param IUserSession $userSession User session manager.
 	 * @param IUserManager $userManager User manager for user operations.
 	 * @param IAppConfig $appConfig App config used to read global retention overrides.
+	 * @param JobCalendarSchedule|null $calendar The calendar calculator for calendar-scheduled jobs.
+	 * @param ITimeFactory|null $timeFactory The clock a calendar job's next slot is measured from.
+	 * @param IGroupManager|null $groupManager Decides whether a job's owner is an administrator.
 	 *
 	 * @psalm-param IJobList $jobList
 	 * @psalm-param ORObjectService $objectService
@@ -109,17 +135,15 @@ class JobService {
 		private readonly IUserSession $userSession,
 		private readonly IUserManager $userManager,
 		IAppConfig $appConfig,
+		?JobCalendarSchedule $calendar = null,
+		?ITimeFactory $timeFactory = null,
+		private readonly ?IGroupManager $groupManager = null,
 	) {
-		$this->errorRetention = 2592000000;
-		$this->successRetention = 3600000;
-		if ($appConfig->hasKey(app: 'integriq', key: 'retention') === true) {
-			$retentionPayload = json_decode(
-				$appConfig->getValueString(app: 'integriq', key: 'retention'),
-				true
-			);
-			$this->errorRetention = ($retentionPayload['jobLogRetention'] ?? 2592000000);
-			$this->successRetention = ($retentionPayload['successLogRetention'] ?? 3600000);
-		}
+		$this->calendar = ($calendar ?? new JobCalendarSchedule());
+		$this->timeFactory = $timeFactory;
+		// One resolver for every log writer: the configured value, else the
+		// default the job_log schema declares (platform-admin-defaults).
+		[$this->errorRetention, $this->successRetention] = (new RetentionSettings(appConfig: $appConfig))->errorAndSuccess(kind: 'jobLog');
 
 	}//end __construct()
 
@@ -232,9 +256,9 @@ class JobService {
 			$jobData['jobListId'] = null;
 			return $this->objectService->saveObject(
 				object: $jobData,
-				register: 'integriq',
-				schema: 'job',
-				uuid: $job->getUuid()
+				options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid()),
+				// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+				_rbac: false
 			);
 		}
 
@@ -258,9 +282,9 @@ class JobService {
 		// Save the job to the database.
 		return $this->objectService->saveObject(
 			object: $jobData,
-			register: 'integriq',
-			schema: 'job',
-			uuid: $job->getUuid()
+			options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid()),
+			// Engine bookkeeping on admin-only config; the caller supplies none of it (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end scheduleJob()
@@ -327,6 +351,9 @@ class JobService {
 	 *                                          (execution-trace REQ-001/REQ-004). When supplied
 	 *                                          (`ExecutionTraceService::replay()`'s job-entryPoint
 	 *                                          dispatch), reused instead.
+	 * @param bool $scheduled Whether the cron loop (`run()`) started this run. A scheduled run of
+	 *                        a job without `userId` acts as the system (SystemWrite); a run
+	 *                        started by a person or an event delivery never does.
 	 *
 	 * @return ObjectEntity|null The job log entry created for this execution
 	 *
@@ -341,332 +368,716 @@ class JobService {
 	 *
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-execution-id-minted-at-every-entry-point-and-propagated-through-the-pipeline-req-001
+	 * @spec openspec/changes/archive/2026-11-25-scheduled-jobs-without-a-user-run-as-system/specs/job-scheduling/spec.md
 	 */
-	public function executeJob(ObjectEntity $job, bool $forceRun = false, ?ExecutionTraceContext $trace = null): ?ObjectEntity {
-		$jobData = $job->getObject();
+	public function executeJob(
+		ObjectEntity $job,
+		bool $forceRun = false,
+		?ExecutionTraceContext $trace = null,
+		bool $scheduled = false
+	): ?ObjectEntity {
+		$run  = new JobRun(job: $job, forceRun: $forceRun);
+		$run->scheduled = $scheduled;
+		$gate = $this->checkJobMayRun(run: $run);
+		if ($gate['run'] === false) {
+			return $gate['log'];
+		}
 
-		// READ THE SINGLE-RUN FLAG HERE, while $jobData is still the job as
-		// LOADED. Two reasons, both real:
-		//
-		//  - The schema declares `singleRun` — it is what job-form-fields.json
-		//    renders and what every seeded connector writes. This method used
-		//    to read `isSingleRun`, which NOTHING writes, so the flag was
-		//    declared, editable, and enforced nowhere: a job marked "run once"
-		//    ran on every tick, forever. `isSingleRun` is still accepted, as
-		//    the spelling this method has always used.
-		//  - Read further down, after the method has assigned lastRun/nextRun,
-		//    static analysis has narrowed $jobData to those keys alone and
-		//    reports the offset as non-existent. Reading it up here describes
-		//    the job as it arrived, which is what the flag actually means.
-		// The job AS LOADED, kept immutable. $jobData is mutated below
-		// (lastRun, nextRun, isEnabled), and every later `??` read of a key
-		// this method never assigns is reported by static analysis as an
-		// offset that "does not exist" on the narrowed shape — three such
-		// reads were carrying baseline entries whose text embedded that
-		// inferred shape, so they broke the moment the inference shifted.
-		// Reading configuration from the loaded job is both analysable and
-		// closer to what these values mean.
-		$jobConfig = $job->getObject();
+		// Execution-trace REQ-001: minted only once the job is confirmed to run,
+		// so a cron tick that finds nothing due produces no trace noise. A trace
+		// supplied by `ExecutionTraceService::replay()` is reused instead and
+		// persisted by its owner.
+		$ownsJobTrace = ($trace === null);
+		$run->trace   = ($trace ?? $this->mintJobTrace(job: $job, forceRun: $forceRun));
 
-		$isSingleRun = (($jobConfig['singleRun'] ?? null) === true || ($jobConfig['isSingleRun'] ?? null) === true);
+		$outcome  = $this->runJobAction(run: $run);
+		$logEntry = $this->recordJobRun(job: $job, jobData: $run->jobData, forceRun: $forceRun, outcome: $outcome);
 
-		// Initialize stack trace for logging.
+		if ($ownsJobTrace === true) {
+			$this->persistJobTrace(trace: $run->trace, exception: $outcome['exception']);
+		}
+
+		return $logEntry;
+	}//end executeJob()
+
+	/**
+	 * Decides whether a job may run now, and resolves the user it runs as.
+	 *
+	 * A disabled job and a job whose configured user is missing or disabled are
+	 * skipped with a WARNING log; a job that is not yet due is skipped silently. A force run
+	 * ignores the enabled flag and the schedule.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return array{run: bool, log: ObjectEntity|null, user: IUser|null}
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function checkJobMayRun(JobRun $run): array {
+		if ($run->forceRun === false && ($run->jobData['isEnabled'] ?? true) === false) {
+			return $this->skipJob(run: $run, message: 'This job is disabled');
+		}
+
+		if ($this->isJobDue(jobData: $run->jobData, forceRun: $run->forceRun) === false) {
+			return ['run' => false, 'log' => null, 'user' => null];
+		}
+
+		$refusal = $this->refuseUnsafeJob(run: $run);
+		if ($refusal !== null) {
+			return $this->skipJob(run: $run, message: $refusal);
+		}
+
+		return $this->resolveJobUser(run: $run);
+	}//end checkJobMayRun()
+
+	/**
+	 * Why a job must not run at all, or null when it may.
+	 *
+	 * Defence in depth behind the admin-only `job` schema (security review
+	 * #3043, iq-b-f3). `jobClass` is resolved from the container and its
+	 * `run()` called, so it is limited to integriq's own job actions
+	 * (a class in `OCA\Integriq\Service\Job`, or an old name MovedJobClasses
+	 * maps there) instead of any container-resolvable class. And a job runs as
+	 * its `userId`, which every OpenRegister check in the action sees, while a
+	 * scheduled job without one acts as the system; either is honoured only
+	 * when the job's owner is that user or an administrator, or when the job has
+	 * no owner (a job the app seeded itself). Without a group manager the
+	 * administrator question cannot be answered and the job is refused.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return string|null The refusal message for the job log, or null.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function refuseUnsafeJob(JobRun $run): ?string {
+		$jobClass = ($run->jobData['jobClass'] ?? null);
+		if ($this->isJobActionClass(jobClass: $jobClass) === false) {
+			return sprintf('jobClass "%s" is not an integriq job action; skipping job.', json_encode($jobClass));
+		}
+
+		$owner = (string)($run->job->getOwner() ?? '');
+		$runAs = $this->runAsName(run: $run);
+		if ($this->ownerMayRunAs(owner: $owner, runAs: $runAs, run: $run) === true) {
+			return null;
+		}
+
+		return sprintf(
+			'Job owner "%s" may not run this job as "%s"; only an administrator may set another user. Skipping job.',
+			$owner,
+			$runAs
+		);
+	}//end refuseUnsafeJob()
+
+	/**
+	 * Who a run acts as: its `userId`, or 'the system' for a scheduled run
+	 * without one (REQ-JSYS-001). Empty for a manual run without a user.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return string The run-as name.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function runAsName(JobRun $run): string {
+		$userId = (string)($run->jobData['userId'] ?? '');
+		if ($userId === '' && $run->scheduled === true) {
+			return 'the system';
+		}
+
+		return $userId;
+	}//end runAsName()
+
+	/**
+	 * Whether a job's owner may let it run as $runAs: a job without an owner
+	 * (seeded by the app), a run with no run-as identity, a run as the owner
+	 * itself, or an owner who is an administrator. Without a group manager the
+	 * administrator question cannot be answered and the answer is no.
+	 *
+	 * @param string $owner The job's owner, empty when it has none.
+	 * @param string $runAs The run-as name from runAsName().
+	 * @param JobRun $run   The run.
+	 *
+	 * @return bool True when the run may go ahead.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function ownerMayRunAs(string $owner, string $runAs, JobRun $run): bool {
+		$userId = (string)($run->jobData['userId'] ?? '');
+		if ($owner === '' || $runAs === '' || ($userId !== '' && $owner === $userId)) {
+			return true;
+		}
+
+		return ($this->groupManager !== null && $this->groupManager->isAdmin($owner) === true);
+	}//end ownerMayRunAs()
+
+	/**
+	 * Whether a stored jobClass names one of integriq's own job actions.
+	 *
+	 * @param mixed $jobClass The stored jobClass.
+	 *
+	 * @return bool True for a class directly in `OCA\Integriq\Service\Job`, also under an old name.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function isJobActionClass(mixed $jobClass): bool {
+		if (is_string($jobClass) === false) {
+			return false;
+		}
+
+		$jobClass = ltrim($jobClass, '\\');
+		$jobClass = (MovedJobClasses::NEW_NAMES[$jobClass] ?? $jobClass);
+
+		return str_starts_with($jobClass, 'OCA\\Integriq\\Service\\Job\\') === true
+			&& str_contains(substr($jobClass, strlen('OCA\\Integriq\\Service\\Job\\')), '\\') === false;
+	}//end isJobActionClass()
+
+	/**
+	 * Resolves the user a due job runs as and keeps it on the run; a
+	 * configured user that no longer exists skips the job.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return array{run: bool, log: ObjectEntity|null, user: IUser|null}
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function resolveJobUser(JobRun $run): array {
+		$userId = ($run->jobData['userId'] ?? null);
+		if (empty($userId) === true) {
+			return ['run' => true, 'log' => null, 'user' => null];
+		}
+
+		$user = $this->userManager->get($userId);
+		if ($user === null) {
+			// A deleted user is skipped rather than crashing the identity swap.
+			return $this->skipJob(run: $run, message: sprintf('Configured userId "%s" does not exist; skipping job.', $userId));
+		}
+
+		if ($user->isEnabled() === false) {
+			// Disabling an account (offboarding, incident response) stops the jobs that run as it (#2849).
+			return $this->skipJob(run: $run, message: sprintf('Configured userId "%s" is disabled; skipping job.', $userId));
+		}
+
+		$run->user = $user;
+		return ['run' => true, 'log' => null, 'user' => $user];
+	}//end resolveJobUser()
+
+	/**
+	 * Skips a job with a WARNING log.
+	 *
+	 * @param JobRun $run     The run.
+	 * @param string $message Why the job is skipped.
+	 *
+	 * @return array{run: bool, log: ObjectEntity|null, user: IUser|null}
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function skipJob(JobRun $run, string $message): array {
+		$log = $this->saveJobLog(job: $run->job, jobData: $run->jobData, logData: ['level' => 'WARNING', 'message' => $message]);
+		return ['run' => false, 'log' => $log, 'user' => null];
+	}//end skipJob()
+
+	/**
+	 * Checks whether a job's next run has arrived.
+	 *
+	 * @param array $jobData The job's data.
+	 * @param bool $forceRun Whether this is a force run, which is always due.
+	 *
+	 * @return bool True when the job is due.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function isJobDue(array $jobData, bool $forceRun): bool {
+		$nextRunStr = ($jobData['nextRun'] ?? null);
+		if ($forceRun === true || $nextRunStr === null) {
+			return true;
+		}
+
+		return (new DateTime($nextRunStr) > new DateTime()) === false;
+	}//end isJobDue()
+
+	/**
+	 * Mints the `job`-entryPoint trace context for a job run.
+	 *
+	 * @param ObjectEntity $job The job.
+	 * @param bool $forceRun Whether this is a force (manual) run.
+	 *
+	 * @return ExecutionTraceContext The new trace context.
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#requirement-execution-id-minted-at-every-entry-point-and-propagated-through-the-pipeline-req-001
+	 */
+	private function mintJobTrace(ObjectEntity $job, bool $forceRun): ExecutionTraceContext {
+		$triggeredBy = 'cron';
+		if ($forceRun === true) {
+			$triggeredBy = 'manual';
+		}
+
+		return new ExecutionTraceContext(
+			entryPoint: 'job',
+			entryPointId: $job->getUuid(),
+			triggeredBy: $triggeredBy
+		);
+	}//end mintJobTrace()
+
+	/**
+	 * Runs the job's action, as the job's user when one is configured.
+	 *
+	 * The prior session user is always restored, so identity does not bleed across
+	 * jobs in the same cron pass (#1006). A thrown exception is captured, not
+	 * rethrown, so the caller can log it.
+	 *
+	 * @param JobRun $run The run, with its trace and user.
+	 *
+	 * @return array{result: mixed, exception: \Throwable|null, executionTime: int}
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function runJobAction(JobRun $run): array {
+		$run->priorSessionUser = $this->userSession->getUser();
+		if ($run->user !== null) {
+			// Volatile: setUser() would also write the session, and a fatal skips
+			// the restore below. See ADR-099.
+			$this->userSession->setVolatileActiveUser($run->user);
+		}
+
+		$timeStart = microtime(true);
+		$action    = $this->containerInterface->get($run->jobData['jobClass']);
+		$outcome   = $this->invokeJobAction(run: $run, action: $action);
+
+		// The job_log schema requires an integer number of milliseconds.
+		$outcome['executionTime'] = (int)round((microtime(true) - $timeStart) * 1000);
+
+		return $outcome;
+	}//end runJobAction()
+
+	/**
+	 * Calls the job's action, capturing what it throws, and restores the prior
+	 * session user afterwards.
+	 *
+	 * @param JobRun $run    The run.
+	 * @param mixed  $action The job's action, from the container.
+	 *
+	 * @return array{result: mixed, exception: \Throwable|null} The action's result or exception.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function invokeJobAction(JobRun $run, mixed $action): array {
+		$arguments = $this->buildJobArguments(run: $run);
+
+		$result = null;
+		$exception = null;
+		try {
+			$result = $run->callAction(action: $action, arguments: $arguments);
+		} catch (\Throwable $e) {
+			$exception = $e;
+		} finally {
+			if ($run->user !== null) {
+				$this->userSession->setVolatileActiveUser($run->priorSessionUser);
+			}
+		}
+
+		return ['result' => $result, 'exception' => $exception];
+	}//end invokeJobAction()
+
+	/**
+	 * Builds the arguments passed to a job's action.
+	 *
+	 * Adds the active trace context and the job's own uuid; neither is persisted
+	 * as part of the job's `arguments` field.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return array The action arguments.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function buildJobArguments(JobRun $run): array {
+		$arguments = ($run->jobData['arguments'] ?? []);
+		if (is_array($arguments) === false) {
+			$arguments = [];
+		}
+
+		$arguments['_executionTrace'] = $run->trace;
+		$arguments['_jobId'] = $run->job->getUuid();
+
+		return $arguments;
+	}//end buildJobArguments()
+
+	/**
+	 * Writes the job log for a run, then advances the job's timeline.
+	 *
+	 * The log is written first so a failure saving the job row cannot leave the
+	 * timeline advanced with no log entry as evidence.
+	 *
+	 * @param ObjectEntity $job The job.
+	 * @param array $jobData The job's data as loaded.
+	 * @param bool $forceRun Whether this is a force run, which keeps the schedule.
+	 * @param array{result: mixed, exception: \Throwable|null, executionTime: int} $outcome The run outcome.
+	 *
+	 * @return ObjectEntity The job log entry.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function recordJobRun(ObjectEntity $job, array $jobData, bool $forceRun, array $outcome): ObjectEntity {
+		$jobConfig = $jobData;
+		$jobData['lastRun'] = (new DateTime())->format('c');
+		if ($forceRun === false && $this->calendar->isCalendar(jobData: $jobConfig) === true) {
+			$jobData = $this->withCalendarNextRun(jobData: $jobData);
+			if ($this->isSingleRunJob(jobConfig: $jobConfig) === true && $outcome['exception'] === null) {
+				$jobData['isEnabled'] = false;
+			}
+		} else if ($forceRun === false) {
+			$jobData['nextRun'] = $this->calculateNextRun(jobConfig: $jobConfig, outcome: $outcome)->format('c');
+			if ($this->isSingleRunJob(jobConfig: $jobConfig) === true && $outcome['exception'] === null) {
+				$jobData['isEnabled'] = false;
+			}
+		}
+
 		$stackTrace = [];
 		if ($forceRun === true) {
 			$stackTrace[] = 'Doing a force run for this job, ignoring "enabled" & "nextRun" check...';
 		}
 
-		// Check if the job is enabled (unless force run is requested).
-		if ($forceRun === false && ($jobData['isEnabled'] ?? true) === false) {
-			return $this->saveJobLog(
-				job: $job,
-				jobData: $jobData,
-				logData: [
-					'level' => 'WARNING',
-					'message' => 'This job is disabled',
-				]
-			);
-		}
+		$logData = $this->buildJobLogData(jobConfig: $jobConfig, outcome: $outcome, stackTrace: $stackTrace);
+		$logEntry = $this->saveJobLog(job: $job, jobData: $jobData, logData: $logData);
 
-		// Check if the job is scheduled to run (unless force run is requested).
-		$nextRunStr = ($jobData['nextRun'] ?? null);
-		if ($forceRun === false && $nextRunStr !== null) {
-			$nextRun = new DateTime($nextRunStr);
-			if ($nextRun > new DateTime()) {
-				// Do not log, just skip execution.
-				return null;
-			}
-		}
-
-		// Set user session if job has a specific user configured.
-		// Capture the prior session user so we can restore it after the job runs
-		// — without restoration, the first user-scoped job's identity sticks
-		// for every subsequent job in the same cron pass (#1006).
-		$userId = ($jobData['userId'] ?? null);
-		$priorSessionUser = $this->userSession->getUser();
-		$sessionUserOverridden = false;
-		if (empty($userId) === false) {
-			$user = $this->userManager->get($userId);
-			if ($user === null) {
-				// Deleted/missing user — skip the job with a WARNING log entry
-				// rather than crashing setUser(null) inside the try/finally below.
-				return $this->saveJobLog(
-					job: $job,
-					jobData: $jobData,
-					logData: [
-						'level' => 'WARNING',
-						'message' => sprintf(
-							'Configured userId "%s" does not exist; skipping job.',
-							$userId
-						),
-					]
-				);
-			}
-
-			// Volatile: a job's acting identity belongs to the job, not to any
-			// session. `setUser()` would also write `user_id` into the PHP
-			// session, and the `finally` below does not run on a fatal — so a
-			// crashed job could leave its identity behind for whatever ran next
-			// in the same process. See ADR-099.
-			$this->userSession->setVolatileActiveUser($user);
-			$sessionUserOverridden = true;
-		}//end if
-
-		// Execution-trace REQ-001: a cron-triggered or manual job run is one
-		// of the four traced entry points. Minted here — once the job is
-		// confirmed enabled/due (or force-run) — not at the top of the
-		// method, so a cron tick that finds nothing due to run produces no
-		// trace noise. When invoked directly (no active trace supplied —
-		// the common cron/manual-run case), mint a fresh `job`-entryPoint
-		// context and own its persistence below. When `$trace` is already
-		// supplied (`ExecutionTraceService::replay()`'s job-entryPoint
-		// dry-run/forced dispatch), reuse it instead.
-		$ownsJobTrace = ($trace === null);
-		if ($ownsJobTrace === true) {
-			$jobTraceTriggeredBy = 'cron';
-			if ($forceRun === true) {
-				$jobTraceTriggeredBy = 'manual';
-			}
-
-			$trace = new ExecutionTraceContext(
-				entryPoint: 'job',
-				entryPointId: $job->getUuid(),
-				triggeredBy: $jobTraceTriggeredBy
-			);
-		}
-
-		// Record execution start time for performance tracking.
-		$timeStart = microtime(true);
-
-		// Get the job action class from the container and execute it.
-		$action = $this->containerInterface->get($jobData['jobClass']);
-		$arguments = ($jobData['arguments'] ?? []);
-		if (is_array($arguments) === false) {
-			$arguments = [];
-		}
-
-		// Thread the active trace context to job actions that know how to
-		// consume it (currently `SynchronizationAction`; other action
-		// classes ignore the extra key unchanged). Never persisted as part
-		// of the job's own `arguments` field.
-		$arguments['_executionTrace'] = $trace;
-
-		// H3: wrap execution in a catch so executeJob writes a job_log on any
-		// thrown exception, not just when called from run().  Without this, a
-		// controller-invoked run (JobsController::run/test) swallows the
-		// exception and writes no evidence of the failure.
-		$result = null;
-		$executionThrew = false;
-		$thrownException = null;
-
-		try {
-			$result = $action->run($arguments);
-		} catch (\Throwable $e) {
-			$executionThrew = true;
-			$thrownException = $e;
-		} finally {
-			// Always restore the prior session user so identity does not bleed
-			// across jobs in the same cron pass (#1006).
-			if ($sessionUserOverridden === true) {
-				$this->userSession->setVolatileActiveUser($priorSessionUser);
-			}
-		}
-
-		// Calculate execution time in milliseconds. The job_log schema requires an
-		// integer (or null), so round the millisecond delta to a whole number before
-		// it is persisted — a raw float fails OpenRegister object validation (500).
-		$timeEnd = microtime(true);
-		$executionTime = (int)round(($timeEnd - $timeStart) * 1000);
-
-		// Pre-compute lastRun/nextRun so the job log reflects the correct
-		// timeline even though we write the log BEFORE advancing the job row
-		// (M1 fix: log first, then advance the timeline).
-		$jobData['lastRun'] = (new DateTime())->format('c');
-		if ($forceRun === false) {
-			if ($executionThrew === false) {
-				// Read from $jobConfig, the job AS LOADED: $jobData has been
-				// mutated above (lastRun) and static analysis narrows it to the
-				// keys this method assigns, so `interval` reads as non-existent.
-				// Same remedy the comment at the top of this method describes.
-				$nextRunDt = new DateTime('now + ' . ($jobConfig['interval'] ?? 0) . ' seconds');
-
-				// Handle rate limiting if specified in result.
-				if (isset($result['nextRun']) === true) {
-					$nextRunRateLimit = DateTime::createFromFormat('U', (string)$result['nextRun'], $nextRunDt->getTimezone());
-					if ($nextRunRateLimit !== false) {
-						// Check if the current seconds part is not zero, and if so, round up to the next minute.
-						if ($nextRunRateLimit->format('s') !== '00') {
-							$nextRunRateLimit->modify('next minute');
-						}
-
-						if ($nextRunRateLimit > $nextRunDt) {
-							$nextRunDt = $nextRunRateLimit;
-						}
-					}
-				}
-			} else {
-				// On failure advance by the job's interval so it doesn't block
-				// the next cron tick (same logic as run()'s catch block).
-				$nextRunDt = new DateTime('now + ' . ((int)($jobConfig['interval'] ?? 0)) . ' seconds');
-			}//end if
-
-			// Set time to the current hour and minute (remove seconds).
-			$nextRunDt->setTime(hour: (int)$nextRunDt->format('H'), minute: (int)$nextRunDt->format('i'));
-			$jobData['nextRun'] = $nextRunDt->format('c');
-		}//end if
-
-		// Handle single run jobs by disabling them after execution. The flag
-		// was captured at the top, from the job as loaded — see there for why.
-		if ($forceRun === false && $isSingleRun === true && $executionThrew === false) {
-			$jobData['isEnabled'] = false;
-		}
-
-		// M1: Build and write the job log BEFORE persisting lastRun/nextRun so
-		// that any DB failure writing the job row cannot leave the timeline
-		// advanced with no log entry as evidence.
-		$logRetention = (int)($jobConfig['logRetention'] ?? 0);
-		$errorRetention = (int)($jobConfig['errorRetention'] ?? 0);
-
-		if ($executionThrew === true && $thrownException !== null) {
-			// H3: write an error log for exceptions thrown during executeJob.
-			$throwableFrames = [];
-			foreach ($thrownException->getTrace() as $frame) {
-				if (isset($frame['file']) === true) {
-					$throwableFrames[] = $frame['file'] . ':' . ($frame['line'] ?? '?');
-				} elseif (isset($frame['class']) === true) {
-					$throwableFrames[] = $frame['class'] . ($frame['type'] ?? '::') . $frame['function'];
-				} else {
-					$throwableFrames[] = $frame['function'];
-				}
-
-				if (count($throwableFrames) >= 50) {
-					break;
-				}
-			}
-
-			$stackTrace = array_merge($stackTrace, $throwableFrames);
-			$expiresDate = $this->calculateExpires(...[($errorRetention * 1000), $this->errorRetention]);
-			$errorLogData = [
-				'level' => 'ERROR',
-				'message' => $this->truncateMessage(
-					message: sprintf('%s: %s', get_class($thrownException), $thrownException->getMessage())
-				),
-				'executionTime' => $executionTime,
-				'stackTrace' => $stackTrace,
-				'expires' => null,
-			];
-
-			if ($expiresDate !== null) {
-				$errorLogData['expires'] = $expiresDate->format('c');
-			}
-
-			$logEntry = $this->saveJobLog(job: $job, jobData: $jobData, logData: $errorLogData);
-		} else {
-			// Build success/non-error log.
-			$successExpiry = $this->calculateExpires(...[($logRetention * 1000), $this->successRetention]);
-
-			$logData = [
-				'level' => 'SUCCESS',
-				'message' => 'Success',
-				'executionTime' => $executionTime,
-				'expires' => null,
-			];
-
-			if ($successExpiry !== null) {
-				$logData['expires'] = $successExpiry->format('c');
-			}
-
-			// Process job execution result and update log accordingly.
-			if (is_array($result) === true) {
-				if (isset($result['level']) === true) {
-					$logData['level'] = $result['level'];
-
-					if ($result['level'] !== 'SUCCESS') {
-						$expiresDate = $this->calculateExpires(...[($errorRetention * 1000), $this->errorRetention]);
-						if ($expiresDate !== null) {
-							$logData['expires'] = $expiresDate->format('c');
-						} else {
-							$logData['expires'] = null;
-						}
-					}
-				}
-
-				if (isset($result['message']) === true) {
-					$logData['message'] = $this->truncateMessage(message: $result['message']);
-				}
-
-				if (isset($result['stackTrace']) === true) {
-					$stackTrace = array_merge($stackTrace, $result['stackTrace']);
-				}
-			}//end if
-
-			$logData['stackTrace'] = $stackTrace;
-			$logEntry = $this->saveJobLog(job: $job, jobData: $jobData, logData: $logData);
-		}//end if
-
-		// M1: Advance the job's timeline only AFTER the log entry is safely written.
+		// System write, unscoped: a cron run has no user, and the run itself was already allowed.
 		$this->objectService->saveObject(
 			object: $jobData,
-			register: 'integriq',
-			schema: 'job',
-			uuid: $job->getUuid()
+			options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid()),
+			_rbac: false,
+			_multitenancy: false
 		);
 
-		// Execution-trace REQ-004: a self-minted `job`-entryPoint trace is
-		// persisted here, exactly once, when the run completes. Best-effort
-		// — a persistence failure MUST NOT fail the job run it is observing.
-		if ($ownsJobTrace === true && $trace !== null) {
-			$jobTraceStatus = 'success';
-			if ($executionThrew === true) {
-				$jobTraceStatus = 'failed';
-			}
-
-			$jobTraceError = null;
-			if ($executionThrew === true && $thrownException !== null) {
-				$jobTraceError = [
-					'message' => $thrownException->getMessage(),
-					'ruleType' => null,
-					'ruleName' => null,
-				];
-			}
-
-			try {
-				$this->containerInterface->get(ExecutionTraceService::class)->persist(
-					trace: $trace,
-					status: $jobTraceStatus,
-					error: $jobTraceError
-				);
-			} catch (\Throwable $exception) {
-				// Best-effort: execution_trace persistence failure MUST NOT
-				// fail the job run it is observing. JobService has no
-				// injected logger; the job_log entry above already captures
-				// the run's own outcome.
-				unset($exception);
-			}
-		}//end if
-
 		return $logEntry;
-	}//end executeJob()
+	}//end recordJobRun()
+
+	/**
+	 * A calendar job's data with its next slot and the fingerprint of the
+	 * schedule that slot was computed from.
+	 *
+	 * After a success and after a failure alike the next run is the first
+	 * calendar slot after now (D4): retrying on the next tick would turn a job
+	 * meant for seven o'clock into one that runs every five minutes. A calendar
+	 * with no slot at all leaves `nextRun` absent: the schema types it as a date-time.
+	 *
+	 * @param array $jobData The job's data.
+	 *
+	 * @return array The job's data with `nextRun` and `scheduleFingerprint` set.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-automation-job-calendar-schedules/specs/job-scheduling/spec.md#requirement-the-next-run-follows-the-calendar-after-success-and-after-failure-req-jcal-002
+	 */
+	private function withCalendarNextRun(array $jobData): array {
+		$schedule = $jobData['schedule'];
+		$next = $this->calendar->nextRunAfter(after: $this->now(), calendar: $schedule);
+
+		unset($jobData['nextRun']);
+		if ($next !== null) {
+			$jobData['nextRun'] = $next->format('c');
+		}
+
+		$jobData['scheduleFingerprint'] = $this->calendar->fingerprint(schedule: $schedule);
+
+		return $jobData;
+	}//end withCalendarNextRun()
+
+	/**
+	 * Whether a calendar job's stored next run has to be computed first.
+	 *
+	 * True when the next run was never computed from this schedule: the job
+	 * has no fingerprint yet (created through OpenRegister's objects endpoint
+	 * or imported) or its schedule changed since (D3). A job whose fingerprint
+	 * matches and whose `nextRun` is empty has a calendar with no slot.
+	 *
+	 * @param array $jobData The job's data.
+	 *
+	 * @return boolean True when the next run must be computed before the job may run.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-automation-job-calendar-schedules/specs/job-scheduling/spec.md#requirement-the-next-run-follows-the-calendar-after-success-and-after-failure-req-jcal-002
+	 */
+	private function calendarNeedsNextRun(array $jobData): bool {
+		return ($jobData['scheduleFingerprint'] ?? null) !== $this->calendar->fingerprint(schedule: $jobData['schedule']);
+	}//end calendarNeedsNextRun()
+
+	/**
+	 * Computes and saves a calendar job's next run without running it.
+	 *
+	 * @param ObjectEntity $job The job.
+	 * @param array $jobData The job's data.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-automation-job-calendar-schedules/specs/job-scheduling/spec.md#requirement-the-next-run-follows-the-calendar-after-success-and-after-failure-req-jcal-002
+	 */
+	private function scheduleCalendarJob(ObjectEntity $job, array $jobData): void {
+		// System write, unscoped: the cron pass that schedules it has no user.
+		$this->objectService->saveObject(
+			object: $this->withCalendarNextRun(jobData: $jobData),
+			options: RegisterSave::options(register: 'integriq', schema: 'job', uuid: $job->getUuid()),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end scheduleCalendarJob()
+
+	/**
+	 * The current moment.
+	 *
+	 * @return DateTimeImmutable Now, from the injected clock when there is one.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-automation-job-calendar-schedules/specs/job-scheduling/spec.md#requirement-the-next-run-follows-the-calendar-after-success-and-after-failure-req-jcal-002
+	 */
+	private function now(): DateTimeImmutable {
+		if ($this->timeFactory !== null) {
+			return $this->timeFactory->now();
+		}
+
+		return new DateTimeImmutable();
+	}//end now()
+
+	/**
+	 * Checks whether a job runs only once.
+	 *
+	 * The schema declares `singleRun`; `isSingleRun` is still accepted as the
+	 * spelling this service read before.
+	 *
+	 * @param array $jobConfig The job's data as loaded.
+	 *
+	 * @return bool True for a single-run job.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function isSingleRunJob(array $jobConfig): bool {
+		return ($jobConfig['singleRun'] ?? null) === true || ($jobConfig['isSingleRun'] ?? null) === true;
+	}//end isSingleRunJob()
+
+	/**
+	 * Calculates a job's next run, truncated to the minute.
+	 *
+	 * After a failure the job advances by its interval, so it doesn't block the
+	 * next cron tick.
+	 *
+	 * @param array $jobConfig The job's data as loaded.
+	 * @param array{result: mixed, exception: \Throwable|null, executionTime: int} $outcome The run outcome.
+	 *
+	 * @return DateTime The next run.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function calculateNextRun(array $jobConfig, array $outcome): DateTime {
+		if ($outcome['exception'] !== null) {
+			$nextRunDt = new DateTime('now + ' . ((int)($jobConfig['interval'] ?? 0)) . ' seconds');
+		} else {
+			$nextRunDt = $this->calculateNextRunAfterResult(jobConfig: $jobConfig, result: $outcome['result']);
+		}
+
+		$nextRunDt->setTime(hour: (int)$nextRunDt->format('H'), minute: (int)$nextRunDt->format('i'));
+
+		return $nextRunDt;
+	}//end calculateNextRun()
+
+	/**
+	 * Calculates the next run after a run that returned normally.
+	 *
+	 * A batched action with work left (`resumeSoon`) runs again on the next tick;
+	 * a later rate-limit `nextRun` in the result, rounded up to the minute, wins.
+	 *
+	 * @param array $jobConfig The job's data as loaded.
+	 * @param mixed $result The action's result.
+	 *
+	 * @return DateTime The next run.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function calculateNextRunAfterResult(array $jobConfig, mixed $result): DateTime {
+		$nextRunDt = new DateTime('now + ' . ($jobConfig['interval'] ?? 0) . ' seconds');
+		if (($result['resumeSoon'] ?? false) === true) {
+			$nextRunDt = new DateTime();
+		}
+
+		if (isset($result['nextRun']) === false) {
+			return $nextRunDt;
+		}
+
+		$nextRunRateLimit = DateTime::createFromFormat('U', (string)$result['nextRun'], $nextRunDt->getTimezone());
+		if ($nextRunRateLimit === false) {
+			return $nextRunDt;
+		}
+
+		if ($nextRunRateLimit->format('s') !== '00') {
+			$nextRunRateLimit->modify('next minute');
+		}
+
+		if ($nextRunRateLimit > $nextRunDt) {
+			return $nextRunRateLimit;
+		}
+
+		return $nextRunDt;
+	}//end calculateNextRunAfterResult()
+
+	/**
+	 * Builds the job log data for a run.
+	 *
+	 * @param array $jobConfig The job's data as loaded.
+	 * @param array{result: mixed, exception: \Throwable|null, executionTime: int} $outcome The run outcome.
+	 * @param string[] $stackTrace The stack trace collected so far.
+	 *
+	 * @return array The log data.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function buildJobLogData(array $jobConfig, array $outcome, array $stackTrace): array {
+		if ($outcome['exception'] !== null) {
+			return $this->buildJobErrorLogData(jobConfig: $jobConfig, outcome: $outcome, stackTrace: $stackTrace);
+		}
+
+		$expiry = $this->calculateExpires(...[((int)($jobConfig['logRetention'] ?? 0) * 1000), $this->successRetention]);
+		$logData = [
+			'level' => 'SUCCESS',
+			'message' => 'Success',
+			'executionTime' => $outcome['executionTime'],
+			'expires' => $expiry?->format('c'),
+		];
+
+		$result = $outcome['result'];
+		if (is_array($result) === true) {
+			$logData = $this->applyJobResultToLogData(logData: $logData, result: $result, jobConfig: $jobConfig);
+			if (isset($result['stackTrace']) === true) {
+				$stackTrace = array_merge($stackTrace, $result['stackTrace']);
+			}
+		}
+
+		$logData['stackTrace'] = $stackTrace;
+
+		return $logData;
+	}//end buildJobLogData()
+
+	/**
+	 * Applies the level and message an action returned to the log data.
+	 *
+	 * A level other than SUCCESS takes the error retention for its expiry.
+	 *
+	 * @param array $logData The log data so far.
+	 * @param array $result The action's result.
+	 * @param array $jobConfig The job's data as loaded.
+	 *
+	 * @return array The updated log data.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function applyJobResultToLogData(array $logData, array $result, array $jobConfig): array {
+		if (isset($result['level']) === true) {
+			$logData['level'] = $result['level'];
+			if ($result['level'] !== 'SUCCESS') {
+				$logData['expires'] = $this->calculateErrorExpiry(jobConfig: $jobConfig)?->format('c');
+			}
+		}
+
+		if (isset($result['message']) === true) {
+			$logData['message'] = $this->truncateMessage(message: $result['message']);
+		}
+
+		return $logData;
+	}//end applyJobResultToLogData()
+
+	/**
+	 * Builds the job log data for a run whose action threw.
+	 *
+	 * @param array $jobConfig The job's data as loaded.
+	 * @param array{result: mixed, exception: \Throwable, executionTime: int} $outcome The run outcome.
+	 * @param string[] $stackTrace The stack trace collected so far.
+	 *
+	 * @return array The log data.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function buildJobErrorLogData(array $jobConfig, array $outcome, array $stackTrace): array {
+		$exception = $outcome['exception'];
+		$stackTrace = array_merge($stackTrace, $this->describeThrowableFrames(exception: $exception));
+		$expiresDate = $this->calculateErrorExpiry(jobConfig: $jobConfig);
+
+		return [
+			'level' => 'ERROR',
+			'message' => $this->truncateMessage(
+				message: sprintf('%s: %s', get_class($exception), $exception->getMessage())
+			),
+			'executionTime' => $outcome['executionTime'],
+			'stackTrace' => $stackTrace,
+			'expires' => $expiresDate?->format('c'),
+		];
+	}//end buildJobErrorLogData()
+
+	/**
+	 * Calculates the expiry of an error log for a job.
+	 *
+	 * @param array $jobConfig The job's data as loaded.
+	 *
+	 * @return \DateTime|null The expiry, or null to keep the log indefinitely.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function calculateErrorExpiry(array $jobConfig): ?\DateTime {
+		$errorRetention = (int)($jobConfig['errorRetention'] ?? 0);
+
+		return $this->calculateExpires(...[($errorRetention * 1000), $this->errorRetention]);
+	}//end calculateErrorExpiry()
+
+	/**
+	 * Describes up to 50 frames of a throwable's trace as `file:line` or `Class::function`.
+	 *
+	 * @param \Throwable $exception The throwable.
+	 *
+	 * @return string[] The frame descriptions.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function describeThrowableFrames(\Throwable $exception): array {
+		$frames = [];
+		foreach (array_slice($exception->getTrace(), 0, 50) as $frame) {
+			if (isset($frame['file']) === true) {
+				$frames[] = $frame['file'] . ':' . ($frame['line'] ?? '?');
+			} elseif (isset($frame['class']) === true) {
+				$frames[] = $frame['class'] . ($frame['type'] ?? '::') . $frame['function'];
+			} else {
+				$frames[] = $frame['function'];
+			}
+		}
+
+		return $frames;
+	}//end describeThrowableFrames()
+
+	/**
+	 * Persists a self-minted job trace once the run completes (execution-trace REQ-004).
+	 *
+	 * Best-effort: a persistence failure must not fail the job run it observes.
+	 *
+	 * @param ExecutionTraceContext $trace The trace context.
+	 * @param \Throwable|null $exception The exception the action threw, if any.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#requirement-execution-id-minted-at-every-entry-point-and-propagated-through-the-pipeline-req-001
+	 */
+	private function persistJobTrace(ExecutionTraceContext $trace, ?\Throwable $exception): void {
+		$status = 'success';
+		$error = null;
+		if ($exception !== null) {
+			$status = 'failed';
+			$error = ['message' => $exception->getMessage(), 'ruleType' => null, 'ruleName' => null];
+		}
+
+		try {
+			$this->containerInterface->get(ExecutionTraceService::class)->persist(
+				trace: $trace,
+				status: $status,
+				error: $error
+			);
+		} catch (\Throwable $persistError) {
+			// JobService has no injected logger; the job_log entry already
+			// captures the run's own outcome.
+			unset($persistError);
+		}
+	}//end persistJobTrace()
 
 	/**
 	 * Save a job log entry via ObjectService.
@@ -686,6 +1097,8 @@ class JobService {
 				'jobId' => $job->getUuid(),
 				'jobClass' => $jobData['jobClass'] ?? null,
 				'jobListId' => $jobData['jobListId'] ?? null,
+				// The user the job runs as, null for a system job (#2853).
+				'userId' => self::runAsUserId(jobData: $jobData),
 				'arguments' => $jobData['arguments'] ?? [],
 				'lastRun' => $jobData['lastRun'] ?? null,
 				'nextRun' => $jobData['nextRun'] ?? null,
@@ -725,12 +1138,32 @@ class JobService {
 			}
 		}
 
+		// System write, unscoped: a cron run has no user, and the run itself was already allowed.
 		return $this->objectService->saveObject(
 			object: $logObject,
-			register: 'integriq',
-			schema: 'job_log'
+			options: RegisterSave::options(register: 'integriq', schema: 'job_log'),
+			_rbac: false,
+			_multitenancy: false
 		);
 	}//end saveJobLog()
+
+	/**
+	 * The user a job runs as, or null when it runs as the system.
+	 *
+	 * @param array $jobData The job's data.
+	 *
+	 * @return string|null The run-as user id.
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private static function runAsUserId(array $jobData): ?string {
+		$userId = ($jobData['userId'] ?? null);
+		if (is_string($userId) === false || $userId === '') {
+			return null;
+		}
+
+		return $userId;
+	}//end runAsUserId()
 
 	/**
 	 * Run all jobs that are scheduled to run (nextRun <= now).
@@ -751,7 +1184,9 @@ class JobService {
 					'schema' => 'job',
 					'isEnabled' => true,
 				],
-			]
+			],
+			// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+			_rbac: false
 		);
 		$jobs = ($matches['results'] ?? $matches);
 		$results = [];
@@ -759,6 +1194,27 @@ class JobService {
 		foreach ($jobs as $job) {
 			$jobData = $job->getObject();
 			$nextRun = ($jobData['nextRun'] ?? null);
+
+			// A calendar job without a next run, or whose calendar was edited,
+			// gets its next slot computed and saved; it does not run on this tick.
+			if ($this->calendar->isCalendar(jobData: $jobData) === true
+				&& $this->calendarNeedsNextRun(jobData: $jobData) === true
+			) {
+				try {
+					$this->scheduleCalendarJob(job: $job, jobData: $jobData);
+				} catch (\Throwable $e) {
+					// A malformed calendar or a failed save must not stop the
+					// remaining jobs of this pass.
+					unset($e);
+				}
+
+				continue;
+			}
+
+			// A calendar job whose calendar has no slot never runs on its own.
+			if ($this->calendar->isCalendar(jobData: $jobData) === true && empty($nextRun) === true) {
+				continue;
+			}
 
 			// Skip jobs that are not yet due.
 			if ($nextRun !== null && (new DateTime($nextRun)) > new DateTime()) {
@@ -770,7 +1226,7 @@ class JobService {
 			// the failing job's nextRun unchanged (otherwise it stays "due
 			// immediately" and re-blocks every subsequent tick).
 			try {
-				$log = $this->executeJob(job: $job);
+				$log = $this->executeJob(job: $job, scheduled: true);
 				if ($log !== null) {
 					$results[] = $log;
 				}

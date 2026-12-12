@@ -81,7 +81,6 @@ dependency as an unhealthy/degraded reason (HTTP 503, per ADR-006).
 - **THEN** an admin-visible notice SHALL state that Integriq requires the
   OpenRegister app
 - **AND** the boot guard SHALL NOT reference any OpenRegister class
-- @e2e exclude backend boot guard — covered by PHPUnit
 
 #### Scenario: health reports the missing dependency instead of 500
 
@@ -89,7 +88,6 @@ dependency as an unhealthy/degraded reason (HTTP 503, per ADR-006).
 - **WHEN** `/api/health` is requested
 - **THEN** the response SHALL be HTTP 503 naming the missing OpenRegister
   dependency as the unhealthy reason
-- @e2e exclude backend health endpoint — covered by PHPUnit
 
 #### Scenario: OpenRegister enabled leaves behaviour unchanged
 
@@ -97,5 +95,4 @@ dependency as an unhealthy/degraded reason (HTTP 503, per ADR-006).
 - **WHEN** Integriq boots and `/api/health` is requested
 - **THEN** no missing-dependency notice SHALL be raised
 - **AND** the health check SHALL not report OpenRegister as missing
-- @e2e exclude backend boot guard — covered by PHPUnit
 

@@ -24,6 +24,9 @@
  * @license   EUPL-1.2
  *
  * @spec openspec/specs/synchronization-engine/spec.md
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -110,7 +113,7 @@ class SynchronizationUnparseableBodyTest extends TestCase {
 			$logger,
 			$this->createMock(SynchronizationLogService::class),
 			$appConfig,
-			$this->createMock(\OCA\Integriq\Service\ApprovalService::class),
+			$this->createMock(\OCA\Integriq\Service\SynchronizationApprovalGate::class),
 			$this->createMock(TablesSyncAdapter::class),
 		);
 

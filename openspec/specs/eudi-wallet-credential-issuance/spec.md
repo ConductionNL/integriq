@@ -30,7 +30,6 @@ per-adapter settings page.
   entry backed by the `eudi_credential_offer`, `eudi_issuance_session`, and
   `eudi_status_list` schemas
 - **AND** no top-level menu item SHALL be added for it
-- @e2e exclude catalogue registration — covered by PHPUnit
 
 #### Scenario: the register fragment does not modify the coverage-gated descriptor file
 
@@ -40,7 +39,6 @@ per-adapter settings page.
 - **THEN** it SHALL remain unchanged at exactly 15 entries
 - **AND** the three new schemas SHALL only be reachable through the merged
   fragment output
-- @e2e exclude register fragment merge — covered by PHPUnit
 
 ### Requirement: Issuer signing-key lifecycle under Beheer > Authenticatie (REQ-EUDI-002)
 
@@ -62,7 +60,6 @@ scholiq's `archiveCurrentPublicKey()`) so credentials already issued and
 signed under a retired key remain verifiable indefinitely; the private key
 of a rotated-out keypair MUST be discarded, not archived.
 
-@e2e exclude backend key lifecycle (admin-gated generation/rotation) — covered by PHPUnit
 
 #### Scenario: a generated key's private half is never stored in plaintext
 
@@ -93,7 +90,6 @@ of a rotated-out keypair MUST be discarded, not archived.
 - **WHEN** an issuer key is generated or resolved for signing
 - **THEN** the system SHALL use a single default-organisation-scoped key
   rather than failing the request or falling back to an unencrypted key
-- @e2e exclude organisation-bridge fallback — covered by PHPUnit
 
 ### Requirement: Issuer metadata endpoint (REQ-EUDI-003)
 
@@ -173,7 +169,6 @@ attempt (expired, already-consumed, or unknown id) MUST return HTTP 404/410
 without leaking whether the id ever existed versus already having been
 consumed beyond a generic "not found or expired" message.
 
-@e2e exclude backend offer resolution (wallet-facing) — covered by PHPUnit/Newman
 
 #### Scenario: a fresh offer resolves exactly once
 
@@ -206,7 +201,6 @@ MUST be verified before the code is consumed; a wrong `tx_code` MUST NOT
 consume the code (the wallet retains its remaining attempts) but MUST be
 rate-limited to prevent brute-force.
 
-@e2e exclude backend token endpoint (wallet-facing) — covered by PHPUnit/Newman
 
 #### Scenario: a valid pre-authorized_code exchanges for exactly one access token
 
@@ -251,7 +245,6 @@ A request with a missing/invalid Bearer token, an expired session, a
 `c_nonce` mismatch, or a replayed proof MUST be rejected with HTTP
 400/401 and MUST NOT return credential material in the error response.
 
-@e2e exclude backend credential endpoint (wallet-facing) — covered by PHPUnit/Newman
 
 #### Scenario: jwt_vc_json is returned verbatim, never re-signed
 
@@ -274,7 +267,6 @@ A request with a missing/invalid Bearer token, an expired session, a
 - **WHEN** it is presented again (same session, same proof)
 - **THEN** the response SHALL be HTTP 400 and no credential SHALL be
   issued
-- @e2e exclude proof replay rejection — covered by PHPUnit
 
 ### Requirement: Status list publishes single-bit revocation only (REQ-EUDI-008)
 
@@ -288,7 +280,6 @@ job (REQ-EUDI-008b below) MUST re-sign the token before that `exp` elapses
 so the published endpoint never serves a token whose own signature has
 expired.
 
-@e2e exclude backend status list publish (wallet/verifier-facing) — covered by PHPUnit/Newman
 
 #### Scenario: a published status list is a validly signed, unexpired token
 
@@ -369,4 +360,53 @@ bit and the callback are new state.
   that offer id
 - **THEN** the response SHALL be HTTP 403
 - **AND** the status-list bit SHALL remain unchanged
+
+
+### Requirement: Issuance reports the claim to the offering consumer (REQ-EUDI-010)
+
+When `POST /api/eudi/credential` issues the credential of an offer (the
+wallet presented a valid access token and proof of possession, REQ-EUDI-007),
+the system MUST report the claim to the consumer that created the offer, in
+two ways. It MUST dispatch `OCA\Integriq\Event\WalletOfferConcludedEvent`
+with the offer uuid as `getExternalReference()`, the offer's `consumerId`,
+status `claimed` and the issued format, so an app on the same instance can
+record the claim. When the offer named a `callbackUrl`, it MUST also post a
+status callback `{type: "nl.conduction.eudi.credential.claimed", offerId,
+status: "claimed"}`, signed as the revocation callback is (REQ-EUDI-009).
+Both are best-effort: a failing listener or callback is logged and the
+wallet still receives its credential. A replayed presentation, which is
+refused (REQ-EUDI-007), reports nothing.
+
+@e2e exclude backend issuance callback (wallet-facing API, no browser UI) — covered by PHPUnit
+
+#### Scenario: a claimed offer is reported to its consumer
+
+- **GIVEN** an offer created by consumer `acme-co` with a callback URL
+- **WHEN** a wallet exchanges the offer's code and presents a valid proof at the credential endpoint
+- **THEN** the wallet receives the credential
+- **AND** a `WalletOfferConcludedEvent` with status `claimed` and the offer uuid is dispatched
+- **AND** a signed callback with type `nl.conduction.eudi.credential.claimed` is posted to `acme-co`'s URL
+
+#### Scenario: a failing callback does not withhold the credential
+
+- **GIVEN** an offer whose callback URL does not answer
+- **WHEN** the wallet presents a valid proof
+- **THEN** the wallet receives the credential and the failure is logged
+
+### Requirement: An administrator sees and rotates the issuer key from the settings page
+
+The admin settings page SHALL carry an "EUDI issuer key" section beside
+Authenticatie (REQ-EUDI-002) that shows the active key's fingerprint (`kid`)
+and algorithm for the active organisation (`GET /api/admin/eudi/keys`, which
+creates the first key when there is none) and rotates the key through
+`POST /api/admin/eudi/keys/rotate` only after the administrator confirms. After
+a rotation the new fingerprint is shown; a failed read or rotation is said in
+plain words and leaves the shown key unchanged. Source: integriq#2174.
+
+#### Scenario: Rotate after confirming
+
+- **GIVEN** an administrator on the Government services tab with key `kid-old`
+- **WHEN** they press Rotate key and then Rotate now
+- **THEN** the key is rotated and the section shows the new fingerprint
+- **AND** pressing Rotate key alone sends nothing
 

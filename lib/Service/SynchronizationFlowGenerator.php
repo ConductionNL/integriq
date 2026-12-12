@@ -3,6 +3,9 @@
 /**
  * Integriq Synchronization → Flow migration generator.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Task 3.1 of `flow-native-synchronization`: renders an existing
  * Synchronization entity into a GENERATED FLOW DOCUMENT — the decomposed
  * pipeline the design draws, built entirely out of the five page-level nodes
@@ -24,8 +27,7 @@
  *     → openregister.set-fields         (targetUuid, defaulted to "")
  *     → openregister.object-write       (upsert, matched on @self.uuid)
  *     → openconnector.contract-commit
- *     → openconnector.contract-sweep
- *     → openregister.end
+ *     → openconnector.contract-sweep       (IFlowEndNode, marks the pipeline's own end)
  *
  * WHY AN `explode` STEP THE DESIGN DOES NOT DRAW
  * ---------------------------------------------
@@ -103,14 +105,11 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -118,20 +117,16 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Exception\SynchronizationNotMigratableException;
-use OCA\Integriq\Flow\ApplyMappingNode;
-use OCA\Integriq\Flow\ContractCommitNode;
-use OCA\Integriq\Flow\ContractMatchNode;
-use OCA\Integriq\Flow\ContractSweepNode;
-use OCA\Integriq\Flow\SourcePaginateNode;
+use OCA\Integriq\Kernel\FlowNodeIds;
 use OCP\IL10N;
 use Throwable;
 
 /**
  * Renders a Synchronization into a disabled, reviewable flow document.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#3-migration--deprecation
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#3-migration--deprecation
  */
-class SynchronizationFlowGenerator {
+class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterface {
 
 	/**
 	 * The item key the fetched page is written under.
@@ -245,13 +240,13 @@ class SynchronizationFlowGenerator {
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationService $synchronizationService Resolves a synchronization by uuid, slug or reference.
+	 * @param SynchronizationLookupInterface $synchronizationService Resolves a synchronization by uuid, slug or reference.
 	 * @param MappingService $mappingService Resolves the source→target mapping whose keys become the written fields.
 	 * @param IL10N $l10n Translations.
 	 * @param SynchronizationActionRules $actionRules The whole refusal surface, and the steps a rule becomes.
 	 */
 	public function __construct(
-		private readonly SynchronizationService $synchronizationService,
+		private readonly SynchronizationLookupInterface $synchronizationService,
 		private readonly MappingService $mappingService,
 		private readonly IL10N $l10n,
 		private readonly SynchronizationActionRules $actionRules,
@@ -270,7 +265,7 @@ class SynchronizationFlowGenerator {
 	 *                                               resolved, or uses a feature the
 	 *                                               decomposed flow cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFor(string $reference): array {
 		$trimmed = trim($reference);
@@ -308,7 +303,7 @@ class SynchronizationFlowGenerator {
 	 *                                               feature the decomposed flow
 	 *                                               cannot express.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function generateFrom(array $synchronization): array {
 		$reasons = $this->refusalsFor(synchronization: $synchronization);
@@ -350,7 +345,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<int, string> One sentence per unsupported feature.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function refusalsFor(array $synchronization): array {
 		return array_merge(
@@ -368,7 +363,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function transportRefusals(array $synchronization): array {
 		$reasons = [];
@@ -415,7 +410,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<int, string> The refusal reasons.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fieldRefusals(array $synchronization): array {
 		$reference = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
@@ -474,7 +469,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<string, mixed> The `fields` or `payloadFrom` half of the write config.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function payloadConfigFor(?object $mapping, string $written): array {
 		if ($mapping === null) {
@@ -499,7 +494,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<int, array<string, mixed>> Zero or one node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function mapNodesFor(string $mappingId): array {
 		if ($mappingId === '') {
@@ -509,7 +504,7 @@ class SynchronizationFlowGenerator {
 		return [
 			[
 				'id' => 'map',
-				'type' => ApplyMappingNode::NODE_ID,
+				'type' => FlowNodeIds::APPLY_MAPPING,
 				'config' => [
 					'mapping' => $mappingId,
 					'input' => self::KEY_SOURCE,
@@ -534,7 +529,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<string, string> Property name => item template.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function fieldsFor(object $mapping): array {
 		$properties = [];
@@ -572,7 +567,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<int, array<string, mixed>> The nodes.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function nodesFor(array $synchronization, string $reference): array {
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
@@ -600,7 +595,7 @@ class SynchronizationFlowGenerator {
 			['id' => 'trigger', 'type' => 'openregister.trigger-manual', 'config' => []],
 			[
 				'id' => 'fetch',
-				'type' => SourcePaginateNode::NODE_ID,
+				'type' => FlowNodeIds::SOURCE_PAGINATE,
 				'config' => [
 					'synchronization' => $reference,
 					'output' => self::KEY_PAGE,
@@ -619,8 +614,7 @@ class SynchronizationFlowGenerator {
 
 		// `edgesFor()` chains nodes in ARRAY ORDER, so an empty map step rewires
 		// explode -> contract on its own. Nothing else has to know.
-		return array_merge(
-			$nodes,
+		$perItem = array_merge(
 			$this->mapNodesFor(mappingId: $mappingId),
 			$this->writeNodesFor(
 				reference: $reference,
@@ -632,6 +626,14 @@ class SynchronizationFlowGenerator {
 				synchronization: $synchronization
 			)
 		);
+
+		// The legacy engine screens each source item against `conditions`
+		// before mapping and contract; a drop gate on the first per-item step is
+		// that screen, and a dropped item never reaches the sweep's synced set,
+		// exactly as a skipped legacy item earns no target id (integriq#1968).
+		$perItem[0] += $this->actionRules->gateFor(synchronization: $synchronization);
+
+		return array_merge($nodes, $perItem);
 
 	}//end nodesFor()
 
@@ -653,7 +655,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<int, array<string, mixed>> The tail of the pipeline.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function writeNodesFor(
 		string $reference,
@@ -664,18 +666,40 @@ class SynchronizationFlowGenerator {
 		string $written,
 		array $synchronization,
 	): array {
+		$contractConfig = [
+			'synchronization' => $reference,
+			'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
+			'hashPosition' => self::KEY_SOURCE,
+			'output' => self::KEY_CONTRACT,
+		];
+		// The legacy engine hashes the hash mapping's output; the step does the same.
+		$hashMapping = trim((string)($synchronization['sourceHashMapping'] ?? ''));
+		if ($hashMapping !== '') {
+			$contractConfig['hashMapping'] = $hashMapping;
+		}
+
+		// The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
+		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
+		if (filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true) {
+			$contractConfig['matchByOriginIdOnly'] = true;
+		}
+
+		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
+		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
+		if ($mapping !== null && $targetMapping !== '') {
+			$contractConfig['mapping'] = $targetMapping;
+		}
+
 		return [
 			[
 				'id' => 'contract',
-				'type' => ContractMatchNode::NODE_ID,
-				'config' => [
-					'synchronization' => $reference,
-					'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
-					'hashPosition' => self::KEY_SOURCE,
-					'output' => self::KEY_CONTRACT,
-				],
+				'type' => FlowNodeIds::CONTRACT_MATCH,
+				'config' => $contractConfig,
 			],
 			['id' => 'target-uuid', 'type' => self::NODE_SET_FIELDS, 'config' => ['compute' => [self::KEY_TARGET_UUID => self::RULE_TARGET_UUID]]],
+			// Embedded origin ids become target ids on the object about to be
+			// written, where the legacy write path rewrote them (#1968).
+			...$this->actionRules->referenceStepsFor(synchronization: $synchronization, written: $written),
 			[
 				'id' => 'write',
 				'type' => 'openregister.object-write',
@@ -709,7 +733,7 @@ class SynchronizationFlowGenerator {
 			...$this->actionRules->stepsFor(synchronization: $synchronization, reference: $reference),
 			[
 				'id' => 'commit',
-				'type' => ContractCommitNode::NODE_ID,
+				'type' => FlowNodeIds::CONTRACT_COMMIT,
 				'config' => [
 					'synchronization' => $reference,
 					'contractPosition' => self::KEY_CONTRACT,
@@ -722,15 +746,22 @@ class SynchronizationFlowGenerator {
 				],
 			],
 			[
+				// The pipeline's own end, no trailing `openregister.end`. That
+				// node does not just mark a path connected, it throws `FlowStop`,
+				// which `FlowEngine` reports as a `stopped` run: every generated
+				// sync then showed `stopped` instead of `completed` for an
+				// ordinary successful pass. `ContractSweepNode implements
+				// IFlowEndNode`, which satisfies the connectivity check on its
+				// own, so the run instead ends through the engine's normal "no
+				// transitions left" path and is reported `completed`.
 				'id' => 'sweep',
-				'type' => ContractSweepNode::NODE_ID,
+				'type' => FlowNodeIds::CONTRACT_SWEEP,
 				'config' => [
 					'synchronization' => $reference,
 					'targetIdsPosition' => self::KEY_SYNCED_ID,
 					'fetchComplete' => self::KEY_PAGE . '.fetchInfo.complete',
 				],
 			],
-			['id' => 'end', 'type' => 'openregister.end', 'config' => []],
 		];
 
 	}//end writeNodesFor()
@@ -750,7 +781,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<string, mixed> The set-fields node.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	/**
 	 * Chain the nodes together, one edge per consecutive pair.
@@ -759,24 +790,10 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array<int, array<string, string>> The edges.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function edgesFor(array $nodes): array {
-		$ids = array_map(static fn (array $node): string => (string)$node['id'], array_values($nodes));
-
-		$edges = [];
-		$total = count($ids);
-		for ($index = 0; $index < ($total - 1); $index++) {
-			$from = $ids[$index];
-			$to = $ids[($index + 1)];
-			$edges[] = [
-				'id' => $from . '-' . $to,
-				'from' => $from,
-				'to' => $to,
-			];
-		}
-
-		return $edges;
+		return PipelineEdges::chain(nodes: $nodes);
 	}//end edgesFor()
 
 	/**
@@ -787,7 +804,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function describe(array $synchronization, string $reference): string {
 		return $this->l10n->t(
@@ -808,7 +825,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return string The uuid, slug or reference; empty when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function referenceOf(array $synchronization): string {
 		foreach (['uuid', 'slug', 'reference', 'id'] as $key) {
@@ -833,7 +850,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return string The name, falling back to the reference.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function labelOf(array $synchronization): string {
 		$name = trim((string)($synchronization['name'] ?? ''));
@@ -851,7 +868,7 @@ class SynchronizationFlowGenerator {
 	 *
 	 * @return array{0: string, 1: string} The register and schema; both empty when unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function targetPair(array $synchronization): array {
 		$target = trim((string)($synchronization['targetId'] ?? ''));

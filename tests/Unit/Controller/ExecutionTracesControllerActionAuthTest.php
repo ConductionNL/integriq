@@ -208,4 +208,20 @@ class ExecutionTracesControllerActionAuthTest extends TestCase {
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 
 	}//end testReplayStillRunsForAnAuthorizedCaller()
+	/**
+	 * A replay of a trace that does not exist answers 404.
+	 *
+	 * @return void
+	 */
+	public function testReplayOfAnUnknownTraceIsNotFound(): void {
+		$this->traceService->expects($this->once())->method('replay')
+			->with('trace-gone', $this->anything(), false)
+			->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('gone'));
+
+		$response = $this->controller(isAdmin: true)->replay('trace-gone');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertArrayHasKey('error', $response->getData());
+
+	}//end testReplayOfAnUnknownTraceIsNotFound()
 }//end class

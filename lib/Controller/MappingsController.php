@@ -16,15 +16,22 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Controller;
 
+use OCA\Integriq\Service\Format\MappingOutput;
 use Exception;
-use OCA\Integriq\Service\ActionAuthService;
-use OCA\Integriq\Service\MappingService;
-use OCA\Integriq\Service\SourceMappingService;
+use OCA\Integriq\Service\ActionAuthServiceInterface;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\MappingServiceInterface;
+use OCA\Integriq\Service\SourceMappingServiceInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
+use OCA\OpenRegister\Contract\RegisterSlugResolution;
+use OCA\OpenRegister\Contract\RegisterSlugResolverInterface;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -36,6 +43,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserSession;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -51,27 +59,44 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.UnusedLocalVariable)
  */
 class MappingsController extends Controller {
+
+	/**
+	 * The CANONICAL slug of this app's own register, which is not what to write with.
+	 *
+	 * It is the name asked ABOUT. What to write with comes back from
+	 * {@see RegisterSlugResolverInterface}, because this app's repair step
+	 * renames the register from `openconnector` per instance and both names are
+	 * live across the estate. See {@see \OCA\Integriq\Repair\MigrateRegisterSlug},
+	 * which is the authority for that rename and the only file in this app
+	 * entitled to name the old slug.
+	 *
+	 * @var string
+	 */
+	private const SELF_REGISTER = 'integriq';
+
 	/**
 	 * Constructor for the MappingsController.
 	 *
 	 * @param string $appName The name of the app.
 	 * @param IRequest $request The request object.
-	 * @param MappingService $mappingService The mapping service.
-	 * @param SourceMappingService $objectService The object service (OC).
+	 * @param MappingServiceInterface $mappingService The mapping service.
+	 * @param SourceMappingServiceInterface $objectService The object service (OC).
 	 * @param IL10N $l The localization service.
 	 * @param IUserSession $userSession The user session.
-	 * @param ActionAuthService $actionAuth The action authorization service.
+	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
+	 * @param ContainerInterface $container App container OpenRegister's mappers are resolved from.
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly MappingService $mappingService,
-		private readonly SourceMappingService $objectService,
+		private readonly MappingServiceInterface $mappingService,
+		private readonly SourceMappingServiceInterface $objectService,
 		private readonly IL10N $l,
 		private readonly IUserSession $userSession,
-		private readonly ActionAuthService $actionAuth,
+		private readonly ActionAuthServiceInterface $actionAuth,
 		private readonly LoggerInterface $logger,
+		private readonly ContainerInterface $container,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 
@@ -82,7 +107,7 @@ class MappingsController extends Controller {
 	 *
 	 * This method tests a mapping with provided input data and optional schema validation.
 	 *
-	 * @param SourceMappingService $objectService Source mapping service used to access OpenRegister.
+	 * @param SourceMappingServiceInterface $objectService Source mapping service used to access OpenRegister.
 	 *
 	 * @return JSONResponse A JSON response containing the test results.
 	 *
@@ -122,7 +147,7 @@ class MappingsController extends Controller {
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function test(SourceMappingService $objectService): JSONResponse {
+	public function test(SourceMappingServiceInterface $objectService): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return new JSONResponse(['error' => $this->l->t('Not authenticated')], \OCP\AppFramework\Http::STATUS_UNAUTHORIZED);
@@ -133,96 +158,68 @@ class MappingsController extends Controller {
 		$openRegisters = $objectService->getOpenRegisters();
 
 		// Get all parameters from the request.
-		$data = $this->request->getParams();
+		return $this->runMappingTest(openRegisters: $openRegisters, data: $this->request->getParams());
 
-		// Validate that required parameters are present. Missing params are a client
-		// error, so return a clean 400 rather than letting an exception escape as a 500.
+	}//end test()
+
+	/**
+	 * Check the test's input, resolve its schema and run it.
+	 *
+	 * Missing params are a client error, so they answer a clean 400 rather
+	 * than letting an exception escape as a 500.
+	 *
+	 * @param \OCA\OpenRegister\Service\ObjectService|null $openRegisters OpenRegister's object service, null when not installed.
+	 * @param array<string, mixed>                           $data          The request parameters.
+	 *
+	 * @return JSONResponse The result and its validity, or the error response.
+	 */
+	private function runMappingTest(?\OCA\OpenRegister\Service\ObjectService $openRegisters, array $data): JSONResponse {
 		if (isset($data['inputObject']) === false || isset($data['mapping']) === false) {
-			return new JSONResponse(
-				data: [
-					'error' => $this->l->t('Bad request'),
-					'message' => $this->l->t('Both `inputObject` and `mapping` are required'),
-				],
-				statusCode: 400
-			);
+			return $this->missingTestInput();
 		}
 
-		// Decode the input object from JSON.
-		$inputObject = $data['inputObject'];
-
-		// Decode the mapping from JSON.
-		$mapping = $data['mapping'];
-
-		// Initialize schema and validation flags.
-		$schema = false;
-		$validation = false;
-
-		// If a schema is provided, retrieve it.
-		if (empty($data['schema']) === false) {
-			if ($openRegisters === null) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l->t('Setup error'),
-						'message' => $this->l->t('OpenRegisters must be installed to validate schema.'),
-					],
-					statusCode: 412
-				);
-			}
-
-			$schemaId = $data['schema'];
-			try {
-				// Resolve via setSchema(), NOT getMapper('schema').
-				//
-				// ObjectService::getMapper()'s first parameter is a REGISTER, not
-				// an entity-type name, and its non-numeric-string branch treats
-				// 'schema' as a caller type-hint — so it returned an
-				// *unconstrained* ObjectServiceMapperAdapter and find($schemaId)
-				// asked for an OBJECT with that id across every register. With a
-				// numeric schema id that then died inside OpenRegister
-				// (ObjectService::find() accepts int|string, GetObject::find()
-				// narrows to string) as a TypeError, which this catch cannot
-				// intercept — hence a 500 instead of the intended 404. Only
-				// `?schema=<slug>` ever appeared to work, and only by accident.
-				//
-				// setSchema() resolves numeric ids, uuids and slugs through
-				// SchemaMapper (with request-scoped caching) and rethrows
-				// DoesNotExistException, which is what this handler expects.
-				$schema = $openRegisters->setSchema($schemaId)->getCurrentSchemaEntity();
-			} catch (DoesNotExistException $exception) {
-				$schema = null;
-			}//end try
-
-			if ($schema === null) {
-				return new JSONResponse(
-					data: [
-						'error' => $this->l->t('Not found'),
-						'message' => $this->l->t('The specified schema could not be found.'),
-					],
-					statusCode: 404
-				);
-			}
-		}//end if
-
-		// Check if validation is requested.
-		if (empty($data['validation']) === false) {
-			$validation = $data['validation'];
+		$schema = $this->resolveTestSchema(openRegisters: $openRegisters, schemaId: ($data['schema'] ?? null));
+		if ($schema instanceof JSONResponse) {
+			return $schema;
 		}
 
-		// Build a polymorphic mapping payload accepted directly by
-		// MappingService::executeMapping(): post chain-C the service hydrates
-		// arrays into an \OCA\OpenRegister\Db\Mapping value object internally,
-		// so the controller no longer constructs a typed entity here.
-		if (is_array($mapping) === true) {
-			$mappingPayload = $mapping;
-		} else {
-			$mappingPayload = ['mapping' => $mapping];
-		}
+		$test = new MappingTestRequest();
+		$test->data = $data;
+		$test->openRegisters = $openRegisters;
+		$test->schema = $schema;
 
-		// Perform the mapping operation.
+		return $this->mapAndValidate(test: $test);
+
+	}//end runMappingTest()
+
+	/**
+	 * The 400 for a test without `inputObject` or `mapping`.
+	 *
+	 * @return JSONResponse
+	 */
+	private function missingTestInput(): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'error' => $this->l->t('Bad request'),
+				'message' => $this->l->t('Both `inputObject` and `mapping` are required'),
+			],
+			statusCode: 400
+		);
+
+	}//end missingTestInput()
+
+	/**
+	 * Run the mapping on the input and, when asked, validate the result.
+	 *
+	 * @param MappingTestRequest $test The test.
+	 *
+	 * @return JSONResponse The result and its validity, or the 400 a failing mapping answers.
+	 */
+	private function mapAndValidate(MappingTestRequest $test): JSONResponse {
 		try {
-			$resultObject = $this->mappingService->executeMapping(mapping: $mappingPayload, input: $inputObject);
+			$mappingPayload = $this->mappingPayload(mapping: $test->data['mapping']);
+			$resultObject = $this->mappingService->executeMapping(mapping: $mappingPayload, input: $test->data['inputObject']);
 		} catch (Exception $e) {
-			// If mapping fails, return an error response.
 			return new JSONResponse(
 				[
 					'error' => $this->l->t('Mapping error'),
@@ -232,43 +229,175 @@ class MappingsController extends Controller {
 			);
 		}
 
-		// Initialize validation variables.
-		$isValid = true;
-		$validationErrors = [];
+		$rendered = $this->renderedOutput(mapping: $mappingPayload, resultObject: $resultObject);
 
-		// Perform schema validation if both schema and validation are provided.
-		if ($schema !== false && $validation !== false && $openRegisters !== null) {
-			// Validation lives on the ValidateObject handler, reached via
-			// getValidateHandler(); ObjectService::validateObject() no longer
-			// exists (it was a delegating shim that went away when the object
-			// handlers were split out), so calling it raised a fatal "undefined
-			// method". Pass the Schema entity rather than a pre-built
-			// schemaObject: the handler derives that itself via
-			// getSchemaObject(), and it additionally runs unique-field and
-			// extended-type checks that a bare schemaObject argument skips.
-			$result = $openRegisters->getValidateHandler()->validateObject(
-				object: $resultObject,
-				schema: $schema
-			);
+		return new JSONResponse(['resultObject' => $resultObject] + $rendered + $this->testReport(test: $test, resultObject: $resultObject));
 
-			$isValid = $result->isValid();
+	}//end mapAndValidate()
 
-			if ($result->hasError() === true) {
-				// Class imported without use because it only exists when OpenRegisters is installed.
-				$validationErrors = (new \Opis\JsonSchema\Errors\ErrorFormatter())->format(error: $result->error());
-			}
-		}//end if
+	/**
+	 * The result in the mapping's output format, when that is not JSON.
+	 *
+	 * A JSON mapping adds nothing, so its test answers exactly as before.
+	 *
+	 * @param array<string, mixed> $mapping      The mapping payload.
+	 * @param array<mixed>         $resultObject The mapped result.
+	 *
+	 * @return array<string, mixed> `renderedOutput` with format, contentType and body, or nothing.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-mapping-declares-its-output-format-req-mfl-002
+	 */
+	private function renderedOutput(array $mapping, array $resultObject): array {
+		$rendered = (new MappingOutput())->render(mapping: $mapping, result: $resultObject);
+		if (($rendered['body'] ?? null) === null) {
+			return [];
+		}
 
-		// Return the result as a JSON response.
-		return new JSONResponse(
-			[
-				'resultObject' => $resultObject,
-				'isValid' => $isValid,
-				'validationErrors' => $validationErrors,
-			]
+		return ['renderedOutput' => $rendered];
+
+	}//end renderedOutput()
+
+	/**
+	 * The mapping as MappingService::executeMapping() takes it: it accepts a
+	 * polymorphic payload and hydrates arrays into a Mapping value object itself.
+	 *
+	 * @param mixed $mapping The requested mapping.
+	 *
+	 * @return array
+	 */
+	private function mappingPayload(mixed $mapping): array {
+		if (is_array($mapping) === false) {
+			return ['mapping' => $mapping];
+		}
+
+		return $mapping;
+
+	}//end mappingPayload()
+
+	/**
+	 * The validity fields of the test response: valid without validation,
+	 * else the schema validation's verdict.
+	 *
+	 * A resolved schema implies OpenRegister is installed (412 otherwise).
+	 * Validation lives on the ValidateObject handler; passing the Schema
+	 * entity lets it derive the schema object and run the unique-field and
+	 * extended-type checks too.
+	 *
+	 * @param MappingTestRequest $test         The test.
+	 * @param mixed              $resultObject The mapped result.
+	 *
+	 * @return array{isValid: bool, validationErrors: array}
+	 */
+	private function testReport(MappingTestRequest $test, mixed $resultObject): array {
+		if ($test->validates() === false) {
+			return ['isValid' => true, 'validationErrors' => []];
+		}
+
+		return $this->validationReport(
+			result: $test->openRegisters->getValidateHandler()->validateObject(object: $resultObject, schema: $test->schema)
 		);
 
-	}//end test()
+	}//end testReport()
+
+	/**
+	 * Resolve the schema a mapping test validates against.
+	 *
+	 * Resolved via setSchema(), not getMapper('schema'): getMapper()'s first
+	 * parameter is a register, so it searched every register for an object with
+	 * the schema id. setSchema() resolves numeric ids, uuids and slugs and
+	 * rethrows DoesNotExistException.
+	 *
+	 * @param \OCA\OpenRegister\Service\ObjectService|null $openRegisters OpenRegister's object service, null when not installed.
+	 * @param mixed                                          $schemaId      The requested schema, empty for none.
+	 *
+	 * @return object|false The schema entity, false when none was requested, or the error response.
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md
+	 */
+	private function resolveTestSchema(?\OCA\OpenRegister\Service\ObjectService $openRegisters, mixed $schemaId): object|false {
+		if (empty($schemaId) === true) {
+			return false;
+		}
+
+		if ($openRegisters === null) {
+			return $this->openRegistersMissing();
+		}
+
+		$schema = $this->findTestSchema(openRegisters: $openRegisters, schemaId: $schemaId);
+		if ($schema === null) {
+			return $this->testSchemaNotFound();
+		}
+
+		return $schema;
+	}//end resolveTestSchema()
+
+	/**
+	 * The schema entity for a requested schema, or null when there is none.
+	 *
+	 * @param \OCA\OpenRegister\Service\ObjectService $openRegisters OpenRegister's object service.
+	 * @param mixed                                   $schemaId      The requested schema.
+	 *
+	 * @return object|null
+	 */
+	private function findTestSchema(\OCA\OpenRegister\Service\ObjectService $openRegisters, mixed $schemaId): ?object {
+		try {
+			return $openRegisters->setSchema($schemaId)->getCurrentSchemaEntity();
+		} catch (DoesNotExistException $exception) {
+			return null;
+		}
+
+	}//end findTestSchema()
+
+	/**
+	 * The 412 for a schema test without OpenRegister installed.
+	 *
+	 * @return JSONResponse
+	 */
+	private function openRegistersMissing(): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'error' => $this->l->t('Setup error'),
+				'message' => $this->l->t('OpenRegisters must be installed to validate schema.'),
+			],
+			statusCode: 412
+		);
+
+	}//end openRegistersMissing()
+
+	/**
+	 * The 404 for a schema test against a schema that does not exist.
+	 *
+	 * @return JSONResponse
+	 */
+	private function testSchemaNotFound(): JSONResponse {
+		return new JSONResponse(
+			data: [
+				'error' => $this->l->t('Not found'),
+				'message' => $this->l->t('The specified schema could not be found.'),
+			],
+			statusCode: 404
+		);
+
+	}//end testSchemaNotFound()
+
+	/**
+	 * Turn a schema validation result into the test response's validity fields.
+	 *
+	 * @param object $result The validation result (Opis ValidationResult).
+	 *
+	 * @return array{isValid: bool, validationErrors: array} The validity fields.
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md
+	 */
+	private function validationReport(object $result): array {
+		$validationErrors = [];
+		if ($result->hasError() === true) {
+			// Class imported without use because it only exists when OpenRegisters is installed.
+			$validationErrors = (new \Opis\JsonSchema\Errors\ErrorFormatter())->format(error: $result->error());
+		}
+
+		return ['isValid' => $result->isValid(), 'validationErrors' => $validationErrors];
+	}//end validationReport()
 
 	/**
 	 * Saves a mapping object.
@@ -310,17 +439,91 @@ class MappingsController extends Controller {
 		$object = (array)$data['object'];
 		unset($object['id'], $object['uuid'], $object['@self']);
 
+		// 🔴 THE DEFAULT REGISTER IS A QUESTION, NOT A LITERAL.
+		//
+		// This used to read `($data['register'] ?? 'openconnector')`. The app's
+		// own register was renamed to `integriq` by
+		// {@see \OCA\Integriq\Repair\MigrateRegisterSlug}, and that step runs
+		// per instance, so both slugs are live across the estate. On an instance
+		// that has run it, every request that did not name a register wrote into
+		// a register that is not there. OpenRegister does not raise for that: the
+		// row is absent, so the write lands nowhere the UI will read back, and
+		// the response is a 200 carrying an object nobody can find again.
+		//
+		// A caller-supplied register is used as given. Those come from the
+		// register picker, whose options are live `openregister_registers` rows
+		// fetched by getObjects() below, so they already carry this instance's
+		// actual slug and resolving them a second time would only add a way to
+		// be wrong.
+		$register = trim((string)($data['register'] ?? ''));
+		if ($register === '') {
+			$resolution = $this->resolveOwnRegister();
+			if ($resolution === null || $resolution->isResolved() === false) {
+				// 409, not 404: the ROUTE is fine and the mapping result is
+				// fine. What is missing is this instance's register, which an
+				// admin fixes by running the repair step or provisioning the
+				// register. Returning the empty success this branch used to
+				// produce is the defect itself.
+				return new JSONResponse(
+					[
+						'error' => $this->l->t(
+							'This instance has no Integriq register, so there is nowhere to save the result. '
+							. 'Run the Integriq repair step, or name a register explicitly in the request.'
+						),
+					],
+					409
+				);
+			}
+
+			$register = $resolution->slug;
+		}//end if
+
 		// OR's ObjectService::saveObject signature is `(object, register?,
 		// schema?)`. Prior code passed the register slug as the first arg
 		// — a TypeError under the new signature, which surfaced as 500.
 		$saved = $openRegisters->saveObject(
-			object:   $object,
-			register: ($data['register'] ?? 'openconnector'),
-			schema:   ($data['schema'] ?? 'mapping')
+			object: $object,
+			options: RegisterSave::options(register: $register, schema: $data['schema'] ?? 'mapping')
 		);
 
 		return new JSONResponse($saved->getObject());
 	}//end saveObject()
+
+	/**
+	 * Ask this instance which slug its Integriq register answers to.
+	 *
+	 * Resolved from the container rather than injected, for the same reason
+	 * getObjects() resolves RegisterMapper that way: OpenRegister is an optional
+	 * dependency, and a constructor argument typed to one of its classes makes
+	 * every route on this controller fail to build on an instance without it,
+	 * including the routes that never touch a register. The one caller has
+	 * already established that OpenRegister is present before it asks.
+	 *
+	 * @return RegisterSlugResolution|null The resolution, or null when the
+	 *                                     resolver itself could not be resolved,
+	 *                                     which is an OpenRegister too old to
+	 *                                     publish the contract. Handled like an
+	 *                                     absent register by the caller, because
+	 *                                     in both cases this instance cannot say
+	 *                                     where the write should go.
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md
+	 */
+	private function resolveOwnRegister(): ?RegisterSlugResolution {
+		try {
+			$resolver = $this->container->get(RegisterSlugResolverInterface::class);
+		} catch (\Throwable $e) {
+			$this->logger->warning(
+				'[MappingsController] could not resolve RegisterSlugResolverInterface, so the default register '
+				. 'cannot be determined: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+
+			return null;
+		}
+
+		return $resolver->resolve(canonical: self::SELF_REGISTER);
+	}//end resolveOwnRegister()
 
 	/**
 	 * Retrieves a list of objects to map to.
@@ -345,7 +548,7 @@ class MappingsController extends Controller {
 			// OpenRegister's ObjectService no longer exposes getRegisters();
 			// fetch the register list via the mapper directly.
 			try {
-				$registerMapper = \OC::$server->get(RegisterMapper::class);
+				$registerMapper = $this->container->get(RegisterMapper::class);
 				$data['availableRegisters'] = $registerMapper->findAll();
 			} catch (\Throwable $e) {
 				$this->logger->warning(

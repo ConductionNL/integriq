@@ -3,7 +3,7 @@
 /**
  * Integriq environment CRUD controller.
  *
- * Thin, routed wrapper over {@see \OCA\Integriq\Service\EnvironmentService}
+ * Thin, routed wrapper over {@see EnvironmentServiceInterface}
  * (environments-and-promotion REQ-001/REQ-005). Environment CRUD is gated by
  * the ADR-023 `environment.manage` action key, distinct from the
  * `environment.promote` key that gates the promotion endpoints on
@@ -29,8 +29,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use InvalidArgumentException;
-use OCA\Integriq\Service\ActionAuthService;
-use OCA\Integriq\Service\EnvironmentService;
+use OCA\Integriq\Service\ActionAuthServiceInterface;
+use OCA\Integriq\Service\EnvironmentServiceInterface;
+use OCA\OpenRegister\Exception\ValidationException;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -51,20 +52,20 @@ class EnvironmentController extends Controller {
 	 *
 	 * @param string $appName The name of the app.
 	 * @param IRequest $request The request object.
-	 * @param EnvironmentService $environmentService The environment CRUD service.
+	 * @param EnvironmentServiceInterface $environmentService The environment CRUD service.
 	 * @param IL10N $l The localization service.
 	 * @param IUserSession $userSession The user session.
-	 * @param ActionAuthService $actionAuth The action authorization service.
+	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		$appName,
 		IRequest $request,
-		private readonly EnvironmentService $environmentService,
+		private readonly EnvironmentServiceInterface $environmentService,
 		private readonly IL10N $l,
 		private readonly IUserSession $userSession,
-		private readonly ActionAuthService $actionAuth,
+		private readonly ActionAuthServiceInterface $actionAuth,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -106,7 +107,9 @@ class EnvironmentController extends Controller {
 	 * Create an environment (REQ-001 scenario 1).
 	 *
 	 * `#[NoAdminRequired]` + the ADR-023 `environment.manage` action gate in
-	 * the body (hydra no-admin-idor gate).
+	 * the body (hydra no-admin-idor gate). A payload the environment schema
+	 * refuses (for example a role outside source, target and both) is the
+	 * caller's error, so OpenRegister's ValidationException answers 400.
 	 *
 	 * @return JSONResponse The created environment object.
 	 *
@@ -131,7 +134,7 @@ class EnvironmentController extends Controller {
 
 		try {
 			$environment = $this->environmentService->create(data: $data);
-		} catch (InvalidArgumentException $e) {
+		} catch (InvalidArgumentException | ValidationException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
 			return new JSONResponse(

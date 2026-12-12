@@ -62,6 +62,17 @@ class Request implements IRequest {
 	private string $method;
 
 	/**
+	 * Test hook: when set, the next construction throws it (and clears it).
+	 *
+	 * Stands in for a future Nextcloud whose constructor changed, the failure
+	 * EndpointService::triggerFromFlow() degrades to a problem response. Only
+	 * the stub has it; a test checks for it and skips under a real server.
+	 *
+	 * @var \Throwable|null
+	 */
+	public static ?\Throwable $failNextConstruction = null;
+
+	/**
 	 * Constructor — mirrors the real class's public signature.
 	 *
 	 * @param array $vars Request vars (`method`, `get`, `post`, `params`, `urlParams`, ...).
@@ -77,6 +88,12 @@ class Request implements IRequest {
 		$csrfTokenManager = null,
 		string $stream = 'php://input',
 	) {
+		if (self::$failNextConstruction !== null) {
+			$failure = self::$failNextConstruction;
+			self::$failNextConstruction = null;
+			throw $failure;
+		}
+
 		$this->method = ($vars['method'] ?? 'GET');
 		$this->parameters = array_merge(
 			($vars['get'] ?? []),

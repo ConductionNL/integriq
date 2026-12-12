@@ -17,12 +17,14 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/openconnector-adopt-or-abstractions/tasks.md#task-7
+ * @spec openspec/changes/archive/2026-06-14-openconnector-adopt-or-abstractions/tasks.md#task-7
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service;
 
-use Adbar\Dot;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -45,7 +47,7 @@ use Symfony\Component\Uid\Uuid;
  * @SuppressWarnings(PHPMD.StaticAccess)
  * @SuppressWarnings(PHPMD.UnusedLocalVariable)
  */
-class SourceMappingService {
+class SourceMappingService implements SourceMappingServiceInterface {
 
 	/**
 	 * Default MongoDB action payload skeleton.
@@ -63,7 +65,7 @@ class SourceMappingService {
 	 * @param IAppManager $appManager Used to detect whether the OpenRegister app is installed.
 	 * @param ContainerInterface $container PSR-11 container used to resolve OpenRegister services.
 	 *
-	 * @spec openspec/changes/openconnector-adopt-or-abstractions/tasks.md#task-7
+	 * @spec openspec/changes/archive/2026-06-14-openconnector-adopt-or-abstractions/tasks.md#task-7
 	 */
 	public function __construct(
 		private readonly IAppManager $appManager,
@@ -188,45 +190,6 @@ class SourceMappingService {
 
 		return $result['document'];
 	}//end findObject()
-
-	/**
-	 * Updates an object in MongoDB.
-	 *
-	 * @param array $filters The filter to search the object with (id).
-	 * @param array $update The fields that should be updated.
-	 * @param array $config The configuration to be used by the call.
-	 *
-	 * @return array The updated object.
-	 *
-	 * @throws GuzzleException When the HTTP request fails.
-	 *
-	 * @spec openspec/specs/object-service-shim/spec.md
-	 *
-	 * @orphaned-write-capability exclude Deferred, NOT dismissed — tracked in
-	 * ConductionNL/integriq#1535. Zero production callers, verified on both
-	 * `origin/development` and the app-id rename branch, so the finding is
-	 * pre-existing rather than rename damage. Most likely an unused arm of this
-	 * Mongo-backend CRUD shim, in which case the fix is deletion — but that is
-	 * unrelated behaviour change and does not belong in an app-id rename.
-	 */
-	public function updateObject(array $filters, array $update, array $config): array {
-		$client = $this->getClient(config: $config);
-
-		$dotUpdate = new Dot($update);
-
-		$object = self::BASE_OBJECT;
-		$object['filter'] = $filters;
-		$object['update']['$set'] = $update;
-		$object['upsert'] = true;
-		$object['dataSource'] = $config['mongodbCluster'];
-
-		$returnData = $client->post(
-			uri: 'action/updateOne',
-			options: ['json' => $object]
-		);
-
-		return $this->findObject(filters: $filters, config: $config);
-	}//end updateObject()
 
 	/**
 	 * Delete an object according to a filter (id specifically).

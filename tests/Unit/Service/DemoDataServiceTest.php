@@ -1,8 +1,14 @@
 <?php
 
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
 namespace Unit\Service;
 
 use OCA\Integriq\Service\DemoDataService;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\App\IAppManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -34,6 +40,7 @@ class DemoDataServiceTest extends TestCase {
 	}
 
 	protected function tearDown(): void {
+		FunctionShadow::reset();
 		$file = $this->descriptor();
 		if (is_file($file) === true) {
 			unlink($file);
@@ -158,6 +165,48 @@ class DemoDataServiceTest extends TestCase {
 		$this->service()->install();
 	}
 
+	/**
+	 * Only the objects reach the importer: the descriptor's schemas and register
+	 * are integriq's own, and imported under the demo namespace they became a
+	 * second set of schemas with the same slugs that held every demo object.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	public function testOnlyTheObjectsAreHandedToTheImporter(): void {
+		file_put_contents(
+			$this->descriptor(),
+			json_encode(
+				[
+					'openapi' => '3.0.0',
+					'components' => [
+						'registers' => ['integriq' => ['slug' => 'integriq']],
+						'schemas' => ['consumer' => ['slug' => 'consumer']],
+						'objects' => [['@self' => ['register' => 'integriq', 'schema' => 'consumer'], 'name' => 'Demo']],
+					],
+				]
+			)
+		);
+
+		$importer = new class {
+			public array $data = [];
+
+			public function importFromApp(string $appId, array $data, string $version, bool $force): array {
+				$this->data = $data;
+
+				return [];
+			}
+		};
+		$this->container->method('get')->willReturn($importer);
+
+		$this->service()->install();
+
+		$this->assertSame(expected: ['objects'], actual: array_keys($importer->data['components']));
+		$this->assertCount(expectedCount: 1, haystack: $importer->data['components']['objects']);
+		$this->assertSame(expected: '3.0.0', actual: $importer->data['openapi']);
+	}//end testOnlyTheObjectsAreHandedToTheImporter()
+
 	public function testInstallCountsTheObjectsInTheFileNotTheImportersReply(): void {
 		file_put_contents(
 			$this->descriptor(),
@@ -192,4 +241,69 @@ class DemoDataServiceTest extends TestCase {
 		$this->assertSame('integriq.demo', $importer->seen['appId']);
 		$this->assertTrue($importer->seen['force']);
 	}
+
+	/**
+	 * The refusals name what is wrong, a descriptor without an objects list
+	 * imports zero objects, and the import is logged with its counts.
+	 *
+	 * @return void
+	 */
+	public function testInstallRefusalsAndTheLoggedImport(): void {
+		$messages = [];
+		try {
+			$this->service()->install();
+		} catch (\RuntimeException $e) {
+			$messages[] = $e->getMessage();
+		}
+
+		file_put_contents($this->descriptor(), '[1');
+		try {
+			$this->service()->install();
+		} catch (\RuntimeException $e) {
+			$messages[] = str_replace($this->appPath, '(app)', $e->getMessage());
+		}
+
+		$this->assertSame(
+			[
+				'No demo dataset ships with this app (/lib/Settings/integriq_mock_register.json not found).',
+				'The demo dataset is not valid JSON: (app)/lib/Settings/integriq_mock_register.json',
+			],
+			$messages
+		);
+
+		file_put_contents($this->descriptor(), json_encode(['components' => ['objects' => 'not a list']]));
+		$importer = new class {
+			public array $seen = [];
+
+			public function importFromApp(string $appId, array $data, string $version, bool $force): array {
+				$this->seen = [$appId, $data, $version, $force];
+				return ['registers' => 'x', 'schemas' => null];
+			}
+		};
+		$this->container->method('get')->willReturn($importer);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')
+			->with('[DemoDataService] imported demo data: 0 object(s), 1 register(s), 0 schema(s).', ['app' => 'integriq']);
+
+		$result = (new DemoDataService($this->appManager, $this->container, $logger))->install();
+
+		$this->assertSame(['objects' => 0, 'registers' => 1, 'schemas' => 0], $result);
+		$this->assertSame(['integriq.demo', ['components' => ['objects' => 'not a list']], '1.2.3', true], $importer->seen);
+	}//end testInstallRefusalsAndTheLoggedImport()
+
+	public function testInstallThrowsWhenTheDescriptorCannotBeRead(): void {
+		file_put_contents($this->descriptor(), json_encode(['components' => ['objects' => [['a' => 1]]]]));
+		$descriptor = $this->descriptor();
+		FunctionShadow::override(
+			'file_get_contents',
+			static fn (array $args, callable $real): string|false => $args[0] === $descriptor ? false : $real(...$args)
+		);
+		$this->container->expects($this->never())->method('get');
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('The demo dataset could not be read: ' . $descriptor);
+
+		$this->service()->install();
+	}
 }
+

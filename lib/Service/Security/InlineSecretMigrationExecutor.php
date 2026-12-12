@@ -3,6 +3,9 @@
 /**
  * Integriq Inline Secret Migration Executor.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Phase C (executor half) of ocon#151 / ADR-064 §6. Where
  * {@see InlineSecretMigrationPlanner} only REPORTS what would migrate, this
  * class actually REWRITES LIVE CREDENTIALS: for every `source` object that
@@ -58,9 +61,6 @@
  * @copyright 2026 Conduction B.V. <info@conduction.nl>
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
@@ -70,8 +70,13 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Security;
 
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionException;
 use ReflectionMethod;
@@ -89,9 +94,22 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @SuppressWarnings(PHPMD.ExcessiveClassLength)
  *
- * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+ * ExcessiveClassComplexity is suppressed rather than worked around. The class
+ * measured 48 before `migrateEverything()` and 50 after, and phpmd's fleet
+ * threshold fires at 50 — so the budget was already spent and any new method
+ * would have tripped it. The alternatives were all worse than saying so here:
+ * a `phpmd.baseline.xml` entry hides a NEW violation among 386 inherited ones,
+ * raising the threshold in `phpmd.xml` diverges this repo from the shared
+ * `conduction/hydra-gates` ruleset for one class, and moving the estate-wide
+ * driver into a class of its own breaks the symmetry with
+ * `InlineSecretMigrationPlanner::planEverything()`, which is what makes the
+ * dry-run/real-run pairing readable. Splitting this class is worth doing and is
+ * not worth doing inside a review-fix PR.
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ *
+ * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
  */
-class InlineSecretMigrationExecutor {
+class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInterface {
 
 	/**
 	 * The app id the broker authorises against a credential's allowedApps, and
@@ -99,12 +117,7 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @var string
 	 */
-	// Frozen on the old id: this is NOT this app's Nextcloud app id but the identity
-	// OpenRegister's credential broker matches against a stored credential's
-	// `allowedApps` (strict in_array). Every credential minted so far carries
-	// "openconnector"; renaming it fails every brokered resolve CLOSED.
-	// Moves only with a credential re-provisioning pass.
-	public const APP_ID = 'openconnector';
+	public const APP_ID = BrokeredCallServiceInterface::APP_ID;
 
 	/**
 	 * FQCN of the OpenRegister credential broker, resolved lazily — the class
@@ -132,6 +145,31 @@ class InlineSecretMigrationExecutor {
 	private const ORG_RESOLUTION_PARAMETER = 'actingOrganisationId';
 
 	/**
+	 * The four count buckets of a run, at zero.
+	 *
+	 * @var array{migrated: int, failed: int, blocked: int, skipped: int}
+	 */
+	private const NO_COUNTS = [
+		'migrated' => 0,
+		'failed' => 0,
+		'blocked' => 0,
+		'skipped' => 0,
+	];
+
+	/**
+	 * The record outcome and count bucket of each reason a field is left alone.
+	 *
+	 * @var array<string, string>
+	 */
+	private const REFUSAL_BUCKETS = [
+		'already-migrated' => 'skipped',
+		'needs-manual-review' => 'blocked',
+		'nothing-to-do' => 'skipped',
+		'no-organisation' => 'blocked',
+		'empty-on-reread' => 'skipped',
+	];
+
+	/**
 	 * Lazily resolved broker instance (per-process memo).
 	 *
 	 * @var object|null
@@ -139,16 +177,32 @@ class InlineSecretMigrationExecutor {
 	private ?object $broker = null;
 
 	/**
+	 * The schema the current run is migrating.
+	 *
+	 * Run-scoped state rather than a tenth parameter threaded through
+	 * migrateSource → migrateField → mintVerifyNull → applyMigration.
+	 * mintVerifyNull already takes nine arguments; an extra one would trip
+	 * phpmd's parameter-list rule and would be passed unchanged the whole way
+	 * down. Set once at the top of a run, read only by readRawEntity() and
+	 * applyMigration(), and never mutated inside one.
+	 *
+	 * @var string
+	 */
+	private string $currentSchema = InlineSecretMigrationPlanner::SCHEMA;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param OrObjectService $objectService The OpenRegister object service (raw reads + source saves).
-	 * @param InlineSecretMigrationPlanner $planner The read-safe planner reused for classification + the post-run gate.
+	 * @param InlineSecretMigrationPlannerInterface $planner The read-safe planner reused for classification + the post-run gate.
 	 * @param LoggerInterface $logger Secret-free logging only.
+	 * @param ContainerInterface $container App container the OpenRegister credential broker is resolved from.
 	 */
 	public function __construct(
 		private readonly OrObjectService $objectService,
-		private readonly InlineSecretMigrationPlanner $planner,
+		private readonly InlineSecretMigrationPlannerInterface $planner,
 		private readonly LoggerInterface $logger,
+		private readonly ContainerInterface $container,
 	) {
 
 	}//end __construct()
@@ -166,217 +220,350 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @throws RuntimeException When the broker is unavailable or too old to migrate safely (nothing is rewritten).
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	public function migrateAll(int $limit = 1000): array {
-		$broker = $this->assertBrokerCapable();
+		// Delegates to the generic run so the mint → verify → write → null loop
+		// exists once. The `source` key names are preserved because
+		// RemoveMigratedSourceSecretFields and the OCC command read them.
+		$run = $this->migrateSchema(schema: InlineSecretMigrationPlanner::SCHEMA, limit: $limit);
 
-		$prePlan = $this->planner->planAll(limit: $limit);
-
-		$sources = [];
-		$totals = [
-			'migrated' => 0,
-			'failed' => 0,
-			'blocked' => 0,
-			'skipped' => 0,
+		return [
+			'sources' => $run['objects'],
+			'totalSources' => $run['totalObjects'],
+			'migrated' => $run['migrated'],
+			'failed' => $run['failed'],
+			'blocked' => $run['blocked'],
+			'skipped' => $run['skipped'],
+			'postRun' => $run['postRun'],
 		];
 
-		foreach ((array)$prePlan['sources'] as $planned) {
-			$uuid = (string)($planned['uuid'] ?? '');
-			$name = (string)($planned['name'] ?? $uuid);
-			if ($uuid === '') {
+	}//end migrateAll()
+
+	/**
+	 * Perform a REAL run across EVERY migratable schema.
+	 *
+	 * The counterpart of {@see InlineSecretMigrationPlanner::planEverything()},
+	 * and the reason it exists: the dry-run planned every schema in `MIGRATABLE`
+	 * while the real run called {@see migrateAll()}, which is hardcoded to
+	 * `source`. `sender_identity` was therefore reported as `wouldMigrate: N` by
+	 * `--dry-run` and migrated 0 by the real run — a divergence an operator sees
+	 * as a migration that silently does nothing (integriq#2104 review
+	 * 5264751700, blocker 2).
+	 *
+	 * `migrateAll()` stays as the `source` entry point, and its `postRun.clean`
+	 * is still the SOURCE-only Phase D gate that
+	 * {@see \OCA\Integriq\Repair\RemoveMigratedSourceSecretFields} reads —
+	 * folding another schema into that number would block source's property
+	 * removal on an unrelated schema's state. The per-schema runs are returned
+	 * separately for exactly that reason.
+	 *
+	 * @param integer $limit Maximum objects to inspect per schema.
+	 *
+	 * @return array{schemas: array<string,mixed>, migrated: int, failed: int,
+	 *         blocked: int, skipped: int} The per-schema runs and their totals.
+	 *         Deliberately NO `clean` key: `migrateSchema()` already returns one
+	 *         inside `postRun`, meaning the post-run RE-PLAN verdict (nothing
+	 *         pending AND nothing needing manual review). A second `clean` here
+	 *         would mean something narrower — no failures and no blocks, while a
+	 *         manual-review field counts as `skipped` — and nothing read it
+	 *         (integriq#2104 review 5266971176).
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-signing-key-is-held-in-the-broker-not-in-the-register
+	 */
+	public function migrateEverything(int $limit = 1000): array {
+		$schemas  = [];
+		$migrated = 0;
+		$failed   = 0;
+		$blocked  = 0;
+		$skipped  = 0;
+
+		foreach (array_keys(InlineSecretMigrationPlanner::MIGRATABLE) as $schema) {
+			$run = $this->migrateSchema(schema: $schema, limit: $limit);
+			$schemas[$schema] = $run;
+			$migrated += (int)$run['migrated'];
+			$failed   += (int)$run['failed'];
+			$blocked  += (int)$run['blocked'];
+			$skipped  += (int)$run['skipped'];
+		}
+
+		return [
+			'schemas'  => $schemas,
+			'migrated' => $migrated,
+			'failed'   => $failed,
+			'blocked'  => $blocked,
+			'skipped'  => $skipped,
+		];
+
+	}//end migrateEverything()
+
+	/**
+	 * Migrate one schema's estate.
+	 *
+	 * The generic form of {@see migrateAll()}, which stays as the `source` entry
+	 * point because its `postRun.clean` is the SOURCE Phase D gate that
+	 * {@see \OCA\Integriq\Repair\RemoveMigratedSourceSecretFields} reads. Folding
+	 * another schema into that number would block source's property removal on an
+	 * unrelated schema's state.
+	 *
+	 * Every safety rule of migrateAll() applies unchanged: mint → verify
+	 * byte-for-byte → write the reference → null the inline value, per object per
+	 * field, with per-object isolation and no batch transaction.
+	 *
+	 * @param string $schema The schema slug to migrate.
+	 * @param int $limit Maximum objects to inspect.
+	 *
+	 * @return array{schema: string, objects: array<int, array<string, mixed>>, totalObjects: int,
+	 *     migrated: int, failed: int, blocked: int, skipped: int, postRun: array<string, mixed>}
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-enrol-sender-identity-in-credential-broker/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-signing-key-is-held-in-the-broker-not-in-the-register
+	 */
+	public function migrateSchema(string $schema, int $limit = 1000): array {
+		$broker = $this->assertBrokerCapable();
+		$this->currentSchema = $schema;
+
+		$prePlan = $this->planner->planSchema(schema: $schema, limit: $limit);
+		$migration = $this->migrateObjects(broker: $broker, planned: (array)$prePlan['objects']);
+
+		// Re-plan from FRESH raw reads so the gate reflects the true post-run
+		// state — a field we could not migrate keeps it closed.
+		$postPlan = $this->planner->planSchema(schema: $schema, limit: $limit);
+
+		return ['schema' => $schema, 'objects' => $migration['objects'], 'totalObjects' => (int)$prePlan['totalObjects']]
+			+ $migration['totals']
+			+ ['postRun' => $this->postRunGate(postPlan: $postPlan)];
+
+	}//end migrateSchema()
+
+	/**
+	 * Migrate every planned object, each on its own.
+	 *
+	 * @param object $broker The resolved credential broker.
+	 * @param array<int, array<string, mixed>> $planned The pre-plan's objects, each with `uuid` and `name`.
+	 *
+	 * @return array{objects: array<int, array<string, mixed>>, totals: array{migrated: int, failed: int, blocked: int, skipped: int}}
+	 */
+	private function migrateObjects(object $broker, array $planned): array {
+		$objects = [];
+		$totals = self::NO_COUNTS;
+
+		foreach ($planned as $entry) {
+			$run = new InlineSecretSourceRun(broker: $broker, uuid: (string)($entry['uuid'] ?? ''));
+			$run->name = (string)($entry['name'] ?? $run->uuid);
+			if ($run->uuid === '') {
 				continue;
 			}
 
-			// Per-source isolation: a single source's failure must never abort the batch.
-			$result = $this->migrateSource(broker: $broker, uuid: $uuid, name: $name);
+			// Per-object isolation: one object's failure never aborts the batch.
+			$result = $this->migrateSource(run: $run);
 
-			$sources[] = $result['record'];
-			$totals['migrated'] += $result['migrated'];
-			$totals['failed'] += $result['failed'];
-			$totals['blocked'] += $result['blocked'];
-			$totals['skipped'] += $result['skipped'];
-		}//end foreach
+			$objects[] = $result['record'];
+			$totals = $this->addCounts(totals: $totals, result: $result);
+		}
 
-		// Re-plan from FRESH raw reads so the Phase D gate reflects the true
-		// post-run state — a field we could not migrate keeps it closed.
-		$postPlan = $this->planner->planAll(limit: $limit);
+		return ['objects' => $objects, 'totals' => $totals];
+	}//end migrateObjects()
 
+	/**
+	 * Add one source's counts to the running totals.
+	 *
+	 * @param array{migrated: int, failed: int, blocked: int, skipped: int} $totals The totals so far.
+	 * @param array{migrated: int, failed: int, blocked: int, skipped: int} $result The source's outcome.
+	 *
+	 * @return array{migrated: int, failed: int, blocked: int, skipped: int}
+	 */
+	private function addCounts(array $totals, array $result): array {
+		foreach (array_keys($totals) as $bucket) {
+			$totals[$bucket] += $result[$bucket];
+		}
+
+		return $totals;
+	}//end addCounts()
+
+	/**
+	 * The post-run gate a fresh plan gives.
+	 *
+	 * @param array<string, mixed> $postPlan The plan read after the run.
+	 *
+	 * @return array{clean: bool, pending: int, manual: int}
+	 */
+	private function postRunGate(array $postPlan): array {
 		return [
-			'sources' => $sources,
-			'totalSources' => (int)$prePlan['totalSources'],
-			'migrated' => $totals['migrated'],
-			'failed' => $totals['failed'],
-			'blocked' => $totals['blocked'],
-			'skipped' => $totals['skipped'],
-			'postRun' => [
-				'clean' => (bool)$postPlan['clean'],
-				'pending' => (int)$postPlan['wouldMigrate'],
-				'manual' => (int)$postPlan['needsReview'],
-			],
+			'clean' => (bool)$postPlan['clean'],
+			'pending' => (int)$postPlan['wouldMigrate'],
+			'manual' => (int)$postPlan['needsReview'],
 		];
-	}//end migrateAll()
+	}//end postRunGate()
 
 	/**
 	 * Migrate one source. Reads the ENTITY raw (for organisation + owner, which
 	 * live as columns and are NOT in getObject()) and re-classifies from the
 	 * fresh raw data before touching any field.
 	 *
-	 * @param object $broker The resolved credential broker.
-	 * @param string $uuid The source UUID.
-	 * @param string $name The source's human-readable name (not a secret).
+	 * @param InlineSecretSourceRun $run The object, with its broker, uuid and name.
 	 *
 	 * @return array{record: array<string, mixed>, migrated: int, failed: int, blocked: int, skipped: int}
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
-	private function migrateSource(object $broker, string $uuid, string $name): array {
-		$entity = $this->readRawEntity(uuid: $uuid);
+	private function migrateSource(InlineSecretSourceRun $run): array {
+		$entity = $this->readRawEntity(uuid: $run->uuid);
 		if ($entity instanceof ObjectEntity === false) {
-			// Fail closed for the whole source; the post-run plan keeps the gate
-			// closed while its secret survives. Secret-free by construction.
-			$this->logger->warning(
-				'[integriq] inline-secret executor: raw source read failed; source left untouched',
-				['uuid' => $uuid]
-			);
-			return [
-				'record' => ['uuid' => $uuid, 'name' => $name, 'organisation' => null, 'fields' => [], 'readFailed' => true],
-				'migrated' => 0,
-				'failed' => 0,
-				'blocked' => 0,
-				'skipped' => 0,
-			];
+			return $this->unreadSource(run: $run);
 		}
 
-		$organisation = trim((string)($entity->getOrganisation() ?? ''));
-		$owner = trim((string)($entity->getOwner() ?? ''));
-		$rawData = $entity->getObject();
+		$run->organisation = trim((string)($entity->getOrganisation() ?? ''));
+		$run->owner = trim((string)($entity->getOwner() ?? ''));
+		$run->working = $entity->getObject();
 
 		// Re-classify from the fresh raw read: this is what makes the executor
 		// idempotent (a concurrently-migrated field now reads as a placeholder).
-		$freshPlan = $this->planner->planSource(uuid: $uuid, name: $name, rawData: $rawData);
+		$freshPlan = $this->planner->planSource(uuid: $run->uuid, name: $run->name, rawData: $run->working, schema: $this->currentSchema);
 
-		$working = $rawData;
+		return $this->migrateFields(run: $run, fields: (array)$freshPlan['fields']);
+	}//end migrateSource()
+
+	/**
+	 * The outcome of a source whose raw read failed: left untouched.
+	 *
+	 * Fail closed for the whole source; the post-run plan keeps the gate
+	 * closed while its secret survives. Secret-free by construction.
+	 *
+	 * @param InlineSecretSourceRun $run The object.
+	 *
+	 * @return array{record: array<string, mixed>, migrated: int, failed: int, blocked: int, skipped: int}
+	 */
+	private function unreadSource(InlineSecretSourceRun $run): array {
+		$this->logger->warning(
+			'[integriq] inline-secret executor: raw source read failed; source left untouched',
+			['uuid' => $run->uuid]
+		);
+		return ['record' => ['uuid' => $run->uuid, 'name' => $run->name, 'organisation' => null, 'fields' => [], 'readFailed' => true]]
+			+ self::NO_COUNTS;
+	}//end unreadSource()
+
+	/**
+	 * Migrate each freshly classified field of one source, in plan order.
+	 *
+	 * @param InlineSecretSourceRun $run The object.
+	 * @param array<int, array<string, mixed>> $fields The fresh plan's field classifications.
+	 *
+	 * @return array{record: array<string, mixed>, migrated: int, failed: int, blocked: int, skipped: int}
+	 */
+	private function migrateFields(InlineSecretSourceRun $run, array $fields): array {
 		$outcomes = [];
-		$counts = [
-			'migrated' => 0,
-			'failed' => 0,
-			'blocked' => 0,
-			'skipped' => 0,
-		];
+		$counts = self::NO_COUNTS;
 
-		foreach ((array)$freshPlan['fields'] as $classified) {
-			$field = (string)$classified['field'];
-			$state = (string)$classified['state'];
-			$provider = ($classified['provider'] ?? null);
-
-			$outcome = $this->migrateField(
-				broker: $broker,
-				uuid: $uuid,
-				name: $name,
-				field: $field,
-				state: $state,
-				provider: $provider,
-				organisation: $organisation,
-				owner: $owner,
-				working: $working
-			);
-
+		foreach ($fields as $classified) {
+			$outcome = $this->migrateField(run: $run, classified: $classified);
 			$outcomes[] = $outcome['record'];
 			$counts[$outcome['bucket']] += 1;
-		}//end foreach
+		}
 
-		$organisationOut = $organisation;
-		if ($organisation === '') {
+		$organisationOut = $run->organisation;
+		if ($run->organisation === '') {
 			$organisationOut = null;
 		}
 
-		return [
-			'record' => [
-				'uuid' => $uuid,
-				'name' => $name,
-				'organisation' => $organisationOut,
-				'fields' => $outcomes,
-			],
-			'migrated' => $counts['migrated'],
-			'failed' => $counts['failed'],
-			'blocked' => $counts['blocked'],
-			'skipped' => $counts['skipped'],
-		];
-	}//end migrateSource()
+		return ['record' => ['uuid' => $run->uuid, 'name' => $run->name, 'organisation' => $organisationOut, 'fields' => $outcomes]] + $counts;
+	}//end migrateFields()
 
 	/**
 	 * Classify-and-dispatch a single field: skip, block, or run mint→verify→null.
 	 *
-	 * `$working` is the source's in-progress data; on a successful migration it is
-	 * mutated IN PLACE (the ref written, the inline value nulled) — but only after
-	 * the save has persisted, so a half-written field never leaks into a later
-	 * field's save.
+	 * `$run->working` is the source's in-progress data; on a successful migration
+	 * it is mutated IN PLACE (the ref written, the inline value nulled) — but only
+	 * after the save has persisted, so a half-written field never leaks into a
+	 * later field's save.
 	 *
-	 * @param object $broker The resolved credential broker.
-	 * @param string $uuid The source UUID.
-	 * @param string $name The source name (label only, never a secret).
-	 * @param string $field The inline secret field name.
-	 * @param string $state The planner classification for this field.
-	 * @param string|null $provider The mapped broker provider (null unless would-migrate).
-	 * @param string $organisation The source's organisation UUID (may be empty).
-	 * @param string $owner The source's owner UID.
-	 * @param array<string, mixed> $working The source's in-progress data (mutated on success only).
+	 * @param InlineSecretSourceRun $run The object.
+	 * @param array<string, mixed> $classified The planner's `field`, `state` and `provider` for this field.
 	 *
 	 * @return array{record: array<string, mixed>, bucket: string}
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
-	private function migrateField(
-		object $broker,
-		string $uuid,
-		string $name,
-		string $field,
-		string $state,
-		?string $provider,
-		string $organisation,
-		string $owner,
-		array &$working,
-	): array {
-		if ($state === 'already-migrated') {
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'skipped', reason: 'already-migrated', bucket: 'skipped');
+	private function migrateField(InlineSecretSourceRun $run, array $classified): array {
+		$field = (string)$classified['field'];
+		$reason = $this->classificationRefusal(classified: $classified) ?? $this->sourceRefusal(run: $run, field: $field);
+		if ($reason !== null) {
+			$bucket = self::REFUSAL_BUCKETS[$reason];
+			return $this->fieldRecord(field: $field, provider: ($classified['provider'] ?? null), outcome: $bucket, reason: $reason, bucket: $bucket);
 		}
 
+		return $this->mintField(run: $run, classified: $classified);
+	}//end migrateField()
+
+	/**
+	 * Why the planner's classification leaves a field alone, or null when it would migrate.
+	 *
+	 * @param array<string, mixed> $classified The planner's `state` and `provider` for this field.
+	 *
+	 * @return string|null `already-migrated`, `needs-manual-review` or `nothing-to-do`; null to continue.
+	 */
+	private function classificationRefusal(array $classified): ?string {
 		// `authenticationConfig` (and any other unmappable field) is a multi-value
 		// bag no single inject-only provider can hold — a human must split it.
-		if ($state === 'needs-manual-review') {
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'blocked', reason: 'needs-manual-review', bucket: 'blocked');
+		$state = (string)$classified['state'];
+		if (in_array($state, ['already-migrated', 'needs-manual-review'], true) === true) {
+			return $state;
 		}
 
-		if ($state !== 'would-migrate' || $provider === null) {
+		if ($state !== 'would-migrate' || ($classified['provider'] ?? null) === null) {
 			// Defensive: the planner already drops `empty`; anything else is a no-op.
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'skipped', reason: 'nothing-to-do', bucket: 'skipped');
+			return 'nothing-to-do';
 		}
 
+		return null;
+	}//end classificationRefusal()
+
+	/**
+	 * Why the source itself stops a would-migrate field, or null when it can be minted.
+	 *
+	 * @param InlineSecretSourceRun $run The object.
+	 * @param string $field The inline secret field name.
+	 *
+	 * @return string|null `no-organisation` or `empty-on-reread`; null to mint.
+	 */
+	private function sourceRefusal(InlineSecretSourceRun $run, string $field): ?string {
 		// ADR-064 Rule 4: NEVER mint infrastructure at personal scope. No
 		// organisation ⇒ block, keeping the Phase D gate closed for a human.
-		if ($organisation === '') {
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'blocked', reason: 'no-organisation', bucket: 'blocked');
+		if ($run->organisation === '') {
+			return 'no-organisation';
 		}
 
-		$secret = ($working[$field] ?? null);
+		$secret = ($run->working[$field] ?? null);
 		if (is_string($secret) === false || $secret === '') {
 			// The fresh read no longer carries a plaintext secret here.
-			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'skipped', reason: 'empty-on-reread', bucket: 'skipped');
+			return 'empty-on-reread';
 		}
 
+		return null;
+	}//end sourceRefusal()
+
+	/**
+	 * Run mint → verify → null for a field every check admitted.
+	 *
+	 * @param InlineSecretSourceRun $run The object.
+	 * @param array<string, mixed> $classified The planner's `field` and `provider` for this field.
+	 *
+	 * @return array{record: array<string, mixed>, bucket: string}
+	 */
+	private function mintField(InlineSecretSourceRun $run, array $classified): array {
+		$field = (string)$classified['field'];
+
 		return $this->mintVerifyNull(
-			broker: $broker,
-			uuid: $uuid,
-			name: $name,
+			broker: $run->broker,
+			uuid: $run->uuid,
+			name: $run->name,
 			field: $field,
-			provider: $provider,
-			secret: $secret,
-			organisation: $organisation,
-			owner: $owner,
-			working: $working
+			provider: $classified['provider'],
+			secret: $run->working[$field],
+			organisation: $run->organisation,
+			owner: $run->owner,
+			working: $run->working
 		);
-	}//end migrateField()
+	}//end mintField()
 
 	/**
 	 * The safety-critical core: mint → VERIFY → (only then) write ref + null + save.
@@ -397,7 +584,7 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @return array{record: array<string, mixed>, bucket: string}
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	private function mintVerifyNull(
 		object $broker,
@@ -411,26 +598,22 @@ class InlineSecretMigrationExecutor {
 		array &$working,
 	): array {
 		// 1) MINT — organisation-scoped, allowedApps pinned so Guard 2 admits us.
+		// OpenRegister main mints through mintCredential(CredentialMint, CredentialMintOptions);
+		// older brokers through the positional mint(). BrokerMintCall picks the shape.
 		try {
-			// Positional args: $broker is only known to expose mint() — its parameter
-			// names cannot be verified statically (duck-typed cross-app class).
-			$credential = $broker->mint(
-				$name . ' — ' . $field,
-				$provider,
-				$owner,
-				[self::APP_ID],
-				$secret,
-				self::SCOPE_ORGANISATION,
-				$organisation
+			$credentialId = (new BrokerMintCall())->mint(
+				broker: $broker,
+				mint: [
+					'label'        => $name . ' — ' . $field,
+					'provider'     => $provider,
+					'owner'        => $owner,
+					'secret'       => $secret,
+					'organisation' => $organisation,
+				]
 			);
 		} catch (Throwable $e) {
 			$this->logFailure(step: 'mint', uuid: $uuid, field: $field, provider: $provider, e: $e);
 			return $this->fieldRecord(field: $field, provider: $provider, outcome: 'failed', reason: 'mint-failed', bucket: 'failed');
-		}
-
-		$credentialId = '';
-		if ($credential instanceof ObjectEntity === true) {
-			$credentialId = (string)$credential->getUuid();
 		}
 
 		if ($credentialId === '') {
@@ -460,10 +643,9 @@ class InlineSecretMigrationExecutor {
 		try {
 			$this->objectService->saveObject(
 				object: $candidate,
-				register: InlineSecretMigrationPlanner::REGISTER,
-				schema: InlineSecretMigrationPlanner::SCHEMA,
-				uuid: $uuid,
+				options: $this->migratedSourceOptions(uuid: $uuid),
 				_rbac: false,
+				// Unscoped: the inline secret migration runs as the system.
 				_multitenancy: false
 			);
 		} catch (Throwable $e) {
@@ -501,9 +683,28 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @return array<string, mixed> A new data array with the ref written and the inline value nulled.
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	private function applyMigration(array $data, string $field, string $credentialId): array {
+		// A schema may declare a SEPARATE, readable property to hold the
+		// reference instead of writing a placeholder over the secret in place.
+		// `sender_identity` does: the key becomes write-only while the reference
+		// stays readable, because a signing failure nobody can diagnose is how an
+		// operator ends up pasting the private key somewhere else.
+		$referenceField = $this->planner->referenceFieldFor(
+			schema: $this->currentSchema,
+			field: $field
+		);
+		if ($referenceField !== null) {
+			// The bare credential id, not a nested placeholder: the property is
+			// declared `type: string` and SenderIdentityService passes it straight
+			// to the broker's resolveInjectable().
+			$data[$referenceField] = $credentialId;
+			$data[$field] = null;
+
+			return $data;
+		}
+
 		$configuration = ($data['configuration'] ?? []);
 		if (is_array($configuration) === false) {
 			$configuration = [];
@@ -539,17 +740,19 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @return ObjectEntity|null The raw entity, or null when unreadable.
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	private function readRawEntity(string $uuid): ?ObjectEntity {
 		try {
 			$entity = $this->objectService->find(
 				id: $uuid,
-				register: InlineSecretMigrationPlanner::REGISTER,
-				schema: InlineSecretMigrationPlanner::SCHEMA,
+				options: new ObjectFindOptions(
+					register: InlineSecretMigrationPlanner::REGISTER,
+					schema: $this->currentSchema,
+					render: false
+				),
 				_rbac: false,
-				_multitenancy: false,
-				_render: false
+				_multitenancy: false
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(
@@ -574,7 +777,7 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @throws RuntimeException When the broker is unavailable or too old (nothing is rewritten).
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	private function assertBrokerCapable(): object {
 		if ($this->isBrokerClassAvailable() === false) {
@@ -587,10 +790,10 @@ class InlineSecretMigrationExecutor {
 
 		$broker = $this->resolveBroker();
 
-		if (method_exists($broker, 'mint') === false) {
+		if ((new BrokerMintCall())->canMint(broker: $broker) === false) {
 			throw new RuntimeException(
 				message: 'The installed OpenRegister credential broker cannot mint credentials '
-					. '(CredentialBrokerService::mint() is missing). Upgrade OpenRegister to a version that ships '
+					. '(neither CredentialBrokerService::mintCredential() nor mint() is present). Upgrade OpenRegister to a version that ships '
 					. 'sessionless minting (openregister#440) before migrating. Nothing was rewritten.'
 			);
 		}
@@ -616,7 +819,7 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @return bool Whether resolveInjectable() accepts the actingOrganisationId parameter.
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	private function brokerSupportsOrganisationResolution(object $broker): bool {
 		if (method_exists($broker, 'resolveInjectable') === false) {
@@ -655,9 +858,6 @@ class InlineSecretMigrationExecutor {
 	 * @throws RuntimeException When the container cannot resolve the broker.
 	 *
 	 * @spec exclude Container-resolution seam — lazy cross-app service lookup, no domain behavior (overridden in tests).
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) -- \OCP\Server is the only way to
-	 * lazily resolve a cross-app class that may not exist at DI wiring time.
 	 */
 	protected function resolveBroker(): object {
 		if ($this->broker !== null) {
@@ -665,7 +865,7 @@ class InlineSecretMigrationExecutor {
 		}
 
 		try {
-			$this->broker = \OCP\Server::get(self::BROKER_CLASS);
+			$this->broker = $this->container->get(self::BROKER_CLASS);
 		} catch (Throwable $e) {
 			throw new RuntimeException(
 				message: 'The OpenRegister credential broker could not be resolved: ' . $e->getMessage()
@@ -687,7 +887,7 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	private function logFailure(string $step, string $uuid, string $field, string $provider, ?Throwable $e): void {
 		$context = [
@@ -716,7 +916,7 @@ class InlineSecretMigrationExecutor {
 	 *
 	 * @return array{record: array<string, mixed>, bucket: string}
 	 *
-	 * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
+	 * @spec openspec/specs/source-credential-custody/spec.md#requirement-inline-secret-migration-executor
 	 */
 	private function fieldRecord(
 		string $field,
@@ -737,4 +937,18 @@ class InlineSecretMigrationExecutor {
 			'bucket' => $bucket,
 		];
 	}//end fieldRecord()
+
+	/**
+	 * Where a migrated source is saved: its register, schema and uuid.
+	 *
+	 * @param string $uuid The source's uuid.
+	 *
+	 * @return ObjectSaveOptions
+	 */
+	private function migratedSourceOptions(string $uuid): ObjectSaveOptions {
+		$target = new ObjectFindTarget(register: InlineSecretMigrationPlanner::REGISTER, schema: InlineSecretMigrationPlanner::SCHEMA);
+
+		return new ObjectSaveOptions(target: $target, uuid: $uuid);
+
+	}//end migratedSourceOptions()
 }//end class

@@ -11,6 +11,9 @@
  * @license   EUPL-1.2
  *
  * @spec openspec/specs/environments-and-promotion/spec.md#requirement-named-environments-are-openregister-objects-that-wrap-an-existing-source-for-connectivity-req-001
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -21,6 +24,7 @@ use InvalidArgumentException;
 use OCA\Integriq\Service\EnvironmentService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests environment CRUD + sourceRef existence validation.
@@ -66,11 +70,11 @@ class EnvironmentServiceTest extends TestCase {
 		);
 		$this->orObjectService->expects($this->once())
 			->method('saveObject')
-			->with(
-				['name' => 'Acceptance', 'slug' => 'acceptance', 'role' => 'target', 'sourceRef' => 'source-uuid'],
-				'integriq',
-				'environment'
-			)
+			->with(...LegacyObjectArgs::with(method: 'saveObject', expected: [
+					'object' => ['name' => 'Acceptance', 'slug' => 'acceptance', 'role' => 'target', 'sourceRef' => 'source-uuid'],
+					'register' => 'integriq',
+					'schema' => 'environment',
+				]))
 			->willReturn($created);
 
 		$result = $this->service->create(['name' => 'Acceptance', 'slug' => 'acceptance', 'role' => 'target', 'sourceRef' => 'source-uuid']);
@@ -132,4 +136,53 @@ class EnvironmentServiceTest extends TestCase {
 
 		$this->assertNull($this->service->resolveSource('dangling-uuid'));
 	}//end testResolveSourceReturnsNullWhenDangling()
+
+	/**
+	 * list() asks for the environment schema and keeps only object entities.
+	 *
+	 * @return void
+	 */
+	public function testListReturnsOnlyEnvironmentObjects(): void {
+		$test = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'test'], 'env-test');
+		$prod = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'prod'], 'env-prod');
+		$this->orObjectService->expects($this->once())->method('findAll')
+			->with(['filters' => ['register' => 'integriq', 'schema' => 'environment']])
+			->willReturn(['results' => ['skip' => $test, 'garbage' => ['slug' => 'raw'], 'last' => $prod], 'total' => 3]);
+
+		$this->assertSame([$test, $prod], $this->service->list());
+	}//end testListReturnsOnlyEnvironmentObjects()
+
+	/**
+	 * list() also reads a bare list without a `results` key.
+	 *
+	 * @return void
+	 */
+	public function testListReadsABareList(): void {
+		$test = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'test'], 'env-test');
+		$this->orObjectService->method('findAll')->willReturn([$test]);
+
+		$this->assertSame([$test], $this->service->list());
+	}//end testListReadsABareList()
+
+	/**
+	 * findBySlug() filters on the slug and returns the first object entity it finds.
+	 *
+	 * @return void
+	 */
+	public function testFindBySlugReturnsTheFirstObject(): void {
+		$env = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'acceptance'], 'env-acc');
+		$this->orObjectService->expects($this->once())->method('findAll')
+			->with(
+				[
+					'filters' => [
+						'register' => 'integriq',
+						'schema' => 'environment',
+						'slug' => 'acceptance',
+					],
+				]
+			)
+			->willReturn(['results' => [['not' => 'an entity'], $env]]);
+
+		$this->assertSame($env, $this->service->findBySlug('acceptance'));
+	}//end testFindBySlugReturnsTheFirstObject()
 }//end class

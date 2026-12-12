@@ -31,7 +31,7 @@
  *
  * @version GIT: <git_id>
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -41,7 +41,7 @@ namespace OCA\Integriq\Flow;
 /**
  * Deep-links a run-log entry back to the synchronization the step acted on.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 trait SynchronizationLogActions {
 
@@ -74,7 +74,7 @@ trait SynchronizationLogActions {
 	 *
 	 * @return array<int, array{label: string, href: string}> The links.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function logActions(array $entry): array {
 		$reference = $this->synchronizationIn(entry: $entry);
@@ -109,7 +109,7 @@ trait SynchronizationLogActions {
 	 *
 	 * @return string The reference, or an empty string when there is none.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function synchronizationIn(array $entry): string {
 		// `output` first: it is what the step PRODUCED, and on a step that
@@ -139,7 +139,7 @@ trait SynchronizationLogActions {
 	 *
 	 * @return string The reference, or an empty string.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function referenceIn(mixed $value, int $depth): string {
 		if (is_array($value) === false || $depth > self::SEARCH_DEPTH) {

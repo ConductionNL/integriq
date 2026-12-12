@@ -16,14 +16,20 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Controller;
 
-use OCA\Integriq\Service\ActionAuthService;
-use OCA\Integriq\Service\CallService;
-use OCA\Integriq\Service\SearchService;
+use OCA\Integriq\Kernel\AppIdentity;
+use OCA\Integriq\Service\ActionAuthServiceInterface;
+use OCA\Integriq\Service\CallServiceInterface;
+use OCA\Integriq\Service\SearchServiceInterface;
+use OCA\Integriq\Service\SourceTestServiceInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -34,7 +40,6 @@ use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserSession;
-use Psr\Log\LoggerInterface;
 
 /**
  * Controller for source-test and call-log endpoints.
@@ -51,6 +56,20 @@ use Psr\Log\LoggerInterface;
  */
 class SourcesController extends Controller {
 	/**
+	 * The call log search parameters this controller reads itself.
+	 *
+	 * @var string[]
+	 */
+	private const CALL_LOG_SEARCH_KEYS = ['date_from', 'date_to', 'endpoint', 'status_code', 'slow_requests'];
+
+	/**
+	 * A call slower than this many milliseconds is a slow request.
+	 *
+	 * @var integer
+	 */
+	private const SLOW_REQUEST_MS = 1000;
+
+	/**
 	 * Constructor for the SourcesController.
 	 *
 	 * @param string $appName The name of the app.
@@ -58,8 +77,7 @@ class SourcesController extends Controller {
 	 * @param OrObjectService $orObjectService The OR object service.
 	 * @param IL10N $l The localization service.
 	 * @param IUserSession $userSession The user session.
-	 * @param ActionAuthService $actionAuth The action authorization service.
-	 * @param LoggerInterface $logger Logger for source-test failures.
+	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
 	 *
 	 * @return void
 	 */
@@ -69,8 +87,7 @@ class SourcesController extends Controller {
 		private readonly OrObjectService $orObjectService,
 		private readonly IL10N $l,
 		private readonly IUserSession $userSession,
-		private readonly ActionAuthService $actionAuth,
-		private readonly LoggerInterface $logger,
+		private readonly ActionAuthServiceInterface $actionAuth,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -80,142 +97,47 @@ class SourcesController extends Controller {
 	 *
 	 * Admin-only: gated at the middleware layer via #[AuthorizedAdminSetting].
 	 *
-	 * @param SearchService $searchService Service used to strip special query parameters.
+	 * @param SearchServiceInterface $searchService Service used to strip special query parameters.
 	 *
 	 * @return JSONResponse A JSON response containing the filtered call logs and pagination.
 	 *
 	 * @spec openspec/specs/logs-and-statistics/spec.md
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
-	public function logs(SearchService $searchService): JSONResponse {
+	public function logs(SearchServiceInterface $searchService): JSONResponse {
 		try {
-			// Get filters from request.
 			$filters = $this->request->getParams();
-			$specialFilters = [];
+			$limit   = (int)($filters['_limit'] ?? 20);
+			$page    = (int)($filters['_page'] ?? 1);
+			$offset  = (($page - 1) * $limit);
 
-			// Pagination using _page and _limit.
-			if (isset($filters['_limit']) === true) {
-				$limit = (int)$filters['_limit'];
-			} else {
-				$limit = 20;
+			try {
+				$searchFilters = $this->callLogSearchFilters(params: $filters);
+			} catch (\InvalidArgumentException $e) {
+				return new JSONResponse(['error' => $e->getMessage()], 400);
 			}
 
-			if (isset($filters['_page']) === true) {
-				$page = (int)$filters['_page'];
-			} else {
-				$page = 1;
-			}
+			// Underscore keys (_limit, _page, _sort) are dropped with the other special query params.
+			$filters = $searchService->unsetSpecialQueryParams(filters: array_diff_key($filters, array_flip(self::CALL_LOG_SEARCH_KEYS)));
 
-			$offset = (($page - 1) * $limit);
-			unset($filters['_limit'], $filters['_page']);
-
-			// Handle special filters.
-			if (empty($filters['date_from']) === false) {
-				$specialFilters['date_from'] = $filters['date_from'];
-				unset($filters['date_from']);
-			}
-
-			if (empty($filters['date_to']) === false) {
-				$specialFilters['date_to'] = $filters['date_to'];
-				unset($filters['date_to']);
-			}
-
-			if (empty($filters['endpoint']) === false) {
-				$specialFilters['endpoint_like'] = '%' . $filters['endpoint'] . '%';
-				unset($filters['endpoint']);
-			}
-
-			if (empty($filters['status_code']) === false) {
-				$statusCodes = explode(',', $filters['status_code']);
-				if (count($statusCodes) === 2) {
-					$specialFilters['status_code_range'] = $statusCodes;
-				}
-
-				unset($filters['status_code']);
-			}
-
-			if (empty($filters['slow_requests']) === false) {
-				$specialFilters['slow_requests'] = 5000;
-				// 5 seconds in milliseconds.
-				unset($filters['slow_requests']);
-			}
-
-			// Build search conditions and parameters.
-			$searchConditions = [];
-			$searchParams = [];
-
-			if (empty($specialFilters['date_from']) === false) {
-				$searchConditions[] = 'created >= ?';
-				$searchParams[] = $specialFilters['date_from'];
-			}
-
-			if (empty($specialFilters['date_to']) === false) {
-				$searchConditions[] = 'created <= ?';
-				$searchParams[] = $specialFilters['date_to'];
-			}
-
-			if (empty($specialFilters['endpoint_like']) === false) {
-				$searchConditions[] = 'endpoint LIKE ?';
-				$searchParams[] = $specialFilters['endpoint_like'];
-			}
-
-			if (empty($specialFilters['status_code_range']) === false) {
-				$searchConditions[] = 'status_code >= ? AND status_code <= ?';
-				$searchParams = array_merge($searchParams, $specialFilters['status_code_range']);
-			}
-
-			if (empty($specialFilters['slow_requests']) === false) {
-				$searchConditions[] = "JSON_EXTRACT(response, '$.responseTime') > ?";
-				$searchParams[] = $specialFilters['slow_requests'];
-			}
-
-			$sortFields = [];
-			if (empty($filters['_sort']) === false && is_array($filters['_sort']) === true) {
-				// Have some control of what to be sortable.
-				$allowedSortFields = ['created', 'status_code', 'endpoint'];
-				foreach ($filters['_sort'] as $field => $direction) {
-					if (in_array($field, $allowedSortFields, true) === true) {
-						if (strtoupper($direction) === 'DESC') {
-							$dir = 'DESC';
-						} else {
-							$dir = 'ASC';
-						}
-
-						$sortFields[$field] = $dir;
-					}
-				}
-
-				unset($filters['_sort']);
-			}
-
-			// Remove special query params from filters.
-			$filters = $searchService->unsetSpecialQueryParams(filters: $filters);
-
-			// Get call logs with filters and pagination via OR ObjectService.
-			$orFilters = array_merge(['register' => 'integriq', 'schema' => 'call_log'], $filters);
 			$matches = $this->orObjectService->findAll(
 				config: [
-					'filters' => $orFilters,
+					// The call log scope is applied last, so a request parameter cannot widen it.
+					'filters' => array_merge($filters, $searchFilters, ['register' => AppIdentity::APP_ID, 'schema' => 'call_log']),
 					'limit' => $limit,
 					'offset' => $offset,
 				]
 			);
 			$callLogs = ($matches['results'] ?? $matches);
-			$total = ($matches['total'] ?? count($callLogs));
+			$total    = ($matches['total'] ?? count($callLogs));
 
+			$pages       = 1;
+			$currentPage = 1;
 			if ($limit > 0) {
-				$pages = ceil($total / $limit);
-			} else {
-				$pages = 1;
-			}
-
-			if ($limit > 0) {
+				$pages       = ceil($total / $limit);
 				$currentPage = (floor($offset / $limit) + 1);
-			} else {
-				$currentPage = 1;
 			}
 
-			// Return flattened paginated response.
 			return new JSONResponse(
 				[
 					'results' => $callLogs,
@@ -231,11 +153,114 @@ class SourcesController extends Controller {
 	}//end logs()
 
 	/**
+	 * The call log search filters a request sets, as OpenRegister property filters (#2853).
+	 *
+	 * `date_from` / `date_to` bound `created`, `status_code` is one code or a
+	 * `low,high` range on `statusCode`, and `slow_requests` keeps calls that took
+	 * longer than a second. An empty value sets nothing. `endpoint` is refused:
+	 * a call record holds no endpoint to filter on.
+	 *
+	 * @param array $params The request parameters.
+	 *
+	 * @return array<string, mixed> The property filters.
+	 *
+	 * @throws \InvalidArgumentException When a value cannot be read; the caller answers 400.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-per-source-call-log-listing-and-outbound-test-call-req-003
+	 */
+	private function callLogSearchFilters(array $params): array {
+		$filters = [];
+		$created = [];
+		foreach (['date_from' => 'gte', 'date_to' => 'lte'] as $key => $operator) {
+			if (empty($params[$key]) === true) {
+				continue;
+			}
+
+			$created[$operator] = $this->callLogTime(value: (string)$params[$key], endOfDay: $operator === 'lte', key: $key);
+		}
+
+		if ($created !== []) {
+			$filters['created'] = $created;
+		}
+
+		if (empty($params['status_code']) === false) {
+			$filters['statusCode'] = $this->callLogStatusCodes(value: (string)$params['status_code']);
+		}
+
+		if (empty($params['slow_requests']) === false) {
+			$filters['durationMs'] = ['gt' => self::SLOW_REQUEST_MS];
+		}
+
+		if (empty($params['endpoint']) === false) {
+			throw new \InvalidArgumentException($this->l->t('The endpoint filter is not supported on call logs.'));
+		}
+
+		return $filters;
+	}//end callLogSearchFilters()
+
+	/**
+	 * A call log date bound as an ISO 8601 time; a bare date as an upper bound covers that whole day.
+	 *
+	 * @param string  $value    The request value.
+	 * @param boolean $endOfDay Whether a bare date means the end of that day.
+	 * @param string  $key      The parameter name, for the error.
+	 *
+	 * @return string The time.
+	 *
+	 * @throws \InvalidArgumentException When the value is no date.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-per-source-call-log-listing-and-outbound-test-call-req-003
+	 */
+	private function callLogTime(string $value, bool $endOfDay, string $key): string {
+		try {
+			$time = new \DateTimeImmutable($value);
+		} catch (\Exception $e) {
+			throw new \InvalidArgumentException($this->l->t('%1$s is not a date.', [$key]));
+		}
+
+		if ($endOfDay === true && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
+			$time = $time->setTime(23, 59, 59);
+		}
+
+		return $time->format('c');
+	}//end callLogTime()
+
+	/**
+	 * A status code filter: one code, or an inclusive `low,high` range.
+	 *
+	 * @param string $value The request value.
+	 *
+	 * @return integer|array<string, integer> The code, or its range.
+	 *
+	 * @throws \InvalidArgumentException When the value is not one or two codes.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-per-source-call-log-listing-and-outbound-test-call-req-003
+	 */
+	private function callLogStatusCodes(string $value): int|array {
+		$parts = array_map('trim', explode(',', $value));
+		foreach ($parts as $part) {
+			if (preg_match('/^[1-5]\d{2}$/', $part) !== 1) {
+				throw new \InvalidArgumentException($this->l->t('status_code takes one code or a low,high range, such as 400,499.'));
+			}
+		}
+
+		if (count($parts) === 1) {
+			return (int)$parts[0];
+		}
+
+		if (count($parts) !== 2 || (int)$parts[0] > (int)$parts[1]) {
+			throw new \InvalidArgumentException($this->l->t('status_code takes one code or a low,high range, such as 400,499.'));
+		}
+
+		return ['gte' => (int)$parts[0], 'lte' => (int)$parts[1]];
+	}//end callLogStatusCodes()
+
+	/**
 	 * Test a source.
 	 *
 	 * This method fires a test call to the source and returns the response.
 	 *
-	 * @param CallService $callService The CallService used to dispatch the outbound test call.
+	 * @param SourceTestServiceInterface $sourceTestService Fires the outbound test call (shared with the connection health job).
 	 * @param string $id The UUID of the source to test.
 	 *
 	 * @return JSONResponse A JSON response containing the test results.
@@ -244,10 +269,11 @@ class SourcesController extends Controller {
 	 * @NoCSRFRequired
 	 *
 	 * @spec openspec/specs/logs-and-statistics/spec.md
+	 * @spec openspec/specs/connection-registry/spec.md#requirement-the-health-job-probes-linked-sources-every-hour-req-conn-005
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function test(CallService $callService, string $id): JSONResponse {
+	public function test(SourceTestServiceInterface $sourceTestService, string $id): JSONResponse {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return new JSONResponse(['error' => $this->l->t('Not authenticated')], \OCP\AppFramework\Http::STATUS_UNAUTHORIZED);
@@ -258,7 +284,7 @@ class SourcesController extends Controller {
 		// ObjectService::find() throws DoesNotExistException on a missing
 		// UUID — catch it so the response is a clean 404 instead of 500.
 		try {
-			$source = $this->orObjectService->find(id: $id, register: 'integriq', schema: 'source', _rbac: false, _multitenancy: false);
+			$source = $this->orObjectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'source'), _rbac: false);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(data: ['error' => $this->l->t('Not Found')], statusCode: 404);
 		}
@@ -305,32 +331,20 @@ class SourcesController extends Controller {
 			}
 		}
 
-		// Fire the call with persistLog:false — an interactive connection test returns the
-		// live response but must NOT write a CallLog: persisting one runs a full OpenRegister
-		// object save plus a source-rate-limit mutation (test noise + latency). And any engine
-		// failure must surface as clean JSON, never an empty 200 the UI cannot interpret, so
-		// the whole call is wrapped: the Test-connection modal always gets a readable result.
-		try {
-			$callLog = $callService->call(
-				source: $source,
-				endpoint: $endpoint,
-				method: $method,
-				config: $config,
-				persistLog: false
-			);
-		} catch (\Throwable $e) {
-			$this->logger->error(
-				'Source test failed: ' . $e->getMessage(),
-				['app' => 'integriq', 'sourceId' => $id, 'exception' => $e]
-			);
+		// The call itself lives in SourceTestService, shared with the
+		// connection health job, so a probe and this button test a source the
+		// same way. It fires with persistLog:false and never throws: the
+		// Test-connection modal always gets a readable result.
+		$test = $sourceTestService->run(source: $source, endpoint: $endpoint, method: $method, config: $config);
+
+		if ($test['outcome'] === SourceTestServiceInterface::OUTCOME_FAILED) {
 			return new JSONResponse(
-				data: ['error' => $this->l->t('The source test could not be completed: %s', [$e->getMessage()])],
+				data: ['error' => $this->l->t('The source test could not be completed: %s', [$test['error']])],
 				statusCode: \OCP\AppFramework\Http::STATUS_BAD_GATEWAY
 			);
 		}
 
-		$result = $callLog->getObject();
-		if (is_array($result) === false || isset($result['response']) === false) {
+		if ($test['outcome'] === SourceTestServiceInterface::OUTCOME_NO_RESPONSE) {
 			// The engine returned without a usable response (e.g. an early-exit CallLog).
 			// Give the UI an explicit error rather than an empty/opaque body.
 			return new JSONResponse(
@@ -338,6 +352,8 @@ class SourcesController extends Controller {
 				statusCode: \OCP\AppFramework\Http::STATUS_BAD_GATEWAY
 			);
 		}
+
+		$result = $test['result'];
 
 		return new JSONResponse($result);
 	}//end test()
@@ -351,7 +367,7 @@ class SourcesController extends Controller {
 	 * traffic to an upstream, so it follows the `dead-letter-replay`
 	 * admin-only posture rather than this app's older IDOR-prone convention.
 	 *
-	 * @param CallService $callService The CallService used to trip the breaker.
+	 * @param CallServiceInterface $callService The CallService used to trip the breaker.
 	 * @param string $id The UUID of the source to trip.
 	 *
 	 * @return JSONResponse The updated breaker state, or 404 when the source is unknown.
@@ -363,9 +379,9 @@ class SourcesController extends Controller {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-manual-circuit-breaker-trip-and-reset-req-009
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
-	public function tripCircuitBreaker(CallService $callService, string $id): JSONResponse {
+	public function tripCircuitBreaker(CallServiceInterface $callService, string $id): JSONResponse {
 		try {
-			$source = $this->orObjectService->find(id: $id, register: 'integriq', schema: 'source', _rbac: false, _multitenancy: false);
+			$source = $this->orObjectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'source'), _rbac: false);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(data: ['error' => $this->l->t('Not Found')], statusCode: 404);
 		}
@@ -388,7 +404,7 @@ class SourcesController extends Controller {
 	 * Admin-only, CSRF-protected — see {@see tripCircuitBreaker()} for the
 	 * rationale.
 	 *
-	 * @param CallService $callService The CallService used to reset the breaker.
+	 * @param CallServiceInterface $callService The CallService used to reset the breaker.
 	 * @param string $id The UUID of the source to reset.
 	 *
 	 * @return JSONResponse The updated breaker state, or 404 when the source is unknown.
@@ -396,9 +412,9 @@ class SourcesController extends Controller {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-manual-circuit-breaker-trip-and-reset-req-009
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
-	public function resetCircuitBreaker(CallService $callService, string $id): JSONResponse {
+	public function resetCircuitBreaker(CallServiceInterface $callService, string $id): JSONResponse {
 		try {
-			$source = $this->orObjectService->find(id: $id, register: 'integriq', schema: 'source', _rbac: false, _multitenancy: false);
+			$source = $this->orObjectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'source'), _rbac: false);
 		} catch (DoesNotExistException $e) {
 			return new JSONResponse(data: ['error' => $this->l->t('Not Found')], statusCode: 404);
 		}

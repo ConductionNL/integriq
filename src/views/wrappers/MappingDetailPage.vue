@@ -97,6 +97,13 @@
 							}}
 						</p>
 					</dd>
+					<dt>{{ t('integriq', 'Run by other apps') }}</dt>
+					<dd>
+						<MappingCallableByField
+							:value="mapping.callableBy || []"
+							:disabled="saving"
+							@update="onUpdateCallableBy" />
+					</dd>
 				</dl>
 			</section>
 
@@ -161,6 +168,10 @@
 						@inputError="sampleParseError = $event" />
 				</section>
 			</div>
+
+			<RegressionSuitePanel
+				subjectType="mapping"
+				:subjectId="suiteSubjectId" />
 		</div>
 	</CnDetailPage>
 </template>
@@ -172,9 +183,12 @@ import { NcButton, NcCheckboxRadioSwitch } from '@nextcloud/vue'
 import PlayOutlineIcon from 'vue-material-design-icons/PlayOutline.vue'
 import RestoreIcon from 'vue-material-design-icons/Restore.vue'
 import AutomationDeprecationNotice from '../../components/AutomationDeprecationNotice.vue'
+import MappingCallableByField from '../../components/mapping/MappingCallableByField.vue'
 import MappingResultPanel from '../../components/mapping/MappingResultPanel.vue'
+import RegressionSuitePanel from '../../components/regression/RegressionSuitePanel.vue'
 import MappingRulesEditor from './MappingRulesEditor.vue'
 import { asObjectMap, asUnsetList } from '../../components/mapping/mappingShape.js'
+import { subjectIdOf } from '../../components/regression/regressionCases.js'
 import { EVENT_OPEN_TEST_MAPPING, modalBus } from '../../handlers/modalBus.js'
 import liveObjectSubscription from '../../mixins/liveObjectSubscription.js'
 import { useObjectStore } from '../../store/objectStore.js'
@@ -188,11 +202,13 @@ export default {
 	components: {
 		AutomationDeprecationNotice,
 		CnDetailPage,
+		MappingCallableByField,
 		MappingRulesEditor,
 		MappingResultPanel,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		PlayOutlineIcon,
+		RegressionSuitePanel,
 		RestoreIcon,
 	},
 
@@ -259,6 +275,11 @@ export default {
 
 		hasMapping() {
 			return !!this.mapping && Object.keys(this.mapping).length > 0
+		},
+
+		/** @spec openspec/changes/archive/2026-11-24-automation-integration-regression-tests/specs/integration-regression-tests/spec.md#requirement-a-suite-run-replays-every-case-without-calling-the-source-or-writing-req-irt-003 */
+		suiteSubjectId() {
+			return subjectIdOf(this.mapping, this.resolvedId)
 		},
 
 		/** @spec openspec/specs/mapping-editor-ui/spec.md */
@@ -463,6 +484,19 @@ export default {
 		 */
 		onTogglePassThrough(value) {
 			return this.persistPatch({ passThrough: !!value })
+		},
+
+		/**
+		 * Persist the apps allowed to run this mapping by event. Saved with the
+		 * mapping, so it needs the same right as changing its rules.
+		 *
+		 * @param {string[]} next The normalised app ids.
+		 * @return {Promise<void>} Resolves once the patch has been persisted.
+		 *
+		 * @spec openspec/specs/woo-index-mapping/spec.md#requirement-a-mapping-names-the-apps-allowed-to-run-it-by-event-req-woom-002
+		 */
+		onUpdateCallableBy(next) {
+			return this.persistPatch({ callableBy: next })
 		},
 
 		/**

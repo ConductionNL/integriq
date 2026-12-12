@@ -10,6 +10,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -17,7 +20,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Exception\AuthenticationException;
-use OCA\Integriq\Service\AuthorizationService;
+use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Service\EndpointService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http\JSONResponse;
@@ -35,7 +38,7 @@ use ReflectionClass;
 class EndpointServiceNcSessionRuleTest extends TestCase {
 
 	/**
-	 * @var AuthorizationService|\PHPUnit\Framework\MockObject\MockObject
+	 * @var OpenRegisterCredentialBridge|\PHPUnit\Framework\MockObject\MockObject
 	 */
 	private $authorizationService;
 
@@ -52,7 +55,7 @@ class EndpointServiceNcSessionRuleTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->authorizationService = $this->createMock(AuthorizationService::class);
+		$this->authorizationService = $this->createMock(OpenRegisterCredentialBridge::class);
 
 		$reflection = new ReflectionClass(EndpointService::class);
 		$this->service = $reflection->newInstanceWithoutConstructor();
@@ -84,11 +87,9 @@ class EndpointServiceNcSessionRuleTest extends TestCase {
 	 * Skip when the harness has no `OC\AppFramework\Http`.
 	 *
 	 * `EndpointService` imports the INTERNAL `OC\AppFramework\Http` for its
-	 * status constants, and the unit bootstrap stubs only `OCP\*` plus a
-	 * handful of `OC\Hooks` classes — so every pre-existing branch that
-	 * returns one of those constants is unreachable in this suite. That is a
-	 * harness gap, not a defect in the code under test, and it predates
-	 * #1068: the `nc-session` branch itself uses no such constant, which is
+	 * status constants. `tests/bootstrap.php` loads a stub of it whenever
+	 * Nextcloud is absent, so this guard only fires in a harness that has
+	 * neither. The `nc-session` branch itself uses no such constant, which is
 	 * why the tests that cover it run unconditionally.
 	 *
 	 * @return void
@@ -96,7 +97,7 @@ class EndpointServiceNcSessionRuleTest extends TestCase {
 	private function requireInternalHttpClass(): void {
 		if (class_exists('OC\AppFramework\Http') === false) {
 			$this->markTestSkipped(
-				'Requires the internal OC\AppFramework\Http class, which the unit bootstrap does not stub.'
+				'Requires OC\AppFramework\Http (stubbed by tests/bootstrap.php when Nextcloud is absent).'
 			);
 		}
 

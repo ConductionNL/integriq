@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -23,6 +26,11 @@ use Psr\Log\LoggerInterface;
  * Tests for the DSO payload parser service.
  */
 class DSOParserServiceTest extends TestCase {
+
+	/**
+	 * The base of a toepasbare-regels concept URI, as STAM's activiteitId carries it.
+	 */
+	private const TOEPASBARE_REGELS = 'http://toepasbare-regels.omgevingswet.overheid.nl/';
 
 	/**
 	 * @var DSOParserService
@@ -107,7 +115,7 @@ class DSOParserServiceTest extends TestCase {
 			'indieningsdatum' => '2024-06-15',
 			'aanvrager' => ['bsn' => '999993653', 'naam' => 'Test'],
 			'locatie' => ['bagAdres' => ['postcode' => '1234AB']],
-			'activiteiten' => [['code' => 'bouwen-01', 'omschrijving' => 'Bouwen']],
+			'activiteiten' => [['code' => 'Demo-0000-Bouwen', 'omschrijving' => 'Bouwen']],
 		];
 
 		$errors = $this->parser->validatePayload($payload);
@@ -149,7 +157,7 @@ class DSOParserServiceTest extends TestCase {
 			'indieningsdatum' => '2024-06-15',
 			'aanvrager' => ['naam' => 'Test'],
 			'locatie' => ['bagAdres' => []],
-			'activiteiten' => [['code' => 'bouwen-01']],
+			'activiteiten' => [['code' => 'Demo-0000-Bouwen']],
 		];
 
 		$errors = $this->parser->validatePayload($payload);
@@ -170,7 +178,7 @@ class DSOParserServiceTest extends TestCase {
 			'indieningsdatum' => '2024-06-15',
 			'aanvrager' => ['bsn' => '123456789', 'naam' => 'Test'],
 			'locatie' => ['bagAdres' => []],
-			'activiteiten' => [['code' => 'bouwen-01']],
+			'activiteiten' => [['code' => 'Demo-0000-Bouwen']],
 		];
 
 		$errors = $this->parser->validatePayload($payload);
@@ -192,7 +200,7 @@ class DSOParserServiceTest extends TestCase {
 			'indieningsdatum' => '2024-06-15',
 			'aanvrager' => ['bsn' => '999993653', 'naam' => 'Jansen'],
 			'locatie' => ['bagAdres' => ['postcode' => '1234AB', 'huisnummer' => '10']],
-			'activiteiten' => [['code' => 'bouwen-01', 'omschrijving' => 'Bouwen']],
+			'activiteiten' => [['code' => 'Demo-0000-Bouwen', 'omschrijving' => 'Bouwen']],
 			'bouwkosten' => '250000',
 		];
 
@@ -204,7 +212,7 @@ class DSOParserServiceTest extends TestCase {
 		$this->assertSame(250000.0, $request['bouwkosten']);
 		$this->assertSame('999993653', $request['aanvrager']['bsn']);
 		$this->assertCount(1, $request['activiteiten']);
-		$this->assertSame('bouwen-01', $request['activiteiten'][0]['code']);
+		$this->assertSame('Demo-0000-Bouwen', $request['activiteiten'][0]['activityId']);
 
 	}//end testParseVerzoekExtractsAllFields()
 
@@ -233,5 +241,172 @@ class DSOParserServiceTest extends TestCase {
 		$this->assertEqualsWithDelta(52.370216, $request['locatie']['geometrie']['coordinates'][1], 0.0001);
 
 	}//end testParseLocatieConvertsGMLPoint()
+
+	/**
+	 * The bijlagen references come out as a fixed `{name, url}` shape: `naam`
+	 * is the name, the URL path is the fallback, and an entry without a URL
+	 * is kept so the download job can record it as failed.
+	 *
+	 * @spec openspec/changes/archive/2026-11-26-dso-attachments-on-the-request/tasks.md#task-1.2
+	 *
+	 * @return void
+	 */
+	public function testParseRequestReturnsAttachmentsAsNameAndUrl(): void {
+		$payload = [
+			'verzoekId' => 'dso-12345',
+			'type' => 'aanvraag',
+			'bijlagen' => [
+				['naam' => 'bouwtekening.pdf', 'type' => 'tekening', 'url' => 'https://dso-lv.nl/docs/abc123'],
+				['type' => 'rapport', 'url' => 'https://dso-lv.nl/docs/constructie.pdf?v=2'],
+				['naam' => 'zonder-url.pdf'],
+				'not-an-entry',
+			],
+		];
+
+		$request = $this->parser->parseRequest($payload);
+
+		$this->assertSame(
+			[
+				['name' => 'bouwtekening.pdf', 'url' => 'https://dso-lv.nl/docs/abc123'],
+				['name' => 'constructie.pdf', 'url' => 'https://dso-lv.nl/docs/constructie.pdf?v=2'],
+				['name' => 'zonder-url.pdf', 'url' => ''],
+			],
+			$request['bijlagen']
+		);
+
+	}//end testParseRequestReturnsAttachmentsAsNameAndUrl()
+
+	/**
+	 * Per activiteit the parser keeps the STAM identifiers and the
+	 * onderliggende activiteit, in integriq's JSON field names. The STAM XML
+	 * element names behind them are not verified yet (task 1.1).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-activiteiten-array-tagged-with-zaaktypen
+	 */
+	public function testParseRequestKeepsTheStamActivityIdentifiers(): void {
+		$request = $this->parser->parseRequest(
+			[
+				'verzoekId' => 'dso-stam-1',
+				'activiteiten' => [
+					[
+						'imowId' => 'nl.imow-gm0000.activiteit.DemoMilieu',
+						'activityId' => 'Demo-0000-Milieu',
+						'activityName' => 'Milieubelastende activiteit',
+						'volgnr' => 2,
+						'underlying' => ['imowId' => 'nl.imow-gm0000.activiteit.DemoTankstation', 'activityName' => 'Tankstation'],
+					],
+				],
+			]
+		);
+
+		$this->assertSame(
+			[
+				'imowId' => 'nl.imow-gm0000.activiteit.DemoMilieu',
+				'activityId' => 'Demo-0000-Milieu',
+				'activityName' => 'Milieubelastende activiteit',
+				'volgnr' => '2',
+				'underlying' => ['imowId' => 'nl.imow-gm0000.activiteit.DemoTankstation', 'activityId' => null, 'activityName' => 'Tankstation'],
+			],
+			$request['activiteiten'][0]
+		);
+
+	}//end testParseRequestKeepsTheStamActivityIdentifiers()
+
+	/**
+	 * A projectactiviteit under STAM 6.3.1's own element names (verzoek-6.3.1.xsd,
+	 * values from the published example "2025073100001_STAM6 Aanvraag vergunning")
+	 * parses to the same fields; the onderliggende activiteit follows the XSD's
+	 * OnderliggendeActiviteit type, which no published example carries.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.2
+	 */
+	public function testTheStamElementNamesParse(): void {
+		$request = $this->parser->parseRequest(
+			payload: [
+				'activiteiten' => [
+					[
+						'activiteitId' => self::TOEPASBARE_REGELS . '00000001003214345000/id/concept/'
+							. 'IndieningsvereistenVergunningnl.imow-mnre1034.activiteit.Tankstation',
+						'imowId' => 'nl.imow-mnre1034.activiteit.Tankstation',
+						'activiteitnaam' => 'Tankstation',
+						'volgnummer' => '1',
+					],
+					[
+						'activiteitId' => self::TOEPASBARE_REGELS . '00000001001876387000/id/concept/'
+							. 'IndieningsvereistenVergunningnl.imow-gm0599.activiteit.Zonnecollector',
+						'imowId' => 'nl.imow-gm0599.activiteit.Zonnecollector',
+						'activiteitnaam' => 'Zonnepaneel of zonnecollector bouwen, in stand houden of gebruiken',
+						'volgnummer' => '2',
+						'onderliggendeActiviteit' => [
+							'activiteitId' => self::TOEPASBARE_REGELS . '00000001001876387000/id/concept/'
+								. 'IndieningsvereistenVergunningnl.imow-gm0599.activiteit.Bouwen',
+							'imowId' => 'nl.imow-gm0599.activiteit.Bouwen',
+							'activiteitnaam' => 'Bouwen',
+						],
+					],
+				],
+			]
+		);
+
+		$this->assertSame(expected: 'nl.imow-mnre1034.activiteit.Tankstation', actual: $request['activiteiten'][0]['imowId']);
+		$this->assertStringEndsWith(suffix: 'activiteit.Tankstation', string: $request['activiteiten'][0]['activityId']);
+		$this->assertSame(expected: 'Tankstation', actual: $request['activiteiten'][0]['activityName']);
+		$this->assertSame(expected: '1', actual: $request['activiteiten'][0]['volgnr']);
+		$this->assertNull(actual: $request['activiteiten'][0]['underlying']);
+		$this->assertSame(expected: '2', actual: $request['activiteiten'][1]['volgnr']);
+		$this->assertSame(expected: 'nl.imow-gm0599.activiteit.Bouwen', actual: $request['activiteiten'][1]['underlying']['imowId']);
+		$this->assertSame(expected: 'Bouwen', actual: $request['activiteiten'][1]['underlying']['activityName']);
+
+	}//end testTheStamElementNamesParse()
+
+	/**
+	 * Every imow-id a published STAM 6 example carries fits the
+	 * `dso_activity_mapping.imowId` pattern, so a row can be made for it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.1
+	 */
+	public function testRealImowIdsFitTheMappingPattern(): void {
+		$fragment = json_decode(
+			json: (string)file_get_contents(filename: __DIR__ . '/../../../lib/Settings/register.d/dso-activity-mapping.json'),
+			associative: true
+		);
+		$pattern = null;
+		foreach ($fragment['components']['schemas'] as $schema) {
+			$pattern ??= ($schema['properties']['imowId']['pattern'] ?? null);
+		}
+
+		$this->assertIsString(actual: $pattern);
+		$imowIds = ['nl.imow-mnre1034.activiteit.Tankstation', 'nl.imow-gm0599.activiteit.Zonnecollector', 'nl.imow-mnre1034.activiteit.Zendmasten'];
+		foreach ($imowIds as $imowId) {
+			$this->assertMatchesRegularExpression(pattern: '/' . $pattern . '/', string: $imowId);
+		}
+
+	}//end testRealImowIdsFitTheMappingPattern()
+
+	/**
+	 * An activiteit with only the old `code` field returns that value as
+	 * `activityId`, and `omschrijving` as `activityName`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#scenario-the-old-integriq-code-field-still-parses
+	 */
+	public function testTheOldCodeFieldStillParses(): void {
+		$request = $this->parser->parseRequest(
+			['activiteiten' => [['code' => 'Demo-0000-Kappen', 'omschrijving' => 'Kappen'], ['activiteitCode' => 'Demo-0000-Uitrit']]]
+		);
+
+		$this->assertSame('Demo-0000-Kappen', $request['activiteiten'][0]['activityId']);
+		$this->assertSame('Kappen', $request['activiteiten'][0]['activityName']);
+		$this->assertNull($request['activiteiten'][0]['imowId']);
+		$this->assertSame('Demo-0000-Uitrit', $request['activiteiten'][1]['activityId']);
+
+	}//end testTheOldCodeFieldStillParses()
 
 }//end class

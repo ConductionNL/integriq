@@ -32,7 +32,11 @@ namespace OCA\Integriq\Service;
 
 use Adbar\Dot;
 use InvalidArgumentException;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Zgw\ZgwNotificationPullListener;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -53,7 +57,7 @@ use Throwable;
  *
  * @spec openspec/specs/notificaties-api-connector/spec.md
  */
-class NotificatiesSubscriberService {
+class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInterface {
 	/**
 	 * Abonnement lifecycle statuses (design.md Decision 5).
 	 *
@@ -84,18 +88,22 @@ class NotificatiesSubscriberService {
 	 *
 	 * @param ORObjectService $objectService The OR ObjectService for data access.
 	 * @param CallService $callService Outbound HTTP calls against a `Source` (abonnement CRUD, no new client).
-	 * @param EventService $eventService Normalizes inbound notifications into the CloudEvents pipe (REQ-003/REQ-011).
+	 * @param CloudEventEmitterInterface $eventService Normalizes inbound notifications into the CloudEvents pipe (REQ-003/REQ-011).
 	 * @param WebhookSignatureService $signatureService Reused for its secret-generation algorithm only (Decision 2 — no `whsec_` prefix).
 	 * @param IURLGenerator $urlGenerator Builds this app's absolute callback URL per abonnement.
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics (cascade-delete failures, etc.).
+	 * @param ZgwNotificationPullListener|null $pullListener Pulls the resource an installed ZGW set owns (zgw-connectors-for-dossiq D3).
+	 * @param SourceDestructionService|null $sourceDestruction Purges the object a `destroy` notification names (REQ-SDP-002).
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly CallService $callService,
-		private readonly EventService $eventService,
+		private readonly CloudEventEmitterInterface $eventService,
 		private readonly WebhookSignatureService $signatureService,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
+		private readonly ?ZgwNotificationPullListener $pullListener = null,
+		private readonly ?SourceDestructionService $sourceDestruction = null,
 	) {
 
 	}//end __construct()
@@ -158,7 +166,7 @@ class NotificatiesSubscriberService {
 		$abonnementData['url'] = $result['url'];
 		if ($result['error'] === null) {
 			$abonnementData['status'] = self::STATUS_ACTIVE;
-			$abonnementData['lastError'] = null;
+			$abonnementData['lastError'] = '';
 		}
 
 		return $this->persistAbonnement(data: $abonnementData, id: $abonnementId);
@@ -177,7 +185,7 @@ class NotificatiesSubscriberService {
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-registration-update-and-deletion-against-the-remote-api-req-001
 	 */
 	public function updateAbonnement(string $id, array $config): ObjectEntity {
-		$abonnement = $this->objectService->find(id: $id, register: 'integriq', schema: 'notificaties_abonnement');
+		$abonnement = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement'));
 		$data = $this->mergeAbonnementConfig(current: $abonnement->getObject(), config: $config);
 
 		$source = $this->resolveSource(sourceId: (string)($data['sourceId'] ?? ''));
@@ -201,7 +209,7 @@ class NotificatiesSubscriberService {
 		$data['lastError'] = $this->settlementError(call: $call, verb: 'update');
 		if ($data['lastError'] === null) {
 			$data['status'] = self::STATUS_ACTIVE;
-			$data['lastError'] = null;
+			$data['lastError'] = '';
 		}
 
 		return $this->persistAbonnement(data: $data, id: $id);
@@ -245,8 +253,9 @@ class NotificatiesSubscriberService {
 				'authScheme' => (string)($config['authScheme'] ?? ''),
 				'status' => self::STATUS_PENDING,
 			],
-			register: 'integriq',
-			schema: 'notificaties_abonnement'
+			options: RegisterSave::options(register: 'integriq', schema: 'notificaties_abonnement'),
+			// The controller's action gate authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end persistPendingAbonnement()
@@ -262,9 +271,9 @@ class NotificatiesSubscriberService {
 	private function persistAbonnement(array $data, string $id): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $data,
-			register: 'integriq',
-			schema: 'notificaties_abonnement',
-			uuid: $id
+			options: RegisterSave::options(register: 'integriq', schema: 'notificaties_abonnement', uuid: $id),
+			// The controller's action gate authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
 		);
 
 	}//end persistAbonnement()
@@ -295,8 +304,7 @@ class NotificatiesSubscriberService {
 				'authorizationType' => 'apiKey',
 				'authorizationConfiguration' => ['apiKey' => $secret],
 			],
-			register: 'integriq',
-			schema: 'consumer'
+			options: RegisterSave::options(register: 'integriq', schema: 'consumer')
 		);
 
 		return ['consumerId' => $consumer->getUuid(), 'secret' => $secret];
@@ -410,7 +418,7 @@ class NotificatiesSubscriberService {
 	 * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-abonnement-deletion-cascades-its-companion-consumer-req-004
 	 */
 	public function deleteAbonnement(string $id): ObjectEntity {
-		$abonnement = $this->objectService->find(id: $id, register: 'integriq', schema: 'notificaties_abonnement');
+		$abonnement = $this->objectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement'));
 		$data = $abonnement->getObject();
 
 		if (($data['status'] ?? '') === self::STATUS_DELETED) {
@@ -437,7 +445,7 @@ class NotificatiesSubscriberService {
 		}
 
 		$data['status'] = self::STATUS_DELETED;
-		$data['lastError'] = null;
+		$data['lastError'] = '';
 
 		$this->cascadeDeleteConsumer(consumerId: (string)($data['consumerId'] ?? ''), abonnementId: $id);
 
@@ -459,7 +467,7 @@ class NotificatiesSubscriberService {
 		}
 
 		try {
-			$this->objectService->deleteObject(uuid: $consumerId);
+			$this->objectService->deleteObject(new ObjectDeletion(uuid: $consumerId));
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				'[NotificatiesSubscriberService] failed to cascade-delete companion consumer ' . $consumerId . ': ' . $e->getMessage(),
@@ -485,7 +493,12 @@ class NotificatiesSubscriberService {
 	 */
 	public function findAbonnement(string $abonnementId): ?ObjectEntity {
 		try {
-			return $this->objectService->find(id: $abonnementId, register: 'integriq', schema: 'notificaties_abonnement');
+			return $this->objectService->find(
+				id: $abonnementId,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'notificaties_abonnement'),
+				_rbac: false,
+				_multitenancy: false
+			);
 		} catch (Throwable $e) {
 			return null;
 		}
@@ -525,14 +538,57 @@ class NotificatiesSubscriberService {
 		$data = $notification;
 		$data['abonnementId'] = $abonnementId;
 
-		return $this->eventService->emitCloudEvent(
+		$messages = $this->eventService->emitCloudEvent(
 			type: 'nl.conduction.zgw.notificatie.' . $resource,
 			source: '/notificaties-api/' . $channel,
 			subject: ($notification['resourceUrl'] ?? null),
 			data: $data
 		);
 
+		// An installed ZGW set pulls the one resource the notification names
+		// (zgw-connectors-for-dossiq D3). After the CloudEvent, and never
+		// throwing: the notification was received whatever the pull does.
+		$this->pullListener?->handle(notification: $notification);
+
+		// A source that destroys a record says so (REQ-SDP-002): the object
+		// synchronized from it follows at once, not on the next full run.
+		if ($action === 'destroy') {
+			$this->handleDestroyed(abonnementId: $abonnementId, resourceUrl: (string)($notification['resourceUrl'] ?? ''));
+		}
+
+		return $messages;
+
 	}//end handleInboundNotification()
+
+	/**
+	 * Hand a `destroy` notification to the destruction path of the abonnement's source.
+	 *
+	 * Never throwing: the notification was received whatever the purge does,
+	 * and a refusal or failure is on the contract log and the server log.
+	 *
+	 * @param string $abonnementId The abonnement the notification arrived on.
+	 * @param string $resourceUrl  The destroyed resource.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 */
+	private function handleDestroyed(string $abonnementId, string $resourceUrl): void {
+		if ($this->sourceDestruction === null || $resourceUrl === '') {
+			return;
+		}
+
+		$sourceId = (string)($this->findAbonnement(abonnementId: $abonnementId)?->getObject()['sourceId'] ?? '');
+
+		try {
+			$this->sourceDestruction->handleZgwDestroyed(sourceId: $sourceId, resourceUrl: $resourceUrl);
+		} catch (Throwable $exception) {
+			$this->logger->error(
+				'[integriq] a destroy notification could not be applied: ' . $exception->getMessage(),
+				['abonnementId' => $abonnementId, 'resourceUrl' => $resourceUrl]
+			);
+		}
+	}//end handleDestroyed()
 
 	/**
 	 * Derive the ZGW notification publish body from a matched CloudEvent and
@@ -668,7 +724,7 @@ class NotificatiesSubscriberService {
 		}
 
 		try {
-			return $this->objectService->find(id: $sourceId, register: 'integriq', schema: 'source');
+			return $this->objectService->find(id: $sourceId, options: new ObjectFindOptions(register: 'integriq', schema: 'source'));
 		} catch (Throwable $e) {
 			return null;
 		}

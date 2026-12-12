@@ -11,6 +11,8 @@ sensible defaults for `find`, `findAll`, `saveObject`, and `deleteObject`.
 
 #### Scenario: helper used in SourceServiceTest
 
+> ⚠️ **Stale as written.** Verified 2026-09-07: there is no SourceServiceTest, and no SourceService for it to cover. Left visible rather than annotated, because a waiver would record coverage for something that does not exist.
+
 - GIVEN `ObjectServiceMockBuilder::make($this)` is called inside a PHPUnit test case
 - WHEN `SourceService::getSource('00000000-0000-0000-0000-000000000001')` is invoked
 - THEN the mock's `find` method is called with `('openconnector', 'source', '...')` and the test passes without additional mock setup
@@ -23,11 +25,15 @@ Concretely this covers `CallService`, `EndpointService`, `EventService`, `JobSer
 
 #### Scenario: SourceServiceTest covers getSource happy path
 
+> ⚠️ **Stale as written.** Verified 2026-09-07: there is no SourceServiceTest under tests/. Left visible rather than annotated, because a waiver would record coverage for something that does not exist.
+
 - GIVEN `SourceService` is constructed with a mocked `ObjectService`
 - WHEN `getSource('00000000-0000-0000-0000-000000000001')` is called
 - THEN `$objectService->find(id: '00000000-0000-0000-0000-000000000001', register: 'integriq', schema: 'source')` is called exactly once (verified via `Mock::expects(once())->method('find')->with(id: ..., register: 'integriq', schema: 'source')`) and the returned object is forwarded to the caller
 
 #### Scenario: SourceServiceTest covers getSource not-found path
+
+> ⚠️ **Stale as written.** Verified 2026-09-07: there is no SourceServiceTest under tests/. Left visible rather than annotated, because a waiver would record coverage for something that does not exist.
 
 - GIVEN `ObjectService::find` is mocked to throw `DoesNotExistException`
 - WHEN `getSource('00000000-0000-0000-0000-000000000001')` is called
@@ -47,11 +53,15 @@ Concretely the 15 DTOs are `SourceDto`, `EndpointDto`, `ConsumerDto`, `MappingDt
 
 #### Scenario: SourceDtoTest rejects missing name
 
+> ⚠️ **Stale as written.** Verified 2026-09-07: there is no SourceDtoTest under tests/. Left visible rather than annotated, because a waiver would record coverage for something that does not exist.
+
 - GIVEN `SourceDto::fromArray([])` is called with an empty array
 - WHEN the call executes
 - THEN `\InvalidArgumentException` is thrown with a message identifying the missing `name` field
 
 #### Scenario: SourceDtoTest round-trip serialisation
+
+> ⚠️ **Stale as written.** Verified 2026-09-07: there is no SourceDtoTest under tests/. Left visible rather than annotated, because a waiver would record coverage for something that does not exist.
 
 - GIVEN `SourceDto::fromArray(['name' => 'test', 'type' => 'api'])` is called
 - WHEN `->toArray()` is called on the result
@@ -68,12 +78,14 @@ coverage is below 70%.
 - GIVEN the clover report reports 75% line coverage
 - WHEN the `phpunit` CI job runs the gate script
 - THEN the job exits non-zero and the PR merge is blocked
+- @e2e exclude a CI or test-suite outcome, not a product behaviour a browser can observe
 
 #### Scenario: coverage gate passes at exactly 80% line coverage
 
 - GIVEN the clover report reports exactly 80% line coverage and 70% branch coverage
 - WHEN the CI gate script runs
 - THEN the script exits 0 and the job succeeds
+- @e2e exclude a CI or test-suite outcome, not a product behaviour a browser can observe
 
 ### Requirement: Newman collection MUST exist and cover all REST endpoints
 
@@ -86,18 +98,21 @@ error-path request for every controller method registered in `appinfo/routes.php
 - GIVEN the dev container is running with seed data from `integriq_seed_data.json`
 - WHEN `newman run tests/postman/integriq.postman_collection.json --environment tests/postman/integriq.postman_environment.json` is executed
 - THEN Newman exits 0 with 0 failures
+- @e2e exclude a Newman/Postman collection run against the API; it has no browser session. Verified 2026-09-07: the collection lives at tests/postman
 
 #### Scenario: Newman asserts 401 for unauthenticated GET /api/sources
 
 - GIVEN no auth credentials are set in the request
 - WHEN `GET /index.php/apps/integriq/api/sources` is called
 - THEN the response status is 401
+- @e2e exclude a Newman/Postman collection run against the API; it has no browser session
 
 #### Scenario: Newman asserts 403 for non-admin POST /api/sources
 
 - GIVEN a valid non-admin session credential is used
 - WHEN `POST /index.php/apps/integriq/api/sources` is called with a valid body
 - THEN the response status is 403
+- @e2e exclude a Newman/Postman collection run against the API; it has no browser session
 
 ### Requirement: `npm run test:newman` script MUST exist in package.json
 
@@ -109,6 +124,7 @@ collection against the `integriq.postman_environment.json` environment.
 - GIVEN `package.json` is parsed
 - WHEN the `scripts.test:newman` key is read
 - THEN the value is a non-empty string that calls `newman run` with the collection and environment file paths
+- @e2e exclude a package.json key. Verified 2026-09-07: the script is there
 
 ### Requirement: Newman MUST capture p95 response time baselines
 
@@ -121,6 +137,7 @@ CI runs MUST fail if any endpoint's p95 regresses by more than 50% vs its record
 - GIVEN `baselines.json` records `GET /api/sources` p95 as 120ms
 - WHEN a new code change causes `GET /api/sources` p95 to reach 200ms (67% regression)
 - THEN the CI Newman job exits non-zero and identifies the regressed endpoint
+- @e2e exclude a performance measurement over repeated runs, not a single browser assertion
 
 ### Requirement: Playwright regression project MUST cover all 10 resource pages
 
@@ -135,12 +152,14 @@ search/filter returns expected results.
 - GIVEN the dev container is running with at least one seed Source in OR storage
 - WHEN the Playwright test navigates to `/index.php/apps/integriq/sources` and clicks "Add Source"
 - THEN a form opens, the test fills name and type, submits, and the new Source appears in the list
+- @e2e exclude named after a spec file that no longer exists under tests/e2e; the Source create flow is covered instead by workflows/source-mapping-crud.spec.ts
 
 #### Scenario: sources.spec.ts delete flow
 
 - GIVEN a Source created in a prior test step exists in the list
 - WHEN the Playwright test clicks the delete action on that Source and confirms
 - THEN the Source disappears from the list and a success toast is shown
+- @e2e exclude named after a spec file that no longer exists under tests/e2e; the Source delete flow is covered instead by workflows/source-mapping-crud.spec.ts
 
 #### Scenario: endpoints.spec.ts page loads
 
@@ -170,6 +189,7 @@ still show the same data counts as before migration.
 - GIVEN 3 Source objects exist in `oc_openconnector_sources` before migration
 - WHEN `occ integriq:migrate-storage` is run and `storage_migrated` is set to `true`
 - THEN the Sources list page shows 3 sources and each retains its original name and type
+- @e2e exclude an occ upgrade / migration behaviour
 
 ### Requirement: CI MUST upload Playwright failure artifacts
 
@@ -182,6 +202,7 @@ job fails.
 - GIVEN the Playwright job fails on `sources.spec.ts`
 - WHEN the `upload-artifact` step runs
 - THEN screenshots and traces for the failed test are accessible as a downloadable CI artifact
+- @e2e exclude a CI or test-suite outcome, not a product behaviour a browser can observe (a workflow upload step)
 
 ### Requirement: LegacyToRegisterMigratorTest MUST verify chain-B migration paths
 

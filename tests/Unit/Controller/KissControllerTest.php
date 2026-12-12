@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/kiss-kcc-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-14-kiss-kcc-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\KissController;
+use OCA\Integriq\Exception\CallEventNotFoundException;
 use OCA\Integriq\Exception\KissProviderException;
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\KissSyncService;
@@ -35,7 +36,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the KISS push (createKlantcontact) endpoint.
  *
- * @spec openspec/changes/kiss-kcc-bridge/specs/kiss-kcc-bridge/spec.md#requirement-push-endpoint-registering-a-klantcontact-and-linking-a-case
+ * @spec openspec/changes/archive/2026-07-14-kiss-kcc-bridge/specs/kiss-kcc-bridge/spec.md#requirement-push-endpoint-registering-a-klantcontact-and-linking-a-case
  */
 class KissControllerTest extends TestCase {
 
@@ -213,4 +214,120 @@ class KissControllerTest extends TestCase {
 		$this->assertSame('kiss_push_failed', $response->getData()['error']);
 
 	}//end testCreateKlantcontactMapsProviderFailureTo502()
+	/**
+	 * A push naming a call carries the callId and its source to the service,
+	 * and needs no channel: a call is recorded on the phone channel.
+	 *
+	 * @return void
+	 */
+	public function testCreateKlantcontactForACallPassesTheCallThrough(): void {
+		$this->request->method('getParams')->willReturn(
+			['onderwerp' => 'Vraag', 'callId' => '42', 'callSourceId' => 'pbx-1', 'caseReference' => 'case-uuid-1']
+		);
+
+		$this->syncService->expects($this->once())
+			->method('pushCustomerContact')
+			->with(
+				$this->callback(
+					static function (array $input): bool {
+						return $input['callId'] === '42'
+							&& $input['callSourceId'] === 'pbx-1'
+							&& $input['channel'] === 'telefoon'
+							&& $input['caseReference'] === 'case-uuid-1';
+					}
+				)
+			)
+			->willReturn(['id' => 'kiss-id-1', 'localUuid' => 'local-uuid-1']);
+
+		$response = $this->controller->createCustomerContact();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+
+	}//end testCreateKlantcontactForACallPassesTheCallThrough()
+
+	/**
+	 * A call with no single ended event answers 404, not a KISS failure.
+	 *
+	 * @return void
+	 */
+	public function testCreateKlantcontactForAnUnknownCallIs404(): void {
+		$this->request->method('getParams')->willReturn(['onderwerp' => 'Vraag', 'callId' => '44']);
+
+		$this->syncService->method('pushCustomerContact')->willThrowException(
+			new CallEventNotFoundException(message: 'No single ended call with this callId.')
+		);
+
+		$response = $this->controller->createCustomerContact();
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame('unknown_call', $response->getData()['error']);
+
+	}//end testCreateKlantcontactForAnUnknownCallIs404()
+
+	/**
+	 * A user the action matrix refuses gets the refusal, and nothing is read or pushed.
+	 *
+	 * @return void
+	 */
+	public function testCreateKlantcontactIsRefusedWithoutTheAction(): void {
+		$this->actionAuth->expects($this->once())
+			->method('requireAction')
+			->with($this->anything(), 'kiss.push')
+			->willThrowException(new \OCP\AppFramework\OCS\OCSForbiddenException("Action 'kiss.push' requires admin rights"));
+		$this->request->expects($this->never())->method('getParams');
+		$this->syncService->expects($this->never())->method('pushCustomerContact');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->controller->createCustomerContact();
+
+	}//end testCreateKlantcontactIsRefusedWithoutTheAction()
+
+	/**
+	 * A provider failure without a configured source is a 503; the warning is logged with the message.
+	 *
+	 * @return void
+	 */
+	public function testCreateKlantcontactFailureEnvelopesAreExact(): void {
+		$this->request->method('getParams')->willReturn(['onderwerp' => 'Vraag', 'channel' => 'mail']);
+		$this->syncService->method('pushCustomerContact')->willThrowException(new \OCA\Integriq\Exception\KissProviderException('No active KISS source configured'));
+
+		$response = $this->controller->createCustomerContact();
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame(['error' => 'not_configured', 'message' => 'No active KISS source configured'], $response->getData());
+
+	}//end testCreateKlantcontactFailureEnvelopesAreExact()
+
+	/**
+	 * The contact-succeeded flag and the involved party are passed on to the push.
+	 *
+	 * @return void
+	 */
+	public function testCreateKlantcontactPassesFlagAndInvolvedParty(): void {
+		$this->request->method('getParams')->willReturn(
+			[
+				'onderwerp' => 'Melding',
+				'channel' => 'telefoon',
+				'indicationContactSucceeded' => '1',
+				'involvedParty' => ['bsn' => '999993653'],
+				'tekst' => 42,
+			]
+		);
+
+		$this->syncService->expects($this->once())
+			->method('pushCustomerContact')
+			->with(
+				[
+					'onderwerp' => 'Melding',
+					'channel' => 'telefoon',
+					'tekst' => '42',
+					'indicationContactSucceeded' => true,
+					'involvedParty' => ['bsn' => '999993653'],
+				]
+			)
+			->willReturn(['id' => 'kiss-id-2']);
+
+		$this->assertSame(Http::STATUS_OK, $this->controller->createCustomerContact()->getStatus());
+
+	}//end testCreateKlantcontactPassesFlagAndInvolvedParty()
 }//end class

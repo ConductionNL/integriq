@@ -7,9 +7,9 @@ status: done
 ## Purpose
 Exposes the log, statistics, and retention-management APIs for Integriq. It lists, retrieves, and deletes synchronization and per-source call logs, aggregates per-level log statistics and CSV exports, reads and updates app-wide retention settings, and reports instance-wide totals and sizes while rebasing log expiry dates with database-vendor-aware SQL.
 
-@e2e exclude backend logs/statistics API (LogsController + StatisticsService aggregation + CSV export, no browser UI) — covered by Newman/PHPUnit; the log sub-pages render is covered by manifest-pages e2e
 
 ## Requirements
+
 ### Requirement: Synchronization log listing, retrieval and deletion (REQ-001)
 
 The system MUST provide listing, retrieval and deletion of synchronization logs as follows.
@@ -42,6 +42,7 @@ on the actions `log.index`, `log.show` and `log.destroy` respectively,
 answering `403 { error: <the refusal message> }` when it throws.
 
 #### Scenario: list with level filter
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `?level=error&limit=10&offset=0`
 - **WHEN** `index(...)` is called
@@ -49,12 +50,14 @@ answering `403 { error: <the refusal message> }` when it throws.
 - **AND** the response carries `pagination.page == 1`
 
 #### Scenario: show non-existent log
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **WHEN** `show('does-not-exist')` is called
 - **THEN** the response status is 404
 - **AND** the body is `{ error: 'Log not found' }`
 
 #### Scenario: destroy removes the log
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a log with uuid `<id>` exists
 - **WHEN** `destroy('<id>')` is called
@@ -138,12 +141,14 @@ router 404, which is why this was invisible until both endpoints were probed
 directly.
 
 #### Scenario: statistics aggregates 5 levels
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **WHEN** `statistics()` is called
 - **THEN** five OR `findAll` queries fire (one per level)
 - **AND** the response contains both per-level keys (`errorCount`, etc) and a `levelDistribution` map
 
 #### Scenario: export builds a single CSV string
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** 3 logs match `level=error`
 - **WHEN** `export(level: 'error')` is called
@@ -173,10 +178,14 @@ directly.
 The system MUST provide per-source call log listing and an outbound test call as follows.
 `SourcesController::logs(SearchService $searchService): JSONResponse`
 MUST list `call_log` objects from OR with pagination via `_page` /
-`_limit`, support special filter parameters (`date_from`, `date_to`,
-`endpoint`, `status_code`, `slow_requests`), and validate sort fields
-against the allow-list `['created', 'status_code', 'endpoint']` before
-forwarding to OR.
+`_limit`, and apply the call log search parameters as OR property
+filters (#2853): `date_from` / `date_to` bound `created` (a bare date as
+an upper bound covers that whole day), `status_code` is one code or an
+inclusive `low,high` range on `statusCode`, `slow_requests` keeps calls
+with `durationMs` over 1000. An empty value sets nothing. `endpoint` and
+any value that cannot be read MUST answer 400, never be ignored. Sort
+fields are validated against the allow-list `['created', 'status_code',
+'endpoint']` before forwarding to OR.
 
 `SourcesController::test(CallService $callService, string $id):
 JSONResponse` MUST resolve the source by `$id` (404 on missing) and
@@ -188,12 +197,21 @@ body) as JSON.
 Both endpoints carry `@NoAdminRequired` + `@NoCSRFRequired`.
 
 #### Scenario: logs with status_code range
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `?status_code=400,500`
 - **WHEN** `logs(...)` is called
-- **THEN** the search condition `status_code >= 400 AND status_code <= 500` is appended to `searchParams`
+- **THEN** OR is queried with `statusCode` `{gte: 400, lte: 500}` inside the call log scope
+
+#### Scenario: an unreadable call log filter answers 400
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+
+- **GIVEN** `?status_code=4xx`, `?date_from=yesterday-ish` or `?endpoint=/zaken`
+- **WHEN** `logs(...)` is called
+- **THEN** it answers 400 with the reason and OR is not queried
 
 #### Scenario: test fires a CallService call
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a source uuid `src-1` and a body `{ method: 'POST', endpoint: '/foo', body: 'x' }`
 - **WHEN** `test($callService, 'src-1')` is called
@@ -244,11 +262,13 @@ Both methods throw `\RuntimeException` on `\Exception`, with the
 original message wrapped.
 
 #### Scenario: defaults applied when no config
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **WHEN** `getSettings()` is called with no `retention` key in IAppConfig
 - **THEN** the response carries all 6 default retention values
 
 #### Scenario: update writes JSON and returns freshly read state
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `data = { retention: { callLogRetention: 86_400_000 } }`
 - **WHEN** `updateSettings($data)` is called
@@ -313,12 +333,14 @@ operation', message: <e->getMessage()> }`. Carries `@NoAdminRequired`
 + `@NoCSRFRequired`.
 
 #### Scenario: getStats aggregates 15 totals
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **WHEN** `getStats()` is called
 - **THEN** 15 `SELECT COUNT(*)` queries fire, one per registered table
 - **AND** the response carries `totals.totalCallLogs`, `totals.totalJobs`, etc
 
 #### Scenario: rebase on PostgreSQL uses interval syntax
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the DB platform is `PostgreSQLPlatform`
 - **AND** `retention.callLogRetention = 86_400_000` (1 day in ms)
@@ -326,12 +348,14 @@ operation', message: <e->getMessage()> }`. Carries `@NoAdminRequired`
 - **THEN** the call-logs UPDATE uses `expires = created + (? || ' microseconds')::interval` with `86_400_000_000` (microseconds) as the bound parameter
 
 #### Scenario: rebase on MySQL uses DATE_ADD
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the DB platform is MySQL (default branch)
 - **WHEN** `rebase()` runs the same retention
 - **THEN** the UPDATE uses `expires = DATE_ADD(created, INTERVAL ? MICROSECOND)`
 
 #### Scenario: missing legacy table is silently skipped
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** the `event_messages.expires` column does NOT exist (legacy table dropped post #820)
 - **WHEN** `rebase()` reaches the event-messages bucket
@@ -355,3 +379,74 @@ operation', message: <e->getMessage()> }`. Carries `@NoAdminRequired`
   (REQ-003) uses MySQL-specific `JSON_EXTRACT(response,
   '$.responseTime')` — would fail under Postgres.
 
+### Requirement: The dashboard shows traffic over a chosen period (REQ-SCB-010)
+
+Integriq's start page MUST be a dashboard with a date range. It MUST show lead counts of synchronization runs, dead letters, event deliveries and source circuit breakers by status. It MUST show volume charts over time for the chosen range.
+
+#### Scenario: an administrator looks at last week
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN an administrator on the dashboard
+- WHEN they set the date range to the last seven days
+- THEN the counts and the volume charts cover those seven days
+
+### Requirement: One page shows operational health (REQ-SCB-011)
+
+Integriq MUST offer an operational health page under Reports. It MUST bring together the status of synchronization runs, execution traces, event deliveries and dead letters in one view, so an administrator sees how all integrations are doing without opening each log.
+
+#### Scenario: an administrator checks how things are going
+- GIVEN failed runs and pending deliveries in the logs
+- WHEN an administrator opens the operational health page
+- THEN the page shows the failed runs and the pending deliveries next to the other statuses
+
+### Requirement: One resolver supplies retention, with the schemas' defaults (REQ-ADEF-001)
+
+Integriq MUST read log retention through one resolver for success logs, call
+logs, job logs, synchronization logs, synchronization contract logs, event
+messages and execution traces. When no value is configured, the resolver MUST
+return the default declared in that schema's `x-openregister-archival` block.
+A unit test MUST fail when a resolver default and a schema default differ.
+
+#### Scenario: an unset synchronization log retention is 30 days
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN an instance with no `retention` app config key
+- WHEN a synchronization run writes its log
+- THEN the log's `expires` is 30 days after its creation, not 3
+
+#### Scenario: the defaults cannot drift again
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN a resolver default changed to 14 days for call logs while `call_log` still declares `P30D`
+- WHEN the unit suite runs
+- THEN the drift test fails naming `call_log`
+
+### Requirement: An administrator sets retention on the admin page (REQ-ADEF-002)
+
+The integriq section of the Nextcloud admin settings MUST show each retention
+value in days or hours with its default beside it, and MUST save changes
+through an admin-only settings route. A non-administrator MUST NOT be able to
+read or change these values. Saved values MUST apply to logs written after the
+save.
+
+#### Scenario: an administrator keeps call logs for 90 days
+- GIVEN an administrator on the integriq admin settings
+- WHEN they set call log retention to 90 days and save
+- THEN the page shows 90 days after a reload, and a call made afterwards is logged with an expiry 90 days out
+- e2e: tests/e2e/admin-retention-defaults.spec.ts
+
+#### Scenario: a user cannot change retention
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN a signed-in user who is not an administrator
+- WHEN they send an update to the settings route
+- THEN the response is 403 and the stored value is unchanged
+
+### Requirement: Changed retention can be applied to existing logs (REQ-ADEF-003)
+
+The admin page MUST offer "Apply to existing logs", which MUST queue a
+background job that recomputes `expires` from `created` for the existing log
+objects of each changed kind, in bounded pages, and MUST show its progress.
+Integriq MUST NOT update the legacy `openconnector_*` tables for this.
+
+#### Scenario: existing call logs follow the new value
+- GIVEN 10,000 call logs created under a 30-day retention and a new value of 90 days
+- WHEN the administrator chooses "Apply to existing logs"
+- THEN a job is queued, the page shows its progress, and afterwards each call log's `expires` is 90 days after its creation
+- @e2e exclude a background job over many objects; covered by PHPUnit on RetentionRebaseJob and a Playwright check that the button queues it

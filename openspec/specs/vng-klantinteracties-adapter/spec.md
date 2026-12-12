@@ -22,7 +22,6 @@ generic gateway features added to `endpoint-runtime`, `mapping-and-search` and
 See ADR-008 (polymorphic targetType), ADR-015 (configuration export/import),
 and hydra ADR-031 (external-integration exception).
 
-@e2e exclude backend gateway capability (configuration set + endpoint dispatch) — covered by PHPUnit/Newman, no browser UI
 
 **OpenSpec changes**
 - `vng-klantinteracties-adapter` (done) — added the packaged VNG Klantinteracties
@@ -50,15 +49,16 @@ document. Every cross-entity reference in the exported document MUST be expresse
 as a slug (not a local UUID), and consumer credentials MUST be redacted to
 placeholders.
 
-@e2e exclude backend configuration set (ConfigurationService export/import + endpoint dispatch) — covered by PHPUnit/Newman, no browser UI
 
 #### Scenario: Config set exports as a slug-referenced OAS document
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 - GIVEN the packaged VNG Klantinteracties Endpoints, Mappings, Rules and Consumer exist in the `openconnector` register
 - WHEN an operator exports the configuration set via `ConfigurationService`
 - THEN the produced OAS document references every Endpoint→Mapping and Endpoint→Rule link by slug (e.g. `vng-klantcontacten` → `vng-klantcontact-in`)
 - AND the Consumer's key material is redacted to a placeholder, not a live secret
 
 #### Scenario: Config set imports into a clean environment
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a target environment with pipelinq's `ticket`/`client`/`contact`/`task` schemas present
 - WHEN the VNG Klantinteracties OAS configuration document is imported
 - THEN the Endpoints, Mappings, Rules and Consumer are recreated with slugs resolved back to local UUIDs and the VNG surface responds under `/api/endpoint/klantinteracties/...`
@@ -72,14 +72,15 @@ single logical transaction. If any child write fails, the whole operation MUST
 roll back so no orphaned `klantcontact` is persisted, and MUST return a single
 error response.
 
-@e2e exclude backend composite endpoint — covered by PHPUnit/Newman, no browser UI
 
 #### Scenario: Composite create fans out and returns the klantcontact
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a `POST /maak-klantcontact` body containing a klantcontact, a betrokkene and a digitaalAdres
 - WHEN the composite Rule runs
 - THEN a `ticket` (ticketType=contactmoment), a linked `contact` (betrokkene) and its `email`/`phone` (digitaalAdres) are created, and the response is the created klantcontact with an absolute `url` and a `referentienummer`
 
 #### Scenario: Child write failure rolls back the whole composite
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a `POST /maak-klantcontact` where the digitaalAdres write fails validation
 - WHEN the composite Rule runs
 - THEN no `klantcontact` (ticket) is left persisted and a single error response is returned
@@ -92,19 +93,21 @@ any storage, and MUST NEVER render a raw BSN outbound — outbound `partij`
 representations MUST omit the raw `objectId` or return a hash-backed identity.
 This is a documented, intentional deviation from VNG's raw-BSN expectation.
 
-@e2e exclude backend AVG policy rule — covered by PHPUnit, no browser UI
 
 #### Scenario: Inbound BSN is validated and hashed before storage
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a `partij` create carrying `partijIdentificator` of soort BSN with value `999993653`
 - WHEN the AVG BSN policy Rule runs before the write
 - THEN the BSN passes 11-proef, is SHA-256-hashed, and only the hash-backed identity is persisted (no raw BSN stored)
 
 #### Scenario: Invalid BSN is rejected before any write
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a `partij` create whose `partijIdentificator` BSN fails 11-proef
 - WHEN the AVG BSN policy Rule runs
 - THEN the request is rejected with a validation error and nothing is persisted
 
 #### Scenario: Outbound partij never exposes a raw BSN
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a stored partij whose identity is a hashed BSN
 - WHEN the partij is rendered outbound
 - THEN the response omits the raw BSN `objectId` (or returns a hash-backed identity), never reconstructing the raw value
@@ -116,17 +119,46 @@ The system MUST support the KISS read/write subset — `klantcontacten`,
 `partijIdentificator` (translated onto OpenRegister search) and `expand=`
 relation embedding, returning VNG-shaped resources with absolute self-URLs.
 
-@e2e exclude backend interop — covered by Newman, no browser UI
 
 #### Scenario: List partijen filtered by partijIdentificator returns VNG shape
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - GIVEN stored partijen with hashed BSN identities
 - WHEN a client requests `GET /partijen?partijIdentificator__codeSoortObjectId=bsn&expand=digitaleAdressen`
 - THEN the filter is translated onto OpenRegister search, `digitaleAdressen` are embedded, and each partij carries an absolute `url` self-link
 
 #### Scenario: Klantcontact read/write round-trips through canonical storage
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - GIVEN a klantcontact created via the VNG endpoint
 - WHEN it is read back via `GET /klantcontacten/{uuid}`
 - THEN the canonical `ticket` fields are mapped back to the VNG `klantcontact` shape (onderwerp, kanaal, plaatsgevondenOp) with a stable absolute `url`
+
+### Requirement: Klantcontacten are served from the apps that hold contact moments (REQ-005)
+
+The system SHALL serve `GET /klantinteracties/api/v1/klantcontacten` and
+`GET /klantinteracties/api/v1/klantcontacten/{uuid}` in the VNG Klantinteracties
+shape. It SHALL obtain the klantcontacten by dispatching `CustomerContactsQueryEvent`
+and SHALL NOT read another app's store itself. The routes SHALL require a signed-in
+Nextcloud account; the answering app reads with that account's access checks.
+
+
+#### Scenario: A listed klantcontact carries its self url
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+- GIVEN an app answers the query with one klantcontact with uuid `abc` and a total of 1
+- WHEN `GET /klantinteracties/api/v1/klantcontacten` is called
+- THEN the answer is `{count: 1, next: null, previous: null, results: [...]}`
+- AND the klantcontact's `url` ends in `/klantcontacten/abc`
+
+#### Scenario: Paging follows the total
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+- GIVEN the answering apps report a total of 250 and the page size is 100
+- WHEN page 2 is asked
+- THEN `next` names page 3 and `previous` names page 1
+
+#### Scenario: An unknown klantcontact is a 404
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+- GIVEN no app answers for uuid `missing`
+- WHEN `GET /klantinteracties/api/v1/klantcontacten/missing` is called
+- THEN the answer is 404 with a problem body
 
 ## Non-Functional Requirements
 

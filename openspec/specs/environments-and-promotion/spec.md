@@ -23,6 +23,13 @@ resolution — unchanged and unforked.
 - THEN the `environment` object is created in the `openconnector` register
 - AND no new credential or connection material is stored on the `environment` object itself
 
+#### Scenario: An environment created from the source page is checked like one created through the API
+- GIVEN an operator on a Source's page, in its Environments list
+- WHEN they add an environment there
+- THEN the form does not ask for a `sourceRef`: it is the Source whose page this is
+- AND the create goes through `POST /api/environments`, so a `sourceRef` that does not resolve is refused with 400 and nothing is stored
+- AND editing an environment in that list cannot change its `sourceRef`
+
 #### Scenario: An environment without a resolvable sourceRef cannot be used as a promotion target
 - GIVEN an `environment` object whose `sourceRef` no longer resolves to an existing Source
 - WHEN an operator attempts to preview or confirm a promotion to that environment
@@ -130,7 +137,6 @@ separate `environment.manage` action key, also seeded `["admin"]`.
 - GIVEN a non-admin user whose groups are not mapped to `environment.promote` in the action matrix
 - WHEN that user calls the promotion preview or confirm endpoint
 - THEN the request is rejected with `OCSForbiddenException` before any export or remote call occurs
-- @e2e exclude API-level action-matrix denial — covered by PHPUnit `PromotionControllerTest::testPromoteDeniedForUnmappedNonAdmin`
 
 ### Requirement: Every promotion attempt is recorded in an append-only promotion audit log (REQ-006)
 
@@ -160,4 +166,20 @@ the existing `call_log`/`job_log` schemas.
 - GIVEN an existing `promotion_audit` object
 - WHEN any caller attempts to update or delete it via the OpenRegister object API
 - THEN the write is rejected by OpenRegister's `appendOnly`/`immutable` schema enforcement, identically to how `call_log`/`job_log` objects are protected today
+
+
+### Requirement: An administrator reads the promotion history
+
+The app SHALL list the `promotion_audit` records (REQ-006) on an admin-only
+"Promotions" logs page under Operations, newest first, with the time, the
+from and to environment, the outcome, who confirmed it, how many credential
+references were rebound and the message, and each record's detail on its row.
+Until this page the audit was written and never shown. Source: integriq#2174.
+
+#### Scenario: A failed promotion shows in the history
+
+- **GIVEN** an administrator whose promotion from `test` to `prod` failed
+- **WHEN** they open Operations > Promotions
+- **THEN** the newest row reads From `test`, To `prod`, Outcome `failed`,
+  with the failure message
 

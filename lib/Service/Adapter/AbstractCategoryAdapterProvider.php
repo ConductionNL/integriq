@@ -12,13 +12,17 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Adapter;
 
+use OCA\Integriq\Service\BrokeredCallServiceInterface;
 use OCA\OpenRegister\Service\Credential\CredentialAccessDeniedException;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCA\OpenRegister\Service\Credential\CredentialUpstreamException;
@@ -51,7 +55,7 @@ use Psr\Log\LoggerInterface;
  * (the S3 adapter is the one category adapter that does, and overrides
  * accordingly).
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
  */
 abstract class AbstractCategoryAdapterProvider extends AbstractIntegrationProvider {
 	/**
@@ -82,7 +86,7 @@ abstract class AbstractCategoryAdapterProvider extends AbstractIntegrationProvid
 	 *
 	 * @return array<int,string> Capability slugs.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
 	 */
 	abstract public function getCapabilities(): array;
 
@@ -136,28 +140,32 @@ abstract class AbstractCategoryAdapterProvider extends AbstractIntegrationProvid
 	 * @param string $path Vendor-relative path (never a full URL — the broker host-locks).
 	 * @param array<string, string> $headers Optional extra request headers.
 	 * @param string|null $body Optional raw request body.
+	 * @param string|null $credentialId The credential to use instead of the configured one, for a
+	 *                                  setup screen that lets an administrator pick it; the broker's
+	 *                                  owner, allowed-app and host guards still decide.
 	 *
 	 * @return array{status: int, headers: array<string, mixed>, body: string}|null The
 	 *                                                                              upstream response, or null when no credential is configured yet
 	 *                                                                              (callers treat this as "integration not configured", not an error).
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
 	 */
-	protected function brokeredRequest(string $method, string $path, array $headers = [], ?string $body = null): ?array {
-		$credentialId = $this->getCredentialId();
-		if ($credentialId === null) {
+	protected function brokeredRequest(
+		string $method,
+		string $path,
+		array $headers = [],
+		?string $body = null,
+		?string $credentialId = null,
+	): ?array {
+		$credentialId = ($credentialId ?? $this->getCredentialId());
+		if ($credentialId === null || $credentialId === '') {
 			return null;
 		}
 
 		try {
 			return $this->credentialBroker->request(
 				credentialId: $credentialId,
-				// Frozen on the old id: this is the identity OpenRegister's credential
-				// broker matches against a stored credential's `allowedApps` array
-				// (strict in_array). Every already-minted credential carries
-				// "openconnector"; renaming it fails every brokered call CLOSED.
-				// Moves only with a credential re-provisioning pass.
-				appId: 'openconnector',
+				appId: BrokeredCallServiceInterface::APP_ID,
 				method: $method,
 				path: $path,
 				headers: $headers,
@@ -178,7 +186,7 @@ abstract class AbstractCategoryAdapterProvider extends AbstractIntegrationProvid
 	 *
 	 * @return string Always `'query-time'`.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
 	 */
 	public function getStorageStrategy(): string {
 		return 'query-time';
@@ -194,7 +202,7 @@ abstract class AbstractCategoryAdapterProvider extends AbstractIntegrationProvid
 	 *
 	 * @return array<string,mixed> Auth-requirements descriptor.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
 	 */
 	public function authRequirements(): array {
 		return [
@@ -215,7 +223,7 @@ abstract class AbstractCategoryAdapterProvider extends AbstractIntegrationProvid
 	 *
 	 * @return bool True once a credential UUID is configured.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
 	 */
 	public function isEnabled(): bool {
 		return $this->getCredentialId() !== null;
@@ -230,7 +238,7 @@ abstract class AbstractCategoryAdapterProvider extends AbstractIntegrationProvid
 	 *
 	 * @return array<string,mixed> Health + auth descriptor.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
 	 */
 	public function health(): array {
 		if ($this->getCredentialId() === null) {

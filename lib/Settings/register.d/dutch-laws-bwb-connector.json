@@ -1,0 +1,92 @@
+{
+  "$comment": "INTEGRIQ DRAFT (native-data-gathering-provider, ported from spectr/connectors): Source and Job ship isEnabled false, per the requirement that a connector blocked on an unbuilt capability ships disabled. GAP: every BWB article text is a two-hop fetch (wetten.overheid.nl/{BWBR}/xml redirects to a dated version page and loses the /xml suffix), and each article row needs the uuid of its spectr `law` object as `lawRef`, which the synchronization cannot look up; both wait on a follow-up change. Not carried over: the five spectr `law` seed objects of the spectr file (Wdo, Who, Omgevingswet, Archiefwet 1995, UAVG). They are spectr's own data in spectr's register; an Integriq fragment ships connectors only, so spectr seeds them. ORIGINAL SPECTR NOTE: Phase-2 wave-1 OpenConnector ingestion config for the Dutch legislation registry (Basiswettenbestand, BWB) - feeds spectr's `law` and `lawArticle` schemas as one bullet per README.md's wave-1 tendril list. This is the most structurally awkward of the four wave-1 sources and ships with real caveats - read this comment before relying on it. SOURCE-SCRIPT CORRECTION: the task that produced this file pointed at concurrentie-analyse/scripts/sync/sync_dutch_laws_bwb.py, but that script does not actually produce law/lawArticle-shaped rows at all - it runs SRU keyword searches against zoek.officielebekendmakingen.nl and writes evidence links into Specter's `feature_sources` table (a feature-evidence linker, not a law catalog sync), even though it confusingly registers itself under source_syncs.source_name = 'dutch-laws-bwb'. The script that actually seeds the `laws` table (hardcoded ADDITIONAL_LAWS dict) and fetches full per-law XML text is scripts/sync/sync_dutch_laws.py (registers under the SAME source_syncs name, a pre-existing naming collision in Specter's own bookkeeping, not something introduced here). scripts/sync/sync_law_articles_bwb.py is the genuine 'same feed family' companion for lawArticle: it reads BWBR ids off the `laws` table and walks wetten.overheid.nl/{BWBR}/xml into a hierarchical article tree. Both of those were used as the model for this file; sync_dutch_laws_bwb.py (SRU keyword search) was not, since its output does not fit either target schema. DATA QUALITY FINDING: 2 of the 5 BWBR ids hardcoded in sync_dutch_laws.py's ADDITIONAL_LAWS dict are stale/wrong - live-verified 2026-07-05 by fetching each URL and comparing the page <title> to the expected law name. BWBR0041455 (labelled 'bio' / Baseline Informatiebeveiliging Overheid) actually resolves to 'Regeling vaststelling geraamde gemiddelde nominale premie voor 2019', an unrelated healthcare-premium regulation. BWBR0015414 (labelled 'wet-elektronische-handtekeningen' / Electronic Signatures Act) actually resolves to 'Regeling vervolg verdeling frequenties commerciele radio-omroep 2003', an unrelated radio-spectrum regulation. Both are DROPPED from the seed list below rather than propagated; recommend fixing the two wrong ids in concurrentie-analyse's own ADDITIONAL_LAWS dict. In their place, 3 additional well-known Dutch digital-government laws were sourced and each independently live-verified the same way: Archiefwet 1995 (BWBR0007376) and the GDPR implementation act (Uitvoeringswet AVG, BWBR0040940) both verified correct; a candidate BWBR id for Wet open overheid (Woo) returned no page at all and was dropped rather than guessed. STRUCTURAL LIMITATION (lawArticle only): every real BWB article-text endpoint is a genuine two-hop fetch (wetten.overheid.nl/{BWBR}/xml redirects to a dated version page WITHOUT preserving the /xml suffix - confirmed live, it lands back on the HTML page, not the XML - so the real XML URL can only be discovered by first following the redirect, or by first fetching a manifest.xml and reading its _latestItem attribute) and the resulting document needs a recursive container/article tree walk (hoofdstuk/afdeling/paragraaf/artikel nesting) to get parent/child structure right. OpenConnector's Synchronization engine fetches exactly one endpoint per run and MappingService's Twig+dot-notation has no loop or recursion primitive, so neither hop-chaining nor hierarchy reconstruction is achievable in pure declarative config. The lawArticle synchronization below is therefore a best-effort DRAFT: it expects the already-resolved XML URL to be supplied as `data.xmlUrl` at invocation time (e.g. resolved by a short-lived companion script, or later wired to OpenConnector's related-object-trigger mechanism keyed on the `law` schema's create event), it does NOT model the article hierarchy (parentArticleRef is left unset - it is not a required field), and its `resultsPosition`/field dot-paths are UNVERIFIED - they were written from reading the XML tag names in sync_law_articles_bwb.py, not from an actual xmlToArray() conversion, since exercising that would require running PHP rather than authoring JSON. The lawArticle Job below ships disabled for exactly this reason. BATCH-3 FOLLOW-UP (2026-07-05): the two-hop-fetch half of the above is now SOLVED and CONFIRMED LIVE, but a second, deeper, independently-structural problem was found and CONFIRMED LIVE that blocks the rest - both are recorded here in full because the honest outcome is 'fetch works, extraction does not', not a clean pass/fail. (1) TWO-HOP FETCH, SOLVED: `GET /{BWBR}/xml` still 302-redirects to `/{BWBR}/{date}` exactly as described above (confirmed live again for BWBR0048156 -> 2025-11-11), but the modern wetten.overheid.nl no longer serves raw XML at any GET-able URL at all (confirmed live: `GET /{BWBR}/{date}/xml` -> 404) - the site now only exposes XML via a same-page 'Exporteren' form (`<form method=\"POST\" action=\"/{BWBR}/{date}/0\">`, radio field `exportopties=rbXml`) that POSTs back to the dated page itself. Confirmed live 2026-07-05 that this form needs no CSRF token and does not care about its own `hiddenBWBId` field's value (POSTed with and without it, byte-identical 221681-byte response both times, `content-type: text/xml`, `content-disposition: attachment; filename=\"BWBR0048156_2025-11-11_0.xml\"`) - the URL PATH alone (BWBR id + date, both already known before the POST) determines the export target, so a fully static form body works for every law. Implemented below exactly like ted_eu.json's static-POST-body mechanism: `bwb-repository`'s Source now carries `configuration.listMethod: \"POST\"` + a static `configuration.body` (the 3 form fields, none of them law-specific), while `sourceConfig.endpoint` stays a per-law Twig-templated `{{ data.xmlUrl }}` resolving to the redirect-resolved dated export path (e.g. `/BWBR0048156/2025-11-11/0` - no `/xml` suffix, that 404s). The caller (a companion script, or manually as here) still has to do the redirect-probe hop itself first - OpenConnector has no primitive for 'follow this redirect and remember where it led', so `data.xmlUrl` must arrive pre-resolved, same design the file always had, just pointed at the real working URL shape instead of the dead `/xml` GET. Also added `useDataAsRequestBody: false` (previously absent - the exact IMPORT.md gotcha) so `data.lawRef` (the target `law` object's uuid) merges onto every fetched artikel before mapping, mirroring github_competitors.json's `data.competitorRef` pattern precisely instead of the vaguer 'a Rule' this file used to gesture at. (2) TREE EXTRACTION, CONFIRMED STRUCTURALLY IMPOSSIBLE: fetching the XML is not the same as finding the `<artikel>` elements inside it. A real BWB `<toestand>` document nests every article under `wetgeving.wet-besluit.wettekst.hoofdstuk` (confirmed live via a byte-accurate PHP re-implementation of SynchronizationService::xmlToArray() run against a live-fetched BWBR0048156 export, 221681 bytes) - and `hoofdstuk` is *itself* a repeated element (9 chapters in this document), so xmlToArray()'s own repeated-child rule (`if (isset($result[$childName])) { wrap/append as list }`) turns it into a plain 0-indexed PHP array, not a single nested object. Proved live with the actual vendored `Adbar\\Dot` library (`vendor/adbario/php-dot-notation`) against that exact converted structure: `(new Dot($array))->has('wetgeving.wet-besluit.wettekst.hoofdstuk.artikel')` returns `false` and `->get(...)` returns `null` - Dot notation has no wildcard/each-element traversal (`hoofdstuk.*.artikel` also resolves to `null` - tested), so there is no dot-path string that reaches 'every artikel under every hoofdstuk'. This is independent of, and deeper than, the variable-nesting-depth issue the paragraph above already flagged (articles sometimes sit under `hoofdstuk.paragraaf.artikel` instead of `hoofdstuk.artikel` directly) - even picking one single depth to target, the very first container level above it is already a list `resultsPosition` cannot see through. CONFIRMED LIVE, not just in the offline PHP test: ran `bwb-to-spectr-lawarticle` for real (correct `data.xmlUrl`+`data.lawRef` supplied every time) against ALL 5 seeded laws - WDO/BWBR0048156 (`/BWBR0048156/2025-11-11/0`), WHO/BWBR0036795 (`/BWBR0036795/2025-11-21/0`), Omgevingswet/BWBR0037885 (`/BWBR0037885/2026-07-01/0`), Archiefwet 1995/BWBR0007376 (`/BWBR0007376/2024-06-19/0`), UAVG/BWBR0040940 (`/BWBR0040940/2021-07-01/0`) - every single one returned the identical `{\"found\":0,\"skipped\":0,\"created\":0,\"updated\":0,...}`, each with the `fetch_objects` timing stage showing a real ~1-1.1s network round-trip (i.e. the fetch genuinely happened every time, `resultsPosition` genuinely found nothing afterwards on all 5, this is not a network failure or a one-law fluke). CONCLUSION: this is a genuine, now five-times-empirically-confirmed structural ceiling of OpenConnector's Synchronization engine, not a config mistake - `resultsPosition`'s single fixed Adbar\\Dot path has no mechanism to flatten or iterate a list of containers, which is what every substantive multi-chapter Dutch law's `<hoofdstuk>` level is. Per this batch's own task scope, no workaround was forced and no GitHub issue was filed for it - fixing it for real needs an OpenConnector engine capability this repo cannot add from a JSON config (e.g. a recursive/glob-style resultsPosition, or a post-fetch Rule with a real loop primitive). `lawArticle` therefore still holds 0 objects after this batch; the fetch/lawRef half of the mechanism is real and working, ready to be reused unchanged the day the extraction half becomes possible.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "bwb-repository"
+        },
+        "name": "BWB (wetten.overheid.nl)",
+        "description": "Dutch legislation full-text repository (Basiswettenbestand), consumed via wetten.overheid.nl. Public, unauthenticated. Feeds the spectr `lawArticle` register/schema via the bwb-to-spectr-lawarticle synchronization - see this file's $comment for the two-hop redirect-then-POST-export mechanism this Source now bakes in (confirmed live 2026-07-05), and for the separate, still-unresolved hoofdstuk-list tree-extraction limitation.",
+        "type": "api",
+        "location": "https://wetten.overheid.nl",
+        "auth": "none",
+        "documentation": "https://wetten.overheid.nl",
+        "configuration": {
+          "headers": {
+            "Accept": "application/xml",
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          "listMethod": "POST",
+          "body": "exportopties=rbXml&exportopties2=rbZonderAfbeeldingen&btnExporteerOK=Exporteer"
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "bwb-lawarticle-to-lawarticle"
+        },
+        "name": "BWB Article XML to Spectr Law Article",
+        "description": "DRAFT / STRUCTURALLY BLOCKED (see file $comment) - fetch-side fixed and confirmed live, but resultsPosition cannot reach these fields on a real multi-chapter law (see synchronization $comment), so this mapping has never actually run against real data. Field paths reflect xmlToArray()'s real, confirmed-live conversion shape: an XML element that carries BOTH attributes and text (e.g. `<nr status=\"officieel\">1</nr>`) converts to `{'@attributes': {...}, '#text': '...'}`, not a plain scalar - `kop.nr` alone is the wrong path, it must be `kop.nr.#text` (confirmed via a real xmlToArray()-equivalent run against a live-fetched BWBR0048156 export, and independently against the actual vendored Adbar\\Dot library). `sourceRef`/`articleNumber` use a bare dot-path since `kop.nr.#text` is present on all 36/36 real artikelen found in the fetched document; `displayName`/`title` need Twig (string concat, and `kop.titel.#text` is only present on 30/36 - 6 articles carry no titel at all) so they use nested `attribute()` calls for null-safety instead of bracket subscripting (untested syntax risk otherwise, given this mapping still cannot be live-verified end-to-end - see synchronization $comment). `text` (`al.#text`) is present on only 8/36 real articles in the fetched document (the rest carry their actual content inside `<lijst>`/`<lid>` sub-structure instead of a direct `<al>` child) - wrapped in Twig+default() rather than a bare dot-path specifically to avoid IMPORT.md's literal-leak gotcha for the majority-absent case. UNLIKE the rest of this file's mechanism, this mapping's Twig expressions ARE independently verified correct - not through OpenConnector (resultsPosition blocks every real object from ever reaching it, see synchronization $comment, so executeMapping() never actually runs on real BWB data) but directly, using the real vendored `twig/twig` rendered against `xmlToArray()`-converted real artikel nodes from the same live-fetched BWBR0048156 export: `displayName`/`title`/`text` render as 'Artikel 1'/'Definities'/'In deze wet en de daarop berustende bepalingen wordt verstaan onder:' for the first article (matching the real page) and correctly degrade to their `default()` fallback for later articles lacking a direct `<al>`. One thing this test caught: `_context` inside a Twig expression is Twig's OWN built-in magic variable for 'the entire current render scope', not a key that needs to be explicitly supplied - `MappingService::executeMapping()` calls `renderTemplateString()` with the raw source object as the render context directly, so `attribute(_context, 'kop')` and a bare `kop` both reach the same top-level field. Nesting `attribute()` three deep the way this mapping does is not strictly required for correctness but is kept for explicit null-safety on each intermediate step.",
+        "mapping": {
+          "sourceRef": "kop.nr.#text",
+          "articleNumber": "kop.nr.#text",
+          "displayName": "Artikel {{ attribute(attribute(attribute(_context, 'kop'), 'nr'), '#text')|default('?') }}",
+          "title": "{{ attribute(attribute(attribute(_context, 'kop'), 'titel'), '#text')|default('') }}",
+          "text": "{{ attribute(attribute(_context, 'al'), '#text')|default('') }}",
+          "articleType": "artikel"
+        },
+        "unset": [],
+        "cast": {},
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "bwb-to-spectr-lawarticle"
+        },
+        "name": "BWB Article XML to Spectr Law Article",
+        "description": "DRAFT / STRUCTURALLY BLOCKED on tree extraction - see this file's $comment. Data-driven per-law, mirroring github_competitors.json's data.competitorRef pattern: must be invoked with `data.xmlUrl` set to the redirect-resolved per-law export path (e.g. '/BWBR0048156/2025-11-11/0' - confirmed live 2026-07-05, see $comment for the exact two-hop mechanism) and `data.lawRef` set to the target spectr `law` object's uuid. `useDataAsRequestBody: false` is REQUIRED (not merely omittable, per IMPORT.md's gotcha) for `data.lawRef` to be merged onto every fetched artikel before mapping runs - this part is fixed and was the one genuinely achievable fix in this pass. `resultsPosition` below is the best-effort majority-shape path (articles directly under a chapter, no intervening paragraaf) - it is EXPECTED to return zero results against a real multi-chapter law, see $comment; kept here (rather than removed) only so the $comment's live-test transcript has something concrete to point at.",
+        "sourceId": "bwb-repository",
+        "sourceType": "api",
+        "sourceTargetMapping": "bwb-lawarticle-to-lawarticle",
+        "sourceConfig": {
+          "endpoint": "{{ data.xmlUrl }}",
+          "idPosition": "kop.nr.#text",
+          "resultsPosition": "wetgeving.wet-besluit.wettekst.hoofdstuk.artikel",
+          "usesPagination": false,
+          "useDataAsRequestBody": false
+        },
+        "targetId": "spectr/lawArticle",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "bwb-lawarticle-sync"
+        },
+        "name": "BWB Law Article Sync",
+        "description": "Shipped DISABLED, same reasoning as github_competitors.json's github-repo-sync/github-releases-sync Jobs: this synchronization requires a per-law `data.xmlUrl`+`data.lawRef` that a plain scheduled cron tick cannot supply. The DATA-DRIVEN MECHANISM itself is now enabled/working (per-law manual invocation with data succeeds in fetching real XML - confirmed live 2026-07-05), only the unattended-cron path stays off - enable only once wired to a resolver (companion script or a related-object trigger on the `law` schema that also walks the article tree, since resultsPosition cannot - see synchronization $comment).",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "bwb-to-spectr-lawarticle"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.0"
+      }
+    ]
+  }
+}

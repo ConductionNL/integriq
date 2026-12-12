@@ -28,7 +28,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -36,6 +36,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use OCA\Integriq\Exception\EntityNotMigratableException;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IL10N;
 use Throwable;
@@ -43,7 +44,7 @@ use Throwable;
 /**
  * Resolves a migration generator's input entity, refusing rather than half-reading it.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 final class MigrationEntityReader {
 
@@ -85,7 +86,7 @@ final class MigrationEntityReader {
 	 *
 	 * @throws EntityNotMigratableException When the entity cannot be read.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function read(string $reference, string $schema, string $subject, string $hint = ''): array {
 		$trimmed = trim($reference);
@@ -98,10 +99,10 @@ final class MigrationEntityReader {
 		}
 
 		try {
+			// Unscoped: a migration reads the stored entity as the system.
 			$entity = $this->objectService->find(
 				id: $trimmed,
-				register: self::REGISTER,
-				schema: $schema,
+				options: new ObjectFindOptions(register: self::REGISTER, schema: $schema),
 				_rbac: false,
 				_multitenancy: false
 			);

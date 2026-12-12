@@ -33,6 +33,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * OpenRegister's `find()` does not only return null for a miss — it throws
@@ -180,7 +181,9 @@ class LogsControllerNotFoundTest extends TestCase {
 
 		$this->orObjectService->expects($this->once())
 			->method('deleteObject')
-			->with('uuid-1');
+			->with(...LegacyObjectArgs::with(method: 'deleteObject', expected: [
+					'uuid' => 'uuid-1',
+				]));
 
 		$response = $this->controller()->destroy('log-1');
 
@@ -241,4 +244,69 @@ class LogsControllerNotFoundTest extends TestCase {
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
 
 	}//end testAnUnauthenticatedCallerIsRefusedBeforeAnyLookup()
+	/**
+	 * An unauthenticated delete is a 401 and nothing is read or deleted.
+	 *
+	 * @return void
+	 */
+	public function testAnUnauthenticatedDeleteIsRefusedBeforeAnyLookup(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$this->userSession = $userSession;
+
+		$this->orObjectService->expects($this->never())->method('find');
+		$this->orObjectService->expects($this->never())->method('deleteObject');
+
+		$response = $this->controller()->destroy('log-1');
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertSame(['error' => 'Not authenticated'], $response->getData());
+
+	}//end testAnUnauthenticatedDeleteIsRefusedBeforeAnyLookup()
+
+	/**
+	 * A null read on delete is a 404 and nothing is deleted.
+	 *
+	 * @return void
+	 */
+	public function testDestroyTranslatesANullMissIntoA404(): void {
+		$this->orObjectService->method('find')->willReturn(null);
+		$this->orObjectService->expects($this->never())->method('deleteObject');
+
+		$response = $this->controller()->destroy('no-such-log');
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertSame(['error' => 'Log not found or could not be deleted'], $response->getData());
+
+	}//end testDestroyTranslatesANullMissIntoA404()
+
+	/**
+	 * A zero limit answers one page with every log.
+	 *
+	 * @return void
+	 */
+	public function testIndexWithoutALimitAnswersOnePage(): void {
+		$this->orObjectService->method('findAll')->willReturn(['results' => [['id' => 'a'], ['id' => 'b']], 'total' => 2]);
+
+		$response = $this->controller()->index(limit: 0);
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame(['page' => 1, 'pages' => 1, 'results' => 2, 'total' => 2], $response->getData()['pagination']);
+
+	}//end testIndexWithoutALimitAnswersOnePage()
+
+	/**
+	 * A failing count read answers 500 with a generic message.
+	 *
+	 * @return void
+	 */
+	public function testStatisticsAnswers500WhenTheCountFails(): void {
+		$this->orObjectService->method('findAll')->willThrowException(new \RuntimeException('db down'));
+
+		$response = $this->controller()->statistics();
+
+		$this->assertSame(500, $response->getStatus());
+		$this->assertSame(['error' => 'Could not fetch statistics'], $response->getData());
+
+	}//end testStatisticsAnswers500WhenTheCountFails()
 }//end class

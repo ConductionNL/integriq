@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -24,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  * Tests for the AVG BSN policy rule: 11-proef validation, SHA-256 hashing
  * inbound, and the outbound raw-BSN guard.
  *
- * @spec openspec/changes/vng-klantinteracties-adapter/specs/vng-klantinteracties-adapter/spec.md#req-003
+ * @spec openspec/changes/archive/2026-07-12-vng-klantinteracties-adapter/specs/vng-klantinteracties-adapter/spec.md#req-003
  */
 class AvgBsnPolicyRuleTest extends TestCase {
 

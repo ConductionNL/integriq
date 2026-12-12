@@ -3,6 +3,9 @@
 /**
  * Integriq Apply Mapping flow node.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * `openconnector.apply-mapping` — applies one configured Mapping to EVERY
  * item's record inside ONE step execution, through the existing
  * `MappingService`. This is the "[Map the page]" step of the decomposed
@@ -41,29 +44,26 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
-use OCA\Integriq\Exception\FlowNodeException;
-use OCA\Integriq\Service\MappingService;
+use OCA\Integriq\Service\MappingServiceInterface;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowItems;
-use OCA\OpenRegister\Service\Flow\IFlowNode;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigKeys;
 use OCP\IL10N;
 use OCP\IURLGenerator;
-use OCP\WorkflowEngine\IManager;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use UnexpectedValueException;
@@ -71,33 +71,27 @@ use UnexpectedValueException;
 /**
  * Applies a configured Mapping to every item in the page, in one execution.
  *
- * @spec openspec/changes/flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/tasks.md#1-engine-steps-each-a-thin-adapter-over-a-kept-service
  */
-class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
+class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ApplyMappingNodeInterface {
+	use FlowNodePaletteDefaults;
 
 	/**
-	 * The step type this node answers to.
-	 *
-	 * FROZEN on `openconnector.*` across the openconnector -> integriq app-id
-	 * rename: this value is written into stored flow documents (OpenRegister
-	 * objects). Renaming it makes every existing flow reference a node type
-	 * nothing answers to.
-	 *
-	 * @var string
+	 * Palette icon: app and image path.
 	 */
-	public const NODE_ID = 'openconnector.apply-mapping';
+	private const PALETTE_ICON = ['integriq', 'flow-synchronization-run.svg'];
 
 	/**
 	 * Constructor.
 	 *
-	 * @param MappingService $mappingService The existing transformation engine.
+	 * @param MappingServiceInterface $mappingService The existing transformation engine.
 	 * @param FlowOwner $flowOwner Fail-closed run-owner resolution.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 */
 	public function __construct(
-		private readonly MappingService $mappingService,
+		private readonly MappingServiceInterface $mappingService,
 		private readonly FlowOwner $flowOwner,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
@@ -107,22 +101,11 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	}//end __construct()
 
 	/**
-	 * The step type.
-	 *
-	 * @return string The type identifier.
-	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
-	 */
-	public function getId(): string {
-		return self::NODE_ID;
-	}//end getId()
-
-	/**
 	 * Palette name.
 	 *
 	 * @return string The display name.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
 		return $this->l10n->t('Apply a mapping');
@@ -133,7 +116,7 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	 *
 	 * @return string The description.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDescription(): string {
 		return $this->l10n->t(
@@ -143,35 +126,11 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	}//end getDescription()
 
 	/**
-	 * Palette icon.
-	 *
-	 * @return string The icon URL.
-	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
-	 */
-	public function getIcon(): string {
-		return $this->urlGenerator->imagePath('integriq', 'flow-synchronization-run.svg');
-	}//end getIcon()
-
-	/**
-	 * Whether the node is offered in the given scope.
-	 *
-	 * @param int $scope The scope constant.
-	 *
-	 * @return boolean Whether it is available.
-	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
-	 */
-	public function isAvailableForScope(int $scope): bool {
-		return in_array($scope, [IManager::SCOPE_ADMIN, IManager::SCOPE_USER], true);
-	}//end isAvailableForScope()
-
-	/**
 	 * The node's whole config vocabulary.
 	 *
 	 * @return array<int, string> The accepted top-level config keys.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configKeys(): array {
 		return [
@@ -179,6 +138,8 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 			'input',
 			'output',
 			'onError',
+			'ownership',
+			'exists',
 		];
 	}//end configKeys()
 
@@ -187,7 +148,7 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	 *
 	 * @return array<int, array<string, mixed>> The field descriptions.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
 		return [
@@ -195,7 +156,10 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 				'key' => 'mapping',
 				'label' => $this->l10n->t('Mapping'),
 				'type' => 'select',
-				'help' => $this->l10n->t('The configured mapping applied to every item in the page.'),
+				'help' => $this->l10n->t(
+					'The configured mapping applied to every item in the page. '
+					. 'A template such as jobboard-{{ json.channel }} picks the mapping per item.'
+				),
 				'required' => true,
 				'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
 			],
@@ -215,12 +179,21 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 					'Item key the mapped result is written under. Leave empty to replace the item with the result.'
 				),
 			],
+			FlowNodeSupport::onErrorField(l10n: $this->l10n),
 			[
-				'key' => 'onError',
-				'label' => $this->l10n->t('On error'),
+				'key' => 'ownership',
+				'label' => $this->l10n->t('Field ownership'),
 				'type' => 'text',
 				'help' => $this->l10n->t(
-					'What a failed item does to the run: stop, continue or dead_letter.'
+					'inbound or outbound: on an update, keep only the fields the sending side owns. Leave empty to keep every field.'
+				),
+			],
+			[
+				'key' => 'exists',
+				'label' => $this->l10n->t('Existing record path'),
+				'type' => 'text',
+				'help' => $this->l10n->t(
+					'Dot-path within the item that holds the record id on the writing side. Empty there means a create, which keeps every field.'
 				),
 			],
 		];
@@ -235,7 +208,7 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	 *
 	 * @throws UnexpectedValueException When the configuration is unusable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function validateConfig(array $config): void {
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
@@ -254,23 +227,26 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 		}
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
+		MappingOwnership::assertConfig(config: $config, l10n: $this->l10n);
 
 	}//end validateConfig()
 
 	/**
 	 * Apply the mapping to every item, in the run owner's identity context.
 	 *
-	 * @param array $items The input items.
-	 * @param array $config The step's authored configuration.
-	 * @param array $context Run-level metadata (carries the run owner).
+	 * @param FlowNodeCall $call The input items, the step's configuration and the run context.
 	 *
 	 * @return array The output items, one per input item, in input order.
 	 *
 	 * @throws FlowNodeException On a failure the `onError` policy does not absorb.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	public function execute(array $items, array $config, array $context): array {
+	public function execute(FlowNodeCall $call): array {
+		$items = $call->items;
+		$config = $call->config;
+		$context = $call->context;
+
 		// An empty page maps nothing and produces no items — the filter
 		// contract, not a failure.
 		if ($items === []) {
@@ -283,8 +259,8 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 
 		return $this->flowOwner->runAs(
 			user: $owner,
-			callback: function () use ($items, $config, $context) {
-				return $this->mapEachItem(items: $items, config: $config, context: $context);
+			callback: function () use ($call) {
+				return $this->mapEachItem(call: $call);
 			}
 		);
 
@@ -296,32 +272,48 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	 * The loop is plain on purpose — mapping is CPU-bound, so a concurrency
 	 * pool would buy nothing and cost failure ordering (see class docblock).
 	 *
-	 * @param array $items The input items.
-	 * @param array $config The step's authored configuration.
-	 * @param array $context Run-level metadata.
+	 * @param FlowNodeCall $call The input items, the step's configuration and the run context.
 	 *
 	 * @return array The output items.
 	 *
 	 * @throws FlowNodeException When a mapping fails and the policy is `stop`.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function mapEachItem(array $items, array $config, array $context): array {
+	private function mapEachItem(FlowNodeCall $call): array {
+		$items = $call->items;
+		$config = $call->config;
+		$context = $call->context;
 		$reference = trim((string)$config['mapping']);
 		$inputPath = trim((string)($config['input'] ?? ''));
 		$outputKey = trim((string)($config['output'] ?? ''));
+		$step = [
+			'input' => $inputPath,
+			'ownership' => trim((string)($config['ownership'] ?? '')),
+			'exists' => trim((string)($config['exists'] ?? '')),
+		];
 		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
+
+		$templated = FlowTemplate::hasPlaceholder(value: $reference);
+		$resolved = [];
 
 		$outputList = [];
 		foreach (array_values($items) as $index => $item) {
 			$json = (array)($item['json'] ?? []);
+			$itemReference = $reference;
 
 			try {
-				$mapped = $this->mapOne(json: $json, reference: $reference, inputPath: $inputPath);
+				$mapping = null;
+				if ($templated === true) {
+					$itemReference = FlowTemplate::renderReference(template: $reference, json: $json);
+					$mapping = $this->templatedMapping(name: $itemReference, resolved: $resolved);
+				}
+
+				$mapped = $this->mapOne(json: $json, reference: $itemReference, step: $step, resolved: $mapping);
 				$json = $this->applyResult(json: $json, mapped: $mapped, outputKey: $outputKey);
 			} catch (Throwable $exception) {
-				$failure = $this->asNodeFailure(exception: $exception, reference: $reference);
+				$failure = $this->asNodeFailure(exception: $exception, reference: $itemReference);
 
 				$this->logger->error(
 					'[openconnector.apply-mapping] ' . $failure->getMessage(),
@@ -329,7 +321,7 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 						'file' => __FILE__,
 						'line' => __LINE__,
 						'step' => $stepId,
-						'mapping' => $reference,
+						'mapping' => $itemReference,
 						'item' => $index,
 					]
 				);
@@ -346,7 +338,7 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 					'node' => self::NODE_ID,
 					'kind' => 'mapping',
 					'message' => $failure->getMessage(),
-					'mapping' => $reference,
+					'mapping' => $itemReference,
 				];
 			}//end try
 
@@ -372,7 +364,7 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	 *
 	 * @return array The resulting record.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function applyResult(array $json, array $mapped, string $outputKey): array {
 		if ($outputKey === '') {
@@ -385,17 +377,35 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	/**
 	 * Map one item's input through the configured mapping.
 	 *
+	 * With an `ownership` mode the mapping object is read first, so its
+	 * field owners travel with the very definition that is executed, and the
+	 * result is narrowed to the writing side's fields when the item names an
+	 * existing record (see {@see MappingOwnership}).
+	 *
 	 * @param array $json The item's record.
 	 * @param string $reference The authored mapping reference.
-	 * @param string $inputPath Dot-path to the input, or empty for the whole record.
+	 * @param array{input: string, ownership: string, exists: string} $step The step's trimmed `input`
+	 *        (dot-path to the input, or empty for the whole record), `ownership` (`inbound`, `outbound`,
+	 *        or empty for no ownership rule) and `exists` (dot-path to the writing side's record id).
+	 * @param ObjectEntity|null $resolved The mapping already resolved for a templated reference, or null.
 	 *
 	 * @return array The mapped result.
 	 *
-	 * @throws FlowNodeException When the input path resolves to no object.
+	 * @throws FlowNodeException When the input path resolves to no object, or
+	 *                           the mapping does not declare an owner for
+	 *                           every field.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-11-12-connectors-service-desk-templates/specs/service-desk-connectors/spec.md#requirement-every-mapped-field-has-an-owner-and-an-update-never-overwrites-the-other-sides-fields-req-sdc-002
 	 */
-	private function mapOne(array $json, string $reference, string $inputPath): array {
+	private function mapOne(
+		array $json,
+		string $reference,
+		array $step,
+		?ObjectEntity $resolved=null
+	): array {
+		$inputPath = $step['input'];
+		$ownershipMode = $step['ownership'];
+		$existsPath = $step['exists'];
 		$input = $json;
 		if ($inputPath !== '') {
 			$value = FlowTemplate::lookup(path: $inputPath, json: $json);
@@ -412,8 +422,88 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 			$input = $value;
 		}
 
-		return $this->mappingService->executeMapping(mapping: $reference, input: $input);
+		if ($ownershipMode === '') {
+			return $this->mappingService->executeMapping(mapping: ($resolved ?? $reference), input: $input);
+		}
+
+		$mappingObject = ($resolved ?? $this->mappingService->findMapping(reference: $reference));
+		if ($mappingObject === null) {
+			throw new FlowNodeException(
+				message: $this->l10n->t('The mapping "%1$s" could not be found.', [$reference]),
+				details: ['kind' => 'mapping', 'mapping' => $reference]
+			);
+		}
+
+		$definition = (array)$mappingObject->getObject();
+		$ownership = MappingOwnership::ownersOf(definition: $definition, reference: $reference, l10n: $this->l10n);
+		$mapped = $this->mappingService->executeMapping(mapping: $mappingObject, input: $input);
+
+		$existing = '';
+		if ($existsPath !== '') {
+			$existing = FlowTemplate::lookup(path: $existsPath, json: $json);
+		}
+
+		if (MappingOwnership::isEmpty(value: $existing) === true) {
+			return $mapped;
+		}
+
+		return MappingOwnership::keepWriterFields(mapped: $mapped, ownership: $ownership, mode: $ownershipMode);
 	}//end mapOne()
+
+	/**
+	 * The mapping a templated reference names for one item, looked up once
+	 * per distinct name in the run.
+	 *
+	 * @param string                                         $name     The rendered mapping name.
+	 * @param array<string, ObjectEntity|FlowNodeException> $resolved Lookups made so far in this run, by name.
+	 *
+	 * @return ObjectEntity The mapping.
+	 *
+	 * @throws FlowNodeException When the name resolves to no mapping.
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 */
+	private function templatedMapping(string $name, array &$resolved): ObjectEntity {
+		if (array_key_exists($name, $resolved) === false) {
+			$resolved[$name] = $this->resolveItemMapping(name: $name);
+		}
+
+		if ($resolved[$name] instanceof FlowNodeException) {
+			throw $resolved[$name];
+		}
+
+		return $resolved[$name];
+	}//end templatedMapping()
+
+	/**
+	 * Resolve one item's rendered mapping name, or say why there is none.
+	 *
+	 * A templated reference (for example `jobboard-{{ json.channel }}`) is
+	 * rendered per item; each distinct name is looked up once per run by the
+	 * caller, and an item whose name does not resolve fails on its own under
+	 * the step's error policy.
+	 *
+	 * @param string $name The rendered mapping name.
+	 *
+	 * @return ObjectEntity|FlowNodeException The mapping, or the item's failure.
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 */
+	private function resolveItemMapping(string $name): ObjectEntity|FlowNodeException {
+		$mapping = null;
+		if ($name !== '') {
+			$mapping = $this->mappingService->findMapping(reference: $name);
+		}
+
+		if ($mapping !== null) {
+			return $mapping;
+		}
+
+		return new FlowNodeException(
+			message: $this->l10n->t('No mapping configured: "%1$s". This item is not mapped.', [$name]),
+			details: ['kind' => 'mapping', 'mapping' => $name]
+		);
+	}//end resolveItemMapping()
 
 	/**
 	 * Normalise any failure into a raised node failure.
@@ -423,7 +513,7 @@ class ApplyMappingNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConfi
 	 *
 	 * @return FlowNodeException The node failure to raise or record.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function asNodeFailure(Throwable $exception, string $reference): FlowNodeException {
 		if ($exception instanceof FlowNodeException) {

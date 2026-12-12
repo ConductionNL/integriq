@@ -13,14 +13,19 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Repair;
 
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\Integriq\Repair\MigrateFlowStepsToGraph;
 use OCA\Integriq\Service\FlowGraphMigrationService;
+use OCA\Integriq\Service\FlowGraphMigrationServiceInterface;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -66,7 +71,7 @@ class MigrateFlowStepsToGraphTest extends TestCase {
 			);
 
 		$container = $this->createMock(ContainerInterface::class);
-		$container->method('get')->with(FlowGraphMigrationService::class)->willReturn($migration);
+		$container->method('get')->with(FlowGraphMigrationServiceInterface::class)->willReturn($migration);
 
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')
@@ -139,4 +144,27 @@ class MigrateFlowStepsToGraphTest extends TestCase {
 		$this->assertTrue(true);
 
 	}//end testRunNeverThrows()
+
+	/**
+	 * Without OpenRegister there are no flows: the step asks the container for nothing.
+	 *
+	 * @return void
+	 */
+	public function testRunWithoutOpenRegisterDoesNothing(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+		$output = $this->createMock(IOutput::class);
+		$output->expects($this->never())->method('info');
+		$output->expects($this->never())->method('warning');
+		FunctionShadow::override(
+			'class_exists',
+			static fn (array $args, callable $real): bool => $args[0] === 'OCA\\OpenRegister\\Service\\ObjectService' ? false : $real(...$args)
+		);
+
+		try {
+			(new MigrateFlowStepsToGraph(container: $container, logger: $this->createMock(LoggerInterface::class)))->run($output);
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testRunWithoutOpenRegisterDoesNothing()
 }//end class

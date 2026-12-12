@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
  * Tests for the scheduled StUF-ZKN outbound retry background job — proves the job actually
  * invokes StufZknSyncService::retryFailed() (orphaned-capability rule).
  *
- * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-outbound-kennisgeving-dispatch-with-per-message-audit-req-006
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-outbound-kennisgeving-dispatch-with-per-message-audit-req-006
  */
 class StufZknRetryJobTest extends TestCase {
 

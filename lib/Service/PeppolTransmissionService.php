@@ -31,11 +31,18 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use OCA\Integriq\Exception\PeppolProviderException;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\Integriq\Service\Peppol\LogPeppolAccessPointProvider;
 use OCA\Integriq\Service\Peppol\PeppolAccessPointProviderInterface;
 use OCA\Integriq\Service\Peppol\RestPeppolAccessPointProvider;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\File\FileTarget;
+use OCA\OpenRegister\Service\File\FileUpload;
+use OCA\OpenRegister\Service\FileService as ORFileService;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\Files\File;
+use OCP\Files\IRootFolder;
+use OCP\Files\Node;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -48,7 +55,7 @@ use Throwable;
  *
  * @spec openspec/specs/peppol-access-point-connector/spec.md
  */
-class PeppolTransmissionService {
+class PeppolTransmissionService implements PeppolTransmissionServiceInterface {
 
 	/**
 	 * OpenRegister register slug holding Peppol sources and transmissions.
@@ -72,6 +79,27 @@ class PeppolTransmissionService {
 	 * @var string
 	 */
 	public const SCHEMA_TRANSMISSION = 'peppol_transmission';
+
+	/**
+	 * OR schema slug for an inbound document fetched from the Access Point.
+	 *
+	 * @var string
+	 */
+	public const SCHEMA_INBOUND_DOCUMENT = 'peppol_inbound_document';
+
+	/**
+	 * Inbound document status: the UBL is stored and announced.
+	 *
+	 * @var string
+	 */
+	public const INBOUND_STORED = 'stored';
+
+	/**
+	 * Inbound document status: the fetch or the store failed; a redelivered notification retries it.
+	 *
+	 * @var string
+	 */
+	public const INBOUND_FETCH_FAILED = 'fetch-failed';
 
 	/**
 	 * `source.type` value identifying a Peppol Access Point source.
@@ -116,22 +144,43 @@ class PeppolTransmissionService {
 	private const NO_RETRANSMIT_STATUSES = ['sent', 'delivered'];
 
 	/**
+	 * Prefix of a `payloadFileUri` that names a Nextcloud file by its file id (`nextcloud-file:<id>`).
+	 *
+	 * @var string
+	 */
+	public const PAYLOAD_FILE_ID_PREFIX = 'nextcloud-file:';
+
+	/**
+	 * An absolute path inside a user's Nextcloud Files (`/<userId>/files/...`).
+	 *
+	 * Both the reference and the node it resolves to must match, so a
+	 * reference cannot reach app data or another storage root.
+	 *
+	 * @var string
+	 */
+	private const USER_FILES_PATH = '#^/[^/]+/files/.+#';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService OR object service for source/transmission persistence.
 	 * @param LogPeppolAccessPointProvider $logProvider The sandbox provider binding.
 	 * @param RestPeppolAccessPointProvider $restProvider The generic REST provider binding.
-	 * @param EventService $eventService Emits delivery-status / inbound-received CloudEvents.
+	 * @param CloudEventEmitterInterface $eventService Emits delivery-status / inbound-received CloudEvents.
 	 * @param IL10N $l The localization service (default status detail text).
 	 * @param LoggerInterface $logger Logger for non-fatal diagnostics.
+	 * @param IRootFolder $rootFolder Reads the UBL document `payloadFileUri` names in Nextcloud Files.
+	 * @param ORFileService $fileService Stores an inbound UBL as a file on its inbound document object.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
 		private readonly LogPeppolAccessPointProvider $logProvider,
 		private readonly RestPeppolAccessPointProvider $restProvider,
-		private readonly EventService $eventService,
+		private readonly CloudEventEmitterInterface $eventService,
 		private readonly IL10N $l,
 		private readonly LoggerInterface $logger,
+		private readonly IRootFolder $rootFolder,
+		private readonly ORFileService $fileService,
 	) {
 
 	}//end __construct()
@@ -230,8 +279,8 @@ class PeppolTransmissionService {
 					'detail' => $this->l->t('Transmission queued'),
 					'attempts' => [],
 				],
-				register: self::REGISTER,
-				schema: self::SCHEMA_TRANSMISSION
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION),
+				_rbac: false
 			);
 		}//end if
 
@@ -241,10 +290,18 @@ class PeppolTransmissionService {
 	/**
 	 * Attempt one AP submission for a `queued`/retryable `failed` transmission.
 	 *
+	 * The access point receives the UBL document itself, read from the file
+	 * `payloadFileUri` names (REQ-008). A reference that cannot be read fails
+	 * this attempt like any other submission error, so the transmission is
+	 * `failed` with a reason naming the reference and the retry budget and
+	 * dead-letter path apply.
+	 *
 	 * @param ObjectEntity $transmission The transmission to submit.
-	 * @param string $payloadFileUri Reference to the UBL payload (transported as-is — see design.md scope note).
+	 * @param string $payloadFileUri Reference to the UBL document in Nextcloud Files.
 	 *
 	 * @return ObjectEntity The updated transmission.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
 	 */
 	private function attemptSubmission(ObjectEntity $transmission, string $payloadFileUri): ObjectEntity {
 		$data = $transmission->getObject();
@@ -260,7 +317,7 @@ class PeppolTransmissionService {
 				sourceConfiguration: $configuration,
 				recipientPeppolId: (string)$data['recipientPeppolId'],
 				documentType: (string)$data['documentType'],
-				payload: $payloadFileUri
+				payload: $this->readPayload(payloadFileUri: $payloadFileUri)
 			);
 
 			$attempts[] = ['at' => (new DateTime())->format('c'), 'error' => null];
@@ -271,9 +328,8 @@ class PeppolTransmissionService {
 
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				register: self::REGISTER,
-				schema: self::SCHEMA_TRANSMISSION,
-				uuid: $transmission->getUuid()
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+				_rbac: false
 			);
 
 			$this->emitDeliveryStatus(transmission: $saved);
@@ -286,9 +342,8 @@ class PeppolTransmissionService {
 
 			$saved = $this->objectService->saveObject(
 				object: $data,
-				register: self::REGISTER,
-				schema: self::SCHEMA_TRANSMISSION,
-				uuid: $transmission->getUuid()
+				options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+				_rbac: false
 			);
 
 			$this->logger->warning(
@@ -305,6 +360,68 @@ class PeppolTransmissionService {
 		}//end try
 
 	}//end attemptSubmission()
+
+	/**
+	 * Read the UBL document a `payloadFileUri` names in Nextcloud Files.
+	 *
+	 * Two forms are accepted: `nextcloud-file:<id>`, a file id, and an
+	 * absolute path in a user's files, `/<userId>/files/...`. Only a file
+	 * inside a user's `files/` tree is read.
+	 *
+	 * @param string $payloadFileUri The reference from the outbound request.
+	 *
+	 * @return string The document's content.
+	 *
+	 * @throws PeppolProviderException When the reference does not name a readable, non-empty file.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-the-access-point-receives-the-ubl-document-itself-req-008
+	 */
+	private function readPayload(string $payloadFileUri): string {
+		$content = null;
+		try {
+			$node = $this->resolvePayloadNode(payloadFileUri: $payloadFileUri);
+			if ($node instanceof File && preg_match(self::USER_FILES_PATH, $node->getPath()) === 1) {
+				$content = $node->getContent();
+			}
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'[PeppolTransmissionService] could not read the UBL payload',
+				['payloadFileUri' => $payloadFileUri, 'exception' => $exception->getMessage()]
+			);
+		}
+
+		if (is_string($content) === false || $content === '') {
+			throw new PeppolProviderException(message: 'payload not readable: ' . $payloadFileUri);
+		}
+
+		return $content;
+	}//end readPayload()
+
+	/**
+	 * Resolve a `payloadFileUri` to the Nextcloud node it names.
+	 *
+	 * @param string $payloadFileUri The reference from the outbound request.
+	 *
+	 * @return Node|null The node, or null when the reference has neither accepted form.
+	 *
+	 * @throws \OCP\Files\NotFoundException When a path names nothing.
+	 */
+	private function resolvePayloadNode(string $payloadFileUri): ?Node {
+		if (str_starts_with($payloadFileUri, self::PAYLOAD_FILE_ID_PREFIX) === true) {
+			$fileId = substr($payloadFileUri, strlen(self::PAYLOAD_FILE_ID_PREFIX));
+			if (ctype_digit($fileId) === false) {
+				return null;
+			}
+
+			return $this->rootFolder->getFirstNodeById(id: (int)$fileId);
+		}
+
+		if (preg_match(self::USER_FILES_PATH, $payloadFileUri) === 1) {
+			return $this->rootFolder->get(path: $payloadFileUri);
+		}
+
+		return null;
+	}//end resolvePayloadNode()
 
 	/**
 	 * Apply a verified AP delivery callback (`delivered`/`rejected`) to its transmission.
@@ -337,7 +454,9 @@ class PeppolTransmissionService {
 					'transmissionId' => $transmissionId,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -367,9 +486,8 @@ class PeppolTransmissionService {
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
-			register: self::REGISTER,
-			schema: self::SCHEMA_TRANSMISSION,
-			uuid: $transmission->getUuid()
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_TRANSMISSION, uuid: $transmission->getUuid()),
+			_rbac: false
 		);
 
 		$this->emitDeliveryStatus(transmission: $saved);
@@ -377,17 +495,69 @@ class PeppolTransmissionService {
 	}//end handleDeliveryCallback()
 
 	/**
-	 * Republish a verified inbound-document AP notification as a CloudEvent.
+	 * Fetch, store and announce a verified inbound-document AP notification.
+	 *
+	 * The Access Point's reference is reachable only with the Access Point's
+	 * credential, which only integriq holds. So the document is fetched,
+	 * stored as a file on a `peppol_inbound_document` object, and the
+	 * CloudEvent names that object and its file, which the receiving app can
+	 * read (REQ-009). A fetch or store that fails leaves the object
+	 * `fetch-failed` and emits nothing; the webhook's answer does not change,
+	 * and a redelivered notification for the same reference retries it. A
+	 * redelivery of a document already stored is a no-op.
 	 *
 	 * @param string $senderPeppolId The sender participant identifier.
 	 * @param string $documentType The UBL document type slug.
-	 * @param string $payloadReference A reference (URI) to the inbound payload.
+	 * @param string $payloadReference The Access Point's reference to the inbound document.
 	 *
-	 * @return array<ObjectEntity> The created CloudEvent messages.
+	 * @return array<ObjectEntity> The created CloudEvent messages; empty when nothing was announced.
 	 *
 	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-an-inbound-document-is-republished-as-a-cloudevent
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
 	 */
 	public function handleInboundDocument(string $senderPeppolId, string $documentType, string $payloadReference): array {
+		$record = $this->findInboundDocument(accessPointReference: $payloadReference);
+		if ($record !== null && (string)($record->getObject()['status'] ?? '') === self::INBOUND_STORED) {
+			return [];
+		}
+
+		$data = [
+			'senderPeppolId' => $senderPeppolId,
+			'documentType' => $documentType,
+			'accessPointReference' => $payloadReference,
+			'receivedAt' => (new DateTime())->format('c'),
+			'status' => self::INBOUND_FETCH_FAILED,
+			'detail' => null,
+			'fileId' => null,
+			'fileName' => null,
+		];
+		if ($record !== null) {
+			$data = array_merge($record->getObject(), ['senderPeppolId' => $senderPeppolId, 'documentType' => $documentType]);
+		}
+
+		$record = $this->saveInboundDocument(data: $data, uuid: $record?->getUuid());
+
+		try {
+			$file = $this->storeInboundFile(record: $record, reference: $payloadReference);
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'[PeppolTransmissionService] inbound document could not be fetched or stored; left fetch-failed for a retry',
+				['accessPointReference' => $payloadReference, 'exception' => $exception->getMessage()]
+			);
+			$data = $record->getObject();
+			$data['status'] = self::INBOUND_FETCH_FAILED;
+			$data['detail'] = $exception->getMessage();
+			$this->saveInboundDocument(data: $data, uuid: $record->getUuid());
+			return [];
+		}
+
+		$data = $record->getObject();
+		$data['status'] = self::INBOUND_STORED;
+		$data['detail'] = null;
+		$data['fileId'] = $file->getId();
+		$data['fileName'] = $file->getName();
+		$record = $this->saveInboundDocument(data: $data, uuid: $record->getUuid());
+
 		return $this->eventService->emitCloudEvent(
 			type: self::EVENT_TYPE_INBOUND_RECEIVED,
 			source: '/peppol/inbound',
@@ -395,11 +565,137 @@ class PeppolTransmissionService {
 			data: [
 				'senderPeppolId' => $senderPeppolId,
 				'documentType' => $documentType,
-				'payloadReference' => $payloadReference,
+				'payloadReference' => self::REGISTER . '/' . self::SCHEMA_INBOUND_DOCUMENT . '/' . $record->getUuid(),
+				'payloadFileId' => $file->getId(),
+				'payloadFileName' => $file->getName(),
 			]
 		);
 
 	}//end handleInboundDocument()
+
+	/**
+	 * Fetch the inbound UBL from the Access Point and store it as a file on the record.
+	 *
+	 * @param ObjectEntity $record The inbound document record.
+	 * @param string $reference The Access Point's reference.
+	 *
+	 * @return File The stored file.
+	 *
+	 * @throws PeppolProviderException When no Peppol source is configured or the Access Point fails.
+	 * @throws Throwable When the file cannot be stored.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 */
+	private function storeInboundFile(ObjectEntity $record, string $reference): File {
+		$configuration = $this->inboundSourceConfiguration();
+
+		$document = $this->resolveProvider(configuration: $configuration)->fetchInboundDocument(
+			sourceConfiguration: $configuration,
+			reference: $reference
+		);
+
+		return $this->fileService->addFile(
+			target: new FileTarget(object: $record),
+			upload: new FileUpload(fileName: 'peppol-inbound-' . $record->getUuid() . '.xml', content: $document, share: false)
+		);
+	}//end storeInboundFile()
+
+	/**
+	 * The active Peppol source's configuration, read as the engine.
+	 *
+	 * The webhook runs as the Peppol connection's account, which cannot read
+	 * the admin-only `source` schema. The configuration is integriq's own and
+	 * is only used to reach the Access Point; nothing of it is answered to
+	 * the caller.
+	 *
+	 * @return array The source's `configuration` object.
+	 *
+	 * @throws PeppolProviderException When no active Peppol source is configured.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 */
+	private function inboundSourceConfiguration(): array {
+		$matches = $this->objectService->findAll(
+			config: [
+				'filters' => [
+					'register' => self::REGISTER,
+					'schema' => self::SCHEMA_SOURCE,
+					'type' => self::SOURCE_TYPE,
+					'isEnabled' => true,
+				],
+				'limit' => 1,
+			],
+			_rbac: false
+		);
+		$results = ($matches['results'] ?? $matches);
+		if (empty($results) === true) {
+			throw new PeppolProviderException(message: 'No active Peppol source is configured; the inbound document cannot be fetched.');
+		}
+
+		$configuration = ($results[0]->getObject()['configuration'] ?? []);
+		if (is_array($configuration) === false) {
+			return [];
+		}
+
+		return $configuration;
+	}//end inboundSourceConfiguration()
+
+	/**
+	 * The inbound document record for an Access Point reference, when one exists.
+	 *
+	 * Read in system context, like the write, so a redelivery always finds it.
+	 *
+	 * @param string $accessPointReference The Access Point's reference.
+	 *
+	 * @return ObjectEntity|null The record, or null when this reference is new.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 */
+	private function findInboundDocument(string $accessPointReference): ?ObjectEntity {
+		if ($accessPointReference === '') {
+			return null;
+		}
+
+		$matches = $this->objectService->findAll(
+			config: [
+				'filters' => [
+					'register' => self::REGISTER,
+					'schema' => self::SCHEMA_INBOUND_DOCUMENT,
+					'accessPointReference' => $accessPointReference,
+				],
+				'limit' => 1,
+			],
+			_rbac: false
+		);
+		$results = ($matches['results'] ?? $matches);
+
+		if (empty($results) === true) {
+			return null;
+		}
+
+		return $results[0];
+	}//end findInboundDocument()
+
+	/**
+	 * Create or update an inbound document record.
+	 *
+	 * Written in system context, as integriq's own CloudEvents are: the
+	 * schema grants no account create or update, so only integriq writes it.
+	 *
+	 * @param array<string, mixed> $data The record.
+	 * @param string|null $uuid The record to update, or null to create one.
+	 *
+	 * @return ObjectEntity The saved record.
+	 *
+	 * @spec openspec/changes/archive/2026-12-05-peppol-readable-payloads-and-scoped-consumer/specs/peppol-access-point-connector/spec.md#requirement-an-inbound-document-is-stored-where-the-receiving-app-can-read-it-req-009
+	 */
+	private function saveInboundDocument(array $data, ?string $uuid): ObjectEntity {
+		return $this->objectService->saveObject(
+			object: $data,
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_INBOUND_DOCUMENT, uuid: $uuid),
+			_rbac: false
+		);
+	}//end saveInboundDocument()
 
 	/**
 	 * Resolve the single active Peppol source (`type=peppol`, `isEnabled=true`).
@@ -420,7 +716,9 @@ class PeppolTransmissionService {
 					'isEnabled' => true,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 
@@ -470,7 +768,9 @@ class PeppolTransmissionService {
 					'documentType' => $documentType,
 				],
 				'limit' => 1,
-			]
+			],
+			_rbac: false,
+			_multitenancy: false
 		);
 		$results = ($matches['results'] ?? $matches);
 

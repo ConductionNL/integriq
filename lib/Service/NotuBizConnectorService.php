@@ -15,7 +15,10 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -31,7 +34,7 @@ use Psr\Log\LoggerInterface;
  * Handles vergaderstuk push with OAuth2 authentication, token refresh,
  * and multiple vergadertype support (college, raad, commissie).
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
  */
 class NotuBizConnectorService {
 
@@ -57,7 +60,7 @@ class NotuBizConnectorService {
 	 * @param AuthenticationService $authenticationService Service for OAuth2 token management.
 	 * @param LoggerInterface $logger Logger for error handling.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
 	 */
 	public function __construct(
 		private readonly CallService $callService,
@@ -68,69 +71,6 @@ class NotuBizConnectorService {
 	}//end __construct()
 
 	/**
-	 * Extract and normalise the source configuration array.
-	 *
-	 * @param ObjectEntity $source The source entity.
-	 *
-	 * @return array<string,mixed> Normalised configuration.
-	 */
-	private function extractConfig(ObjectEntity $source): array {
-		$sourceData = $source->getObject();
-		$config = ($sourceData['configuration'] ?? []);
-		if (is_string($config) === true) {
-			$config = json_decode($config, true) ?? [];
-		}
-
-		if (is_array($config) === false) {
-			return [];
-		}
-
-		return $config;
-	}//end extractConfig()
-
-	/**
-	 * Get the HTTP status code from a call log ObjectEntity.
-	 *
-	 * @param ObjectEntity|null $callLog The entity returned by CallService::call().
-	 *
-	 * @return int HTTP status code, or 0 if absent.
-	 */
-	private function getStatusCode(?ObjectEntity $callLog): int {
-		if ($callLog === null) {
-			return 0;
-		}
-
-		$data = $callLog->getObject();
-		return (int)($data['statusCode'] ?? 0);
-	}//end getStatusCode()
-
-	/**
-	 * Get the decoded response body from a call log ObjectEntity.
-	 *
-	 * @param ObjectEntity|null $callLog The entity returned by CallService::call().
-	 *
-	 * @return mixed The decoded response body, or null.
-	 */
-	private function getResponseBody(?ObjectEntity $callLog): mixed {
-		if ($callLog === null) {
-			return null;
-		}
-
-		$data = $callLog->getObject();
-		$body = $data['response']['body'] ?? null;
-		if (is_string($body) === true) {
-			$decoded = json_decode($body, true);
-			if ($decoded !== null) {
-				return $decoded;
-			}
-
-			return $body;
-		}
-
-		return $body;
-	}//end getResponseBody()
-
-	/**
 	 * Test the connection to a NotuBiz API source.
 	 *
 	 * Makes a lightweight API call to fetch organisatie details from NotuBiz.
@@ -139,10 +79,10 @@ class NotuBizConnectorService {
 	 *
 	 * @return array{success: bool, message: string} Result with success flag and message.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
 	 */
 	public function testConnection(ObjectEntity $source): array {
-		$config = $this->extractConfig(source: $source);
+		$config = (new CallLogReader())->sourceConfig(source: $source);
 		$organisationId = $config['organisatieId'] ?? null;
 		if ($organisationId === null) {
 			return [
@@ -159,9 +99,9 @@ class NotuBizConnectorService {
 				method: 'GET'
 			);
 
-			$statusCode = $this->getStatusCode(callLog: $callLog);
+			$statusCode = (new CallLogReader())->statusCode(callLog: $callLog);
 			if ($statusCode === 200) {
-				$body = $this->getResponseBody(callLog: $callLog);
+				$body = (new CallLogReader())->responseBody(callLog: $callLog);
 				$name = 'unknown';
 				if (is_array($body) === true) {
 					$name = $body['naam'] ?? $body['name'] ?? 'unknown';
@@ -204,10 +144,10 @@ class NotuBizConnectorService {
 	 *
 	 * @return bool True if token was refreshed successfully.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-6
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-6
 	 */
 	public function refreshToken(ObjectEntity $source): bool {
-		$config = $this->extractConfig(source: $source);
+		$config = (new CallLogReader())->sourceConfig(source: $source);
 
 		$requiredKeys = ['clientId', 'clientSecret', 'tokenEndpoint'];
 		foreach ($requiredKeys as $key) {
@@ -238,112 +178,13 @@ class NotuBizConnectorService {
 	}//end refreshToken()
 
 	/**
-	 * Push vergaderstukken to NotuBiz for vergaderbehandeling.
-	 *
-	 * Uploads the voorstel and bijlagen with the correct vergadertype
-	 * (collegevergadering, raadsvergadering, or commissievergadering).
-	 *
-	 * @param ObjectEntity $source The NotuBiz source configuration.
-	 * @param array $vergaderstuk Stuk data with keys: onderwerp, vergadertype,
-	 *                            zaaktype, bijlagen (array), geheimhouding (bool).
-	 * @param string|null $meetingId Target vergadering ID, or null to use default.
-	 *
-	 * @return array{success: bool, message: string, vergaderstukId: string|null} Upload result.
-	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-7
-	 */
-	public function pushVergaderstuk(
-		ObjectEntity $source,
-		array $vergaderstuk,
-		?string $meetingId = null,
-	): array {
-		$config = $this->extractConfig(source: $source);
-		$organisationId = $config['organisatieId'] ?? null;
-		if ($organisationId === null) {
-			return [
-				'success' => false,
-				'message' => 'Organisation ID not configured',
-				'vergaderstukId' => null,
-			];
-		}
-
-		$vergadertype = $this->mapVergadertype(
-			caseType: $vergaderstuk['vergadertype'] ?? $config['defaultVergaderType'] ?? 'college'
-		);
-
-		$payload = [
-			'onderwerp' => $vergaderstuk['onderwerp'] ?? '',
-			'vergadertype' => $vergadertype,
-			'zaaktype' => $vergaderstuk['zaaktype'] ?? '',
-			'vertrouwelijk' => (bool)($vergaderstuk['geheimhouding'] ?? false),
-			'vergaderingId' => $meetingId,
-		];
-
-		$this->logger->info(
-			'NotuBiz: Pushing vergaderstuk',
-			['onderwerp' => $payload['onderwerp'], 'vergadertype' => $vergadertype]
-		);
-
-		try {
-			$endpoint = '/api/v1/organisations/' . $organisationId . '/vergaderstukken';
-			$callLog = $this->callService->call(
-				source: $source,
-				endpoint: $endpoint,
-				method: 'POST',
-				config: ['json' => $payload]
-			);
-
-			$statusCode = $this->getStatusCode(callLog: $callLog);
-			if ($statusCode < 200 || $statusCode >= 300) {
-				$message = match ($statusCode) {
-					0 => 'API call failed — no response',
-					401 => 'Authentication failed — token may need refresh',
-					413 => 'Vergaderstuk too large',
-					default => 'Upload failed with status ' . $statusCode,
-				};
-
-				$this->logger->error(
-					'NotuBiz: vergaderstuk push failed',
-					['status' => $statusCode, 'onderwerp' => $payload['onderwerp']]
-				);
-
-				return [
-					'success' => false,
-					'message' => $message,
-					'vergaderstukId' => null,
-				];
-			}//end if
-
-			$body = $this->getResponseBody(callLog: $callLog);
-			$vergaderstukId = null;
-			if (is_array($body) === true) {
-				$vergaderstukId = $body['id'] ?? $body['stukId'] ?? null;
-			}
-
-			return [
-				'success' => true,
-				'message' => 'Vergaderstuk pushed to NotuBiz',
-				'vergaderstukId' => $vergaderstukId,
-			];
-		} catch (\Exception $e) {
-			$this->logger->error('NotuBiz: push exception', ['exception' => $e->getMessage()]);
-			return [
-				'success' => false,
-				'message' => 'Push failed: ' . $e->getMessage(),
-				'vergaderstukId' => null,
-			];
-		}//end try
-
-	}//end pushVergaderstuk()
-
-	/**
 	 * Map a zaaktype or vergadertype string to the NotuBiz API vergadertype code.
 	 *
 	 * @param string $caseType The zaaktype or vergadertype to map.
 	 *
 	 * @return string The NotuBiz vergadertype code.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-7
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-7
 	 */
 	public function mapVergadertype(string $caseType): string {
 		$key = strtolower($caseType);

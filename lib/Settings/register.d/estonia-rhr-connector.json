@@ -1,0 +1,104 @@
+{
+  "$comment": "INTEGRIQ DRAFT (native-data-gathering-provider, Wave 1, ported from spectr/connectors/estonia_rhr.json): Source and Job ship isEnabled false. GAP: large-file streaming - the monthly eForms XML (36.6 MB for October 2026, 1,087 notices) is fetched and parsed whole in memory. Estonian Public Procurement Register (Riigihangete Register) open data: one eForms UBL XML file per month at /notice/{year}/month/{month}/xml (served as application/vnd.ms-excel; it is XML), a bare <OPEN-DATA> wrapping repeated <ContractNotice> elements. Public and unauthenticated. WATCHED RUN 2026-11-30 (sandbox: Nextcloud 34.0.6 on php -S, PostgreSQL 16, OpenRegister main, Integriq development, spectr register; source enabled on the live copy only; endpoint resolved to October 2026): the first run found 1,087 notices and all were invalid, because xmlToArray() dropped every namespaced child (all eForms fields are cbc:/cac:), so no notice had an ID; xmlToArray() now keeps namespaced children under their local name, the convention this mapping and sweden-avropa were written for. With that, a create run took 14 s (the fetch 4.5-5.6 s) and a forced update run of all 1,087 took 532 s; 1,027 tender rows (the file's distinct notice IDs; 60 notices repeat), 1,005 with a closing date and 1,001 with a tender URL. Memory: the largest PHP worker grew from 375 MB to 632 MB on the create run and from 404 MB to 837 MB on the update run (resident memory; the sandbox runs PHP without a memory_limit). That is above Nextcloud's recommended 512 MB memory_limit, so on a default install the run can fail on memory: keep the connector disabled until streaming parse lands (the 'large-file streaming' GAP in design.md), or enable it only where memory_limit is raised and one run has been watched there. Mapping changes from the spectr draft: the closing date is the first lot's deadline day with its EndTime (or the start of the day with the day's offset) as date-time, where the draft wrote the bare date the tender schema refuses (23 of 27 rows of a batch were rejected for it); the lot fields read the first lot when a notice has several; empty optional fields are unset. The buyer name is approximated as the first organisation of the eForms extension, which is not always the buyer (the draft's note). The Job runs monthly over the previous month.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "estonia-rhr"
+        },
+        "name": "Estonia RHR Open Data (eForms XML)",
+        "description": "Estonian Public Procurement Register (Riigihangete Register) open-data monthly eForms XML bulk. Public, unauthenticated. Confirmed live 2026-07-06: HTTP 200, a bare `<OPEN-DATA>` root wrapping repeated `<ContractNotice>` elements, 35.9MB for June 2026 alone - see this file's $comment for the full structural writeup, including a correction to germany_bund.json's blanket 'no XML path exists in the engine' claim (it does, via a `simplexml_load_string()` fallback added 2026-06-20). Feeds the spectr `tender` register/schema via the estonia-rhr-to-spectr-tender synchronization. Ships enabled (the endpoint is real and no-auth) but the paired Job ships disabled - see $comment for the operational (file-size/memory) reason this was not run live through OpenConnector this batch.",
+        "type": "api",
+        "location": "https://riigihanked.riik.ee/rhr/api/public/v1/opendata",
+        "auth": "none",
+        "documentation": "https://riigihanked.riik.ee/rhr-web/",
+        "configuration": {
+          "headers": {
+            "Accept": "application/xml"
+          }
+        },
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "estonia-rhr-to-tender"
+        },
+        "name": "Estonia RHR to Spectr Tender",
+        "description": "Maps a single converted eForms ContractNotice (post-xmlToArray, so every leaf is a `{'#text':..., '@attributes':{...}}` wrapper, not a bare scalar) onto the spectr `tender` schema. Field paths confirmed live 2026-07-06 against real notice `769ee8e9-eeeb-4c4b-a3c6-3cca68cf63e6` - see this file's $comment for the two genuine structural limitations (buyer-name cross-reference, single-lot-only deadline/URL) this mapping approximates rather than solves.",
+        "mapping": {
+          "sourceRef": "ID.#text",
+          "publicatieId": "ID.#text",
+          "source": "estonia-rhr",
+          "title": "ProcurementProject.Name.#text",
+          "displayName": "{{ (ProcurementProject.Name['#text'])|default('Untitled Estonia RHR notice')|slice(0, 250) }}",
+          "organisation": "{{ (UBLExtensions.UBLExtension.ExtensionContent.EformsExtension.Organizations.Organization[0].Company.PartyName.Name['#text'])|default('') }}",
+          "country": "EE",
+          "description": "{{ (ProcurementProject.Description['#text'])|default('') }}",
+          "publicationDate": "{{ (IssueDate['#text'])|default('')|slice(0, 10) }}",
+          "status": "new",
+          "procedure": "{{ (TenderingProcess.ProcedureCode['#text'])|default('') }}",
+          "cpvCodes": "ProcurementProject.MainCommodityClassification.ItemClassificationCode.#text",
+          "closingDate": "{% set lot = ProcurementProjectLot.TenderingProcess is defined ? ProcurementProjectLot : (ProcurementProjectLot|default([{}])|first) %}{% set deadline = lot.TenderingProcess.TenderSubmissionDeadlinePeriod|default({}) %}{% set day = deadline.EndDate['#text']|default('') %}{% set time = deadline.EndTime['#text']|default('') %}{{ day is empty ? '' : day|slice(0, 10) ~ 'T' ~ (time is empty ? '00:00:00' ~ (day|slice(10) ?: 'Z') : time) }}",
+          "tenderUrl": "{% set lot = ProcurementProjectLot.TenderingProcess is defined ? ProcurementProjectLot : (ProcurementProjectLot|default([{}])|first) %}{{ lot.TenderingTerms.CallForTendersDocumentReference.Attachment.ExternalReference.URI['#text']|default('') }}"
+        },
+        "unset": [],
+        "cast": {
+          "cpvCodes": "array",
+          "organisation": "unsetIfValue==",
+          "description": "unsetIfValue==",
+          "publicationDate": "unsetIfValue==",
+          "closingDate": "unsetIfValue==",
+          "procedure": "unsetIfValue==",
+          "tenderUrl": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "estonia-rhr-to-spectr-tender"
+        },
+        "name": "Estonia RHR to Spectr Tender",
+        "description": "W3-revival ingestion sync: Estonia RHR's monthly eForms XML bulk for 'last calendar month' (computed fresh via a self-contained Twig date expression, no external `data` needed) -> spectr register, tender schema. `resultsPosition: 'ContractNotice'` because the XML root (`<OPEN-DATA>`) wraps a directly-repeated `<ContractNotice>` list (confirmed live - see $comment) - NOT `_root`, since unlike this repo's JSON sources the XML root element itself carries a real tag name. `usesPagination: false` - one whole monthly file per call. NOT live-verified through an actual /run this batch - see $comment for the file-size/memory operational risk that held this back; the Source is real and reachable, the shape is well-understood, but the engine's actual behaviour parsing a 36MB XML payload has not been observed.",
+        "sourceId": "estonia-rhr",
+        "sourceType": "api",
+        "sourceConfig": {
+          "endpoint": "/notice/{{ 'now'|date_modify('-1 month')|date('Y') }}/month/{{ 'now'|date_modify('-1 month')|date('n') }}/xml",
+          "idPosition": "ID.#text",
+          "resultsPosition": "ContractNotice",
+          "usesPagination": false
+        },
+        "sourceTargetMapping": "estonia-rhr-to-tender",
+        "targetId": "spectr/tender",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "estonia-rhr-monthly-sync"
+        },
+        "name": "Estonia RHR Monthly Sync",
+        "description": "Runs the estonia-rhr-to-spectr-tender synchronization monthly over the previous month's file. Ships disabled; see the fragment's $comment for the memory a run needs before enabling it.",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "estonia-rhr-to-spectr-tender"
+        },
+        "interval": 2592000,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.1"
+      }
+    ]
+  }
+}

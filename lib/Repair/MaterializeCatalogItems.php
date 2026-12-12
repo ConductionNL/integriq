@@ -4,7 +4,7 @@
  * Integriq MaterializeCatalogItems Repair Step
  *
  * Upserts one `catalog_item` OpenRegister object per entry returned by
- * {@see \OCA\Integriq\Service\CatalogRegistryService::collect()},
+ * {@see CatalogRegistryServiceInterface::collect()},
  * keyed by a stable `kind:slug` identifier so re-runs update in place
  * rather than duplicating (REQ-003 idempotency).
  *
@@ -23,14 +23,20 @@
  * @link https://conduction.nl
  *
  * @spec openspec/specs/connector-catalog/spec.md#scenario-materialization-is-idempotent
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Repair;
 
-use OCA\Integriq\Service\CatalogRegistryService;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\SystemWrite;
+use OCA\Integriq\Service\CatalogRegistryServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -88,7 +94,7 @@ class MaterializeCatalogItems implements IRepairStep {
 		}
 
 		try {
-			$registryService = $this->container->get(CatalogRegistryService::class);
+			$registryService = $this->container->get(CatalogRegistryServiceInterface::class);
 			$orObjectService = $this->container->get(OrObjectService::class);
 		} catch (\Throwable $e) {
 			$output->warning('Integriq: could not resolve catalog services: ' . $e->getMessage());
@@ -136,26 +142,12 @@ class MaterializeCatalogItems implements IRepairStep {
 
 				$status = $registryService->resolveStatus(entry: $entry);
 
-				$payload = [
-					'slug' => $slug,
-					'name' => (string)($entry['name'] ?? $slug),
-					'description' => (string)($entry['description'] ?? ''),
-					'category' => (string)($entry['category'] ?? ''),
-					'kind' => (string)($entry['kind'] ?? 'adapter'),
-					'mechanism' => (string)($entry['mechanism'] ?? 'always-available'),
-					'flagKey' => (string)($entry['flagKey'] ?? ''),
-					'sourceTemplateSlug' => (string)($entry['sourceTemplateSlug'] ?? ''),
-					'status' => $status,
-					'standards' => (array)($entry['standards'] ?? []),
-					'icon' => (string)($entry['icon'] ?? ''),
-				];
+				$payload = $this->payloadFor(entry: $entry, slug: $slug, status: $status);
 
 				try {
 					$orObjectService->saveObject(
 						object: $payload,
-						register: 'integriq',
-						schema: 'catalog_item',
-						uuid: ($existingBySlug[$slug] ?? null)
+						options: RegisterSave::options(register: 'integriq', schema: 'catalog_item', uuid: $existingBySlug[$slug] ?? null)
 					);
 					$upserted++;
 				} catch (\Throwable $e) {
@@ -167,18 +159,89 @@ class MaterializeCatalogItems implements IRepairStep {
 				}
 			}//end foreach
 
+			$this->removeStaleCards(
+				orObjectService: $orObjectService,
+				existingBySlug: $existingBySlug,
+				entries: $entries
+			);
+
 			return $upserted;
 		};
 
-		if (class_exists('\\OCA\\OpenRegister\\Service\\SystemOperationContext') === true) {
-			$upserted = \OCA\OpenRegister\Service\SystemOperationContext::run($materialise);
-		} else {
-			$upserted = $materialise();
-		}
+		// 🔴 NO FALLBACK. See SystemWrite: the else branch here ran the same
+		// upsert as the acting user and reported the same count.
+		$upserted = SystemWrite::run(what: 'materialising catalog items', operation: $materialise);
 
 		$output->info('Integriq: materialized ' . $upserted . ' of ' . count($entries) . ' catalog_item entries.');
 
 	}//end run()
+
+	/**
+	 * The catalog_item payload for one collected entry.
+	 *
+	 * @param array<string,mixed> $entry  A collect() entry.
+	 * @param string              $slug   Its slug.
+	 * @param string              $status Its resolved status.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md#requirement-the-store-counts-only-real-connectors-once-each-req-ccx-004
+	 */
+	private function payloadFor(array $entry, string $slug, string $status): array {
+		$payload = [
+			'slug' => $slug,
+			'name' => (string)($entry['name'] ?? $slug),
+			'description' => (string)($entry['description'] ?? ''),
+			'category' => (string)($entry['category'] ?? ''),
+			'kind' => (string)($entry['kind'] ?? 'adapter'),
+			'mechanism' => (string)($entry['mechanism'] ?? 'always-available'),
+			'flagKey' => (string)($entry['flagKey'] ?? ''),
+			'sourceTemplateSlug' => (string)($entry['sourceTemplateSlug'] ?? ''),
+			'status' => $status,
+			'standards' => (array)($entry['standards'] ?? []),
+			'icon' => (string)($entry['icon'] ?? ''),
+			'tier' => (string)($entry['tier'] ?? 'adapter'),
+		];
+		// Where a template was checked, and the directory snapshot a
+		// generated one came from (connectors-catalogue-expansion).
+		// The extension app that contributed a template (platform-connector-extension-kit).
+		foreach (['verifiedAgainst', 'snapshotDate', 'providedBy'] as $key) {
+			if (empty($entry[$key]) === false) {
+				$payload[$key] = (string)$entry[$key];
+			}
+		}
+
+		return $payload;
+	}//end payloadFor()
+
+	/**
+	 * Remove the cards the registry no longer lists: environment
+	 * placeholders and duplicates an earlier version materialised, so an
+	 * upgraded install counts what a fresh one counts (REQ-CCX-004).
+	 *
+	 * @param OrObjectService $orObjectService The OR object service.
+	 * @param array<string,string> $existingBySlug The stored cards, slug => uuid.
+	 * @param array<int,array<string,mixed>> $entries The collected entries.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/connector-catalog/spec.md#requirement-the-store-counts-only-real-connectors-once-each-req-ccx-004
+	 */
+	private function removeStaleCards(OrObjectService $orObjectService, array $existingBySlug, array $entries): void {
+		$listed = array_flip(array_map(static fn (array $entry): string => (string)($entry['slug'] ?? ''), $entries));
+		foreach ($existingBySlug as $slug => $uuid) {
+			if (isset($listed[$slug]) === true) {
+				continue;
+			}
+
+			try {
+				$orObjectService->deleteObject(new ObjectDeletion(uuid: $uuid));
+			} catch (\Throwable $e) {
+				$this->logger->warning('Integriq: could not remove stale catalog_item', ['slug' => $slug, 'exception' => $e->getMessage()]);
+			}
+		}
+
+	}//end removeStaleCards()
 
 	/**
 	 * Build a slug => uuid index of every existing catalog_item object, so

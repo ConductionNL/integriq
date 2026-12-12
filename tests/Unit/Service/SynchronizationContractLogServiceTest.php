@@ -12,6 +12,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -26,6 +29,7 @@ use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Session\Exceptions\SessionNotAvailableException;
 use PHPUnit\Framework\TestCase;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Append-only contract log write-path tests.
@@ -96,6 +100,20 @@ class SynchronizationContractLogServiceTest extends TestCase {
 	}//end testCreateFromArrayAutoFillsSystemFields()
 
 	/**
+	 * Without a caller-supplied `expires`, a contract log expires 30 days out,
+	 * the default the `synchronization_contract_log` schema declares. It was
+	 * 3 days (integriq#2210).
+	 *
+	 * @return void
+	 */
+	public function testCreateFromArrayDefaultsExpiresToThirtyDays(): void {
+		$payload = $this->service->createFromArray(['synchronizationContractId' => 'c-1']);
+
+		$ahead = ((new \DateTime($payload['expires']))->getTimestamp() - time());
+		$this->assertEqualsWithDelta(2592000, $ahead, 120, 'A contract log must expire 30 days out, not ' . round($ahead / 86400, 1) . ' days.');
+	}//end testCreateFromArrayDefaultsExpiresToThirtyDays()
+
+	/**
 	 * createFromArray() preserves a caller-supplied uuid (does not generate a
 	 * new one).
 	 *
@@ -155,14 +173,18 @@ class SynchronizationContractLogServiceTest extends TestCase {
 	public function testUpdatePersistsAsCreateWithoutUuidArg(): void {
 		$observedUuid = 'sentinel';
 		$observedBody = null;
+		$observedRbac = null;
 
 		$this->orObjectService->method('saveObject')
 			->willReturnCallback(function (
 				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedUuid, &$observedBody) {
+				ObjectSaveOptions $options = new ObjectSaveOptions(),
+				bool $rbac = true
+			) use (&$observedUuid, &$observedBody, &$observedRbac) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
+				$observedRbac = $rbac;
 				$observedUuid = $uuid;
 				$observedBody = $object;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, 'log-1');
@@ -181,6 +203,10 @@ class SynchronizationContractLogServiceTest extends TestCase {
 			$observedBody,
 			'legacy int id must be stripped'
 		);
+		$this->assertFalse(
+			condition: $observedRbac,
+			message: 'the contract log is written past OpenRegister RBAC (admin-only schema, integriq#2145)'
+		);
 	}//end testUpdatePersistsAsCreateWithoutUuidArg()
 
 	/**
@@ -192,12 +218,10 @@ class SynchronizationContractLogServiceTest extends TestCase {
 	public function testUpdateIsNoOpForAlreadyPersistedUuid(): void {
 		$this->orObjectService->expects($this->once())
 			->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, 'log-1');
 			});
 
@@ -216,12 +240,10 @@ class SynchronizationContractLogServiceTest extends TestCase {
 	public function testUpdateStripsNullValuesFromPayload(): void {
 		$observedBody = null;
 		$this->orObjectService->method('saveObject')
-			->willReturnCallback(function (
-				$object,
-				?string $register = null,
-				?string $schema = null,
-				?string $uuid = null,
-			) use (&$observedBody) {
+			->willReturnCallback(function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$observedBody) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$observedBody = $object;
 				return ObjectServiceMockBuilder::objectEntity($this, $object, 'log-1');
 			});

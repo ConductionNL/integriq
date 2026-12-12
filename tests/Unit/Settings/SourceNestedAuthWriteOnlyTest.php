@@ -67,6 +67,8 @@ class SourceNestedAuthWriteOnlyTest extends TestCase {
 		'configuration.authentication.mtls',
 		'configuration.directory.authentication.encryptedToken',
 		'configuration.directory.authentication.mtls',
+		// integriq#1484: the inline private key of a TLS client identity (Guzzle `ssl_key`).
+		'configuration.ssl_key',
 	];
 
 	/**
@@ -508,14 +510,22 @@ class SourceNestedAuthWriteOnlyTest extends TestCase {
 
 		foreach ($services as $service) {
 			$code = (string)file_get_contents($root . '/' . $service);
-			$this->assertStringContainsString(
-				'resolveRaw',
+			$this->assertMatchesRegularExpression(
+				'/resolveRaw|new ActiveSourceLookup\(/',
 				$code,
-				"$service must route its active source through RawSourceResolver::resolveRaw() so the client "
-				. 'reads the credential via `_render: false` (ocon#244). Without it the ocon#242 write-only strip '
-				. 'would take this bridge down.'
+				"$service must route its active source through RawSourceResolver::resolveRaw(), directly or through "
+				. 'ActiveSourceLookup, so the client reads the credential via `_render: false` (ocon#244). Without it '
+				. 'the ocon#242 write-only strip would take this bridge down.'
 			);
 		}
+
+		// The shared lookup those bridges use re-reads the located source raw.
+		$lookup = (string)file_get_contents($root . '/lib/Service/Security/ActiveSourceLookup.php');
+		$this->assertStringContainsString(
+			'$this->rawSourceResolver->resolveRaw(',
+			$lookup,
+			'ActiveSourceLookup must hand the located source to RawSourceResolver::resolveRaw() (ocon#244).'
+		);
 
 		// The resolver itself reads with `_render: false` — the load-bearing argument.
 		$resolver = (string)file_get_contents($root . '/lib/Service/Security/RawSourceResolver.php');
@@ -649,12 +659,41 @@ class SourceNestedAuthWriteOnlyTest extends TestCase {
 	 * @return void
 	 */
 	public function testSourceSchemaVersionWasBumped(): void {
-		$this->assertSame(
-			'1.4.0',
-			($this->effectiveSchema()['version'] ?? null),
-			'The `source` schema version must be bumped to 1.4.0 so the ocon#242 write-only path additions re-import'
+		$version = ($this->effectiveSchema()['version'] ?? null);
+
+		$this->assertIsString($version, 'The `source` schema must declare a version');
+
+		// A FLOOR, NOT A PIN. The requirement this test exists for is that the
+		// version EXCEEDS what is stored, which 1.4.0 and everything after it
+		// satisfies. Asserting equality made every later legitimate bump a
+		// failure: the schema moved to 1.5.0 and this went red on a change that
+		// was entirely correct.
+		//
+		// Worse than the red is the fix it invites. The obvious way to make an
+		// equality assertion pass again is to put the version back, which would
+		// undo a real re-import and silently strand the newer schema on every
+		// existing install — the exact failure this test was written to catch.
+		$this->assertTrue(
+			version_compare($version, '1.4.0', '>='),
+			'The `source` schema version must be at least 1.4.0 so the ocon#242 write-only path '
+			. 'additions re-import; found ' . $version
 		);
 	}//end testSourceSchemaVersionWasBumped()
+
+	/**
+	 * An inline TLS private key is write-only, the public certificate is not (#1484).
+	 *
+	 * @return void
+	 */
+	public function testTheInlineClientKeyIsWriteOnlyAndTheCertificateIsNot(): void {
+		$paths = (array)($this->effectiveSchema()['x-openregister-writeonly-paths'] ?? []);
+
+		$this->assertContains('configuration.ssl_key', $paths, 'an inline TLS private key is a secret (#1484)');
+		$this->assertNotContains('configuration.cert', $paths, 'the public certificate stays readable: its expiry date is shown');
+
+		$handover = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Service/Security/ConnectionHandoverService.php');
+		$this->assertStringContainsString('render: false', $handover, 'the handover mints the key from an unrendered read');
+	}//end testTheInlineClientKeyIsWriteOnlyAndTheCertificateIsNot()
 
 	/**
 	 * The engine re-resolves the source RAW before it authenticates. `_render: false` is the

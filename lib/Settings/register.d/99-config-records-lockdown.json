@@ -1,0 +1,39 @@
+{
+	"_comment": "ADR-037 register fragment, configuration records lockdown (INTEGRIQ-FIXES batch 7 part 7, integriq#2145). `fsc_service` and `openformulieren_form_mapping` shipped with NO `authorization` block, so the generic `/api/objects/integriq/<schema>` API let every signed-in account create, edit and delete them. Both are configuration an administrator owns (the FSC services and Open Formulieren forms pages are admin-only). `openformulieren_form_mapping` decides where a citizen's form submission lands, so every action is admin-only; the Open Formulieren webhook reads it unscoped (ActiveMappingDestinations, DestinationSubmitter) because it runs before any user is known. `fsc_service` is the FSC directory resolution cache: writes are admin-only and FscCallService writes and reads it with `_rbac: false` behind the fsc action gates; read stays `authenticated` because sibling apps read the cache to list resolvable services, and it holds no secret (organisation, service, endpoint).",
+	"components": {
+		"schemas": {
+			"fsc_service": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"openformulieren_form_mapping": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"admin"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}

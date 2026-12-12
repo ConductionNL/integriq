@@ -20,7 +20,7 @@ vendor secret directly), and register it in
 `Application::registerIntegrationProviders()`. The remaining ~36 named
 vendors in this spec stay explicit backlog — this change proves the
 scaffolding, not a full vendor rollout (see
-`openspec/changes/connector-category-adapter-scaffolding`).
+`openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding`).
 
 ## Requirements
 ### Requirement: Endpoint and virtual-desktop / workspace connectors SHALL register through the integration registry per ADR-019 (REQ-EWC-001)
@@ -46,6 +46,7 @@ MUST NOT be embedded in any sibling app (launchpad, etc.).
   vendor-specific endpoint-management client
 - **THEN** no such imports SHALL exist; the capability MUST be
   consumed from integriq by integration slot slug.
+- @e2e exclude a review checklist, not a behaviour. It asks a REVIEWER to confirm something about SIBLING APPS' source, which is neither a DOM behaviour nor even a fact about this repository
 
 ### Requirement: Each EWC adapter manifest entry SHALL declare a fixed capability vocabulary scoped to session-enumeration, user-mapping, and audit-event ingestion (REQ-EWC-002)
 
@@ -77,6 +78,7 @@ The manifest validator MUST reject any unknown literal.
 - **GIVEN** the Liquit/Recast adapter manifest entry
 - **WHEN** inspected
 - **THEN** `capabilities[]` SHALL include
+- @e2e exclude the adapter this names does not exist. Verified 2026-09-07: each connector family ships exactly ONE reference adapter (Saas: Microsoft365Adapter, DocumentCms: SharePointOnlineAdapter, EndpointWorkspace: AzureVirtualDesktopAdapter, DataInfra: S3Adapter), and no file under lib/ carries the adapter named here. The scenario is forward-looking rather than unmet
   `entitlement-resolve`, `user-mapping`, `launch-deeplink`;
   MAY include `audit-event-pull`; MUST NOT include
   `session-disconnect` unless the underlying API supports it.
@@ -86,6 +88,7 @@ The manifest validator MUST reject any unknown literal.
 - **GIVEN** the Intune adapter manifest entry
 - **WHEN** inspected
 - **THEN** `capabilities[]` SHALL include `device-inventory`,
+- @e2e exclude the adapter this names does not exist. Verified 2026-09-07: each connector family ships exactly ONE reference adapter (Saas: Microsoft365Adapter, DocumentCms: SharePointOnlineAdapter, EndpointWorkspace: AzureVirtualDesktopAdapter, DataInfra: S3Adapter), and no file under lib/ carries the adapter named here. The scenario is forward-looking rather than unmet
   `device-compliance`, `user-mapping`, `audit-event-pull`;
   MUST NOT include `session-enumerate` or `launch-deeplink`
   (Intune does not host sessions).
@@ -121,6 +124,7 @@ the declarative `UserMapping` records.
 - **THEN** no such classes SHALL exist; user mapping MUST go
   through integriq's `MappingService::resolve()` via the
   EWC integration provider.
+- @e2e exclude a review checklist, not a behaviour. It asks a REVIEWER to confirm something about SIBLING APPS' source, which is neither a DOM behaviour nor even a fact about this repository
 
 #### Scenario: A configured mapping resolves an NC user to an Intune device record
 
@@ -132,6 +136,7 @@ the declarative `UserMapping` records.
 - **THEN** the adapter MUST resolve to Intune UPN
   `jan.de.vries@municipality.nl` (lowercase transform applied)
   and return that user's device entitlements.
+- @e2e exclude the adapter this names does not exist. Verified 2026-09-07: each connector family ships exactly ONE reference adapter (Saas: Microsoft365Adapter, DocumentCms: SharePointOnlineAdapter, EndpointWorkspace: AzureVirtualDesktopAdapter, DataInfra: S3Adapter), and no file under lib/ carries the adapter named here. The scenario is forward-looking rather than unmet
 
 ### Requirement: Audit-event ingestion SHALL deposit events as CloudEvents per ADR-022, not as integriq-local event tables (REQ-EWC-004)
 
@@ -158,6 +163,7 @@ or docudesk per ADR-022.
 - **GIVEN** a Citrix source declaring `audit-event-stream`
 - **WHEN** Citrix POSTs a session-started webhook
 - **THEN** integriq MUST normalise it to a CloudEvent of
+- @e2e exclude the adapter this names does not exist. Verified 2026-09-07: each connector family ships exactly ONE reference adapter (Saas: Microsoft365Adapter, DocumentCms: SharePointOnlineAdapter, EndpointWorkspace: AzureVirtualDesktopAdapter, DataInfra: S3Adapter), and no file under lib/ carries the adapter named here. The scenario is forward-looking rather than unmet
   type `com.conduction.endpoint-workspace.virtual-desktop.session-started`,
   enrich with the resolved NC user via REQ-EWC-003, and dispatch;
   launchpad (subscribed by event type) MUST receive it and render
@@ -195,6 +201,7 @@ device-wipe, force-logout, app-uninstall — MUST be:
 - **THEN** the call MUST throw `DestructiveActionDisabledException`;
   **AND** an audit row MUST land in `CallLog` with outcome
   `destructive-action-rejected-disabled`.
+- @e2e exclude driving this needs the external SaaS tenant the adapter talks to. The e2e instance has no such credentials and no such account, so the call cannot be made from a browser session
 
 #### Scenario: A `device-wipe` rejected because the caller is not in the bound group
 
@@ -207,6 +214,7 @@ device-wipe, force-logout, app-uninstall — MUST be:
   `DestructiveActionUnauthorisedException` per ADR-023;
   **AND** the audit row MUST capture the rejected invocation;
   **AND** no remote-side state SHALL change.
+- @e2e exclude driving this needs the external SaaS tenant the adapter talks to. The e2e instance has no such credentials and no such account, so the call cannot be made from a browser session
 
 ### Requirement: Scheduled audit-event pulls SHALL run as OpenRegister `ScheduledWorkflow` records — no integriq `TimedJob` per adapter (REQ-EWC-006)
 
@@ -227,6 +235,7 @@ events into CloudEvents per REQ-EWC-004.
   `*Citrix*` / `*Horizon*` / `*Audit*Pull*`
 - **THEN** no such classes SHALL exist; audit pulls MUST be
   driven by `ScheduledWorkflow` records.
+- @e2e exclude a review checklist, not a behaviour. It asks a REVIEWER to confirm something about SIBLING APPS' source, which is neither a DOM behaviour nor even a fact about this repository
 
 ### Requirement: Individual per-platform adapters are explicitly out of scope for this spec — each adapter MUST ship in its own `add-openconnector-{slug}-adapter` change (REQ-EWC-007)
 
@@ -248,3 +257,23 @@ re-derive the category-level contract.
   mapping), REQ-EWC-005 (destructive-action authorisation),
   and REQ-EWC-006 (no per-app TimedJob) by REQ id.
 
+
+### Requirement: An administrator sees the sessions or devices of a connected workspace manager (REQ-EWC-008)
+
+Integriq MUST ship adapters for Microsoft Intune, Jamf Pro and Citrix DaaS beside the Azure Virtual Desktop adapter. Each adapter MUST call its vendor through the credential broker, never with a secret held in integriq. A source of one of these types MUST show a tab that lists what the vendor reports: user sessions for a virtual desktop, devices for a device manager. Each entry MUST name the Nextcloud user it maps to through REQ-EWC-003, or say that no user matched.
+
+#### Scenario: an administrator connects Intune and sees the devices
+- GIVEN an Intune source with a brokered credential
+- WHEN the administrator opens the source's "Apparaten" tab
+- THEN the devices Intune reports are listed with their owner and last check-in
+- AND a device whose owner maps to a Nextcloud user shows that user
+
+#### Scenario: a Citrix session without a matching user says so
+- GIVEN a Citrix DaaS source with one session for an unknown account
+- WHEN the administrator opens the source's "Sessies" tab
+- THEN that session shows "Geen gebruiker gevonden" rather than a guessed user
+
+#### Scenario: a source without a credential lists nothing
+- GIVEN a Jamf Pro source without a brokered credential
+- WHEN the tab opens
+- THEN it explains that the credential is missing and calls nothing

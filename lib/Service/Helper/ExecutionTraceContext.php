@@ -7,8 +7,11 @@
  * (endpoint call, job run, event delivery, manual synchronization run) and
  * threaded alongside the existing FlowToken (never merged into it — see
  * design.md Decision 1). Buffers one ordered Step per pipeline stage; never
- * performs redaction itself (design.md Decision 3 — callers redact via
- * SensitiveFieldRegistry::redactArray() before calling addStep()) and never
+ * performs name-based redaction itself (design.md Decision 3: callers redact
+ * via SensitiveFieldRegistry::redactArray() before calling addStep()), with one
+ * exception the caller cannot do: a value a value source declared secret is
+ * withheld by VALUE (withholdValue(), expression-value-sources REQ-EVS-004),
+ * because it can sit under any key, and never
  * persists itself (ExecutionTraceService::persist() owns the OpenRegister
  * write, REQ-004).
  *
@@ -22,6 +25,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service\Helper;
@@ -35,7 +41,7 @@ use Symfony\Component\Uid\Uuid;
  *
  * @spec openspec/specs/execution-trace/spec.md#requirement-execution-id-minted-at-every-entry-point-and-propagated-through-the-pipeline-req-001
  */
-class ExecutionTraceContext {
+class ExecutionTraceContext implements ExecutionTraceContextInterface {
 
 	/**
 	 * UUIDv4 minted once for this execution, shared by every step and the
@@ -65,6 +71,32 @@ class ExecutionTraceContext {
 	 * @var string
 	 */
 	private string $startedAt;
+
+	/**
+	 * Microseconds since the epoch this context was minted, so exported
+	 * spans order and nest below the second (REQ-OTEL-001).
+	 *
+	 * @var int
+	 */
+	private int $startedAtUs;
+
+	/**
+	 * The caller's span id from an inbound W3C traceparent, when one was
+	 * accepted (REQ-OTEL-004).
+	 *
+	 * @var string|null
+	 */
+	private ?string $parentSpanId = null;
+
+	/**
+	 * The W3C trace id of an accepted inbound traceparent (dashed), when the
+	 * execution continues a caller's trace. Kept apart from `traceId`, which
+	 * is always Integriq's own id and the record's uuid, so a caller can
+	 * never choose which record its execution writes (REQ-OTEL-004).
+	 *
+	 * @var string|null
+	 */
+	private ?string $otelTraceId = null;
 
 	/**
 	 * Set only on a trace created by replay — the original trace's id.
@@ -134,6 +166,32 @@ class ExecutionTraceContext {
 	private const MAX_RETAINED_STEPS = 500;
 
 	/**
+	 * Values a value source declared secret, withheld from every snapshot by
+	 * value (expression-value-sources REQ-EVS-004). Longest first, so a longer
+	 * secret is replaced before a shorter one it contains.
+	 *
+	 * @var array<int, string>
+	 */
+	private array $withheldValues = [];
+
+	/**
+	 * Below this length a withheld value is replaced only where it is the whole
+	 * value: replacing every "1" inside every string would erase the trace.
+	 *
+	 * @var int
+	 */
+	private const MIN_SUBSTRING_LENGTH = 4;
+
+	/**
+	 * Written in place of a withheld value: the same marker as
+	 * SensitiveFieldRegistry::PLACEHOLDER, so a trace reads one redaction
+	 * marker whichever path redacted.
+	 *
+	 * @var string
+	 */
+	public const WITHHELD_MARKER = '***REDACTED***';
+
+	/**
 	 * Constructor. Mints a fresh UUIDv4 traceId unless one is supplied
 	 * (replay/rehydration passes the original traceId to continue an
 	 * existing trace — design.md Decision 2's approval-resume continuation).
@@ -169,6 +227,7 @@ class ExecutionTraceContext {
 		$this->traceId = ($traceId ?? (string)Uuid::v4());
 		$this->entryPoint = $entryPoint;
 		$this->entryPointId = $entryPointId;
+		$this->startedAtUs = (int)round(microtime(true) * 1000000);
 		$this->startedAt = (new DateTime())->format(DateTime::ATOM);
 		$this->replayOf = $replayOf;
 		$this->isReplay = $isReplay;
@@ -183,7 +242,8 @@ class ExecutionTraceContext {
 	 *
 	 * `$input`/`$output` MUST already be redacted by the caller via
 	 * `SensitiveFieldRegistry::redactArray()` (design.md Decision 3) — this
-	 * method never redacts, and never re-derives redaction from raw data.
+	 * method never redacts by name. It does withhold, by value and BEFORE the
+	 * step is buffered, every value handed to withholdValue().
 	 *
 	 * `$startedAtMicrotime`/`$finishedAtMicrotime` (as returned by
 	 * `microtime(true)`) let the caller report the step's own wall-clock
@@ -198,10 +258,13 @@ class ExecutionTraceContext {
 	 * @param array<string, mixed> $output Already-redacted output snapshot.
 	 * @param float|null $startedAtMicrotime microtime(true) at step start; defaults to now.
 	 * @param float|null $finishedAtMicrotime microtime(true) at step end; defaults to now.
+	 * @param string|null $spanId The span id an outbound call carried in its traceparent, when this step made one
+	 *                            (REQ-OTEL-004); the exported span then has the id the partner saw.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-ordered-per-execution-step-timeline-req-002
+	 * @spec openspec/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
 	 */
 	public function addStep(
 		string $type,
@@ -212,6 +275,7 @@ class ExecutionTraceContext {
 		array $output = [],
 		?float $startedAtMicrotime = null,
 		?float $finishedAtMicrotime = null,
+		?string $spanId = null,
 	): void {
 		$start = ($startedAtMicrotime ?? microtime(true));
 		$end = ($finishedAtMicrotime ?? $start);
@@ -233,11 +297,105 @@ class ExecutionTraceContext {
 			'status' => $status,
 			'durationMs' => (int)round(($end - $start) * 1000),
 			'startedAt' => (new DateTime('@' . ((int)$start)))->format(DateTime::ATOM),
-			'input' => $input,
-			'output' => $output,
+			'startedAtUs' => (int)round($start * 1000000),
+			'input' => $this->withhold(value: $input),
+			'output' => $this->withhold(value: $output),
 		];
+		if ($spanId !== null) {
+			$this->steps[(count($this->steps) - 1)]['spanId'] = $spanId;
+		}
 
 	}//end addStep()
+
+	/**
+	 * Withhold a resolved secret from every snapshot this trace buffers.
+	 *
+	 * Called by the value-source registry the moment it resolves a reference
+	 * its source declares secret, so the value is known to the recorder before
+	 * any step can carry it. Steps already buffered are scrubbed too: the
+	 * buffer never holds the value, whichever came first.
+	 *
+	 * @param mixed $value The resolved value; arrays are withheld leaf by leaf.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#requirement-a-resolved-external-value-is-redacted-before-it-is-buffered-req-evs-004
+	 */
+	public function withholdValue(mixed $value): void {
+		$known = count($this->withheldValues);
+		$this->collectWithheld(value: $value);
+		if (count($this->withheldValues) === $known) {
+			return;
+		}
+
+		usort($this->withheldValues, static fn (string $a, string $b): int => (strlen($b) <=> strlen($a)));
+		$this->steps = $this->withhold(value: $this->steps);
+	}//end withholdValue()
+
+	/**
+	 * Add every scalar leaf of a resolved value to the withheld list.
+	 *
+	 * @param mixed $value The resolved value.
+	 *
+	 * @return void
+	 */
+	private function collectWithheld(mixed $value): void {
+		if (is_array($value) === true) {
+			array_walk_recursive($value, function (mixed $leaf): void {
+				$this->collectWithheld(value: $leaf);
+			});
+			return;
+		}
+
+		if (is_scalar($value) === false || is_bool($value) === true) {
+			return;
+		}
+
+		$text = (string)$value;
+		if ($text === '' || in_array($text, $this->withheldValues, true) === true) {
+			return;
+		}
+
+		$this->withheldValues[] = $text;
+	}//end collectWithheld()
+
+	/**
+	 * A copy of a snapshot with every withheld value replaced by the placeholder.
+	 *
+	 * @param mixed $value The snapshot or one of its leaves.
+	 *
+	 * @return mixed The scrubbed copy.
+	 */
+	private function withhold(mixed $value): mixed {
+		if ($this->withheldValues === []) {
+			return $value;
+		}
+
+		if (is_array($value) === true) {
+			return array_map(fn (mixed $leaf): mixed => $this->withhold(value: $leaf), $value);
+		}
+
+		if (is_scalar($value) === false || is_bool($value) === true) {
+			return $value;
+		}
+
+		$text = (string)$value;
+		if (in_array($text, $this->withheldValues, true) === true) {
+			return self::WITHHELD_MARKER;
+		}
+
+		if (is_string($value) === false) {
+			return $value;
+		}
+
+		foreach ($this->withheldValues as $secret) {
+			if (strlen($secret) >= self::MIN_SUBSTRING_LENGTH) {
+				$text = str_replace($secret, self::WITHHELD_MARKER, $text);
+			}
+		}
+
+		return $text;
+	}//end withhold()
 
 	/**
 	 * Get the minted traceId.
@@ -282,6 +440,79 @@ class ExecutionTraceContext {
 	public function getStartedAt(): string {
 		return $this->startedAt;
 	}//end getStartedAt()
+
+	/**
+	 * Get the microsecond start of this context.
+	 *
+	 * @return int Microseconds since the epoch.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-a-persisted-trace-is-exported-as-opentelemetry-spans-req-otel-001
+	 */
+	public function getStartedAtUs(): int {
+		return $this->startedAtUs;
+	}//end getStartedAtUs()
+
+	/**
+	 * Record the caller's span id from an accepted inbound traceparent.
+	 *
+	 * @param string $parentSpanId 16 hex characters.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 */
+	public function setParentSpanId(string $parentSpanId): void {
+		$this->parentSpanId = $parentSpanId;
+	}//end setParentSpanId()
+
+	/**
+	 * The caller's span id, when the trace continues a caller's trace.
+	 *
+	 * @return string|null 16 hex characters, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 */
+	public function getParentSpanId(): ?string {
+		return $this->parentSpanId;
+	}//end getParentSpanId()
+
+	/**
+	 * Continue a caller's W3C trace: exported spans and outbound
+	 * traceparent headers carry this id, the record keeps its own.
+	 *
+	 * @param string $otelTraceId The inbound trace id (dashed uuid form).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 */
+	public function setOtelTraceId(string $otelTraceId): void {
+		$this->otelTraceId = $otelTraceId;
+	}//end setOtelTraceId()
+
+	/**
+	 * The inbound W3C trace id, when the execution continues a caller's
+	 * trace; null when Integriq started the trace.
+	 *
+	 * @return string|null The dashed trace id, or null.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 */
+	public function getInboundOtelTraceId(): ?string {
+		return $this->otelTraceId;
+	}//end getInboundOtelTraceId()
+
+	/**
+	 * The W3C trace id this execution travels under: the caller's when one
+	 * was accepted, Integriq's own otherwise.
+	 *
+	 * @return string The dashed trace id.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 */
+	public function getOtelTraceId(): string {
+		return ($this->otelTraceId ?? $this->traceId);
+	}//end getOtelTraceId()
 
 	/**
 	 * Get the ordered step buffer.

@@ -55,36 +55,51 @@ class RegisterDescriptorTest extends TestCase {
 	 * lib/Settings/integriq_register.json's `x-openregister.description`).
 	 *
 	 * Was 20 — `lti_identity_link` added by
-	 * openspec/changes/lti-tool-provider-role (REQ-LTI-012); count
+	 * openspec/changes/archive/2026-07-15-lti-tool-provider-role (REQ-LTI-012); count
 	 * re-verified at HEAD per that change's tasks.md §1.6.
 	 *
-	 * Was 24 — `payment_intent` added by openspec/changes/live-payment-providers.
+	 * Was 24 — `payment_intent` added by openspec/changes/archive/2026-07-13-live-payment-providers.
 	 *
-	 * Was 25 — `kiss_klantcontact` added by openspec/changes/kiss-kcc-bridge.
+	 * Was 25 — `kiss_klantcontact` added by openspec/changes/archive/2026-07-14-kiss-kcc-bridge.
 	 *
 	 * Was 26 — `openformulieren_form_mapping` and `openformulieren_submission`
-	 * added by openspec/changes/open-formulieren-intake.
+	 * added by openspec/changes/archive/2026-07-14-open-formulieren-intake.
 	 *
-	 * Was 28 — `iwmo_ijw_message` added by openspec/changes/iwmo-ijw-adapter.
+	 * Was 28 — `iwmo_ijw_message` added by openspec/changes/archive/2026-07-14-iwmo-ijw-adapter.
 	 *
 	 * Was 29 — `fsc_service` and `fsc_call` added by
-	 * openspec/changes/fsc-connectivity.
+	 * openspec/changes/archive/2026-07-15-fsc-connectivity.
 	 *
 	 * Was 31 (count re-verified at HEAD, prior "30" annotations in this
 	 * history had drifted from the true count — a pre-existing, harmless
 	 * comment inaccuracy fixed alongside this entry, not a structural bug:
 	 * the assertions below always iterate SCHEMA_SLUGS itself, never a
 	 * hardcoded literal) — `zgw_version_translation_log` added by
-	 * openspec/changes/zgw-version-translation, bringing the count to 32.
+	 * openspec/changes/archive/2026-07-15-zgw-version-translation, bringing the count to 32.
 	 *
 	 * Was 32 — `dso_verzoek` and `dso_message` added by
-	 * openspec/changes/dso-connector-adapter, bringing the count to 34.
+	 * openspec/changes/archive/2026-07-15-dso-connector-adapter, bringing the count to 34.
 	 *
 	 * Was 34 — `notificaties_abonnement` added by
 	 * openspec/changes/archive/2026-07-15-notificaties-api-subscriber, bringing the count to 35.
 	 *
-	 * Was 35 — `stuf_message` added by openspec/changes/stuf-zkn-bridge,
+	 * Was 35 — `stuf_message` added by openspec/changes/archive/2026-07-16-stuf-zkn-bridge,
 	 * bringing the count to 36.
+	 *
+	 * Was 49 — `rod_message` added by openspec/changes/archive/2026-09-29-integriq-adapter-rod,
+	 * bringing the count to 50.
+	 *
+	 * Was 50 — `verzuim_message` added by openspec/changes/archive/2026-09-28-integriq-adapter-verzuimloket,
+	 * bringing the count to 51.
+	 *
+	 * Was 51 — `oso_message` added by openspec/changes/archive/2026-09-29-integriq-adapter-oso,
+	 * bringing the count to 52.
+	 *
+	 * Was 52 — `uwlr_eduv_message` added by openspec/changes/archive/2026-09-29-integriq-adapter-uwlr-eduv,
+	 * bringing the count to 53.
+	 *
+	 * Was 53: `column_mapping` added by migration-source-adapters (the stored
+	 * mapping a delivered file is read through), bringing the count to 54.
 	 *
 	 * @var array<string, string>
 	 */
@@ -97,6 +112,15 @@ class RegisterDescriptorTest extends TestCase {
 		'EventSubscription' => 'event_subscription',
 		'Job' => 'job',
 		'Mapping' => 'mapping',
+		'ColumnMapping' => 'column_mapping',
+		'Message' => 'mail_message',
+		'IntakeMessage' => 'intake_message',
+		'IntakeRoutingRule' => 'intake_routing_rule',
+		'OutboundMessage' => 'outbound_message',
+		'SenderIdentity' => 'sender_identity',
+		'RecipientKey' => 'recipient_key',
+		'MappingVersion' => 'mapping_version',
+		'Verdict' => 'verdict',
 		'Rule' => 'rule',
 		'Synchronization' => 'synchronization',
 		'SynchronizationContract' => 'synchronization_contract',
@@ -107,6 +131,7 @@ class RegisterDescriptorTest extends TestCase {
 		// RIS connector sync record — added by ibabs-notubiz-connector spec.
 		'RISSyncRecord' => 'ris_sync_record',
 		// Peppol Access Point connector — added by peppol-access-point-connector spec.
+		'PeppolInboundDocument' => 'peppol_inbound_document',
 		'PeppolTransmission' => 'peppol_transmission',
 		// PSD2 AIS bank-feed connector — added by psd2-ais-bank-feed-connector spec.
 		// Was declared in components.schemas but missing from the register's
@@ -127,13 +152,20 @@ class RegisterDescriptorTest extends TestCase {
 		'SmsMessage' => 'sms_message',
 		// Live payment providers connector — added by live-payment-providers spec.
 		'PaymentIntent' => 'payment_intent',
+		// Provider payouts — added by messaging-payment-command-settlements-and-point-of-sale.
+		'PaymentSettlement' => 'payment_settlement',
 		// KISS (Klantinteractie Servicesysteem) KCC bridge — added by kiss-kcc-bridge spec.
 		'KissKlantcontact' => 'kiss_klantcontact',
 		// Open Formulieren intake bridge — added by open-formulieren-intake spec.
 		'OpenFormulierenFormMapping' => 'openformulieren_form_mapping',
-		'OpenFormulierenSubmission' => 'openformulieren_submission',
 		// iWMO/iJW (StUF iStandaarden Wmo/Jeugdwet) bridge — added by iwmo-ijw-adapter spec.
 		'IwmoIjwMessage' => 'iwmo_ijw_message',
+		// DUO ROD (Register Onderwijsdeelnemers) adapter — added by integriq-adapter-rod spec.
+		'RodMessage' => 'rod_message',
+		// DUO Verzuimloket (VSV-M2M) adapter — added by integriq-adapter-verzuimloket spec.
+		'VerzuimMessage' => 'verzuim_message',
+		// OSO (Overstapservice Onderwijs) adapter — added by integriq-adapter-oso spec.
+		'OsoMessage' => 'oso_message',
 		// FSC (Federatieve Service Connectiviteit) connectivity — added by fsc-connectivity spec.
 		'FscService' => 'fsc_service',
 		'FscCall' => 'fsc_call',
@@ -155,6 +187,16 @@ class RegisterDescriptorTest extends TestCase {
 		// SyncItemDeadLetterService and SyncDeadLetterController both address it
 		// by that slug, so the capture path was inert in production.
 		'SyncItemDeadLetter' => 'sync_item_dead_letter',
+		// 🔴 AND AGAIN, WITH THE DIGITAL POST RECORD. `digitalPostMessage`
+		// shipped in components.schemas and in neither this list nor
+		// register.openconnector.schemas[], the same shape as the dead letter
+		// above. DigitalPostService::SCHEMA addresses it by that slug and its
+		// write is wrapped in a catch that logs a warning, so every record of
+		// what was posted was dropped without anything erroring.
+		'DigitalPostMessage' => 'digitalPostMessage',
+		// UWLR/Edu-V/Basispoort/Entree-content adapter — added by
+		// integriq-adapter-uwlr-eduv spec.
+		'UwlrEduVMessage' => 'uwlr_eduv_message',
 	];
 
 	/**

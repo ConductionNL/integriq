@@ -3,6 +3,9 @@
 /**
  * Integriq DSO Verzoek Translator.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Translates one already-parsed DSO Verzoek (the array
  * {@see \OCA\Integriq\Service\DSOParserService::parseRequest()} produces
  * — `verzoekId`, `type`, `aanvrager`, `locatie`, `activiteiten`, ...) into
@@ -27,12 +30,9 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
  */
 
 declare(strict_types=1);
@@ -44,7 +44,7 @@ use OCA\Integriq\Exception\DsoTranslationException;
 /**
  * Parsed DSO Verzoek array -> normalised `dso_verzoek` handoff fields.
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
  */
 class DsoRequestTranslator {
 
@@ -85,7 +85,7 @@ class DsoRequestTranslator {
 	 * @throws DsoTranslationException When `verzoekId` is missing/empty, or `type` is not one of
 	 *                                 the recognised Verzoek types.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-full-aanvraag-verzoek-translates-to-mapped
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-full-aanvraag-verzoek-translates-to-mapped
 	 */
 	public function translate(array $request): array {
 		$requestId = trim((string)($request['verzoekId'] ?? ''));
@@ -115,30 +115,26 @@ class DsoRequestTranslator {
 	}//end translate()
 
 	/**
-	 * Resolve the normalised title from the first activiteit's omschrijving
-	 * (or `code` when no omschrijving is present), falling back to a
-	 * type-based generic title when no activiteiten are present at all —
-	 * this bridge never fabricates a title referencing data that is not
-	 * actually on the Verzoek.
+	 * Resolve the normalised title from the first activiteit's name (or its
+	 * identifier when it has no name), falling back to a type-based generic
+	 * title when no activiteiten are present at all. This bridge never
+	 * fabricates a title referencing data that is not actually on the Verzoek.
 	 *
 	 * @param array<string, mixed> $request The parsed Verzoek.
 	 * @param string $type The Verzoek type.
 	 *
 	 * @return string The resolved title.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.2
 	 */
 	private function resolveTitle(array $request, string $type): string {
 		$activiteiten = (array)($request['activiteiten'] ?? []);
 		$first = ($activiteiten[0] ?? null);
 
 		if (is_array($first) === true) {
-			$omschrijving = trim((string)($first['omschrijving'] ?? ''));
-			if ($omschrijving !== '') {
-				return $omschrijving;
-			}
-
-			$code = trim((string)($first['code'] ?? ''));
-			if ($code !== '') {
-				return $code;
+			$label = $this->activityLabel(activity: $first);
+			if ($label !== '') {
+				return $label;
 			}
 		}
 
@@ -146,7 +142,31 @@ class DsoRequestTranslator {
 	}//end resolveTitle()
 
 	/**
-	 * Resolve the normalised summary: every activiteit's omschrijving/code,
+	 * The label of one activiteit: its name, else its identifier.
+	 *
+	 * Reads the parser's `activityName` and `activityId`, and the older
+	 * `omschrijving` and `code` for a verzoek parsed before change
+	 * dso-activity-mapping-table.
+	 *
+	 * @param array<string, mixed> $activity The parsed activiteit.
+	 *
+	 * @return string The label, empty when the activiteit has none.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.2
+	 */
+	private function activityLabel(array $activity): string {
+		foreach (['activityName', 'omschrijving', 'activityId', 'code'] as $key) {
+			$value = trim((string)($activity[$key] ?? ''));
+			if ($value !== '') {
+				return $value;
+			}
+		}
+
+		return '';
+	}//end activityLabel()
+
+	/**
+	 * Resolve the normalised summary: every activiteit's label ({@see self::activityLabel()}),
 	 * comma-joined, plus the projectbeschrijving when present.
 	 *
 	 * @param array<string, mixed> $request The parsed Verzoek.
@@ -161,7 +181,7 @@ class DsoRequestTranslator {
 				continue;
 			}
 
-			$label = trim((string)($activity['omschrijving'] ?? ($activity['code'] ?? '')));
+			$label = $this->activityLabel(activity: $activity);
 			if ($label !== '') {
 				$labels[] = $label;
 			}

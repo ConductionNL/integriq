@@ -15,6 +15,7 @@
 import { expect, test } from '@playwright/test'
 import {
 	assertNoAppErrors,
+	expandNavGroups,
 	navTo,
 	openAndDismissCreateModal,
 	trackErrors,
@@ -52,25 +53,6 @@ const INDEX_PAGES: IndexPage[] = [
 		heading: /^Consumers$/,
 		addButton: /Add Consumer/i,
 	},
-	{ navLabel: 'Jobs', route: '/jobs', heading: /^Jobs$/, addButton: /Add Job/i },
-	{
-		navLabel: 'Mappings',
-		route: '/mappings',
-		heading: /^Mappings$/,
-		addButton: /Add Mapping/i,
-	},
-	{
-		navLabel: 'Rules',
-		route: '/rules',
-		heading: /^Rules$/,
-		addButton: /Add Rule/i,
-	},
-	{
-		navLabel: 'Synchronizations',
-		route: '/synchronizations',
-		heading: /^Synchronizations$/,
-		addButton: /Add Synchronization/i,
-	},
 	{
 		navLabel: 'Cloud events',
 		route: '/cloud-events/events',
@@ -78,6 +60,28 @@ const INDEX_PAGES: IndexPage[] = [
 		addButton: /Add Event/i,
 	},
 ]
+
+// flow-native-synchronization 3.4 (Ruben, 7 Dec 2026): the Jobs, Rules,
+// Mappings and Synchronizations index pages are retired; their work runs as
+// flows. Their nav entries must be gone, not merely unreachable.
+const RETIRED_NAV_LABELS = ['Jobs', 'Rules', 'Mappings', 'Synchronizations']
+
+test.describe('retired automation index pages', () => {
+	// @e2e flow-native-synchronization::retired-pages-leave-the-navigation
+	test('Jobs, Rules, Mappings and Synchronizations are not in the navigation', async ({
+		page,
+	}) => {
+		await navTo(page, 'Flows', '/flows')
+		await expandNavGroups(page)
+		const nav = page.locator('.app-navigation')
+		for (const label of RETIRED_NAV_LABELS) {
+			await expect(
+				nav.getByRole('link', { name: new RegExp(`^\\s*${label}\\s*$`, 'i') }),
+				`Nav entry "${label}" must be gone`,
+			).toHaveCount(0)
+		}
+	})
+})
 
 for (const p of INDEX_PAGES) {
 	test.describe(`${p.navLabel} — nav-driven index`, () => {

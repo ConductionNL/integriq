@@ -1,0 +1,103 @@
+{
+	"_comment": "ADR-037 register fragment, exchange message logs lockdown (INTEGRIQ-FIXES batch 7 part 5, integriq#2145). `dso_message`, `iwmo_ijw_message`, `oso_message`, `rod_message`, `uwlr_eduv_message` and `verzuim_message` shipped with NO `authorization` block, so the generic `/api/objects/integriq/<schema>` API let every signed-in account create, edit and delete the record of a message integriq exchanged with an outside party. They are engine-written audit records, so create, update and delete are admin-only. Integriq's own writers pass `_rbac: false` and keep working: DsoIngestService, IwmoIjwSyncService, OsoService, RodService, UwlrEduVService and VerzuimloketService write and retry their rows unscoped, and the inbound connection accounts of the iWMO/iJW, OSO, ROD, UWLR/Edu-V and Verzuimloket webhooks need no right on them (WebhookProfiles, as for stuf_message). Read stays `authenticated`, as for the other audit records (99-audit-records-lockdown).",
+	"components": {
+		"schemas": {
+			"dso_message": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"iwmo_ijw_message": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"oso_message": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"rod_message": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"uwlr_eduv_message": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			},
+			"verzuim_message": {
+				"authorization": {
+					"create": [
+						"admin"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}

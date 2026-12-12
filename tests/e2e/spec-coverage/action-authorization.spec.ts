@@ -33,8 +33,13 @@ test.describe('action-authorization: the admin-facing matrix', () => {
 			'the Action authorization section must render in Integriq admin settings',
 		).toBeVisible({ timeout: 20_000 })
 
+		// The heading is the title of the shell's settings section around the
+		// matrix (CnSettingsSection, admin-settings-tabs), not part of it.
 		await expect(
-			section.getByRole('heading', { name: /Action authorization/i }),
+			page
+				.getByTestId('cn-settings-section')
+				.filter({ has: section })
+				.getByRole('heading', { name: /Action authorization/i }),
 		).toBeVisible()
 
 		// The matrix is only meaningful once it has stopped loading and has

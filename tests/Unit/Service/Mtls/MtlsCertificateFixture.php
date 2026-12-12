@@ -24,6 +24,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\Mtls;
 
+use OCA\Integriq\Tests\Unit\Support\ExpiredCertificate;
+
 /**
  * Trait providing self-signed certificate/key fixtures for mTLS tests.
  */
@@ -31,7 +33,7 @@ trait MtlsCertificateFixture {
 	/**
 	 * Generate a valid, unprotected self-signed certificate + private key pair.
 	 *
-	 * @param integer $validDays Days the certificate remains valid for (negative = already expired).
+	 * @param integer $validDays Days the certificate remains valid for (negative = expired yesterday).
 	 *
 	 * @return array{certificatePem: string, privateKeyPem: string}
 	 */
@@ -43,11 +45,18 @@ trait MtlsCertificateFixture {
 			]
 		);
 
+		openssl_pkey_export($privateKey, $privateKeyPem);
+		if ($validDays < 0) {
+			return [
+				'certificatePem' => ExpiredCertificate::pem(commonName: 'mtls-test.example.nl', subjectKeyPem: $privateKeyPem, issuerKeyPem: $privateKeyPem),
+				'privateKeyPem' => $privateKeyPem,
+			];
+		}
+
 		$csr = openssl_csr_new(['commonName' => 'mtls-test.example.nl'], $privateKey);
 		$cert = openssl_csr_sign($csr, null, $privateKey, $validDays, [], random_int(1000, 999999));
 
 		openssl_x509_export($cert, $certificatePem);
-		openssl_pkey_export($privateKey, $privateKeyPem);
 
 		return [
 			'certificatePem' => $certificatePem,

@@ -22,6 +22,9 @@
  * @SuppressWarnings(PHPMD.MissingImport)
  * @SuppressWarnings(PHPMD.UnusedLocalVariable)
  * @SuppressWarnings(PHPMD.UnusedPrivateMethod)
+ *
+ * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service;
@@ -29,6 +32,8 @@ namespace OCA\Integriq\Service;
 use Exception;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\SchemaMapper;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
 use Psr\Log\LoggerInterface;
@@ -40,7 +45,7 @@ use function React\Promise\all;
 /**
  * Handles Software Catalogue model/view extension and organisation/contact lifecycle events.
  */
-class SoftwareCatalogueService {
+class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 
 	public const SUFFIX = '-sc';
 
@@ -120,7 +125,7 @@ class SoftwareCatalogueService {
 			return $deferred->promise();
 		}
 
-		$modelObject = $openRegister->find($modelId, register: 'vng-gemma', schema: 'model');
+		$modelObject = $openRegister->find($modelId, new ObjectFindOptions(register: 'vng-gemma', schema: 'model'));
 		$model = $modelObject->jsonSerialize();
 		$views = $model['views'];
 
@@ -262,7 +267,7 @@ class SoftwareCatalogueService {
 								);
 
 								// Save the updated view.
-								$this->objectService->getOpenRegisters()->saveObject($view, uuid: $id);
+								$this->objectService->getOpenRegisters()->saveObject($view, new ObjectSaveOptions(uuid: $id));
 							}
 						)
 						->otherwise(
@@ -486,240 +491,4 @@ class SoftwareCatalogueService {
 		// Return the array of found relations.
 		return $relations;
 	}//end findRelationsForElement()
-
-	/**
-	 * Handles a new organization in the software catalog.
-	 *
-	 * @param ObjectEntity $organization The organization object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the operation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	public function handleNewOrganization(ObjectEntity $organization): void {
-		// Send welcome email to the organization.
-		$this->sendWelcomeEmail(organization: $organization);
-
-		// Send notification to VNG about new organization.
-		$this->sendVngNotification(organization: $organization);
-
-		// Create security group for the organization.
-		$this->createSecurityGroup(organization: $organization);
-
-	}//end handleNewOrganization()
-
-	/**
-	 * Handles a new contact in the software catalog.
-	 *
-	 * @param ObjectEntity $contact The contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the operation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	public function handleNewContact(ObjectEntity $contact): void {
-		// Create or enable user for the contact.
-		$this->createOrEnableUser(contact: $contact);
-
-		// Send welcome email to the contact.
-		$this->sendContactWelcomeEmail(contact: $contact);
-
-	}//end handleNewContact()
-
-	/**
-	 * Handles contact updates in the software catalog.
-	 *
-	 * @param ObjectEntity $contact The updated contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the operation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	public function handleContactUpdate(ObjectEntity $contact): void {
-		// Update user information.
-		$this->updateUser(contact: $contact);
-
-		// Send update notification email.
-		$this->sendContactUpdateEmail(contact: $contact);
-
-	}//end handleContactUpdate()
-
-	/**
-	 * Handles contact deletion in the software catalog.
-	 *
-	 * @param ObjectEntity $contact The deleted contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the operation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	public function handleContactDeletion(ObjectEntity $contact): void {
-		// Disable user account.
-		$this->disableUser(contact: $contact);
-
-		// Send deletion notification email.
-		$this->sendContactDeletionEmail(contact: $contact);
-
-	}//end handleContactDeletion()
-
-	/**
-	 * Sends a welcome email to a new organization.
-	 *
-	 * @param ObjectEntity $organization The organization object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the email sending fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function sendWelcomeEmail(ObjectEntity $organization): void {
-		// TODO: Implement email sending logic.
-		$this->logger->info('Sending welcome email to organization', ['organization' => $organization]);
-
-	}//end sendWelcomeEmail()
-
-	/**
-	 * Sends a notification to VNG about a new organization.
-	 *
-	 * @param ObjectEntity $organization The organization object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the notification sending fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function sendVngNotification(ObjectEntity $organization): void {
-		// TODO: Implement VNG notification logic.
-		$this->logger->info('Sending VNG notification about new organization', ['organization' => $organization]);
-
-	}//end sendVngNotification()
-
-	/**
-	 * Creates a security group for an organization.
-	 *
-	 * @param ObjectEntity $organization The organization object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the security group creation fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function createSecurityGroup(ObjectEntity $organization): void {
-		// TODO: Implement security group creation logic.
-		$this->logger->info('Creating security group for organization', ['organization' => $organization]);
-
-	}//end createSecurityGroup()
-
-	/**
-	 * Creates or enables a user for a contact.
-	 *
-	 * @param ObjectEntity $contact The contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the user creation/enabling fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function createOrEnableUser(ObjectEntity $contact): void {
-		// TODO: Implement user creation/enabling logic.
-		$this->logger->info('Creating or enabling user for contact', ['contact' => $contact]);
-
-	}//end createOrEnableUser()
-
-	/**
-	 * Updates user information for a contact.
-	 *
-	 * @param ObjectEntity $contact The contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the user update fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function updateUser(ObjectEntity $contact): void {
-		// TODO: Implement user update logic.
-		$this->logger->info('Updating user for contact', ['contact' => $contact]);
-
-	}//end updateUser()
-
-	/**
-	 * Disables a user account for a deleted contact.
-	 *
-	 * @param ObjectEntity $contact The contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the user disabling fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function disableUser(ObjectEntity $contact): void {
-		// TODO: Implement user disabling logic.
-		$this->logger->info('Disabling user for contact', ['contact' => $contact]);
-
-	}//end disableUser()
-
-	/**
-	 * Sends a welcome email to a new contact.
-	 *
-	 * @param ObjectEntity $contact The contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the email sending fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function sendContactWelcomeEmail(ObjectEntity $contact): void {
-		// TODO: Implement contact welcome email logic.
-		$this->logger->info('Sending welcome email to contact', ['contact' => $contact]);
-
-	}//end sendContactWelcomeEmail()
-
-	/**
-	 * Sends an update notification email to a contact.
-	 *
-	 * @param ObjectEntity $contact The contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the email sending fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function sendContactUpdateEmail(ObjectEntity $contact): void {
-		// TODO: Implement contact update email logic.
-		$this->logger->info('Sending update email to contact', ['contact' => $contact]);
-
-	}//end sendContactUpdateEmail()
-
-	/**
-	 * Sends a deletion notification email to a contact.
-	 *
-	 * @param ObjectEntity $contact The contact object.
-	 *
-	 * @return void
-	 *
-	 * @throws \Exception If the email sending fails.
-	 *
-	 * @spec openspec/specs/software-catalogus-events/spec.md
-	 */
-	private function sendContactDeletionEmail(ObjectEntity $contact): void {
-		// TODO: Implement contact deletion email logic.
-		$this->logger->info('Sending deletion email to contact', ['contact' => $contact]);
-
-	}//end sendContactDeletionEmail()
 }//end class

@@ -249,4 +249,31 @@ class SynchronizationOffsetPaginationTest extends TestCase {
 		$this->assertSame('page', $config['pagination']['paginationQuery']);
 		$this->assertSame(3, $config['pagination']['page']);
 	}
+
+	/**
+	 * TenderNed counts its `page` from 0 while the engine counts from 1, so the
+	 * second call used to send `page=2` and skip the source's second page.
+	 * `pageOffset: -1` shifts the counter before it is sent; the page NUMBER the
+	 * prefetch cache keys on stays the engine's own.
+	 */
+	public function testAZeroBasedPageSourceGetsItsSecondPage(): void {
+		$config = ['pageOffset' => -1, 'query' => ['size' => 50]];
+
+		$this->assertSame(0, $this->valueFor($config, 1));
+		$this->assertSame(1, $this->valueFor($config, 2), 'The second call asks for the source\'s second page.');
+		$this->assertSame(9, $this->valueFor($config, 10));
+
+		$getNextPage = new ReflectionMethod(SynchronizationService::class, 'getNextPage');
+		$getNextPage->setAccessible(true);
+		$call = $getNextPage->invoke($this->service, [], $config, 2);
+		$this->assertSame(1, $call['pagination']['page']);
+		$this->assertSame(2, $call['pagination']['index']);
+	}
+
+	/**
+	 * An offset never sends a negative page.
+	 */
+	public function testAPageOffsetNeverSendsANegativePage(): void {
+		$this->assertSame(0, $this->valueFor(['pageOffset' => -5], 2));
+	}
 }

@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\Mtls;
 
 use OCA\Integriq\Service\Mtls\MtlsCertificateBundle;
 use OCA\Integriq\Service\Mtls\MtlsTransportOptionsBuilder;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -193,4 +194,31 @@ class MtlsTransportOptionsBuilderTest extends TestCase {
 		$this->assertFileDoesNotExist($files->certificatePath);
 
 	}//end testCleanupIsIdempotent()
+
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * When tempnam() fails, materialize() still writes 0600 files under a stamped name in the temp directory.
+	 *
+	 * @return void
+	 */
+	public function testMaterializeFallsBackToAStampedNameWithoutTempnam(): void {
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+		$bundle = new MtlsCertificateBundle(certificatePem: 'CERT-CONTENTS', privateKeyPem: 'KEY-CONTENTS');
+
+		$files = $this->builder->materialize(bundle: $bundle);
+
+		try {
+			$this->assertStringStartsWith(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'mtls_certificate-', $files->certificatePath);
+			$this->assertStringStartsWith(sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'mtls_privateKey-', $files->privateKeyPath);
+			$this->assertSame('CERT-CONTENTS', file_get_contents($files->certificatePath));
+			$this->assertSame('KEY-CONTENTS', file_get_contents($files->privateKeyPath));
+			$this->assertSame('0600', substr(sprintf('%o', fileperms($files->privateKeyPath)), -4));
+		} finally {
+			$this->builder->cleanup(files: $files);
+		}
+	}//end testMaterializeFallsBackToAStampedNameWithoutTempnam()
 }//end class

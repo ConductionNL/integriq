@@ -56,7 +56,7 @@ test.describe('app chrome (ADR-114)', () => {
 		await dismissSetupWizard(page)
 	})
 
-	test('the footer reads Documentation, Store, Reports, Features & roadmap, each with a glyph', async ({
+	test('the footer reads Documentation, Store, Features & roadmap, each with a glyph', async ({
 		page,
 	}) => {
 		const footer = page.locator(
@@ -71,14 +71,16 @@ test.describe('app chrome (ADR-114)', () => {
 
 		// ORDER is the rule, not the numbers: ADR-114 fixes the sequence and
 		// openregister runs its footer at 1/2 while pipelinq runs 160/200/230.
+		// The Store route is labelled "Marketplace" across the fleet
+		// (buildiq#1919, opencatalogi#3132, portaliq#2832); either label is
+		// the Store entry ADR-114 places second.
 		const seen = texts.filter((t) =>
-			/Documentation|Store|Reports|roadmap/i.test(t),
+			/Documentation|Store|Marketplace|Reports|roadmap/i.test(t),
 		)
-		expect(seen.length).toBe(4)
+		expect(seen.length).toBe(3)
 		expect(seen[0]).toMatch(/Documentation/i)
-		expect(seen[1]).toMatch(/Store/i)
-		expect(seen[2]).toMatch(/Reports/i)
-		expect(seen[3]).toMatch(/roadmap/i)
+		expect(seen[1]).toMatch(/Store|Marketplace/i)
+		expect(seen[2]).toMatch(/roadmap/i)
 
 		// A glyph on every row. This app's Reports entry used ApiOff,
 		// ChartBoxOutline and CloudOutline before any of them were registered,
@@ -101,6 +103,8 @@ test.describe('app chrome (ADR-114)', () => {
 			0,
 		)
 
+		// Reports sits in the Advanced foldout, so open it first.
+		await nav.locator('[data-testid="cn-nav-settings"]').click()
 		await nav
 			.locator('[data-testid="cn-nav-entry-ReportsMenu"] a')
 			.first()
@@ -271,9 +275,10 @@ test.describe('app chrome (ADR-114)', () => {
 		page,
 	}) => {
 		// Thirteen protocol subsystems ship 47 routes, and 32 of 55 schemas were
-		// written by lib/ and never named anywhere in src/. These eight are the
+		// written by lib/ and never named anywhere in src/. These seven are the
 		// ones carrying a real status enum with a `failed` member, so there was
-		// always something to show and nowhere to show it.
+		// always something to show and nowhere to show it. (Form submissions
+		// left with the Open Formulieren staging schema.)
 		await page.goto(`${APP_BASE}/reports`, { waitUntil: 'domcontentloaded' })
 		await dismissSetupWizard(page)
 
@@ -285,12 +290,54 @@ test.describe('app chrome (ADR-114)', () => {
 			'FSC calls',
 			'ZGW version translations',
 			'RIS sync records',
-			'Form submissions',
 		]) {
 			await expect(
 				page.getByText(label, { exact: false }).first(),
 			).toBeVisible({ timeout: 15_000 })
 		}
+	})
+
+	// @e2e openconnector-app-manifest::all-15-menu-entries-are-present
+	test('every domain leaf sits inside a group, so the main list holds only Dashboard', async ({
+		page,
+	}) => {
+		// The spec described a FLAT 15-entry menu. ADR-097 replaced that with a
+		// grouped nav, and the scenario now claims no domain leaf is left at the
+		// top level. Asserting it for one or two leaves would not establish
+		// that, so this walks the whole main list.
+		const nav = page.locator('[data-testid="cn-nav"]')
+		const mainList = nav.locator('ul').first()
+		const topLevel = mainList.locator('> li')
+		const count = await topLevel.count()
+		expect(count, 'the main nav must render entries').toBeGreaterThan(3)
+
+		for (let i = 0; i < count; i++) {
+			const row = topLevel.nth(i)
+			const id = (await row.getAttribute('data-testid')) ?? ''
+			if (id === 'cn-nav-entry-Dashboard') continue
+			// nextcloud-vue's saved-views section adds its "My views" caption
+			// and empty hint to the main list (cn-nav-caption-*, cn-nav-hint-*).
+			// They are chrome, not menu entries, so only entries are checked.
+			if (!id.startsWith('cn-nav-entry-')) continue
+			// Anything else at this level must be a GROUP: it carries children.
+			await expect(
+				row.locator('[data-testid^="cn-nav-entry-"]'),
+				`${id} sits in the main list but carries no children, so it is a loose leaf`,
+			).not.toHaveCount(0)
+		}
+	})
+
+	// @e2e openconnector-app-manifest::documentation-entry-uses-href-not-route
+	test('Documentation leaves the app, and the other chrome rows do not', async ({
+		page,
+	}) => {
+		// The scenario pins the href, which moved with the rename from
+		// openconnector.app/docs to integriq.conduction.nl.
+		const nav = page.locator('[data-testid="cn-nav"]')
+		const doc = nav
+			.locator('[data-testid="cn-nav-entry-Documentation"] a')
+			.first()
+		await expect(doc).toHaveAttribute('href', /integriq\.conduction\.nl/)
 	})
 
 	test('the settings foldout carries Personal settings and Admin settings', async ({
@@ -329,5 +376,47 @@ test.describe('app chrome (ADR-114)', () => {
 		await expect(nav.locator('[data-testid="cn-nav-entry-Flows"]')).toBeAttached(
 			{ timeout: 15_000 },
 		)
+	})
+
+	// @e2e adapter-configuration::no-administrator-authored-schema-is-invisible-to-the-product
+	test('the adapter configuration pages sit in the group of their data direction', async ({
+		page,
+	}) => {
+		// openspec/changes/archive/2026-11-24-adapter-configuration-screens, open question 3: ADR-097
+		// keeps the top-level entries, so no group is added for these six pages.
+		// Systems this instance CALLS go under Connections (outbound); systems
+		// that call or post INTO this instance go under Gateway (inbound). A later
+		// tidy-up that moves one into a new group, the settings foldout or the
+		// main list fails here rather than passing review.
+		const nav = page.locator('[data-testid="cn-nav"]')
+		const placement: Record<string, string[]> = {
+			ConnectionsGroup: [
+				'FscServices',
+				'BankfeedConnections',
+				'CardfeedAccounts',
+			],
+			GatewayGroup: ['OpenFormulierenForms', 'LtiPlatforms', 'LtiTools'],
+		}
+
+		for (const [group, leaves] of Object.entries(placement)) {
+			for (const leaf of leaves) {
+				await expect(
+					nav.locator(
+						`[data-testid="cn-nav-entry-${group}"] [data-testid="cn-nav-entry-${leaf}"]`,
+					),
+					`${leaf} must sit inside ${group}`,
+				).toBeAttached({ timeout: 15_000 })
+			}
+		}
+
+		// None of them is lifted into the settings foldout (ADR-079 keeps that
+		// per-user only).
+		for (const leaf of Object.values(placement).flat()) {
+			await expect(
+				nav.locator(
+					`.cn-app-nav__footer-list [data-testid="cn-nav-entry-${leaf}"]`,
+				),
+			).toHaveCount(0)
+		}
 	})
 })

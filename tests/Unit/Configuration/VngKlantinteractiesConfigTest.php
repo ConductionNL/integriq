@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2024 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -22,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * ADR-015 document is well-formed and every cross-entity reference resolves
  * to a slug present in the same document.
  *
- * @spec openspec/changes/vng-klantinteracties-adapter/specs/vng-klantinteracties-adapter/spec.md#req-001
+ * @spec openspec/changes/archive/2026-07-12-vng-klantinteracties-adapter/specs/vng-klantinteracties-adapter/spec.md#req-001
  */
 class VngKlantinteractiesConfigTest extends TestCase {
 

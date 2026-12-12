@@ -93,6 +93,17 @@ import { expect, test } from '@playwright/test'
  * @e2e approval-workflow::approvals-list-page-mounts-and-shows-content
  * @e2e openconnector-comprehensive-tests::endpointsspects-page-loads
  *
+ * Read before adding, per the rule above. The page-mount loop drives EVERY
+ * manifest route, asserts the router matched, that content rendered inside
+ * #app-content and that no console error fired; `manifest page table is
+ * complete and current` pins each page's declared TYPE. Together those
+ * establish that a page of the declared type renders at its route, which is
+ * what these four scenarios claim.
+ * @e2e openconnector-frontend-vue-rewrite::navigation-routes-to-the-correct-page
+ * @e2e openconnector-frontend-vue-rewrite::sources-index-page-renders-via-cnindexpage
+ * @e2e openconnector-frontend-vue-rewrite::rules-page-uses-schema-driven-ui
+ * @e2e openconnector-frontend-vue-rewrite::mapping-detail-page-renders-the-mappingeditor-as-a-widget
+ *
  * NOT tagged here, deliberately, though this file touches their subject:
  *   openconnector-app-manifest::schema-field-is-present-and-correct — the
  *     scenario demands the $schema value EQUAL the full published URL; the
@@ -143,8 +154,10 @@ type ManifestPage = {
 }
 
 /**
- * All 37 manifest pages. Kept in manifest order so a diff against
- * `src/manifest.json` reads straight down.
+ * Every manifest page the app renders (79 on 2026-11-21: 54 in
+ * `src/manifest.json`, 25 from the `src/manifest.d` fragments). Kept in
+ * manifest order, fragments last, so a diff against the manifest reads
+ * straight down.
  *
  * Guarded by `manifest page table is complete and current` — do not edit this
  * without editing the manifest, or vice versa.
@@ -152,6 +165,7 @@ type ManifestPage = {
 const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'FeaturesRoadmap', route: '/features-roadmap', type: 'roadmap' },
 	{ id: 'Dashboard', route: '/', type: 'dashboard' },
+	{ id: 'AppConnections', route: '/connections', type: 'index' },
 	{ id: 'Sources', route: '/sources', type: 'index' },
 	{ id: 'SourceDetail', route: '/sources/:id', type: 'detail' },
 	{ id: 'SourceLogs', route: '/sources/logs', type: 'logs' },
@@ -174,23 +188,22 @@ const MANIFEST_PAGES: ManifestPage[] = [
 		type: 'custom',
 		component: 'NotificatiesAbonnementenPage',
 	},
-	{ id: 'Jobs', route: '/jobs', type: 'index' },
+	// The Jobs, Mappings, Rules and Synchronizations index pages left the
+	// manifest on 7 Dec 2026 (#4431, flow-native-synchronization 3.4); their
+	// detail, log, contract and run pages stay.
 	{ id: 'JobLogs', route: '/jobs/logs', type: 'logs' },
-	{ id: 'Mappings', route: '/mappings', type: 'index' },
 	{
 		id: 'MappingDetail',
 		route: '/mappings/:id',
 		type: 'custom',
 		component: 'MappingDetailPage',
 	},
-	{ id: 'Rules', route: '/rules', type: 'index' },
 	{
 		id: 'RuleDetail',
 		route: '/rules/:id',
 		type: 'custom',
 		component: 'RuleDetailPage',
 	},
-	{ id: 'Synchronizations', route: '/synchronizations', type: 'index' },
 	{
 		id: 'SynchronizationContracts',
 		route: '/synchronizations/contracts',
@@ -238,7 +251,9 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	// Evidence surfaces for the adapters, plus the flow counterpart of Sync
 	// runs. Every one of these schemas was written by lib/ and read by nothing
 	// in src/, so a failed message was invisible in the product.
-	{ id: 'FlowRuns', route: '/flow-runs', type: 'logs' },
+	// FlowRuns is an index over OpenRegister's `flowRuns` source: the runs
+	// live in its run table, not in an integriq schema.
+	{ id: 'FlowRuns', route: '/flow-runs', type: 'index' },
 	{ id: 'StufMessages', route: '/messages/stuf', type: 'logs' },
 	{ id: 'PeppolTransmissions', route: '/messages/peppol', type: 'logs' },
 	{ id: 'IwmoMessages', route: '/messages/iwmo', type: 'logs' },
@@ -246,14 +261,63 @@ const MANIFEST_PAGES: ManifestPage[] = [
 	{ id: 'FscCalls', route: '/messages/fsc', type: 'logs' },
 	{ id: 'ZgwTranslations', route: '/messages/zgw-translations', type: 'logs' },
 	{ id: 'RisSyncRecords', route: '/messages/ris', type: 'logs' },
-	{ id: 'FormSubmissions', route: '/messages/form-submissions', type: 'logs' },
+	{ id: 'DsoVerzoeken', route: '/messages/dso', type: 'logs' },
 	{ id: 'Store', route: '/store', type: 'index' },
+	{ id: 'DirectoryRuns', route: '/directory-runs', type: 'logs' },
+	{ id: 'Promotions', route: '/promotions', type: 'logs' },
+	// The saved column mappings a delivered file is read through.
+	{ id: 'Migrations', route: '/migrations', type: 'index' },
 	{
 		id: 'DeadLetters',
 		route: '/dead-letters',
 		type: 'custom',
 		component: 'DeadLettersPage',
 	},
+	{ id: 'ServiceFetches', route: '/service-fetches', type: 'index' },
+	{
+		id: 'DeveloperPortal',
+		route: '/developer-portal',
+		type: 'custom',
+		component: 'DeveloperPortalPage',
+	},
+	{ id: 'DigipoortFilings', route: '/messages/digipoort', type: 'logs' },
+	{
+		id: 'EgressDestinations',
+		route: '/egress-destinations',
+		type: 'custom',
+		component: 'EgressDestinationsPage',
+	},
+	// The pages of the src/manifest.d fragments (ADR-037), merged as buildManifest() merges them.
+	{ id: 'FscServices', route: '/fsc-services', type: 'index' },
+	{ id: 'BankfeedConnections', route: '/bank-feeds', type: 'index' },
+	{ id: 'CardfeedAccounts', route: '/card-feeds', type: 'index' },
+	{ id: 'OpenFormulierenForms', route: '/open-formulieren-forms', type: 'index' },
+	{ id: 'LtiPlatforms', route: '/lti-platforms', type: 'index' },
+	{ id: 'LtiPlatformDetail', route: '/lti-platforms/:id', type: 'detail' },
+	{ id: 'LtiTools', route: '/lti-tools', type: 'index' },
+	{ id: 'LtiToolDetail', route: '/lti-tools/:id', type: 'detail' },
+	{ id: 'ApiInventory', route: '/inventory', type: 'index' },
+	{ id: 'ConnectionMonitor', route: '/connection-monitor/:id', type: 'dashboard' },
+	{ id: 'ApiDesignRulesets', route: '/api-design-rules', type: 'index' },
+	{ id: 'HeldMessages', route: '/messages/held', type: 'index' },
+	{ id: 'IntakeMessages', route: '/messages/intake', type: 'logs' },
+	{ id: 'IntakeRoutingRules', route: '/intake/routing-rules', type: 'index' },
+	{ id: 'TestCases', route: '/test-cases', type: 'index' },
+	{ id: 'TestRuns', route: '/test-runs', type: 'logs' },
+	{ id: 'MailMessages', route: '/messages/mail', type: 'logs' },
+	{ id: 'MessageSchemas', route: '/message-schemas', type: 'index' },
+	{ id: 'ConnectionAlerts', route: '/connection-alerts', type: 'logs' },
+	{ id: 'Verdicts', route: '/verdicts', type: 'logs' },
+	{ id: 'OutboundMessages', route: '/messages/outbound', type: 'logs' },
+	{ id: 'Payments', route: '/payments', type: 'index' },
+	{ id: 'SenderIdentities', route: '/outbound/identities', type: 'logs' },
+	{
+		id: 'RecipientOptOuts',
+		route: '/outbound/opt-outs',
+		type: 'custom',
+		component: 'RecipientOptOutsPage',
+	},
+	{ id: 'RegistrationTargets', route: '/registration-targets', type: 'index' },
 ]
 
 /**
@@ -299,6 +363,10 @@ const IGNORED_CONSOLE_PATTERNS: RegExp[] = [
 	// because the object does not exist in OR — that is expected for the
 	// smoke route and must not fail the console-gate.
 	/Error fetching .+\/__nonexistent__/i,
+	// The same expected miss on the shared `flow` page type: CnFlowDetail
+	// logs "could not resolve flow by id" when the id names no flow, which
+	// `__nonexistent__` never does.
+	/cn-flow: could not resolve flow by id __nonexistent__/i,
 	// OpenRegister's AnalyticsLinksController answers 501 with
 	// `{code: 'APP_NOT_AVAILABLE'}` when the optional NC Analytics app is not
 	// installed, which it is not on a plain instance. MappingDetail asks for
@@ -308,12 +376,32 @@ const IGNORED_CONSOLE_PATTERNS: RegExp[] = [
 	/the server responded with a status of 501/i,
 ]
 
-function attachConsoleSpy(page: Page): { errors: string[]; warnings: string[] } {
+/**
+ * Errors one page answers by design. The browser's "Failed to load resource"
+ * line carries no URL, so these are scoped to the page, not made global.
+ *
+ * DeveloperPortal: /api/portal/products and /api/portal/applications answer
+ * 403 "open to members of the developer group only" to a user outside that
+ * group (PortalController), and the page shows that message. The suite runs
+ * as admin, who is not a member.
+ */
+const PAGE_IGNORED_CONSOLE_PATTERNS: Record<string, RegExp[]> = {
+	DeveloperPortal: [/the server responded with a status of 403/i],
+}
+
+function attachConsoleSpy(
+	page: Page,
+	pageId = '',
+): { errors: string[]; warnings: string[] } {
 	const errors: string[] = []
 	const warnings: string[] = []
+	const ignored = [
+		...IGNORED_CONSOLE_PATTERNS,
+		...(PAGE_IGNORED_CONSOLE_PATTERNS[pageId] ?? []),
+	]
 	page.on('console', (msg: ConsoleMessage) => {
 		const text = msg.text()
-		if (IGNORED_CONSOLE_PATTERNS.some((rx) => rx.test(text))) {
+		if (ignored.some((rx) => rx.test(text))) {
 			return
 		}
 		if (msg.type() === 'error') {
@@ -332,7 +420,7 @@ test.describe('manifest pages — schema-driven render', () => {
 	for (const pg of MANIFEST_PAGES) {
 		const label = pg.component ? `${pg.id} (${pg.component})` : pg.id
 		test(`[${pg.type}] ${label} mounts at ${pg.route}`, async ({ page }) => {
-			const { errors } = attachConsoleSpy(page)
+			const { errors } = attachConsoleSpy(page, pg.id)
 
 			const root = await rootUrl(page)
 			// The in-app router runs in PATH mode (`createWebHistory()`,
@@ -506,10 +594,82 @@ test.describe('manifest schema validation', () => {
 	 * Comparing id + route + type + component in both directions is what makes
 	 * "every page is smoke-tested" a checked claim rather than a comment.
 	 */
-	test('manifest page table is complete and current', async () => {
+	// @e2e openconnector-app-manifest::primary-nav-entries-have-route-not-href
+	test('every navigating menu entry has a route that names a real page', async () => {
+		// The scenario names a flat id list from the pre-ADR-097 menu, half of
+		// which no longer exists. The INVARIANT it is really asserting survives
+		// the regrouping: anything that navigates carries `route`, not `href`,
+		// and that route resolves to a page this manifest declares.
 		const m = readManifest()
+		const pageIds = new Set(
+			(m.pages as Array<Record<string, unknown>>).map((p) => String(p.id)),
+		)
 
-		const fromManifest = (m.pages as Array<Record<string, any>>).map((p) => ({
+		const offenders: string[] = []
+		const walk = (items: Array<Record<string, any>> | undefined) => {
+			for (const item of items ?? []) {
+				if (Array.isArray(item.children)) walk(item.children)
+				if (item.route === undefined) continue
+				if (item.href !== undefined) {
+					offenders.push(`${item.id} carries both route and href`)
+				}
+				if (!pageIds.has(String(item.route))) {
+					offenders.push(
+						`${item.id} routes to ${item.route}, which is not a page id`,
+					)
+				}
+			}
+		}
+		walk(m.menu as Array<Record<string, any>>)
+
+		// POSITIVE CONTROL: an empty menu would satisfy the loop vacuously.
+		expect(
+			(m.menu as unknown[]).length,
+			'the manifest must declare a menu for this guard to mean anything',
+		).toBeGreaterThan(3)
+		expect(offenders, 'menu entries whose route does not name a page').toEqual(
+			[],
+		)
+	})
+
+	/**
+	 * The pages the app renders: `src/manifest.json`'s, then each
+	 * `src/manifest.d` fragment's in file-name order, a page whose id is
+	 * already known replacing the earlier one, as buildManifest() merges them.
+	 * Reading `src/manifest.json` alone left every fragment page unvisited.
+	 *
+	 * @return The merged pages.
+	 */
+	function readMergedPages(): Array<Record<string, any>> {
+		// eslint-disable-next-line @typescript-eslint/no-require-imports
+		const fs = require('fs')
+		// eslint-disable-next-line @typescript-eslint/no-require-imports
+		const path = require('path')
+		const pages = [...(readManifest().pages as Array<Record<string, any>>)]
+		const dir = path.resolve(__dirname, '../../../src/manifest.d')
+		const files = (fs.readdirSync(dir) as string[])
+			.filter((f) => f.endsWith('.json'))
+			.sort()
+		for (const file of files) {
+			const fragment = JSON.parse(
+				fs.readFileSync(path.join(dir, file), 'utf-8'),
+			)
+			for (const page of (fragment.pages ?? []) as Array<
+				Record<string, any>
+			>) {
+				const at = pages.findIndex((p) => p.id === page.id)
+				if (at === -1) {
+					pages.push(page)
+				} else {
+					pages[at] = page
+				}
+			}
+		}
+		return pages
+	}
+
+	test('manifest page table is complete and current', async () => {
+		const fromManifest = readMergedPages().map((p) => ({
 			id: String(p.id),
 			route: String(p.route),
 			type: String(p.type),

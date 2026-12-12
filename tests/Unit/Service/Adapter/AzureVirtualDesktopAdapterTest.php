@@ -10,7 +10,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -27,7 +30,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the AVD reference adapter (REQ-EWC-001/REQ-EWC-002).
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
  */
 class AzureVirtualDesktopAdapterTest extends TestCase {
 
@@ -78,6 +81,17 @@ class AzureVirtualDesktopAdapterTest extends TestCase {
 	}//end testCapabilities()
 
 	/**
+	 * The adapter describes itself for the catalogue and needs no other app.
+	 *
+	 * @return void
+	 */
+	public function testDescriptors(): void {
+		$this->assertSame('Azure Virtual Desktop', $this->adapter->getLabel());
+		$this->assertSame('Monitor', $this->adapter->getIcon());
+		$this->assertNull($this->adapter->getRequiredApp());
+	}//end testDescriptors()
+
+	/**
 	 * `listSessions()` calls the ARM `userSessions` path and normalises the
 	 * response into flat session summaries.
 	 *
@@ -101,7 +115,7 @@ class AzureVirtualDesktopAdapterTest extends TestCase {
 			->method('request')
 			->with(
 				'cred-uuid-avd',
-				'openconnector',
+				'integriq',
 				'GET',
 				$this->stringContains('/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.DesktopVirtualization/hostPools/pool-1/sessionHosts/host-1/userSessions'),
 				[],
@@ -141,6 +155,22 @@ class AzureVirtualDesktopAdapterTest extends TestCase {
 		$this->assertSame('bob@example.com', $mapped['userPrincipalName']);
 		$this->assertSame('bob', $mapped['displayName']);
 	}//end testMapSessionToUserDerivesDisplayName()
+
+	/**
+	 * A UPN without a domain is its own display name; no UPN maps to nulls.
+	 *
+	 * @return void
+	 */
+	public function testMapSessionToUserWithoutDomainOrUpn(): void {
+		$this->assertSame(
+			['userPrincipalName' => 'CORP\\bob', 'displayName' => 'CORP\\bob'],
+			$this->adapter->mapSessionToUser(['userPrincipalName' => 'CORP\\bob'])
+		);
+		$this->assertSame(
+			['userPrincipalName' => null, 'displayName' => null],
+			$this->adapter->mapSessionToUser([])
+		);
+	}//end testMapSessionToUserWithoutDomainOrUpn()
 
 	/**
 	 * `ingestAuditEvent()` normalises an Azure Monitor Activity Log event shape.

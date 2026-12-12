@@ -14,12 +14,30 @@ including its authorization type and allowed domains. Webhooks share the same
 underlying schema (`consumer`) and surface but are presented separately for
 clarity. This spec covers the observable browser UI behaviour and the backend
 authentication enforcement (covered by PHPUnit/Newman). It is a retrofit spec.
+
 ## Requirements
 
-### REQ-CON-UI-001: Consumer Management UI
+### Requirement: Consumer Management UI (REQ-CON-UI-001)
 
-Integriq MUST provide a Consumers section in its SPA where administrators can
-browse, create, edit, and delete consumer configurations.
+Integriq MUST provide a Consumers section in its SPA where administrators can browse,
+create, edit, and delete consumer configurations.
+
+The create/edit form SHALL expose every authorable consumer property — name, description,
+allowed domains, allowed IPs, authorization type, authorization configuration, rate limit and
+quota — in a declared order. Display order, labels and help text for the schema-reading
+surfaces (the consumer detail page's data widget and detail grid) SHALL come from the
+`consumer` schema, not from the page's manifest entry.
+
+The two allowlist properties SHALL be authored as multi-value lists that persist as JSON
+arrays of strings. The form MUST NOT persist an empty array for either one: an empty array is
+a configured allowlist that admits nobody (`REQ-CON-SCOPE-001`), so emitting one where the
+operator expressed no restriction would reject every inbound request. An allowlist left empty,
+or emptied of its last entry, SHALL persist as absent — the unrestricted state.
+
+Authorization type SHALL be presented as a select over the types the app offers, and a stored
+value outside that set SHALL be displayed rather than blanked, so saving an unrelated field
+cannot silently rewrite it. The type list SHALL NOT be declared as a schema `enum`, which is
+enforced on save and would make existing rows unsaveable.
 
 #### Scenario: consumers list page mounts and shows content
 
@@ -33,7 +51,48 @@ browse, create, edit, and delete consumer configurations.
 - WHEN the user clicks the "Add Item" button
 - THEN a modal or dialog opens containing the consumer creation form
 
-### REQ-WBHK-UI-001: Webhook Management UI
+#### Scenario: every authorable property is on the form
+
+- WHEN the user opens "+ Add" on the Consumers index
+- THEN the form renders name, description, allowed domains, allowed IPs, authorization type,
+  authorization configuration, rate limit and quota — in that order, taken from the schema's
+  `order`, not alphabetically
+
+#### Scenario: a consumer created without an allowlist is unrestricted
+
+- GIVEN the create form, with both allowlist inputs left empty
+- WHEN the operator saves
+- THEN the persisted consumer has NO `domains` and NO `ips` value — not an empty array
+- AND inbound calls from any source SHALL NOT be rejected on source-scope grounds
+
+#### Scenario: removing the last allowlist entry stops restricting rather than denying all
+
+- GIVEN a consumer with one allowed domain
+- WHEN the operator removes that entry and saves
+- THEN the persisted `domains` is absent, so the consumer becomes unrestricted
+- AND it does NOT become an empty allowlist that rejects every request
+
+#### Scenario: allowlist entries persist as an array, not a joined string
+
+- GIVEN the create form
+- WHEN the operator enters two domains as separate entries and saves
+- THEN `domains` persists as a two-element array of strings, which is the shape
+  `ConsumerScopeService::isAllowed()` reads
+
+#### Scenario: a legacy comma-joined allowlist is repaired on save
+
+- GIVEN a consumer whose `domains` was written by the pre-cutover editor as the single string
+  `"example.com, example.org"` — a value that matched nothing at run time
+- WHEN the operator opens that consumer and saves it
+- THEN `domains` persists as `["example.com", "example.org"]`
+
+#### Scenario: the type select preserves an off-list value
+
+- WHEN a consumer holds an authorization type the picker does not offer
+- THEN the select displays that stored value instead of reading as unset, and saving the
+  consumer does not silently replace it
+
+### Requirement: Webhook Management UI (REQ-WBHK-UI-001)
 
 Integriq MUST provide a Webhooks section in its SPA where administrators can
 browse, create, edit, and delete webhook consumers.
@@ -50,7 +109,7 @@ browse, create, edit, and delete webhook consumers.
 - WHEN the user clicks the "Add Item" button
 - THEN a modal or dialog opens containing the webhook/consumer creation form
 
-### REQ-CON-001: Consumer authentication enforcement
+### Requirement: Consumer authentication enforcement (REQ-CON-001)
 
 The system SHALL enforce consumer-level authentication on inbound calls to
 Integriq endpoints by resolving the `consumer` record associated with the
@@ -71,7 +130,6 @@ additive to, and does not regress, the pre-existing rule-inline key path.
 Source-scope restriction of an authenticated consumer is NOT part of this
 requirement; it is specified by `REQ-CON-SCOPE-001`, which runs after this one.
 
-@e2e exclude backend consumer auth enforcement — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: missing API key is rejected
 
@@ -148,28 +206,24 @@ subject to this requirement.
 - **GIVEN** a consumer with `ips` configured
 - **WHEN** a request arrives from an IP matching no entry
 - **THEN** the response is HTTP 403 and the endpoint target does not run
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: unlisted domain is forbidden
 
 - **GIVEN** a consumer with allowed `domains` configured
 - **WHEN** a request originates from an unlisted domain
 - **THEN** the response is HTTP 403
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: a consumer with no allowlist is unrestricted
 
 - **GIVEN** a consumer with neither `ips` nor `domains` configured
 - **WHEN** a request arrives from any source
 - **THEN** the request SHALL NOT be rejected on source-scope grounds
-- @e2e exclude backend config default — covered by PHPUnit
 
 #### Scenario: an empty-but-configured allowlist does not allow everything
 
 - **GIVEN** a consumer whose `ips` (or `domains`) is present but empty
 - **WHEN** a request arrives from any source
 - **THEN** the response is HTTP 403
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: a forged forwarded header cannot satisfy the allowlist
 
@@ -177,7 +231,6 @@ subject to this requirement.
 - **WHEN** a request arrives from an unlisted address carrying an
   `X-Forwarded-For` naming an allowed address, from an untrusted proxy
 - **THEN** the response is HTTP 403
-- @e2e exclude backend enforcement on trusted-proxy derivation — covered by PHPUnit
 
 #### Scenario: reverse DNS that does not forward-confirm cannot satisfy domains
 
@@ -185,7 +238,6 @@ subject to this requirement.
 - **WHEN** a request arrives from an IP whose PTR claims a listed hostname, but
   that hostname does not forward-resolve back to that IP
 - **THEN** the response is HTTP 403
-- @e2e exclude backend DNS enforcement — covered by PHPUnit
 
 #### Scenario: the scope gate runs before the rate limiter
 
@@ -193,7 +245,6 @@ subject to this requirement.
 - **WHEN** a request arrives from an unlisted source
 - **THEN** the response is HTTP 403 and the request SHALL NOT be counted against
   the consumer's rate limit
-- @e2e exclude backend ordering — covered by PHPUnit
 
 ### Requirement: Consumer rate-limit and quota configuration (REQ-CON-RL-001)
 
@@ -212,14 +263,12 @@ does not set them.
 - **GIVEN** a consumer whose `rateLimit` and `quota` are both absent
 - **WHEN** it calls an endpoint any number of times
 - **THEN** no request SHALL be throttled on rate-limit or quota grounds
-- @e2e exclude backend config default — covered by PHPUnit
 
 #### Scenario: rate-limit and quota are independent
 
 - **GIVEN** a consumer with only `rateLimit` set (no `quota`)
 - **WHEN** it calls within the window limit
 - **THEN** no quota check SHALL reject the call
-- @e2e exclude backend config default — covered by PHPUnit
 
 ### Requirement: Inbound rate-limit enforcement after authentication (REQ-CON-RL-002)
 
@@ -255,14 +304,12 @@ no configuration surface to set it from.
 - **WHEN** it exceeds `requestsPerWindow` within the window
 - **THEN** the response is HTTP 429, keyed on that consumer — choosing apiKey auth
   over jwt SHALL NOT yield an unlimited budget
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: over the short-window limit returns 429
 
 - **GIVEN** a consumer with `rateLimit {requestsPerWindow: 2, windowSeconds: 60}`
 - **WHEN** it makes 3 requests within the same 60-second window
 - **THEN** the first 2 SHALL succeed and the 3rd SHALL receive HTTP 429
-- @e2e exclude backend enforcement — covered by Newman
 
 #### Scenario: over the quota returns 429 until the period rolls over
 
@@ -272,14 +319,12 @@ no configuration surface to set it from.
 - **THEN** the response SHALL be HTTP 429
 - **AND** after the day rolls over the quota counter SHALL reset and requests
   SHALL succeed again
-- @e2e exclude backend enforcement — covered by PHPUnit
 
 #### Scenario: rate limiting never precedes authentication
 
 - **GIVEN** an endpoint whose consumer has a `rateLimit` configured
 - **WHEN** a request arrives without valid credentials
 - **THEN** the response SHALL be the authentication failure (401/403), not 429
-- @e2e exclude backend enforcement ordering — covered by PHPUnit
 
 #### Scenario: counters are correct under concurrency
 
@@ -330,22 +375,37 @@ MUST distinguish inbound consumer throttling from outbound source backoff via a
 - **GIVEN** a consumer that is rate-limited on an inbound call
 - **WHEN** the 429 is returned
 - **THEN** the 429 metric counter SHALL increment with label `direction=inbound`
-- @e2e exclude backend metrics — covered by PHPUnit
 
 ### Requirement: Rate-limit and quota configuration UI (REQ-CON-RL-005)
 
-The Consumer editor in the *Consumers* section MUST let an operator configure a
-consumer's `rateLimit` (requests per window + window seconds) and `quota`
-(limit + period) alongside the authentication configuration it already renders.
-Leaving the inputs empty MUST persist an unlimited (absent) configuration.
+The Consumer editor in the *Consumers* section MUST let an operator configure a consumer's
+`rateLimit` (requests per window + window seconds) and `quota` (limit + period) alongside the
+authentication configuration it already renders. Leaving the inputs empty MUST persist an
+unlimited (absent) configuration.
+
+Each block's two halves SHALL be authored as typed fields — two positive integers for
+`rateLimit`, a positive integer and a period for `quota` — not as a raw JSON object. A block
+with only one half supplied MUST persist as unlimited rather than as a partial block, since
+neither half alone defines a limiter. Clearing a previously configured block MUST persist an
+explicit null, which is what removes it on update.
 
 #### Scenario: an operator sets a rate limit on a consumer
 
 - **GIVEN** the Consumer editor for an existing consumer
 - **WHEN** the operator enters a requests-per-window and window-seconds value and saves
-- **THEN** the consumer's `rateLimit` SHALL be persisted and enforced on
-  subsequent inbound calls
-- @e2e exclude consumer editor rate-limit UI — Playwright regression added in the implementation phase alongside the existing Consumers journey
+- **THEN** the consumer's `rateLimit` SHALL be persisted and enforced on subsequent inbound calls
+
+#### Scenario: a half-filled rate limit persists as unlimited
+
+- GIVEN the Consumer editor with a requests-per-window value but no window-seconds value
+- WHEN the operator saves
+- THEN `rateLimit` SHALL persist as null, and no request SHALL be throttled on rate-limit grounds
+
+#### Scenario: clearing a configured limiter removes it
+
+- GIVEN a consumer with a configured `rateLimit`
+- WHEN the operator empties both inputs and saves
+- THEN `rateLimit` SHALL persist as null and the consumer SHALL become unlimited again
 
 ### Requirement: apiKey consumer authentication MUST remain callable outside the endpoint-runtime dispatch path (REQ-CON-002)
 
@@ -386,7 +446,6 @@ it already renders (`REQ-CON-RL-005`). This requirement adds visibility
 only; subscription creation/approval happens on the API Products pages
 (`api-product-gateway` `REQ-APG-003`/`REQ-APG-004`), not here.
 
-@e2e exclude consumer detail subscription list — Playwright regression added in the implementation phase alongside the existing Consumer detail journey
 
 #### Scenario: an operator sees a consumer's active and pending subscriptions
 
@@ -426,3 +485,203 @@ and is specified by `api-product-gateway` `REQ-APG-005`.
 - WHEN that consumer calls the unrelated endpoint
 - THEN the consumer's own `rateLimit {requestsPerWindow: 1000, windowSeconds: 60}` is enforced unchanged
 
+### Requirement: The consumer credential is write-only in the editor (REQ-CON-UI-002)
+
+The Consumer editor MUST open the credential field empty on edit and MUST NOT treat that empty
+field as an instruction to clear the stored credential.
+
+`authorizationConfiguration` is declared `writeOnly: true`, so OpenRegister strips it from every
+API response — admin included — and the editor has no value to pre-fill. An untouched credential
+MUST therefore be omitted from the update payload, so OpenRegister's save-side preserve rule
+carries the stored value forward. Clearing MUST require a deliberate act that sends an explicit
+null.
+
+The credential field SHALL be shown only for an authorization type that carries a credential.
+Selecting a type that carries none MUST persist a null credential, so a decommissioned key is
+retired rather than left unreachable at rest.
+
+
+#### Scenario: editing an unrelated field keeps the stored credential
+
+- GIVEN a consumer with a stored `authorizationConfiguration.apiKey`
+- WHEN the operator edits only its description and saves
+- THEN the payload OMITS `authorizationConfiguration`
+- AND the stored key still authenticates inbound calls afterwards
+
+#### Scenario: the credential field opens empty on edit
+
+- GIVEN a consumer with a stored credential
+- WHEN the operator opens it for editing
+- THEN the credential editor is empty, and its help text states that this is the write-only
+  boundary rather than a missing value
+
+#### Scenario: clearing the credential is explicit
+
+- GIVEN a consumer with a stored credential
+- WHEN the operator uses the clear control and saves
+- THEN the payload carries `authorizationConfiguration: null` and the stored credential is removed
+
+#### Scenario: switching to a credential-less type retires the credential
+
+- GIVEN a consumer with `authorizationType: apiKey` and a stored key
+- WHEN the operator changes the type to `none` and saves
+- THEN the credential editor is no longer shown
+- AND the payload carries `authorizationConfiguration: null`, so the key is not left stored and
+  unreachable
+
+#### Scenario: invalid credential JSON blocks the save
+
+- GIVEN the credential editor containing text that is not a JSON object
+- WHEN the operator attempts to save
+- THEN the save is refused with an inline parse error, rather than persisting a value the engine
+  cannot read
+
+### Requirement: A signed webhook acts as its consumer's account (REQ-CM-020)
+
+Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery against its own consumer (`authorizationType` per webhook), read with an engine read. It MUST verify the signature header named in the consumer's `authorizationConfiguration` over the exact raw body. It MUST run every OpenRegister write as the account in the consumer's `userId`, inside `runAs()`, and restore the previous user afterwards. A bad signature MUST answer 401. A missing connection, a missing, unknown or disabled account, or an account without the profile's rights on its schema MUST answer 503 with `<channel>_<code>`, write nothing and alert the administrators. A write that OpenRegister refuses MUST answer 503 too. An upgrade MUST move a webhook's legacy source secret into its consumer, without an account. Ruben approved this model on 2026-10-04.
+
+#### Scenario: A signed delivery without a session is stored as the consumer's account
+
+- GIVEN a webhook consumer whose account may write the webhook's schema
+- WHEN a correctly signed delivery arrives without a Nextcloud session
+- THEN it is stored
+- AND every write runs as that account
+
+#### Scenario: A connection without a usable account refuses with 503
+
+- GIVEN a webhook consumer without an account
+- WHEN a correctly signed delivery arrives
+- THEN the answer is 503 `<channel>_account_unavailable`
+- AND nothing is written
+- AND the administrators get one notification that names the webhook
+
+#### Scenario: A wrong signature is refused with 401
+
+- GIVEN a webhook consumer
+- WHEN a delivery arrives signed with another secret
+- THEN the answer is 401 and nothing is written
+
+#### Scenario: A refused write is answered 503
+
+- GIVEN a webhook consumer whose account OpenRegister refuses to let write
+- WHEN a correctly signed delivery arrives
+- THEN the answer is 503 `<channel>_delivery_not_stored`, never 200
+
+#### Scenario: An upgrade moves the source trust into the consumer
+
+- GIVEN an enabled source of a webhook's legacy type with a webhook secret
+- WHEN the app is upgraded
+- THEN one consumer of that webhook exists with that secret, scheme and header, and no account
+- AND a second upgrade creates nothing
+- @e2e exclude repair step: covered by PHPUnit and the live upgrade
+
+#### Scenario: One consumer per webhook
+
+- GIVEN a `peppol-webhook` consumer
+- WHEN an administrator saves a second `peppol-webhook` consumer
+- THEN the save is refused with an error saying only one Peppol connection is allowed
+
+### Requirement: An administrator chooses each webhook's account (REQ-CM-021)
+
+The integriq admin settings MUST list every webhook in `WebhookProfiles`, with whether it is configured, whether a secret is set and its account's state, and MUST never return a secret. An administrator MUST be able to save a webhook's scheme, secret, header and account. A blank secret MUST keep the stored one. An account that does not exist, is disabled or lacks the webhook's rights on its schema MUST be refused with a field error. An administrator account MUST save with a warning.
+
+#### Scenario: The settings list every webhook without its secret
+
+- GIVEN webhook consumers with secrets
+- WHEN an administrator opens the webhook connections section
+- THEN every webhook is listed with its account state
+- AND no secret appears in the response
+
+#### Scenario: An administrator chooses a webhook's account
+
+- GIVEN a webhook consumer without an account
+- WHEN an administrator chooses an account that may write the webhook's schema and saves
+- THEN the consumer names that account and keeps its secret
+
+#### Scenario: An account that cannot write is refused
+
+- GIVEN a webhook whose schema the account may not create in
+- WHEN an administrator chooses that account
+- THEN the save is refused with a field error naming the missing right
+
+### Requirement: A consumer can authenticate by Open Formulieren webhook signature (REQ-CON-OF-001)
+
+A `consumer` with `authorizationType` `open-formulieren` MUST authenticate a call by verifying the signature header named in its `authorizationConfiguration` over the raw request body, with the scheme, secret and tolerance stored there. Its `userId` MUST be the Nextcloud account the call acts as. An instance MUST hold at most one `open-formulieren` consumer. One `dso-stam` and one `open-formulieren` consumer MAY exist side by side.
+
+#### Scenario: A valid Open Formulieren signature resolves to the consumer's account
+
+- GIVEN an `open-formulieren` consumer with secret S and `userId` `of-intake`
+- WHEN a call arrives with a valid timestamped HMAC signature over its raw body under S
+- THEN authentication succeeds and resolves to the user `of-intake`
+
+#### Scenario: A second open-formulieren consumer is refused
+
+- GIVEN an `open-formulieren` consumer exists
+- WHEN an administrator saves another consumer with `authorizationType` `open-formulieren`
+- THEN the save is refused with an error saying only one Open Formulieren connection is allowed
+
+### Requirement: A consumer can authenticate by DSO STAM signature (REQ-CON-DSO-001)
+
+A `consumer` with `authorizationType` `dso-stam` MUST authenticate a call by verifying the `X-DSO-Signature` header over the raw request body against its `authorizationConfiguration`: an HMAC shared secret when `mode` is `hmac`, a PKIoverheid certificate chain when `mode` is `pkioverheid`. Its `userId` MUST be the Nextcloud account the call acts as. An instance MUST hold at most one `dso-stam` consumer. Its `authorizationConfiguration` MUST stay write-only, as every consumer's does.
+
+@e2e exclude backend signature verification and identity resolution: covered by PHPUnit, no browser surface
+
+#### Scenario: A valid signature resolves to the consumer's account
+- **GIVEN** a `dso-stam` consumer in `hmac` mode with secret S and `userId` `dso-intake`
+- **WHEN** a call arrives with a valid HMAC-SHA256 signature over its raw body under S
+- **THEN** authentication succeeds and resolves to the user `dso-intake`
+
+#### Scenario: A second dso-stam consumer is refused
+- **GIVEN** a `dso-stam` consumer exists
+- **WHEN** an administrator saves another consumer with `authorizationType` `dso-stam`
+- **THEN** the save is refused with an error saying only one DSO connection is allowed
+
+#### Scenario: The trust configuration is never returned
+- **GIVEN** a `dso-stam` consumer with an HMAC secret
+- **WHEN** any API reads the consumer
+- **THEN** the response carries no `authorizationConfiguration` secret
+
+### Requirement: A consumer holds several credentials and no plaintext key (REQ-CRED-001)
+
+Integriq MUST store a consumer's credentials as a list, each with an id, a label, a type, a creation date, an optional expiry and a last used date. An API key MUST be stored only as a keyed hash. Existing plaintext keys MUST be moved into the list by a repair step that removes the plaintext only after the hashed entry is saved.
+
+#### Scenario: an upgrade keeps existing partners working
+- GIVEN a consumer whose API key is stored in plaintext before the upgrade
+- WHEN the repair step has run
+- THEN the partner's calls with the same key still pass, and no read of the consumer returns the key
+- @e2e exclude repair step; covered by PHPUnit and a Newman call
+
+### Requirement: A new key is shown exactly once (REQ-CRED-002)
+
+Integriq MUST generate API keys on the server. The key MUST be returned only in the response that creates it, and MUST NOT be readable through any later request.
+
+#### Scenario: an administrator hands a new key to a partner
+- GIVEN an administrator on a consumer's page
+- WHEN they choose generate key and give it a label
+- THEN a dialog shows the key with a copy button and says it cannot be shown again, and after closing it the page shows only the label and the first six characters
+- e2e: `tests/e2e/consumer-credentials.spec.ts`
+
+### Requirement: A key can be replaced without downtime (REQ-CRED-003)
+
+Integriq MUST accept every unrevoked, unexpired credential of a consumer. It MUST record when each credential was last used, and MUST let an administrator revoke one credential without touching the others.
+
+#### Scenario: a partner moves to a new key
+- GIVEN a consumer with an old key and a new key
+- WHEN the partner has switched to the new key and the administrator sees the old key was last used two days ago
+- THEN the administrator revokes the old key, and calls with the new key keep passing
+- e2e: `tests/e2e/consumer-credentials.spec.ts`
+
+### Requirement: A consumer is limited to the endpoints and actions its scopes allow (REQ-TOKV-005)
+
+Integriq MUST store a list of scopes on a consumer and MUST let an endpoint rule require scopes per HTTP method. When an endpoint requires scopes, a caller MUST hold all of them, from its token's `scope` claim or from its consumer's stored scopes, or receive 403 naming the missing scope. An endpoint without required scopes MUST behave as before.
+
+#### Scenario: a read-only consumer cannot write
+- GIVEN an endpoint that requires `zaken:write` on POST and a consumer with only `zaken:read`
+- WHEN the consumer posts to it
+- THEN the answer is 403 and names `zaken:write`, and a GET from the same consumer passes
+
+#### Scenario: an administrator sees who a new requirement locks out
+- GIVEN an administrator adding `zaken:write` to an endpoint's POST rule
+- WHEN they open the save dialog
+- THEN the dialog lists the consumers that call this endpoint and lack the scope
+- e2e: `tests/e2e/endpoint-required-scopes.spec.ts`

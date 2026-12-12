@@ -3,6 +3,9 @@
 /**
  * An OpenRegister ObjectService test double that reproduces the RENDER BOUNDARY.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * This is the honest fake at the heart of the inline-secret-migration tests
  * (ocon#151 phase C / ocon#215). The whole defect class it guards is that a
  * `source`'s credential fields are `writeOnly: true`, and OpenRegister strips
@@ -28,7 +31,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-raw-secret-read
+ * @spec openspec/specs/source-credential-custody/spec.md#requirement-raw-secret-read
  */
 
 declare(strict_types=1);
@@ -38,6 +41,8 @@ namespace OCA\Integriq\Tests\Helpers;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Contract\ObjectFindOptions as PublishedObjectFindOptions;
 
 /**
  * Reproduces OpenRegister's render boundary for source-secret tests.
@@ -59,11 +64,44 @@ class RenderBoundarySimulatingObjectService extends OrObjectService {
 	public array $stored = [];
 
 	/**
+	 * The organisation stamped on every entity this double returns.
+	 *
+	 * `getOrganisation()` is a magic method via `Entity::__call`, so callers that
+	 * resolve through the broker need it set on the returned entity rather than
+	 * mocked (see #1015).
+	 *
+	 * @var string
+	 */
+	public string $organisation = 'org-1';
+
+	/**
 	 * Constructor — deliberately does not call the stub's constructor.
 	 */
 	public function __construct() {
 
 	}//end __construct()
+
+	/**
+	 * Every field the render boundary strips, across every migratable schema.
+	 *
+	 * `SECRET_FIELDS` alone is the `source` answer. Since the migration grew a
+	 * schema map (`MIGRATABLE`), a double that stripped only `source`'s fields
+	 * would let a `sender_identity` test pass while production stripped
+	 * `smimePrivateKey` — which is exactly the gap integriq#2104 review
+	 * 5264751700 blocker 1 found. The union keeps this double honest as the map
+	 * grows: add a schema to `MIGRATABLE` and its fields are stripped here too.
+	 *
+	 * @return array<int, string> The write-only field names, de-duplicated.
+	 */
+	public static function writeOnlyFields(): array {
+		$fields = InlineSecretMigrationPlanner::SECRET_FIELDS;
+		foreach (InlineSecretMigrationPlanner::MIGRATABLE as $definition) {
+			$fields = array_merge($fields, ($definition['fields'] ?? []));
+		}
+
+		return array_values(array_unique($fields));
+
+	}//end writeOnlyFields()
 
 	/**
 	 * Reproduce ObjectService::find() including the render boundary.
@@ -79,14 +117,15 @@ class RenderBoundarySimulatingObjectService extends OrObjectService {
 	 */
 	public function find(
 		$id,
-		?string $register = null,
-		?string $schema = null,
+		ObjectFindOptions|PublishedObjectFindOptions|null $options = null,
 		bool $_rbac = true,
-		bool $_multitenancy = true,
-		bool $_render = true,
-		bool $_audit = true,
-		?array $_extend = [],
+		bool $_multitenancy = true
 	): ?ObjectEntity {
+		$register = $options?->register;
+		$schema = $options?->schema;
+		$_render = $options?->render ?? true;
+		$_audit = $options?->audit ?? true;
+		$_extend = $options?->extend ?? [];
 		$this->reads[] = ['uuid' => (string)$id, '_render' => $_render, '_rbac' => $_rbac];
 
 		$data = ($this->stored[(string)$id] ?? null);
@@ -97,7 +136,7 @@ class RenderBoundarySimulatingObjectService extends OrObjectService {
 		if ($_render === true) {
 			// openregister#389/#429: the writeOnly strip is a HARD render-boundary
 			// rule. It is NOT gated on $_rbac and NOT gated on SystemOperationContext.
-			foreach (InlineSecretMigrationPlanner::SECRET_FIELDS as $writeOnlyField) {
+			foreach (self::writeOnlyFields() as $writeOnlyField) {
 				unset($data[$writeOnlyField]);
 			}
 		}
@@ -105,6 +144,8 @@ class RenderBoundarySimulatingObjectService extends OrObjectService {
 		$entity = new ObjectEntity();
 		$entity->setUuid((string)$id);
 		$entity->setObject($data);
+		// Positional arg: Entity::__call's setter uses $args[0].
+		$entity->setOrganisation($this->organisation);
 		return $entity;
 	}//end find()
 
@@ -123,7 +164,7 @@ class RenderBoundarySimulatingObjectService extends OrObjectService {
 			$entity = new ObjectEntity();
 			$entity->setUuid((string)$uuid);
 			// Identity listing goes through the render boundary too.
-			foreach (InlineSecretMigrationPlanner::SECRET_FIELDS as $writeOnlyField) {
+			foreach (self::writeOnlyFields() as $writeOnlyField) {
 				unset($data[$writeOnlyField]);
 			}
 

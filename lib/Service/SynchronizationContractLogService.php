@@ -3,6 +3,9 @@
 /**
  * Integriq Synchronization Contract Log Service.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Write path for synchronization contract logs, backed by OpenRegister.
  *
  * Post OpenRegister-cutover the `openconnector_synchronization_contract_logs`
@@ -41,6 +44,7 @@
 namespace OCA\Integriq\Service;
 
 use DateTime;
+use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\ISession;
 use OCP\IUserSession;
@@ -106,6 +110,8 @@ class SynchronizationContractLogService {
 	 * @param array $object The contract log data.
 	 *
 	 * @return array The (unpersisted) contract log array.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-platform-admin-defaults/specs/logs-and-statistics/spec.md#requirement-one-resolver-supplies-retention-with-the-schemas-defaults-req-adef-001
 	 */
 	public function createFromArray(array $object): array {
 		// Auto-fill a stable uuid the engine can reference before persistence.
@@ -132,9 +138,10 @@ class SynchronizationContractLogService {
 			$object['synchronizationLogId'] = 'n.a.';
 		}
 
-		// Default expiry to +3 days unless the caller provided one.
+		// Default expiry to the contract log retention unless the caller
+		// provided one; the same default the settings read reports.
 		if (isset($object['expires']) === false) {
-			$object['expires'] = (new DateTime('+3 days'))->format('c');
+			$object['expires'] = (new DateTime('+' . intdiv(RetentionDefaults::SYNC_CONTRACT_LOG, 1000) . ' seconds'))->format('c');
 		}
 
 		return $object;
@@ -150,6 +157,8 @@ class SynchronizationContractLogService {
 	 * @param array $log The contract log array to persist.
 	 *
 	 * @return array The persisted (or unchanged) array.
+	 *
+	 * @spec openspec/specs/logs-and-statistics/spec.md#requirement-synchronization-log-listing-retrieval-and-deletion-req-001
 	 */
 	public function update(array $log): array {
 		$uuid = (string)($log['uuid'] ?? '');
@@ -163,8 +172,11 @@ class SynchronizationContractLogService {
 		// which the append-only schema permits.
 		$saved = $this->orObjectService->saveObject(
 			object: $this->normalize(object: $log),
-			register: self::REGISTER,
-			schema: self::SCHEMA
+			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA),
+			// The engine writes run logs for whoever triggered the run; the
+			// schema is admin-only to write through the object API
+			// (99-run-records-lockdown, integriq#2145).
+			_rbac: false
 		);
 
 		if ($uuid !== '') {

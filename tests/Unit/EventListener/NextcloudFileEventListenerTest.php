@@ -180,4 +180,22 @@ class NextcloudFileEventListenerTest extends TestCase {
 		// No exception propagated — reaching this line proves the catch worked.
 		$this->addToAssertionCount(1);
 	}//end testExceptionIsCaughtAndLogged()
+	/**
+	 * An event that is not a node event never reaches the event service.
+	 *
+	 * @return void
+	 */
+	public function testNonNodeEventIsIgnored(): void {
+		$eventService = $this->createMock(EventService::class);
+		$eventService->expects($this->never())->method('hasActiveSubscriptions');
+		$eventService->expects($this->never())->method('handleNextcloudEvent');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->never())->method('error');
+
+		$listener = new NextcloudFileEventListener($eventService, $logger);
+		$event = new \OCP\EventDispatcher\Event();
+		$listener->handle($event);
+
+		$this->assertFalse($event->isPropagationStopped());
+	}//end testNonNodeEventIsIgnored()
 }//end class

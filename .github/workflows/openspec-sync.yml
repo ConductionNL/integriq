@@ -2,9 +2,12 @@ name: OpenSpec Sync
 
 on:
   push:
-    branches: [development]
+    branches: [main]
     paths: ['openspec/**']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   sync:

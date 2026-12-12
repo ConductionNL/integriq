@@ -31,6 +31,7 @@ import {
 	EMPTY_ROOT_GROUP,
 	emptyRuleDraft,
 	normaliseConditions,
+	offeredActionTypes,
 	serializeRuleConditions,
 	TIMING_OPTIONS,
 	UNDISPATCHED_ACTION_TYPES,
@@ -189,6 +190,7 @@ describe('option vocabularies', () => {
 		'selfurl_hal',
 		'approval',
 		'flow',
+		'script',
 	]
 
 	/**
@@ -221,6 +223,16 @@ describe('option vocabularies', () => {
 		// Fails the day an `upload` arm lands (trim the list) or a new
 		// undispatched type is added to the picker (add the arm instead).
 		expect(UNDISPATCHED_ACTION_TYPES).toEqual(['upload'])
+	})
+
+	it('offers script only when the runner is there, and never javascript', () => {
+		// REQ-GTP-006 (sandboxed-tenant-scripts).
+		const without = offeredActionTypes(false).map((entry) => entry.id)
+		const withRunner = offeredActionTypes(true).map((entry) => entry.id)
+		expect(without).not.toContain('script')
+		expect(withRunner).toContain('script')
+		expect(without).not.toContain('javascript')
+		expect(withRunner).not.toContain('javascript')
 	})
 
 	it('offers no duplicate action types', () => {

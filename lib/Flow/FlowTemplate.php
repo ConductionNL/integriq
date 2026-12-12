@@ -3,6 +3,9 @@
 /**
  * Integriq Flow Template.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * A thin, node-local renderer for `{{dotted.path}}` placeholders resolved
  * against the CURRENT FLOW ITEM's `json` record. It exists because that
  * substitution has no existing implementation in this app: `CallService`
@@ -27,6 +30,12 @@
  * placeholder embedded in surrounding text (`"/issues/{{issue.number}}/labels"`)
  * is string interpolation, and arrays interpolate as compact JSON.
  *
+ * THE WHOLE ITEM: `{{ @item }}` resolves to the item's entire record, so a body
+ * of `{"case": "{{ @item }}"}` sends the item itself under a key. It is the only
+ * reserved path, and it wins over an item field literally named `@item`. A
+ * sibling app handing a call to this node (dossiq's retired webhook steps,
+ * which posted the whole case) has no other way to say "the item".
+ *
  * @category Flow
  * @package  OCA\Integriq\Flow
  *
@@ -34,14 +43,11 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 
 declare(strict_types=1);
@@ -51,7 +57,7 @@ namespace OCA\Integriq\Flow;
 /**
  * Renders `{{dotted.path}}` placeholders against a flow item's `json`.
  *
- * @spec openspec/changes/integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
  */
 final class FlowTemplate {
 
@@ -70,6 +76,13 @@ final class FlowTemplate {
 	private const WHOLE_PLACEHOLDER = '/^\{\{\s*([A-Za-z0-9_@.\-]+)\s*\}\}$/';
 
 	/**
+	 * The reserved path that resolves to the whole item record.
+	 *
+	 * @var string
+	 */
+	public const WHOLE_ITEM = '@item';
+
+	/**
 	 * Whether a string carries at least one placeholder.
 	 *
 	 * Used by the nodes to decide whether an SSRF containment check on the
@@ -80,7 +93,7 @@ final class FlowTemplate {
 	 *
 	 * @return boolean Whether a placeholder is present.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function hasPlaceholder(string $value): bool {
 		return (preg_match(self::PLACEHOLDER, $value) === 1);
@@ -97,7 +110,7 @@ final class FlowTemplate {
 	 *
 	 * @return string The rendered string.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function renderString(string $template, array $json): string {
 		return (string)preg_replace_callback(
@@ -128,6 +141,26 @@ final class FlowTemplate {
 	}//end renderString()
 
 	/**
+	 * Render a per-item source or mapping reference.
+	 *
+	 * A reference is rendered like any string, and also accepts the item-style
+	 * `{{ json.field }}` its callers write (humaniq's flows name a board as
+	 * `jobboard-{{ json.channel }}`), so both `{{ channel }}` and
+	 * `{{ json.channel }}` read the item's own field. A record that has a
+	 * field literally named `json` keeps it: the record's own key wins.
+	 *
+	 * @param string $template The authored reference.
+	 * @param array  $json     The current item's record.
+	 *
+	 * @return string The rendered, trimmed reference.
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-a-flow-step-can-pick-its-source-and-mapping-per-item-req-jbc-001
+	 */
+	public static function renderReference(string $template, array $json): string {
+		return trim(self::renderString(template: $template, json: ($json + ['json' => $json])));
+	}//end renderReference()
+
+	/**
 	 * Render a value, preserving the resolved type for a whole-placeholder.
 	 *
 	 * @param mixed $value The authored value (string, array, or scalar).
@@ -135,7 +168,7 @@ final class FlowTemplate {
 	 *
 	 * @return mixed The rendered value.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function renderValue(mixed $value, array $json): mixed {
 		if (is_array($value) === true) {
@@ -170,11 +203,16 @@ final class FlowTemplate {
 	 * @param string $path The dotted path.
 	 * @param array $json The current item's record.
 	 *
-	 * @return mixed The resolved value, or null when the path is absent.
+	 * @return mixed The resolved value, the whole record for `@item`, or null when the path is absent.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/specs/source-requested-event/spec.md
 	 */
 	public static function lookup(string $path, array $json): mixed {
+		if ($path === self::WHOLE_ITEM) {
+			return $json;
+		}
+
 		$value = $json;
 		foreach (explode('.', $path) as $segment) {
 			if (is_array($value) === false || array_key_exists($segment, $value) === false) {
@@ -201,7 +239,7 @@ final class FlowTemplate {
 	 *
 	 * @return array The record, with the value written.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function write(array $json, string $path, mixed $value): array {
 		$segments = explode('.', $path);
@@ -239,7 +277,7 @@ final class FlowTemplate {
 	 *
 	 * @return mixed The selected value, or null when the selector matches nothing.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function select(mixed $payload, string $selector): mixed {
 		$normalised = trim($selector);
@@ -271,7 +309,7 @@ final class FlowTemplate {
 	 *
 	 * @return mixed The selected value, or null.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private static function walk(mixed $value, array $segments): mixed {
 		if ($segments === []) {

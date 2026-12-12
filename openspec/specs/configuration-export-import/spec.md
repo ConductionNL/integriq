@@ -7,7 +7,6 @@ retrofit: true
 
 ## Purpose
 
-@e2e exclude Pure backend service (ConfigurationService + per-type ConfigurationHandlers). All slug-translation, export/import, and credential-redaction logic is exercised by PHPUnit + Newman API tests; there is no dedicated UI panel for configuration export/import in integriq's SPA.
 
 Integriq configurations — Sources, Endpoints, Mappings, Rules, Jobs and
 Synchronizations — are stored as OpenRegister objects in the `openconnector`
@@ -26,7 +25,9 @@ security-relevant (slug fallback, credential redaction by substring match), the
 requirement Notes record it rather than silently "fixing" it. See ADR-015
 (slug-translation contract) and ADR-007 (Source credentials stored plaintext)
 for the governing decisions.
+
 ## Requirements
+
 ### Requirement: REQ-001 — Export a configuration set as a slug-referenced OAS document
 
 The system SHALL export every Integriq entity tagged with a given
@@ -48,6 +49,7 @@ no server-side filter pushdown, so export cost is O(all entities of each type),
 not O(members). Flagged for future optimisation, not changed here.
 
 #### Scenario: members of a configuration are exported, non-members excluded
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN three sources, two endpoints and one mapping whose `configurations` array contains configuration id `cfg-1`
 - WHEN `exportConfiguration('cfg-1')` is called
@@ -55,12 +57,14 @@ not O(members). Flagged for future optimisation, not changed here.
 - AND entities not tagged with `cfg-1` are absent
 
 #### Scenario: register/schema targetId is split and slug-translated per half
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an endpoint with `targetType = "register/schema"` and `targetId = "12/34"`
 - WHEN the configuration is exported
 - THEN the exported endpoint's `targetId` is `"<registerSlug>/<schemaSlug>"`, with each half translated independently through its register/schema slug map
 
 #### Scenario: an entity without a slug falls back to its UUID as the key
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an entity that has no `slug` field set
 - WHEN it is exported
@@ -85,12 +89,14 @@ before matching — a malformed JSON arguments value silently yields `[]` (no
 match), so a job with corrupt arguments is quietly dropped from the export.
 
 #### Scenario: endpoint dependency closure is exported
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a register `reg-A` targeted by one endpoint that references an input mapping and two rules
 - WHEN `exportRegister('reg-A')` is called
 - THEN the export's `components` contains that endpoint, its input mapping, and both rules, each keyed by slug
 
 #### Scenario: synchronizations can be excluded from the closure
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN `includeSynchronizations = false`
 - WHEN `exportRegister()` is called
@@ -98,12 +104,14 @@ match), so a job with corrupt arguments is quietly dropped from the export.
 - AND only endpoint-reachable dependencies appear
 
 #### Scenario: nested mapping references are followed to a fixed point
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a mapping `m1` that references another mapping `m2` in its config
 - WHEN the register is exported
 - THEN both `m1` and `m2` appear in `components.mappings` because the export loops on newly-discovered mapping ids until none remain
 
 #### Scenario: jobs referencing exported ids are included
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a job whose `arguments` reference an exported synchronization, endpoint, or source id
 - WHEN the register is exported
@@ -133,6 +141,7 @@ so OAS documents from untrusted sources MUST be treated as untrusted input by
 the caller.
 
 #### Scenario: missing components key is rejected
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN an OAS array with no `components` key
 - WHEN `importConfiguration()` is called
@@ -140,18 +149,21 @@ the caller.
 - AND nothing is written
 
 #### Scenario: import follows dependency order
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an OAS array containing sources, endpoints and synchronizations
 - WHEN it is imported
 - THEN sources are written before endpoints and endpoints before synchronizations, so that a slug reference from an endpoint to a source resolves against an already-populated map
 
 #### Scenario: existing slug updates in place
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an imported endpoint whose `slug` already exists in the target environment
 - WHEN it is imported
 - THEN the existing object is updated in place (its UUID preserved) rather than a duplicate being created
 
 #### Scenario: unknown slug creates a new object
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an imported endpoint whose `slug` does not exist locally
 - WHEN it is imported
@@ -180,6 +192,7 @@ entity reference and happens to hold a value colliding with a real id would be
 rewritten, an observed aliasing risk recorded not fixed.
 
 #### Scenario: nested rule configuration ids round-trip through slugs
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a rule whose nested `configuration` contains `{"sourceId": 7, "register": 3}` and slug maps `7→"my-source"`, `3→"my-register"`
 - WHEN the rule is exported
@@ -187,12 +200,14 @@ rewritten, an observed aliasing risk recorded not fixed.
 - AND the inverse holds on import
 
 #### Scenario: register/schema pair round-trips
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a `register/schema` reference `"12/34"`
 - WHEN it is exported and then imported into an environment where the register/schema slugs resolve
 - THEN the round trip yields the target environment's local `"<registerId>/<schemaId>"`
 
 #### Scenario: unresolvable slug is left verbatim
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an exported slug that does not exist in the target environment's `slugToId` map
 - WHEN it is imported
@@ -245,6 +260,7 @@ for Source alone (see prior Notes on this requirement).
      see http-call-engine#REQ-006) was never applied to configuration export. -->
 
 #### Scenario: credential fields are stripped on Source export
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a Source with `apikey = "live_xyz"`, `secret = "s3cr3t"` and a `configuration` entry `"headers.Authorization" = "Bearer abc"`
 - WHEN the Source is exported
@@ -252,12 +268,14 @@ for Source alone (see prior Notes on this requirement).
 - AND `headers.Authorization`'s absence is because the top-level exact-match unset() list removes `auth`/`authorizationHeader`, while the nested `configuration.headers.Authorization` key is masked to `***REDACTED***` by the shared registry
 
 #### Scenario: non-sensitive headers are retained
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a Source with a non-sensitive `configuration` entry `"headers.Accept" = "application/json"`
 - WHEN it is exported
 - THEN that header is retained unmodified
 
 #### Scenario: an Endpoint with an inline auth override in its configuration is redacted on export
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN an Endpoint whose `configuration` contains `{"headers": {"X-Api-Key": "live_endpoint_key_123"}}`
 - WHEN the Endpoint is exported via `EndpointHandler::export()`
@@ -265,6 +283,7 @@ for Source alone (see prior Notes on this requirement).
 - AND the key `X-Api-Key` itself SHALL still be present (masking, not omission)
 
 #### Scenario: a Rule's nested configuration secret is redacted on export
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a Rule whose `configuration` contains a nested structure
   `{"action": {"headers": {"Authorization": "Bearer live_rule_token"}}}`
@@ -273,6 +292,7 @@ for Source alone (see prior Notes on this requirement).
   in the exported document, regardless of nesting depth
 
 #### Scenario: a Mapping, Job, and Synchronization with secret-shaped configuration values are all redacted on export
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN one Mapping, one Job, and one Synchronization, each with a
   `configuration` (or, for Job, its `configuration` field distinct from
@@ -282,6 +302,7 @@ for Source alone (see prior Notes on this requirement).
   `***REDACTED***`
 
 #### Scenario: exporting every entity type in one configuration produces zero secret-shaped values (regression)
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a configuration set containing one instance of each of the six entity
   types, each seeded with at least one secret-shaped `configuration` value
@@ -292,6 +313,7 @@ for Source alone (see prior Notes on this requirement).
   seeded plaintext secret values as a substring, for any entity type
 
 #### Scenario: imported entity has no credentials and needs re-entry
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an exported entity of any of the six types, imported into a target environment
 - WHEN import runs
@@ -315,6 +337,12 @@ Notes: This requirement adds reachability only; it does not change REQ-001–REQ
 - WHEN that user calls the export endpoint
 - THEN the request is rejected with `OCSForbiddenException` and no file is produced
 - @e2e exclude API-level action-matrix denial (no UI surface for an unmapped user) — covered by PHPUnit `ConfigurationControllerTest::testExportDeniedForUnmappedNonAdmin`
+
+#### Scenario: Exporting what writes into one register from the UI
+- GIVEN an operator with the `configuration.export` action permission in the Export configuration dialog
+- WHEN they choose "Everything that writes into one register", pick a register and press Export
+- THEN integriq reads `GET /api/registers/{id}/export` and the browser saves `register-<slug>.json`
+- AND the file holds the endpoints and synchronizations that target that register, with the sources, mappings, rules and jobs they use, with source credentials redacted as in REQ-005
 
 ### Requirement: REQ-007 — Preview an import before writing anything
 
@@ -392,18 +420,80 @@ introduces the correctly-scoped `credentialRefsNeedingRebind` classification
 specifically to avoid relying on REQ-009 for this case.
 
 #### Scenario: A Source's credentialRef is not redacted on export
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 - GIVEN a Source whose `configuration` contains `{"authentication": {"credentialRef": {"credentialId": "550e8400-e29b-41d4-a716-446655440000"}}}`
 - WHEN the Source is exported via `SourceHandler::export()`
 - THEN the exported `configuration.authentication.credentialRef.credentialId` value is unchanged (`550e8400-e29b-41d4-a716-446655440000`), not `***REDACTED***`
 
 #### Scenario: Importing a credentialRef that does not resolve on the target does not block the write
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 - GIVEN an OAS document containing a Source with `configuration.authentication.credentialRef.credentialId` set to a UUID that does not correspond to any credential broker entry on the importing environment
 - WHEN the document is imported via `importConfiguration()`
 - THEN the Source object is created or updated exactly as REQ-003 describes, with the `credentialRef` value written verbatim
 - AND no exception is thrown at import time — the dangling reference only surfaces later, when that Source is actually dispatched and `BrokeredCallService` fails to resolve the credential
 
 #### Scenario: credentialRef translation is absent from the id/slug mapping vocabulary
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a Source whose `configuration.authentication.credentialRef.credentialName` is set to `"prod-api-key"`
 - WHEN the Source is exported and then imported into an environment where a `source`-type or `register`/`schema` slug map entry happens to also be named `"prod-api-key"`
 - THEN the `credentialRef.credentialName` value is NOT rewritten by REQ-004's translation (it is not a member of the translated field set), and remains the literal string `"prod-api-key"` on both export and import
 
+### Requirement: A connector built by a party other than the supplier ships as a configuration file (REQ-011)
+
+The system SHALL let a party other than the supplier (an implementation partner, a municipality's own staff) build a connector without writing code, by authoring its Sources, Mappings and Synchronizations on integriq's own editor pages (`src/manifest.json` pages at `/sources`, `/mappings` and `/synchronizations`), and SHALL let that party ship the connector to another instance as one configuration file: exported through `POST /api/configurations/{id}/export` (REQ-006, `appinfo/routes.php:637`, `lib/Controller/ConfigurationController.php:97`, opened from the Marketplace page header in `src/dialogs/ExportConfigurationDialog.vue`) and imported on the receiving instance through the preview and confirm pair (REQ-007 and REQ-008, `appinfo/routes.php:640-641`, `src/dialogs/ImportPreviewDialog.vue`). Authoring, export and import MUST require no change to integriq's code and no release by the supplier. Export and import MUST stay gated by the `configuration.export` and `configuration.import` actions (`lib/actions.seed.json:64-65`, seeded `["admin"]`), and the file MUST carry no credentials (REQ-005), so the receiving admin re-enters them (REQ-009).
+
+Notes: This describes existing behaviour and changes none of REQ-001 to REQ-010. It answers the tender wish for third-party connector authorship (Gemeente Stein W2, requirement 20242), capability row `plt-third-party-connectors`.
+
+#### Scenario: A partner's connector moves to a municipality's instance as a file
+- GIVEN a partner admin on instance A authored a Source, a Mapping and a Synchronization that together read a back-office system, and grouped them in one configuration
+- WHEN the partner exports that configuration from the Marketplace page
+- AND an admin on instance B previews and confirms the import of the downloaded file
+- THEN instance B holds the same Source, Mapping and Synchronization, linked by slug
+- AND no integriq code or app release was involved
+- AND the imported Source is listed under `credentialsNeedingReentry`
+
+#### Scenario: A user without the import action cannot install a connector file
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+- GIVEN a non-admin user whose groups are not mapped to `configuration.import`
+- WHEN that user posts a connector file to the import or preview endpoint
+- THEN the request is refused and no Source, Mapping or Synchronization is written
+
+### Requirement: A connector set is shared through OpenRegister's configuration sharing (REQ-CSHR-001)
+
+Integriq MUST hand a connector set it shares to OpenRegister's configuration sharing.
+Integriq MUST NOT open a sharing connection of its own to another instance, to GitHub or to a marketplace registry.
+
+#### Scenario: sharing hands the set to OpenRegister
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN an administrator who selects a connector set to share
+- WHEN integriq prepares the share
+- THEN it passes the set to OpenRegister's sharing service
+- AND integriq's own HTTP client makes no outbound call for the share
+
+### Requirement: Sharing a connector set does not need GitHub (REQ-CSHR-002)
+
+Sharing a connector set with another instance MUST work on an instance that has no GitHub token and no route to github.com.
+
+#### Scenario: an instance without GitHub shares a set
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN an instance with no GitHub token configured
+- WHEN an administrator shares a connector set with a peer instance
+- THEN the share completes without any request to github.com or api.github.com
+
+### Requirement: Credentials never travel with a shared set (REQ-CSHR-003)
+
+A shared connector set MUST carry the same redactions as an export.
+Secrets MUST be redacted, and a `credentialRef` MUST pass through unresolved.
+
+#### Scenario: a source with a secret is shared
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN a source with a stored API key and a source with a `credentialRef`
+- WHEN the connector set is shared
+- THEN the shared payload holds no API key value
+- AND the `credentialRef` is present unresolved
+
+#### Scenario: the receiver re-enters credentials
+- GIVEN a shared set installed on another instance
+- WHEN its administrator opens the imported sources
+- THEN each source with a redacted credential is flagged for re-entry
+- @e2e exclude reuses configuration-export-import REQ-009 coverage

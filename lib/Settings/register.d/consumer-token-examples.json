@@ -1,0 +1,26 @@
+{
+  "$comment": "ADR-037 register fragment (access-oauth-and-token-validation task 6). Seeds the two example consumers that docs/features/consumer-tokens.md promises on a fresh install: one whose tokens come from an outside OpenID Connect provider and one that gets its tokens from integriq's client credentials endpoint. They were first added to integriq_seed_data.json, which nothing imports, so walked live on Nextcloud 34 a fresh install listed neither. Neither can authenticate as shipped: the OpenID Connect issuer is an example address, and the client credentials consumer has no client secret until an administrator sets one (the consumer schema has no on/off switch, so this is what 'disabled' means here).",
+  "components": {
+    "objects": [
+      {
+        "@self": { "register": "integriq", "schema": "consumer", "slug": "example-oidc-consumer" },
+        "name": "Example OpenID Connect consumer",
+        "description": "Example of a consumer whose tokens come from an outside OpenID Connect provider. The issuer below is an example address, so no token validates until an administrator enters the real realm.",
+        "authorizationType": "jwt",
+        "authorizationConfiguration": {
+          "keySource": "oidc",
+          "issuerUrl": "https://login.example.nl/realms/gemeente",
+          "audience": "integriq"
+        },
+        "scopes": []
+      },
+      {
+        "@self": { "register": "integriq", "schema": "consumer", "slug": "example-client-credentials" },
+        "name": "Example client credentials consumer",
+        "description": "Example of a partner system that gets its tokens from integriq at /api/oauth/token. No client secret is set, so it cannot get a token until an administrator sets one.",
+        "authorizationType": "client_credentials",
+        "scopes": ["zaken:read"]
+      }
+    ]
+  }
+}

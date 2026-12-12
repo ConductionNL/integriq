@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/fsc-connectivity/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the FSC list (GET /api/fsc/services) and call (POST /api/fsc/call) endpoints.
  *
- * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#requirement-rest-surface-for-sibling-apps-req-005
+ * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#requirement-rest-surface-for-sibling-apps-req-005
  */
 class FscControllerTest extends TestCase {
 
@@ -139,7 +139,7 @@ class FscControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-returns-the-current-cache
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-returns-the-current-cache
 	 */
 	public function testListServicesReturnsResult(): void {
 		$this->callService->expects($this->once())
@@ -161,7 +161,7 @@ class FscControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-when-unconfigured-returns-an-empty-list-not-an-error
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-listing-services-when-unconfigured-returns-an-empty-list-not-an-error
 	 */
 	public function testListServicesReturnsEmptyListWhenUnconfigured(): void {
 		$this->callService->method('listResolvableServices')->willReturn([]);
@@ -213,7 +213,7 @@ class FscControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-valid-call-request-returns-ref-statuscode-and-body
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-valid-call-request-returns-ref-statuscode-and-body
 	 */
 	public function testCallReturnsResult(): void {
 		$this->request->method('getParams')->willReturn(['organisation' => 'org-a', 'service' => 'svc-a']);
@@ -234,7 +234,7 @@ class FscControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-call-request-for-an-unknown-organisation-or-service-returns-404
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-call-request-for-an-unknown-organisation-or-service-returns-404
 	 */
 	public function testCallMapsDirectoryExceptionTo404(): void {
 		$this->request->method('getParams')->willReturn(['organisation' => 'org-x', 'service' => 'svc-a']);
@@ -255,7 +255,7 @@ class FscControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-call-request-with-no-active-source-returns-not_configured
+	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-a-call-request-with-no-active-source-returns-not_configured
 	 */
 	public function testCallReportsNotConfiguredCleanly(): void {
 		$this->request->method('getParams')->willReturn(['organisation' => 'org-a', 'service' => 'svc-a']);
@@ -292,4 +292,81 @@ class FscControllerTest extends TestCase {
 		$this->assertSame('fsc_call_failed', $response->getData()['error']);
 
 	}//end testCallMapsProviderFailureTo502()
+
+	/**
+	 * Each endpoint asks for its own action, and a caller refused it never
+	 * reaches the call service.
+	 *
+	 * @return array<string,array{0:string,1:string}>
+	 */
+	public static function endpointActions(): array {
+		return [
+			'listServices' => ['listServices', 'fsc.list'],
+			'call'         => ['call', 'fsc.call'],
+		];
+
+	}//end endpointActions()
+
+	/**
+	 * A caller refused the endpoint's action never reaches the call service.
+	 *
+	 * @param string $endpoint The controller method.
+	 * @param string $action   The action it asks for.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider endpointActions
+	 */
+	public function testEachEndpointStopsACallerRefusedItsAction(string $endpoint, string $action): void {
+		$this->request->method('getParams')->willReturn(['organisation' => 'org-a', 'service' => 'svc-a']);
+		$this->actionAuth->expects($this->once())->method('requireAction')
+			->with($this->anything(), $action)
+			->willThrowException(new \OCP\AppFramework\OCS\OCSForbiddenException('no'));
+		$this->callService->expects($this->never())->method('callService');
+		$this->callService->expects($this->never())->method('listResolvableServices');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->controller->$endpoint();
+
+	}//end testEachEndpointStopsACallerRefusedItsAction()
+
+	/**
+	 * A missing organisation is refused like a missing service, and the whole
+	 * request reaches the call service once both are there.
+	 *
+	 * @return void
+	 */
+	public function testCallNeedsBothFieldsAndPassesTheWholeRequest(): void {
+		$params = ['organisation' => 'org-a', 'service' => 'svc-a', 'method' => 'POST', 'payload' => ['a' => 1]];
+		$this->request->method('getParams')->willReturnOnConsecutiveCalls(['service' => 'svc-a'], $params);
+		$this->callService->expects($this->once())->method('callService')->with($params)->willReturn(['ref' => 'r']);
+
+		$this->assertSame(
+			['error' => 'missing_fields', 'message' => 'The "organisation" and "service" fields are required'],
+			$this->controller->call()->getData()
+		);
+		$this->assertSame(['ref' => 'r'], $this->controller->call()->getData());
+
+	}//end testCallNeedsBothFieldsAndPassesTheWholeRequest()
+
+	/**
+	 * The failure envelopes carry the exception's message, and only a
+	 * connectivity failure is logged.
+	 *
+	 * @return void
+	 */
+	public function testCallFailureEnvelopes(): void {
+		$this->request->method('getParams')->willReturn(['organisation' => 'org-a', 'service' => 'svc-a']);
+		$this->callService->method('callService')->willReturnOnConsecutiveCalls(
+			$this->throwException(new FscDirectoryException(message: 'unknown org')),
+			$this->throwException(new FscConnectivityException(message: 'No active FSC source here')),
+			$this->throwException(new FscConnectivityException(message: 'HTTP 500'))
+		);
+		$this->logger->expects($this->exactly(2))->method('warning');
+
+		$this->assertSame(['error' => 'unknown_service', 'message' => 'unknown org'], $this->controller->call()->getData());
+		$this->assertSame(['error' => 'not_configured', 'message' => 'No active FSC source here'], $this->controller->call()->getData());
+		$this->assertSame(['error' => 'fsc_call_failed', 'message' => 'HTTP 500'], $this->controller->call()->getData());
+
+	}//end testCallFailureEnvelopes()
 }//end class

@@ -5,7 +5,6 @@
 
 <template>
 	<div class="integriq-admin__section" data-testid="admin-dso-pki-section">
-		<h3>{{ t('integriq', 'DSO STAM webhook signature verification') }}</h3>
 		<p class="integriq-admin__hint">
 			{{
 				t(
@@ -24,6 +23,41 @@
 		</p>
 
 		<div v-else class="integriq-admin__dso-pki-form">
+			<p
+				class="integriq-admin__hint"
+				:class="{ 'integriq-admin__action-error': accountState.refused }"
+				data-testid="admin-dso-account-state">
+				{{ accountState.text }}
+			</p>
+
+			<NcNoteCard
+				v-if="handlerGroup.empty"
+				type="warning"
+				data-testid="admin-dso-handlers-empty">
+				{{
+					t(
+						'integriq',
+						'Nobody can read the DSO requests yet. Add handlers to the group {group} under Accounts.',
+						{ group: handlerGroup.id },
+					)
+				}}
+			</NcNoteCard>
+
+			<NcSelectUsers
+				v-model="account"
+				:inputLabel="t('integriq', 'Account the intake acts as')"
+				:options="accountOptions"
+				:loading="searchingAccounts"
+				data-testid="admin-dso-account"
+				@search="searchAccounts" />
+			<p
+				v-if="accountError"
+				class="integriq-admin__action-error"
+				role="alert"
+				data-testid="admin-dso-account-error">
+				{{ accountError }}
+			</p>
+
 			<NcSelect
 				v-model="mode"
 				:inputLabel="t('integriq', 'Signing mode')"
@@ -100,121 +134,175 @@
 </template>
 
 <script>
-import axios from '@nextcloud/axios'
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcPasswordField, NcSelect } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcNoteCard,
+	NcPasswordField,
+	NcSelect,
+	NcSelectUsers,
+} from '@nextcloud/vue'
+import accountPicker from '../../mixins/accountPicker.js'
+import intakeConnectionEditor from '../../mixins/intakeConnectionEditor.js'
 
 /**
- * Admin editor for the DSO STAM PKIoverheid / HMAC signature verification
- * configuration consumed by `DSOSignatureVerifierService`.
+ * The signature trust modes an administrator chooses between.
  *
- * @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+ * @param {(app: string, text: string) => string} t the translate function
+ * @return {Array<{label: string, value: string}>} the select options
+ */
+function modeOptionList(t) {
+	return [
+		{
+			label: t('integriq', 'HMAC shared secret (pre-production)'),
+
+			value: 'hmac',
+		},
+		{
+			label: t('integriq', 'PKIoverheid certificate chain (production)'),
+
+			value: 'pkioverheid',
+		},
+	]
+}
+
+/**
+ * Admin editor for the DSO connection: the instance's one `dso-stam`
+ * consumer. It holds the STAM signature trust (HMAC or PKIoverheid chain)
+ * and the account every DSO-LV push is stored as.
+ *
+ * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
  */
 export default {
 	name: 'DsoPkiSettings',
 
 	components: {
 		NcButton,
+		NcNoteCard,
 		NcPasswordField,
 		NcSelect,
+		NcSelectUsers,
 	},
+
+	mixins: [accountPicker, intakeConnectionEditor],
 
 	data() {
 		return {
-			loading: true,
-			saving: false,
-			error: '',
+			settingsPath: '/apps/integriq/api/admin/dso-pki-config',
 			mode: 'hmac',
 			hmacSecret: '',
 			hmacSecretConfigured: false,
 			signingCertificate: '',
 			intermediateChain: '',
 			rootCa: '',
-			modeOptions: [
-				{
-					label: this.t('integriq', 'HMAC shared secret (pre-production)'),
-
-					value: 'hmac',
-				},
-				{
-					label: this.t(
-						'integriq',
-						'PKIoverheid certificate chain (production)',
-					),
-
-					value: 'rsa',
-				},
-			],
+			modeOptions: modeOptionList(this.t),
 		}
 	},
 
-	/** @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2 */
-	async mounted() {
-		await this.load()
-	},
-
 	methods: {
-		/** @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2 */
-		async load() {
-			this.loading = true
-			this.error = ''
-			try {
-				const { data } = await axios.get(
-					generateUrl('/apps/integriq/api/admin/dso-pki-config'),
-				)
-				this.mode = data.mode === 'rsa' ? 'rsa' : 'hmac'
-				this.hmacSecretConfigured = data.hmacSecretConfigured === true
-				this.signingCertificate = data.signingCertificate || ''
-				this.intermediateChain = data.intermediateChain || ''
-				this.rootCa = data.rootCa || ''
-			} catch (e) {
-				console.error('Failed to load DSO PKI configuration', e)
-				this.error = this.t(
-					'integriq',
-					'Failed to load the DSO signature configuration.',
-				)
-			} finally {
-				this.loading = false
+		/**
+		 * Show the stored signature trust.
+		 *
+		 * @param {object} data the stored connection
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 */
+		applySettings(data) {
+			this.mode = data.mode === 'pkioverheid' ? 'pkioverheid' : 'hmac'
+			this.hmacSecretConfigured = data.hmacSecretConfigured === true
+			this.signingCertificate = data.signingCertificate || ''
+			this.intermediateChain = data.intermediateChain || ''
+			this.rootCa = data.rootCa || ''
+		},
+
+		/**
+		 * The signature trust to store, besides the account.
+		 *
+		 * @return {object} the request fields
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 */
+		settingsBody() {
+			return {
+				mode: this.mode,
+				hmacSecret: this.hmacSecret,
+				signingCertificate: this.signingCertificate,
+				intermediateChain: this.intermediateChain,
+				rootCa: this.rootCa,
 			}
 		},
 
-		/** @spec openspec/changes/dso-stam-pkioverheid-signature-verification/tasks.md#task-2 */
-		async save() {
-			this.saving = true
-			this.error = ''
-			try {
-				await axios.put(
-					generateUrl('/apps/integriq/api/admin/dso-pki-config'),
-					{
-						mode: this.mode,
-						hmacSecret: this.hmacSecret,
-						signingCertificate: this.signingCertificate,
-						intermediateChain: this.intermediateChain,
-						rootCa: this.rootCa,
-					},
-				)
-				this.hmacSecret = ''
-				await this.load()
-				showSuccess(this.t('integriq', 'DSO signature configuration saved.'))
-			} catch (e) {
-				console.error('Failed to save DSO PKI configuration', e)
-				const errors =
-					e.response
-					&& e.response.data
-					&& Array.isArray(e.response.data.errors)
-						? e.response.data.errors.join(' ')
-						: null
-				this.error =
-					errors
-					|| this.t(
-						'integriq',
-						'Failed to save the DSO signature configuration.',
-					)
-				showError(this.error)
-			} finally {
-				this.saving = false
-			}
+		/**
+		 * Forget the typed secret once it is stored.
+		 *
+		 * @return {void}
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 */
+		clearSecret() {
+			this.hmacSecret = ''
+		},
+
+		/**
+		 * The text of a failed load.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 */
+		loadFailedText() {
+			return this.t(
+				'integriq',
+				'Failed to load the DSO signature configuration.',
+			)
+		},
+
+		/**
+		 * The text of a failed save.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 */
+		saveFailedText() {
+			return this.t(
+				'integriq',
+				'Failed to save the DSO signature configuration.',
+			)
+		},
+
+		/**
+		 * The text of a successful save.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/archive/2026-07-15-dso-stam-pkioverheid-signature-verification/tasks.md#task-2
+		 */
+		savedText() {
+			return this.t('integriq', 'DSO signature configuration saved.')
+		},
+
+		/**
+		 * The account state when none is set.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-no-account-set-is-shown-plainly
+		 */
+		noAccountText() {
+			return this.t(
+				'integriq',
+				'No account set: DSO-LV pushes are refused with 503',
+			)
+		},
+
+		/**
+		 * The account state when the set account is not usable.
+		 *
+		 * @param {string} name the account's display name
+		 * @return {string}
+		 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/specs/dso-omgevingsloket/spec.md#scenario-no-account-set-is-shown-plainly
+		 */
+		refusalText(name) {
+			return this.t(
+				'integriq',
+				'Account {name} is not usable: DSO-LV pushes are refused with 503',
+				{ name },
+			)
 		},
 	},
 }

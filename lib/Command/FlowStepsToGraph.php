@@ -32,14 +32,14 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/retire-integriq-flow-schema/specs/flow-orchestration/spec.md
+ * @spec openspec/specs/flow-orchestration/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Command;
 
-use OCA\Integriq\Service\FlowGraphMigrationService;
+use OCA\Integriq\Service\FlowGraphMigrationServiceInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -49,17 +49,17 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Migrates (or rolls back) live flow objects between steps and graph shape.
  *
- * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+ * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
  */
 class FlowStepsToGraph extends Command {
 
 	/**
 	 * Constructor.
 	 *
-	 * @param FlowGraphMigrationService $migration The shared migration behaviour.
+	 * @param FlowGraphMigrationServiceInterface $migration The shared migration behaviour.
 	 */
 	public function __construct(
-		private readonly FlowGraphMigrationService $migration,
+		private readonly FlowGraphMigrationServiceInterface $migration,
 	) {
 		parent::__construct();
 
@@ -100,7 +100,7 @@ class FlowStepsToGraph extends Command {
 	 *
 	 * @return integer 0 when every flow migrated or was already done; 1 when any flow was refused.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$io = new SymfonyStyle($input, $output);
@@ -116,7 +116,7 @@ class FlowStepsToGraph extends Command {
 			$line = sprintf('[%s] %s (%s)', $row['action'], $row['name'], $row['id']);
 			$output->writeln($line);
 
-			if ($row['action'] === FlowGraphMigrationService::REFUSED) {
+			if ($row['action'] === FlowGraphMigrationServiceInterface::REFUSED) {
 				$refusals++;
 				foreach ($row['reasons'] as $reason) {
 					$output->writeln('    - ' . $reason);
@@ -141,7 +141,7 @@ class FlowStepsToGraph extends Command {
 	 *
 	 * @return array<int, array{id: string, name: string, action: string, reasons: array<int, string>}> One row per flow.
 	 *
-	 * @spec openspec/changes/retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
+	 * @spec openspec/changes/archive/2026-12-07-retire-integriq-flow-schema/tasks.md#2-the-step-to-graph-migration
 	 */
 	private function reportFor(InputInterface $input, bool $apply): array {
 		if ($input->getOption('rollback') === true) {

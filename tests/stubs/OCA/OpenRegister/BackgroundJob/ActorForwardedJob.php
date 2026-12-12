@@ -25,6 +25,9 @@
  * @category Test
  * @package  OCA\Integriq\Tests\Stubs
  * @license  EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -52,6 +55,7 @@ abstract class ActorForwardedJob extends QueuedJob {
 	 * @param IUserManager $userManager Resolver for the captured user id.
 	 * @param OrganisationService $organisation Active-organisation resolver (drift detection).
 	 * @param LoggerInterface $logger PSR logger (shared with subclasses).
+	 * @param \OCA\OpenRegister\Service\Deferral\DeferredEntryStore|null $entryStore Deferred entry store (unused by the stub).
 	 */
 	public function __construct(
 		ITimeFactory $time,
@@ -59,6 +63,7 @@ abstract class ActorForwardedJob extends QueuedJob {
 		private readonly IUserManager $userManager,
 		private readonly OrganisationService $organisation,
 		protected readonly LoggerInterface $logger,
+		private readonly ?\OCA\OpenRegister\Service\Deferral\DeferredEntryStore $entryStore = null,
 	) {
 		parent::__construct(time: $time);
 	}

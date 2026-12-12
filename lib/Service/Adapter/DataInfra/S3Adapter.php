@@ -15,7 +15,10 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -23,6 +26,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\Adapter\DataInfra;
 
 use OCA\Integriq\Service\Adapter\AbstractCategoryAdapterProvider;
+use OCA\Integriq\Service\Adapter\ReadsConnectorManifest;
 use OCA\Integriq\Util\SafeXmlParser;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -50,12 +54,18 @@ use RuntimeException;
  * `CredentialBrokerService` (a broker capability that does not exist today)
  * or (b) a new broker `authScheme: 'aws-sigv4'` that computes the signature
  * from the stored secret before injecting it — both are broker-side changes
- * out of scope for an integriq-side adapter change. Tracked as a
- * follow-up, not implemented here.
+ * out of scope for an integriq-side adapter change. Tracked as
+ * integriq#2214; `gateway-federated-api-discovery` design D3 puts the
+ * signing in the broker (`authScheme: aws-sigv4`), not in integriq, because
+ * ADR-064 decision 3 keeps app-side injection for hosts that cannot be
+ * proxied, and AWS hosts can. The label says so, so an administrator does
+ * not configure this adapter for AWS S3 and meet a signature error.
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
  */
 class S3Adapter extends AbstractCategoryAdapterProvider {
+	use ReadsConnectorManifest;
+
 	/**
 	 * Constructor.
 	 *
@@ -79,7 +89,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function getId(): string {
 		return 'data-infra-s3';
@@ -90,10 +100,12 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function getLabel(): string {
-		return $this->l10n->t('S3-compatible object storage');
+		// Names the limit where an administrator chooses the adapter: AWS S3
+		// refuses every request that is not SigV4-signed (integriq#2214).
+		return $this->l10n->t('S3-compatible storage with an API key (not AWS S3)');
 	}//end getLabel()
 
 	/**
@@ -101,7 +113,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function getIcon(): string {
 		return 'Database';
@@ -112,7 +124,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function getRequiredApp(): ?string {
 		return null;
@@ -123,10 +135,10 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<int,string>
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function getCapabilities(): array {
-		return ['object-read', 'object-write', 'object-list'];
+		return $this->connectorManifest()->capabilities(id: $this->getId());
 	}//end getCapabilities()
 
 	/**
@@ -138,7 +150,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<int,array<string,mixed>> Normalised object summaries.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function listObjects(string $bucket, string $prefix = ''): array {
 		$path = sprintf('/%s?list-type=2', rawurlencode($bucket));
@@ -162,7 +174,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string|null The raw object bytes, or null when unconfigured/not found/error.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function readObject(string $bucket, string $key): ?string {
 		$path = sprintf('/%s/%s', rawurlencode($bucket), $this->encodeKey(key: $key));
@@ -183,7 +195,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array{status: int}|null The upstream status, or null on failure.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
 	public function writeObject(string $bucket, string $key, string $content): ?array {
 		$path = sprintf('/%s/%s', rawurlencode($bucket), $this->encodeKey(key: $key));
@@ -265,7 +277,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<int,array<string,mixed>>
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) register/schema/objectId are mandated by
 	 *   IntegrationProvider but this adapter is instance-scoped, not object-scoped.
@@ -297,7 +309,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @throws DoesNotExistException When `$entityId` is malformed or the object is not found.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) register/schema/objectId are mandated by
 	 *   IntegrationProvider but this adapter is instance-scoped, not object-scoped.
@@ -352,7 +364,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 * @throws DoesNotExistException When `bucket` or `key` is missing from the payload.
 	 * @throws \RuntimeException When the upstream write fails.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) register/schema/objectId are mandated by
 	 *   IntegrationProvider but this adapter is instance-scoped, not object-scoped.
@@ -366,11 +378,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 			);
 		}
 
-		return $this->putObject(
-			bucket: $bucket,
-			key: $key,
-			content: (string)($payload['content'] ?? '')
-		);
+		return $this->putObject(location: new S3Location(bucket: $bucket, key: $key), content: (string)($payload['content'] ?? ''));
 
 	}//end create()
 
@@ -394,7 +402,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 * @throws DoesNotExistException When `$entityId` is malformed.
 	 * @throws \RuntimeException When the upstream write fails.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) register/schema/objectId are mandated by
 	 *   IntegrationProvider but this adapter is instance-scoped, not object-scoped.
@@ -413,11 +421,7 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 
 		[$bucket, $key] = $parts;
 
-		return $this->putObject(
-			bucket: $bucket,
-			key: $key,
-			content: (string)($payload['content'] ?? '')
-		);
+		return $this->putObject(location: new S3Location(bucket: $bucket, key: $key), content: (string)($payload['content'] ?? ''));
 
 	}//end update()
 
@@ -431,40 +435,49 @@ class S3Adapter extends AbstractCategoryAdapterProvider {
 	 * the bucket rejected the write. Both are failures, and neither may be
 	 * reported as a successful write.
 	 *
-	 * @param string $bucket Bucket name.
-	 * @param string $key Object key.
+	 * @param S3Location $location The bucket and key.
 	 * @param string $content Raw bytes to write.
 	 *
 	 * @return array<string,mixed> The written object's `bucket`, `key` and upstream `status`.
 	 *
 	 * @throws \RuntimeException When the write did not complete with a 2xx status.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-5
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-5
 	 */
-	private function putObject(string $bucket, string $key, string $content): array {
-		$result = $this->writeObject(bucket: $bucket, key: $key, content: $content);
+	private function putObject(S3Location $location, string $content): array {
+		$result = $this->writeObject(bucket: $location->bucket, key: $location->key, content: $content);
+		$this->assertWritten(location: $location, result: $result);
+
+		return [
+			'bucket' => $location->bucket,
+			'key' => $location->key,
+			'status' => $result['status'],
+		];
+
+	}//end putObject()
+
+	/**
+	 * Refuse a write that did not complete, or that the bucket answered outside 2xx.
+	 *
+	 * @param S3Location $location The bucket and key written.
+	 * @param array{status: int}|null $result What {@see writeObject()} returned.
+	 *
+	 * @return void
+	 *
+	 * @throws \RuntimeException When the write did not complete with a 2xx status.
+	 */
+	private function assertWritten(S3Location $location, ?array $result): void {
 		if ($result === null) {
 			throw new RuntimeException(
-				sprintf('S3 write of "%s" to bucket "%s" did not complete.', $key, $bucket)
+				sprintf('S3 write of "%s" to bucket "%s" did not complete.', $location->key, $location->bucket)
 			);
 		}
 
 		if ($result['status'] < 200 || $result['status'] >= 300) {
 			throw new RuntimeException(
-				sprintf(
-					'S3 write of "%s" to bucket "%s" was rejected upstream (status %d).',
-					$key,
-					$bucket,
-					$result['status']
-				)
+				sprintf('S3 write of "%s" to bucket "%s" was rejected upstream (status %d).', $location->key, $location->bucket, $result['status'])
 			);
 		}
 
-		return [
-			'bucket' => $bucket,
-			'key' => $key,
-			'status' => $result['status'],
-		];
-
-	}//end putObject()
+	}//end assertWritten()
 }//end class

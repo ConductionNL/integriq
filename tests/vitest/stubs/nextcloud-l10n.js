@@ -18,8 +18,23 @@ export function translate(app, text, vars) {
 }
 
 export function translatePlural(app, singular, plural, count, vars) {
-	return interpolate(count === 1 ? singular : plural, { count, ...vars })
+	// Like the library: `%n` is the count.
+	return interpolate(count === 1 ? singular : plural, { count, ...vars }).replace(/%n/g, String(count))
 }
 
 export const t = translate
 export const n = translatePlural
+
+/** The reader's language: English, so names like `Intl.DisplayNames` gives are deterministic. */
+export function getLanguage() {
+	return 'en'
+}
+
+/**
+ * Left-to-right, as every test locale is (CnDialog reads it for its header).
+ *
+ * @return {boolean} False.
+ */
+export function isRTL() {
+	return false
+}

@@ -441,4 +441,50 @@ class AuthenticationConfigAuditorTest extends TestCase {
 		$this->assertSame(1, $report['unreadable']);
 		$this->assertSame(1, $report['holdValue'], 'The healthy source must still be audited.');
 	}//end testOneUnreadableSourceDoesNotAbortTheAudit()
+
+	/**
+	 * A bag entry that is neither scalar nor array is described as `unknown`, without a fingerprint.
+	 *
+	 * @return void
+	 */
+	public function testAnObjectEntryIsDescribedAsUnknown(): void {
+		$entry = new \stdClass();
+		$entry->secret = self::SECRET;
+		$this->objectService->seed(
+			uuid: 'src-obj',
+			object: ['name' => 'Object bag', 'authenticationConfig' => ['handle' => $entry]],
+			owner: null,
+			organisation: null
+		);
+
+		$record = $this->auditor->auditSource(uuid: 'src-obj', name: 'Object bag');
+
+		$this->assertSame(AuthenticationConfigAuditor::STATE_HOLDS_VALUE, $record['state']);
+		$this->assertSame(['handle'], $record['keys']);
+		$this->assertSame(['shape' => 'unknown', 'fingerprint' => null], $record['shapes']['handle']);
+		$this->assertStringNotContainsString(self::SECRET, (string)json_encode($record));
+	}//end testAnObjectEntryIsDescribedAsUnknown()
+
+	/**
+	 * A non-string, non-array configuration holds no template, so it references nothing.
+	 *
+	 * @return void
+	 */
+	public function testAScalarConfigurationHoldsNoReference(): void {
+		$this->objectService->seed(
+			uuid: 'src-scalar',
+			object: [
+				'name' => 'Scalar configuration',
+				'configuration' => ['retries' => 3, 'body' => '{{ source.authenticationConfig.token }}'],
+			],
+			owner: null,
+			organisation: null
+		);
+
+		$record = $this->auditor->auditSource(uuid: 'src-scalar', name: 'Scalar configuration');
+
+		$this->assertSame(AuthenticationConfigAuditor::STATE_CLEAR, $record['state']);
+		$this->assertTrue($record['referenced']);
+		$this->assertSame(['body'], $record['references'], 'The integer entry must not be reported as a reference.');
+	}//end testAScalarConfigurationHoldsNoReference()
 }//end class

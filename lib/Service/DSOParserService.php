@@ -15,13 +15,17 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use OCA\Integriq\Service\Portal\PortalRequestParserInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -30,13 +34,13 @@ use Psr\Log\LoggerInterface;
  * Extracts aanvrager, locatie, activiteiten, bijlagen, and projectbeschrijving
  * from DSO-LV STAM koppelvlak payloads (JSON or XML).
  *
- * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
  *
  * @SuppressWarnings(PHPMD.CyclomaticComplexity)
  * @SuppressWarnings(PHPMD.NPathComplexity)
  * @SuppressWarnings(PHPMD.StaticAccess)
  */
-class DSOParserService {
+class DSOParserService implements PortalRequestParserInterface {
 
 	/**
 	 * Required fields in a DSO-verzoek payload.
@@ -80,7 +84,7 @@ class DSOParserService {
 	 *
 	 * @param LoggerInterface $logger Logger for error handling.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
@@ -97,7 +101,7 @@ class DSOParserService {
 	 *
 	 * @return array Array of validation error objects with 'field', 'error', and 'message' keys.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 */
 	public function validatePayload(array $payload): array {
 		$errors = [];
@@ -138,6 +142,21 @@ class DSOParserService {
 			];
 		}
 
+		return array_merge($errors, $this->formatErrors(payload: $payload));
+	}//end validatePayload()
+
+	/**
+	 * The BSN and submission date values whose format is wrong.
+	 *
+	 * @param array $payload The verzoek payload data.
+	 *
+	 * @return array Validation error objects, in check order.
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
+	 */
+	private function formatErrors(array $payload): array {
+		$errors = [];
+
 		// Validate BSN if aanvrager contains one.
 		if (isset($payload['aanvrager']['bsn']) === true) {
 			if ($this->validateBSN(bsn: $payload['aanvrager']['bsn']) === false) {
@@ -163,7 +182,7 @@ class DSOParserService {
 		}
 
 		return $errors;
-	}//end validatePayload()
+	}//end formatErrors()
 
 	/**
 	 * Parse a DSO-verzoek payload into structured data.
@@ -175,7 +194,7 @@ class DSOParserService {
 	 *
 	 * @return array The parsed and structured verzoek data.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	public function parseRequest(array $payload): array {
 		$bouwkosten = null;
@@ -194,7 +213,7 @@ class DSOParserService {
 			'locatie' => $this->parseLocation(location: ($payload['locatie'] ?? [])),
 			'activiteiten' => $this->parseActiviteiten(activiteiten: ($payload['activiteiten'] ?? [])),
 			'bouwkosten' => $bouwkosten,
-			'bijlagen' => ($payload['bijlagen'] ?? []),
+			'bijlagen' => $this->parseAttachments(attachments: ($payload['bijlagen'] ?? [])),
 			'status' => 'ontvangen',
 			'environment' => ($payload['environment'] ?? 'productie'),
 			'stamApiVersion' => ($payload['stamApiVersion'] ?? null),
@@ -222,7 +241,7 @@ class DSOParserService {
 	 *
 	 * @return bool True if the BSN passes the 11-proef.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 *
 	 * @see \OCA\OpenRegister\Formats\BsnFormat::validate() Canonical BSN validation (ADR-011)
 	 */
@@ -263,7 +282,7 @@ class DSOParserService {
 	 *
 	 * @return bool True if the date is valid ISO 8601.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-3
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-3
 	 */
 	public function validateISODate(string $date): bool {
 		$parsed = \DateTime::createFromFormat('Y-m-d', $date);
@@ -291,7 +310,7 @@ class DSOParserService {
 	 *
 	 * @return array The parsed aanvrager data.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	private function parseApplicant(array $applicant): array {
 		return [
@@ -315,7 +334,7 @@ class DSOParserService {
 	 *
 	 * @return array The parsed locatie data.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 */
 	private function parseLocation(array $location): array {
 		$parsed = [
@@ -335,26 +354,123 @@ class DSOParserService {
 	/**
 	 * Parse the activiteiten array.
 	 *
+	 * Keeps the identifiers a STAM Project Activiteit carries (STAM v6.0.2
+	 * section 3.7): `imowId`, `activityId` (the Activiteit-id), `activityName`
+	 * and `volgnr`, plus the onderliggende activiteit as `underlying`. These
+	 * are integriq's own JSON field names. The old `code` (or `activiteitCode`)
+	 * is read as `activityId` and `omschrijving` as `activityName`, so earlier
+	 * pushes keep working. Which STAM XML elements carry these values is not
+	 * verified yet (change dso-activity-mapping-table, task 1.1).
+	 *
 	 * @param array $activiteiten The raw activiteiten data.
 	 *
-	 * @return array The parsed activiteiten data.
+	 * @return array<int, array<string, mixed>> The parsed activiteiten.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/specs/dso-omgevingsloket/spec.md#requirement-verzoek-payload-parsing-req-dso-004
 	 */
 	private function parseActiviteiten(array $activiteiten): array {
 		$parsed = [];
 		foreach ($activiteiten as $activity) {
-			$code = ($activity['code'] ?? ($activity['activiteitCode'] ?? null));
-			$omschrijving = ($activity['omschrijving'] ?? null);
+			if (is_array($activity) === false) {
+				continue;
+			}
 
-			$parsed[] = [
-				'code' => $code,
-				'omschrijving' => $omschrijving,
-			];
+			// STAM's own element names (`volgnummer`, `onderliggendeActiviteit`,
+			// verzoek-6.3.1.xsd Projectactiviteit) are read next to integriq's.
+			$entry = $this->activityIdentifiers(activity: $activity);
+			$entry['volgnr'] = $this->scalarText(value: ($activity['volgnr'] ?? ($activity['volgnummer'] ?? null)));
+			$entry['underlying'] = null;
+			$underlying = ($activity['underlying'] ?? ($activity['onderliggendeActiviteit'] ?? null));
+			if (is_array($underlying) === true) {
+				$entry['underlying'] = $this->activityIdentifiers(activity: $underlying);
+			}
+
+			$parsed[] = $entry;
 		}
 
 		return $parsed;
 	}//end parseActiviteiten()
+
+	/**
+	 * The three identifying fields of one activity, `code` and `omschrijving` as fallbacks.
+	 *
+	 * Reads integriq's JSON names first, then STAM's element names
+	 * (`activiteitId`, `imowId`, `activiteitnaam`; verzoek-6.3.1.xsd, recorded
+	 * in tasks.md 1.1), then the old `code`/`activiteitCode` and `omschrijving`.
+	 *
+	 * @param array<string, mixed> $activity The raw activity.
+	 *
+	 * @return array{imowId: string|null, activityId: string|null, activityName: string|null} The fields.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-dso-activity-mapping-table/tasks.md#task-1.2
+	 */
+	private function activityIdentifiers(array $activity): array {
+		return [
+			'imowId' => $this->scalarText(value: ($activity['imowId'] ?? null)),
+			'activityId' => $this->scalarText(
+				value: ($activity['activityId'] ?? ($activity['activiteitId'] ?? ($activity['code'] ?? ($activity['activiteitCode'] ?? null))))
+			),
+			'activityName' => $this->scalarText(
+				value: ($activity['activityName'] ?? ($activity['activiteitnaam'] ?? ($activity['omschrijving'] ?? null)))
+			),
+		];
+	}//end activityIdentifiers()
+
+	/**
+	 * A scalar as trimmed text, null when absent, empty or not a scalar.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string|null The text.
+	 */
+	private function scalarText(mixed $value): ?string {
+		if (is_scalar($value) === false || trim((string)$value) === '') {
+			return null;
+		}
+
+		return trim((string)$value);
+	}//end scalarText()
+
+	/**
+	 * Parse the bijlagen references into a fixed `{name, url}` shape.
+	 *
+	 * The STAM payload names a bijlage with `naam` and serves it at `url`. When
+	 * `naam` is absent the last segment of the URL path is the name. An entry
+	 * without a URL is kept with an empty `url`, so the download job records it
+	 * as failed instead of losing it.
+	 *
+	 * @param mixed $attachments The raw bijlagen data.
+	 *
+	 * @return array<int, array{name: string, url: string}> The parsed references.
+	 *
+	 * @spec openspec/changes/archive/2026-11-26-dso-attachments-on-the-request/tasks.md#task-1.2
+	 */
+	private function parseAttachments(mixed $attachments): array {
+		if (is_array($attachments) === false) {
+			return [];
+		}
+
+		$parsed = [];
+		foreach (array_values($attachments) as $index => $attachment) {
+			if (is_array($attachment) === false) {
+				continue;
+			}
+
+			$url = trim((string)($attachment['url'] ?? ''));
+			$name = trim((string)($attachment['naam'] ?? ''));
+			if ($name === '' && $url !== '') {
+				$name = basename((string)parse_url($url, PHP_URL_PATH));
+			}
+
+			if ($name === '' || $name === '.' || $name === '/') {
+				$name = 'bijlage-' . ($index + 1);
+			}
+
+			$parsed[] = ['name' => $name, 'url' => $url];
+		}
+
+		return $parsed;
+	}//end parseAttachments()
 
 	/**
 	 * Convert a GML geometry string to GeoJSON.
@@ -366,7 +482,7 @@ class DSOParserService {
 	 *
 	 * @return array|null The GeoJSON geometry object, or null if conversion fails.
 	 *
-	 * @spec openspec/changes/dso-omgevingsloket/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-2
 	 *
 	 * @SuppressWarnings(PHPMD.UndefinedVariable) $matches is populated by reference by preg_match.
 	 */

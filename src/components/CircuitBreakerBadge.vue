@@ -11,7 +11,9 @@
   no explicit @object props are needed. It shows the breaker state (open /
   closed) with the failure count and, when open, a live cooldown countdown,
   plus a "Reset breaker" action that hits the admin-only reset endpoint
-  (`POST /api/sources/{id}/circuit-breaker/reset`, REQ-009).
+  (`POST /api/sources/{id}/circuit-breaker/reset`, REQ-009) and, while the
+  breaker is closed, a "Trip breaker" action that opens it by hand
+  (`POST /api/sources/{id}/circuit-breaker/trip`, #2174).
 
   Breaker state persists on the source OR object (design.md Decision 2), so
   this reads the same object CnDetailPage already loaded — no new read path.
@@ -56,6 +58,14 @@
 				@click="reset">
 				{{ t('integriq', 'Reset breaker') }}
 			</NcButton>
+			<NcButton
+				v-else
+				variant="secondary"
+				:disabled="busy || !objectId"
+				data-testid="circuit-breaker-trip"
+				@click="trip">
+				{{ t('integriq', 'Trip breaker') }}
+			</NcButton>
 		</div>
 	</div>
 </template>
@@ -85,6 +95,8 @@ export default {
 			// Local override applied after a successful reset so the badge
 			// flips to "Closed" without waiting for a full page reload.
 			localState: null,
+			// When a hand trip opened the breaker, so the cooldown counts from it.
+			localOpenedAt: null,
 			now: Math.floor(Date.now() / 1000),
 			tickTimer: null,
 		}
@@ -158,7 +170,7 @@ export default {
 		 * @spec openspec/specs/http-call-engine/spec.md#requirement-manual-circuit-breaker-trip-and-reset-req-009
 		 */
 		cooldownRemaining() {
-			const openedAt = Number(this.source.circuitBreakerOpenedAt || 0)
+			const openedAt = Number(this.localOpenedAt || this.source.circuitBreakerOpenedAt || 0)
 			const cooldown = Number(this.source.circuitBreakerCooldownSeconds || 30)
 			if (!openedAt) {
 				return 0
@@ -209,11 +221,43 @@ export default {
 					),
 				)
 				this.localState = res.data?.circuitBreakerState || 'closed'
+				this.localOpenedAt = null
 				showSuccess(t('integriq', 'Circuit breaker reset'))
 			} catch (err) {
 				const detail = err?.response?.data?.error || err?.message || ''
 				showError(
 					t('integriq', 'Failed to reset circuit breaker')
+						+ (detail ? `: ${detail}` : ''),
+				)
+			} finally {
+				this.busy = false
+			}
+		},
+
+		/**
+		 * Open the breaker by hand via the admin-only endpoint (REQ-009, #2174),
+		 * so calls to a source known to be down stop before they fail.
+		 *
+		 * @spec openspec/specs/http-call-engine/spec.md#requirement-manual-circuit-breaker-trip-and-reset-req-009
+		 */
+		async trip() {
+			if (!this.objectId) {
+				return
+			}
+			this.busy = true
+			try {
+				const res = await axios.post(
+					generateUrl(
+						`/apps/integriq/api/sources/${this.objectId}/circuit-breaker/trip`,
+					),
+				)
+				this.localState = res.data?.circuitBreakerState || 'open'
+				this.localOpenedAt = res.data?.circuitBreakerOpenedAt || Math.floor(Date.now() / 1000)
+				showSuccess(t('integriq', 'Circuit breaker tripped'))
+			} catch (err) {
+				const detail = err?.response?.data?.error || err?.message || ''
+				showError(
+					t('integriq', 'Failed to trip circuit breaker')
 						+ (detail ? `: ${detail}` : ''),
 				)
 			} finally {

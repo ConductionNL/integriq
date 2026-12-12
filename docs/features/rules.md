@@ -55,6 +55,31 @@ Expose the change history of an OpenRegister object. Returns a chronological log
 
 Configuration fields: `registerId`, `schemaId`, `objectIdPath` (JSON path to object ID in request).
 
+### Script Rules
+A script rule reshapes a request or an answer with a few lines of JavaScript. Integriq never runs the script inside Nextcloud: it sends it to OpenRegister's `flow-code-runner` app, which runs it in a fresh, isolated sandbox per call.
+
+- The rule type is `script`. Put the function body in `configuration.source`; it gets the request as `item` and returns it.
+- `item` carries `timing`, `method`, `path`, `query`, `headers` and `body` (and `status` on an `after` rule). Credential headers (`Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`) are removed before the script sees them.
+- Integriq takes back `query`, `headers` and `body` (and `status` on an `after` rule). A credential header the script adds is dropped.
+- The script has no network: `fetch` does not exist in it.
+- Limits: `configuration.timeoutMs` (default 1,000 ms) and `configuration.memoryMb` (default 32 MB). An administrator caps them per instance with the app settings `script_max_timeout_ms` (default 5,000) and `script_max_memory_mb` (default 64). A rule whose limits are above a ceiling is refused when you save it.
+- A run that passes its limits, answers more than 1 MB or throws fails the request, as any failing rule does.
+- Every run leaves a call log entry (target `flow-code-runner`) with its duration, its outcome, the source hash and the script's log lines.
+- Without `flow-code-runner` installed and answering, the rule editor does not offer the type and a `script` rule cannot be saved. An existing one fails at run time with a message naming `flow-code-runner`.
+- The old `javascript` type stays refused.
+
+```json
+{
+  "type": "script",
+  "timing": "before",
+  "configuration": {
+    "source": "item.body.reshaped = true\nreturn item",
+    "timeoutMs": 200,
+    "memoryMb": 16
+  }
+}
+```
+
 ## JSON Logic Conditions
 
 Any rule can be given a `conditions` field containing a JSON Logic expression. The rule only executes when the condition evaluates to true. The expression is evaluated against a context object containing:

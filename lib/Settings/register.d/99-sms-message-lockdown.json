@@ -1,0 +1,25 @@
+{
+	"_comment": "ADR-037 register fragment, SMS message lockdown (INTEGRIQ-FIXES batch 7 part 12, integriq#2145). `sms_message` shipped with NO `authorization` block, so the generic `/api/objects/integriq/sms_message` API let every signed-in account create, edit and delete SMS records, and so forge a delivered or failed status for a message. The records are engine-written delivery evidence, so writes are admin-only, plus create and update for the `sms-intake` group, and read stays `authenticated` as for the other audit records (99-audit-records-lockdown, 99-peppol-transmission-lockdown), because the SMS messages page and the sending apps follow a message's status. Integriq's own writers keep working: SmsDispatchService queues and sends messages and applies a polled status with `_rbac: false`, behind the send and status endpoints' action gates (NotifyNlController), and reads the SMS `source` (admin-only) as the engine, as SmsStatusCallbackService and NotifyNlEmailService do. The signed NotifyNL and vendor delivery callbacks keep RBAC on (REQ-SMSP-006): their connection accounts join `sms-intake` when an administrator chooses them (WebhookProfiles, WebhookConnectionsSettingsController), so they hold create and update.",
+	"components": {
+		"schemas": {
+			"sms_message": {
+				"authorization": {
+					"create": [
+						"admin",
+						"sms-intake"
+					],
+					"read": [
+						"authenticated"
+					],
+					"update": [
+						"admin",
+						"sms-intake"
+					],
+					"delete": [
+						"admin"
+					]
+				}
+			}
+		}
+	}
+}

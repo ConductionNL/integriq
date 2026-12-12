@@ -49,19 +49,12 @@ Manage your synchronization processes and schedules.
 ### 📋 Rules
 Define business rules and conditions for data synchronization.
 
-### 👤 User API
-Secure JSON-based API endpoints for user management and authentication:
-- Get current user information
-- Update user profiles  
-- Secure user authentication with comprehensive protection
-- See [User API Documentation](user-api.md) for complete reference
-
 ### ⚙️ Settings
 Configure global settings for Integriq.
 
 ## Getting Started
 
-To get started with Integriq, check out our [Getting Started Guide](getting-started) or dive into our [Tutorial](tutorial/installation).
+To get started with Integriq, [run a local demo](Installation/demo-environment.md) or dive into our [Tutorial](tutorial/installation).
 
 # Integriq Documentation
 

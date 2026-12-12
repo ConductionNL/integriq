@@ -134,4 +134,18 @@ class CredentialBrokerService {
 		return null;
 	}//end resolveInjectable()
 
+	/**
+	 * Read every field of an inject-only credential (openregister#4009).
+	 *
+	 * Signature copied from openregister main
+	 * (lib/Service/Credential/CredentialBrokerService.php::resolveInjectableFields).
+	 *
+	 * @param InjectableSecretRequest $request The credential, the calling app and the asserted identities.
+	 *
+	 * @return array<string, array{value: string, secret: bool}>|null The fields by name, or null for a proxy credential.
+	 */
+	public function resolveInjectableFields(InjectableSecretRequest $request): ?array {
+		return null;
+	}//end resolveInjectableFields()
+
 }//end class

@@ -55,13 +55,16 @@ After dispatch the method MUST decode the JSON response and return either
 
 `AuthenticationService::fetchJWTToken(array $configuration)` MUST require `payload`,
 `secret`, and `algorithm` (else `BadRequestException`). It MUST render the payload
-through Twig (`getJWTPayload`), build a JWK appropriate for the algorithm family
-(`getJWK` → `getHSJWK` for HS256/HS512, `getRSJWK` for RS256/RS384/RS512/PS256), and
-sign via `generateJWT`. The signed JWT MUST be returned in compact serialisation
-format. When `configuration.x5t` is supplied, it MUST be attached as the JWT header
-`x5t`. The supported algorithms are HS256/HS384/HS512 (instantiated even though
-`getJWK` only branches on HS256/HS512), RS256/RS384/RS512, and PS256. PS384/PS512
-are NOT supported.
+through Twig (`getJWTPayload`) and sign it. HS256/HS384/HS512 tokens MUST be signed
+by `HmacJwt::sign` as an HMAC over the raw secret, whatever its length: ZGW servers
+such as Open Zaak accept client secrets shorter than RFC 7518's minimum, and
+web-token refuses those ("Invalid key length."), so a source holding one failed at
+its first call. An empty HMAC secret MUST be refused (`BadRequestException`). The
+minimum stays on inbound verification (`OpenRegisterCredentialBridge`). RS256/RS384/
+RS512/PS256 tokens MUST build a JWK via `getJWK` → `getRSJWK` and sign via
+`generateJWT`. The signed JWT MUST be returned in compact serialisation format. When
+`configuration.x5t` is supplied, it MUST be attached as the JWT header `x5t`.
+PS384/PS512 are NOT supported.
 
 `getRSJWK(array $configuration)` MUST materialise the base64-decoded RSA private key
 to a temp file via `tempnam(sys_get_temp_dir(), 'oc_privatekey_')` — never to a
@@ -93,6 +96,15 @@ back to a lower-safety path.
 - **THEN** the JWT payload SHALL be Twig-rendered then JSON-decoded
 - **AND** an RS private-key JWK SHALL be built from the secret
 - **AND** a compact-serialised JWS SHALL be returned
+
+#### Scenario: a ZGW client secret shorter than 32 bytes still signs
+
+- **GIVEN** `configuration = {payload: '{"client_id":"integriq"}', secret: 'short-zgw-secret',
+  algorithm: 'HS256'}`
+- **WHEN** `fetchJWTToken(...)` runs
+- **THEN** a compact-serialised JWS SHALL be returned whose signature is
+  HMAC-SHA256 over the signing input with the raw secret
+- **AND** an empty secret SHALL throw `BadRequestException`
 
 #### Scenario: an unsupported algorithm throws
 

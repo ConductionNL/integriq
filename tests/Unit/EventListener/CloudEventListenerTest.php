@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -16,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\EventListener;
 
 use OCA\Integriq\EventListener\CloudEventListener;
+use OCA\Integriq\Service\Event\EventLoopGuard;
 use OCA\Integriq\Service\EventService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
@@ -29,10 +33,10 @@ use Psr\Log\LoggerInterface;
  * Tests for the listener that forwards OR object lifecycle events into
  * EventService as CloudEvents.
  *
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-6
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-7
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-8
- * @spec openspec/changes/outbound-webhooks-activation/tasks.md#task-9
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-7
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-8
+ * @spec openspec/changes/archive/2026-07-14-outbound-webhooks-activation/tasks.md#task-9
  */
 class CloudEventListenerTest extends TestCase {
 
@@ -94,7 +98,7 @@ class CloudEventListenerTest extends TestCase {
 			->method('handleObjectCreated')
 			->with($object);
 
-		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
 		$listener->handle(new ObjectCreatedEvent($object));
 	}//end testForwardsCreatedEventWhenSubscriptionsExist()
 
@@ -113,7 +117,7 @@ class CloudEventListenerTest extends TestCase {
 		$eventService->expects($this->never())->method('handleObjectUpdated');
 		$eventService->expects($this->never())->method('handleObjectDeleted');
 
-		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
 		$listener->handle(new ObjectCreatedEvent($object));
 		$listener->handle(new ObjectUpdatedEvent(newObject: $object, oldObject: $object));
 		$listener->handle(new ObjectDeletedEvent($object));
@@ -139,7 +143,7 @@ class CloudEventListenerTest extends TestCase {
 		$eventService->method('getSelfSchemaIds')->willReturn(['25', '26']);
 		$eventService->expects($this->never())->method('handleObjectCreated');
 
-		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
 		$listener->handle(new ObjectCreatedEvent($object));
 	}//end testSkipsSelfReferenceEventSchema()
 
@@ -158,7 +162,7 @@ class CloudEventListenerTest extends TestCase {
 		$eventService->method('getSelfSchemaIds')->willReturn(['25', '26']);
 		$eventService->expects($this->never())->method('handleObjectUpdated');
 
-		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
 		$listener->handle(new ObjectUpdatedEvent(newObject: $object, oldObject: $object));
 	}//end testSkipsSelfReferenceEventMessageSchema()
 
@@ -175,7 +179,7 @@ class CloudEventListenerTest extends TestCase {
 		$eventService->method('hasActiveSubscriptions')->willReturn(true);
 		$eventService->expects($this->once())->method('handleObjectCreated')->with($object);
 
-		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
 		$listener->handle(new ObjectCreatedEvent($object));
 	}//end testForwardsOpenconnectorObjectsThatAreNotSelfReferences()
 
@@ -195,7 +199,7 @@ class CloudEventListenerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 
-		$listener = new CloudEventListener($eventService, $logger);
+		$listener = new CloudEventListener($eventService, $logger, new EventLoopGuard());
 		$listener->handle(new ObjectUpdatedEvent(newObject: $object, oldObject: null));
 	}//end testSkipsUpdatedEventWithNullOldObject()
 
@@ -214,7 +218,7 @@ class CloudEventListenerTest extends TestCase {
 			->method('handleObjectUpdated')
 			->with($oldObject, $newObject);
 
-		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
 		$listener->handle(new ObjectUpdatedEvent(newObject: $newObject, oldObject: $oldObject));
 	}//end testForwardsUpdatedEventWithBothStates()
 
@@ -230,7 +234,7 @@ class CloudEventListenerTest extends TestCase {
 		$eventService->method('hasActiveSubscriptions')->willReturn(true);
 		$eventService->expects($this->once())->method('handleObjectDeleted')->with($object);
 
-		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
 		$listener->handle(new ObjectDeletedEvent($object));
 	}//end testForwardsDeletedEvent()
 
@@ -251,7 +255,7 @@ class CloudEventListenerTest extends TestCase {
 		$logger = $this->createMock(LoggerInterface::class);
 		$logger->expects($this->once())->method('error');
 
-		$listener = new CloudEventListener($eventService, $logger);
+		$listener = new CloudEventListener($eventService, $logger, new EventLoopGuard());
 
 		// Must not throw.
 		$listener->handle(new ObjectCreatedEvent($object));
@@ -268,7 +272,95 @@ class CloudEventListenerTest extends TestCase {
 		$eventService = $this->createMock(EventService::class);
 		$eventService->expects($this->never())->method('hasActiveSubscriptions');
 
-		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class));
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
 		$listener->handle($this->createMock(Event::class));
 	}//end testIgnoresUnrelatedEvents()
+
+	/**
+	 * A CloudEvent this app wrote is dropped on its marker alone, on a
+	 * schema id the guard does not recognise. That is the case after a
+	 * register rename, or when the schema is copied into a second register:
+	 * the ids stop matching, and only the marker still travels with the row.
+	 *
+	 * @return void
+	 */
+	public function testAMarkedEventIsSuppressedEvenOnAnUnrecognisedSchemaId(): void {
+		$object = $this->entity('someotherapp', '918');
+		$object->setObject(
+			[
+				'type' => 'com.nextcloud.openregister.object.created',
+				EventLoopGuard::MARKER_KEY => EventLoopGuard::MARKER_VALUE,
+			]
+		);
+
+		$eventService = $this->createMock(EventService::class);
+		$eventService->method('hasActiveSubscriptions')->willReturn(true);
+		$eventService->method('getSelfSchemaIds')->willReturn(['25', '26']);
+		$eventService->expects($this->never())->method('handleObjectCreated');
+
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
+		$listener->handle(new ObjectCreatedEvent($object));
+	}//end testAMarkedEventIsSuppressedEvenOnAnUnrecognisedSchemaId()
+
+	/**
+	 * The control beside the test above. An ordinary object on the same
+	 * unrecognised schema id, with no marker, is still forwarded. Without
+	 * this, the marker test would pass equally against a listener that
+	 * suppressed everything it could not place, which is the failure that
+	 * makes an instance silently stop emitting events.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmarkedObjectOnTheSameSchemaIdIsStillForwarded(): void {
+		$object = $this->entity('someotherapp', '918');
+
+		$eventService = $this->createMock(EventService::class);
+		$eventService->method('hasActiveSubscriptions')->willReturn(true);
+		$eventService->method('getSelfSchemaIds')->willReturn(['25', '26']);
+		$eventService->expects($this->once())->method('handleObjectCreated')->with($object);
+
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
+		$listener->handle(new ObjectCreatedEvent($object));
+	}//end testAnUnmarkedObjectOnTheSameSchemaIdIsStillForwarded()
+
+	/**
+	 * The case the ceiling exists for, end to end: the self-schema ids
+	 * resolve to nothing, so neither the id guard nor anything else
+	 * recognises the machinery's own rows. Forwarding still stops, after a
+	 * bounded number of events rather than never.
+	 *
+	 * Measured before any guard existed, one create produced 255 CloudEvents
+	 * and the table reached 45,715 rows, 99.3% of them generated from other
+	 * rows.
+	 *
+	 * @return void
+	 */
+	public function testWithNoResolvedIdsForwardingStopsAtTheCeiling(): void {
+		$eventService = $this->createMock(EventService::class);
+		$eventService->method('hasActiveSubscriptions')->willReturn(true);
+		$eventService->method('getSelfSchemaIds')->willReturn([]);
+		$eventService->expects($this->exactly(EventLoopGuard::MAX_CHAIN))->method('handleObjectCreated');
+
+		$listener = new CloudEventListener($eventService, $this->createMock(LoggerInterface::class), new EventLoopGuard());
+
+		for ($i = 0; $i < (EventLoopGuard::MAX_CHAIN + 10); $i++) {
+			$listener->handle(new ObjectCreatedEvent($this->entity('someapp', '19', 'obj-' . $i)));
+		}
+	}//end testWithNoResolvedIdsForwardingStopsAtTheCeiling()
+
+	/**
+	 * `event_subscription` joins `event` and `event_message` as machinery of
+	 * ours: a subscription write is bookkeeping and must not become an event.
+	 *
+	 * @return void
+	 */
+	public function testTheSubscriptionSchemaIsMachineryToo(): void {
+		$ref = new \ReflectionClass(CloudEventListener::class);
+		$constants = $ref->getConstant('SELF_SCHEMAS');
+
+		$this->assertContains('event_subscription', $constants);
+		$this->assertContains('event', $constants);
+		$this->assertContains('event_message', $constants);
+	}//end testTheSubscriptionSchemaIsMachineryToo()
+
 }//end class

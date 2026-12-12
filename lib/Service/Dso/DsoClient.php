@@ -3,6 +3,9 @@
 /**
  * Integriq DSO (Digitaal Stelsel Omgevingswet) Client.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Thin REST binding for {@see DsoConnectorProviderInterface} against a
  * DSO-LV-fronted "voortgangsinformatie"/besluit endpoint. Deliberately a
  * hand-rolled HTTP client (Guzzle, already an app dependency) rather than a
@@ -59,12 +62,9 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
  */
 
 declare(strict_types=1);
@@ -75,11 +75,15 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use OCA\Integriq\Exception\DsoProviderException;
 use OCA\Integriq\Exception\MtlsTransportException;
+use OCA\Integriq\Service\Call\TransportRequest;
+use OCA\Integriq\Service\PayloadTooLargeException;
+use OCA\Integriq\Service\Mtls\ClientAuthenticationSchema;
 use OCA\Integriq\Service\Mtls\MtlsConfigResolver;
 use OCA\Integriq\Service\Mtls\MtlsTransportService;
 use OCP\IL10N;
 use OCP\Security\ICrypto;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -88,7 +92,7 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
  */
 class DsoClient implements DsoConnectorProviderInterface {
 
@@ -97,7 +101,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 *
 	 * @var string
 	 */
-	private const DEFAULT_AUTH_SCHEME = 'Bearer';
+	private const DEFAULT_AUTH_SCHEME = ClientAuthenticationSchema::DEFAULT_SCHEME;
 
 	/**
 	 * Outbound message-kind to endpoint-path mapping (relative to `configuration.baseUrl`).
@@ -108,6 +112,13 @@ class DsoClient implements DsoConnectorProviderInterface {
 		'status' => '/statussen',
 		'besluit' => '/besluiten',
 	];
+
+	/**
+	 * Bytes read per chunk while a bijlage body is streamed.
+	 *
+	 * @var integer
+	 */
+	private const DOWNLOAD_CHUNK_BYTES = 8192;
 
 	/**
 	 * Constructor.
@@ -135,7 +146,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 *
 	 * @return string The stable `rest` provider identifier.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
 	 */
 	public function getProviderId(): string {
 		return 'rest';
@@ -146,7 +157,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 *
 	 * @return array<string, mixed> The DSO source configuration JSON Schema.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-dso-outbound-provider-abstraction-with-log-and-rest-bindings-req-001
 	 */
 	public function getConfigSchema(): array {
 		return [
@@ -157,43 +168,20 @@ class DsoClient implements DsoConnectorProviderInterface {
 					'type' => 'string',
 					'description' => 'DSO-LV outbound (voortgangsinformatie/besluit) endpoint base URL (no trailing slash)',
 				],
-				'authentication' => [
-					'type' => 'object',
-					'properties' => [
-						'mode' => [
-							'type' => 'string',
-							'enum' => ['token', 'mtls'],
-							'default' => 'token',
-							'description' => '`token` (default) sends a Bearer Authorization header from '
-								. '`encryptedToken`. `mtls` dispatches over a real PKIoverheid mutual-TLS connection '
-								. 'using `mtls.*` — closes the real DSO-LV outbound transport gap.',
-						],
-						'encryptedToken' => [
-							'type' => 'string',
-							'description' => 'Required when `mode=token` (the default). The DSO-LV API token, '
-								. 'encrypted at rest via OCP\\Security\\ICrypto — never store the raw token.',
-						],
-						'scheme' => [
-							'type' => 'string',
-							'description' => 'Authorization header scheme, used only when `mode=token`.',
-							'default' => self::DEFAULT_AUTH_SCHEME,
-						],
-						'mtls' => [
-							'type' => 'object',
-							'description' => 'Required when `mode=mtls`. Client certificate material, each field '
-								. 'individually encrypted at rest via OCP\\Security\\ICrypto.',
-							'properties' => [
-								'encryptedCertificate' => ['type' => 'string', 'description' => 'PEM client certificate.'],
-								'encryptedPrivateKey' => ['type' => 'string', 'description' => 'PEM private key.'],
-								'encryptedPassphrase' => ['type' => 'string', 'description' => 'Optional private key passphrase.'],
-								'encryptedCaBundle' => ['type' => 'string', 'description' => 'Optional PEM CA bundle to verify the peer against.'],
-							],
-						],
-					],
-				],
+				'authentication' => ClientAuthenticationSchema::tokenOrMtls(
+					modeDescription: '`token` (default) sends a Bearer Authorization header from '
+						. '`encryptedToken`. `mtls` dispatches over a real PKIoverheid mutual-TLS connection '
+						. 'using `mtls.*` — closes the real DSO-LV outbound transport gap.',
+					tokenDescription: 'Required when `mode=token` (the default). The DSO-LV API token, '
+						. 'encrypted at rest via OCP\\Security\\ICrypto — never store the raw token.'
+				),
 				'bronorganisatie' => [
 					'type' => 'string',
 					'description' => 'This bevoegd gezag\'s OIN/bronorganisatie code (outbound stuurgegevens default).',
+				],
+				'maxFileSize' => [
+					'type' => 'integer',
+					'description' => 'Largest bijlage download in bytes. Larger bijlagen are not stored. Default 104857600 (100 MB).',
 				],
 			],
 		];
@@ -210,9 +198,86 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 *
 	 * @return string The extracted (or locally-derived) reference.
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-the-rest-provider-sends-the-expected-bearer-auth-header
 	 */
 	public function send(array $sourceConfiguration, string $requestId, string $type, array $payload): string {
+		$url = $this->messageUrl(sourceConfiguration: $sourceConfiguration, type: $type);
+
+		$request = $this->authenticatedRequest(
+			sourceConfiguration: $sourceConfiguration,
+			headers: [
+				'Content-Type' => 'application/json',
+				'Accept' => 'application/json',
+			]
+		);
+		$request->url = $url;
+		$request->options = ['json' => $payload, 'http_errors' => false];
+
+		$body = $this->messageBody(response: $this->postMessage(request: $request));
+
+		return $this->extractRef(body: $body, fallbackPrefix: $requestId . '-' . $type);
+	}//end send()
+
+	/**
+	 * Start a request carrying the source's own authentication: the Bearer
+	 * header in token mode (the default), nothing extra in mTLS mode, where
+	 * the client certificate authenticates.
+	 *
+	 * @param array                 $sourceConfiguration The `dso` source's `configuration` object.
+	 * @param array<string, string> $headers             The request's other headers.
+	 *
+	 * @return TransportRequest The request, without URL or options yet.
+	 *
+	 * @throws DsoProviderException When token mode has no usable credential.
+	 *
+	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-token-mode-is-unchanged-when-mtls-is-not-configured
+	 */
+	private function authenticatedRequest(array $sourceConfiguration, array $headers): TransportRequest {
+		$authConfig = (array)($sourceConfiguration['authentication'] ?? []);
+		$request = new TransportRequest(
+			authConfig: $authConfig,
+			useMtls: $this->mtlsConfigResolver->isMtlsConfigured(authConfig: $authConfig)
+		);
+
+		if ($request->useMtls === false) {
+			$headers['Authorization'] = $this->buildAuthorizationHeader(sourceConfiguration: $sourceConfiguration);
+		}
+
+		$request->headers = $headers;
+
+		return $request;
+	}//end authenticatedRequest()
+
+	/**
+	 * The body of a message answer, refusing an answer outside 2xx.
+	 *
+	 * @param ResponseInterface $response The answer.
+	 *
+	 * @return string The raw body.
+	 *
+	 * @throws DsoProviderException When DSO-LV answered non-2xx.
+	 */
+	private function messageBody(ResponseInterface $response): string {
+		$status = $response->getStatusCode();
+		$body = (string)$response->getBody();
+		if ($status < 200 || $status >= 300) {
+			throw new DsoProviderException(message: 'DSO-LV endpoint responded with HTTP ' . $status . '.');
+		}
+
+		return $body;
+	}//end messageBody()
+
+	/**
+	 * The URL an outbound message of this type is posted to.
+	 *
+	 * @param array  $sourceConfiguration The `dso` source's `configuration` object.
+	 * @param string $type                The message kind: `status` or `besluit`.
+	 *
+	 * @return string The URL.
+	 *
+	 * @throws DsoProviderException When the base URL is missing or the type is unknown.
+	 */
+	private function messageUrl(array $sourceConfiguration, string $type): string {
 		$baseUrl = rtrim((string)($sourceConfiguration['baseUrl'] ?? ''), '/');
 		if ($baseUrl === '') {
 			throw new DsoProviderException(
@@ -227,71 +292,197 @@ class DsoClient implements DsoConnectorProviderInterface {
 			);
 		}
 
-		$authConfig = (array)($sourceConfiguration['authentication'] ?? []);
-		$useMtls = $this->mtlsConfigResolver->isMtlsConfigured(authConfig: $authConfig);
+		return $baseUrl . $path;
+	}//end messageUrl()
 
-		$headers = [
-			'Content-Type' => 'application/json',
-			'Accept' => 'application/json',
-		];
-		if ($useMtls === false) {
-			// Token mode (default) — unchanged from before this change.
-			$headers['Authorization'] = $this->buildAuthorizationHeader(sourceConfiguration: $sourceConfiguration);
-		}
-
-		$requestOptions = [
-			'headers' => $headers,
-			'json' => $payload,
-			'http_errors' => false,
-		];
-
-		$url = $baseUrl . $path;
-
+	/**
+	 * Post one outbound message, turning a transport failure into a DsoProviderException.
+	 *
+	 * @param TransportRequest $request The prepared request.
+	 *
+	 * @return ResponseInterface The response, whatever its status.
+	 *
+	 * @throws DsoProviderException When the mTLS or HTTP transport fails.
+	 */
+	private function postMessage(TransportRequest $request): ResponseInterface {
 		try {
-			$response = $this->dispatch(
-				useMtls: $useMtls,
-				authConfig: $authConfig,
-				url: $url,
-				requestOptions: $requestOptions
-			);
+			return $this->dispatch(request: $request);
 		} catch (MtlsTransportException $exception) {
-			$this->logger->warning(
-				'[DsoClient] mTLS request failed',
-				['exception' => $exception->getMessage(), 'errorCode' => $exception->getErrorCode()]
-			);
+			throw $this->messageMtlsFailure(exception: $exception);
+		} catch (GuzzleException $exception) {
+			throw $this->messageTransportFailure(exception: $exception);
+		}
+	}//end postMessage()
+
+	/**
+	 * Log a failed mTLS message post and describe it as a provider failure.
+	 *
+	 * @param MtlsTransportException $exception The transport failure.
+	 *
+	 * @return DsoProviderException The failure to raise.
+	 */
+	private function messageMtlsFailure(MtlsTransportException $exception): DsoProviderException {
+		$this->logger->warning(
+			'[DsoClient] mTLS request failed',
+			['exception' => $exception->getMessage(), 'errorCode' => $exception->getErrorCode()]
+		);
+
+		return new DsoProviderException(
+			message: 'The DSO-LV mTLS request failed (' . $exception->getErrorCode() . '): ' . $exception->getMessage(),
+			previous: $exception
+		);
+	}//end messageMtlsFailure()
+
+	/**
+	 * Log a failed message post and describe it as a provider failure.
+	 *
+	 * @param GuzzleException $exception The transport failure.
+	 *
+	 * @return DsoProviderException The failure to raise.
+	 */
+	private function messageTransportFailure(GuzzleException $exception): DsoProviderException {
+		$this->logger->warning(
+			'[DsoClient] unexpected transport failure',
+			['exception' => $exception->getMessage()]
+		);
+
+		return new DsoProviderException(
+			message: 'The DSO-LV request failed unexpectedly: ' . $exception->getMessage(),
+			previous: $exception
+		);
+	}//end messageTransportFailure()
+
+	/**
+	 * Download one bijlage from DSO-LV with the source's own authentication:
+	 * a Bearer token in token mode, the client certificate in mTLS mode.
+	 *
+	 * The body is streamed into a temporary stream, never held in memory as
+	 * one string. A declared Content-Length above `$maxBytes`, or a body that
+	 * grows past it, stops the download.
+	 *
+	 * @param array $sourceConfiguration The `dso` source's `configuration` object.
+	 * @param string $url The absolute bijlage URL.
+	 * @param integer $maxBytes The largest body accepted, in bytes.
+	 *
+	 * @return resource A readable stream positioned at the start of the body.
+	 *
+	 * @throws PayloadTooLargeException When the bijlage is larger than `$maxBytes`.
+	 * @throws DsoProviderException When the credential is unusable, the transport fails or DSO-LV answers non-2xx.
+	 *
+	 * @spec openspec/specs/dso-omgevingsloket/spec.md#scenario-multiple-bijlagen-downloaded-and-linked
+	 */
+	public function download(array $sourceConfiguration, string $url, int $maxBytes) {
+		$request = $this->authenticatedRequest(sourceConfiguration: $sourceConfiguration, headers: ['Accept' => '*/*']);
+		$request->url = $url;
+		$request->options = ['http_errors' => false, 'stream' => true];
+		$request->method = 'GET';
+
+		$response = $this->fetchDownload(request: $request);
+		$this->assertDownloadAccepted(response: $response, maxBytes: $maxBytes);
+
+		return $this->copyCapped(body: $response->getBody(), maxBytes: $maxBytes);
+	}//end download()
+
+	/**
+	 * Send the download request, turning a transport failure into a DsoProviderException.
+	 *
+	 * @param TransportRequest $request The prepared GET.
+	 *
+	 * @return ResponseInterface The response, whatever its status.
+	 *
+	 * @throws DsoProviderException When the mTLS or HTTP transport fails.
+	 */
+	private function fetchDownload(TransportRequest $request): ResponseInterface {
+		try {
+			return $this->dispatch(request: $request);
+		} catch (MtlsTransportException $exception) {
 			throw new DsoProviderException(
-				message: 'The DSO-LV mTLS request failed (' . $exception->getErrorCode() . '): ' . $exception->getMessage(),
+				message: 'The DSO-LV mTLS download failed (' . $exception->getErrorCode() . '): ' . $exception->getMessage(),
 				previous: $exception
 			);
 		} catch (GuzzleException $exception) {
-			$this->logger->warning(
-				'[DsoClient] unexpected transport failure',
-				['exception' => $exception->getMessage()]
-			);
 			throw new DsoProviderException(
-				message: 'The DSO-LV request failed unexpectedly: ' . $exception->getMessage(),
+				message: 'The DSO-LV download failed: ' . $exception->getMessage(),
 				previous: $exception
 			);
-		}//end try
+		}
+	}//end fetchDownload()
 
+	/**
+	 * Refuse a download answered outside 2xx or declared larger than the cap,
+	 * closing its body.
+	 *
+	 * @param ResponseInterface $response The answer.
+	 * @param integer           $maxBytes The largest body accepted, in bytes.
+	 *
+	 * @return void
+	 *
+	 * @throws PayloadTooLargeException When the declared length is larger than `$maxBytes`.
+	 * @throws DsoProviderException When DSO-LV answered non-2xx.
+	 */
+	private function assertDownloadAccepted(ResponseInterface $response, int $maxBytes): void {
 		$status = $response->getStatusCode();
-		$body = (string)$response->getBody();
+		$body = $response->getBody();
 		if ($status < 200 || $status >= 300) {
-			throw new DsoProviderException(message: 'DSO-LV endpoint responded with HTTP ' . $status . '.');
+			$body->close();
+			throw new DsoProviderException(message: 'DSO-LV answered the download with HTTP ' . $status . '.');
 		}
 
-		return $this->extractRef(body: $body, requestId: $requestId, type: $type);
-	}//end send()
+		$declared = $response->getHeaderLine('Content-Length');
+		if (ctype_digit($declared) === true && (int)$declared > $maxBytes) {
+			$body->close();
+			throw new PayloadTooLargeException(
+				message: 'The bijlage is ' . $declared . ' bytes, more than the maximum of ' . $maxBytes . ' bytes.'
+			);
+		}
+	}//end assertDownloadAccepted()
+
+	/**
+	 * Copy a response body into a temporary stream, chunk by chunk, and stop
+	 * as soon as it grows past `$maxBytes`.
+	 *
+	 * @param StreamInterface $body The response body.
+	 * @param integer $maxBytes The largest body accepted, in bytes.
+	 *
+	 * @return resource A readable stream positioned at the start of the copy.
+	 *
+	 * @throws PayloadTooLargeException When the body is larger than `$maxBytes`.
+	 * @throws DsoProviderException When no temporary stream can be opened.
+	 */
+	private function copyCapped(StreamInterface $body, int $maxBytes) {
+		$target = fopen('php://temp', 'w+b');
+		if ($target === false) {
+			$body->close();
+			throw new DsoProviderException(message: 'No temporary stream could be opened for the download.');
+		}
+
+		$received = 0;
+		while ($body->eof() === false) {
+			$chunk = $body->read(self::DOWNLOAD_CHUNK_BYTES);
+			$received += strlen($chunk);
+			if ($received > $maxBytes) {
+				$body->close();
+				fclose($target);
+				throw new PayloadTooLargeException(
+					message: 'The bijlage is more than the maximum of ' . $maxBytes . ' bytes.'
+				);
+			}
+
+			fwrite($target, $chunk);
+		}
+
+		$body->close();
+		rewind($target);
+
+		return $target;
+	}//end copyCapped()
 
 	/**
 	 * Dispatch the request over mTLS when configured, else over the existing
 	 * token-mode path (unchanged). Never falls back between the two: an mTLS
 	 * resolve/handshake failure propagates as {@see MtlsTransportException}.
 	 *
-	 * @param boolean $useMtls Whether `authentication.mode=mtls` is configured.
-	 * @param array $authConfig The source's `configuration.authentication` object.
-	 * @param string $url The absolute request URL.
-	 * @param array $requestOptions The Guzzle request options.
+	 * @param TransportRequest $request The prepared request.
 	 *
 	 * @return ResponseInterface The Guzzle response.
 	 *
@@ -300,13 +491,19 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 *
 	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#scenario-dsoclient-routes-through-the-mtls-transport-when-configured
 	 */
-	private function dispatch(bool $useMtls, array $authConfig, string $url, array $requestOptions): ResponseInterface {
-		if ($useMtls === true) {
-			$bundle = $this->mtlsConfigResolver->resolve(authConfig: $authConfig);
-			return $this->mtlsTransport->request($this->httpClient, 'POST', $url, $requestOptions, $bundle);
+	private function dispatch(TransportRequest $request): ResponseInterface {
+		if ($request->useMtls === true) {
+			$bundle = $this->mtlsConfigResolver->resolve(authConfig: $request->authConfig);
+			return $this->mtlsTransport->request(
+				$this->httpClient,
+				$request->method,
+				$request->url,
+				$request->guzzleOptions(),
+				$bundle
+			);
 		}
 
-		return $this->httpClient->request('POST', $url, $requestOptions);
+		return $this->httpClient->request($request->method, $request->url, $request->guzzleOptions());
 	}//end dispatch()
 
 	/**
@@ -314,13 +511,12 @@ class DsoClient implements DsoConnectorProviderInterface {
 	 * "..."}` envelope when present, otherwise a locally-derived reference
 	 * (the endpoint accepted the message but assigned no ref of its own).
 	 *
-	 * @param string $body The raw response body.
-	 * @param string $requestId The DSO `verzoekId` this message concerned.
-	 * @param string $type The message kind (`status`|`besluit`).
+	 * @param string $body           The raw response body.
+	 * @param string $fallbackPrefix The DSO `verzoekId` and message kind (`status`|`besluit`) as `<verzoekId>-<kind>`.
 	 *
 	 * @return string The extracted (or locally-derived) reference.
 	 */
-	private function extractRef(string $body, string $requestId, string $type): string {
+	private function extractRef(string $body, string $fallbackPrefix): string {
 		$trimmed = trim($body);
 		if ($trimmed !== '') {
 			$decoded = json_decode($trimmed, true);
@@ -334,7 +530,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 
 		// No transport-assigned ref — derive a locally-unique one so the
 		// caller still has something to persist/correlate on.
-		return $requestId . '-' . $type . '-' . (string)time();
+		return $fallbackPrefix . '-' . (string)time();
 	}//end extractRef()
 
 	/**

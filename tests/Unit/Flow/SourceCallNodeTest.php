@@ -15,6 +15,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -23,13 +26,15 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\Promise;
-use OCA\Integriq\Exception\FlowNodeException;
+use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowNodeSupport;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Flow\SourceCallNode;
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\ResponseDecoder;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowConcurrency;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\ObjectService as OpenRegisterObjectService;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -42,6 +47,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use UnexpectedValueException;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for the governed outbound-call flow node.
@@ -129,7 +135,8 @@ class SourceCallNodeTest extends TestCase {
 			),
 			l10n: $l10n,
 			urlGenerator: $urlGenerator,
-			logger: $this->logger
+			logger: $this->logger,
+			decoder: new ResponseDecoder()
 		);
 
 	}//end setUp()
@@ -158,7 +165,21 @@ class SourceCallNodeTest extends TestCase {
 	 */
 	public function testConfigKeysNameTheVocabularyTheNodeReads(): void {
 		$this->assertSame(
-			['source', 'endpoint', 'method', 'query', 'headers', 'body', 'output', 'concurrency'],
+			[
+				'source',
+				'endpoint',
+				'method',
+				'query',
+				'headers',
+				'body',
+				'bodyFrom',
+				'output',
+				'concurrency',
+				'decode',
+				'onError',
+				'acceptStatuses',
+				'responseMapping',
+			],
 			$this->node->configKeys()
 		);
 
@@ -387,7 +408,7 @@ class SourceCallNodeTest extends TestCase {
 	public function testEmptyInputMakesNoCall(): void {
 		$this->callService->expects($this->never())->method('callAsync');
 
-		$this->assertSame([], $this->node->execute([], $this->config(), $this->context()));
+		$this->assertSame([], $this->node->execute(new FlowNodeCall([], $this->config(), $this->context())));
 
 	}//end testEmptyInputMakesNoCall()
 
@@ -410,7 +431,7 @@ class SourceCallNodeTest extends TestCase {
 			['json' => ['issue' => ['number' => 3]]],
 		];
 
-		$out = $this->node->execute($items, $this->config(), $this->context());
+		$out = $this->node->execute(new FlowNodeCall($items, $this->config(), $this->context()));
 
 		$this->assertCount(3, $out);
 		foreach ($out as $index => $item) {
@@ -454,13 +475,47 @@ class SourceCallNodeTest extends TestCase {
 			],
 		];
 
-		$this->node->execute($items, $config, $this->context());
+		$this->node->execute(new FlowNodeCall($items, $config, $this->context()));
 
 		$this->assertSame('/issues/42/labels', $captured[1]);
 		$this->assertSame('POST', $captured[2]);
 		$this->assertSame(['labels' => ['needs-triage']], $captured[3]['json']);
 
 	}//end testTemplatedValuesAreResolvedFromTheItem()
+
+	/**
+	 * A body naming `{{ @item }}` posts the whole item, which is what a retired webhook step sent.
+	 *
+	 * @return void
+	 */
+	public function testWholeItemBodyPostsTheItemItself(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$captured = [];
+		$this->callService->method('callAsync')->willReturnCallback(
+			function (...$arguments) use (&$captured) {
+				$captured = $arguments;
+				return $this->promisedLog(statusCode: 204, body: '');
+			}
+		);
+
+		$case = ['id' => 'c-7', 'title' => 'Kapvergunning', 'status' => 'open'];
+		$this->node->execute(new FlowNodeCall(
+			[['json' => $case]],
+			[
+				'source' => 'url-https-hooks-example-org',
+				'endpoint' => '/case-events',
+				'method' => 'POST',
+				'body' => ['case' => '{{ @item }}', 'transition' => ['to' => 'closed']],
+			],
+			$this->context()
+		));
+
+		$this->assertSame('/case-events', $captured[1]);
+		$this->assertSame(['case' => $case, 'transition' => ['to' => 'closed']], $captured[3]['json']);
+
+	}//end testWholeItemBodyPostsTheItemItself()
 
 	/**
 	 * The response lands under the author-named key and cannot spoof provenance.
@@ -475,11 +530,11 @@ class SourceCallNodeTest extends TestCase {
 			$this->promisedLog(statusCode: 200, body: '{"status":"ok","pairedItem":"spoofed"}')
 		);
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['issue' => ['number' => 1]]]],
 			['source' => 'demo-echo-api', 'endpoint' => '/get', 'method' => 'GET', 'output' => 'labelResult'],
 			$this->context()
-		);
+		));
 
 		$this->assertSame(['item' => 0], $out[0]['pairedItem']);
 		$this->assertSame('ok', $out[0]['json']['labelResult']['body']['status']);
@@ -500,7 +555,7 @@ class SourceCallNodeTest extends TestCase {
 			$this->promisedLog(statusCode: 200, body: '{"status":"ok","labels":[{"name":"bug"},{"name":"triage"}]}')
 		);
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => []]],
 			[
 				'source' => 'demo-forge-api',
@@ -513,7 +568,7 @@ class SourceCallNodeTest extends TestCase {
 				],
 			],
 			$this->context()
-		);
+		));
 
 		$this->assertSame(['bug', 'triage'], $out[0]['json']['mapped']['applied']);
 		$this->assertSame('ok', $out[0]['json']['mapped']['status']);
@@ -533,11 +588,11 @@ class SourceCallNodeTest extends TestCase {
 
 		$this->expectException(UnexpectedValueException::class);
 
-		$this->node->execute(
+		$this->node->execute(new FlowNodeCall(
 			[['json' => ['issue' => ['ref' => '../../evil']]]],
 			['source' => 'demo-forge-api', 'endpoint' => '/issues/{{issue.ref}}', 'method' => 'GET'],
 			$this->context()
-		);
+		));
 
 	}//end testRenderedEndpointEscapeIsRefusedBeforeAnyRequest()
 
@@ -559,7 +614,7 @@ class SourceCallNodeTest extends TestCase {
 		$this->expectExceptionMessageMatches('/demo-echo-api/');
 		$this->expectExceptionMessageMatches('#/get#');
 
-		$this->node->execute([['json' => []]], $this->config(), $this->context());
+		$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
 
 	}//end testFiveHundredRaisesUnderDefaultPolicy()
 
@@ -584,18 +639,18 @@ class SourceCallNodeTest extends TestCase {
 
 		$raised = false;
 		try {
-			$this->node->execute([['json' => []]], $this->config(), $this->context());
+			$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
 		} catch (FlowNodeException $exception) {
 			$raised = true;
 		}
 
 		$this->assertTrue($raised, 'A 500 must raise under the default policy.');
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => []]],
 			array_merge($this->config(), ['onError' => 'continue']),
 			$this->context()
-		);
+		));
 
 		$this->assertCount(1, $out);
 		$this->assertArrayNotHasKey('echo', $out[0]['json'], 'A failed item must not carry the output key at all.');
@@ -624,11 +679,11 @@ class SourceCallNodeTest extends TestCase {
 			}
 		);
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['n' => 1]], ['json' => ['n' => 2]]],
 			array_merge($this->config(), ['onError' => 'continue']),
 			$this->context()
-		);
+		));
 
 		$this->assertCount(2, $out);
 
@@ -656,11 +711,11 @@ class SourceCallNodeTest extends TestCase {
 			$this->promisedLog(statusCode: 404, body: '{"detail":"absent"}', statusMessage: 'Not Found')
 		);
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => []]],
 			array_merge($this->config(), ['acceptStatuses' => [200, 404]]),
 			$this->context()
-		);
+		));
 
 		$this->assertSame(404, $out[0]['json']['echo']['status']);
 		$this->assertArrayNotHasKey(FlowNodeSupport::ERROR_KEY, $out[0]['json']);
@@ -681,7 +736,7 @@ class SourceCallNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->expectExceptionMessageMatches('/transport level/');
 
-		$this->node->execute([['json' => []]], $this->config(), $this->context());
+		$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
 
 	}//end testTransportFailureIsNotAnEmptyResponse()
 
@@ -705,7 +760,7 @@ class SourceCallNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->expectExceptionMessageMatches('/409/');
 
-		$this->node->execute([['json' => []]], $this->config(), $this->context());
+		$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
 
 	}//end testDisabledSourceRefusalSurfacesAsError()
 
@@ -722,11 +777,11 @@ class SourceCallNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->expectExceptionMessageMatches('/no-such-source/');
 
-		$this->node->execute(
+		$this->node->execute(new FlowNodeCall(
 			[['json' => []]],
 			['source' => 'no-such-source', 'endpoint' => '/get', 'method' => 'GET'],
 			$this->context()
-		);
+		));
 
 	}//end testUnknownSourceRaisesAndMakesNoRequest()
 
@@ -742,7 +797,7 @@ class SourceCallNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->expectExceptionMessageMatches('/unattributed/');
 
-		$this->node->execute([['json' => []]], $this->config(), []);
+		$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), []));
 
 	}//end testUnattributedRunRefusesToCall()
 
@@ -758,7 +813,7 @@ class SourceCallNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->expectExceptionMessageMatches('/ghost/');
 
-		$this->node->execute([['json' => []]], $this->config(), ['triggeredBy' => 'ghost']);
+		$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), ['triggeredBy' => 'ghost']));
 
 	}//end testUnknownUserRefusesToCall()
 
@@ -783,11 +838,229 @@ class SourceCallNodeTest extends TestCase {
 
 		$this->callService->method('callAsync')->willReturn($this->promisedLog(statusCode: 200, body: '{}'));
 
-		$this->node->execute([['json' => []]], $this->config(), $this->context());
+		$this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
 
 		$this->assertSame([$owner, $prior], $seen);
 
 	}//end testCallRunsAsTheRunOwnerAndRestoresTheSession()
+
+	/**
+	 * Every outcome of a call matches the golden file recorded before the
+	 * outcome step was split: transport failures, a missing call log, status
+	 * checks, where the status is read from, and the success shape, under both
+	 * error policies.
+	 *
+	 * Regenerate with SOURCE_CALL_GOLDEN=1.
+	 *
+	 * @return void
+	 */
+	public function testEveryCallOutcomeMatchesTheGoldenFile(): void {
+		$entity = function (array $object): ObjectEntity {
+			$log = new ObjectEntity();
+			$log->setUuid('33333333-3333-3333-3333-333333333333');
+			$log->setObject($object);
+			return $log;
+		};
+		$cases = [
+			'ok-200' => [fn () => $this->promisedLog(statusCode: 200, body: '{"a":1}'), []],
+			'server-error' => [fn () => $this->promisedLog(statusCode: 500, body: '{"e":1}', statusMessage: 'Boom'), []],
+			'accepted-404' => [fn () => $this->promisedLog(statusCode: 404, body: '{}', statusMessage: 'Not Found'), ['acceptStatuses' => [200, 404]]],
+			'transport' => [fn () => new \GuzzleHttp\Promise\RejectedPromise(new RuntimeException('timed out')), []],
+			'not-a-call-log' => [fn () => new FulfilledPromise('a string'), []],
+			'status-only-in-response' => [fn () => new FulfilledPromise($entity(['response' => ['statusCode' => 201, 'statusMessage' => 'Created', 'body' => '{"b":2}', 'headers' => ['X' => ['y']]]])), []],
+			'no-status-at-all' => [fn () => new FulfilledPromise($entity(['response' => ['body' => '']])), []],
+			'top-level-message-wins' => [fn () => new FulfilledPromise($entity(['statusCode' => 202, 'statusMessage' => 'Top', 'response' => ['statusCode' => 500, 'statusMessage' => 'Inner', 'body' => '{}']])), []],
+			'post-lowercase-method' => [fn () => $this->promisedLog(statusCode: 200, body: '{"c":3}'), ['method' => 'post']],
+			'decode-text' => [fn () => $this->promisedLog(statusCode: 200, body: 'plain words', contentType: 'text/plain'), ['decode' => 'TEXT ']],
+		];
+
+		$actual = [];
+		foreach ($cases as $name => [$promise, $config]) {
+			foreach (['raise', 'continue'] as $policy) {
+				$this->setUp();
+				$this->givenSource();
+				$this->givenOwner();
+				$this->callService->method('callAsync')->willReturnCallback($promise);
+				$stepConfig = array_merge($this->config(), $config);
+				if ($policy === 'continue') {
+					$stepConfig['onError'] = 'continue';
+				}
+
+				try {
+					$outcome = ['out' => $this->node->execute(new FlowNodeCall([['json' => ['n' => 1]]], $stepConfig, $this->context()))];
+				} catch (FlowNodeException $exception) {
+					$outcome = ['message' => $exception->getMessage(), 'details' => $exception->getDetails(), 'previous' => ($exception->getPrevious() === null ? null : $exception->getPrevious()->getMessage())];
+				}
+
+				$actual[$name . '/' . $policy] = $outcome;
+			}
+		}
+
+		$golden = __DIR__ . '/../../fixtures/flow/source-call-outcomes.json';
+		$encoded = json_encode($actual, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) . "\n";
+		if (getenv('SOURCE_CALL_GOLDEN') === '1') {
+			if (is_dir(dirname($golden)) === false) {
+				mkdir(dirname($golden), 0777, true);
+			}
+
+			file_put_contents($golden, $encoded);
+		}
+
+		$this->assertSame(json_decode((string)file_get_contents($golden), true), json_decode($encoded, true));
+	}//end testEveryCallOutcomeMatchesTheGoldenFile()
+
+	/**
+	 * A templated source sends each item through the source its own record names.
+	 *
+	 * @return void
+	 */
+	public function testTemplatedSourceSendsEachItemThroughItsOwnSource(): void {
+		$this->givenOwner();
+		$sources = $this->givenBoardSources();
+
+		$looked = [];
+		$this->objectService->method('find')->willReturnCallback(
+			static function (...$arguments) use ($sources, &$looked): ?ObjectEntity {
+				$arguments = LegacyObjectArgs::positional(method: 'find', args: $arguments);
+				$looked[] = $arguments[0];
+
+				return ($sources[$arguments[0]] ?? null);
+			}
+		);
+
+		$sent = [];
+		$this->callService->expects($this->exactly(3))->method('callAsync')->willReturnCallback(
+			function (...$arguments) use (&$sent): FulfilledPromise {
+				$sent[] = $arguments[0]->getUuid();
+
+				return $this->promisedLog(statusCode: 201, body: '{"id":"posted"}', statusMessage: 'Created');
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['channel' => 'werk-nl']],
+				['json' => ['channel' => 'linkedin']],
+				['json' => ['channel' => 'werk-nl']],
+			],
+			array_merge($this->config(), ['source' => 'jobboard-{{ json.channel }}']),
+			$this->context()
+		));
+
+		$this->assertSame(['werk-nl-uuid', 'linkedin-uuid', 'werk-nl-uuid'], $sent);
+		$this->assertSame(['jobboard-werk-nl', 'jobboard-linkedin'], $looked);
+		$this->assertSame('jobboard-werk-nl', $out[0]['json']['echo']['source']);
+		$this->assertSame('jobboard-linkedin', $out[1]['json']['echo']['source']);
+		$this->assertSame('linkedin-uuid', $out[1]['json']['echo']['sourceId']);
+
+	}//end testTemplatedSourceSendsEachItemThroughItsOwnSource()
+
+	/**
+	 * Under `continue`, an item whose board has no source fails alone and the others are sent.
+	 *
+	 * @return void
+	 */
+	public function testUnresolvedTemplatedSourceFailsOnlyItsItemUnderContinue(): void {
+		$this->givenOwner();
+		$sources = $this->givenBoardSources();
+		$this->objectService->method('find')->willReturnCallback(
+			static function (...$arguments) use ($sources): ?ObjectEntity {
+				$arguments = LegacyObjectArgs::positional(method: 'find', args: $arguments);
+				return ($sources[$arguments[0]] ?? null);
+			}
+		);
+
+		$this->callService->expects($this->exactly(2))->method('callAsync')->willReturn(
+			$this->promisedLog(statusCode: 201, body: '{"id":"posted"}', statusMessage: 'Created')
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['channel' => 'werk-nl']],
+				['json' => ['channel' => 'indeed']],
+				['json' => ['channel' => 'linkedin']],
+			],
+			array_merge($this->config(), ['source' => 'jobboard-{{ json.channel }}', 'onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertCount(3, $out);
+		$this->assertSame(201, $out[0]['json']['echo']['status']);
+		$this->assertSame(201, $out[2]['json']['echo']['status']);
+		$this->assertArrayNotHasKey('echo', $out[1]['json']);
+
+		$failed = $out[1]['json'][FlowNodeSupport::ERROR_KEY];
+		$this->assertSame('source', $failed['kind']);
+		$this->assertSame('jobboard-indeed', $failed['source']);
+		$this->assertStringContainsString('No source configured: "jobboard-indeed"', $failed['message']);
+		$this->assertSame(1, $out[1]['pairedItem']['item']);
+
+	}//end testUnresolvedTemplatedSourceFailsOnlyItsItemUnderContinue()
+
+	/**
+	 * Under the default policy, an unresolved per-item source refuses the step before any request.
+	 *
+	 * @return void
+	 */
+	public function testUnresolvedTemplatedSourceUnderStopMakesNoRequest(): void {
+		$this->givenOwner();
+		$sources = $this->givenBoardSources();
+		$this->objectService->method('find')->willReturnCallback(
+			static function (...$arguments) use ($sources): ?ObjectEntity {
+				$arguments = LegacyObjectArgs::positional(method: 'find', args: $arguments);
+				return ($sources[$arguments[0]] ?? null);
+			}
+		);
+		$this->callService->expects($this->never())->method('callAsync');
+
+		$this->expectException(FlowNodeException::class);
+		$this->expectExceptionMessage('No source configured: "jobboard-indeed". This item makes no request.');
+
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['channel' => 'werk-nl']], ['json' => ['channel' => 'indeed']]],
+			array_merge($this->config(), ['source' => 'jobboard-{{ json.channel }}']),
+			$this->context()
+		));
+
+	}//end testUnresolvedTemplatedSourceUnderStopMakesNoRequest()
+
+	/**
+	 * A templated source that renders empty for an item names no source and makes no lookup.
+	 *
+	 * @return void
+	 */
+	public function testTemplatedSourceRenderingEmptyFailsWithoutALookup(): void {
+		$this->givenOwner();
+		$this->objectService->expects($this->never())->method('find');
+		$this->callService->expects($this->never())->method('callAsync');
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => []]],
+			array_merge($this->config(), ['source' => '{{ json.channel }}', 'onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertSame('', $out[0]['json'][FlowNodeSupport::ERROR_KEY]['source']);
+		$this->assertSame('No source configured: "". This item makes no request.', $out[0]['json'][FlowNodeSupport::ERROR_KEY]['message']);
+
+	}//end testTemplatedSourceRenderingEmptyFailsWithoutALookup()
+
+	/**
+	 * Two job board sources keyed by their reference.
+	 *
+	 * @return array<string, ObjectEntity> The sources.
+	 */
+	private function givenBoardSources(): array {
+		$sources = [];
+		foreach (['werk-nl', 'linkedin'] as $board) {
+			$source = new ObjectEntity();
+			$source->setUuid($board . '-uuid');
+			$source->setObject(['location' => 'https://' . $board . '.example.org', 'isEnabled' => true]);
+			$sources['jobboard-' . $board] = $source;
+		}
+
+		return $sources;
+	}//end givenBoardSources()
 
 	/**
 	 * The step's default configuration used by most tests.
@@ -882,7 +1155,7 @@ class SourceCallNodeTest extends TestCase {
 			$items[] = ['json' => ['n' => $number]];
 		}
 
-		$out = $this->node->execute($items, $this->config(), $this->context());
+		$out = $this->node->execute(new FlowNodeCall($items, $this->config(), $this->context()));
 
 		$this->assertSame(
 			FlowConcurrency::DEFAULT_LIMIT,
@@ -943,11 +1216,11 @@ class SourceCallNodeTest extends TestCase {
 			$items[] = ['json' => ['n' => $number]];
 		}
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			$items,
 			array_merge($this->config(), ['endpoint' => '/get/{{ n }}', 'concurrency' => 2]),
 			$this->context()
-		);
+		));
 
 		$this->assertSame(2, $peak, 'the authored concurrency limit was not honoured');
 		$this->assertCount(9, $out);
@@ -996,13 +1269,293 @@ class SourceCallNodeTest extends TestCase {
 		$this->expectException(UnexpectedValueException::class);
 		$this->expectExceptionMessageMatches('/path traversal/');
 
-		$this->node->execute(
+		$this->node->execute(new FlowNodeCall(
 			$items,
 			array_merge($this->config(), ['endpoint' => '/get/{{ path }}']),
 			$this->context()
-		);
+		));
 
 	}//end testAnOutOfBoundsEndpointOnALaterItemPreventsEveryCall()
+
+	/**
+	 * A raw publiccode.yml, served as text/plain, becomes an object with `decode: yaml`.
+	 *
+	 * @return void
+	 */
+	public function testDecodeYamlReadsARawPubliccodeFile(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$this->callService->method('callAsync')->willReturn(
+			$this->promisedLog(
+				statusCode: 200,
+				body: $this->fixture(name: 'publiccode-v0.4-conductionnl-opencatalogi.yml'),
+				contentType: 'text/plain; charset=utf-8'
+			)
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['decode' => 'yaml']), $this->context()));
+
+		$body = $out[0]['json']['echo']['body'];
+		$this->assertIsArray($body);
+		$this->assertSame('0.4', $body['publiccodeYmlVersion']);
+		$this->assertSame('OpenCatalogi', $body['name']);
+		$this->assertSame('https://github.com/ConductionNL/opencatalogi', $body['url']);
+
+	}//end testDecodeYamlReadsARawPubliccodeFile()
+
+	/**
+	 * A contents API answer becomes the file it carries, not its envelope.
+	 *
+	 * @return void
+	 */
+	public function testDecodeBase64YamlReadsAContentsApiAnswer(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$this->callService->method('callAsync')->willReturn(
+			$this->promisedLog(statusCode: 200, body: $this->fixture(name: 'github-contents-v0.4-opencatalogi.json'))
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['decode' => 'base64+yaml']), $this->context()));
+
+		$body = $out[0]['json']['echo']['body'];
+		$this->assertSame('OpenCatalogi', $body['name']);
+		$this->assertArrayNotHasKey('sha', $body, 'The envelope must not leak into the decoded file.');
+
+	}//end testDecodeBase64YamlReadsAContentsApiAnswer()
+
+	/**
+	 * Without `decode`, a YAML file served as text/plain stays a string, as before.
+	 *
+	 * @return void
+	 */
+	public function testAutoDoesNotSniffYamlInPlainText(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$yaml = $this->fixture(name: 'publiccode-v0.2-amsterdam-signals-frontend.yml');
+		$this->callService->method('callAsync')->willReturn(
+			$this->promisedLog(statusCode: 200, body: $yaml, contentType: 'text/plain; charset=utf-8')
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
+
+		$this->assertSame($yaml, $out[0]['json']['echo']['body']);
+
+	}//end testAutoDoesNotSniffYamlInPlainText()
+
+	/**
+	 * A fulfilled call whose response carries the given body and transport encoding.
+	 *
+	 * @param mixed  $body     The stored body.
+	 * @param string $encoding The encoding `CallService` recorded.
+	 *
+	 * @return FulfilledPromise
+	 */
+	private function promisedEncodedLog(mixed $body, string $encoding): FulfilledPromise {
+		$callLog = $this->callLog(statusCode: 200, body: '');
+		$object = $callLog->getObject();
+		$object['response']['body'] = $body;
+		$object['response']['encoding'] = $encoding;
+		$callLog->setObject($object);
+
+		return new FulfilledPromise($callLog);
+	}//end promisedEncodedLog()
+
+	/**
+	 * Under `auto`, a body `CallService` stored as base64 is handed on untouched.
+	 *
+	 * @return void
+	 */
+	public function testAutoHandsOnATransportBase64BodyUntouched(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$stored = base64_encode("{\"name\":\"Caf\xe9\"}");
+		$this->callService->method('callAsync')->willReturn($this->promisedEncodedLog(body: $stored, encoding: 'ISO-8859-1'));
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], $this->config(), $this->context()));
+
+		$this->assertSame($stored, $out[0]['json']['echo']['body']);
+	}//end testAutoHandsOnATransportBase64BodyUntouched()
+
+	/**
+	 * A named mode undoes the transport base64 before decoding.
+	 *
+	 * @return void
+	 */
+	public function testANamedModeUndoesTheTransportBase64First(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->method('callAsync')->willReturn(
+			$this->promisedEncodedLog(body: base64_encode('{"name":"OpenCatalogi","n":2}'), encoding: 'binary')
+		);
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['decode' => 'json']), $this->context()));
+
+		$this->assertSame(['name' => 'OpenCatalogi', 'n' => 2], $out[0]['json']['echo']['body']);
+	}//end testANamedModeUndoesTheTransportBase64First()
+
+	/**
+	 * A named mode reads a missing body as an empty one, so a JSON reading fails the item as a decode error.
+	 *
+	 * @return void
+	 */
+	public function testANamedModeReadsAMissingBodyAsEmpty(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->method('callAsync')->willReturn($this->promisedEncodedLog(body: null, encoding: 'UTF-8'));
+
+		try {
+			$this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['decode' => 'json']), $this->context()));
+			$this->fail('An empty body must not decode as JSON.');
+		} catch (FlowNodeException $exception) {
+			$this->assertSame('decode', $exception->getDetails()['kind']);
+			$this->assertSame('json', $exception->getDetails()['decode']);
+		}
+	}//end testANamedModeReadsAMissingBodyAsEmpty()
+
+	/**
+	 * Mapping entries without a string target or selector are skipped; the others are written.
+	 *
+	 * @return void
+	 */
+	public function testMappingEntriesWithoutStringTargetOrSelectorAreSkipped(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->method('callAsync')->willReturn($this->promisedLog(statusCode: 200, body: '{"status":"ok"}'));
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['keep' => 1]]],
+			array_merge($this->config(), ['responseMapping' => [0 => '$.status', 'numeric' => 5, 'mapped' => '$.status']]),
+			$this->context()
+		));
+
+		$this->assertSame('ok', $out[0]['json']['mapped']);
+		$this->assertArrayNotHasKey('numeric', $out[0]['json']);
+		$this->assertArrayNotHasKey(0, $out[0]['json']);
+		$this->assertSame(1, $out[0]['json']['keep']);
+	}//end testMappingEntriesWithoutStringTargetOrSelectorAreSkipped()
+
+	/**
+	 * One malformed file among good ones fails only its own item, with kind `decode`.
+	 *
+	 * @return void
+	 */
+	public function testMalformedFileFailsOnlyItsItem(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$responses = [
+			$this->promisedLog(200, $this->fixture(name: 'publiccode-v0.2-amsterdam-signals-frontend.yml'), 'OK', 'text/plain'),
+			$this->promisedLog(200, $this->fixture(name: 'publiccode-malformed.yml'), 'OK', 'text/plain'),
+			$this->promisedLog(200, $this->fixture(name: 'publiccode-v0.4-conductionnl-opencatalogi.yml'), 'OK', 'text/plain'),
+		];
+		$this->callService->method('callAsync')->willReturnCallback(
+			static function () use (&$responses) {
+				return array_shift($responses);
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['n' => 1]], ['json' => ['n' => 2]], ['json' => ['n' => 3]]],
+			array_merge($this->config(), ['decode' => 'yaml', 'onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertCount(3, $out);
+		$this->assertSame('0.2', $out[0]['json']['echo']['body']['publiccodeYmlVersion']);
+		$this->assertSame('0.4', $out[2]['json']['echo']['body']['publiccodeYmlVersion']);
+
+		$this->assertArrayNotHasKey('echo', $out[1]['json'], 'An unreadable file must not look like a read one.');
+		$error = $out[1]['json'][FlowNodeSupport::ERROR_KEY];
+		$this->assertSame('decode', $error['kind']);
+		$this->assertSame(200, $error['status']);
+		$this->assertStringContainsString('yaml', $error['message']);
+		$this->assertStringContainsString('line 7', $error['message']);
+
+	}//end testMalformedFileFailsOnlyItsItem()
+
+	/**
+	 * Under the default policy a malformed file raises; it never maps to an empty object.
+	 *
+	 * @return void
+	 */
+	public function testMalformedFileRaisesUnderDefaultPolicy(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$this->callService->method('callAsync')->willReturn(
+			$this->promisedLog(200, $this->fixture(name: 'publiccode-malformed.yml'), 'OK', 'text/plain')
+		);
+
+		try {
+			$this->node->execute(new FlowNodeCall([['json' => []]], array_merge($this->config(), ['decode' => 'yaml']), $this->context()));
+			$this->fail('A malformed file must raise.');
+		} catch (FlowNodeException $exception) {
+			$this->assertSame('decode', $exception->getDetails()['kind']);
+		}
+
+	}//end testMalformedFileRaisesUnderDefaultPolicy()
+
+	/**
+	 * An unknown decode mode is refused when the flow is saved.
+	 *
+	 * @return void
+	 */
+	public function testValidateRejectsUnknownDecodeMode(): void {
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageMatches('/decode/');
+
+		$this->node->validateConfig(array_merge($this->config(), ['decode' => 'yml']));
+
+	}//end testValidateRejectsUnknownDecodeMode()
+
+	/**
+	 * Every key the node reads is declared, so a preflight that refuses
+	 * undeclared keys accepts a step that sets `onError`, `acceptStatuses` or
+	 * `responseMapping`. Before, `onError: continue` was refused at save and one
+	 * failed file cost the whole page.
+	 *
+	 * @return void
+	 */
+	public function testKeysTheNodeReadsAreDeclared(): void {
+		$config = array_merge(
+			$this->config(),
+			['onError' => 'continue', 'acceptStatuses' => [404], 'responseMapping' => ['n' => 'id'], 'decode' => 'yaml']
+		);
+
+		$this->assertSame([], array_values(array_diff(array_keys($config), $this->node->configKeys())));
+		$this->node->validateConfig($config);
+
+		$form = array_column($this->node->configForm(), null, 'key');
+		$this->assertArrayHasKey('onError', $form);
+
+	}//end testKeysTheNodeReadsAreDeclared()
+
+	/**
+	 * An unknown onError policy is refused at save.
+	 *
+	 * @return void
+	 */
+	public function testValidateRejectsUnknownOnErrorPolicy(): void {
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageMatches('/onError/');
+
+		$this->node->validateConfig(array_merge($this->config(), ['onError' => 'skip']));
+
+	}//end testValidateRejectsUnknownOnErrorPolicy()
+
+	/**
+	 * Read a test fixture.
+	 *
+	 * @param string $name The file name under tests/fixtures/publiccode.
+	 *
+	 * @return string The file contents.
+	 */
+	private function fixture(string $name): string {
+		return (string)file_get_contents(__DIR__ . '/../../fixtures/publiccode/' . $name);
+	}//end fixture()
 
 	/**
 	 * The same CallLog, as `callAsync()` hands it back.
@@ -1019,9 +1572,14 @@ class SourceCallNodeTest extends TestCase {
 	 *
 	 * @return FulfilledPromise The CallLog double, already fulfilled.
 	 */
-	private function promisedLog(int $statusCode, string $body, string $statusMessage = 'OK'): FulfilledPromise {
+	private function promisedLog(
+		int $statusCode,
+		string $body,
+		string $statusMessage = 'OK',
+		string $contentType = 'application/json',
+	): FulfilledPromise {
 		return new FulfilledPromise(
-			$this->callLog(statusCode: $statusCode, body: $body, statusMessage: $statusMessage)
+			$this->callLog(statusCode: $statusCode, body: $body, statusMessage: $statusMessage, contentType: $contentType)
 		);
 
 	}//end promisedLog()
@@ -1032,10 +1590,16 @@ class SourceCallNodeTest extends TestCase {
 	 * @param int $statusCode The HTTP status.
 	 * @param string $body The response body.
 	 * @param string $statusMessage The reason phrase.
+	 * @param string $contentType The response Content-Type.
 	 *
 	 * @return ObjectEntity The CallLog double.
 	 */
-	private function callLog(int $statusCode, string $body, string $statusMessage = 'OK'): ObjectEntity {
+	private function callLog(
+		int $statusCode,
+		string $body,
+		string $statusMessage = 'OK',
+		string $contentType = 'application/json',
+	): ObjectEntity {
 		$callLog = new ObjectEntity();
 		$callLog->setUuid('22222222-2222-2222-2222-222222222222');
 		$callLog->setObject(
@@ -1046,7 +1610,7 @@ class SourceCallNodeTest extends TestCase {
 				'response' => [
 					'statusCode' => $statusCode,
 					'statusMessage' => $statusMessage,
-					'headers' => ['Content-Type' => ['application/json']],
+					'headers' => ['Content-Type' => [$contentType]],
 					'body' => $body,
 					'encoding' => 'UTF-8',
 				],
@@ -1055,5 +1619,225 @@ class SourceCallNodeTest extends TestCase {
 
 		return $callLog;
 	}//end callLog()
+
+	/**
+	 * `bodyFrom` sends the mapped object at that item path whole, as JSON.
+	 *
+	 * @return void
+	 */
+	public function testBodyFromSendsTheObjectAtThatPathWhole(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$captured = [];
+		$this->callService->method('callAsync')->willReturnCallback(
+			function (...$arguments) use (&$captured) {
+				$captured = $arguments;
+				return $this->promisedLog(statusCode: 201, body: '{"result":{"sys_id":"abc"}}');
+			}
+		);
+
+		$send = ['name' => 'Zaaksysteem', 'u_bbn_level' => '2', 'install_status' => '1'];
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['usage' => ['uuid' => 'u-1'], 'send' => $send]]],
+			[
+				'source' => 'servicenow',
+				'endpoint' => '/api/now/table/cmdb_ci_appl',
+				'method' => 'POST',
+				'bodyFrom' => 'send',
+				'output' => 'created',
+			],
+			$this->context()
+		));
+
+		$this->assertSame($send, $captured[3]['json']);
+		$this->assertArrayNotHasKey('body', $captured[3]);
+
+	}//end testBodyFromSendsTheObjectAtThatPathWhole()
+
+	/**
+	 * A `bodyFrom` path with no object refuses the step before any call.
+	 *
+	 * @return void
+	 */
+	public function testBodyFromWithoutAnObjectSendsNothing(): void {
+		$this->givenSource();
+		$this->givenOwner();
+		$this->callService->expects($this->never())->method('callAsync');
+
+		$this->expectException(FlowNodeException::class);
+		$this->expectExceptionMessage('did not resolve to an object');
+
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['send' => 'not an object']]],
+			['source' => 'servicenow', 'endpoint' => '/api/now/table/cmdb_ci_appl', 'method' => 'POST', 'bodyFrom' => 'send'],
+			$this->context()
+		));
+
+	}//end testBodyFromWithoutAnObjectSendsNothing()
+
+	/**
+	 * `body` and `bodyFrom` together are refused at save.
+	 *
+	 * @return void
+	 */
+	public function testBodyAndBodyFromTogetherAreRefused(): void {
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessage('Use "body" or "bodyFrom", not both.');
+
+		$this->node->validateConfig(
+			['source' => 'servicenow', 'endpoint' => '/x', 'method' => 'POST', 'body' => ['a' => 1], 'bodyFrom' => 'send']
+		);
+
+	}//end testBodyAndBodyFromTogetherAreRefused()
+
+	/**
+	 * Under `continue` a failed item carries the whole error state, both items
+	 * keep their binary part and position, and the failure is logged once.
+	 *
+	 * @return void
+	 */
+	public function testContinueKeepsBinaryAndLogsTheWholeErrorState(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$responses = [
+			$this->promisedLog(statusCode: 500, body: '{"error":"boom"}', statusMessage: 'Internal Server Error'),
+			$this->promisedLog(statusCode: 200, body: '{"status":"ok"}'),
+		];
+		$this->callService->method('callAsync')->willReturnCallback(
+			static function () use (&$responses) {
+				return array_shift($responses);
+			}
+		);
+
+		$logged = [];
+		$this->logger->expects($this->once())->method('error')->willReturnCallback(
+			static function (string $message, array $context) use (&$logged): void {
+				unset($context['line']);
+				$logged = [$message, $context];
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['n' => 1], 'binary' => ['f' => 'one']], ['json' => ['n' => 2], 'binary' => ['f' => 'two']]],
+			array_merge($this->config(), ['onError' => 'continue', 'id' => 'call-1']),
+			$this->context()
+		));
+
+		$error = $out[0]['json'][FlowNodeSupport::ERROR_KEY];
+		$this->assertSame(
+			['step', 'node', 'status', 'statusMessage', 'kind', 'message', 'source', 'endpoint', 'method'],
+			array_keys($error)
+		);
+		$this->assertSame('step-echo', $error['step']);
+		$this->assertSame('openconnector.source-call', $error['node']);
+		$this->assertSame('GET', $error['method']);
+		$this->assertSame(['json', 'binary', 'pairedItem'], array_keys($out[0]));
+		$this->assertSame(['f' => 'one'], $out[0]['binary']);
+		$this->assertSame(['item' => 0], $out[0]['pairedItem']);
+		$this->assertSame(['json', 'binary', 'pairedItem'], array_keys($out[1]));
+		$this->assertSame(['f' => 'two'], $out[1]['binary']);
+		$this->assertSame(['item' => 1], $out[1]['pairedItem']);
+
+		$this->assertSame('[openconnector.source-call] ' . $error['message'], $logged[0]);
+		$this->assertSame(['file', 'step', 'source', 'endpoint', 'method'], array_keys($logged[1]));
+		$this->assertSame([$error['step'], 'demo-echo-api', '/get', 'GET'], array_slice(array_values($logged[1]), 1));
+
+	}//end testContinueKeepsBinaryAndLogsTheWholeErrorState()
+
+	/**
+	 * A source lookup that fails raises with the reason and makes no request.
+	 *
+	 * @return void
+	 */
+	public function testASourceLookupThatFailsRaisesAndMakesNoRequest(): void {
+		$this->givenOwner();
+		$this->objectService->method('find')->willThrowException(new \RuntimeException('database unavailable'));
+		$this->callService->expects($this->never())->method('callAsync');
+
+		try {
+			$this->node->execute(new FlowNodeCall(
+				[['json' => []]],
+				['source' => 'demo-echo-api', 'endpoint' => '/get', 'method' => 'GET'],
+				$this->context()
+			));
+			$this->fail('Expected the unresolvable source to raise.');
+		} catch (FlowNodeException $exception) {
+			$this->assertSame(
+				'The source "demo-echo-api" named by this step could not be resolved: database unavailable. '
+				. 'No source is created and no request is made.',
+				$exception->getMessage()
+			);
+			$this->assertInstanceOf(\RuntimeException::class, $exception->getPrevious());
+		}
+
+	}//end testASourceLookupThatFailsRaisesAndMakesNoRequest()
+
+	/**
+	 * A logged call links to its source and its call log, under the app's hash router.
+	 *
+	 * @return void
+	 */
+	public function testALoggedCallLinksToItsSourceAndCallLog(): void {
+		$node = $this->nodeWithAppRoot(root: '/index.php/apps/integriq/');
+
+		$actions = $node->logActions([
+			'output' => [
+				'items' => [
+					['json' => ['sourceId' => ' src 1/a ', 'callLog' => 'log-9']],
+					['json' => ['sourceId' => 'src-2', 'callLog' => 'log-10']],
+				],
+			],
+		]);
+
+		$this->assertSame(
+			[
+				['label' => 'Open the source', 'href' => '/index.php/apps/integriq#/sources/src%201%2Fa'],
+				['label' => 'Open the call log', 'href' => '/index.php/apps/integriq#/sources/logs?call=log-9'],
+			],
+			$actions
+		);
+
+	}//end testALoggedCallLinksToItsSourceAndCallLog()
+
+	/**
+	 * An entry without either id offers no links at all.
+	 *
+	 * @return void
+	 */
+	public function testAnEntryWithoutIdsOffersNoLinks(): void {
+		$node = $this->nodeWithAppRoot(root: '/index.php/apps/integriq/');
+
+		$this->assertSame([], $node->logActions(['output' => ['items' => [['json' => ['sourceId' => '  ']]]]]));
+		$this->assertSame([], $node->logActions([]));
+
+	}//end testAnEntryWithoutIdsOffersNoLinks()
+
+	/**
+	 * A node whose URL generator answers the app root for the dashboard route.
+	 *
+	 * @param string $root The app root.
+	 *
+	 * @return SourceCallNode
+	 */
+	private function nodeWithAppRoot(string $root): SourceCallNode {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$urlGenerator = $this->createMock(IURLGenerator::class);
+		$urlGenerator->method('linkToRoute')->with('integriq.ui.dashboard', ['path' => ''])->willReturn($root);
+
+		return new SourceCallNode(
+			callService: $this->callService,
+			concurrency: new FlowConcurrency(),
+			objectService: $this->objectService,
+			flowOwner: new FlowOwner(userManager: $this->userManager, userSession: $this->userSession, l10n: $l10n),
+			l10n: $l10n,
+			urlGenerator: $urlGenerator,
+			logger: $this->logger,
+			decoder: new ResponseDecoder()
+		);
+
+	}//end nodeWithAppRoot()
 
 }//end class

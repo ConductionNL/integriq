@@ -74,7 +74,7 @@
   @spec openspec/specs/sync-editor-ui/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="large"
@@ -86,25 +86,20 @@
 				<p>{{ saveError }}</p>
 			</NcNoteCard>
 
-			<!-- Identity fields — the synchronization's own metadata, so they sit
+			<!-- Identity fields — the synchronization metadata itself, so they sit
 			     above the source → transform → target columns rather than inside
 			     one, stacked and capped short of the modal width. -->
-			<div class="cn-sync-editor__identity">
-				<NcTextField
-					v-model="draft.name"
-					:label="nameLabel"
-					:error="!!nameError"
-					:helperText="nameError"
-					:disabled="saving"
-					required
-					@blur="nameTouched = true" />
-				<NcTextArea
-					v-model="draft.description"
-					:label="t('integriq', 'Description')"
-					:disabled="saving"
-					rows="1"
-					resize="vertical" />
-			</div>
+			<EditorIdentityFields
+				block="cn-sync-editor"
+				:name="draft.name"
+				:description="draft.description"
+				:nameLabel="nameLabel"
+				:nameError="nameError"
+				:disabled="saving"
+				required
+				@update:name="draft.name = $event"
+				@update:description="draft.description = $event"
+				@blur="nameTouched = true" />
 
 			<div class="cn-sync-editor__columns">
 				<!-- ── Source ──────────────────────────────────────────── -->
@@ -131,12 +126,8 @@
 							:type="draft.sourceType"
 							:sourceId="draft.sourceId"
 							:config="draft.sourceConfig"
-							@update:sourceId="
-								(value) => updateDraft('sourceId', value)
-							"
-							@update:config="
-								(value) => updateDraft('sourceConfig', value)
-							" />
+							@update:sourceId="updateDraft('sourceId', $event)"
+							@update:config="updateDraft('sourceConfig', $event)" />
 
 						<label class="cn-sync-editor__label">{{
 							t('integriq', 'Sync mode')
@@ -155,8 +146,7 @@
 								:label="t('integriq', 'Cursor field')"
 								:disabled="saving"
 								@update:modelValue="
-									(value) =>
-										updateSourceConfigField('cursorField', value)
+									updateSourceConfigField('cursorField', $event)
 								" />
 							<label class="cn-sync-editor__label">{{
 								t('integriq', 'Cursor comparator')
@@ -171,6 +161,65 @@
 								"
 								@update:modelValue="onCursorComparatorChange" />
 						</template>
+
+						<NcSelect
+							inputId="cn-sync-editor-ownership-mode"
+							:inputLabel="t('integriq', 'Who owns these records')"
+							:modelValue="selectedOwnershipMode"
+							:options="ownershipModeOptions"
+							:clearable="false"
+							:disabled="saving"
+							data-testid="sync-editor-ownership-mode"
+							@update:modelValue="
+								updateSourceConfigField(
+									'ownershipMode',
+									$event?.id || 'local',
+								)
+							" />
+						<NcSelect
+							inputId="cn-sync-editor-disappearance-policy"
+							:inputLabel="
+								t(
+									'integriq',
+									'When the source stops sending a record',
+								)
+							"
+							:modelValue="selectedDisappearancePolicy"
+							:options="disappearancePolicyOptions"
+							:clearable="false"
+							:disabled="saving"
+							data-testid="sync-editor-disappearance-policy"
+							@update:modelValue="
+								updateSourceConfigField(
+									'disappearancePolicy',
+									$event?.id || 'delete',
+								)
+							" />
+						<NcSelect
+							inputId="cn-sync-editor-source-destroyed"
+							:inputLabel="
+								t(
+									'integriq',
+									'When the source says it destroyed a record',
+								)
+							"
+							:modelValue="selectedSourceDestroyed"
+							:options="sourceDestroyedOptions"
+							:clearable="false"
+							:disabled="saving"
+							data-testid="sync-editor-source-destroyed"
+							@update:modelValue="onSourceDestroyedChange" />
+						<NcNoteCard
+							v-if="purgeSelected"
+							type="warning"
+							data-testid="sync-editor-purge-warning">
+							{{
+								t(
+									'integriq',
+									'A purge deletes the record and its files permanently. Purged files cannot be restored.',
+								)
+							}}
+						</NcNoteCard>
 					</div>
 				</section>
 
@@ -203,12 +252,16 @@
 							:type="draft.targetType"
 							:sourceId="draft.targetId"
 							:config="draft.targetConfig"
-							@update:sourceId="
-								(value) => updateDraft('targetId', value)
-							"
-							@update:config="
-								(value) => updateDraft('targetConfig', value)
-							" />
+							@update:sourceId="updateDraft('targetId', $event)"
+							@update:config="updateDraft('targetConfig', $event)" />
+
+						<!-- REQ-CSD-001: only a register/schema source has an object
+						     to write the push's outcome back onto. -->
+						<SyncWriteBackFields
+							v-if="draft.sourceType === 'register/schema'"
+							:value="draft.writeBack"
+							:disabled="saving"
+							@update:value="updateDraft('writeBack', $event)" />
 
 						<!-- Dry-run result. The row action discards this payload for a
 						     bare toast; here it is the point of pressing Test. -->
@@ -248,10 +301,15 @@
 									{{
 										t(
 											'integriq',
-											'Gate which source records are synchronised. Leave empty to sync everything — raw JSON editing lives in the full editor.',
+											'Gate which source records are synchronised. Leave empty to sync everything. Raw JSON editing lives in the full editor.',
 										)
 									}}
 								</p>
+								<SyncSelectionFields
+									v-if="selectionFields.length > 0"
+									:fields="selectionFields"
+									:values="draft.selection || {}"
+									@update:values="updateDraft('selection', $event)" />
 								<!-- Emits `update` (not `update:node`) — matches the detail page. -->
 								<RuleConditionGroup
 									:node="rootConditionGroup"
@@ -292,9 +350,7 @@
 									:emptyLabel="
 										t('integriq', 'No rules linked yet.')
 									"
-									@input="
-										(value) => updateDraft('actions', value)
-									" />
+									@input="updateDraft('actions', $event)" />
 							</div>
 						</CnTab>
 
@@ -303,18 +359,11 @@
 								<SyncMappingPicker
 									:value="draft.sourceTargetMapping"
 									:hashValue="draft.sourceHashMapping"
-									:targetSourceValue="draft.targetSourceMapping"
 									@update:value="
-										(value) =>
-											updateDraft('sourceTargetMapping', value)
+										updateDraft('sourceTargetMapping', $event)
 									"
 									@update:hashValue="
-										(value) =>
-											updateDraft('sourceHashMapping', value)
-									"
-									@update:targetSourceValue="
-										(value) =>
-											updateDraft('targetSourceMapping', value)
+										updateDraft('sourceHashMapping', $event)
 									" />
 							</div>
 						</CnTab>
@@ -352,9 +401,7 @@
 									:emptyLabel="
 										t('integriq', 'No follow-ups linked yet.')
 									"
-									@input="
-										(value) => updateDraft('followUps', value)
-									" />
+									@input="updateDraft('followUps', $event)" />
 							</div>
 						</CnTab>
 					</CnTabs>
@@ -382,7 +429,7 @@
 					dirty
 						? t(
 								'integriq',
-								'Save first — the dry run tests the saved version',
+								'Save first. The dry run tests the saved version',
 							)
 						: ''
 				"
@@ -393,123 +440,95 @@
 				</template>
 				{{ t('integriq', 'Test') }}
 			</NcButton>
-			<NcButton variant="primary" :disabled="!canSave" @click="onSave">
-				<template #icon>
-					<NcLoadingIcon v-if="saving" :size="20" />
-					<PlusIcon v-else-if="isCreate" :size="20" />
-					<ContentSaveOutlineIcon v-else :size="20" />
-				</template>
-				{{ isCreate ? t('integriq', 'Create') : t('integriq', 'Save') }}
-			</NcButton>
+			<EditorSaveButton
+				:disabled="!canSave"
+				:saving="saving"
+				:isCreate="isCreate"
+				@click="onSave" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnTab, CnTabs } from '@conduction/nextcloud-vue'
+import { CnDialog, CnTab, CnTabs } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
-import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
-	NcDialog,
 	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
-	NcTextArea,
 	NcTextField,
 } from '@nextcloud/vue'
 import ArrowRightIcon from 'vue-material-design-icons/ArrowRight.vue'
-import ContentSaveOutlineIcon from 'vue-material-design-icons/ContentSaveOutline.vue'
 import DatabaseArrowLeftOutlineIcon from 'vue-material-design-icons/DatabaseArrowLeftOutline.vue'
 import DatabaseArrowRightOutlineIcon from 'vue-material-design-icons/DatabaseArrowRightOutline.vue'
 import PlayCircleOutlineIcon from 'vue-material-design-icons/PlayCircleOutline.vue'
-import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import SwapHorizontalIcon from 'vue-material-design-icons/SwapHorizontal.vue'
 import RuleConditionGroup from '../../views/Rule/RuleConditionGroup.vue'
 import SyncConfigWidget from '../../views/Synchronization/SyncConfigWidget.vue'
 import SyncMappingPicker from '../../views/Synchronization/SyncMappingPicker.vue'
 import SyncReferenceList from '../../views/Synchronization/SyncReferenceList.vue'
-import { NEXTCLOUD_FORM_KIND } from '../../views/Synchronization/formsBridge.js'
+import SyncSelectionFields from '../../views/Synchronization/SyncSelectionFields.vue'
+import SyncWriteBackFields from '../../views/Synchronization/SyncWriteBackFields.vue'
+import EditorIdentityFields from './EditorIdentityFields.vue'
+import EditorSaveButton from './EditorSaveButton.vue'
+import confirmSave from '../../mixins/confirmSave.js'
+import namedEditorDialog from '../../mixins/namedEditorDialog.js'
+import syncKindOptions from '../../mixins/syncKindOptions.js'
+import {
+	disappearancePolicyError,
+	disappearancePolicyOptions,
+	ownershipModeOptions,
+	purges,
+	sourceDestroyedOptions,
+} from '../../views/Synchronization/ownershipOptions.js'
+import {
+	compileSelection,
+	extractSelection,
+	selectionFieldsOf,
+} from '../../views/Synchronization/selectionConditions.js'
 import {
 	CURSOR_COMPARATOR_OPTIONS,
 	emptyDraft,
 	fetchBridgeStatus,
-	NEXTCLOUD_FORM_OPTION,
-	NEXTCLOUD_TABLE_OPTION,
 	normaliseConditions,
 	serializeConditions,
 	SYNC_MODE_OPTIONS,
 	TYPE_OPTIONS,
 } from '../../views/Synchronization/syncDraft.js'
-import { NEXTCLOUD_TABLE_KIND } from '../../views/Synchronization/tablesBridge.js'
-
-/** A name has to carry at least one letter or digit — punctuation alone is not a name. */
-const NAME_PATTERN = /[\p{L}\p{N}]/u
+import { editorSlotScopeProps } from '../editorSlotScope.js'
 
 export default {
 	name: 'SynchronizationEditorModal',
 
 	components: {
+		EditorSaveButton,
+		EditorIdentityFields,
 		CnTab,
 		CnTabs,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,
-		NcTextArea,
 		NcTextField,
 		RuleConditionGroup,
 		SyncConfigWidget,
 		SyncMappingPicker,
 		SyncReferenceList,
+		SyncSelectionFields,
+		SyncWriteBackFields,
 		ArrowRightIcon,
-		ContentSaveOutlineIcon,
 		DatabaseArrowLeftOutlineIcon,
 		DatabaseArrowRightOutlineIcon,
 		PlayCircleOutlineIcon,
-		PlusIcon,
 		SwapHorizontalIcon,
 	},
 
-	props: {
-		/** Slot scope: whether CnIndexPage wants the form dialog open. */
-		show: {
-			type: Boolean,
-			default: false,
-		},
+	mixins: [namedEditorDialog, confirmSave, syncKindOptions],
 
-		/** Slot scope: the row being edited, or `null` in create mode. */
-		item: {
-			type: Object,
-			default: null,
-		},
-
-		/** Slot scope: the effective JSON schema. Unused — the fields are bespoke. */
-		schema: {
-			type: Object,
-			default: null,
-		},
-
-		/**
-		 * Slot scope: persists the object through CnIndexPage's own save path
-		 * and refreshes the list. Saving here instead of calling this would
-		 * leave the index stale until a reload — the built-in refresh only runs
-		 * inside that handler — and would write to a different store than the
-		 * one the list reads from.
-		 */
-		confirm: {
-			type: Function,
-			default: null,
-		},
-
-		/** Slot scope: closes the form dialog on CnIndexPage. */
-		close: {
-			type: Function,
-			default: null,
-		},
-	},
+	props: { ...editorSlotScopeProps },
 
 	data() {
 		return {
@@ -533,10 +552,6 @@ export default {
 	},
 
 	computed: {
-		isCreate() {
-			return !this.item
-		},
-
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
 		itemIdString() {
 			return this.item?.id != null ? String(this.item.id) : ''
@@ -547,33 +562,6 @@ export default {
 			return this.isCreate
 				? this.t('integriq', 'Create synchronization')
 				: this.t('integriq', 'Edit synchronization')
-		},
-
-		/**
-		 * Required marker on the label. NcTextField/NcInputField has no
-		 * `required` prop and renders no marker of its own, so the ` *` suffix
-		 * is appended here — the same convention CnFormDialog uses for
-		 * schema-required fields. `name` is the schema's only required property.
-		 *
-		 * @return {string} Label text.
-		 *
-		 * @spec openspec/specs/sync-editor-ui/spec.md
-		 */
-		nameLabel() {
-			return this.t('integriq', 'Name') + ' *'
-		},
-
-		/** @spec openspec/specs/sync-editor-ui/spec.md */
-		nameError() {
-			if (!this.draft.name) {
-				return this.nameTouched ? this.t('integriq', 'Name is required') : ''
-			}
-			return NAME_PATTERN.test(this.draft.name)
-				? ''
-				: this.t(
-						'integriq',
-						'Name must contain at least one letter or number',
-					)
 		},
 
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
@@ -593,72 +581,6 @@ export default {
 			)
 		},
 
-		/**
-		 * Kind options shared by both selectors. An already-configured
-		 * `nextcloud-table` stays visible even if the Tables app is later
-		 * disabled, so an existing record never silently loses its type.
-		 *
-		 * @return {Array<object>} Type options.
-		 *
-		 * @spec openspec/specs/sync-editor-ui/spec.md#requirement-table-picker-for-the-nextcloud-table-sourcetarget-kind-req-syncui-006
-		 */
-		typeOptions() {
-			const usesTable =
-				this.draft?.sourceType === NEXTCLOUD_TABLE_KIND
-				|| this.draft?.targetType === NEXTCLOUD_TABLE_KIND
-			if (this.tablesEnabled || usesTable) {
-				return [...TYPE_OPTIONS, NEXTCLOUD_TABLE_OPTION]
-			}
-			return TYPE_OPTIONS
-		},
-
-		/**
-		 * Kind options offered in the SOURCE selector only. `nextcloud-form` is
-		 * appended here and never to the shared list the target selector uses —
-		 * it is a source-only type (nextcloud-forms-connector REQ-002).
-		 *
-		 * @return {Array<object>} Source type options.
-		 *
-		 * @spec openspec/specs/sync-editor-ui/spec.md#requirement-form-picker-for-the-nextcloud-form-source-kind-req-syncui-008
-		 */
-		sourceTypeOptions() {
-			const usesForm = this.draft?.sourceType === NEXTCLOUD_FORM_KIND
-			if (this.formsEnabled || usesForm) {
-				return [...this.typeOptions, NEXTCLOUD_FORM_OPTION]
-			}
-			return this.typeOptions
-		},
-
-		/** @spec openspec/specs/sync-editor-ui/spec.md */
-		selectedSourceType() {
-			return (
-				this.sourceTypeOptions.find(
-					(opt) => opt.id === this.draft?.sourceType,
-				) || TYPE_OPTIONS[0]
-			)
-		},
-
-		/** @spec openspec/specs/sync-editor-ui/spec.md */
-		selectedTargetType() {
-			return (
-				this.typeOptions.find((opt) => opt.id === this.draft?.targetType)
-				|| TYPE_OPTIONS[1]
-			)
-		},
-
-		/** @spec openspec/specs/sync-editor-ui/spec.md */
-		syncModeOptions() {
-			return SYNC_MODE_OPTIONS
-		},
-
-		/** @spec openspec/specs/sync-editor-ui/spec.md */
-		selectedSyncMode() {
-			return (
-				SYNC_MODE_OPTIONS.find((opt) => opt.id === this.draft?.syncMode)
-				|| SYNC_MODE_OPTIONS[0]
-			)
-		},
-
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
 		cursorComparatorOptions() {
 			return CURSOR_COMPARATOR_OPTIONS
@@ -673,6 +595,107 @@ export default {
 			)
 		},
 
+		/**
+		 * The ownership mode options (REQ-SOR-001).
+		 *
+		 * @return {Array<{id: string, label: string}>}
+		 * @spec openspec/specs/source-owned-records/spec.md#requirement-a-record-maintained-from-a-source-says-who-owns-it-req-sor-001
+		 */
+		ownershipModeOptions() {
+			return ownershipModeOptions()
+		},
+
+		/**
+		 * The declared ownership mode, `local` when none is declared.
+		 *
+		 * @return {{id: string, label: string}}
+		 * @spec openspec/specs/source-owned-records/spec.md#requirement-a-record-maintained-from-a-source-says-who-owns-it-req-sor-001
+		 */
+		selectedOwnershipMode() {
+			const options = this.ownershipModeOptions
+			const current = this.draft?.sourceConfig?.ownershipMode
+			return options.find((opt) => opt.id === current) || options[0]
+		},
+
+		/**
+		 * The disappearance policy options (REQ-SOR-002).
+		 *
+		 * @return {Array<{id: string, label: string}>}
+		 * @spec openspec/specs/source-owned-records/spec.md#requirement-what-happens-when-a-record-disappears-is-declared-not-hardcoded-req-sor-002
+		 */
+		disappearancePolicyOptions() {
+			return disappearancePolicyOptions()
+		},
+
+		/**
+		 * The declared disappearance policy. A value the engine does not know
+		 * is shown as itself rather than as the default, so an administrator
+		 * sees the typo instead of a policy that is not in force.
+		 *
+		 * @return {{id: string, label: string}}
+		 * @spec openspec/specs/source-owned-records/spec.md#requirement-what-happens-when-a-record-disappears-is-declared-not-hardcoded-req-sor-002
+		 */
+		selectedDisappearancePolicy() {
+			const options = this.disappearancePolicyOptions
+			const current = this.draft?.sourceConfig?.disappearancePolicy
+			if (current === undefined || current === null || current === '') {
+				return options[0]
+			}
+			return (
+				options.find((opt) => opt.id === current) || {
+					id: current,
+					label: String(current),
+				}
+			)
+		},
+
+		/**
+		 * What a destruction notice does (REQ-SDP-002).
+		 *
+		 * @return {Array<{id: string, label: string}>}
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 */
+		sourceDestroyedOptions() {
+			return sourceDestroyedOptions()
+		},
+
+		/**
+		 * The declared destruction notice choice, the policy when none is declared.
+		 *
+		 * @return {{id: string, label: string}}
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 */
+		selectedSourceDestroyed() {
+			const options = this.sourceDestroyedOptions
+			const current = this.draft?.sourceConfig?.onSourceDestroyed || ''
+			return (
+				options.find((opt) => opt.id === current) || {
+					id: current,
+					label: String(current),
+				}
+			)
+		},
+
+		/**
+		 * Whether this synchronization purges, so the form can say a purge is final.
+		 *
+		 * @return {boolean}
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-synchronization-can-purge-a-vanished-record-and-its-files-req-sdp-001
+		 */
+		purgeSelected() {
+			return purges(this.draft?.sourceConfig)
+		},
+
+		/**
+		 * The selection fields this synchronization declares (REQ-CMKT-002).
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
+		 */
+		selectionFields() {
+			return selectionFieldsOf(this.draft?.sourceConfig)
+		},
+
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
 		rootConditionGroup() {
 			return normaliseConditions(this.draft?.conditions)
@@ -685,23 +708,6 @@ export default {
 			} catch (_e) {
 				return String(this.testResult)
 			}
-		},
-	},
-
-	watch: {
-		show: {
-			immediate: true,
-			/**
-			 * Re-seed the draft every time the dialog opens, so a cancelled edit
-			 * leaves nothing behind for the next one.
-			 *
-			 * @param {boolean} value Whether the dialog is now open.
-			 *
-			 * @spec openspec/specs/sync-editor-ui/spec.md
-			 */
-			handler(value) {
-				if (value) this.seedDraft()
-			},
 		},
 	},
 
@@ -733,8 +739,20 @@ export default {
 						base[key] = this.item[key]
 					}
 				}
-				base.conditions = normaliseConditions(this.item.conditions)
+				// A declared selection is read out of the stored conditions;
+				// the builder gets the rest (REQ-CMKT-002).
+				const { values, rest } = extractSelection(
+					selectionFieldsOf(base.sourceConfig),
+					this.item.conditions,
+				)
+				base.selection = values
+				base.conditions = normaliseConditions(rest)
+			} else {
+				base.selection = {}
 			}
+			// writeBack is not in emptyDraft: the detail page shares that and
+			// does not edit it. Null means the record declares none.
+			base.writeBack = this.item?.writeBack ?? null
 			this.draft = base
 			this.originalSignature = JSON.stringify(base)
 		},
@@ -765,6 +783,22 @@ export default {
 				...(this.draft.sourceConfig || {}),
 				[key]: value,
 			})
+		},
+
+		/**
+		 * Write the destruction notice choice; the default leaves the key out.
+		 *
+		 * @param {?object} option the picked option
+		 *
+		 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+		 */
+		onSourceDestroyedChange(option) {
+			const rest = { ...(this.draft.sourceConfig || {}) }
+			delete rest.onSourceDestroyed
+			if (option?.id) {
+				rest.onSourceDestroyed = option.id
+			}
+			this.updateDraft('sourceConfig', rest)
 		},
 
 		/**
@@ -815,12 +849,6 @@ export default {
 			this.updateDraft('conditions', node)
 		},
 
-		/** @spec openspec/specs/sync-editor-ui/spec.md */
-		onCancel() {
-			if (this.saving) return
-			this.close?.()
-		},
-
 		/**
 		 * Run the dry run against the SAVED record. Guarded to edit mode and a
 		 * clean draft by the button itself; the endpoint takes only an id.
@@ -858,42 +886,67 @@ export default {
 		},
 
 		/**
-		 * Persist the draft through CnIndexPage's `confirm` binding rather than
-		 * saving here directly — that is what runs the index's list refresh and
-		 * keeps the write in the store the list reads from.
+		 * The object to save: the draft merged over `item` so fields this
+		 * dialog does not edit survive, `conditions` in the schema's wire shape.
+		 * A write-back is sent when declared; one the user emptied is sent as
+		 * `{}` so the stored one does not survive the merge (REQ-CSD-001); a
+		 * record that never had one gets no `writeBack` key at all.
 		 *
-		 * The draft is merged over `item` so fields this dialog does not edit
-		 * (slug, version, status, the engine-managed hashes and timestamps)
-		 * survive; no `id` means create. `conditions` is re-serialised to the
-		 * schema's `array<object>` wire shape on the way out.
+		 * @return {object} the payload for `confirm`
 		 *
-		 * @return {Promise<void>} Resolves once the save has settled.
+		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
+		 */
+		savePayload() {
+			const { writeBack, selection, ...draft } = this.draft
+			const payload = {
+				...(this.item || {}),
+				...draft,
+				conditions: [
+					...serializeConditions(this.draft.conditions),
+					...compileSelection(selectionFieldsOf(draft.sourceConfig), selection),
+				],
+			}
+			delete payload.writeBack
+			if (writeBack) {
+				payload.writeBack = writeBack
+			} else if (this.item?.writeBack) {
+				payload.writeBack = {}
+			}
+			return payload
+		},
+
+		/**
+		 * Refuse an unknown disappearance policy at save (REQ-SOR-002), rather
+		 * than discovering it at the first run that deletes nothing.
 		 *
+		 * @return {Promise<boolean>} True when the policy was refused.
+		 * @spec openspec/specs/source-owned-records/spec.md#requirement-what-happens-when-a-record-disappears-is-declared-not-hardcoded-req-sor-002
+		 */
+		async saveRefused() {
+			this.saveError = await disappearancePolicyError(this.draft.sourceConfig)
+			return this.saveError !== ''
+		},
+
+		/**
+		 * The toast after a save.
+		 *
+		 * @return {string} The translated text.
 		 * @spec openspec/specs/sync-editor-ui/spec.md
 		 */
-		async onSave() {
-			if (!this.canSave) return
-			this.saving = true
-			this.saveError = ''
-			try {
-				await this.confirm({
-					...(this.item || {}),
-					...this.draft,
-					conditions: serializeConditions(this.draft.conditions),
-				})
-				showSuccess(
-					this.isCreate
-						? this.t('integriq', 'Synchronization created')
-						: this.t('integriq', 'Synchronization saved'),
-				)
-				this.close?.()
-			} catch (err) {
-				this.saveError =
-					err?.message
-					|| this.t('integriq', 'Failed to save synchronization')
-			} finally {
-				this.saving = false
-			}
+		savedText() {
+			return this.isCreate
+				? this.t('integriq', 'Synchronization created')
+				: this.t('integriq', 'Synchronization saved')
+		},
+
+		/**
+		 * The reason shown when a save fails without one.
+		 *
+		 * @return {string} The translated text.
+		 * @spec openspec/specs/sync-editor-ui/spec.md
+		 */
+		saveFailedText() {
+			return this.t('integriq', 'Failed to save synchronization')
 		},
 	},
 }

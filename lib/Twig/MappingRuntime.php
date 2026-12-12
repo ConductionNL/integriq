@@ -3,8 +3,11 @@
 /**
  * Integriq Mapping Twig Runtime.
  *
- * Runtime class invoked by the MappingExtension Twig filters/functions to
- * perform encoding, mapping execution and source/file lookups.
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Runtime behind the mapping functions Integriq contributes to OpenRegister's engine
+ * (MappingFunctionRegistrationListener): calls, file reads and contract id lookups.
  *
  * @category Twig
  * @package  OCA\Integriq\Twig
@@ -22,7 +25,7 @@
  * `OCA\OpenRegister\Twig\MappingRuntime`; the three that need Integriq's
  * own services — callSource, getTargetIdByOriginId, getOriginIdByTargetId — are
  * contributed to that engine via `RegisterMappingFunctionsEvent`
- * (see Listener\MappingFunctionRegistrationListener).
+ * (see MappingFunctionRegistrationListener).
  *
  * This copy is retained only while Integriq's own MappingService still
  * exists. Do NOT add functions here: a function registered on this environment
@@ -36,15 +39,19 @@
 namespace OCA\Integriq\Twig;
 
 use GuzzleHttp\Exception\GuzzleException;
-use OC\Files\Node\File;
-use OCA\Integriq\Service\CallService;
-use OCA\Integriq\Service\MappingService;
-use OCA\Integriq\Service\SourceMappingService;
-use OCA\Integriq\Service\SynchronizationContractService;
+use InvalidArgumentException;
+use OCA\Integriq\Service\CallServiceInterface;
+use OCA\Integriq\Service\MappingLookupInterface;
+use OCA\Integriq\Service\MappingServiceInterface;
+use OCA\Integriq\Service\SourceMappingServiceInterface;
+use OCA\Integriq\Service\SynchronizationContractServiceInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\FileService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\DB\Exception;
+use OCP\Files\File;
+use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Uid\UuidV4;
 use Twig\Error\LoaderError;
@@ -64,21 +71,49 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param MappingService $mappingService Service that executes mappings.
-	 * @param CallService $callService Service that performs outbound calls.
+	 * @param MappingServiceInterface $mappingService Service that executes mappings.
+	 * @param CallServiceInterface $callService Service that performs outbound calls.
 	 * @param FileService $fileService Service that resolves file metadata.
-	 * @param SourceMappingService $objectService Service that resolves OR objects.
-	 * @param SynchronizationContractService $synchronizationContractService Service for contract lookups.
+	 * @param SourceMappingServiceInterface $objectService Service that resolves OR objects.
+	 * @param SynchronizationContractServiceInterface $synchronizationContractService Service for contract lookups.
+	 * @param MappingLookupInterface|null $lookup The allowlisted register lookup; null refuses every lookup.
 	 */
 	public function __construct(
-		private readonly MappingService $mappingService,
-		private readonly CallService $callService,
+		private readonly MappingServiceInterface $mappingService,
+		private readonly CallServiceInterface $callService,
 		private readonly FileService $fileService,
-		private readonly SourceMappingService $objectService,
-		private readonly SynchronizationContractService $synchronizationContractService,
+		private readonly SourceMappingServiceInterface $objectService,
+		private readonly SynchronizationContractServiceInterface $synchronizationContractService,
+		private readonly ?MappingLookupInterface $lookup = null,
 	) {
 
 	}//end __construct()
+
+	/**
+	 * The field of the one object in an allowed register schema matching the filters.
+	 *
+	 * `{{ lookup('codelijsten/gemeenten', {'code': gemeente}, 'naam', '') }}`.
+	 * Without the lookup service (a runtime built without it) every lookup is
+	 * refused, never answered from an unguarded read.
+	 *
+	 * @param string              $schema  The schema, as `register/schema`.
+	 * @param array<string,mixed> $filters Property filters.
+	 * @param string              $field   The field to return.
+	 * @param mixed               $default What none or several matches return.
+	 *
+	 * @return mixed
+	 *
+	 * @throws \RuntimeException When the lookup is refused.
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-mapping-can-look-up-a-value-in-an-allowed-register-schema-req-mfl-004
+	 */
+	public function lookup(string $schema, array $filters, string $field, mixed $default = null): mixed {
+		if ($this->lookup === null) {
+			throw new RuntimeException(message: sprintf('lookup() may not read "%s": lookups are not available here.', $schema));
+		}
+
+		return $this->lookup->lookup(schema: $schema, filters: $filters, field: $field, default: $default);
+	}//end lookup()
 
 	/**
 	 * Encodes a string to base64.
@@ -153,8 +188,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 		$orObjectService = $this->objectService->getOpenRegisters();
 		$source = $orObjectService->find(
 			id: $sourceId,
-			register: 'integriq',
-			schema: 'source',
+			options: new ObjectFindOptions(register: 'integriq', schema: 'source'),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -202,23 +236,73 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	}//end generateUuid()
 
 	/**
+	 * The namespace `uuidFor()` derives its uuids under.
+	 *
+	 * 🔴 NEVER CHANGE IT. Every object a mapping already wrote with a derived id
+	 * would be written again under a new one, next to the old one, on the next run.
+	 */
+	public const UUID_FOR_NAMESPACE = 'f3b6c1d2-8a4e-4f7b-9c2d-1e5a6b7c8d90';
+
+	/**
+	 * A UUID v5 for a name: the same name gives the same uuid on every run and every install.
+	 *
+	 * A synchronization writes one target object per source item, so two
+	 * objects written by two synchronizations cannot name each other through a
+	 * lookup that only works once both exist. A mapping that derives both ids
+	 * from the same source id can: the course marketplace sets give a course,
+	 * its lesson and its placement ids derived from the provider course id, and
+	 * OpenRegister takes a supplied id on create.
+	 *
+	 * @param string $name The name, e.g. `course-marketplace:go1:course:1830612`.
+	 *
+	 * @return string The uuid.
+	 *
+	 * @throws InvalidArgumentException When the name is empty, which would give every caller the same uuid.
+	 *
+	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md
+	 */
+	public function uuidFor(string $name): string {
+		if (trim($name) === '') {
+			throw new InvalidArgumentException('uuidFor() needs a name: an empty one would give every caller the same uuid.');
+		}
+
+		// RFC 4122 section 4.3: SHA-1 over the namespace bytes and the name,
+		// then the version (5) and variant (10xx) bits.
+		$hash = sha1(hex2bin(str_replace('-', '', self::UUID_FOR_NAMESPACE)) . $name);
+		$timeHi = (hexdec(substr($hash, 12, 4)) & 0x0fff) | 0x5000;
+		$clockSeq = (hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000;
+
+		return sprintf(
+			'%s-%s-%04x-%04x-%s',
+			substr($hash, 0, 8),
+			substr($hash, 8, 4),
+			$timeHi,
+			$clockSeq,
+			substr($hash, 20, 12)
+		);
+	}//end uuidFor()
+
+	/**
 	 * Fetch the content of a specific file for an object.
 	 *
 	 * @param string|int $fileId The file node ID to fetch.
 	 * @param string $objectId The object ID that owns the file.
 	 *
-	 * @return string|null The file contents when found, otherwise null.
+	 * @return string|null The file contents when found; null when the object, the file or OpenRegister is missing.
 	 *
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
 	public function getFileContents(string|int $fileId, string $objectId): ?string {
-		$object = $this->objectService->getMapper('objectEntity')->find($objectId);
-		$files = $this->fileService->getFilesForEntity($object);
+		// Read as the caller: a mapping sees only the files of objects its caller may read.
+		$object = $this->objectService->getOpenRegisters()?->find(id: $objectId);
+		if ($object === null) {
+			return null;
+		}
 
-		$files = array_filter($files, fn ($file) => $file instanceof File === true && $file->getId() === (int)$fileId);
-
-		if (count($files) === 1) {
-			return $files[0]->getContent();
+		foreach ($this->fileService->getFilesForEntity($object, false) as $file) {
+			if ($file instanceof File === true && $file->getId() === (int)$fileId) {
+				return $file->getContent();
+			}
 		}
 
 		return null;

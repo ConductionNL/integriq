@@ -10,8 +10,8 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/peppol-access-point-connector/tasks.md#task-3
- * @spec openspec/changes/peppol-access-point-connector/tasks.md#task-6
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/tasks.md#task-6
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -25,8 +25,7 @@ use OCA\Integriq\Controller\PeppolController;
 use OCA\Integriq\Exception\PeppolProviderException;
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\PeppolTransmissionService;
-use OCA\Integriq\Service\WebhookSignatureService;
-use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\Integriq\Service\Intake\WebhookGate;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IL10N;
@@ -39,7 +38,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the Peppol participant lookup + signed inbound receive webhook.
  *
- * @spec openspec/changes/peppol-access-point-connector/specs/peppol-access-point-connector/spec.md
+ * @spec openspec/changes/archive/2026-07-12-peppol-access-point-connector/specs/peppol-access-point-connector/spec.md
  */
 class PeppolControllerTest extends TestCase {
 
@@ -54,9 +53,9 @@ class PeppolControllerTest extends TestCase {
 	private $transmissionService;
 
 	/**
-	 * @var WebhookSignatureService|\PHPUnit\Framework\MockObject\MockObject
+	 * @var WebhookGate|\PHPUnit\Framework\MockObject\MockObject
 	 */
-	private $signatureService;
+	private $gate;
 
 	/**
 	 * @var IUserSession|\PHPUnit\Framework\MockObject\MockObject
@@ -93,7 +92,7 @@ class PeppolControllerTest extends TestCase {
 
 		$this->request = $this->createMock(IRequest::class);
 		$this->transmissionService = $this->createMock(PeppolTransmissionService::class);
-		$this->signatureService = $this->createMock(WebhookSignatureService::class);
+		$this->gate = $this->createMock(WebhookGate::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->l = $this->createMock(IL10N::class);
@@ -107,7 +106,7 @@ class PeppolControllerTest extends TestCase {
 			'integriq',
 			$this->request,
 			$this->transmissionService,
-			$this->signatureService,
+			$this->gate,
 			$this->userSession,
 			$this->actionAuth,
 			$this->l,
@@ -128,7 +127,7 @@ class PeppolControllerTest extends TestCase {
 			'integriq',
 			$this->request,
 			$this->transmissionService,
-			$this->signatureService,
+			$this->gate,
 			$this->userSession,
 			$this->actionAuth,
 			$this->l,
@@ -194,117 +193,136 @@ class PeppolControllerTest extends TestCase {
 	}//end testParticipantsMapsProviderExceptionToBadGateway()
 
 	/**
-	 * No Peppol source configured at all fails the inbound webhook closed (401) — nothing to verify against.
+	 * participants() asks for the `peppol.lookup` action, and a caller refused
+	 * it never reaches the lookup.
 	 *
 	 * @return void
 	 */
-	public function testInboundWithNoSourceConfiguredReturns401(): void {
-		$this->transmissionService->method('resolveActiveSource')
-			->willThrowException(new PeppolProviderException(message: 'no source'));
-		$this->signatureService->expects($this->never())->method('verify');
+	public function testParticipantsStopsACallerRefusedTheLookupAction(): void {
+		$this->actionAuth->expects($this->once())->method('requireAction')
+			->with($this->anything(), 'peppol.lookup')
+			->willThrowException(new \OCP\AppFramework\OCS\OCSForbiddenException('no'));
+		$this->transmissionService->expects($this->never())->method('lookupParticipant');
 
-		$response = $this->controller->inbound();
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->controller->participants('0192:1234567890');
 
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-
-	}//end testInboundWithNoSourceConfiguredReturns401()
+	}//end testParticipantsStopsACallerRefusedTheLookupAction()
 
 	/**
-	 * An unsigned/tampered callback is rejected 401 before any state change or event — REQ-005.
+	 * An unknown participant answers the lookup result as is and logs it;
+	 * a failed lookup logs a warning and answers the exact 502 envelope.
 	 *
 	 * @return void
 	 */
-	public function testInboundInvalidSignatureReturns401BeforeAnySideEffect(): void {
-		$source = new ObjectEntity();
-		$source->setObject(['configuration' => ['webhookSignature' => ['secret' => 'whsec_test']]]);
-		$this->transmissionService->method('resolveActiveSource')->willReturn($source);
-		$this->signatureService->method('verify')->willReturn(false);
+	public function testParticipantsLogsAnUnknownParticipantAndAFailedLookup(): void {
+		$this->transmissionService->method('isValidPeppolId')->willReturn(true);
+		$this->transmissionService->method('lookupParticipant')->willReturnOnConsecutiveCalls(
+			['exists' => false, 'supportedDocTypes' => []],
+			$this->throwException(new PeppolProviderException(message: 'AP unreachable'))
+		);
+		$this->logger->expects($this->once())->method('info')
+			->with('Peppol participant not found', ['peppolId' => '0192:1']);
+		$this->logger->expects($this->once())->method('warning')
+			->with('[PeppolController] participant lookup failed: AP unreachable', ['peppolId' => '0192:2']);
 
-		$this->transmissionService->expects($this->never())->method('handleDeliveryCallback');
-		$this->transmissionService->expects($this->never())->method('handleInboundDocument');
-
-		$response = $this->controller->inbound();
-
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-		$this->assertSame('invalid signature', $response->getData()['error']);
-
-	}//end testInboundInvalidSignatureReturns401BeforeAnySideEffect()
-
-	/**
-	 * A verified delivery callback (has transmissionId) is routed to handleDeliveryCallback.
-	 *
-	 * PeppolController verifies the signature over the raw request body but
-	 * reads the PAYLOAD via `$this->request->getParams()` (mirrors
-	 * DSOController — NC decodes a JSON body into params), so tests drive the
-	 * payload through the request mock rather than `php://input`.
-	 *
-	 * @return void
-	 */
-	public function testInboundVerifiedDeliveryCallbackIsRouted(): void {
-		$source = new ObjectEntity();
-		$source->setObject(['configuration' => ['webhookSignature' => ['secret' => 'whsec_test']]]);
-		$this->transmissionService->method('resolveActiveSource')->willReturn($source);
-		$this->signatureService->method('verify')->willReturn(true);
-		$this->request->method('getParams')->willReturn(['transmissionId' => 'AP-TX-123', 'status' => 'delivered', 'detail' => 'Accepted']);
-
-		$this->transmissionService->expects($this->once())
-			->method('handleDeliveryCallback')
-			->with('AP-TX-123', 'delivered', 'Accepted');
-		$this->transmissionService->expects($this->never())->method('handleInboundDocument');
-
-		$response = $this->controller->inbound();
-
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertTrue($response->getData()['received']);
-
-	}//end testInboundVerifiedDeliveryCallbackIsRouted()
-
-	/**
-	 * A verified inbound-document notification (has senderPeppolId) is routed to handleInboundDocument.
-	 *
-	 * @return void
-	 */
-	public function testInboundVerifiedDocumentNotificationIsRouted(): void {
-		$source = new ObjectEntity();
-		$source->setObject(['configuration' => ['webhookSignature' => ['secret' => 'whsec_test']]]);
-		$this->transmissionService->method('resolveActiveSource')->willReturn($source);
-		$this->signatureService->method('verify')->willReturn(true);
-		$this->request->method('getParams')->willReturn(
-			[
-				'senderPeppolId' => '0192:9999999999',
-				'documentType' => 'ubl-invoice-2.1',
-				'payloadReference' => 'https://ap.example/doc/AP-DOC-9',
-			]
+		$this->assertSame(['exists' => false, 'supportedDocTypes' => []], $this->controller->participants('0192:1')->getData());
+		$this->assertSame(
+			['error' => 'peppol_unavailable', 'message' => 'AP unreachable'],
+			$this->controller->participants('0192:2')->getData()
 		);
 
-		$this->transmissionService->expects($this->never())->method('handleDeliveryCallback');
-		$this->transmissionService->expects($this->once())
-			->method('handleInboundDocument')
-			->with('0192:9999999999', 'ubl-invoice-2.1', 'https://ap.example/doc/AP-DOC-9');
-
-		$response = $this->controller->inbound();
-
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-
-	}//end testInboundVerifiedDocumentNotificationIsRouted()
+	}//end testParticipantsLogsAnUnknownParticipantAndAFailedLookup()
 
 	/**
-	 * A processing exception after a verified signature never surfaces as a 500 — REQ-005.
+	 * A delivery callback wins over an inbound-document shape and passes its
+	 * status (default empty) and detail (as a string).
 	 *
 	 * @return void
 	 */
-	public function testInboundNeverCrashesOnProcessingException(): void {
-		$source = new ObjectEntity();
-		$source->setObject(['configuration' => ['webhookSignature' => ['secret' => 'whsec_test']]]);
-		$this->transmissionService->method('resolveActiveSource')->willReturn($source);
-		$this->signatureService->method('verify')->willReturn(true);
-		$this->request->method('getParams')->willReturn(['transmissionId' => 'AP-TX-123', 'status' => 'delivered']);
-		$this->transmissionService->method('handleDeliveryCallback')->willThrowException(new \RuntimeException('boom'));
+	public function testInboundRecordsADeliveryCallback(): void {
+		$this->identifyAs(params: ['transmissionId' => 7, 'detail' => 3, 'senderPeppolId' => '0192:1']);
+		$this->transmissionService->expects($this->once())->method('handleDeliveryCallback')->with('7', '', '3');
+		$this->transmissionService->expects($this->never())->method('handleInboundDocument');
 
-		$response = $this->controller->inbound();
+		$this->assertSame(['received' => true], $this->controller->inbound()->getData());
 
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertTrue($response->getData()['received']);
+	}//end testInboundRecordsADeliveryCallback()
 
-	}//end testInboundNeverCrashesOnProcessingException()
+	/**
+	 * A delivery callback without a detail passes null, not an empty string.
+	 *
+	 * @return void
+	 */
+	public function testInboundDeliveryCallbackWithoutDetailPassesNull(): void {
+		$this->identifyAs(params: ['transmissionId' => 8, 'status' => 'delivered']);
+		$this->transmissionService->expects($this->once())->method('handleDeliveryCallback')->with('8', 'delivered', null);
+
+		$this->assertSame(['received' => true], $this->controller->inbound()->getData());
+
+	}//end testInboundDeliveryCallbackWithoutDetailPassesNull()
+
+	/**
+	 * An inbound document passes its sender, and an empty type and reference
+	 * when it carries none.
+	 *
+	 * @return void
+	 */
+	public function testInboundRecordsAnInboundDocument(): void {
+		$this->identifyAs(params: ['senderPeppolId' => '0192:1']);
+		$this->transmissionService->expects($this->once())->method('handleInboundDocument')->with('0192:1', '', '');
+		$this->transmissionService->expects($this->never())->method('handleDeliveryCallback');
+
+		$this->assertSame(['received' => true], $this->controller->inbound()->getData());
+
+	}//end testInboundRecordsAnInboundDocument()
+
+	/**
+	 * A payload of neither shape is logged with its keys and still answers received.
+	 *
+	 * @return void
+	 */
+	public function testInboundLogsAnUnknownShape(): void {
+		$this->identifyAs(params: ['status' => 'x']);
+		$this->transmissionService->expects($this->never())->method('handleDeliveryCallback');
+		$this->transmissionService->expects($this->never())->method('handleInboundDocument');
+		$this->logger->expects($this->once())->method('warning')
+			->with('[PeppolController] inbound webhook payload matched neither known shape', ['keys' => ['status']]);
+
+		$this->assertSame(['received' => true], $this->controller->inbound()->getData());
+
+	}//end testInboundLogsAnUnknownShape()
+
+	/**
+	 * A refused identification is answered as is, and a delivery that throws
+	 * answers the gate's not-stored response.
+	 *
+	 * @return void
+	 */
+	public function testInboundAnswersTheGatesRefusals(): void {
+		$refusal = new JSONResponse(['error' => 'bad signature'], Http::STATUS_UNAUTHORIZED);
+		$this->gate->method('identify')->willReturnOnConsecutiveCalls($refusal, new \OCA\Integriq\Service\Dso\DsoIdentity($this->createMock(IUser::class), 'c-1'));
+		$this->request->method('getParams')->willReturn(['transmissionId' => 't-1']);
+		$this->gate->expects($this->once())->method('deliver')->willThrowException(new \RuntimeException('write refused'));
+		$notStored = new JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE);
+		$this->gate->expects($this->once())->method('notStored')->with('peppol-webhook', 'write refused')->willReturn($notStored);
+
+		$this->assertSame($refusal, $this->controller->inbound());
+		$this->assertSame($notStored, $this->controller->inbound());
+
+	}//end testInboundAnswersTheGatesRefusals()
+
+	/**
+	 * Let the gate identify the caller, run the delivery and see these params.
+	 *
+	 * @param array<string,mixed> $params The callback's params.
+	 *
+	 * @return void
+	 */
+	private function identifyAs(array $params): void {
+		$this->gate->method('identify')->willReturn(new \OCA\Integriq\Service\Dso\DsoIdentity($this->createMock(IUser::class), 'c-1'));
+		$this->gate->method('deliver')->willReturnCallback(fn ($identity, callable $operation) => $operation());
+		$this->request->method('getParams')->willReturn($params);
+
+	}//end identifyAs()
 }//end class

@@ -188,10 +188,20 @@ test.describe('REQ-006: Export a configuration from the UI', () => {
 		//
 		// Keyboard is the reliable path: ArrowDown opens the list and highlights
 		// the first option, Enter takes it.
+		//
+		// The dialog may already have focused the combobox, and vue-select opens
+		// its list on focus, so a click can toggle it shut: open it until it
+		// says it is expanded, then take the first option.
 		const combobox = dialog.getByRole('combobox').first()
-		await combobox.click()
-		await combobox.press('ArrowDown')
-		await combobox.press('Enter')
+		await expect(async () => {
+			if ((await combobox.getAttribute('aria-expanded')) !== 'true') {
+				await combobox.click()
+			}
+			await expect(combobox).toHaveAttribute('aria-expanded', 'true', {
+				timeout: 2_000,
+			})
+		}).toPass({ timeout: 15_000 })
+		await page.getByRole('option').first().click()
 
 		// Assert the selection actually landed, rather than trusting the
 		// keystrokes: the confirm button is disabled until a group is chosen, so

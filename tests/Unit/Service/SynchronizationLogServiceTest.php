@@ -18,6 +18,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -32,6 +35,7 @@ use OCP\ISession;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Write-once / append-only regression coverage for the run-log service.
@@ -87,8 +91,11 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$objectService->expects($this->once())
 			->method('saveObject')
 			->willReturnCallback(
-				function ($object, $register, $schema, $uuid = null) use (&$captured): ObjectEntity {
-					$captured = ['register' => $register, 'schema' => $schema, 'uuid' => $uuid];
+				function ($object, ObjectSaveOptions $options = new ObjectSaveOptions(), bool $rbac = true) use (&$captured): ObjectEntity {
+					$register = $options->target->register;
+					$schema = $options->target->schema;
+					$uuid = $options->uuid;
+					$captured = ['register' => $register, 'schema' => $schema, 'uuid' => $uuid, 'rbac' => $rbac];
 					return $this->entity($object);
 				}
 			);
@@ -103,6 +110,9 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$this->assertSame('integriq', $captured['register']);
 		$this->assertSame('synchronization_log', $captured['schema']);
 		$this->assertNull($captured['uuid']);
+		// The schema is admin-only to write (integriq#2145); the engine writes
+		// for whoever triggered the run.
+		$this->assertFalse(condition: $captured['rbac'], message: 'the run log is written past OpenRegister RBAC');
 		$this->assertTrue($log->isPersisted());
 
 	}//end testUpdateWritesRunLogOnceAsCreate()
@@ -169,7 +179,10 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$objectService = $this->createMock(OrObjectService::class);
 		$objectService->method('saveObject')
 			->willReturnCallback(
-				function ($object, $register, $schema, $uuid = null) use (&$captured): ObjectEntity {
+				function ($object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$captured): ObjectEntity {
+					$register = $options->target->register;
+					$schema = $options->target->schema;
+					$uuid = $options->uuid;
 					$captured = $object;
 					return $this->entity($object);
 				}
@@ -194,5 +207,24 @@ final class SynchronizationLogServiceTest extends TestCase {
 		$this->assertSame(['embed-a', 'embed-b'], $captured['result']['_embed']['contracts']);
 
 	}//end testCompactionDropsEmptyStringReferences()
+
+	/**
+	 * Without a session (a background job) the log carries no session id.
+	 *
+	 * @return void
+	 */
+	public function testCreateFromArrayWithoutASessionLeavesTheSessionIdEmpty(): void {
+		$userSession = $this->createMock(IUserSession::class);
+		$userSession->method('getUser')->willReturn(null);
+		$session = $this->createMock(ISession::class);
+		$session->method('getId')->willThrowException(new \OCP\Session\Exceptions\SessionNotAvailableException('no session'));
+
+		$service = new SynchronizationLogService($this->createMock(OrObjectService::class), $userSession, $session);
+		$log = $service->createFromArray(['message' => 'cron']);
+
+		$this->assertNull($log->jsonSerialize()['sessionId']);
+		$this->assertNull($log->jsonSerialize()['userId']);
+
+	}//end testCreateFromArrayWithoutASessionLeavesTheSessionIdEmpty()
 
 }//end class

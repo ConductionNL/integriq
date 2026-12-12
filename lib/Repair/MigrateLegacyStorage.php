@@ -3,15 +3,18 @@
 /**
  * Declares the legacy → OpenRegister cutover complete, on a path that runs.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * `integriq.storage_migrated` gates
  * {@see \OCA\Integriq\Service\Integration\SynchronizationContractProvider::isEnabled()}
  * — while it is false, "Synced from" provenance is absent from every object in
  * the instance. Two places already try to set it, and NEITHER can on a fresh
  * install:
  *
- *   * {@see \OCA\Integriq\Migration\Version2Date20260520000001} sets it
+ *   * {@see \OCA\Integriq\Migration\Version2Date20260908000000} sets it
  *     from `postSchemaChange()`.
- *   * {@see \OCA\Integriq\Migration\Version2Date20260520000099} sets it
+ *   * {@see \OCA\Integriq\Migration\Version2Date20260908000000} sets it
  *     from `postSchemaChange()` too — added specifically to fix the fresh-install
  *     case, and placed in the one hook that fresh installs skip.
  *
@@ -28,9 +31,6 @@
  * install, which is why this work lives in a repair step wired under BOTH
  * `<install>` and `<post-migration>`.
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @category Repair
  * @package  OCA\Integriq\Repair
  *
@@ -45,8 +45,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Repair;
 
-use OCA\Integriq\AppInfo\Application;
-use OCA\Integriq\Service\Migration\LegacyToRegisterMigrator;
+use OCA\Integriq\Kernel\AppIdentity;
+use OCA\Integriq\Service\Migration\LegacyToRegisterMigratorInterface;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
@@ -62,7 +62,7 @@ class MigrateLegacyStorage implements IRepairStep {
 	/**
 	 * The legacy tables, unprefixed, dependents before the rows they point at.
 	 *
-	 * Mirrors `Version2Date20260520000099::LEGACY_TABLES`. The two are pinned
+	 * Mirrors `Version2Date20260908000000::LEGACY_TABLES`. The two are pinned
 	 * identical by
 	 * {@see \OCA\Integriq\Tests\Unit\Repair\MigrateLegacyStorageTest}, so
 	 * a table added to one and not the other fails a test rather than silently
@@ -131,7 +131,7 @@ class MigrateLegacyStorage implements IRepairStep {
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
 	public function run(IOutput $output): void {
-		if ($this->appConfig->getValueString(Application::APP_ID, 'storage_migrated', 'false') === 'true') {
+		if ($this->appConfig->getValueString(AppIdentity::APP_ID, 'storage_migrated', 'false') === 'true') {
 			$output->info('Integriq: storage_migrated is already true — nothing to do.');
 			return;
 		}
@@ -152,7 +152,7 @@ class MigrateLegacyStorage implements IRepairStep {
 		}
 
 		if ($remaining === 0) {
-			$this->appConfig->setValueString(Application::APP_ID, 'storage_migrated', 'true');
+			$this->appConfig->setValueString(AppIdentity::APP_ID, 'storage_migrated', 'true');
 			$output->info(
 				'Integriq: no legacy table holds rows — storage_migrated set to true.'
 				. ' Sync-contract provenance ("Synced from") is enabled.'
@@ -171,7 +171,7 @@ class MigrateLegacyStorage implements IRepairStep {
 	/**
 	 * How many legacy tables still exist AND hold at least one row.
 	 *
-	 * A table that no longer exists is not a gap: `Version2Date20260520000099`
+	 * A table that no longer exists is not a gap: `Version2Date20260908000000`
 	 * drops each one once it is empty, and on a fresh install the whole set is
 	 * dropped in the same schema pass that created it, so a first install
 	 * legitimately finds none of them.
@@ -236,17 +236,8 @@ class MigrateLegacyStorage implements IRepairStep {
 	 * @return void
 	 */
 	private function migrateRemainingRows(IOutput $output): void {
-		try {
-			$migrator = $this->container->get(LegacyToRegisterMigrator::class);
-		} catch (\Throwable $e) {
-			$output->warning(
-				'Integriq: could not resolve the legacy migrator (' . $e->getMessage() . ').'
-				. ' Run `occ integriq:migrate-storage` once OpenRegister is enabled.'
-			);
-			$this->logger->error(
-				'Integriq: LegacyToRegisterMigrator resolution failed',
-				['exception' => $e->getMessage()]
-			);
+		$migrator = $this->resolveMigrator(output: $output);
+		if ($migrator === null) {
 			return;
 		}
 
@@ -261,6 +252,44 @@ class MigrateLegacyStorage implements IRepairStep {
 			return;
 		}
 
+		$this->reportResults(output: $output, results: $results);
+		$this->reportCutover(output: $output);
+
+	}//end migrateRemainingRows()
+
+	/**
+	 * The legacy migrator, or null after saying why it could not be resolved.
+	 *
+	 * @param IOutput $output Progress channel.
+	 *
+	 * @return LegacyToRegisterMigratorInterface|null The migrator.
+	 */
+	private function resolveMigrator(IOutput $output): ?LegacyToRegisterMigratorInterface {
+		try {
+			return $this->container->get(LegacyToRegisterMigratorInterface::class);
+		} catch (\Throwable $e) {
+			$output->warning(
+				'Integriq: could not resolve the legacy migrator (' . $e->getMessage() . ').'
+				. ' Run `occ integriq:migrate-storage` once OpenRegister is enabled.'
+			);
+			$this->logger->error(
+				'Integriq: LegacyToRegisterMigrator resolution failed',
+				['exception' => $e->getMessage()]
+			);
+			return null;
+		}
+
+	}//end resolveMigrator()
+
+	/**
+	 * One progress line per migrated entity.
+	 *
+	 * @param IOutput                         $output  Progress channel.
+	 * @param array<int, array<string,mixed>> $results The migrator's per-entity results.
+	 *
+	 * @return void
+	 */
+	private function reportResults(IOutput $output, array $results): void {
 		foreach ($results as $perEntity) {
 			$output->info(
 				sprintf(
@@ -273,7 +302,17 @@ class MigrateLegacyStorage implements IRepairStep {
 			);
 		}
 
-		if ($this->appConfig->getValueString(Application::APP_ID, 'storage_migrated', 'false') === 'true') {
+	}//end reportResults()
+
+	/**
+	 * Say whether the migrator completed the cutover; it sets the flag itself.
+	 *
+	 * @param IOutput $output Progress channel.
+	 *
+	 * @return void
+	 */
+	private function reportCutover(IOutput $output): void {
+		if ($this->appConfig->getValueString(AppIdentity::APP_ID, 'storage_migrated', 'false') === 'true') {
 			$output->info('Integriq: storage_migrated set to true — the cutover is complete.');
 			return;
 		}
@@ -283,5 +322,5 @@ class MigrateLegacyStorage implements IRepairStep {
 			. ' Use `occ integriq:migrate-storage` to retry per-entity.'
 		);
 
-	}//end migrateRemainingRows()
+	}//end reportCutover()
 }//end class

@@ -1,13 +1,14 @@
 # ibabs-notubiz-connector Specification
 
 ## Purpose
-TBD - created by archiving change ibabs-notubiz-connector. Update Purpose after archive.
+Integriq connects to the iBabs and NotuBiz council information systems: it pushes proposals, agenda items and meeting documents out when their status allows, reads decisions back in, tracks initialling, and keeps an audit trail with retries for every sync.
+
 ## Requirements
+
 ### Requirement: iBabs REST API Connection (REQ-RIS-001)
 
 The connector MUST establish authenticated connections to the iBabs REST API using API key authentication. The connection is configured as an Integriq Source entity of type `json` with auth method `apikey`. The source stores the iBabs API URL (typically `https://api.ibabs.eu`), API key, and organisatie-ID. All API calls are routed through CallService which logs each request in the CallLog for audit and debugging.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Persist iBabs source configuration
 - **WHEN** an administrator creates a new Source with type "json" and auth "apikey" for iBabs, enters the iBabs API URL, API key, and organisatie-ID in the configuration, and saves the source
@@ -29,7 +30,6 @@ The connector MUST establish authenticated connections to the iBabs REST API usi
 
 The connector MUST push a collegevoorstel (advies document plus bijlagen) from Procest to iBabs as a vergaderstuk. The push extracts the voorstel document from Nextcloud Files, converts to PDF if needed via Docudesk, and uploads it to iBabs with metadata (onderwerp, portefeuillehouder, zaaktype).
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Push voorstel with metadata
 - **WHEN** a zaak "Bestemmingsplan Centrum" has a voorstel document in Nextcloud Files and the connector pushes the voorstel to iBabs
@@ -55,7 +55,6 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 
 The connector MUST create or update an agendapunt in iBabs linked to the uploaded collegevoorstel. The target vergadering is determined by configuration: either the next upcoming collegevergadering (auto-select), a specific vergadering selected by the behandelaar, or a default vergadering type configured in the source settings.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Auto-select next collegevergadering
 - **WHEN** a voorstel is pushed to iBabs, the source configuration specifies auto-select for the next collegevergadering, and the connector creates the agendapunt
@@ -73,7 +72,6 @@ The connector MUST create or update an agendapunt in iBabs linked to the uploade
 
 The connector MUST retrieve besluiten from iBabs after vergaderbehandeling. Retrieval happens via polling (configurable interval, default 15 minutes) or webhook if available. The besluit status (aangenomen, verworpen, aangehouden, doorgeschoven) is mapped to a Procest zaak status update.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Retrieve aangenomen besluit
 - **WHEN** a voorstel was pushed to iBabs for zaak "Bestemmingsplan Centrum", the college has the voorstel aangenomen, and the inbound poll retrieves the besluit
@@ -95,7 +93,6 @@ The connector MUST retrieve besluiten from iBabs after vergaderbehandeling. Retr
 
 The connector MUST retrieve the besluitenlijst (PDF/document) from iBabs after vergaderbehandeling, store it in Nextcloud Files, and link it to the source zaak.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Download and link besluitenlijst
 - **WHEN** a collegevergadering has concluded and the connector polls for the besluitenlijst
@@ -113,7 +110,6 @@ The connector MUST retrieve the besluitenlijst (PDF/document) from iBabs after v
 
 The connector MUST connect to the NotuBiz API with OAuth2 or API key authentication. The connection is configured as an Integriq Source entity with NotuBiz-specific configuration including organisatie-ID and default vergadertype. Authentication supports both OAuth2 (via AuthenticationService's existing client_credentials flow) and API key methods.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Configure NotuBiz OAuth2 source
 - **WHEN** an administrator creates a NotuBiz source with OAuth2 authentication and configures the client_id, client_secret, and token endpoint
@@ -131,7 +127,6 @@ The connector MUST connect to the NotuBiz API with OAuth2 or API key authenticat
 
 The connector MUST push vergaderstukken (voorstel plus bijlagen) to NotuBiz for vergaderbehandeling. The push supports multiple event types: collegevergadering, raadsvergadering, and commissievergadering.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Push stukken for raadsbehandeling
 - **WHEN** a zaak requires raadsbehandeling after collegebesluit and the connector pushes stukken to NotuBiz
@@ -149,7 +144,6 @@ The connector MUST push vergaderstukken (voorstel plus bijlagen) to NotuBiz for 
 
 The connector MUST trigger outbound sync when a zaak reaches the configurable status "Ter besluitvorming" in Procest. The trigger is implemented via Integriq's EventService which listens for zaak status change events from Procest. Only zaken with completed parafering (all required parafen collected) are eligible for push.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Trigger push on Ter besluitvorming with complete parafering
 - **WHEN** a zaak "Subsidieregeling Cultuur" reaches status "Ter besluitvorming", all required paraferingen are completed, and the status change event fires
@@ -167,7 +161,6 @@ The connector MUST trigger outbound sync when a zaak reaches the configurable st
 
 The connector MUST poll or receive webhooks for besluit updates from the configured RIS and update the source zaak in Procest. Polling uses JobService background jobs at configurable intervals (default: 15 minutes). Each poll checks all sync records with status "synced" (outbound push completed) for besluit responses.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Poll finds aangenomen status
 - **WHEN** a voorstel was pushed to iBabs 3 hours ago and the background poll job runs
@@ -185,7 +178,6 @@ The connector MUST poll or receive webhooks for besluit updates from the configu
 
 The connector MUST log all sync operations as OpenRegister objects for a complete audit trail. Each sync record captures direction (push/pull), timestamp, status, document IDs, and error details. The audit trail enables compliance with the Archiefwet requirement for traceability of bestuurlijke besluitvorming.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Record outbound push to iBabs
 - **WHEN** a voorstel push to iBabs succeeds and the sync completes
@@ -203,7 +195,6 @@ The connector MUST log all sync operations as OpenRegister objects for a complet
 
 The connector MUST retry failed sync operations with configurable backoff intervals (default: 3 retries at 5, 15, and 60 minutes). Retries use the JobService to schedule future attempts. After all retries are exhausted, the sync record MUST be set to "failed" and a notification MUST be sent.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: First retry after timeout
 - **WHEN** a voorstel push fails due to an iBabs API timeout and the first retry triggers after 5 minutes
@@ -221,7 +212,6 @@ The connector MUST retry failed sync operations with configurable backoff interv
 
 The connector MUST manage bidirectional document flow: outbound documents are exported from Nextcloud Files, converted to PDF via Docudesk if needed, and pushed to the RIS. Inbound documents (besluit, besluitenlijst) are downloaded from the RIS, stored in Nextcloud Files, and linked to the zaak. Document metadata (onderwerp, datum, portefeuillehouder, zaaktype, geheimhouding) is mapped bidirectionally.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Export and convert outbound documents
 - **WHEN** a zaak has 5 documents in Nextcloud Files (voorstel, 3 bijlagen, conceptbesluit) and the outbound sync triggers
@@ -239,7 +229,6 @@ The connector MUST manage bidirectional document flow: outbound documents are ex
 
 The connector MUST track parafering status within Procest before allowing push to the RIS. The parafering route follows the standard municipal chain: steller, adviseur, parafeerder, portefeuillehouder, secretariaat. Only after all required paraferingen are completed is the push enabled. The parafering route is configurable per zaaktype (sequential, parallel, or mixed).
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Block push on incomplete sequential parafering
 - **WHEN** a zaak requires sequential parafering steller > adviseur > parafeerder > portefeuillehouder, and the steller and adviseur have parafen but the parafeerder has not
@@ -257,7 +246,6 @@ The connector MUST track parafering status within Procest before allowing push t
 
 The connector MUST be registered as Integriq endpoint types with separate configurations for iBabs and NotuBiz. Connection settings include API URL, authentication credentials, organisatie-ID, and default vergadertype. Health checks validate API connectivity and authentication.
 
-@e2e exclude backend iBabs/NotuBiz RIS integration — covered by PHPUnit, not browser UI
 
 #### Scenario: Configure separate iBabs and NotuBiz sources
 - **WHEN** an administrator wants to connect both iBabs and NotuBiz and creates two separate Source entities
@@ -271,3 +259,15 @@ The connector MUST be registered as Integriq endpoint types with separate config
 - **WHEN** the health check runs on the NotuBiz source and the API responds but authentication fails
 - **THEN** the health check reports "degraded" with the specific authentication error
 
+### Requirement: Scenario-Level Test Traceability
+
+Every `#### Scenario:` in this capability MUST carry either an `@e2e` reference to a
+browser test, or a reason-bearing `@e2e exclude <reason>` line.
+
+
+#### Scenario: Backend-only scenario carries an exclude reason
+
+- GIVEN a scenario describes iBabs REST / NotuBiz API wire behavior with no Vue UI
+  surface (confirmed: no `src/**/*ibabs*` or `*notubiz*` Vue files exist)
+- WHEN the scenario is reviewed for e2e traceability
+- THEN it MUST carry

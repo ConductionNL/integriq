@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/zgw-version-translation/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-zgw-version-translation/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * Tests for `POST /api/zgw-translate` — the orphaned-capability rule
  * (route wired AND test-proven invocation of ZgwVersionTranslationService).
  *
- * @spec openspec/changes/zgw-version-translation/specs/zgw-version-translation/spec.md#requirement-rest-surface-for-sibling-apps-and-external-consumers-req-003
+ * @spec openspec/changes/archive/2026-07-15-zgw-version-translation/specs/zgw-version-translation/spec.md#requirement-rest-surface-for-sibling-apps-and-external-consumers-req-003
  */
 class ZgwVersionTranslateControllerTest extends TestCase {
 
@@ -157,7 +157,7 @@ class ZgwVersionTranslateControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/zgw-version-translation/specs/zgw-version-translation/spec.md#scenario-a-valid-translate-request-returns-the-translated-payload
+	 * @spec openspec/changes/archive/2026-07-15-zgw-version-translation/specs/zgw-version-translation/spec.md#scenario-a-valid-translate-request-returns-the-translated-payload
 	 */
 	public function testTranslateReturnsTranslatedPayload(): void {
 		$this->request->method('getParams')->willReturn(

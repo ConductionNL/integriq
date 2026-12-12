@@ -10,7 +10,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -73,7 +76,7 @@ class FakeCategoryAdapter extends AbstractCategoryAdapterProvider {
  * Tests for the shared category-adapter base class's capability-vocabulary
  * + health-check + credential-broker contract, using {@see FakeCategoryAdapter}.
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-1
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-1
  */
 class AbstractCategoryAdapterProviderTest extends TestCase {
 
@@ -198,7 +201,7 @@ class AbstractCategoryAdapterProviderTest extends TestCase {
 
 	/**
 	 * `brokeredRequest()` calls the broker with the resolved credential id,
-	 * the fixed appId 'openconnector', and passes through method/path/headers/body.
+	 * the fixed appId 'integriq', and passes through method/path/headers/body.
 	 *
 	 * @return void
 	 */
@@ -210,7 +213,7 @@ class AbstractCategoryAdapterProviderTest extends TestCase {
 			->method('request')
 			->with(
 				'cred-uuid-123',
-				'openconnector',
+				'integriq',
 				'GET',
 				'/v1.0/me',
 				['X-Extra' => '1'],

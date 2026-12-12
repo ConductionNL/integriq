@@ -41,6 +41,9 @@ async function appBase(page: Page): Promise<string> {
 	throw new Error('Cannot resolve integriq app base')
 }
 
+// A cookie-session API call without this header fails Nextcloud's CSRF check (412).
+test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
 test.describe('REQ-001: Configuration export — OR API surface', () => {
 	test('GET OR configurations list returns a paged result set', async ({
 		request,

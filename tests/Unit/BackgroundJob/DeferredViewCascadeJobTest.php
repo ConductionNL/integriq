@@ -9,6 +9,9 @@
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -21,12 +24,14 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Deferral\DeferredListenerContext;
 use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Service\OrganisationService;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Support\LegacyObjectArgs;
 
 /**
  * The deferred half of the view-delete cascade.
@@ -200,8 +205,8 @@ class DeferredViewCascadeJobTest extends TestCase {
 		);
 
 		$openRegister->method('deleteObject')->willReturnCallback(
-			function (?string $uuid = null, string|int|null $register = null, string|int|null $schema = null): bool {
-				$this->trace[] = 'deleteObject:' . $uuid . '@' . $register . '/' . $schema;
+			function (ObjectDeletion $deletion): bool {
+				$this->trace[] = 'deleteObject:' . $deletion->uuid . '@' . $deletion->target->register . '/' . $deletion->target->schema;
 
 				return true;
 			}
@@ -402,8 +407,8 @@ class DeferredViewCascadeJobTest extends TestCase {
 			}
 		);
 		$openRegister->method('deleteObject')->willReturnCallback(
-			function (?string $uuid = null, string|int|null $register = null, string|int|null $schema = null): bool {
-				$this->trace[] = 'deleteObject:' . $uuid . '@' . $register . '/' . $schema;
+			function (ObjectDeletion $deletion): bool {
+				$this->trace[] = 'deleteObject:' . $deletion->uuid . '@' . $deletion->target->register . '/' . $deletion->target->schema;
 
 				return true;
 			}
@@ -455,7 +460,8 @@ class DeferredViewCascadeJobTest extends TestCase {
 		$openRegister = $this->createMock(ObjectService::class);
 		$openRegister->method('findAll')->willReturn([$this->row('ev-bad'), $this->row('ev-good')]);
 		$openRegister->method('deleteObject')->willReturnCallback(
-			function (?string $uuid = null, string|int|null $register = null, string|int|null $schema = null): bool {
+			function (...$legacyArgs): bool {
+				[$uuid, $register, $schema] = LegacyObjectArgs::positional(method: 'deleteObject', args: $legacyArgs);
 				if ($uuid === 'ev-bad') {
 					throw new \RuntimeException('row is locked');
 				}
@@ -594,7 +600,8 @@ class DeferredViewCascadeJobTest extends TestCase {
 		$openRegister = $this->createMock(ObjectService::class);
 		$openRegister->method('findAll')->willReturn([$this->row('ev-1')]);
 		$openRegister->method('deleteObject')->willReturnCallback(
-			function (?string $uuid = null, string|int|null $register = null, string|int|null $schema = null): bool {
+			function (...$legacyArgs): bool {
+				[$uuid, $register, $schema] = LegacyObjectArgs::positional(method: 'deleteObject', args: $legacyArgs);
 				$this->trace[] = 'deleteObject:' . $uuid;
 
 				return true;
@@ -677,4 +684,28 @@ class DeferredViewCascadeJobTest extends TestCase {
 
 		$this->assertSame([], $this->trace);
 	}//end testAnEmptyArgumentDoesNoWork()
+
+	/**
+	 * A findAll() row that is not an object entity is skipped; the addressable rows are still deleted.
+	 *
+	 * @return void
+	 */
+	public function testARowThatIsNoEntityIsSkipped(): void {
+		$userManager = $this->createMock(IUserManager::class);
+		$userManager->method('get')->willReturn($this->user('alice'));
+
+		$job = $this->job(
+			$this->tracingOpenRegister([['uuid' => 'ev-array'], $this->row('ev-1')]),
+			$userManager,
+			$this->tracingSession(),
+			$this->createMock(LoggerInterface::class)
+		);
+
+		$this->runVia($job, $this->argument('alice', [['identifier' => 'gemma-view-1', 'register' => 7, 'schema' => 42]]));
+
+		$this->assertSame(
+			['deleteObject:ev-1@7/42'],
+			array_values(array_filter($this->trace, static fn (string $l): bool => str_starts_with($l, 'deleteObject:')))
+		);
+	}//end testARowThatIsNoEntityIsSkipped()
 }//end class

@@ -3,6 +3,9 @@
 /**
  * Integriq Call Service.
  *
+ * SPDX-FileCopyrightText: 2024 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Provides functionality to handle API calls to a specified source within the
  * NextCloud environment. Manages the execution of HTTP requests using the
  * Guzzle HTTP client, while rendering templates with Twig and managing call
@@ -43,7 +46,6 @@ use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Exception\BadResponseException;
-use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\Promise;
@@ -51,15 +53,36 @@ use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\RejectedPromise;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
-use OCA\Integriq\Exception\BrokeredCallConfigurationException;
-use OCA\Integriq\Flow\FlowConfigGuard;
+use OCA\Integriq\Exception\EgressRefusedException;
+use OCA\Integriq\Kernel\EndpointContainment;
+use OCA\Integriq\Outbound\Call\BodyCapturePolicyInterface;
+use OCA\Integriq\Service\CaseSystem\CaseSystemOperations;
+use OCA\Integriq\Observability\Otel\TraceParent;
+use OCA\Integriq\Service\Call\CallData;
+use OCA\Integriq\Service\Call\CallPreparation;
+use OCA\Integriq\Service\Call\CallRequest;
+use OCA\Integriq\Service\Call\FeedSource;
+use OCA\Integriq\Service\Call\FinishedCall;
+use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
+use OCA\Integriq\Service\Helper\OrganisationBoundary;
+use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Residency\EgressResidencyPolicy;
+use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\Integriq\Twig\AuthenticationExtension;
 use OCA\Integriq\Twig\AuthenticationRuntimeLoader;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\BulkBatchDefaults;
+use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use Psr\Http\Client\NetworkExceptionInterface;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Symfony\Component\Uid\Uuid;
@@ -76,10 +99,26 @@ use UnexpectedValueException;
  *
  * @spec openspec/specs/http-call-engine/spec.md
  * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+ *
+ * relay() is the streaming entry point next to call(); both are the public
+ * surface the endpoint handlers use.
+ *
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  */
-class CallService {
+class CallService implements CallServiceInterface {
+	use OrganisationBoundary;
 
 	private const BASE_FILENAME_LOCATION = '%s-%s';
+
+	/**
+	 * Refuses a call, or a redirect, to an internal or metadata address (integriq#1004).
+	 *
+	 * Resolved from the server container on first use ({@see self::egressGuard()}),
+	 * not injected, so the constructor keeps its ten parameters. A test sets it directly.
+	 *
+	 * @var EgressGuardInterface|null
+	 */
+	private ?EgressGuardInterface $egressGuard = null;
 
 	// Retention defaults moved to job_log / call_log x-openregister-archival annotations (adr-004).
 
@@ -120,6 +159,29 @@ class CallService {
 	 * @var integer
 	 */
 	private const BREAKER_DEFAULT_COOLDOWN_SECONDS = 30;
+
+	/**
+	 * The shape of a prepared call, in the order every consumer reads it.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private const PREPARED_CALL = [
+		'shortCircuit' => null,
+		'source' => null,
+		'sourceData' => [],
+		'config' => [],
+		'method' => '',
+		'url' => '',
+		'endpoint' => '',
+		'logBody' => false,
+		'logFields' => [],
+		'brokeredCredential' => null,
+		'postRequest' => null,
+		'retryPolicyOverride' => null,
+		'successExpires' => null,
+		'errorExpires' => null,
+		'request' => null,
+	];
 
 	/**
 	 * Guzzle HTTP client used to dispatch outbound requests.
@@ -196,6 +258,9 @@ class CallService {
 	 * @param LoggerInterface $logger Nextcloud logger used for security-policy warnings (#1011).
 	 * @param BrokeredCallService $brokeredCallService Brokered (credentialRef) dispatch through the OpenRegister credential broker.
 	 * @param SensitiveFieldRegistry $sensitiveFieldRegistry Shared secret-name detection registry used for CallLog redaction (secret-hygiene).
+	 * @param BodyCapturePolicyInterface $bodyCapturePolicy Decides whether call bodies are stored (outbound-call-log-investigation-window).
+	 * @param CaseSystemOperations|null $caseSystemOperations Answers case-system sources in-process (case-system-operations-for-decidiq).
+	 * @param SourcePacer|null $pacer Spaces calls to a paced source (sources-outbound-rate-limit-pacing); no pacing when null.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
@@ -207,6 +272,9 @@ class CallService {
 		private readonly LoggerInterface $logger,
 		private readonly BrokeredCallService $brokeredCallService,
 		private readonly SensitiveFieldRegistry $sensitiveFieldRegistry,
+		private readonly BodyCapturePolicyInterface $bodyCapturePolicy,
+		private readonly ?CaseSystemOperations $caseSystemOperations = null,
+		private readonly ?SourcePacer $pacer = null,
 	) {
 		$this->client = new Client([]);
 		// NO AUTOESCAPE: this environment renders headers/query/body values for
@@ -221,10 +289,13 @@ class CallService {
 
 		// Sandbox the call Twig environment — authentication templates should
 		// only need to call the declared auth-helper functions; no PHP method
-		// calls on arbitrary objects are permitted.
+		// calls on arbitrary objects are permitted. The `date` filter formats a
+		// time and reaches nothing; the source configuration is rendered here,
+		// so a JWT payload's `{{ 'now'|date('U') }}` (every shipped ZGW set
+		// source) needs it.
 		$callSandboxPolicy = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set', 'block'],
-			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace'],
+			allowedFilters: ['upper', 'lower', 'trim', 'default', 'escape', 'raw', 'replace', 'date'],
 			allowedFunctions: ['oauthToken', 'decosToken', 'jwtToken', 'date', 'max', 'min', 'random'],
 		);
 		$this->twig->addExtension(new SandboxExtension(policy: $callSandboxPolicy, sandboxed: true));
@@ -259,16 +330,11 @@ class CallService {
 
 		$this->cookieJar = new CookieJar();
 
-		$this->errorRetention = 2592000000;
-		$this->successRetention = 3600000;
-		if ($this->appConfig->hasKey(app: 'integriq', key: 'retention') === true) {
-			$retentionPayload = json_decode(
-				$this->appConfig->getValueString(app: 'integriq', key: 'retention'),
-				true
-			);
-			$this->errorRetention = ($retentionPayload['callLogRetention'] ?? 2592000000);
-			$this->successRetention = ($retentionPayload['successLogRetention'] ?? 3600000);
-		}
+		// One resolver for every log writer: the configured value, else the
+		// default the call_log schema declares (platform-admin-defaults).
+		$retention = new RetentionSettings(appConfig: $this->appConfig);
+		$this->errorRetention = $retention->get(kind: 'callLog');
+		$this->successRetention = $retention->get(kind: 'success');
 
 	}//end __construct()
 
@@ -351,7 +417,20 @@ class CallService {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	private function renderConfiguration(array $configuration, array $sourceData): array {
-		return array_map(
+		// A multipart part's contents are the file, not a template: a document
+		// whose text holds `{{ ... }}` must go out byte for byte, so they are
+		// set aside while the rest renders.
+		$contents = [];
+		if (is_array($configuration['multipart'] ?? null) === true) {
+			foreach ($configuration['multipart'] as $index => $part) {
+				if (is_array($part) === true && array_key_exists('contents', $part) === true) {
+					$contents[$index] = $part['contents'];
+					$configuration['multipart'][$index]['contents'] = '';
+				}
+			}
+		}
+
+		$rendered = array_map(
 			function ($value) use ($sourceData) {
 				if (is_string($value) === true || is_array($value) === true) {
 					return $this->renderValue(value: $value, sourceData: $sourceData);
@@ -361,6 +440,12 @@ class CallService {
 			},
 			$configuration
 		);
+
+		foreach ($contents as $index => $content) {
+			$rendered['multipart'][$index]['contents'] = $content;
+		}
+
+		return $rendered;
 
 	}//end renderConfiguration()
 
@@ -401,7 +486,7 @@ class CallService {
 	 *     inbound value cannot contribute a `/`, `?`, `#` or a control
 	 *     character to the path — only the authored literal can.
 	 *  2. The FINAL rendered value is put through
-	 *     {@see FlowConfigGuard::endpointEscapeCode()} — the app's single
+	 *     {@see EndpointContainment::escapeCode()} — the app's single
 	 *     containment predicate, the same rules `SourceCallNode` applies to a
 	 *     rendered flow endpoint — plus an empty-segment check. An absolute
 	 *     URL, a scheme-relative `//host`, a `../` traversal or a control
@@ -441,7 +526,7 @@ class CallService {
 			);
 		}
 
-		$escapeCode = FlowConfigGuard::endpointEscapeCode(endpoint: $rendered);
+		$escapeCode = EndpointContainment::escapeCode(endpoint: $rendered);
 		if ($escapeCode !== null) {
 			throw new UnexpectedValueException(
 				'The rendered endpoint path "' . $rendered . '" is refused before any request is made: '
@@ -736,27 +821,43 @@ class CallService {
 	 * @param integer $statusCode HTTP-like status code to record (e.g. 409, 429).
 	 * @param string $statusMessage Human-readable status message.
 	 * @param \DateTime|null $expires Expiry for this log entry.
+	 * @param array $extra Further fields for the log entry, such as a pacing refusal's `retryAfter`.
 	 *
 	 * @return ObjectEntity The persisted CallLog ObjectEntity.
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function saveEarlyErrorLog(
 		ObjectEntity $source,
 		int $statusCode,
 		string $statusMessage,
 		?\DateTime $expires,
+		array $extra = [],
 	): ObjectEntity {
+		$object = [
+			'source' => $source->getUuid(),
+			'direction' => 'outbound',
+			'statusCode' => $statusCode,
+			'statusMessage' => $statusMessage,
+			'created' => (new DateTime())->format('c'),
+		] + $extra;
+		$formatted = $this->formatExpires(expires: $expires);
+		if ($formatted !== null) {
+			$object['expires'] = $formatted;
+		}
+
+		$object += $this->organisationSelf(object: $source);
+
+		// The call_log schema is admin-only (REQ-OCD-012): the engine records the call
+		// for whoever triggered it, so the write runs past RBAC.
+		// System write, unscoped: the log carries the source's organisation (stamped above), not the caller's.
 		return $this->objectService->saveObject(
-			object: [
-				'source' => $source->getUuid(),
-				'statusCode' => $statusCode,
-				'statusMessage' => $statusMessage,
-				'created' => (new DateTime())->format('c'),
-				'expires' => $this->formatExpires(expires: $expires),
-			],
-			register: 'integriq',
-			schema: 'call_log'
+			object: $object,
+			options: RegisterSave::options(register: 'integriq', schema: 'call_log'),
+			_rbac: false,
+			_multitenancy: false
 		);
 
 	}//end saveEarlyErrorLog()
@@ -811,9 +912,7 @@ class CallService {
 			// state.
 			$this->objectService->saveObject(
 				object: $sourceData,
-				register: 'integriq',
-				schema: 'source',
-				uuid: $source->getUuid(),
+				options: RegisterSave::options(register: 'integriq', schema: 'source', uuid: $source->getUuid()),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -827,29 +926,24 @@ class CallService {
 	 * When the source has a non-empty configuration array, it is applied via
 	 * applyConfigDot() and merged (recursively) with the call config.
 	 *
+	 * `configuration` is the ONLY place a source's request settings come from:
+	 * headers (`headers.X` or a nested `headers` object), query parameters, a
+	 * Basic login (`auth`) and, for OAuth/JWT, `authentication`, used from a
+	 * header through Twig (`Bearer {{ oauthToken(source) }}`). The deprecated
+	 * top-level fields (`headers`, `auth`, `apikey`, `authorizationHeader`,
+	 * `username`, `password`) are NOT read; the MigrateSourceLoginToConfiguration
+	 * repair step moved their values into `configuration`.
+	 *
 	 * @param array $config The call-level configuration.
 	 * @param array $sourceData The raw source data array.
 	 *
 	 * @return array The merged configuration.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
 	 */
 	private function mergeSourceConfiguration(array $config, array $sourceData): array {
 		if (empty($sourceData['configuration'] ?? []) === false) {
 			$config = array_merge_recursive($config, $this->applyConfigDot(config: $sourceData['configuration']));
-		}
-
-		// The source's own `headers` column, which until now was write-only in
-		// practice: the schema exposes it, the editor saves it, and nothing ever
-		// read it. A source configured with an Authorization header there looked
-		// correct on every screen while every call it made came back 401 —
-		// measured against the Nextcloud notifications endpoint, where the same
-		// header under `configuration.headers` worked immediately.
-		//
-		// Merged BENEATH what is already set, not over it: `configuration` and
-		// the per-call config are the more specific statements, and a source
-		// default must not overwrite the header a caller deliberately passed.
-		$sourceHeaders = ($sourceData['headers'] ?? null);
-		if (is_array($sourceHeaders) === true && $sourceHeaders !== []) {
-			$config['headers'] = array_merge($sourceHeaders, ($config['headers'] ?? []));
 		}
 
 		return $config;
@@ -1015,16 +1109,45 @@ class CallService {
 	}//end clampRateLimitHeader()
 
 	/**
-	 * Normalise Guzzle request config with TLS and secret-redaction guards.
+	 * The request headers for the body the call sends.
 	 *
-	 * @param array $config Raw Guzzle config array to normalise.
+	 * A multipart body carries its own Content-Type with the boundary, which
+	 * Guzzle writes, so a configured Content-Type (whatever its case) is left
+	 * out. A source that declares `Content-Type: application/json` for its
+	 * other calls (every shipped ZGW set source does) would otherwise send the
+	 * parts as JSON, and the Documenten API refuses a bestandsdeel that way
+	 * (415). Any other call keeps its headers.
+	 *
+	 * @param array<string,mixed> $config The request configuration, with `headers`.
+	 *
+	 * @return array<string,mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	private static function headersForBody(array $config): array {
+		$headers = (array)($config['headers'] ?? []);
+		if (isset($config['multipart']) === false) {
+			return $headers;
+		}
+
+		return array_filter(
+			$headers,
+			static fn ($name): bool => strtolower((string)$name) !== 'content-type',
+			ARRAY_FILTER_USE_KEY
+		);
+	}//end headersForBody()
+
+	/**
+	 * Refuse `verify: false` on a source unless that is explicitly allowed.
+	 *
+	 * @param array $config     The Guzzle config of the call.
 	 * @param array $sourceData Source configuration data.
 	 *
-	 * @return array The normalised config with TLS and secret guards applied.
+	 * @return array The config, with certificate verification forced back on when the override is refused.
 	 *
 	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
 	 */
-	private function normaliseRequestConfig(array $config, array $sourceData): array {
+	private function guardInsecureTls(array $config, array $sourceData): array {
 		// #1011: a source can disable TLS certificate verification by setting
 		// `verify: false` in its configuration. Without a guardrail, Guzzle
 		// honours it silently and the connection is exposed to MITM — which
@@ -1055,14 +1178,53 @@ class CallService {
 			}
 		}//end if
 
-		// Check if the config has a Content-Type header and overwrite it if it does.
-		if (isset($config['headers']['Content-Type']) === true) {
-			$overwriteContentType = $config['headers']['Content-Type'];
+		return $config;
+	}//end guardInsecureTls()
+
+	/**
+	 * Normalise Guzzle request config with TLS and secret-redaction guards.
+	 *
+	 * Only the source-authored config is rendered. The per-call request data
+	 * and the outside caller's input ({@see CallServiceInterface::CALLER_INPUT})
+	 * are merged in afterwards, unrendered (iq-a-f2, api-f1), and so is the
+	 * pagination page, which can be a cursor a third-party source handed back.
+	 *
+	 * @param array $config Raw Guzzle config array to normalise.
+	 * @param array $sourceData Source configuration data.
+	 * @param array $callData The per-call request data (see CallData::KEYS), merged in unrendered.
+	 *
+	 * @return array The normalised config with TLS and secret guards applied.
+	 *
+	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
+	 */
+	private function normaliseRequestConfig(array $config, array $sourceData, array $callData = []): array {
+		$callerInput = ($config[self::CALLER_INPUT] ?? []);
+		unset($config[self::CALLER_INPUT]);
+
+		$config = $this->guardInsecureTls(config: $config, sourceData: $sourceData);
+
+		$pagination = ($config['pagination'] ?? null);
+		unset($config['pagination']);
+
+		$config = $this->renderConfiguration(configuration: $config, sourceData: $sourceData);
+		$config = CallData::merge(config: $config, callData: $callData);
+
+		if (is_array($pagination) === true) {
+			// Body-based pagination (oc#94): POST-body sources like TED's v3
+			// search take page/query as a static JSON body rather than query
+			// parameters, so this substitutes the page value into the body at
+			// the configured dot-path instead. Defaults to the pre-existing
+			// query-string substitution when `paginationIn` is absent/`query`.
+			if (($pagination['paginationIn'] ?? 'query') === 'body') {
+				$config = $this->applyBodyPagination(config: array_merge($config, ['pagination' => $pagination]));
+				unset($config['pagination']);
+			} else {
+				$config['query'][$pagination['paginationQuery']] = $pagination['page'];
+			}
 		}
 
-		// Decapitalized fall back for content-type.
-		if (isset($config['headers']['content-type']) === true) {
-			$overwriteContentType = $config['headers']['content-type'];
+		if (is_array($callerInput) === true && $callerInput !== []) {
+			$config = CallData::mergeCallerInput(config: $config, callerInput: $callerInput);
 		}
 
 		// Make sure we do not have an array of accept headers but just one value.
@@ -1070,28 +1232,8 @@ class CallService {
 			$config['headers']['accept'] = $config['headers']['accept'][0];
 		}
 
-		// Check if the config has a headers array and create it if it doesn't.
-		if (isset($config['headers']) === false) {
-			$config['headers'] = [];
-		}
-
-		if (isset($config['pagination']) === true) {
-			// Body-based pagination (oc#94): POST-body sources like TED's v3
-			// search take page/query as a static JSON body rather than query
-			// parameters, so this substitutes the page value into the body at
-			// the configured dot-path instead. Defaults to the pre-existing
-			// query-string substitution when `paginationIn` is absent/`query`
-			// — byte-for-byte unchanged for every source that doesn't opt in.
-			if (($config['pagination']['paginationIn'] ?? 'query') === 'body') {
-				$config = $this->applyBodyPagination(config: $config);
-			} else {
-				$config['query'][$config['pagination']['paginationQuery']] = $config['pagination']['page'];
-			}
-
-			unset($config['pagination']);
-		}
-
-		$config = $this->renderConfiguration(configuration: $config, sourceData: $sourceData);
+		// The headers array, created when missing, without a Content-Type for a multipart body.
+		$config['headers'] = self::headersForBody(config: $config);
 
 		// Set authentication if needed.
 		$this->getCertificate(config: $config);
@@ -1105,7 +1247,11 @@ class CallService {
 			ARRAY_FILTER_USE_KEY
 		);
 
-		$logBody = (isset($config['logBody']) === true && (bool)$config['logBody']);
+		// Only a caller on the allowlist keeps its bodies, and it says so by
+		// passing its own class name: a bare true, or one set on a source's
+		// configuration, stores nothing (outbound-call-log REQ-OCD-010).
+		$caller  = ($config['logBody'] ?? null);
+		$logBody = (is_string($caller) === true && in_array($caller, BodyCapturePolicyInterface::LOG_BODY_ALLOWLIST, true) === true);
 		unset($config['logBody']);
 
 		// We want to surpress guzzle exceptions and return the response instead.
@@ -1113,6 +1259,39 @@ class CallService {
 
 		return ['config' => $config, 'logBody' => $logBody];
 	}//end normaliseRequestConfig()
+
+	/**
+	 * Warn once per call when per-call request data looks like a Twig template (pp-f1).
+	 *
+	 * Before api-f1 a template in per-call config (a synchronization's
+	 * `sourceConfig` headers or query, a flow step's request config, the
+	 * source test dialog) was rendered with the source in context. It is now
+	 * sent literally, which an admin would otherwise only notice as a 401 or
+	 * an unfiltered result. The warning names the source and the keys, never
+	 * the values: they can be credentials or personal data.
+	 *
+	 * @param ObjectEntity $source   The source being called.
+	 * @param array        $callData The per-call request data, unrendered.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	private function warnAboutUnrenderedTemplates(ObjectEntity $source, array $callData): void {
+		$keys = CallData::templateKeys(callData: $callData);
+		if ($keys === []) {
+			return;
+		}
+
+		$this->logger->warning(
+			'CallService: per-call request data is not rendered as Twig; move the template into the source configuration',
+			[
+				'source' => (string)($source->getUuid() ?? ''),
+				'sourceName' => (string)($source->getObject()['name'] ?? ''),
+				'keys' => $keys,
+			]
+		);
+	}//end warnAboutUnrenderedTemplates()
 
 	/**
 	 * Substitutes the current pagination page value into the JSON request
@@ -1181,7 +1360,8 @@ class CallService {
 	 * @throws GuzzleException On HTTP transport failure.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
-	 * @spec openspec/changes/stream-file-content/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
 	 */
 	private function dispatchRequest(
 		ObjectEntity $source,
@@ -1199,6 +1379,13 @@ class CallService {
 		// Guzzle client is NOT invoked. The broker return is adapted to a
 		// PSR-7 response so buildResponseData() / buildAndPersistCallLog() /
 		// sourceRateLimit() run unchanged (one write path, CallLog parity).
+		// Refuse an internal, metadata or plain-http target (integriq#1004) before
+		// anything is sent, brokered calls included.
+		$refused = $this->refuseEgress(source: $source, url: $url, config: $config, asynchronous: $asynchronous);
+		if ($refused !== null) {
+			return $refused;
+		}
+
 		if ($brokeredCredential !== null) {
 			return $this->brokeredCallService->dispatch(
 				credentialId: (string)$brokeredCredential['credentialId'],
@@ -1209,17 +1396,11 @@ class CallService {
 			);
 		}
 
-		$sourceData = $source->getObject();
-		$sourceType = ($sourceData['type'] ?? null);
+		// A soap or case-system source is answered in-process; every other
+		// source goes out over HTTP below.
+		$response = $this->dispatchInProcess(source: $source, endpoint: $endpoint, config: $config, asynchronous: $asynchronous);
 
-		if ($sourceType === 'soap') {
-			// If the source type is SOAP, use the soap service.
-			// Warning: This functionality requires ext-soap and ext-xsd.
-			$soapService = new SOAPService($this->cookieJar);
-			$response = $soapService->callSoapSource(source: $source, soapAction: $endpoint, config: $config);
-		}
-
-		if ($sourceType !== 'soap') {
+		if ($response === null) {
 			// Stream the response body straight into the caller's sink resource when
 			// one is supplied (stream-file-content #110). The sink is added only to the
 			// options handed to Guzzle — never to $config, which is logged/redacted/
@@ -1262,9 +1443,15 @@ class CallService {
 			} catch (BadResponseException $e) {
 				$this->removeFiles(config: $config);
 				$response = $e->getResponse();
-			} catch (ConnectException $exception) {
+			} catch (NetworkExceptionInterface | EgressRefusedException $exception) {
+				// PSR-18's network failure, not a Guzzle class: Nextcloud core loads
+				// its own Guzzle, and Guzzle 7's ConnectException and Guzzle 8's
+				// NetworkException both implement it. A refused or reset connection,
+				// a timeout without a response or a proxy refusing the tunnel is the
+				// same unreachable upstream and gets the same 503 log. A redirect the
+				// egress guard refused answers 403 (integriq#1004).
 				$this->removeFiles(config: $config);
-				$response = new Response(status: 503, body: $exception->getMessage());
+				$response = self::unreachable(exception: $exception);
 			}//end try
 		}//end if
 
@@ -1272,6 +1459,186 @@ class CallService {
 
 		return $response;
 	}//end dispatchRequest()
+
+	/**
+	 * Why the egress guard refuses this URL, or null when it may be called (integriq#970).
+	 *
+	 * For a caller that must decide before it records a source for the URL.
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string|null The refusal, naming the rule and the host, or null.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	public function egressRefusalFor(string $url): ?string {
+		try {
+			$this->egressGuard()?->assertAllowed(url: $url);
+		} catch (EgressRefusedException $exception) {
+			return $exception->getMessage();
+		}
+
+		return null;
+	}//end egressRefusalFor()
+
+	/**
+	 * The egress guard, from the server container when none was set.
+	 *
+	 * Outside Nextcloud (a unit test that set none) there is no container and no guard.
+	 *
+	 * @return EgressGuardInterface|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\OCP\Server::get()` is the public container accessor.
+	 */
+	private function egressGuard(): ?EgressGuardInterface {
+		if ($this->egressGuard === null && class_exists(\OC::class, false) === true) {
+			try {
+				$this->egressGuard = \OCP\Server::get(EgressGuardInterface::class);
+			} catch (\Throwable) {
+				$this->egressGuard = null;
+			}
+		}
+
+		return $this->egressGuard;
+	}//end egressGuard()
+
+	/**
+	 * Answer a call whose target the egress guard refuses, or null to send it.
+	 *
+	 * Feed and case-system sources are answered in-process and send nothing, so
+	 * they are not judged. The refusal is a 403 response, so the call log
+	 * records it like any other failed call.
+	 *
+	 * @param ObjectEntity $source       The source.
+	 * @param string       $url          The assembled request URL.
+	 * @param array        $config       The request configuration (its temp cert files are removed on refusal).
+	 * @param boolean      $asynchronous Whether the caller expects a promise.
+	 *
+	 * @return ResponseInterface|FulfilledPromise|null The refusal, or null when the call may go out.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private function refuseEgress(ObjectEntity $source, string $url, array $config, bool $asynchronous): ResponseInterface|FulfilledPromise|null {
+		$sourceType = ($source->getObject()['type'] ?? null);
+		$guard = $this->egressGuard();
+		if ($guard === null
+			|| $sourceType === FeedSource::SOURCE_TYPE
+			|| $sourceType === CaseSystemOperations::SOURCE_TYPE
+		) {
+			return null;
+		}
+
+		try {
+			$guard->assertAllowed(url: $url);
+		} catch (EgressRefusedException $exception) {
+			$this->removeFiles(config: $config);
+			$this->logger->warning(
+				'Integriq refused an outbound call: ' . $exception->getMessage(),
+				['app' => 'integriq', 'source' => $source->getUuid()]
+			);
+
+			return $this->inProcessAnswer(response: self::egressRefusal(exception: $exception), asynchronous: $asynchronous);
+		}
+
+		return null;
+	}//end refuseEgress()
+
+	/**
+	 * The response that stands in for a call that never got an answer.
+	 *
+	 * @param \Throwable $exception A network failure, or an egress refusal of a redirect.
+	 *
+	 * @return Response 403 for a refusal, 503 for an unreachable upstream.
+	 */
+	private static function unreachable(\Throwable $exception): Response {
+		if ($exception instanceof EgressRefusedException) {
+			return self::egressRefusal(exception: $exception);
+		}
+
+		return new Response(status: 503, body: $exception->getMessage());
+	}//end unreachable()
+
+	/**
+	 * The 403 response that stands in for a refused call.
+	 *
+	 * @param EgressRefusedException $exception The refusal; its message names the rule and the host, never a credential.
+	 *
+	 * @return Response
+	 */
+	private static function egressRefusal(EgressRefusedException $exception): Response {
+		return new Response(
+			status: 403,
+			headers: ['Content-Type' => 'application/json'],
+			body: (string)json_encode(['message' => 'Egress refused: ' . $exception->getMessage()])
+		);
+	}//end egressRefusal()
+
+	/**
+	 * Answer a source that needs no HTTP request of its own, or null for any other.
+	 *
+	 * A feed source is answered by {@see FeedSource} (connectors-job-board-multiposting,
+	 * design D2); a soap source by SOAPService; a case-system source by
+	 * {@see CaseSystemOperations} (case-system-operations-for-decidiq, design
+	 * D1). Each answers a PSR-7 response, so the call log, redaction and rate
+	 * limit run as for any source. An asynchronous caller receives the
+	 * case-system answer as a fulfilled promise.
+	 *
+	 * @param ObjectEntity $source The source.
+	 * @param string $endpoint The endpoint (the SOAPAction, or /case-system/<operation>).
+	 * @param array $config The request configuration.
+	 * @param boolean $asynchronous Whether the caller expects a promise.
+	 *
+	 * @return mixed A response, a promise, or null when the source goes out over HTTP.
+	 *
+	 * @spec openspec/changes/archive/2026-11-12-case-system-operations-for-decidiq/specs/case-system-operations/spec.md#requirement-a-case-system-source-answers-five-operations-in-process-req-cso-001
+	 */
+	private function dispatchInProcess(ObjectEntity $source, string $endpoint, array $config, bool $asynchronous): mixed {
+		$sourceType = ($source->getObject()['type'] ?? null);
+
+		if ($sourceType === FeedSource::SOURCE_TYPE) {
+			return $this->inProcessAnswer(response: (new FeedSource())->answer(source: $source), asynchronous: $asynchronous);
+		}
+
+		if ($sourceType === 'soap') {
+			// Warning: This functionality requires ext-soap and ext-xsd.
+			$soapService = new SOAPService($this->cookieJar);
+
+			return $soapService->callSoapSource(source: $source, soapAction: $endpoint, config: $config);
+		}
+
+		if ($sourceType !== CaseSystemOperations::SOURCE_TYPE) {
+			return null;
+		}
+
+		$response = new Response(
+			status: 503,
+			headers: ['Content-Type' => 'application/json'],
+			body: '{"message":"Case-system operations are not available on this instance."}'
+		);
+		if ($this->caseSystemOperations !== null) {
+			$response = $this->caseSystemOperations->handle(source: $source, endpoint: $endpoint, config: $config);
+		}
+
+		return $this->inProcessAnswer(response: $response, asynchronous: $asynchronous);
+	}//end dispatchInProcess()
+
+	/**
+	 * An in-process answer as the caller expects it: the response, or a fulfilled promise of it.
+	 *
+	 * @param ResponseInterface $response     The answer.
+	 * @param boolean           $asynchronous Whether the caller expects a promise.
+	 *
+	 * @return ResponseInterface|FulfilledPromise The answer, as a promise for an asynchronous caller.
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#requirement-linkedin-and-indeed-are-job-board-templates-req-jbc-002
+	 */
+	private function inProcessAnswer(ResponseInterface $response, bool $asynchronous): ResponseInterface|FulfilledPromise {
+		if ($asynchronous === true) {
+			return new FulfilledPromise($response);
+		}
+
+		return $response;
+	}//end inProcessAnswer()
 
 	/**
 	 * Assemble the options handed to Guzzle from the persisted request config
@@ -1290,8 +1657,8 @@ class CallService {
 	 *
 	 * @return array The request options to hand to the Guzzle client.
 	 *
-	 * @spec openspec/changes/stream-file-content/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
-	 * @spec openspec/changes/parallel-file-fetch/specs/synchronization-files/spec.md#requirement-concurrency-shall-be-capped-and-configurable
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-concurrency-shall-be-capped-and-configurable
 	 */
 	private function buildRequestOptions(array $config, mixed $sink, ?callable $onHeaders): array {
 		if ($sink !== null) {
@@ -1305,8 +1672,43 @@ class CallService {
 			$config['on_headers'] = $onHeaders;
 		}
 
-		return $config;
+		return $this->guardRedirects(config: $config);
 	}//end buildRequestOptions()
+
+	/**
+	 * Judge every redirect target with the egress guard (integriq#1004).
+	 *
+	 * A public source answering `302 Location: http://169.254.169.254/` would
+	 * otherwise be followed. Redirects stay off when the source turned them
+	 * off; otherwise Guzzle's defaults are kept and each hop is judged before
+	 * it is followed. A refused hop throws, and dispatchRequest() answers 403.
+	 *
+	 * @param array $config The Guzzle request options.
+	 *
+	 * @return array The options with an `on_redirect` check added.
+	 */
+	private function guardRedirects(array $config): array {
+		$redirects = ($config['allow_redirects'] ?? true);
+		$guard = $this->egressGuard();
+		if ($guard === null || $redirects === false) {
+			return $config;
+		}
+
+		if (is_array($redirects) === false) {
+			$redirects = [];
+		}
+
+		$earlier = ($redirects['on_redirect'] ?? null);
+		$redirects['on_redirect'] = static function ($request, $response, $uri) use ($guard, $earlier): void {
+			$guard->assertAllowed(url: (string)$uri);
+			if (is_callable($earlier) === true) {
+				$earlier($request, $response, $uri);
+			}
+		};
+		$config['allow_redirects'] = $redirects;
+
+		return $config;
+	}//end guardRedirects()
 
 	/**
 	 * Snapshot the cert/key/verify file paths from a Guzzle config so a later
@@ -1336,77 +1738,114 @@ class CallService {
 	}//end snapshotCertPaths()
 
 	/**
-	 * Decodes the response body, determines encoding, resolves remote IP, and
-	 * assembles the structured $data array that contains both request and response info.
+	 * Decode the response body and build the structured request/response data the call log stores.
 	 *
-	 * @param \Psr\Http\Message\ResponseInterface $response The HTTP response.
-	 * @param string $url The URL that was called.
-	 * @param string $method The HTTP method used.
-	 * @param array $config The Guzzle request config that was sent.
-	 * @param float $timeStart Microtime at request start.
-	 * @param float $timeEnd Microtime after response received.
+	 * Security: never persist live secrets to the CallLog. Secret-bearing
+	 * locations are redacted from the config copy written into 'request', from
+	 * the URL (which may carry query-string secrets), and from the response body
+	 * (which can echo the request URL with its query secrets). The actual
+	 * outbound call has already been dispatched with the REAL secrets before
+	 * this runs.
 	 *
-	 * @return array Structured array with 'request' and 'response' sub-arrays.
+	 * @param FinishedCall $call The dispatched call.
 	 *
-	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 * @return array{request: array<string, mixed>, response: array<string, mixed>} The structured data.
 	 */
-	private function buildResponseData(
-		\Psr\Http\Message\ResponseInterface $response,
-		string $url,
-		string $method,
-		array $config,
-		float $timeStart,
-		float $timeEnd,
-	): array {
-		$body = $response->getBody()->getContents();
+	private function buildResponseData(FinishedCall $call): array {
+		$body = $call->dispatched['response']->getBody()->getContents();
+		$secretValues = $this->collectSecretValues(config: $call->prepared['config'], url: $call->prepared['url']);
+		$request = $this->loggedRequest(call: $call);
 
-		$isUtf8 = (mb_check_encoding(value: $body, encoding: 'UTF-8') !== false);
-		if ($isUtf8 === true) {
-			$bodyForLog = $body;
-			$bodyEncoding = 'UTF-8';
-		} else {
-			$bodyForLog = base64_encode($body);
-			$bodyEncoding = 'base64';
+		return [
+			'request' => $request,
+			'response' => $this->loggedResponse(call: $call, logged: $this->loggedBody(body: $body, secretValues: $secretValues)),
+		];
+
+	}//end buildResponseData()
+
+	/**
+	 * The request as logged: the redacted URL, the method and the redacted configuration.
+	 *
+	 * @param FinishedCall $call The dispatched call.
+	 *
+	 * @return array<string, mixed> The logged request.
+	 */
+	private function loggedRequest(FinishedCall $call): array {
+		$redactedConfig = $this->redactSecretsFromConfig(config: $call->prepared['config']);
+		$redactedUrl = $this->redactSecretsFromUrl(url: $call->prepared['url']);
+
+		return [
+			'url' => $redactedUrl,
+			'method' => $call->prepared['method'],
+			...$redactedConfig,
+		];
+
+	}//end loggedRequest()
+
+	/**
+	 * The body as logged: as is when it is UTF-8, else base64, with every secret value redacted.
+	 *
+	 * @param string       $body         The raw response body.
+	 * @param array<mixed> $secretValues The secret values to redact.
+	 *
+	 * @return array{body: string, encoding: string} The logged body and its encoding.
+	 */
+	private function loggedBody(string $body, array $secretValues): array {
+		$logged = ['body' => base64_encode($body), 'encoding' => 'base64'];
+		if (mb_check_encoding(value: $body, encoding: 'UTF-8') !== false) {
+			$logged = ['body' => $body, 'encoding' => 'UTF-8'];
 		}
 
+		$logged['body'] = $this->redactSecretValuesFromString(body: $logged['body'], secretValues: $secretValues);
+
+		return $logged;
+
+	}//end loggedBody()
+
+	/**
+	 * The response as logged.
+	 *
+	 * @param FinishedCall                         $call   The dispatched call.
+	 * @param array{body: string, encoding: string} $logged The logged body.
+	 *
+	 * @return array<string, mixed> The logged response.
+	 */
+	private function loggedResponse(FinishedCall $call, array $logged): array {
+		$response = $call->dispatched['response'];
+
+		return [
+			'statusCode' => $response->getStatusCode(),
+			'statusMessage' => $response->getReasonPhrase(),
+			'responseTime' => (($call->endedAt() - $call->startedAt()) * 1000),
+			'size' => $response->getBody()->getSize(),
+			'remoteIp' => $this->remoteIpOf(response: $response),
+			'headers' => $response->getHeaders(),
+			'body' => $logged['body'],
+			'encoding' => $logged['encoding'],
+		];
+
+	}//end loggedResponse()
+
+	/**
+	 * The remote address a proxy names: X-Real-IP, else X-Forwarded-For, else none.
+	 *
+	 * @param \Psr\Http\Message\ResponseInterface $response The response.
+	 *
+	 * @return string|null The address, or null when neither header is set.
+	 */
+	private function remoteIpOf(\Psr\Http\Message\ResponseInterface $response): ?string {
 		$remoteIp = $response->getHeaderLine('X-Real-IP');
 		if ($remoteIp === '') {
 			$remoteIp = $response->getHeaderLine('X-Forwarded-For');
 		}
 
 		if ($remoteIp === '') {
-			$remoteIp = null;
+			return null;
 		}
 
-		// Security: never persist live secrets to the CallLog. Redact secret-bearing
-		// locations from the config copy that is written into 'request', from the URL
-		// (which may carry query-string secrets), and from the response body (which can
-		// echo the request URL with its query secrets). The actual outbound call has
-		// already been dispatched with the REAL secrets before this method runs.
-		$secretValues = $this->collectSecretValues(config: $config, url: $url);
-		$redactedConfig = $this->redactSecretsFromConfig(config: $config);
-		$redactedUrl = $this->redactSecretsFromUrl(url: $url);
-		$bodyForLog = $this->redactSecretValuesFromString(body: $bodyForLog, secretValues: $secretValues);
+		return $remoteIp;
 
-		return [
-			'request' => [
-				'url' => $redactedUrl,
-				'method' => $method,
-				...$redactedConfig,
-			],
-			'response' => [
-				'statusCode' => $response->getStatusCode(),
-				'statusMessage' => $response->getReasonPhrase(),
-				'responseTime' => (($timeEnd - $timeStart) * 1000),
-				'size' => $response->getBody()->getSize(),
-				'remoteIp' => $remoteIp,
-				'headers' => $response->getHeaders(),
-				'body' => $bodyForLog,
-				'encoding' => $bodyEncoding,
-			],
-		];
-
-	}//end buildResponseData()
+	}//end remoteIpOf()
 
 	/**
 	 * Redacts secret-bearing locations from a Guzzle request config before it is
@@ -1445,8 +1884,8 @@ class CallService {
 				}
 
 				// Also redact any header whose name matches the secret-key pattern
-				// (covers X-Api-Key, X-Auth-Token, Api-Key, etc.).
-				if ($this->isSecretKeyName(name: (string)$headerName) === true) {
+				// (covers X-Api-Key, X-Auth-Token, Api-Key, etc.) or names a session.
+				if ($this->sensitiveFieldRegistry->isSensitiveHeaderName(name: (string)$headerName) === true) {
 					$config['headers'][$headerName] = $placeholder;
 				}
 			}
@@ -1477,6 +1916,53 @@ class CallService {
 
 		return $config;
 	}//end redactSecretsFromConfig()
+
+	/**
+	 * Masks the secret-bearing headers of a response (Set-Cookie, Authorization,
+	 * any token-, key- or session-named header) and the tokens an upstream issued
+	 * in a JSON body (access_token, refresh_token, id_token) in the copy that is
+	 * stored in a CallLog or a trace step. The caller keeps the real response on
+	 * the returned entity.
+	 *
+	 * @param array $response The structured response from buildResponseData().
+	 *
+	 * @return array The response with its headers and issued tokens redacted.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 */
+	private function redactResponseHeaders(array $response): array {
+		if (is_array($response['headers'] ?? null) === true) {
+			$response['headers'] = $this->sensitiveFieldRegistry->redactHeaders(headers: $response['headers']);
+		}
+
+		// Tokens the upstream issued (an OAuth token answer) never reach the stored log.
+		if (is_string($response['body'] ?? null) === true && ($response['encoding'] ?? 'UTF-8') === 'UTF-8') {
+			$response['body'] = $this->sensitiveFieldRegistry->redactIssuedTokensInJson(body: $response['body']);
+		}
+
+		return $response;
+	}//end redactResponseHeaders()
+
+	/**
+	 * The logged copy of a request or response with its personal data masked:
+	 * declared fields in the URL, the headers, the request options and a JSON
+	 * or XML body read `[afgeschermd]`. Runs right after the secret masking,
+	 * on the copy that is stored; the message that was sent is not touched.
+	 *
+	 * @param array $exchange The logged request or response.
+	 *
+	 * @return array The masked copy.
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-call-log-personal-data-masking/specs/outbound-call-log/spec.md#requirement-personal-data-is-masked-before-a-body-is-logged-req-pdm-001
+	 */
+	private function maskPersonalData(array $exchange): array {
+		$masked = $this->sensitiveFieldRegistry->maskPersonalData(value: $exchange);
+		if (is_array($masked) === false) {
+			return $exchange;
+		}
+
+		return $masked;
+	}//end maskPersonalData()
 
 	/**
 	 * Returns true when a header/query/form key name looks like it carries a secret.
@@ -1554,9 +2040,18 @@ class CallService {
 			}
 		}
 
-		// Basic-auth credentials.
+		// Basic-auth credentials: the password only. The user name is not a
+		// secret, and scrubbing it rewrote every occurrence of it in the
+		// response a flow goes on to read (a service desk user `stackiq`
+		// turned the field `stackiqId` into `***REDACTED***Id`). The request
+		// log still drops the whole `auth` pair, see redactSecretsFromConfig().
 		if (isset($config['auth']) === true) {
-			$values = array_merge($values, $this->flattenSecretValue(value: $config['auth']));
+			$auth = $config['auth'];
+			if (is_array($auth) === true && array_key_exists(1, $auth) === true) {
+				$auth = $auth[1];
+			}
+
+			$values = array_merge($values, $this->flattenSecretValue(value: $auth));
 		}
 
 		// Secret query / form parameters from the config.
@@ -1670,12 +2165,18 @@ class CallService {
 	 * @param \DateTime|null $errorExpires Expiry for error log entries.
 	 * @param ExecutionTraceContext|null $trace The active execution trace context, when present.
 	 * @param boolean $persistLog When false, return a transient (unsaved) CallLog and mutate nothing.
+	 * @param boolean $withholdBodies When true, the record is written without any body and names the user.
+	 * @param array<string, scalar> $logFields Extra fields the record is written with, such as `pacedMs`; a field the engine sets wins.
+	 *
+	 * The record is filed under the source's organisation, so that organisation's scoped log views list it.
 	 *
 	 * @return ObjectEntity The persisted CallLog ObjectEntity with full response body set.
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
+	 * @spec openspec/changes/archive/2026-11-25-call-log-without-bodies/specs/outbound-call-log/spec.md#requirement-a-caller-can-have-a-call-recorded-without-any-body
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-trace-scoped-call-correlation-via-call-log-sessionid-req-011
+	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
 	private function buildAndPersistCallLog(
 		ObjectEntity $source,
@@ -1686,6 +2187,8 @@ class CallService {
 		?\DateTime $errorExpires,
 		?ExecutionTraceContext $trace = null,
 		bool $persistLog = true,
+		bool $withholdBodies = false,
+		array $logFields = [],
 	): ObjectEntity {
 		// Interactive "Test connection" path (persistLog=false): return the response
 		// WITHOUT the expensive CallLog write. Persisting a CallLog runs a full
@@ -1702,14 +2205,6 @@ class CallService {
 		$data['response']['headers'] = $this->sourceRateLimit(source: $source, sourceData: $sourceData, headers: $data['response']['headers']);
 
 		$statusCode = $data['response']['statusCode'];
-		$responseData = $data['response'];
-
-		// Only persist response body for 4xx/5xx errors.
-		if ($statusCode < 400 || $statusCode >= 600) {
-			if ($logBody !== true) {
-				unset($responseData['body']);
-			}
-		}
 
 		if ($statusCode < 400) {
 			$expiresChosen = $successExpires;
@@ -1717,15 +2212,48 @@ class CallService {
 			$expiresChosen = $errorExpires;
 		}
 
+		// A call to a source is an outbound call. The source logs page is scoped
+		// to direction outbound, so a row without it would not be listed there.
 		$callLogData = [
 			'source' => $source->getUuid(),
+			'direction' => 'outbound',
 			'statusCode' => $statusCode,
 			'statusMessage' => $data['response']['statusMessage'],
 			'request' => $data['request'],
-			'response' => $responseData,
+			'response' => $this->redactResponseHeaders(response: $data['response']),
 			'created' => (new DateTime())->format('c'),
-			'expires' => $this->formatExpires(expires: $expiresChosen),
-		];
+		] + $this->organisationSelf(object: $source);
+
+		// The paced wait (REQ-RLPC-001), the MCP method and tool (REQ-MCPX-002): written with the
+		// record, as call_log is append-only; a field the engine set above is never replaced.
+		$callLogData += $logFields;
+
+		// Bodies are stored only inside the source's investigation window, or
+		// for a caller that passed logBody; a failure keeps its request for a
+		// replay (outbound-call-log REQ-OCD-001, REQ-OCD-009). Applied before
+		// the buffer, so the buffered path follows the same rule. A caller that
+		// withholds its bodies gets a record without any, whatever the rest says.
+		$callLogData = $this->bodyCapturePolicy->apply(record: $callLogData, sourceData: $sourceData, logBody: $logBody, errorExpires: $errorExpires);
+		if ($withholdBodies === true) {
+			$callLogData = $this->bodyCapturePolicy->withheldRecord(record: $callLogData);
+		}
+
+		// Personal data in the stored request and response is masked after the
+		// body policy ran, so `replayRequest` keeps what a replay sends; it is
+		// never listed (call-log-personal-data-masking REQ-PDM-001).
+		foreach (['request', 'response'] as $bag) {
+			if (is_array(($callLogData[$bag] ?? null)) === true) {
+				$callLogData[$bag] = $this->maskPersonalData(exchange: $callLogData[$bag]);
+			}
+		}
+
+		// A call kept for ever (retention 0) has no expiry. `expires` is a
+		// date-time string on call_log, and the register refuses a null in a
+		// string property, so the key is left out rather than written as null.
+		$formattedExpires = $this->formatExpires(expires: $expiresChosen);
+		if ($formattedExpires !== null) {
+			$callLogData['expires'] = $formattedExpires;
+		}
 
 		// Execution-trace REQ-011: repurpose the previously-dead
 		// call_log.sessionId field to carry the active trace's traceId, so
@@ -1745,14 +2273,15 @@ class CallService {
 			return $this->buildTransientCallLog(source: $source, data: $data, trace: $trace);
 		}
 
+		// System write, unscoped: the log carries the source's organisation, not the caller's, and a run may have no user.
 		$callLog = $this->objectService->saveObject(
 			object: $callLogData,
-			register: 'integriq',
-			schema: 'call_log',
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: 'integriq', schema: 'call_log'),
+				policy: new SavePolicy(silent: true, validation: false)
+			),
 			_rbac: false,
-			_multitenancy: false,
-			silent: true,
-			_validation: false
+			_multitenancy: false
 		);
 
 		// Set full response (with body) on the returned entity for processing.
@@ -1831,15 +2360,15 @@ class CallService {
 		$this->callLogBuffer = [];
 
 		try {
+			// System write, unscoped: buffered logs carry their source's organisation, not the caller's.
 			$this->objectService->saveObjects(
 				objects: $batch,
-				register: 'integriq',
-				schema: 'call_log',
+				options: new BulkSaveOptions(
+					defaults: new BulkBatchDefaults(register: 'integriq', schema: 'call_log'),
+					audit: false
+				),
 				_rbac: false,
-				_multitenancy: false,
-				validation: false,
-				events: false,
-				_audit: false
+				_multitenancy: false
 			);
 		} catch (\Throwable $e) {
 			$this->logger->error(
@@ -1899,17 +2428,22 @@ class CallService {
 	 * @param ObjectEntity $source The source ObjectEntity.
 	 * @param array $sourceData The mutable source data array (rate-limit reset mutates it).
 	 * @param \DateTime|null $errorExpires Expiry for error log entries.
+	 * @param bool $live True for a live caller, which may wait only briefly for a paced turn.
+	 * @param int $pacedMs Set to the milliseconds the call waited for its paced turn.
 	 *
 	 * @return ObjectEntity|null The early-error CallLog, or null to proceed.
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md
+	 * @spec openspec/changes/archive/2026-11-25-sources-outbound-rate-limit-pacing/specs/http-call-engine/spec.md#requirement-calls-to-a-source-are-spaced-to-stay-under-its-limit-req-rlpc-001
 	 */
 	private function guardCallPreconditions(
 		ObjectEntity $source,
 		array &$sourceData,
 		?\DateTime $errorExpires,
+		bool $live = false,
+		int &$pacedMs = 0,
 	): ?ObjectEntity {
 		// Phase 3: Guard — source must be enabled.
 		$isEnabled = ($sourceData['isEnabled'] ?? null);
@@ -1922,8 +2456,8 @@ class CallService {
 			);
 		}
 
-		// Phase 4: Guard — source must have a location.
-		if (empty($sourceData['location'] ?? '') === true) {
+		// Phase 4: Guard — source must have a location, or read it from a credential (integriq#2103).
+		if (empty($sourceData['location'] ?? '') === true && $this->locationFromCredential(sourceData: $sourceData) === false) {
 			return $this->saveEarlyErrorLog(
 				source: $source,
 				statusCode: 409,
@@ -1935,7 +2469,19 @@ class CallService {
 		// Phase 5: Check if Source has a RateLimit and if we need to reset RateLimit-Reset and RateLimit-Remaining.
 		$this->checkAndResetRateLimit(source: $source, sourceData: $sourceData);
 
-		// Phase 6: Guard — rate-limit remaining must not be exhausted.
+		// Phase 5b: pace the call (REQ-RLPC-001): wait for its turn instead of
+		// spending the budget at once. A wait longer than the caller may wait
+		// is refused here, before anything is sent (REQ-RLPC-002).
+		$paced = $this->paceCall(source: $source, sourceData: $sourceData, errorExpires: $errorExpires, live: $live);
+		if ($paced instanceof ObjectEntity) {
+			return $paced;
+		}
+
+		$pacedMs = $paced;
+
+		// Phase 6: Guard — rate-limit remaining must not be exhausted. With
+		// pacing it is the last safety net: a source that still reports
+		// nothing remaining after the wait is refused as before.
 		$rateLimitRemaining = ($sourceData['rateLimitRemaining'] ?? null);
 		if ($rateLimitRemaining !== null && $rateLimitRemaining <= 0) {
 			return $this->saveEarlyErrorLog(
@@ -1948,6 +2494,61 @@ class CallService {
 
 		return null;
 	}//end guardCallPreconditions()
+
+	/**
+	 * Phase 6a then 6b: the EU-only egress guard, then the circuit breaker.
+	 *
+	 * @param ObjectEntity   $source       The source ObjectEntity.
+	 * @param array          $sourceData   The mutable source data array (the breaker's probe timestamp mutates it).
+	 * @param \DateTime|null $errorExpires Expiry for the synthetic error log entry.
+	 *
+	 * @return ObjectEntity|null The synthetic 451 or 503 CallLog, or null to proceed.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure.
+	 *
+	 * @spec openspec/specs/data-residency/spec.md
+	 */
+	private function guardEgressAndCircuitBreaker(
+		ObjectEntity $source,
+		array &$sourceData,
+		?\DateTime $errorExpires,
+	): ?ObjectEntity {
+		$refused = $this->guardEgressResidency(source: $source, sourceData: $sourceData, errorExpires: $errorExpires);
+		if ($refused !== null) {
+			return $refused;
+		}
+
+		return $this->guardCircuitBreaker(source: $source, sourceData: $sourceData, errorExpires: $errorExpires);
+	}//end guardEgressAndCircuitBreaker()
+
+	/**
+	 * EU-only egress (REQ-RES-003): with the mode on, a source whose residency
+	 * is not in the EU is refused before any request is built or sent, and the
+	 * refusal is recorded in the call log.
+	 *
+	 * @param ObjectEntity   $source       The source ObjectEntity.
+	 * @param array          $sourceData   The source data.
+	 * @param \DateTime|null $errorExpires Expiry for the synthetic error log entry.
+	 *
+	 * @return ObjectEntity|null The synthetic 451 CallLog, or null to proceed.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure.
+	 *
+	 * @spec openspec/specs/data-residency/spec.md
+	 */
+	private function guardEgressResidency(ObjectEntity $source, array $sourceData, ?\DateTime $errorExpires): ?ObjectEntity {
+		$refusedCountry = (new EgressResidencyPolicy(appConfig: $this->appConfig))->refusedCountry(sourceData: $sourceData);
+		if ($refusedCountry === null) {
+			return null;
+		}
+
+		return $this->saveEarlyErrorLog(
+			source: $source,
+			statusCode: 451,
+			statusMessage: EgressResidencyPolicy::REFUSED . ': ' . $refusedCountry,
+			expires: $errorExpires,
+		);
+	}//end guardEgressResidency()
 
 	/**
 	 * Circuit breaker precondition guard (REQ-008): evaluated after the
@@ -2089,16 +2690,11 @@ class CallService {
 	 * the entire bounded retry loop, unchanged in behaviour from its
 	 * previous inline form.
 	 *
-	 * @param ObjectEntity $source The source ObjectEntity.
-	 * @param string $method The HTTP method to use.
-	 * @param string $url The full URL to request.
-	 * @param string $endpoint The raw endpoint path (SOAPAction for SOAP sources).
-	 * @param array $config The Guzzle request configuration (passed by reference).
-	 * @param array|null $brokeredCredential Resolved brokered identity, or null for the legacy path.
-	 * @param array $sourceData The mutable source data array (breaker bookkeeping mutates it).
-	 * @param array|null $retryPolicyOverride The caller-supplied `$config['retryPolicy']` override, or null.
-	 * @param mixed $sink Optional stream resource passed through to dispatchRequest() as the
-	 *                    Guzzle `sink` option (stream-file-content #110); null = unchanged.
+	 * Reads the source, method, url, endpoint, Guzzle configuration, brokered
+	 * identity, source data and retry policy override from the prepared call,
+	 * and the optional `sink` (stream-file-content #110) from its request.
+	 *
+	 * @param array $prepared The {@see prepareCall()} result for this request.
 	 *
 	 * @return array{response: mixed, timeStart: float, timeEnd: float} The final response plus dispatch timing.
 	 *
@@ -2108,18 +2704,11 @@ class CallService {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
 	 */
-	private function dispatchWithRetry(
-		ObjectEntity $source,
-		string $method,
-		string $url,
-		string $endpoint,
-		array &$config,
-		?array $brokeredCredential,
-		array $sourceData,
-		?array $retryPolicyOverride,
-		mixed $sink = null,
-	): array {
-		$retryPolicy = $this->resolveEffectiveRetryPolicy(sourceData: $sourceData, override: $retryPolicyOverride);
+	private function dispatchWithRetry(array $prepared): array {
+		$source = $prepared['source'];
+		$config = $prepared['config'];
+		$sourceData = $prepared['sourceData'];
+		$retryPolicy = $this->resolveEffectiveRetryPolicy(sourceData: $sourceData, override: $prepared['retryPolicyOverride']);
 
 		$timeStart = microtime(true);
 		$attempt = 0;
@@ -2135,17 +2724,18 @@ class CallService {
 			try {
 				$response = $this->dispatchRequest(
 					source: $source,
-					method: $method,
-					url: $url,
-					endpoint: $endpoint,
+					method: $prepared['method'],
+					url: $prepared['url'],
+					endpoint: $prepared['endpoint'],
 					config: $config,
 					asynchronous: false,
-					brokeredCredential: $brokeredCredential,
-					sink: $sink,
+					brokeredCredential: $prepared['brokeredCredential'],
+					sink: $prepared['request']->sink,
+					onHeaders: $prepared['request']->onHeaders,
 				);
 			} catch (\Throwable $exception) {
 				// Note: dispatchRequest() already converts a Guzzle
-				// BadResponseException/ConnectException into a Response
+				// BadResponseException/NetworkExceptionInterface into a Response
 				// internally for the plain HTTP path; a \Throwable escaping
 				// here is a transport-level failure from the SOAP/brokered
 				// branches (or an otherwise-uncaught Guzzle exception type).
@@ -2272,11 +2862,10 @@ class CallService {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 */
 	private function persistSourceState(ObjectEntity $source, array $sourceData): ObjectEntity {
+		// System write, unscoped: bookkeeping on a source the caller already reached in scope.
 		return $this->objectService->saveObject(
 			object: $sourceData,
-			register: 'integriq',
-			schema: 'source',
-			uuid: $source->getUuid(),
+			options: RegisterSave::options(register: 'integriq', schema: 'source', uuid: $source->getUuid()),
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -2383,11 +2972,7 @@ class CallService {
 	 * return that entity immediately (no outbound request, no fallback to
 	 * embedded secrets, REQ-SBC-004).
 	 *
-	 * @param ObjectEntity $source The source ObjectEntity.
-	 * @param array $config The merged call configuration (Phase 7 output).
-	 * @param array $sourceData The raw source data array.
-	 * @param boolean $asynchronous Whether asynchronous dispatch was requested.
-	 * @param \DateTime|null $errorExpires Expiry for error log entries.
+	 * @param CallPreparation $run The call being prepared.
 	 *
 	 * @return ObjectEntity|array{credentialId: string, actingUserId: string|null}|null
 	 *
@@ -2395,33 +2980,48 @@ class CallService {
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
-	private function resolveBrokeredDispatch(
-		ObjectEntity $source,
-		array $config,
-		array $sourceData,
-		bool $asynchronous,
-		?\DateTime $errorExpires,
-	): ObjectEntity|array|null {
-		if ($this->brokeredCallService->hasCredentialRef(config: $config) === false) {
+	private function resolveBrokeredDispatch(CallPreparation $run): ObjectEntity|array|null {
+		if ($this->brokeredCallService->hasCredentialRef(config: $run->config) === false) {
 			return null;
 		}
 
 		try {
 			return $this->brokeredCallService->prepare(
-				config: $config,
-				sourceData: $sourceData,
-				asynchronous: $asynchronous,
+				config: $run->config,
+				sourceData: $run->sourceData,
+				asynchronous: $run->request->asynchronous,
 			);
+		} catch (PerUserAccountNotConnectedException $exception) {
+			// Not a configuration fault but the caller's own missing account: the
+			// endpoint answers it with the connect prompt (sources-per-user-oauth D3).
+			throw $exception;
 		} catch (BrokeredCallConfigurationException $exception) {
-			return $this->saveEarlyErrorLog(
-				source: $source,
-				statusCode: 409,
-				statusMessage: $exception->getMessage(),
-				expires: $errorExpires,
-			);
+			return $this->configErrorLog(run: $run, exception: $exception);
 		}
 
 	}//end resolveBrokeredDispatch()
+
+	/**
+	 * Persist the synthetic 409 config-error CallLog of a brokered credential failure.
+	 *
+	 * @param CallPreparation                    $run       The call being prepared.
+	 * @param BrokeredCallConfigurationException $exception The failure.
+	 *
+	 * @return ObjectEntity The CallLog.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure of the synthetic CallLog.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function configErrorLog(CallPreparation $run, BrokeredCallConfigurationException $exception): ObjectEntity {
+		return $this->saveEarlyErrorLog(
+			source: $run->source,
+			statusCode: 409,
+			statusMessage: $exception->getMessage(),
+			expires: $run->errorExpires,
+		);
+
+	}//end configErrorLog()
 
 	/**
 	 * Resolves app-injected credential placeholders in the source authentication config.
@@ -2434,9 +3034,7 @@ class CallService {
 	 * synthetic 409 config-error CallLog (returned as an ObjectEntity for the caller to
 	 * short-circuit on), exactly like the proxy path — there is NO embedded-secret fallback.
 	 *
-	 * @param ObjectEntity $source The source ObjectEntity.
-	 * @param array $sourceData The raw source data array.
-	 * @param \DateTime|null $errorExpires Expiry for error log entries.
+	 * @param CallPreparation $run The call being prepared.
 	 *
 	 * @return ObjectEntity|array The hydrated source data, or an ObjectEntity CallLog on a hard config error.
 	 *
@@ -2444,99 +3042,204 @@ class CallService {
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
-	private function hydrateInjectedCredentials(
-		ObjectEntity $source,
-		array $sourceData,
-		?\DateTime $errorExpires,
-	): ObjectEntity|array {
-		if ($this->brokeredCallService->hasInjectableCredentials(sourceData: $sourceData) === false) {
-			return $sourceData;
+	private function hydrateInjectedCredentials(CallPreparation $run): ObjectEntity|array {
+		if ($this->brokeredCallService->hasInjectableCredentials(sourceData: $run->sourceData) === false) {
+			return $run->sourceData;
 		}
 
 		try {
-			return $this->brokeredCallService->hydrateInjectableCredentials(sourceData: $sourceData);
+			return $this->brokeredCallService->hydrateInjectableCredentials(sourceData: $run->sourceData);
 		} catch (BrokeredCallConfigurationException $exception) {
-			return $this->saveEarlyErrorLog(
-				source: $source,
-				statusCode: 409,
-				statusMessage: $exception->getMessage(),
-				expires: $errorExpires,
-			);
+			return $this->configErrorLog(run: $run, exception: $exception);
 		}
 
 	}//end hydrateInjectedCredentials()
 
 	/**
-	 * Phase 7b+7c combined: resolves brokered/injected credentials for one
-	 * call, or produces the synthetic config-error CallLog the caller must
-	 * return immediately.
+	 * Resolves app-injected TLS client identity placeholders in the merged call configuration.
 	 *
-	 * Consolidates {@see resolveBrokeredDispatch()} (proxy `credentialRef`)
-	 * and {@see hydrateInjectedCredentials()} (app-side placeholder
-	 * injection) behind a single call so `call()` carries only ONE
-	 * short-circuit check for both phases instead of three nested branches —
-	 * keeps `call()`'s cyclomatic/NPath complexity within budget without
-	 * changing any behaviour (REQ-SBC-001/002/003/004).
+	 * A `cert` / `ssl_key` held in the credential broker (integriq#2102) is resolved here,
+	 * before Phase 9 writes the certificate files for Guzzle. A resolution failure is a
+	 * synthetic 409 config-error CallLog, like every other brokered credential failure.
 	 *
-	 * @param ObjectEntity $source The source ObjectEntity.
-	 * @param array $config The merged call configuration (Phase 7 output).
-	 * @param array $sourceData The raw source data array.
-	 * @param boolean $asynchronous Whether asynchronous dispatch was requested.
-	 * @param \DateTime|null $errorExpires Expiry for error log entries.
+	 * @param CallPreparation $run The call being prepared.
 	 *
-	 * @return array{shortCircuit: ObjectEntity|null, brokeredCredential: array|null, sourceData: array}
+	 * @return ObjectEntity|array The hydrated configuration, or an ObjectEntity CallLog on a hard config error.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure of the synthetic CallLog.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function hydrateInjectedTlsIdentity(CallPreparation $run): ObjectEntity|array {
+		if ($this->brokeredCallService->hasInjectableTlsIdentity(config: $run->config) === false) {
+			return $run->config;
+		}
+
+		try {
+			return $this->brokeredCallService->hydrateInjectableTlsIdentity(config: $run->config);
+		} catch (BrokeredCallConfigurationException $exception) {
+			return $this->configErrorLog(run: $run, exception: $exception);
+		}
+
+	}//end hydrateInjectedTlsIdentity()
+
+	/**
+	 * Phase 7b+7c combined: resolve the brokered or injected credentials of the
+	 * call, or short-circuit it with the synthetic config-error CallLog.
+	 *
+	 * Selection happens on the merged configuration, because Phase 9 strips
+	 * every `authentication` key before dispatch. Any config error is a hard
+	 * synthetic 409 CallLog: embedded secrets are never merged, rendered, or
+	 * dispatched for a credentialRef source, and there is NO fallback path
+	 * (REQ-SBC-001/002/003/004).
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return bool True when the call is short-circuited.
 	 *
 	 * @throws \OCP\DB\Exception On persistence failure of a synthetic CallLog.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
-	private function resolveCallCredentials(
-		ObjectEntity $source,
-		array $config,
-		array $sourceData,
-		bool $asynchronous,
-		?\DateTime $errorExpires,
-	): array {
-		$brokeredCredential = $this->resolveBrokeredDispatch(
-			source: $source,
-			config: $config,
-			sourceData: $sourceData,
-			asynchronous: $asynchronous,
-			errorExpires: $errorExpires,
-		);
+	private function resolveCredentials(CallPreparation $run): bool {
+		$brokeredCredential = $this->resolveBrokeredDispatch(run: $run);
 		if ($brokeredCredential instanceof ObjectEntity) {
 			// A synthetic 409 config-error CallLog was persisted — hard stop.
-			return [
-				'shortCircuit' => $brokeredCredential,
-				'brokeredCredential' => null,
-				'sourceData' => $sourceData,
-			];
+			return $this->shortCircuit(run: $run, callLog: $brokeredCredential);
 		}
 
-		if ($brokeredCredential === null) {
-			$injected = $this->hydrateInjectedCredentials(
-				source: $source,
-				sourceData: $sourceData,
-				errorExpires: $errorExpires,
-			);
-			if ($injected instanceof ObjectEntity) {
-				return [
-					'shortCircuit' => $injected,
-					'brokeredCredential' => null,
-					'sourceData' => $sourceData,
-				];
+		if ($brokeredCredential === null && $this->hydrateInjected(run: $run) === true) {
+			return true;
+		}
+
+		if ($this->hydrateReadableConfiguration(run: $run) === true) {
+			return true;
+		}
+
+		$run->prepared['brokeredCredential'] = $brokeredCredential;
+
+		return false;
+
+	}//end resolveCredentials()
+
+	/**
+	 * Whether the source reads its base URL from a credential (`configuration.location` placeholder).
+	 *
+	 * @param array $sourceData The source data.
+	 *
+	 * @return bool True when `configuration.location` is a credential placeholder.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	private function locationFromCredential(array $sourceData): bool {
+		$location = ($sourceData['configuration'][BrokeredCallService::LOCATION_KEY] ?? null);
+
+		return is_array($location) === true && array_keys($location) === ['credentialRef'];
+
+	}//end locationFromCredential()
+
+	/**
+	 * Resolve credential placeholders outside the secret positions: URL, client id, any readable field.
+	 *
+	 * A source standardised once and configured per implementation through one secret request
+	 * (integriq#2103) carries `{credentialRef: {credentialId, field}}` placeholders wherever its
+	 * configuration differs per implementation. They are resolved on the source's own
+	 * configuration and on the merged call configuration (merged at Phase 7, before this). A
+	 * `configuration.location` placeholder becomes the source's base URL; the egress guard
+	 * still checks the final URL at dispatch. Only readable fields are accepted here, so a
+	 * resolved value may appear in the call log; any failure is the usual synthetic 409.
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return bool True when the call is short-circuited.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure of a synthetic CallLog.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	private function hydrateReadableConfiguration(CallPreparation $run): bool {
+		$sourceConfiguration = $run->sourceData['configuration'] ?? null;
+		$fromSource          = (is_array($sourceConfiguration) === true
+			&& $this->brokeredCallService->hasInjectableConfiguration(config: $sourceConfiguration) === true);
+		if ($fromSource === false && $this->brokeredCallService->hasInjectableConfiguration(config: $run->config) === false) {
+			return false;
+		}
+
+		$locationFromCredential = $this->locationFromCredential(sourceData: $run->sourceData);
+		try {
+			if ($fromSource === true) {
+				$run->sourceData['configuration'] = $this->brokeredCallService->hydrateInjectableConfiguration(
+					config: $sourceConfiguration
+				);
 			}
 
-			$sourceData = $injected;
+			$run->config = $this->brokeredCallService->hydrateInjectableConfiguration(config: $run->config);
+		} catch (BrokeredCallConfigurationException $exception) {
+			return $this->shortCircuit(run: $run, callLog: $this->configErrorLog(run: $run, exception: $exception));
 		}
 
-		return [
-			'shortCircuit' => null,
-			'brokeredCredential' => $brokeredCredential,
-			'sourceData' => $sourceData,
-		];
+		if ($locationFromCredential === true) {
+			$run->sourceData['location'] = (string)$run->sourceData['configuration'][BrokeredCallService::LOCATION_KEY];
+			// The base URL is the source's, never a request option.
+			unset($run->config[BrokeredCallService::LOCATION_KEY]);
+		}
 
-	}//end resolveCallCredentials()
+		return false;
+
+	}//end hydrateReadableConfiguration()
+
+	/**
+	 * Resolve the app-injected secret placeholders, then the TLS identity ones.
+	 *
+	 * @param CallPreparation $run The call being prepared, with no credentialRef.
+	 *
+	 * @return bool True when the call is short-circuited.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure of a synthetic CallLog.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function hydrateInjected(CallPreparation $run): bool {
+		$injected = $this->hydrateInjectedCredentials(run: $run);
+		if ($injected instanceof ObjectEntity) {
+			return $this->shortCircuit(run: $run, callLog: $injected);
+		}
+
+		$run->sourceData = $injected;
+
+		// The TLS identity was merged into the call configuration at Phase 7, before
+		// hydration, so its placeholders are resolved there too (integriq#2102).
+		$config = $this->hydrateInjectedTlsIdentity(run: $run);
+		if ($config instanceof ObjectEntity) {
+			return $this->shortCircuit(run: $run, callLog: $config);
+		}
+
+		$run->config = $config;
+
+		return false;
+
+	}//end hydrateInjected()
+
+	/**
+	 * Short-circuit the call with a CallLog a guard persisted, if there is one.
+	 *
+	 * @param CallPreparation   $run     The call being prepared.
+	 * @param ObjectEntity|null $callLog The guard's CallLog, null when it let the call through.
+	 *
+	 * @return bool True when the call is short-circuited.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function shortCircuit(CallPreparation $run, ?ObjectEntity $callLog): bool {
+		if ($callLog === null) {
+			return false;
+		}
+
+		$run->prepared['shortCircuit'] = $callLog;
+
+		return true;
+
+	}//end shortCircuit()
 
 	/**
 	 * Re-resolve the dispatch source RAW from storage so the engine's
@@ -2599,13 +3302,12 @@ class CallService {
 		}
 
 		try {
+			// System read, unscoped: re-reads the source already in hand, so a run without a user still dispatches.
 			$raw = $this->objectService->find(
 				id: $uuid,
-				register: 'integriq',
-				schema: 'source',
+				options: new ObjectFindOptions(register: 'integriq', schema: 'source', render: false),
 				_rbac: false,
-				_multitenancy: false,
-				_render: false
+				_multitenancy: false
 			);
 		} catch (\Throwable $exception) {
 			// A raw re-read failure must never break an outbound call that
@@ -2644,172 +3346,272 @@ class CallService {
 	 * credential configuration error) and NO request may be dispatched. Both
 	 * siblings must return it as-is rather than dispatching.
 	 *
+	 * The request's `asynchronous` flag affects the brokered-credential guard
+	 * only; no HTTP happens here.
+	 *
 	 * @param ObjectEntity $source The source ObjectEntity to call.
-	 * @param string $endpoint The endpoint on the source to call.
-	 * @param string $method The method on which to call the source.
-	 * @param array $config The additional configuration to call the source.
-	 * @param boolean $asynchronous Whether the caller intends asynchronous dispatch (affects the
-	 *                              brokered-credential guard only; no HTTP happens here).
-	 * @param boolean $overruleAuth Whether to overrule the source authentication.
-	 * @param boolean $read Whether this is a singular read (vs list) call.
-	 * @param boolean $runningSupportRequest Internal flag set when invoked from preRequest/postRequest hooks.
+	 * @param CallRequest $request The endpoint, method, configuration and dispatch options of the call.
 	 *
 	 * @return array{shortCircuit: ObjectEntity|null, source: ObjectEntity, sourceData: array, config: array,
 	 *               method: string, url: string, endpoint: string, logBody: boolean, brokeredCredential: array|null,
 	 *               postRequest: array|null, retryPolicyOverride: array|null, successExpires: \DateTime|null,
-	 *               errorExpires: \DateTime|null}
+	 *               errorExpires: \DateTime|null, request: CallRequest}
 	 *
 	 * @throws LoaderError On Twig loader error.
 	 * @throws SyntaxError On Twig syntax error.
 	 * @throws \OCP\DB\Exception On persistence failure of a synthetic CallLog.
 	 *
-	 * @spec openspec/changes/parallel-file-fetch/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
-	private function prepareCall(
-		ObjectEntity $source,
-		string $endpoint,
-		string $method,
-		array $config,
-		bool $asynchronous,
-		bool $overruleAuth,
-		bool $read,
-		bool $runningSupportRequest,
-	): array {
-		// Ocon#215: re-resolve the Source RAW from storage BEFORE any auth is
-		// read, so the engine's credentials are its OWN property and can never
-		// be silenced by a rendered (writeOnly-stripped) read upstream. This
-		// reassigns $source to the raw entity so EVERY downstream use — the
-		// sourceData below, the SOAP path in dispatchRequest(), persisted
-		// source-state writes and the CallLog — operates on secrets-intact
-		// data. See {@see resolveSourceForDispatch()} for the full rationale
-		// and the `_render: false` / overruleAuth / unpersisted fallbacks.
-		$source = $this->resolveSourceForDispatch(source: $source, overruleAuth: $overruleAuth);
-		$sourceData = $source->getObject();
+	private function prepareCall(ObjectEntity $source, CallRequest $request): array {
+		$run = $this->startPreparation(source: $source, request: $request);
+
+		// Phases 3-6b: source-precondition and circuit breaker guards.
+		if ($this->guardSource(run: $run) === true) {
+			return $run->prepared;
+		}
+
+		// Phases 7-7a: merge the configuration and resolve the HTTP method.
+		$this->mergeConfiguration(run: $run);
+
+		// Phases 7b-7c: brokered or injected credentials.
+		if ($this->resolveCredentials(run: $run) === true) {
+			return $run->prepared;
+		}
+
+		// Phases 8-9: the preRequest hook, normalisation and the URL.
+		$this->finishPreparation(run: $run);
+
+		return $run->prepared;
+	}//end prepareCall()
+
+	/**
+	 * Phases 0-1b: re-read the source raw, compute the log expiries, shape the
+	 * prepared call and take the caller's retry policy override.
+	 *
+	 * Ocon#215: the source is re-resolved RAW from storage BEFORE any auth is
+	 * read, so the engine's credentials are its OWN property and can never be
+	 * silenced by a rendered (writeOnly-stripped) read upstream. EVERY
+	 * downstream use — the source data, the SOAP path in dispatchRequest(),
+	 * persisted source-state writes and the CallLog — operates on
+	 * secrets-intact data. See {@see resolveSourceForDispatch()} for the full
+	 * rationale and the `_render: false` / overruleAuth / unpersisted fallbacks.
+	 *
+	 * @param ObjectEntity $source  The source ObjectEntity.
+	 * @param CallRequest  $request What the call asks for.
+	 *
+	 * @return CallPreparation The call being prepared.
+	 */
+	private function startPreparation(ObjectEntity $source, CallRequest $request): CallPreparation {
+		$run = new CallPreparation(
+			source: $this->resolveSourceForDispatch(source: $source, overruleAuth: $request->overruleAuth),
+			request: $request
+		);
+		$run->sourceData = $run->source->getObject();
+		$run->config = $request->config;
 
 		// Phase 1: Compute expiry values for log retention.
-		$expiries = $this->buildExpiryValues(sourceData: $sourceData);
-		$errorExpires = $expiries['errorExpires'];
-		$successExpires = $expiries['successExpires'];
+		$expiries = $this->buildExpiryValues(sourceData: $run->sourceData);
+		$run->errorExpires = $expiries['errorExpires'];
+		$run->prepared = $this->preparedCall(run: $run, successExpires: $expiries['successExpires']);
 
-		$prepared = [
-			'shortCircuit' => null,
-			'source' => $source,
-			'sourceData' => $sourceData,
-			'config' => $config,
-			'method' => $method,
-			'url' => '',
-			'endpoint' => $endpoint,
-			'logBody' => false,
-			'brokeredCredential' => null,
-			'postRequest' => null,
-			'retryPolicyOverride' => null,
-			'successExpires' => $successExpires,
-			'errorExpires' => $errorExpires,
-		];
+		$this->takeRetryPolicyOverride(run: $run);
+		$this->takeLogFields(run: $run);
 
-		// Phase 1b: extract the caller-supplied RetryPolicy override (REQ-007)
-		// before it can leak into the persisted request config — mirrors the
-		// same pull-out-then-unset treatment preRequest/postRequest/pagination
-		// already get further down.
-		$retryPolicyOverride = ($config['retryPolicy'] ?? null);
+		return $run;
+	}//end startPreparation()
+
+	/**
+	 * Phase 1c: take the fields the caller names the call by (`logFields` in
+	 * the call configuration), so they are written with the call log record
+	 * and never sent upstream. call_log is append-only: a field that is not
+	 * on the record when it is saved cannot be added afterwards.
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-gateway-mcp-proxy/specs/endpoint-runtime/spec.md#requirement-the-call-log-names-the-mcp-tool-req-mcpx-002
+	 */
+	private function takeLogFields(CallPreparation $run): void {
+		$fields = ($run->config['logFields'] ?? []);
+		unset($run->config['logFields']);
+		if (is_array($fields) === false) {
+			return;
+		}
+
+		$run->prepared['logFields'] = array_filter($fields, 'is_scalar');
+	}//end takeLogFields()
+
+	/**
+	 * The prepared call before any phase ran.
+	 *
+	 * @param CallPreparation $run            The call being prepared.
+	 * @param \DateTime|null  $successExpires Expiry for success log entries.
+	 *
+	 * @return array<string, mixed> The prepared call.
+	 */
+	private function preparedCall(CallPreparation $run, ?\DateTime $successExpires): array {
+		return array_replace(
+			self::PREPARED_CALL,
+			[
+				'source' => $run->source,
+				'sourceData' => $run->sourceData,
+				'config' => $run->config,
+				'method' => $run->request->method,
+				'endpoint' => $run->request->endpoint,
+				'successExpires' => $successExpires,
+				'errorExpires' => $run->errorExpires,
+				'request' => $run->request,
+			]
+		);
+	}//end preparedCall()
+
+	/**
+	 * Phase 1b: extract the caller-supplied RetryPolicy override (REQ-007)
+	 * before it can leak into the persisted request config — mirrors the
+	 * same pull-out-then-unset treatment preRequest/postRequest/pagination
+	 * get further down.
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return void
+	 */
+	private function takeRetryPolicyOverride(CallPreparation $run): void {
+		$retryPolicyOverride = ($run->config['retryPolicy'] ?? null);
 		if (is_array($retryPolicyOverride) === false) {
 			$retryPolicyOverride = null;
 		}
 
-		$prepared['retryPolicyOverride'] = $retryPolicyOverride;
+		$run->prepared['retryPolicyOverride'] = $retryPolicyOverride;
 
-		unset($config['retryPolicy']);
+		unset($run->config['retryPolicy']);
+	}//end takeRetryPolicyOverride()
 
-		// Phases 3-6: source-precondition guards (enabled, location, rate limit).
-		$earlyError = $this->guardCallPreconditions(source: $source, sourceData: $sourceData, errorExpires: $errorExpires);
-		if ($earlyError !== null) {
-			$prepared['shortCircuit'] = $earlyError;
-
-			return $prepared;
+	/**
+	 * Phases 3-6b: the source-precondition guards (enabled, location, rate
+	 * limit), then EU-only egress (REQ-RES-003) and the circuit breaker
+	 * (REQ-008), before any request is built or any dispatch attempt (sync or
+	 * async).
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return bool True when a guard short-circuited the call.
+	 */
+	private function guardSource(CallPreparation $run): bool {
+		// Pacing (phase 5b, paceCall()) runs inside the precondition guards, before the rate limit.
+		$pacedMs = 0;
+		$earlyError = $this->guardCallPreconditions(
+			source: $run->source, sourceData: $run->sourceData, errorExpires: $run->errorExpires, live: $run->takePacingMode(), pacedMs: $pacedMs
+		);
+		$run->prepared['pacedMs'] = $pacedMs;
+		if ($earlyError === null) {
+			$earlyError = $this->guardEgressAndCircuitBreaker(source: $run->source, sourceData: $run->sourceData, errorExpires: $run->errorExpires);
 		}
 
-		// Phase 6b: circuit breaker precondition guard (REQ-008) — evaluated
-		// after the enabled/location/rate-limit guards, before any dispatch
-		// attempt (sync or async).
-		$breakerShortCircuit = $this->guardCircuitBreaker(source: $source, sourceData: $sourceData, errorExpires: $errorExpires);
-		if ($breakerShortCircuit !== null) {
-			$prepared['shortCircuit'] = $breakerShortCircuit;
+		return $this->shortCircuit(run: $run, callLog: $earlyError);
+	}//end guardSource()
 
-			return $prepared;
+	/**
+	 * Phase 5b: take the call's turn from the source's pace and wait for it
+	 * ({@see SourcePacer::turn()}); nothing happens without a pacer or for an
+	 * unpaced source. A refused turn is recorded as a 429 call log carrying
+	 * `retryAfter`, the seconds until the call's turn, and the call is not
+	 * sent. After a wait the announced window is checked again, as the reset
+	 * may have passed while waiting.
+	 *
+	 * @param ObjectEntity $source The source.
+	 * @param array $sourceData The mutable source data (a passed reset clears its counters).
+	 * @param \DateTime|null $errorExpires Expiry for the refusal's log entry.
+	 * @param bool $live True for a live caller.
+	 *
+	 * @return ObjectEntity|int The refusal's call log, or the milliseconds waited.
+	 *
+	 * @throws \OCP\DB\Exception On persistence failure.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-sources-outbound-rate-limit-pacing/specs/http-call-engine/spec.md#requirement-calls-to-a-source-are-spaced-to-stay-under-its-limit-req-rlpc-001
+	 * @spec openspec/changes/archive/2026-11-25-sources-outbound-rate-limit-pacing/specs/http-call-engine/spec.md#requirement-a-live-call-waits-briefly-background-work-waits-for-the-window-req-rlpc-002
+	 */
+	private function paceCall(ObjectEntity $source, array &$sourceData, ?\DateTime $errorExpires, bool $live): ObjectEntity|int {
+		$decision = $this->pacer?->turn(sourceKey: (string)($source->getUuid() ?? $source->getId()), sourceData: $sourceData, live: $live);
+		if ($decision?->refused === true) {
+			$extra = ['retryAfter' => $decision->retryAfterSeconds];
+			return $this->saveEarlyErrorLog(
+				source: $source, statusCode: 429, statusMessage: $decision->refusalMessage(), expires: $errorExpires, extra: $extra
+			);
 		}
 
-		// Phase 7: Merge source-level configuration.
-		$config = $this->mergeSourceConfiguration(config: $config, sourceData: $sourceData);
+		if (($decision->waitMicros ?? 0) > 0) {
+			$this->checkAndResetRateLimit(source: $source, sourceData: $sourceData);
+		}
 
-		// Phase 7a: Resolve HTTP method; strip method-override keys from config.
-		//
-		// oc#94 fix: this used to run as "Phase 2", BEFORE Phase 7's source
-		// merge — so a Source's OWN `configuration.listMethod` (the documented
-		// way to make a normally-GET list/fetch call dispatch as POST, e.g. a
-		// POST-body search endpoint) was invisible to decideMethod() and never
-		// took effect; only an explicit call-time `config['listMethod']`
-		// override worked. Running this on the MERGED config makes a
-		// Source-level `createMethod`/`updateMethod`/`destroyMethod`/
-		// `listMethod`/`readMethod` override take effect exactly as documented,
-		// while a call-time override keeps working identically (it is merged
-		// in ahead of this point either way). The unset must also run on the
-		// merged config now, for the same reason — previously an override key
-		// declared only in source configuration was never stripped and could
-		// leak into the persisted `call_log.request` payload.
-		$method = $this->decideMethod(default: $method, configuration: $config, read: $read);
+		return ($decision?->waitMs() ?? 0);
+	}//end paceCall()
+
+	/**
+	 * Phases 7-7a: merge the source-level configuration, then resolve the HTTP
+	 * method and strip the method-override keys.
+	 *
+	 * Only `configuration` says what a call sends (REQ-SDL-001); the deprecated
+	 * login fields on the source itself are not read. oc#94: the method is decided on
+	 * the MERGED configuration, so a Source's own `createMethod`/`updateMethod`/
+	 * `destroyMethod`/`listMethod`/`readMethod` override takes effect exactly as
+	 * documented while a call-time override keeps working, and an override key
+	 * declared only in source configuration never leaks into the persisted
+	 * `call_log.request` payload.
+	 *
+	 * @param CallPreparation $run The call being prepared.
+	 *
+	 * @return void
+	 */
+	private function mergeConfiguration(CallPreparation $run): void {
+		// Per-call request data is data, not a template (api-f1): it is taken
+		// out before the source configuration is merged in, so only what the
+		// source authored is rendered. A pre/postRequest support call carries
+		// the source's own hook config and stays a template.
+		if ($run->request->runningSupportRequest === false) {
+			$separated = CallData::separate(config: $run->config);
+			$run->config = $separated['config'];
+			$run->callData = $separated['callData'];
+			$this->warnAboutUnrenderedTemplates(source: $run->source, callData: $run->callData);
+		}
+
+		$config = $this->mergeSourceConfiguration(config: $run->config, sourceData: $run->sourceData);
+
+		$method = $this->decideMethod(default: $run->request->method, configuration: $config, read: $run->request->read);
 		unset($config['createMethod'], $config['updateMethod'], $config['destroyMethod'], $config['listMethod'], $config['readMethod']);
 
-		$prepared['method'] = $method;
+		$run->prepared['method'] = $method;
+		$run->config = $config;
+	}//end mergeConfiguration()
 
-		// Phase 7b+7c: Brokered-credential guards/resolution (REQ-SBC-001/002/003)
-		// and app-side credential injection (generic/self-hosted sources),
-		// consolidated into one helper so this method keeps a single
-		// short-circuit check for both phases. Selection happens HERE, on the
-		// merged configuration, because Phase 9 strips every `authentication`
-		// key before dispatch. Any config error is a hard synthetic 409
-		// CallLog — embedded secrets are never merged, rendered, or
-		// dispatched for a credentialRef source, and there is NO fallback
-		// path (REQ-SBC-004).
-		$credentials = $this->resolveCallCredentials(
-			source: $source,
-			config: $config,
-			sourceData: $sourceData,
-			asynchronous: $asynchronous,
-			errorExpires: $errorExpires,
-		);
-		if ($credentials['shortCircuit'] !== null) {
-			// A synthetic 409 config-error CallLog was persisted — hard stop.
-			$prepared['shortCircuit'] = $credentials['shortCircuit'];
-
-			return $prepared;
-		}
-
-		$prepared['brokeredCredential'] = $credentials['brokeredCredential'];
-		$sourceData = $credentials['sourceData'];
-
-		// Phase 8: Handle preRequest hook; capture postRequest descriptor.
-		$prepared['postRequest'] = $this->extractAndFirePreRequest(
-			source: $source,
-			config: $config,
-			runningSupportRequest: $runningSupportRequest,
+	/**
+	 * Phases 8-9: fire the preRequest hook and capture the postRequest descriptor,
+	 * normalise the configuration, set the URL and stamp the source's last call.
+	 *
+	 * @param CallPreparation $run The call being prepared, its credentials resolved.
+	 *
+	 * @return void
+	 */
+	private function finishPreparation(CallPreparation $run): void {
+		$run->prepared['postRequest'] = $this->extractAndFirePreRequest(
+			source: $run->source,
+			config: $run->config,
+			runningSupportRequest: $run->request->runningSupportRequest,
 		);
 
 		// Phase 9: Normalise headers, pagination, render Twig, filter auth keys, write certs, extract logBody.
-		$normalised = $this->normaliseRequestConfig(config: $config, sourceData: $sourceData);
-		$prepared['config'] = $normalised['config'];
-		$prepared['logBody'] = $normalised['logBody'];
+		$normalised = $this->normaliseRequestConfig(config: $run->config, sourceData: $run->sourceData, callData: $run->callData);
+		$run->prepared['config'] = $normalised['config'];
+		$run->prepared['logBody'] = $normalised['logBody'];
 
-		// Set the URL to call and add an endpoint if needed.
-		$prepared['url'] = (($sourceData['location'] ?? '') . $endpoint);
+		$run->prepared['url'] = (($run->sourceData['location'] ?? '') . $run->request->endpoint);
 
-		// Let's log the call.
-		$sourceData['lastCall'] = (new DateTime())->format('c');
 		// @todo: save the source.
-		$prepared['sourceData'] = $sourceData;
-
-		return $prepared;
-	}//end prepareCall()
+		$run->sourceData['lastCall'] = (new DateTime())->format('c');
+		$run->prepared['sourceData'] = $run->sourceData;
+	}//end finishPreparation()
 
 	/**
 	 * Phases 11-13: everything {@see call()} does AFTER a response has been
@@ -2823,15 +3625,14 @@ class CallService {
 	 * trace-step appending and the postRequest hook all live here for the same
 	 * reason.
 	 *
+	 * The prepared call's request supplies the options: `runningSupportRequest`
+	 * suppresses the postRequest hook to avoid recursion, `persistLog` false
+	 * (interactive "Test connection") returns a transient unsaved CallLog and
+	 * mutates nothing, and `withholdBodies` keeps bodies out of the CallLog and
+	 * the trace step.
+	 *
 	 * @param array $prepared The {@see prepareCall()} result for this request.
-	 * @param \Psr\Http\Message\ResponseInterface $response The received HTTP response.
-	 * @param float $timeStart Microtime captured at dispatch.
-	 * @param float $timeEnd Microtime captured once the response arrived.
-	 * @param boolean $runningSupportRequest Whether this call IS a support request (suppresses
-	 *                                       the postRequest hook to avoid recursion).
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, when any.
-	 * @param boolean $persistLog When false (interactive "Test connection"), a transient
-	 *                            unsaved CallLog is returned and nothing is mutated.
+	 * @param array $dispatched The received HTTP response (`response`) with the microtimes of dispatch (`timeStart`) and arrival (`timeEnd`).
 	 *
 	 * @return ObjectEntity The persisted CallLog entity.
 	 *
@@ -2840,78 +3641,157 @@ class CallService {
 	 * @throws SyntaxError On Twig syntax error.
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
-	 * @spec openspec/changes/parallel-file-fetch/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-trace-scoped-call-correlation-via-call-log-sessionid-req-011
 	 */
-	private function finalizeCall(
-		array $prepared,
-		\Psr\Http\Message\ResponseInterface $response,
-		float $timeStart,
-		float $timeEnd,
-		bool $runningSupportRequest,
-		?ExecutionTraceContext $trace,
-		bool $persistLog = true,
-	): ObjectEntity {
-		$source = $prepared['source'];
-		$sourceData = $prepared['sourceData'];
+	private function finalizeCall(array $prepared, array $dispatched): ObjectEntity {
+		$call = new FinishedCall(prepared: $prepared, dispatched: $dispatched);
 
 		// Phase 11: Decode response body and build the structured data array.
-		$data = $this->buildResponseData(
-			response: $response,
-			url: $prepared['url'],
-			method: $prepared['method'],
-			config: $prepared['config'],
-			timeStart: $timeStart,
-			timeEnd: $timeEnd,
-		);
+		$call->data = $this->buildResponseData(call: $call);
 
 		// Phase 12: Persist CallLog and get back the entity.
-		$callLog = $this->buildAndPersistCallLog(
-			source: $source,
-			sourceData: $sourceData,
-			data: $data,
-			logBody: $prepared['logBody'],
-			successExpires: $prepared['successExpires'],
-			errorExpires: $prepared['errorExpires'],
-			trace: $trace,
-			persistLog: $persistLog,
-		);
+		$callLog = $this->persistCallLog(call: $call);
 
-		// Phase 12b: when this call was made from within a traced execution,
-		// append a `call` step reusing the exact already-redacted request/
-		// response array just persisted to `call_log` — never a second,
-		// independent redaction pass (execution-trace REQ-003 / http-call-engine
-		// REQ-011).
-		if ($trace !== null) {
-			$callStepStatus = 'success';
-			if ($data['response']['statusCode'] >= 400) {
-				$callStepStatus = 'error';
-			}
-
-			$trace->addStep(
-				type: 'call',
-				name: ($sourceData['name'] ?? $source->getUuid()),
-				timing: null,
-				status: $callStepStatus,
-				input: $data['request'],
-				output: $data['response'],
-				startedAtMicrotime: $timeStart,
-				finishedAtMicrotime: $timeEnd,
-			);
-		}
+		// Phase 12b: trace the call when it was made from within a traced execution.
+		$this->traceCall(call: $call);
 
 		// Phase 13: Fire postRequest hook if present.
-		if ($prepared['postRequest'] !== null && $runningSupportRequest === false) {
-			$this->call(
-				source: $source,
-				endpoint: $prepared['postRequest']['endpoint'],
-				config: $prepared['postRequest']['config'],
-				runningSupportRequest: true
-			);
-		}
+		$this->firePostRequest(prepared: $prepared);
 
 		return $callLog;
 	}//end finalizeCall()
+
+	/**
+	 * Persist the call's CallLog.
+	 *
+	 * @param FinishedCall $call The dispatched call, its data built.
+	 *
+	 * @return ObjectEntity The CallLog entity.
+	 */
+	private function persistCallLog(FinishedCall $call): ObjectEntity {
+		$prepared = $call->prepared;
+
+		return $this->buildAndPersistCallLog(
+			source: $prepared['source'],
+			sourceData: $prepared['sourceData'],
+			data: $call->data,
+			logBody: $prepared['logBody'],
+			successExpires: $prepared['successExpires'],
+			errorExpires: $prepared['errorExpires'],
+			trace: $prepared['request']->trace,
+			persistLog: $prepared['request']->persistLog,
+			withholdBodies: $prepared['request']->withholdBodies,
+			// The time the call waited for its paced turn (REQ-RLPC-001), left out
+			// for a call that did not wait, then the fields its caller names it by.
+			logFields: array_filter(['pacedMs' => (int)($prepared['pacedMs'] ?? 0)]) + (array)($prepared['logFields'] ?? []),
+		);
+	}//end persistCallLog()
+
+	/**
+	 * Append a `call` step to the execution trace the call was made from, if any.
+	 *
+	 * The step reuses the exact already-redacted request/response array just
+	 * persisted to `call_log` — never a second, independent redaction pass
+	 * (execution-trace REQ-003 / http-call-engine REQ-011).
+	 *
+	 * @param FinishedCall $call The dispatched call, its data built.
+	 *
+	 * @return void
+	 */
+	private function traceCall(FinishedCall $call): void {
+		$traced = $this->tracedExchange(call: $call);
+		if ($call->prepared['request']->trace === null) {
+			return;
+		}
+
+		$this->addCallStep(call: $call, traced: $traced);
+	}//end traceCall()
+
+	/**
+	 * The exchange a trace step holds, under the call log's body policy.
+	 *
+	 * Outside an investigation window, and without logBody, the step holds no
+	 * body (outbound-call-log REQ-OCD-001), and a call that withholds its bodies
+	 * hands the trace the same stripped request and response the call log gets.
+	 *
+	 * @param FinishedCall $call The dispatched call, its data built.
+	 *
+	 * @return array{request: array<string, mixed>, response: array<string, mixed>} The traced exchange.
+	 */
+	private function tracedExchange(FinishedCall $call): array {
+		$prepared = $call->prepared;
+		$traced = [
+			'request' => $this->maskPersonalData(exchange: $call->data['request']),
+			'response' => $this->maskPersonalData(exchange: $this->redactResponseHeaders(response: $call->data['response'])),
+		];
+		if ($this->bodyCapturePolicy->captures(sourceData: $prepared['sourceData'], logBody: (bool)$prepared['logBody']) === false) {
+			$traced = $this->bodyCapturePolicy->strip(request: $traced['request'], response: $traced['response']);
+		}
+
+		if ($prepared['request']->withholdBodies === true) {
+			$traced = $this->bodyCapturePolicy->withhold(record: $traced);
+		}
+
+		return $traced;
+	}//end tracedExchange()
+
+	/**
+	 * Add the call's step to its execution trace.
+	 *
+	 * @param FinishedCall                                                           $call   The dispatched call, its trace set.
+	 * @param array{request: array<string, mixed>, response: array<string, mixed>} $traced The traced exchange.
+	 *
+	 * @return void
+	 */
+	private function addCallStep(FinishedCall $call, array $traced): void {
+		$call->prepared['request']->trace->addStep(
+			type: 'call',
+			name: ($call->prepared['sourceData']['name'] ?? $call->prepared['source']->getUuid()),
+			timing: null,
+			status: $this->callStepStatus(call: $call),
+			input: $traced['request'],
+			output: $traced['response'],
+			startedAtMicrotime: $call->startedAt(),
+			finishedAtMicrotime: $call->endedAt(),
+			spanId: ($call->prepared['spanId'] ?? null),
+		);
+	}//end addCallStep()
+
+	/**
+	 * The trace status of a call: an error from 400 up, else a success.
+	 *
+	 * @param FinishedCall $call The dispatched call, its data built.
+	 *
+	 * @return string `success` or `error`.
+	 */
+	private function callStepStatus(FinishedCall $call): string {
+		if ($call->data['response']['statusCode'] >= 400) {
+			return 'error';
+		}
+
+		return 'success';
+	}//end callStepStatus()
+
+	/**
+	 * Fire the source's postRequest hook, unless this call is itself a support request.
+	 *
+	 * @param array $prepared The prepared call.
+	 *
+	 * @return void
+	 */
+	private function firePostRequest(array $prepared): void {
+		if ($prepared['postRequest'] === null || $prepared['request']->runningSupportRequest === true) {
+			return;
+		}
+
+		$this->call(
+			source: $prepared['source'],
+			endpoint: $prepared['postRequest']['endpoint'],
+			config: $prepared['postRequest']['config'],
+			runningSupportRequest: true
+		);
+	}//end firePostRequest()
 
 	/**
 	 * Calls a source according to given configuration.
@@ -2938,6 +3818,11 @@ class CallService {
 	 * @param boolean $persistLog When false (interactive "Test connection"), the response
 	 *                            is returned without writing a CallLog or mutating the
 	 *                            source — no heavy object save, no test-noise log rows.
+	 * @param boolean $withholdBodies When true, the call is recorded without any body: the record
+	 *                                names the source, the user, the moment and the outcome, and
+	 *                                holds no request body, no response body, no headers, no query
+	 *                                and no replay request. It wins over `logBody` and over an open
+	 *                                investigation window. The caller still gets the whole answer.
 	 *
 	 * @return ObjectEntity
 	 *
@@ -2949,7 +3834,7 @@ class CallService {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-post-body-sources-and-body-based-pagination-req-010
-	 * @spec openspec/changes/stream-file-content/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-binary-file-downloads-shall-stream-to-storage-without-full-in-memory-buffering
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-configurable-retry-policy-for-outbound-dispatch-req-007
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-trace-scoped-call-correlation-via-call-log-sessionid-req-011
@@ -2967,6 +3852,7 @@ class CallService {
 		mixed $sink = null,
 		?ExecutionTraceContext $trace = null,
 		bool $persistLog = true,
+		bool $withholdBodies = false,
 	): ObjectEntity {
 		// Ocon#111 Task 0: this method previously carried an
 		// `if ($asynchronous === true) { return $response; }` branch that returned a
@@ -2983,56 +3869,138 @@ class CallService {
 			throw new InvalidArgumentException(
 				'CallService::call() is synchronous and returns an ObjectEntity call log. '
 				. 'For concurrent dispatch use CallService::callAsync(), which returns a '
-				. 'GuzzleHttp promise; see openspec/changes/parallel-file-fetch/design.md '
+				. 'GuzzleHttp promise; see openspec/changes/archive/2026-09-29-parallel-file-fetch/design.md '
 				. '("Sibling async methods, not union returns").'
 			);
 		}
 
 		// Phases 1-9: shared with callAsync() so the two dispatch modes cannot
 		// fork auth, certificate, guard or hook behaviour.
-		$prepared = $this->prepareCall(
-			source: $source,
+		$request = new CallRequest(
 			endpoint: $endpoint,
 			method: $method,
 			config: $config,
-			asynchronous: false,
 			overruleAuth: $overruleAuth,
 			read: $read,
 			runningSupportRequest: $runningSupportRequest,
+			sink: $sink,
+			trace: $trace,
+			persistLog: $persistLog,
+			withholdBodies: $withholdBodies,
+		);
+		$prepared = $this->prepareCall(source: $source, request: $request);
+		if ($prepared['shortCircuit'] !== null) {
+			return $prepared['shortCircuit'];
+		}
+
+		$prepared = $this->withTraceParent(prepared: $prepared, trace: $trace);
+
+		// Phase 10: Dispatch the HTTP request, with the bounded retry loop
+		// (REQ-007) and circuit-breaker bookkeeping (REQ-008).
+		$dispatched = $this->dispatchWithRetry(prepared: $prepared);
+
+		// Phases 11-13: shared with callAsync() — response decoding, CallLog
+		// persistence (ADR-003), trace step, postRequest hook.
+		return $this->finalizeCall(prepared: $prepared, dispatched: $dispatched);
+
+	}//end call()
+
+	/**
+	 * Relay one call to a source straight to the caller, as it arrives.
+	 *
+	 * The call takes the same path as {@see call()} (the source's credential,
+	 * the SSRF containment, retries, the circuit breaker and the call log),
+	 * with two differences: the response body streams into `$sink` instead of
+	 * being buffered, and `$onHeaders` gets the upstream response as soon as
+	 * its status and headers arrive, before the first body byte. The MCP
+	 * gateway uses it to pass an answer, an event stream included, through
+	 * unchanged (gateway-mcp-proxy D2). The call log records no response body.
+	 *
+	 * @param ObjectEntity               $source         The source to call.
+	 * @param string                     $endpoint       The path on the source.
+	 * @param string                     $method         The HTTP method.
+	 * @param array<string, mixed>       $config         The request configuration (headers, body, timeout).
+	 * @param mixed                      $sink           A writable PSR-7 stream the body is relayed into.
+	 * @param callable                   $onHeaders      Called with the PSR-7 response once its headers arrived.
+	 * @param bool                       $withholdBodies When true, the call log keeps no request body either.
+	 * @param ExecutionTraceContext|null $trace          The active execution trace context, when any.
+	 *
+	 * `$config['logFields']` names fields the call log record is written with, such as the MCP method and tool.
+	 *
+	 * @return ObjectEntity The call log.
+	 *
+	 * @spec openspec/changes/archive/2026-11-25-gateway-mcp-proxy/specs/endpoint-runtime/spec.md#requirement-an-outside-mcp-server-is-published-as-a-gateway-endpoint-req-mcpx-001
+	 * @spec openspec/changes/archive/2026-11-25-gateway-mcp-proxy/specs/endpoint-runtime/spec.md#requirement-the-call-log-names-the-mcp-tool-req-mcpx-002
+	 */
+	public function relay(
+		ObjectEntity $source,
+		string $endpoint,
+		string $method,
+		array $config,
+		mixed $sink,
+		callable $onHeaders,
+		bool $withholdBodies = true,
+		?ExecutionTraceContext $trace = null,
+	): ObjectEntity {
+		$prepared = $this->prepareCall(
+			source: $source,
+			request: new CallRequest(
+				endpoint: $endpoint,
+				method: $method,
+				config: $config,
+				sink: $sink,
+				trace: $trace,
+				onHeaders: $onHeaders,
+				withholdBodies: $withholdBodies,
+			)
 		);
 		if ($prepared['shortCircuit'] !== null) {
 			return $prepared['shortCircuit'];
 		}
 
-		$dispatchConfig = $prepared['config'];
+		$prepared = $this->withTraceParent(prepared: $prepared, trace: $trace);
+		$dispatched = $this->dispatchWithRetry(prepared: $prepared);
+		return $this->finalizeCall(prepared: $prepared, dispatched: $dispatched);
+	}//end relay()
 
-		// Phase 10: Dispatch the HTTP request, with the bounded retry loop
-		// (REQ-007) and circuit-breaker bookkeeping (REQ-008).
-		$dispatched = $this->dispatchWithRetry(
-			source: $prepared['source'],
-			method: $prepared['method'],
-			url: $prepared['url'],
-			endpoint: $prepared['endpoint'],
-			config: $dispatchConfig,
-			brokeredCredential: $prepared['brokeredCredential'],
-			sourceData: $prepared['sourceData'],
-			retryPolicyOverride: $prepared['retryPolicyOverride'],
-			sink: $sink,
-		);
+	/**
+	 * Give an outbound call made during a trace a W3C traceparent naming the
+	 * trace and the span id of the call step it becomes, so the partner's
+	 * spans join integriq's trace (REQ-OTEL-004). A traceparent the caller
+	 * configured explicitly is left alone. Without a trace nothing changes.
+	 *
+	 * @param array $prepared The prepared call, as prepareCall() returns it.
+	 * @param ExecutionTraceContext|null $trace The active trace, when any.
+	 *
+	 * @return array The prepared call, with the header and its `spanId`.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-observability-opentelemetry-export/specs/execution-trace/spec.md#requirement-trace-context-travels-in-and-out-as-w3c-traceparent-req-otel-004
+	 */
+	private function withTraceParent(array $prepared, ?ExecutionTraceContext $trace): array {
+		if ($trace === null) {
+			return $prepared;
+		}
 
-		// Phases 11-13: shared with callAsync() — response decoding, CallLog
-		// persistence (ADR-003), trace step, postRequest hook.
-		return $this->finalizeCall(
-			prepared: $prepared,
-			response: $dispatched['response'],
-			timeStart: $dispatched['timeStart'],
-			timeEnd: $dispatched['timeEnd'],
-			runningSupportRequest: $runningSupportRequest,
-			trace: $trace,
-			persistLog: $persistLog,
-		);
+		$headers = ($prepared['config']['headers'] ?? []);
+		if (is_array($headers) === false) {
+			return $prepared;
+		}
 
-	}//end call()
+		foreach (array_keys($headers) as $name) {
+			if (strtolower((string)$name) === TraceParent::HEADER) {
+				return $prepared;
+			}
+		}
+
+		$traceParent = new TraceParent();
+		$spanId = $traceParent->newSpanId();
+		$headers[TraceParent::HEADER] = $traceParent->format(traceId: $trace->getOtelTraceId(), spanId: $spanId);
+		$prepared['config']['headers'] = $headers;
+		$prepared['spanId'] = $spanId;
+
+		return $prepared;
+
+	}//end withTraceParent()
 
 	/**
 	 * Asynchronous sibling of {@see call()}: dispatches one outbound request and
@@ -3045,7 +4013,7 @@ class CallService {
 	 * `PromotionService`, `SynchronizationService`, …) that all rely on the
 	 * `ObjectEntity` return. An `ObjectEntity|PromiseInterface` union would ripple
 	 * through static analysis at every one of them for no behavioural gain. See
-	 * `openspec/changes/parallel-file-fetch/design.md` → "Sibling async methods,
+	 * `openspec/changes/archive/2026-09-29-parallel-file-fetch/design.md` → "Sibling async methods,
 	 * not union returns".
 	 *
 	 * ONE consumed shape. The promise always resolves to a persisted `CallLog`
@@ -3093,8 +4061,8 @@ class CallService {
 	 * @throws SyntaxError On Twig syntax error during preparation.
 	 * @throws \OCP\DB\Exception On persistence failure of a synthetic CallLog during preparation.
 	 *
-	 * @spec openspec/changes/parallel-file-fetch/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
-	 * @spec openspec/changes/parallel-file-fetch/specs/synchronization-files/spec.md#requirement-one-file-s-failure-shall-not-abort-the-others-or-the-object
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-one-file-s-failure-shall-not-abort-the-others-or-the-object
 	 */
 	public function callAsync(
 		ObjectEntity $source,
@@ -3119,7 +4087,7 @@ class CallService {
 				'CallService::callAsync() requires a temp-file PATH as its sink, not a stream resource. '
 				. 'Guzzle closes a resource-typed sink when its PSR-7 wrapper is destructed, which under '
 				. 'asynchronous dispatch happens outside the caller\'s control; see '
-				. 'openspec/changes/parallel-file-fetch/design.md ("The sink is a PATH, never a handle").'
+				. 'openspec/changes/archive/2026-09-29-parallel-file-fetch/design.md ("The sink is a PATH, never a handle").'
 			);
 		}
 
@@ -3165,8 +4133,7 @@ class CallService {
 		}
 
 		// Phases 1-9: the SAME preparation the synchronous path runs.
-		$prepared = $this->prepareCall(
-			source: $source,
+		$request = new CallRequest(
 			endpoint: $endpoint,
 			method: $method,
 			config: $config,
@@ -3174,22 +4141,27 @@ class CallService {
 			overruleAuth: $overruleAuth,
 			read: $read,
 			runningSupportRequest: $runningSupportRequest,
+			sink: $sink,
+			trace: $trace,
+			onHeaders: $onHeaders,
+			persistLog: $persistLog,
 		);
+		$prepared = $this->prepareCall(source: $source, request: $request);
 		if ($prepared['shortCircuit'] !== null) {
 			// The guard already persisted a synthetic CallLog. Resolve with it so
 			// the caller consumes ONE shape whichever way it dispatched.
 			return new FulfilledPromise($prepared['shortCircuit']);
 		}
 
+		$prepared = $this->withTraceParent(prepared: $prepared, trace: $trace);
 		$dispatchConfig = $prepared['config'];
-		$sourceData = $prepared['sourceData'];
-		$timeStart = microtime(true);
+		$prepared['timeStart'] = microtime(true);
 
 		// Resolved here rather than in the callbacks so the breaker classifies an
 		// asynchronous outcome by the SAME retryable-status set the synchronous
 		// retry loop uses — see recordBreakerOutcome().
-		$retryPolicy = $this->resolveEffectiveRetryPolicy(
-			sourceData: $sourceData,
+		$prepared['retryPolicy'] = $this->resolveEffectiveRetryPolicy(
+			sourceData: $prepared['sourceData'],
 			override: $prepared['retryPolicyOverride'],
 		);
 
@@ -3209,73 +4181,72 @@ class CallService {
 		);
 
 		return $promise->then(
-			function ($response) use ($prepared, $sourceData, $retryPolicy, $timeStart, $runningSupportRequest, $trace, $persistLog) {
-				$this->recordBreakerOutcome(
-					source: $prepared['source'],
-					sourceData: $sourceData,
-					statusCode: $response->getStatusCode(),
-					retryPolicy: $retryPolicy,
-				);
-
-				// Phases 11-13: the SAME finalization the synchronous path runs,
-				// so an asynchronous call produces the same CallLog row (ADR-003).
-				return $this->finalizeCall(
-					prepared: $prepared,
-					response: $response,
-					timeStart: $timeStart,
-					timeEnd: microtime(true),
-					runningSupportRequest: $runningSupportRequest,
-					trace: $trace,
-					persistLog: $persistLog,
-				);
-			},
-			function ($reason) use ($prepared, $sourceData, $retryPolicy, $timeStart, $runningSupportRequest, $trace, $persistLog) {
-				// Guzzle rejects with an exception where the synchronous
-				// dispatchRequest() catches one and converts it to a Response.
-				// Perform the same conversion so a 4xx/5xx or a refused
-				// connection produces the same CallLog either way.
-				$response = null;
-				if ($reason instanceof BadResponseException === true) {
-					$response = $reason->getResponse();
-				}
-
-				if ($reason instanceof ConnectException === true) {
-					$response = new Response(status: 503, body: $reason->getMessage());
-				}
-
-				if ($response === null) {
-					// Not a transport failure this layer can turn into a log row
-					// (a cancellation, a sink that could not be written, an
-					// unexpected exception type). Record it against the breaker —
-					// the synchronous path's equivalent is the \Throwable escaping
-					// dispatchRequest() — and hand the reason on so the caller's
-					// otherwise() leg isolates this file and releases its temp
-					// file.
-					$this->recordBreakerFailure(source: $prepared['source'], sourceData: $sourceData);
-
-					return new RejectedPromise($reason);
-				}
-
-				$this->recordBreakerOutcome(
-					source: $prepared['source'],
-					sourceData: $sourceData,
-					statusCode: $response->getStatusCode(),
-					retryPolicy: $retryPolicy,
-				);
-
-				return $this->finalizeCall(
-					prepared: $prepared,
-					response: $response,
-					timeStart: $timeStart,
-					timeEnd: microtime(true),
-					runningSupportRequest: $runningSupportRequest,
-					trace: $trace,
-					persistLog: $persistLog,
-				);
-			}
+			fn ($response) => $this->settleAsyncResponse(prepared: $prepared, response: $response),
+			fn ($reason) => $this->settleAsyncRejection(prepared: $prepared, reason: $reason)
 		);
 
 	}//end callAsync()
+
+	/**
+	 * Fulfilled leg of {@see callAsync()}: record the breaker outcome and run
+	 * the SAME finalization the synchronous path runs, so an asynchronous call
+	 * produces the same CallLog row (ADR-003).
+	 *
+	 * @param array $prepared The prepared call, with the `timeStart` and `retryPolicy` of its dispatch.
+	 * @param \Psr\Http\Message\ResponseInterface $response The received HTTP response.
+	 *
+	 * @return ObjectEntity The CallLog entity.
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-a-single-object-s-multiple-files-shall-be-fetched-concurrently
+	 */
+	private function settleAsyncResponse(array $prepared, \Psr\Http\Message\ResponseInterface $response): ObjectEntity {
+		$this->recordBreakerOutcome(prepared: $prepared, statusCode: $response->getStatusCode());
+
+		return $this->finalizeCall(
+			prepared: $prepared,
+			dispatched: ['response' => $response, 'timeStart' => $prepared['timeStart'], 'timeEnd' => microtime(true)],
+		);
+	}//end settleAsyncResponse()
+
+	/**
+	 * Rejected leg of {@see callAsync()}.
+	 *
+	 * Guzzle rejects with an exception where the synchronous dispatchRequest()
+	 * catches one and converts it to a Response. The same conversion happens
+	 * here, so a 4xx/5xx or a refused connection produces the same CallLog
+	 * either way. Any other reason (a cancellation, a sink that could not be
+	 * written, an unexpected exception type) is recorded against the breaker,
+	 * the synchronous path's equivalent being the \Throwable escaping
+	 * dispatchRequest(), and handed on so the caller's otherwise() leg
+	 * isolates the call.
+	 *
+	 * @param array $prepared The prepared call, with the `timeStart` and `retryPolicy` of its dispatch.
+	 * @param mixed $reason The rejection reason.
+	 *
+	 * @return mixed The CallLog entity, or a rejected promise carrying the reason.
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-one-file-s-failure-shall-not-abort-the-others-or-the-object
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private function settleAsyncRejection(array $prepared, mixed $reason): mixed {
+		$response = null;
+		if ($reason instanceof BadResponseException === true) {
+			$response = $reason->getResponse();
+		}
+
+		if ($reason instanceof NetworkExceptionInterface === true) {
+			$response = new Response(status: 503, body: $reason->getMessage());
+		}
+
+		if ($response === null) {
+			$sourceData = $prepared['sourceData'];
+			$this->recordBreakerFailure(source: $prepared['source'], sourceData: $sourceData);
+
+			return new RejectedPromise($reason);
+		}
+
+		return $this->settleAsyncResponse(prepared: $prepared, response: $response);
+	}//end settleAsyncRejection()
 
 	/**
 	 * Records ONE dispatch outcome against the per-Source circuit breaker
@@ -3290,10 +4261,10 @@ class CallService {
 	 * {@see callAsync()} from inventing a second, stricter rule that would open
 	 * breakers the synchronous path leaves closed.
 	 *
-	 * @param ObjectEntity $source The source ObjectEntity.
-	 * @param array $sourceData The mutable source data array (breaker bookkeeping mutates it).
+	 * @param array   $prepared   The prepared call: its source, source data and resolved retry policy
+	 *                            (for its `retryableStatusCodes`). The breaker bookkeeping works on a copy
+	 *                            of the source data, as before.
 	 * @param integer $statusCode The HTTP status code that came back.
-	 * @param array $retryPolicy The resolved retry policy, for its `retryableStatusCodes`.
 	 *
 	 * @return void
 	 *
@@ -3301,20 +4272,16 @@ class CallService {
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-per-source-circuit-breaker-generalized-into-callservice-req-008
 	 */
-	private function recordBreakerOutcome(
-		ObjectEntity $source,
-		array &$sourceData,
-		int $statusCode,
-		array $retryPolicy,
-	): void {
-		if (in_array($statusCode, $retryPolicy['retryableStatusCodes'], true) === true) {
-			$this->recordBreakerFailure(source: $source, sourceData: $sourceData);
+	private function recordBreakerOutcome(array $prepared, int $statusCode): void {
+		$sourceData = $prepared['sourceData'];
+		if (in_array($statusCode, $prepared['retryPolicy']['retryableStatusCodes'], true) === true) {
+			$this->recordBreakerFailure(source: $prepared['source'], sourceData: $sourceData);
 
 			return;
 		}
 
 		if ($statusCode < 400) {
-			$this->recordBreakerSuccess(source: $source, sourceData: $sourceData);
+			$this->recordBreakerSuccess(source: $prepared['source'], sourceData: $sourceData);
 		}
 
 	}//end recordBreakerOutcome()
@@ -3334,87 +4301,25 @@ class CallService {
 	 * @throws \OCP\DB\Exception On persistence failure.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) 105 lines against a threshold of
-	 *   100. The body is one flat sequence reading the several rate-limit header
-	 *   dialects servers actually send (`X-RateLimit-*`, `RateLimit-*`, `Retry-After`)
-	 *   and folding them onto the source. Every branch is a header spelling, not a
-	 *   decision, so extracting them would produce private helpers that are each read
-	 *   once and hide which dialects are covered — the one thing a reader comes here
-	 *   for. Worth revisiting if a fourth dialect pushes this well past the threshold.
 	 */
 	private function sourceRateLimit(ObjectEntity $source, array $sourceData, array $headers): array {
-		$changed = false;
+		$run = ['data' => $sourceData, 'changed' => false];
+		$this->applyRateLimitReset(run: $run, headers: $headers);
+		$this->applyRateLimitCounters(run: $run, headers: $headers);
 
-		// #1012(c): clamp/validate the rate-limit response headers BEFORE
-		// persisting them. A malicious upstream that returned
-		// `X-RateLimit-Reset: 99999999999` could otherwise wedge this source
-		// into a permanent 429 (the engine's checkRateLimit guard would refuse
-		// every subsequent call until the year 5138).
-		if (isset($headers['X-RateLimit-Reset']) === true) {
-			$clampedReset = $this->clampRateLimitHeader(rawValue: $headers['X-RateLimit-Reset'], kind: 'reset');
-			if ($clampedReset !== null) {
-				$sourceData['rateLimitReset'] = $clampedReset;
-				$changed = true;
-			}
-		}
-
+		$sourceData = $run['data'];
+		$changed = $run['changed'];
 		$rateLimitReset = ($sourceData['rateLimitReset'] ?? null);
 		$rateLimitWindow = ($sourceData['rateLimitWindow'] ?? null);
 		$rateLimitLimit = ($sourceData['rateLimitLimit'] ?? null);
 		$rateLimitRemaining = ($sourceData['rateLimitRemaining'] ?? null);
-
-		// If RateLimit-Reset not in headers and source->RateLimit-Reset === null. But source->RateLimit-Window is set.
-		if (isset($headers['X-RateLimit-Reset']) === false
-			&& $rateLimitReset === null
-			&& $rateLimitWindow !== null
-		) {
-			// Set new RateLimit-Reset time on the source.
-			$sourceData['rateLimitReset'] = (time() + $rateLimitWindow);
-			$rateLimitReset = $sourceData['rateLimitReset'];
-			$changed = true;
-		}
-
-		// Check if RateLimit-Limit is present in response headers. If so, save it in the source.
-		if (isset($headers['X-RateLimit-Limit']) === true) {
-			$clampedLimit = $this->clampRateLimitHeader(rawValue: $headers['X-RateLimit-Limit'], kind: 'limit');
-			if ($clampedLimit !== null) {
-				$sourceData['rateLimitLimit'] = $clampedLimit;
-				$rateLimitLimit = $clampedLimit;
-				$changed = true;
-			}
-		}
-
-		// Check if RateLimit-Remaining is present in response headers. If so, save it in the source.
-		if (isset($headers['X-RateLimit-Remaining']) === true) {
-			$clampedRemaining = $this->clampRateLimitHeader(rawValue: $headers['X-RateLimit-Remaining'], kind: 'remaining');
-			if ($clampedRemaining !== null) {
-				$sourceData['rateLimitRemaining'] = $clampedRemaining;
-				$rateLimitRemaining = $clampedRemaining;
-				$changed = true;
-			}
-		}
-
-		// If RateLimit-Remaining not in headers and source->RateLimit-Limit is set, update source->RateLimit-Remaining.
-		if (isset($headers['X-RateLimit-Remaining']) === false && $rateLimitLimit !== null) {
-			if ($rateLimitRemaining === null) {
-				// Re-set the RateLimit-Remaining on the source.
-				$rateLimitRemaining = $rateLimitLimit;
-			}
-
-			$sourceData['rateLimitRemaining'] = ($rateLimitRemaining - 1);
-			$rateLimitRemaining = $sourceData['rateLimitRemaining'];
-			$changed = true;
-		}
 
 		if ($changed === true) {
 			// System context (ocon#147) — see checkAndResetRateLimit(): the engine writes
 			// back to its own admin-owned source config on behalf of any caller.
 			$this->objectService->saveObject(
 				object: $sourceData,
-				register: 'integriq',
-				schema: 'source',
-				uuid: $source->getUuid(),
+				options: RegisterSave::options(register: 'integriq', schema: 'source', uuid: $source->getUuid()),
 				_rbac: false,
 				_multitenancy: false
 			);
@@ -3448,6 +4353,72 @@ class CallService {
 
 		return $headers;
 	}//end sourceRateLimit()
+
+	/**
+	 * Set a source's rate-limit reset: from a valid `X-RateLimit-Reset` header,
+	 * or, without that header, from the window when no reset is stored yet.
+	 *
+	 * #1012(c): the header is clamped before it is stored, so a malicious upstream
+	 * answering `X-RateLimit-Reset: 99999999999` cannot wedge the source into a
+	 * permanent 429.
+	 *
+	 * @param array{data: array, changed: bool} $run     The source data and whether it changed; updated in place.
+	 * @param array                             $headers The response headers.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	private function applyRateLimitReset(array &$run, array $headers): void {
+		if (isset($headers['X-RateLimit-Reset']) === true) {
+			$clampedReset = $this->clampRateLimitHeader(rawValue: $headers['X-RateLimit-Reset'], kind: 'reset');
+			if ($clampedReset !== null) {
+				$run['data']['rateLimitReset'] = $clampedReset;
+				$run['changed'] = true;
+			}
+
+			return;
+		}
+
+		$rateLimitWindow = ($run['data']['rateLimitWindow'] ?? null);
+		if (($run['data']['rateLimitReset'] ?? null) === null && $rateLimitWindow !== null) {
+			$run['data']['rateLimitReset'] = (time() + $rateLimitWindow);
+			$run['changed'] = true;
+		}
+	}//end applyRateLimitReset()
+
+	/**
+	 * Set a source's rate-limit limit and remaining count from valid headers, and
+	 * count this call down from the stored limit when the upstream sends no remaining count.
+	 *
+	 * @param array{data: array, changed: bool} $run     The source data and whether it changed; updated in place.
+	 * @param array                             $headers The response headers.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	private function applyRateLimitCounters(array &$run, array $headers): void {
+		foreach (['X-RateLimit-Limit' => 'limit', 'X-RateLimit-Remaining' => 'remaining'] as $header => $kind) {
+			if (isset($headers[$header]) === false) {
+				continue;
+			}
+
+			$clamped = $this->clampRateLimitHeader(rawValue: $headers[$header], kind: $kind);
+			if ($clamped !== null) {
+				$run['data']['rateLimit' . ucfirst($kind)] = $clamped;
+				$run['changed'] = true;
+			}
+		}
+
+		$rateLimitLimit = ($run['data']['rateLimitLimit'] ?? null);
+		if (isset($headers['X-RateLimit-Remaining']) === true || $rateLimitLimit === null) {
+			return;
+		}
+
+		$run['data']['rateLimitRemaining'] = (($run['data']['rateLimitRemaining'] ?? $rateLimitLimit) - 1);
+		$run['changed'] = true;
+	}//end applyRateLimitCounters()
 
 	/**
 	 * Uses Adbar Dot to place the values of keys with a dot in it in the $config array

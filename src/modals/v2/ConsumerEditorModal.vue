@@ -87,7 +87,7 @@
   @spec openspec/specs/consumer-management/spec.md
 -->
 <template>
-	<NcDialog
+	<CnDialog
 		v-if="show"
 		:name="dialogTitle"
 		size="normal"
@@ -108,7 +108,7 @@
 					:helperText="nameError"
 					maxlength="255"
 					:disabled="saving"
-					@update:modelValue="(value) => updateDraft('name', value)"
+					@update:modelValue="updateDraft('name', $event)"
 					@blur="nameTouched = true" />
 				<NcTextArea
 					:modelValue="draft.description"
@@ -116,9 +116,7 @@
 					:disabled="saving"
 					rows="2"
 					resize="vertical"
-					@update:modelValue="
-						(value) => updateDraft('description', value)
-					" />
+					@update:modelValue="updateDraft('description', $event)" />
 			</div>
 
 			<!-- ── Allowed sources ─────────────────────────────────────── -->
@@ -146,9 +144,7 @@
 							:disabled="saving"
 							:aria-label-combobox="t('integriq', 'Allowed domains')"
 							:placeholder="domainPlaceholder"
-							@update:modelValue="
-								(value) => updateDraft('domains', value)
-							" />
+							@update:modelValue="updateDraft('domains', $event)" />
 						<span class="cn-consumer-editor__helper">
 							{{
 								t(
@@ -176,9 +172,7 @@
 							:disabled="saving"
 							:aria-label-combobox="t('integriq', 'Allowed IPs')"
 							:placeholder="ipPlaceholder"
-							@update:modelValue="
-								(value) => updateDraft('ips', value)
-							" />
+							@update:modelValue="updateDraft('ips', $event)" />
 						<span class="cn-consumer-editor__helper">
 							{{
 								t(
@@ -195,7 +189,7 @@
 						{{
 							t(
 								'integriq',
-								'The two lists combine as a union — a caller is admitted when it matches an entry in either one, and rejected with HTTP 403 otherwise.',
+								'The two lists combine as a union. A caller is admitted when it matches an entry in either one, and rejected with HTTP 403 otherwise.',
 							)
 						}}
 					</p>
@@ -234,6 +228,34 @@
 						@update:modelValue="onAuthorizationTypePick" />
 					<span class="cn-consumer-editor__helper">
 						{{ authorizationTypeHelper }}
+					</span>
+				</div>
+
+				<div class="cn-consumer-editor__field">
+					<label
+						for="cn-consumer-editor-scopes"
+						class="cn-consumer-editor__label">
+						{{ t('integriq', 'Scopes') }}
+					</label>
+					<NcSelect
+						inputId="cn-consumer-editor-scopes"
+						:modelValue="draft.scopes"
+						:options="[]"
+						:multiple="true"
+						:taggable="true"
+						:keepOpen="true"
+						:clearable="true"
+						:disabled="saving"
+						:aria-label-combobox="t('integriq', 'Scopes')"
+						data-testid="consumer-editor-scopes"
+						@update:modelValue="updateDraft('scopes', $event)" />
+					<span class="cn-consumer-editor__helper">
+						{{
+							t(
+								'integriq',
+								'Press Enter after each scope, for example zaken:read. An endpoint that requires a scope refuses this consumer without it.',
+							)
+						}}
 					</span>
 				</div>
 
@@ -284,6 +306,25 @@
 				</div>
 			</section>
 
+			<!-- ── Data feeds (gateway-declared-data-feeds) ─────────────── -->
+			<section class="cn-consumer-editor__section">
+				<header class="cn-consumer-editor__section-header">
+					<ShieldCheckOutlineIcon :size="20" />
+					<h3>{{ t('integriq', 'Data feeds') }}</h3>
+				</header>
+
+				<NcTextArea
+					:modelValue="draft.feedScopesText"
+					:label="t('integriq', 'Feed scopes')"
+					:disabled="saving"
+					:error="feedScopesError !== ''"
+					:helperText="feedScopesHelper"
+					placeholder="shillinq: 0f3c…, 9a1d…"
+					resize="vertical"
+					data-testid="consumer-feed-scopes"
+					@update:modelValue="updateDraft('feedScopesText', $event)" />
+			</section>
+
 			<!-- ── Limits ──────────────────────────────────────────────── -->
 			<section class="cn-consumer-editor__section">
 				<header class="cn-consumer-editor__section-header">
@@ -303,8 +344,7 @@
 							:disabled="saving"
 							placeholder="60"
 							@update:modelValue="
-								(value) =>
-									updateNumber('rateLimitRequestsPerWindow', value)
+								updateNumber('rateLimitRequestsPerWindow', $event)
 							" />
 					</div>
 					<div class="cn-consumer-editor__field">
@@ -316,8 +356,7 @@
 							:disabled="saving"
 							placeholder="60"
 							@update:modelValue="
-								(value) =>
-									updateNumber('rateLimitWindowSeconds', value)
+								updateNumber('rateLimitWindowSeconds', $event)
 							" />
 					</div>
 					<div class="cn-consumer-editor__field">
@@ -329,7 +368,7 @@
 							:disabled="saving"
 							placeholder="10000"
 							@update:modelValue="
-								(value) => updateNumber('quotaLimit', value)
+								updateNumber('quotaLimit', $event)
 							" />
 					</div>
 					<div class="cn-consumer-editor__field">
@@ -346,8 +385,7 @@
 							:disabled="saving"
 							:aria-label-combobox="t('integriq', 'Quota period')"
 							@update:modelValue="
-								(option) =>
-									updateDraft('quotaPeriod', option?.id ?? null)
+								updateDraft('quotaPeriod', $event?.id ?? null)
 							" />
 					</div>
 				</div>
@@ -356,7 +394,7 @@
 					{{
 						t(
 							'integriq',
-							'Both halves of a pair are needed for it to apply — a half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.',
+							'Both halves of a pair are needed for it to apply. A half-filled rate limit or quota is saved as unlimited. Leave all four empty for no limits at all.',
 						)
 					}}
 				</span>
@@ -367,51 +405,45 @@
 			<NcButton :disabled="saving" @click="onCancel">
 				{{ t('integriq', 'Cancel') }}
 			</NcButton>
-			<NcButton variant="primary" :disabled="!canSave" @click="onSave">
-				<template #icon>
-					<NcLoadingIcon v-if="saving" :size="20" />
-					<PlusIcon v-else-if="isCreate" :size="20" />
-					<ContentSaveOutlineIcon v-else :size="20" />
-				</template>
-				{{ isCreate ? t('integriq', 'Create') : t('integriq', 'Save') }}
-			</NcButton>
+			<EditorSaveButton
+				:disabled="!canSave"
+				:saving="saving"
+				:isCreate="isCreate"
+				@click="onSave" />
 		</template>
-	</NcDialog>
+	</CnDialog>
 </template>
 
 <script>
-import { CnJsonViewer } from '@conduction/nextcloud-vue'
-import { showSuccess } from '@nextcloud/dialogs'
+import { CnDialog, CnJsonViewer } from '@conduction/nextcloud-vue'
 import { t } from '@nextcloud/l10n'
 import {
 	NcButton,
-	NcDialog,
 	NcInputField,
-	NcLoadingIcon,
 	NcNoteCard,
 	NcSelect,
 	NcTextArea,
 	NcTextField,
 } from '@nextcloud/vue'
-import ContentSaveOutlineIcon from 'vue-material-design-icons/ContentSaveOutline.vue'
 import KeyOutlineIcon from 'vue-material-design-icons/KeyOutline.vue'
-import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import ShieldCheckOutlineIcon from 'vue-material-design-icons/ShieldCheckOutline.vue'
 import SpeedometerIcon from 'vue-material-design-icons/Speedometer.vue'
+import EditorSaveButton from './EditorSaveButton.vue'
+import confirmSave from '../../mixins/confirmSave.js'
+import namedEditorDialog from '../../mixins/namedEditorDialog.js'
+import { editorSlotScopeProps } from '../editorSlotScope.js'
 import {
 	AUTHORIZATION_TYPES,
 	buildConsumerPayload,
 	consumerDraftFromItem,
 	emptyConsumerDraft,
 	normaliseList,
+	parseFeedScopes,
 	positiveIntOrNull,
 	QUOTA_PERIODS,
 	// Aliased: the computed below keeps the bare name for the template's sake.
 	carriesCredential as typeCarriesCredential,
 } from './consumerDraft.js'
-
-/** A name has to carry at least one letter or digit — punctuation alone is not a name. */
-const NAME_PATTERN = /[\p{L}\p{N}]/u
 
 /**
  * Per-type example credential shapes, keyed by authorization type.
@@ -424,7 +456,7 @@ const NAME_PATTERN = /[\p{L}\p{N}]/u
  */
 const AUTH_CONFIG_TEMPLATES = {
 	apiKey: '{\n\t"apiKey": ""\n}',
-	jwt: '{\n\t"publicKey": "",\n\t"algorithm": "RS256"\n}',
+	jwt: '{\n\t"keySource": "static",\n\t"publicKey": "",\n\t"algorithm": "RS256"\n}',
 }
 
 /**
@@ -437,66 +469,103 @@ const AUTH_CONFIG_TEMPLATES = {
 const DOMAIN_PLACEHOLDER = 'example.com, *.example.org'
 const IP_PLACEHOLDER = '203.0.113.4, 10.0.0.0/8'
 
+/**
+ * The helper text under the authorization type select, per type.
+ *
+ * @param {string|undefined} type The chosen authorization type.
+ * @return {string} The translated helper text.
+ */
+function authorizationTypeHelp(type) {
+	if (type === 'apiKey') {
+		return t(
+			'integriq',
+			'Inbound callers present a key, matched against the key below under a constant-time comparison.',
+		)
+	}
+	if (type === 'jwt') {
+		return t(
+			'integriq',
+			"Inbound callers present a JWT. With key source static, its issuer matches this consumer's name and it is verified with the public key below; with key source jwks or oidc, the key comes from the published key set or the OpenID Connect provider named below.",
+		)
+	}
+	if (type === 'client_credentials') {
+		return t(
+			'integriq',
+			'Integriq issues this consumer its tokens at /api/oauth/token. An administrator sets its client secret, which is shown once.',
+		)
+	}
+	return otherAuthorizationTypeHelp(type)
+}
+
+/**
+ * The helper text for the types that carry no key of their own.
+ *
+ * @param {string|undefined} type The chosen authorization type.
+ * @return {string} The translated helper text.
+ */
+function otherAuthorizationTypeHelp(type) {
+	if (type === 'none') {
+		return t(
+			'integriq',
+			'No credential is checked. Restrict access with the allowed sources above instead.',
+		)
+	}
+	return t(
+		'integriq',
+		'The credential this consumer presents is verified against the configuration below.',
+	)
+}
+
+/**
+ * Why a typed credential configuration cannot be stored, or '' when it can.
+ *
+ * @param {string} text The trimmed configuration text.
+ * @return {string} The translated problem, or ''.
+ */
+function authConfigProblem(text) {
+	try {
+		return isJsonObject(JSON.parse(text))
+			? ''
+			: t('integriq', 'The authorization configuration must be a JSON object.')
+	} catch (err) {
+		return err?.message || t('integriq', 'Invalid JSON.')
+	}
+}
+
+/**
+ * Whether a parsed JSON value is an object (not null, not a list).
+ *
+ * @param {unknown} parsed The parsed value.
+ * @return {boolean} True for a plain JSON object.
+ */
+function isJsonObject(parsed) {
+	return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+}
+
+/** A name has to carry at least one letter or digit — punctuation alone is not a name. */
+const NAME_PATTERN = /[\p{L}\p{N}]/u
+
 export default {
 	name: 'ConsumerEditorModal',
 
 	components: {
+		EditorSaveButton,
 		CnJsonViewer,
 		NcButton,
-		NcDialog,
+		CnDialog,
 		NcInputField,
-		NcLoadingIcon,
 		NcNoteCard,
 		NcSelect,
 		NcTextArea,
 		NcTextField,
-		ContentSaveOutlineIcon,
 		KeyOutlineIcon,
-		PlusIcon,
 		ShieldCheckOutlineIcon,
 		SpeedometerIcon,
 	},
 
-	props: {
-		/** Slot scope: whether CnIndexPage wants the form dialog open. */
-		show: {
-			type: Boolean,
-			default: false,
-		},
+	mixins: [namedEditorDialog, confirmSave],
 
-		/** Slot scope: the row being edited, or `null` in create mode. */
-		item: {
-			type: Object,
-			default: null,
-		},
-
-		/**
-		 * Slot scope: the effective JSON schema. Unused — the fields are
-		 * bespoke, and their labels are `t()` literals so string extraction can
-		 * see them (schema `title`s reach the detail page, not this modal).
-		 */
-		schema: {
-			type: Object,
-			default: null,
-		},
-
-		/**
-		 * Slot scope: persists the object through CnIndexPage's own save path
-		 * and refreshes the list. Saving here instead of calling this would
-		 * leave the index stale until a reload and would write to a different
-		 * store than the one the list reads from.
-		 */
-		confirm: {
-			type: Function,
-			default: null,
-		},
-
-		/** Slot scope: closes the form dialog on CnIndexPage. */
-		close: {
-			type: Function,
-			default: null,
-		},
-	},
+	props: { ...editorSlotScopeProps },
 
 	data() {
 		return {
@@ -540,11 +609,6 @@ export default {
 			return IP_PLACEHOLDER
 		},
 
-		/** @return {boolean} True when creating rather than editing. */
-		isCreate() {
-			return !this.item
-		},
-
 		/**
 		 * @return {string} Dialog heading.
 		 *
@@ -554,15 +618,6 @@ export default {
 			return this.isCreate
 				? t('integriq', 'Create consumer')
 				: t('integriq', 'Edit consumer')
-		},
-
-		/**
-		 * @return {string} Name label, marked required.
-		 *
-		 * @spec openspec/specs/consumer-management/spec.md
-		 */
-		nameLabel() {
-			return t('integriq', 'Name') + ' *'
 		},
 
 		/**
@@ -611,12 +666,16 @@ export default {
 		 */
 		authorizationTypeOptions() {
 			const labels = {
-				none: t('integriq', 'None — no authentication'),
+				none: t('integriq', 'None (no authentication)'),
 				basic: t('integriq', 'Basic authentication'),
 				bearer: t('integriq', 'Bearer token'),
 				apiKey: t('integriq', 'API key'),
 				oauth2: t('integriq', 'OAuth 2.0'),
 				jwt: t('integriq', 'JWT'),
+				client_credentials: t(
+					'integriq',
+					'Client credentials (tokens from integriq)',
+				),
 			}
 			return AUTHORIZATION_TYPES.map((id) => ({ id, label: labels[id] || id }))
 		},
@@ -647,28 +706,7 @@ export default {
 		 * @spec openspec/specs/consumer-management/spec.md
 		 */
 		authorizationTypeHelper() {
-			if (this.draft.authorizationType === 'apiKey') {
-				return t(
-					'integriq',
-					'Inbound callers present a key, matched against the key below under a constant-time comparison.',
-				)
-			}
-			if (this.draft.authorizationType === 'jwt') {
-				return t(
-					'integriq',
-					"Inbound callers present a JWT whose issuer matches this consumer's name, verified with the public key below.",
-				)
-			}
-			if (this.draft.authorizationType === 'none') {
-				return t(
-					'integriq',
-					'No credential is checked. Restrict access with the allowed sources above instead.',
-				)
-			}
-			return t(
-				'integriq',
-				'The credential this consumer presents is verified against the configuration below.',
-			)
+			return authorizationTypeHelp(this.draft.authorizationType)
 		},
 
 		/**
@@ -694,7 +732,7 @@ export default {
 			}
 			return t(
 				'integriq',
-				'Write-only, so it always opens empty — that is not a missing value. Leave it empty to keep the stored credential unchanged.',
+				'Write-only, so it always opens empty. That is not a missing value. Leave it empty to keep the stored credential unchanged.',
 			)
 		},
 
@@ -756,29 +794,77 @@ export default {
 				&& typeof this.confirm === 'function'
 				&& NAME_PATTERN.test(this.draft.name || '')
 				&& !this.authConfigError
+				&& !this.feedScopesError
 			)
 		},
-	},
 
-	watch: {
-		show: {
-			immediate: true,
-			/**
-			 * Re-seed the draft every time the dialog opens, so a cancelled edit
-			 * leaves nothing behind for the next one.
-			 *
-			 * @param {boolean} value Whether the dialog is now open.
-			 *
-			 * @spec openspec/specs/consumer-management/spec.md
-			 */
-			handler(value) {
-				if (value) this.seedDraft()
-			},
+		/**
+		 * The line of the feed-scope text that cannot be read, or ''.
+		 *
+		 * @return {string} The line number, or ''.
+		 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+		 */
+		feedScopesError() {
+			return parseFeedScopes(this.draft.feedScopesText).error
+		},
+
+		/**
+		 * What the feed-scope field means, or which line is wrong.
+		 *
+		 * @return {string} The translated text.
+		 * @spec openspec/changes/gateway-declared-data-feeds/specs/declared-data-feeds/spec.md#requirement-a-consumer-reads-only-the-scope-it-is-bound-to-req-ddf-003
+		 */
+		feedScopesHelper() {
+			if (this.feedScopesError !== '') {
+				return t('integriq', 'Line {line} is not "app: value, value".', {
+					line: this.feedScopesError,
+				})
+			}
+			return t(
+				'integriq',
+				'One line per app that declares data feeds, with the values this consumer may read, e.g. its administration ids. Without a line for an app, every feed of that app refuses this consumer.',
+			)
 		},
 	},
 
 	methods: {
 		t,
+
+		/**
+		 * The record to save.
+		 *
+		 * @return {object} The payload for the slot's `confirm` binding.
+		 * @spec openspec/specs/consumer-management/spec.md
+		 */
+		savePayload() {
+			return buildConsumerPayload(
+				this.item,
+				this.draft,
+				this.authConfigForPayload,
+			)
+		},
+
+		/**
+		 * The toast after a save.
+		 *
+		 * @return {string} The translated text.
+		 * @spec openspec/specs/consumer-management/spec.md
+		 */
+		savedText() {
+			return this.isCreate
+				? t('integriq', 'Consumer created')
+				: t('integriq', 'Consumer saved')
+		},
+
+		/**
+		 * The reason shown when a save fails without one.
+		 *
+		 * @return {string} The translated text.
+		 * @spec openspec/specs/consumer-management/spec.md
+		 */
+		saveFailedText() {
+			return t('integriq', 'Failed to save consumer')
+		},
 
 		/**
 		 * Copy the row being edited into the local draft. The credential is
@@ -870,24 +956,7 @@ export default {
 			this.authConfigCleared = false
 			this.saveError = ''
 			const trimmed = (value || '').trim()
-			if (!trimmed) {
-				this.authConfigError = ''
-				return
-			}
-			try {
-				const parsed = JSON.parse(trimmed)
-				this.authConfigError =
-					parsed === null
-					|| typeof parsed !== 'object'
-					|| Array.isArray(parsed)
-						? t(
-								'integriq',
-								'The authorization configuration must be a JSON object.',
-							)
-						: ''
-			} catch (err) {
-				this.authConfigError = err?.message || t('integriq', 'Invalid JSON.')
-			}
+			this.authConfigError = trimmed ? authConfigProblem(trimmed) : ''
 		},
 
 		/**
@@ -908,45 +977,6 @@ export default {
 			this.authConfigText = ''
 			this.authConfigError = ''
 			this.authConfigCleared = true
-		},
-
-		/** @spec openspec/specs/consumer-management/spec.md */
-		onCancel() {
-			if (this.saving) return
-			this.close?.()
-		},
-
-		/**
-		 * Persist through the slot's `confirm` binding.
-		 *
-		 * @return {Promise<void>} Resolves once the save has settled.
-		 *
-		 * @spec openspec/specs/consumer-management/spec.md
-		 */
-		async onSave() {
-			if (!this.canSave) return
-			this.saving = true
-			this.saveError = ''
-			try {
-				await this.confirm(
-					buildConsumerPayload(
-						this.item,
-						this.draft,
-						this.authConfigForPayload,
-					),
-				)
-				showSuccess(
-					this.isCreate
-						? t('integriq', 'Consumer created')
-						: t('integriq', 'Consumer saved'),
-				)
-				this.close?.()
-			} catch (err) {
-				this.saveError =
-					err?.message || t('integriq', 'Failed to save consumer')
-			} finally {
-				this.saving = false
-			}
 		},
 	},
 }

@@ -1,8 +1,10 @@
 # connector-catalog Specification
 
 ## Purpose
-TBD - created by archiving change connector-catalog-ui. Update Purpose after archive.
+The Marketplace: one card per adapter integriq ships, per seeded source and per template in the connector template library, with its category, standards, tier and status, and an Enable or Instantiate action. Templates are listed without being installed; a source exists only after Instantiate. Placeholders and duplicates are not counted.
+
 ## Requirements
+
 ### Requirement: Catalog lists adapters, seeded source templates and configuration templates with category filter and status badges (REQ-001)
 
 The system MUST provide a Catalog page listing every registered `catalog_item` object, grouped by `kind` (`adapter`, `source-template`, `configuration-template`), each rendered as a card showing name, category, standards, and a live status badge (`available` or `dormant`). The page MUST support free-text search and a category facet filter, and MUST NOT require a bespoke `type: "custom"` manifest page to do so — the manifest-v2 `type: "index"` page with `config.viewMode: "cards"` MUST be used (see `openconnector-app-manifest` delta).
@@ -54,7 +56,6 @@ The system MUST provide a detail modal for each catalog item, opened from its ca
 - GIVEN an operator's groups ARE mapped to `catalog.instantiate` in the action matrix, but that operator is not a Nextcloud admin
 - WHEN the operator calls the instantiate endpoint for a source-template catalog item
 - THEN the underlying Source create call is rejected by OpenRegister's admin-only authorization on the `source` schema, independent of the action-matrix result
-- @e2e exclude OpenRegister data-layer authorization (`99-source-lockdown.json`) is enforced inside OR's saveObject, not reachable as an integriq UI flow — verified by the ocon#147 lockdown fragment; the action-layer gate is covered by PHPUnit
 
 ### Requirement: A single PHP-side adapter metadata registry is the source of truth for catalog entries (REQ-003)
 
@@ -65,7 +66,6 @@ The system MUST assemble catalog entries from exactly one service, `CatalogRegis
 - WHEN the next `CatalogRegistryService` materialization repair-step run occurs
 - THEN a corresponding `catalog_item` object is created or updated
 - AND it appears on the Catalog page without any change to `CatalogItemCard.vue` or the manifest
-- @e2e exclude backend registry/materialisation behaviour (registering a 5th provider is not a browser flow) — covered by PHPUnit `CatalogRegistryServiceTest::testNewProviderAppearsWithoutCodeChange`
 
 #### Scenario: Materialization is idempotent
 - GIVEN a `catalog_item` object already exists for the PDOK WMS adapter with a given slug
@@ -73,3 +73,86 @@ The system MUST assemble catalog entries from exactly one service, `CatalogRegis
 - THEN the existing object is updated in place (not duplicated)
 - @e2e exclude backend repair-step idempotency (occ maintenance:repair, no browser UI) — slug-keyed upsert in `MaterializeCatalogItems`; slug uniqueness covered by PHPUnit `CatalogRegistryServiceTest::testCollectAssemblesFromAllThreeSources`
 
+### Requirement: The Store lists templates it does not install (REQ-CCX-001)
+
+The catalogue registry MUST list every template in
+`lib/Settings/connector-templates/` as a Marketplace card, and the register import
+MUST NOT create a `source` object for any of them. Instantiating a template
+from the Marketplace MUST create one `source` from that template's payload.
+
+#### Scenario: a fresh install has no template sources
+- GIVEN a fresh install with the template library present
+- WHEN an administrator opens the Sources page
+- THEN no source from the library is listed, and the Marketplace shows the library's cards
+- e2e: `tests/e2e/connector-catalogue.spec.ts`
+
+#### Scenario: an administrator instantiates a Salesforce template
+- GIVEN the Salesforce card in the Marketplace
+- WHEN an administrator chooses Instantiate
+- THEN one Salesforce source exists with the template's base URL and auth scheme, and no secret
+- e2e: `tests/e2e/connector-catalogue.spec.ts`
+
+### Requirement: A back-office template names its standard and where it was checked (REQ-CCX-002)
+
+Every curated template MUST carry `vendor`, `system`, `standard` and
+`verifiedAgainst`, and MUST configure an interface integriq already speaks.
+Every system named in the Stein tender requirements MUST end with either a
+curated template or a recorded reason in the back-office README.
+
+#### Scenario: a buyer finds the GWS connector and its standard
+- GIVEN a municipality evaluating integriq against the Stein requirements
+- WHEN an administrator searches the Marketplace for GWS
+- THEN either a card names Centric GWS with the standard it is reached over, or the back-office README states why no template exists
+- e2e: `tests/e2e/connector-catalogue.spec.ts`
+
+#### Scenario: a template without a checked source is rejected
+- GIVEN a curated template with no `verifiedAgainst`
+- WHEN the library is validated
+- THEN validation fails naming the file
+
+### Requirement: Generated SaaS templates come from a pinned directory and a reviewed allow-list (REQ-CCX-003)
+
+Generated templates MUST be produced from a committed snapshot of the
+APIs.guru OpenAPI directory, only for entries on
+`lib/Settings/connector-templates/saas/allow-list.json`. Each MUST carry
+`tier: generated` and the snapshot date, MUST name the auth scheme and MUST
+NOT carry a credential. The Marketplace card MUST say the template is generated.
+
+#### Scenario: Google Sheets, Salesforce and Slack are in the Store
+- GIVEN the first allow-list
+- WHEN an administrator opens the Marketplace
+- THEN Google Sheets and Slack are listed, each marked generated with its snapshot date, and Salesforce is listed as a checked template, because the directory's only Salesforce entry is Einstein Vision and Language, not the CRM API
+- e2e: `tests/e2e/connector-catalogue.spec.ts`
+
+#### Scenario: an entry off the allow-list never appears
+- GIVEN an API in the snapshot that is not on the allow-list
+- WHEN the generator runs
+- THEN no template is written for it
+
+### Requirement: The Store counts only real connectors, once each (REQ-CCX-004)
+
+The Marketplace MUST NOT list a source whose slug starts with `environment-`, and
+MUST list a system that has both an adapter and a template once, as the
+adapter. Every card MUST carry its tier, and the Marketplace MUST offer a filter per
+template tier, so the count per tier is the filtered count.
+
+#### Scenario: placeholders are gone from the count
+- GIVEN a fresh install
+- WHEN an administrator opens the Marketplace
+- THEN no card names `environment-local-source` or `environment-acceptance-source`, and SmartDocuments and Xential appear once each
+- e2e: `tests/e2e/connector-catalogue.spec.ts`
+
+### Requirement: Bookkeeping connectors are catalogue templates in bookkeeping categories (REQ-CAT-BK-001)
+
+Integriq MUST list a dormant source template in its catalogue for the Peppol access point, the PSD2 bank aggregator, the corporate card feed and a Mollie payment account. Every bookkeeping connector template MUST carry one of the categories `Bank`, `Payments`, `E-invoicing`, `Tax filing`, `Commerce` or `Payroll`. A template MUST hold its credential by broker reference only.
+
+#### Scenario: a bookkeeper looks for a bank feed
+- GIVEN integriq upgraded with this change and shillinq's integrations page filtering on the bookkeeping categories
+- WHEN the bookkeeper opens that page
+- THEN cards for the PSD2 bank aggregator and the corporate card feed show under `Bank`, the Mollie template under `Payments` and the Peppol access point under `E-invoicing`, each dormant
+- e2e: `tests/e2e/catalog-bookkeeping-templates.spec.ts`
+
+#### Scenario: a new bookkeeping template has no bookkeeping category
+- GIVEN a developer adds a bookkeeping template whose slug has no category override
+- WHEN the unit tests run
+- THEN the catalogue category test fails and names the slug

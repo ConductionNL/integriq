@@ -16,7 +16,7 @@ Sources section plus the backend call/rate-limit internals (covered by PHPUnit
 and Newman). It is a retrofit spec: the code already exists.
 ## Requirements
 
-### REQ-SRC-UI-001: Source Management UI
+### Requirement: Source Management UI (REQ-SRC-UI-001)
 
 Integriq MUST provide a Sources section in its SPA where administrators can
 browse, create, edit, delete, and test source connections.
@@ -39,14 +39,13 @@ browse, create, edit, delete, and test source connections.
 - WHEN they navigate to the Source logs page at `/apps/integriq/sources/logs`
 - THEN the page mounts and renders the main content area
 
-### REQ-SRC-001: External HTTP source call
+### Requirement: External HTTP source call (REQ-SRC-001)
 
 The system SHALL dispatch HTTP calls to external sources via `CallService`,
 applying source-configured authentication (bearer, basic, API key, JWT),
 headers, rate-limit tracking, and response normalisation. All call records are
 persisted as `call_log` objects in OpenRegister.
 
-@e2e exclude backend CallService HTTP dispatch — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: bearer auth header is applied
 
@@ -66,13 +65,12 @@ persisted as `call_log` objects in OpenRegister.
 - **WHEN** the response is received
 - **THEN** a `call_log` record is persisted with the source id, status code, and duration.
 
-### REQ-SRC-002: Source connection test
+### Requirement: Source connection test (REQ-SRC-002)
 
 The system SHALL provide a `POST /api/sources/{id}/test` endpoint that
 dispatches a single test call to the source and returns the response body and
 status code without persisting a log record.
 
-@e2e exclude backend source-test endpoint — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: reachable source returns status and body
 
@@ -110,6 +108,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   `{ resultaten: [...] }` `mockResponse`
 - **THEN** the OpenRegister KvK leaf returns the canned Dutch companies without a
   real KvK API call
+- @e2e exclude requires mock mode enabled for the BRP, KvK or SMS source. `ci-seed.sh` provisions the register but does not turn mock mode on, so these canned responses never appear on the e2e instance. The mock descriptor exists (`lib/Settings/integriq_mock_register.json`) and nothing drives it
 
 #### Scenario: BRP source returns a fake test person plus audit meta
 
@@ -118,6 +117,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
 - **THEN** the BRP leaf returns the canned person plus a synthesized Wet-BRP
   audit `meta` (`status`, `durationMs`, `correlationId`) without a real
   HaalCentraal call, and no real person's BSN is used
+- @e2e exclude requires mock mode enabled for the BRP, KvK or SMS source. `ci-seed.sh` provisions the register but does not turn mock mode on, so these canned responses never appear on the e2e instance. The mock descriptor exists (`lib/Settings/integriq_mock_register.json`) and nothing drives it
 
 #### Scenario: SMS/WhatsApp sources return a canned send-success in mock mode
 
@@ -127,6 +127,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
 - **THEN** the message-dispatch leaf returns `{ status: 'sent', source, response }`
   carrying the mock message id (`MOCK-SMS-…` / `wamid.MOCK…`) without sending a
   real message
+- @e2e exclude requires mock mode enabled for the SMS source. `ci-seed.sh` provisions the register but does not turn mock mode on, so the canned send-success never appears on the e2e instance
 
 #### Scenario: removing the mock flag restores the real upstream call
 
@@ -134,6 +135,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   removes `configuration.mock`
 - **THEN** the leaf performs the real upstream call against the production
   `location` with no other change required
+- @e2e exclude requires mock mode enabled for the BRP, KvK or SMS source. `ci-seed.sh` provisions the register but does not turn mock mode on, so these canned responses never appear on the e2e instance. The mock descriptor exists (`lib/Settings/integriq_mock_register.json`) and nothing drives it
 
 ### Requirement: Pre-built BRP HaalCentraal source seed
 
@@ -166,7 +168,6 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "brp-haalcentraal"` (location
   `https://api.haalcentraal.nl/brp/v2.0`) exists in register `openconnector`,
   schema `source`, with `auth = "oauth"` and `isEnabled = false`
-- @e2e exclude Backend seed materialisation — verified by Newman/PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed ships OAuth2 + mTLS config without secrets
 
@@ -176,14 +177,12 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   `configuration.authentication.grant_type` is `client_credentials` with an
   empty `client_id` / `client_secret` / `scope`, and `configuration.cert` /
   `configuration.ssl_key` are empty placeholders
-- @e2e exclude Backend config-shape assertion — verified by PHPUnit / JSON fixture, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
 - GIVEN the `brp-haalcentraal` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `brp-haalcentraal` source is created (matched by `@self.slug`)
-- @e2e exclude Backend idempotency — verified by Newman/PHPUnit, not a browser flow.
 
 #### Scenario: OR BRP lookup no longer reports source-missing
 
@@ -223,14 +222,12 @@ OpenRegister's `ImportHandler`.
   `@self.slug = "opencorporates"` (location
   `https://api.opencorporates.com/v0.4`) exist in register `openconnector`,
   schema `source`, each with `auth = "apikey"` and `isEnabled = false`
-- @e2e exclude Backend seed materialisation — verified by Newman/PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
 - GIVEN the `kvk` and `opencorporates` sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `kvk` or `opencorporates` source is created (matched by `@self.slug`)
-- @e2e exclude Backend idempotency — verified by Newman/PHPUnit, not a browser flow.
 
 #### Scenario: OR company lookup no longer reports source-missing
 
@@ -275,14 +272,12 @@ body/recipient travels in the POST body — so there is no SSRF surface.
   `twilio-sms`, `whatsapp-cloud-api`, and `whatsapp-bsp` exist in register
   `openconnector`, schema `source`, each with `auth = "apikey"` and
   `isEnabled = false`
-- @e2e exclude Backend seed materialisation — verified by Newman/PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
 - GIVEN the five messaging sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate messaging source is created (matched by `@self.slug`)
-- @e2e exclude Backend idempotency — verified by Newman/PHPUnit, not a browser flow.
 
 #### Scenario: OR messaging dispatch no longer reports source-missing
 
@@ -316,14 +311,12 @@ idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "xwiki"` exists in register
   `openconnector`, schema `source`, with `auth = "none"`, `isEnabled = false`,
   and a non-empty `location`
-- @e2e exclude Backend seed materialisation — verified by Newman/PHPUnit against the OR object API, not a browser flow.
 
 #### Scenario: seed re-import is idempotent
 
 - GIVEN the `xwiki` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
 - THEN no duplicate `xwiki` source is created (matched by `@self.slug`)
-- @e2e exclude Backend idempotency — verified by Newman/PHPUnit, not a browser flow.
 
 #### Scenario: OR xWiki search no longer reports source-missing
 
@@ -334,3 +327,39 @@ idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   failure
 - @e2e exclude Cross-app backend behaviour — verified against the OR search endpoint, not a browser flow.
 
+
+### Requirement: A mock-mode source SHALL answer a synchronization's fetch from its configuration
+
+When a synchronization fetches from a source whose `configuration.mock` is true
+(a boolean or its string form), integriq MUST answer the fetch with the source's
+`configuration.mockResponse` as a single page with HTTP status 200, and MUST NOT
+send a request to the source's `location`. `mockResponse` MAY be an object, a list
+or a JSON string; it is read as the body of that one page, so the
+synchronization's results position, mapping, contracts and disappearance policy
+apply to it exactly as to a live answer. No further page is requested. The answer
+MUST NOT be recorded as a call in the call log, because no call was made. An
+empty canned list MUST be read as an empty page, not as a failed fetch. A source
+whose `configuration.mock` is absent or false MUST be fetched as before.
+
+#### Scenario: a synchronization over a mock source reads the canned records
+
+- **GIVEN** a source with `configuration.mock: true` and a `mockResponse` of
+  `{ "results": [ { "id": "a" }, { "id": "b" } ] }`
+- **AND** a synchronization over it with `resultsPosition: results`
+- **WHEN** the synchronization runs
+- **THEN** it reads the two records from one page
+- **AND** no request is sent to the source's location
+
+#### Scenario: a mock source that stopped carrying a record
+
+- **GIVEN** a synchronization over a mock source has written a record
+- **WHEN** the source's `mockResponse` loses that record and the synchronization runs again
+- **THEN** the fetch is complete and empty, not failed
+- **AND** the synchronization's disappearance policy applies to the record
+- @e2e source-owned-records::an-employee-who-left-the-directory-is-ended-not-erased
+
+#### Scenario: a live source is still called
+
+- **GIVEN** a source whose `configuration.mock` is absent or false
+- **WHEN** a synchronization over it runs
+- **THEN** the source's location is called as before

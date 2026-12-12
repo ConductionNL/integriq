@@ -32,7 +32,7 @@ Integriq SHALL serve `GET /apps/integriq/api/metrics` through the AppHost engine
 
 #### Scenario: Dropped legacy table degrades to zero samples
 
-- **GIVEN** an instance where migration `Version2Date20260520000099` has dropped a counted legacy table
+- **GIVEN** an instance where migration `Version2Date20260908000000` has dropped a counted legacy table
 - **WHEN** `GET /apps/integriq/api/metrics` is called by an admin
 - **THEN** the affected metric MUST still be emitted with a `0` sample (mirroring the pre-adoption catch-fallback) and the endpoint MUST NOT return a 500
 - @e2e exclude API-only endpoint — covered by the OR AppHost Newman contract collection
@@ -117,7 +117,6 @@ Integriq's ADR-023 action-matrix seeding repair step (`Repair\InitializeActions`
 - **GIVEN** an admin has customised the action-authorization matrix (non-empty)
 - **WHEN** `InitializeActions` runs again on a subsequent upgrade
 - **THEN** the existing matrix MUST be preserved unchanged (the generic step only seeds an empty matrix)
-- @e2e exclude backend repair-step behaviour — covered by `tests/Unit/Repair/InitializeActionsAppHostAdapterTest.php` and the OR AppHost engine's own `GenericInitializeActions` unit tests
 
 ---
 

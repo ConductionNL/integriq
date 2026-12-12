@@ -1,0 +1,2166 @@
+{
+  "info": {
+    "_postman_id": "integriq-idp-broker-2026-11-26",
+    "name": "Integriq — identity-provider registrations (portal-idp-broker-config)",
+    "description": "Newman test of task 12 of openspec/changes/portal-idp-broker-config: each organisation's SP/RP metadata is published at its own address (REQ-IDPC-003): an OIDC client 200, an unreadable SAML certificate 503 without naming the credential, a disabled or unknown registration 404. Only an administrator lists, tests, creates, reads or changes an idpRegistration (REQ-IDPC-008); a plain user and an anonymous caller are refused. Yivi is saved only as OIDC. Folder 3 runs the SAML and OIDC login round trips through stub identity providers (tests/mocks/oidc-issuer/router.php): start, the provider, the callback, the consumer's code and its envelope, and the refusal below the floor. It runs only when `idpStub` is set.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{admin_user}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{admin_password}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Nextcloud's CSRF check refuses a basic-auth call that also carries the session cookie Newman keeps.",
+          "pm.request.headers.upsert({ key: 'OCS-APIRequest', value: 'true' });",
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "ocBase",
+      "value": "{{base_url}}/index.php/apps/integriq/api"
+    },
+    {
+      "key": "orBase",
+      "value": "{{base_url}}/index.php/apps/openregister/api/objects/integriq"
+    },
+    {
+      "key": "idpOrg",
+      "value": ""
+    },
+    {
+      "key": "idpUser",
+      "value": ""
+    },
+    {
+      "key": "idpUserPassword",
+      "value": ""
+    },
+    {
+      "key": "idpOidcUuid",
+      "value": ""
+    },
+    {
+      "key": "idpSamlUuid",
+      "value": ""
+    },
+    {
+      "key": "idpDisabledUuid",
+      "value": ""
+    },
+    {
+      "key": "idpStub",
+      "value": ""
+    },
+    {
+      "key": "idpSpSigningPem",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Setup (via OpenRegister and the provisioning API)",
+      "item": [
+        {
+          "name": "IB.0 a fresh organisation and a plain user for this run",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/ocs/v1.php/cloud/users?format=json",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"userid\": \"{{idpUser}}\", \"password\": \"{{idpUserPassword}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Fresh names per run, so nothing an earlier run left behind can answer for this one.",
+                  "const run = Date.now() + '-' + Math.random().toString(36).slice(2, 8);",
+                  "// The organisation is a uuid (the schema's format); a fresh one per run.",
+                  "pm.collectionVariables.set('idpOrg', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('idpUser', 'newman-idp-user-' + run);",
+                  "pm.collectionVariables.set('idpUserPassword', 'Nm-' + run + '-Pw!x9');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('user created', () => pm.expect(pm.response.code).to.equal(200));",
+                  "pm.test('OCS ok', () => pm.expect(pm.response.json().ocs.meta.statuscode).to.equal(100));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.1 an enabled OIDC registration (client_secret_basic, so no credential is read)",
+          "request": {
+            "method": "POST",
+            "url": "{{orBase}}/idpRegistration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"organisation\": \"{{idpOrg}}\", \"provider\": \"eherkenning\", \"kind\": \"oidc-rp\", \"enabled\": true, \"label\": \"newman idp-broker oidc-rp\", \"issuer\": \"https://idp.invalid/newman\", \"clientId\": \"newman-client\", \"clientAuth\": \"client_secret_basic\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('idpOidcUuid', b.uuid || b.id || (b['@self'] && (b['@self'].uuid || b['@self'].id)) || '');",
+                  "pm.test('has an id', () => pm.expect(pm.collectionVariables.get('idpOidcUuid')).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.2 an enabled SAML registration whose signing credential does not exist",
+          "request": {
+            "method": "POST",
+            "url": "{{orBase}}/idpRegistration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"organisation\": \"{{idpOrg}}\", \"provider\": \"digid\", \"kind\": \"saml-sp\", \"enabled\": true, \"label\": \"newman idp-broker saml-sp\", \"idpMetadataUrl\": \"https://idp.invalid/newman/metadata\", \"credentials\": {\"signing\": \"newman-missing-credential\"}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('idpSamlUuid', b.uuid || b.id || (b['@self'] && (b['@self'].uuid || b['@self'].id)) || '');",
+                  "pm.test('has an id', () => pm.expect(pm.collectionVariables.get('idpSamlUuid')).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.3 a disabled SAML registration",
+          "request": {
+            "method": "POST",
+            "url": "{{orBase}}/idpRegistration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"organisation\": \"{{idpOrg}}\", \"provider\": \"eidas\", \"kind\": \"saml-sp\", \"enabled\": false, \"label\": \"newman idp-broker saml-sp\", \"idpMetadataUrl\": \"https://idp.invalid/newman/metadata\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('idpDisabledUuid', b.uuid || b.id || (b['@self'] && (b['@self'].uuid || b['@self'].id)) || '');",
+                  "pm.test('has an id', () => pm.expect(pm.collectionVariables.get('idpDisabledUuid')).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Metadata is published per organisation and provider (REQ-IDPC-003)",
+      "item": [
+        {
+          "name": "IB.10 OIDC client metadata answers 200 with the client and its callback",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/metadata/{{idpOrg}}/eherkenning",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.expect(pm.response.code).to.equal(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('the client id', () => pm.expect(b.client_id).to.equal('newman-client'));",
+                  "pm.test('the auth method', () => pm.expect(b.token_endpoint_auth_method).to.equal('client_secret_basic'));",
+                  "pm.test('a callback for the provider', () => pm.expect(b.redirect_uris[0]).to.include('/idp/eherkenning/callback'));",
+                  "pm.test('no jwks_uri for a secret-based client', () => pm.expect(b).to.not.have.property('jwks_uri'));",
+                  "pm.test('no secret in the document', () => pm.expect(pm.response.text()).to.not.match(/secret\"\\s*:/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.11 the JWKS of a secret-based client is not published: 404",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/jwks/{{idpOrg}}/eherkenning",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('not published: 404, or 429 once misses are throttled', () => pm.expect([404, 429]).to.include(pm.response.code));",
+                  "pm.test('no document', () => pm.expect(pm.response.text()).to.not.match(/client_id|EntityDescriptor|\"keys\"/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.12 SAML metadata whose certificate cannot be read answers 503, naming no credential",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/metadata/{{idpOrg}}/digid",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('503', () => pm.expect(pm.response.code).to.equal(503));",
+                  "pm.test('the generic message', () => pm.expect(pm.response.json().message).to.equal('The metadata is temporarily unavailable'));",
+                  "pm.test('the credential reference stays inside', () => pm.expect(pm.response.text()).to.not.include('newman-missing-credential'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.13 a disabled registration answers 404",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/metadata/{{idpOrg}}/eidas",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('not published: 404, or 429 once misses are throttled', () => pm.expect([404, 429]).to.include(pm.response.code));",
+                  "pm.test('no document', () => pm.expect(pm.response.text()).to.not.match(/client_id|EntityDescriptor|\"keys\"/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.14 an organisation without a registration answers 404",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/metadata/00000000-0000-4000-8000-000000000000/digid",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('not published: 404, or 429 once misses are throttled', () => pm.expect([404, 429]).to.include(pm.response.code));",
+                  "pm.test('no document', () => pm.expect(pm.response.text()).to.not.match(/client_id|EntityDescriptor|\"keys\"/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.15 an unknown provider answers 404",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/metadata/{{idpOrg}}/no-such-provider",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('not published: 404, or 429 once misses are throttled', () => pm.expect([404, 429]).to.include(pm.response.code));",
+                  "pm.test('no document', () => pm.expect(pm.response.text()).to.not.match(/client_id|EntityDescriptor|\"keys\"/));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Only an administrator configures registrations (RBAC on idpRegistration, REQ-IDPC-008)",
+      "item": [
+        {
+          "name": "IB.20 the administrator lists the registrations with their status",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/registrations",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.expect(pm.response.code).to.equal(200));",
+                  "const rows = pm.response.json().registrations || [];",
+                  "const ours = rows.filter(r => r.organisation === pm.collectionVariables.get('idpOrg'));",
+                  "pm.test('all three of this run are listed', () => pm.expect(ours.length).to.equal(3));",
+                  "const saml = ours.find(r => r.provider === 'digid');",
+                  "pm.test('each row has a status and a metadata address', () => { pm.expect(saml.status).to.be.a('string'); pm.expect(saml.metadataUrl).to.include('/idp/metadata/'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.21 Test on the SAML registration names the signing credential check and returns no value",
+          "request": {
+            "method": "POST",
+            "url": "{{ocBase}}/idp/registrations/{{idpSamlUuid}}/test",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.expect(pm.response.code).to.equal(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('checks are listed', () => pm.expect(b.checks).to.be.an('array').that.is.not.empty);",
+                  "pm.test('the credential reference is not echoed as a value', () => pm.expect(JSON.stringify(b.checks)).to.not.match(/BEGIN (CERTIFICATE|PRIVATE KEY)/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.22 Test on an unknown id answers 404",
+          "request": {
+            "method": "POST",
+            "url": "{{ocBase}}/idp/registrations/00000000-0000-4000-8000-000000000000/test",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.expect(pm.response.code).to.equal(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.23 a signed-in user who is no administrator cannot list them",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/registrations",
+            "header": [],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{idpUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{idpUserPassword}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused', () => pm.expect([401, 403]).to.include(pm.response.code));",
+                  "pm.test('no registration in the answer', () => pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('idpOrg')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.24 nor run Test",
+          "request": {
+            "method": "POST",
+            "url": "{{ocBase}}/idp/registrations/{{idpSamlUuid}}/test",
+            "header": [],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{idpUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{idpUserPassword}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused', () => pm.expect([401, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.25 nor create a registration in the object store",
+          "request": {
+            "method": "POST",
+            "url": "{{orBase}}/idpRegistration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"organisation\": \"{{idpOrg}}\", \"provider\": \"eidas\", \"kind\": \"oidc-rp\", \"enabled\": true, \"label\": \"newman idp-broker oidc-rp\", \"issuer\": \"https://idp.invalid/x\", \"clientId\": \"x\", \"clientAuth\": \"client_secret_basic\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{idpUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{idpUserPassword}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused', () => pm.expect([401, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.26 nor read one",
+          "request": {
+            "method": "GET",
+            "url": "{{orBase}}/idpRegistration/{{idpSamlUuid}}",
+            "header": [],
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{idpUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{idpUserPassword}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused or hidden', () => pm.expect([401, 403, 404]).to.include(pm.response.code));",
+                  "pm.test('no registration data', () => pm.expect(pm.response.text()).to.not.include('newman-missing-credential'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.27 nor change one",
+          "request": {
+            "method": "PUT",
+            "url": "{{orBase}}/idpRegistration/{{idpSamlUuid}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"organisation\": \"{{idpOrg}}\", \"provider\": \"digid\", \"kind\": \"saml-sp\", \"enabled\": false, \"label\": \"newman idp-broker saml-sp\", \"idpMetadataUrl\": \"https://idp.invalid/changed\"}"
+            },
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "{{idpUser}}",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{idpUserPassword}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused or hidden', () => pm.expect([401, 403, 404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.28 and the registration is unchanged",
+          "request": {
+            "method": "GET",
+            "url": "{{orBase}}/idpRegistration/{{idpSamlUuid}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.expect(pm.response.code).to.equal(200));",
+                  "pm.test('still enabled, metadata address unchanged', () => { const b = pm.response.json(); pm.expect(b.enabled).to.equal(true); pm.expect(b.idpMetadataUrl).to.equal('https://idp.invalid/newman/metadata'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.29 anonymous callers cannot list them",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/registrations",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('refused', () => pm.expect([401, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.30 Yivi is saved only as OIDC: a SAML Yivi registration is refused with the reason",
+          "request": {
+            "method": "POST",
+            "url": "{{orBase}}/idpRegistration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"organisation\": \"{{idpOrg}}\", \"provider\": \"yivi\", \"kind\": \"saml-sp\", \"enabled\": true, \"label\": \"newman idp-broker saml-sp\", \"idpMetadataUrl\": \"https://idp.invalid/yivi\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// IdpRegistrationSaveCheck refuses with 400; OpenRegister answers a save-hook refusal as 422.",
+                  "pm.test('refused as invalid', () => pm.expect([400, 422]).to.include(pm.response.code));",
+                  "pm.test('names the OIDC bridge', () => pm.expect(pm.response.text()).to.include('OIDC'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Login round trips through stub identity providers (REQ-IDPC-001, REQ-IDPC-006)",
+      "description": "Runs only with `idpStub` set to a stub identity provider the instance can reach over https, such as tests/mocks/oidc-issuer/router.php behind TLS (see its header); the SAML half also needs `idpSpSigningPem` (an SP certificate and key, PEM). Run newman with `--ssl-extra-ca-certs` for the stub's CA. Without them every request here is skipped. It merges its consumer into the broker's consumers and puts the consumers and the switch back afterwards; a signing key is only written when the instance has none.",
+      "item": [
+        {
+          "name": "RT.0 the administrator's active organisation, and a run id",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/index.php/apps/openregister/api/organisations/active",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "pm.collectionVariables.set('rtRun', Date.now() + '-' + Math.random().toString(36).slice(2, 8));",
+                  "pm.collectionVariables.set('rtConsumer', 'newman-rt-' + pm.collectionVariables.get('rtRun'));",
+                  "pm.collectionVariables.set('rtConsumerSecret', 'rt-secret-' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const o = pm.response.json().activeOrganisation || {};",
+                  "pm.collectionVariables.set('rtOrg', o.uuid || '');",
+                  "pm.test('an active organisation', () => pm.expect(pm.collectionVariables.get('rtOrg')).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.1 remember idp_broker_enabled",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/idp_broker_enabled?format=json",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const d = (pm.response.json().ocs || {}).data || {};",
+                  "pm.collectionVariables.set('rtPrevEnabled', typeof d.data === 'string' ? d.data : '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.1 remember idp_broker_consumers",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/idp_broker_consumers?format=json",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const d = (pm.response.json().ocs || {}).data || {};",
+                  "pm.collectionVariables.set('rtPrevConsumers', typeof d.data === 'string' ? d.data : '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.1 remember idp_broker_signing_key",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/idp_broker_signing_key?format=json",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const d = (pm.response.json().ocs || {}).data || {};",
+                  "pm.collectionVariables.set('rtPrevKey', typeof d.data === 'string' ? d.data : '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.2 the client secret credential (the stub does not check it)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/index.php/apps/openregister/api/credentials",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"newman-idp-rt-client-{{rtRun}}\", \"provider\": \"generic-apikey\", \"secret\": {{rtSecretJson}}, \"allowedApps\": [\"openconnector\"], \"scope\": \"organisation\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "pm.variables.set('rtSecretJson', JSON.stringify('rt-client-' + pm.collectionVariables.get('rtRun')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "pm.collectionVariables.set('rtCredClient', pm.response.json().id || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.3 the pseudonym salt credential",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/index.php/apps/openregister/api/credentials",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"newman-idp-rt-salt-{{rtRun}}\", \"provider\": \"generic-apikey\", \"secret\": {{rtSecretJson}}, \"allowedApps\": [\"openconnector\"], \"scope\": \"organisation\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "pm.variables.set('rtSecretJson', JSON.stringify(pm.variables.replaceIn('{{$guid}}') + pm.variables.replaceIn('{{$guid}}')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "pm.collectionVariables.set('rtCredSalt', pm.response.json().id || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.4 the consumer's exchange secret credential",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/index.php/apps/openregister/api/credentials",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"newman-idp-rt-consumer-{{rtRun}}\", \"provider\": \"generic-apikey\", \"secret\": {{rtSecretJson}}, \"allowedApps\": [\"openconnector\"], \"scope\": \"organisation\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "pm.variables.set('rtSecretJson', JSON.stringify(pm.collectionVariables.get('rtConsumerSecret')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "pm.collectionVariables.set('rtCredConsumer', pm.response.json().id || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.5 the SP signing credential (certificate and key, PEM)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/index.php/apps/openregister/api/credentials",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"newman-idp-rt-signing-{{rtRun}}\", \"provider\": \"generic-apikey\", \"secret\": {{rtSecretJson}}, \"allowedApps\": [\"openconnector\"], \"scope\": \"organisation\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub') || !pm.variables.get('idpSpSigningPem')) { pm.execution.skipRequest(); }",
+                  "pm.variables.set('rtSecretJson', JSON.stringify(pm.variables.get('idpSpSigningPem')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "pm.collectionVariables.set('rtCredSigning', pm.response.json().id || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.6 the consumer, merged into the broker's consumers",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/idp_broker_consumers?format=json",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "value",
+                  "value": "{{rtConsumersValue}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "let consumers = {};",
+                  "try { consumers = JSON.parse(pm.collectionVariables.get('rtPrevConsumers') || '{}') || {}; } catch (e) { consumers = {}; }",
+                  "consumers[pm.collectionVariables.get('rtConsumer')] = { enabled: true, returnUrls: ['https://portal.example.org/newman/return'], secretRef: pm.collectionVariables.get('rtCredConsumer'), secretOrganisation: pm.collectionVariables.get('rtOrg') };",
+                  "pm.variables.set('rtConsumersValue', JSON.stringify(consumers));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('saved', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.7 the broker switched on",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/idp_broker_enabled?format=json",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "value",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('saved', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.8 an envelope signing key, when the instance has none",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/idp_broker_signing_key?format=json",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "value",
+                  "value": "{{rtKey}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "if (pm.collectionVariables.get('rtPrevKey')) { pm.execution.skipRequest(); }",
+                  "pm.variables.set('rtKey', (pm.variables.replaceIn('{{$guid}}') + pm.variables.replaceIn('{{$guid}}')).replace(/-/g, ''));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('saved', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.9 a DigiD oidc-rp registration on the stub issuer",
+          "request": {
+            "method": "POST",
+            "url": "{{orBase}}/idpRegistration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"organisation\": \"{{rtOrg}}\", \"provider\": \"digid\", \"kind\": \"oidc-rp\", \"enabled\": true, \"label\": \"newman round trip oidc-rp\", \"issuer\": \"{{idpStub}}\", \"clientId\": \"newman-rt-client\", \"clientAuth\": \"client_secret_basic\", \"subjectMapping\": {\"bsn\": \"bsn\"}, \"assuranceMapping\": {\"loa2\": \"midden\", \"loa3\": \"substantieel\"}, \"pseudonymisation\": \"hmac\", \"credentials\": {\"clientSecret\": \"{{rtCredClient}}\", \"salt\": \"{{rtCredSalt}}\"}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('rtOidcUuid', b.uuid || b.id || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.10 an eHerkenning saml-sp registration on the stub identity provider",
+          "request": {
+            "method": "POST",
+            "url": "{{orBase}}/idpRegistration",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"organisation\": \"{{rtOrg}}\", \"provider\": \"eherkenning\", \"kind\": \"saml-sp\", \"enabled\": true, \"label\": \"newman round trip saml-sp\", \"idpMetadataUrl\": \"{{idpStub}}/saml/metadata\", \"subjectMapping\": {\"kvk\": \"urn:etoegang:1.9:EntityConcernedID:KvKnr\"}, \"assuranceMapping\": {\"urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport\": \"eh2\", \"urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard\": \"eh3\"}, \"pseudonymisation\": \"hmac\", \"credentials\": {\"signing\": \"{{rtCredSigning}}\", \"salt\": \"{{rtCredSalt}}\"}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub') || !pm.variables.get('idpSpSigningPem')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('rtSamlUuid', b.uuid || b.id || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.11 the administrator sees both registrations ready",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/registrations",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const regs = pm.response.json().registrations || [];",
+                  "const status = (id) => (regs.find((r) => r.id === id) || {}).status;",
+                  "pm.test('the oidc-rp registration is ready', () => pm.expect(status(pm.collectionVariables.get('rtOidcUuid'))).to.equal('ready'));",
+                  "if (pm.collectionVariables.get('rtSamlUuid')) { pm.test('the saml-sp registration is ready', () => pm.expect(status(pm.collectionVariables.get('rtSamlUuid'))).to.equal('ready')); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.20 OIDC: the start sends the browser to the stub issuer",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/digid/start?organisation={{rtOrg}}&consumer={{rtConsumer}}&trust=substantial&returnUrl=https%3A%2F%2Fportal.example.org%2Fnewman%2Freturn&relayState=newman-oidc-1",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a redirect', () => pm.expect([302, 303]).to.include(pm.response.code));",
+                  "const location = pm.response.headers.get('Location') || '';",
+                  "pm.test('to the expected address', () => pm.expect(location.startsWith(pm.variables.get('idpStub') + '/authorize')).to.equal(true));",
+                  "pm.collectionVariables.set('rtNext', location);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RT.21 OIDC: the stub issuer answers the callback with a code and the state",
+          "request": {
+            "method": "GET",
+            "url": "{{rtNext}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a redirect', () => pm.expect([302, 303]).to.include(pm.response.code));",
+                  "const location = pm.response.headers.get('Location') || '';",
+                  "pm.test('to the expected address', () => pm.expect(location.startsWith(pm.variables.get('base_url') || 'http')).to.equal(true));",
+                  "pm.collectionVariables.set('rtNext', location);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RT.22 OIDC: the callback returns the browser to the consumer with a one-time code",
+          "request": {
+            "method": "GET",
+            "url": "{{rtNext}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a redirect', () => pm.expect([302, 303]).to.include(pm.response.code));",
+                  "const location = pm.response.headers.get('Location') || '';",
+                  "pm.test('to the expected address', () => pm.expect(location.startsWith('https://portal.example.org/newman/return?')).to.equal(true));",
+                  "pm.collectionVariables.set('rtBack', location);",
+                  "const q = ((query) => { const o = {}; (query || '').split('&').forEach((pair) => { const i = pair.indexOf('='); if (i > 0) { o[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1).replace(/\\+/g, ' ')); } }); return { get: (k) => (k in o ? o[k] : null) }; })(pm.collectionVariables.get('rtBack').split('?')[1]);",
+                  "pm.test('a code and the consumer relay state, no error', () => { pm.expect(q.get('code')).to.not.be.empty; pm.expect(q.get('relayState')).to.equal('newman-oidc-1'); pm.expect(q.get('error')).to.equal(null); });",
+                  "pm.collectionVariables.set('rtCode', q.get('code') || '');"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RT.23 OIDC: the consumer redeems the code for an envelope with a pseudonym",
+          "request": {
+            "method": "POST",
+            "url": "{{ocBase}}/idp/envelope/exchange",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rtConsumerSecret}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "code",
+                  "value": "{{rtCode}}",
+                  "type": "text"
+                },
+                {
+                  "key": "consumer",
+                  "value": "{{rtConsumer}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const payload = (token) => JSON.parse(Buffer.from(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));",
+                  "const claims = payload(pm.response.json().envelope);",
+                  "pm.test('a DigiD envelope at substantial for this consumer', () => { pm.expect(claims.provider).to.equal('digid'); pm.expect(claims.trust).to.equal('substantial'); pm.expect(claims.audience).to.equal(pm.collectionVariables.get('rtConsumer')); });",
+                  "pm.test('the BSN is pseudonymised, never sent', () => { pm.expect(claims.subType).to.equal('bsn-pseudonym'); pm.expect(pm.response.text()).to.not.include('999993653'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.24 OIDC: a second start, to be answered at DigiD Midden",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/digid/start?organisation={{rtOrg}}&consumer={{rtConsumer}}&trust=substantial&returnUrl=https%3A%2F%2Fportal.example.org%2Fnewman%2Freturn&relayState=newman-oidc-2",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a redirect', () => pm.expect([302, 303]).to.include(pm.response.code));",
+                  "const location = pm.response.headers.get('Location') || '';",
+                  "pm.test('to the expected address', () => pm.expect(location.startsWith(pm.variables.get('idpStub') + '/authorize')).to.equal(true));",
+                  "pm.collectionVariables.set('rtNext', location);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RT.25 OIDC: the stub issuer answers at Midden (acr loa2)",
+          "request": {
+            "method": "GET",
+            "url": "{{rtNext}}&stub_acr=loa2",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a redirect', () => pm.expect([302, 303]).to.include(pm.response.code));",
+                  "const location = pm.response.headers.get('Location') || '';",
+                  "pm.test('to the expected address', () => pm.expect(location.startsWith(pm.variables.get('base_url') || 'http')).to.equal(true));",
+                  "pm.collectionVariables.set('rtNext', location);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RT.26 OIDC: below the floor the person gets the refusal page, whose action goes back with assurance_below_floor (REQ-IDPC-006)",
+          "request": {
+            "method": "GET",
+            "url": "{{rtNext}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the refusal page, no redirect', () => pm.response.to.have.status(403));",
+                  "pm.test('its one action returns with the error and the relay state', () => pm.expect(pm.response.text()).to.include('https://portal.example.org/newman/return?error=assurance_below_floor&amp;relayState=newman-oidc-2'));",
+                  "pm.test('no code', () => pm.expect(pm.response.text()).to.not.include('code='));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RT.30 SAML: the start sends the browser to the stub sign-on with an AuthnRequest",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/eherkenning/start?organisation={{rtOrg}}&consumer={{rtConsumer}}&trust=substantial&returnUrl=https%3A%2F%2Fportal.example.org%2Fnewman%2Freturn&relayState=newman-saml-1",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub') || !pm.variables.get('idpSpSigningPem')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a redirect', () => pm.expect([302, 303]).to.include(pm.response.code));",
+                  "const location = pm.response.headers.get('Location') || '';",
+                  "pm.test('to the expected address', () => pm.expect(location.startsWith(pm.variables.get('idpStub') + '/saml/sso?SAMLRequest=')).to.equal(true));",
+                  "pm.collectionVariables.set('rtNext', location);"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RT.31 SAML: the stub answers the auto-post form with a signed Response",
+          "request": {
+            "method": "GET",
+            "url": "{{rtNext}}&stub_attr=urn%3Aetoegang%3A1.9%3AEntityConcernedID%3AKvKnr&stub_sub=12345678",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub') || !pm.variables.get('idpSpSigningPem')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const html = pm.response.text();",
+                  "const field = (name) => ((html.match(new RegExp('name=\"' + name + '\" value=\"([^\"]*)\"')) || [])[1] || '');",
+                  "pm.collectionVariables.set('rtAcs', ((html.match(/action=\"([^\"]*)\"/) || [])[1] || '').replace(/&amp;/g, '&'));",
+                  "pm.collectionVariables.set('rtSamlResponse', field('SAMLResponse'));",
+                  "pm.collectionVariables.set('rtRelay', field('RelayState'));",
+                  "pm.test('a Response for our assertion consumer service', () => { pm.expect(pm.collectionVariables.get('rtAcs')).to.include('/idp/eherkenning/callback'); pm.expect(pm.collectionVariables.get('rtSamlResponse')).to.not.be.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.32 SAML: the Response posted to the callback returns the browser to the consumer with a code",
+          "request": {
+            "method": "POST",
+            "url": "{{rtAcs}}",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "SAMLResponse",
+                  "value": "{{rtSamlResponse}}",
+                  "type": "text"
+                },
+                {
+                  "key": "RelayState",
+                  "value": "{{rtRelay}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub') || !pm.variables.get('idpSpSigningPem')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('a redirect', () => pm.expect([302, 303]).to.include(pm.response.code));",
+                  "const location = pm.response.headers.get('Location') || '';",
+                  "pm.test('to the expected address', () => pm.expect(location.startsWith('https://portal.example.org/newman/return?')).to.equal(true));",
+                  "pm.collectionVariables.set('rtBack', location);",
+                  "const q = ((query) => { const o = {}; (query || '').split('&').forEach((pair) => { const i = pair.indexOf('='); if (i > 0) { o[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1).replace(/\\+/g, ' ')); } }); return { get: (k) => (k in o ? o[k] : null) }; })(pm.collectionVariables.get('rtBack').split('?')[1]);",
+                  "pm.test('a code and the consumer relay state, no error', () => { pm.expect(q.get('code')).to.not.be.empty; pm.expect(q.get('relayState')).to.equal('newman-saml-1'); pm.expect(q.get('error')).to.equal(null); });",
+                  "pm.collectionVariables.set('rtCode', q.get('code') || '');"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RT.33 SAML: the consumer redeems the code for an eHerkenning envelope",
+          "request": {
+            "method": "POST",
+            "url": "{{ocBase}}/idp/envelope/exchange",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{rtConsumerSecret}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "code",
+                  "value": "{{rtCode}}",
+                  "type": "text"
+                },
+                {
+                  "key": "consumer",
+                  "value": "{{rtConsumer}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub') || !pm.variables.get('idpSpSigningPem')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const payload = (token) => JSON.parse(Buffer.from(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));",
+                  "const claims = payload(pm.response.json().envelope);",
+                  "pm.test('an eHerkenning envelope for the KvK number at substantial', () => { pm.expect(claims.provider).to.equal('eherkenning'); pm.expect(claims.subType).to.equal('kvk'); pm.expect(claims.trust).to.equal('substantial'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.90 delete the oidc-rp registration",
+          "request": {
+            "method": "DELETE",
+            "url": "{{orBase}}/idpRegistration/{{rtOidcUuid}}",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('rtOidcUuid')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.91 delete the saml-sp registration",
+          "request": {
+            "method": "DELETE",
+            "url": "{{orBase}}/idpRegistration/{{rtSamlUuid}}",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('rtSamlUuid')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.92 delete credential rtCredClient",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/index.php/apps/openregister/api/credentials/{{rtCredClient}}",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('rtCredClient')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.92 delete credential rtCredSalt",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/index.php/apps/openregister/api/credentials/{{rtCredSalt}}",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('rtCredSalt')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.92 delete credential rtCredConsumer",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/index.php/apps/openregister/api/credentials/{{rtCredConsumer}}",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('rtCredConsumer')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.92 delete credential rtCredSigning",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/index.php/apps/openregister/api/credentials/{{rtCredSigning}}",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "if (!pm.collectionVariables.get('rtCredSigning')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.93 put the broker's consumers back",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/idp_broker_consumers?format=json",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "value",
+                  "value": "{{rtRestore}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "pm.variables.set('rtRestore', pm.collectionVariables.get('rtPrevConsumers') || '{}');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('restored', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RT.94 put the broker switch back",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/idp_broker_enabled?format=json",
+            "header": [
+              {
+                "key": "OCS-APIRequest",
+                "value": "true"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "value",
+                  "value": "{{rtRestore}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('idpStub')) { pm.execution.skipRequest(); }",
+                  "pm.variables.set('rtRestore', pm.collectionVariables.get('rtPrevEnabled') || '0');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('restored', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Teardown",
+      "item": [
+        {
+          "name": "IB.90 delete the OIDC registration",
+          "request": {
+            "method": "DELETE",
+            "url": "{{orBase}}/idpRegistration/{{idpOidcUuid}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204, 404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.91 delete the SAML registration",
+          "request": {
+            "method": "DELETE",
+            "url": "{{orBase}}/idpRegistration/{{idpSamlUuid}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204, 404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.92 delete the disabled registration",
+          "request": {
+            "method": "DELETE",
+            "url": "{{orBase}}/idpRegistration/{{idpDisabledUuid}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 204, 404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.93 delete the plain user",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/ocs/v1.php/cloud/users/{{idpUser}}?format=json",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deleted', () => pm.expect([200, 404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IB.94 after delete the metadata answers 404",
+          "request": {
+            "method": "GET",
+            "url": "{{ocBase}}/idp/metadata/{{idpOrg}}/eherkenning",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('not published: 404, or 429 once misses are throttled', () => pm.expect([404, 429]).to.include(pm.response.code));",
+                  "pm.test('no document', () => pm.expect(pm.response.text()).to.not.match(/client_id|EntityDescriptor|\"keys\"/));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

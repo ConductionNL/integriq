@@ -17,6 +17,9 @@
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2025 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 namespace OCA\Integriq\Service;
@@ -34,6 +37,7 @@ use Soap\ExtSoapEngine\AbusedClient;
 use Soap\ExtSoapEngine\ExtSoapDriver;
 use Soap\ExtSoapEngine\ExtSoapOptions;
 use Soap\ExtSoapEngine\Wsdl\PermanentWsdlLoaderProvider;
+use Soap\ExtSoapEngine\Wsdl\Naming\Md5Strategy;
 use Soap\ExtSoapEngine\Wsdl\TemporaryWsdlLoaderProvider;
 use Soap\Psr18Transport\Psr18Transport;
 use Soap\Psr18Transport\Wsdl\Psr18Loader;
@@ -61,13 +65,25 @@ class SOAPService {
 	private Client $client;
 
 	/**
+	 * The configured names of SOAP 1.1; every other name means SOAP 1.2.
+	 *
+	 * @var list<string>
+	 */
+	private const SOAP_1_1_NAMES = ['1.1', '1_1', 'soap1.1', 'soap1_1', 'soap_1_1', 'SOAP_1_1'];
+
+	/**
 	 * Constructor.
+	 *
+	 * The SOAP engine's own function libraries (azjezz/psl, veewee/xml) are not
+	 * loaded by the autoloader on every request (scripts/defer-autoload-files.php);
+	 * they are loaded here, before any SOAP class runs.
 	 *
 	 * @param CookieJar $cookieJar A cookie jar to pass on cookies between SOAP requests.
 	 */
 	public function __construct(
 		private readonly CookieJar $cookieJar,
 	) {
+		(new DeferredVendorFiles())->load();
 
 	}//end __construct()
 
@@ -83,35 +99,38 @@ class SOAPService {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	private function getSoapVersion(string|int|null $soapVersion): int {
-		if (is_int($soapVersion) === true && $soapVersion > 0 && $soapVersion < 3) {
+		if (is_int($soapVersion) === true) {
+			return $this->supportedSoapVersion(soapVersion: $soapVersion);
+		}
+
+		// Loose comparison, as the switch this replaced compared: `1.10` names SOAP 1.1 too.
+		if (in_array($soapVersion, self::SOAP_1_1_NAMES) === true) {
+			return SOAP_1_1;
+		}
+
+		return SOAP_1_2;
+
+	}//end getSoapVersion()
+
+	/**
+	 * A numeric SOAP version, when it is 1 or 2.
+	 *
+	 * @param int $soapVersion The configured number.
+	 *
+	 * @return int The same number.
+	 *
+	 * @throws BadRequestHttpException When it is neither 1 nor 2.
+	 */
+	private function supportedSoapVersion(int $soapVersion): int {
+		if ($soapVersion > 0 && $soapVersion < 3) {
 			return $soapVersion;
 		}
 
-		if (is_int($soapVersion) === true) {
-			throw new BadRequestHttpException(
-				message: 'improper configuration, only soap 1.1 and 1.2 are supported'
-			);
-		}
+		throw new BadRequestHttpException(
+			message: 'improper configuration, only soap 1.1 and 1.2 are supported'
+		);
 
-		switch ($soapVersion) {
-			case '1.1':
-			case '1_1':
-			case 'soap1.1':
-			case 'soap1_1':
-			case 'soap_1_1':
-			case 'SOAP_1_1':
-				return SOAP_1_1;
-			case '1.2':
-			case '1_2':
-			case 'soap1.2':
-			case 'soap1_2':
-			case 'soap_1_2':
-			case 'SOAP_1_2':
-			default:
-				return SOAP_1_2;
-		}
-
-	}//end getSoapVersion()
+	}//end supportedSoapVersion()
 
 	/**
 	 * Setup a SOAP engine for a source.
@@ -231,6 +250,71 @@ class SOAPService {
 	}//end parseDynamicXsd()
 
 	/**
+	 * Let libxml load a WSDL's imports from the WSDL's own http(s) host and its downloaded copy, nothing else.
+	 *
+	 * The WSDL provider downloads the WSDL to one temp file named after its URL,
+	 * and ext-soap reads that file through this loader too.
+	 *
+	 * @param ObjectEntity $source The SOAP source.
+	 *
+	 * @return void
+	 */
+	private static function allowWsdlImports(ObjectEntity $source): void {
+		$wsdl = (string)($source->getObject()['configuration']['wsdl'] ?? '');
+		$wsdlHost = self::httpHost(url: $wsdl);
+		$localWsdl = sys_get_temp_dir() . DIRECTORY_SEPARATOR . (new Md5Strategy())($wsdl);
+		libxml_set_external_entity_loader(
+			static function (string|null $public, string $system) use ($wsdlHost, $localWsdl): ?string {
+				return self::allowedEntity(system: $system, wsdlHost: $wsdlHost, localWsdl: $localWsdl);
+			}
+		);
+	}//end allowWsdlImports()
+
+	/**
+	 * The external entity a WSDL may load: an http(s) URI on the WSDL's own host,
+	 * or the one temp file the WSDL provider downloaded the WSDL into.
+	 *
+	 * Everything else, any other local path, `file://`, `php://` or another
+	 * host, is refused by answering null, so libxml loads nothing (integriq#960).
+	 *
+	 * @param string      $system    The entity's system identifier, as libxml resolved it.
+	 * @param string|null $wsdlHost  The WSDL's host, or null when the WSDL is not http(s).
+	 * @param string|null $localWsdl The temp file the WSDL was downloaded into.
+	 *
+	 * @return string|null The URI to load, or null to refuse it.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	public static function allowedEntity(string $system, ?string $wsdlHost, ?string $localWsdl = null): ?string {
+		if ($localWsdl !== null && ($system === $localWsdl || $system === 'file://' . $localWsdl)) {
+			return $system;
+		}
+
+		if ($wsdlHost === null || self::httpHost(url: $system) !== $wsdlHost) {
+			return null;
+		}
+
+		return $system;
+	}//end allowedEntity()
+
+	/**
+	 * The lower-cased host of an http(s) URL, or null for any other URL.
+	 *
+	 * @param string $url The URL.
+	 *
+	 * @return string|null
+	 */
+	private static function httpHost(string $url): ?string {
+		$scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
+		$host = strtolower((string)parse_url($url, PHP_URL_HOST));
+		if (($scheme !== 'http' && $scheme !== 'https') || $host === '') {
+			return null;
+		}
+
+		return $host;
+	}//end httpHost()
+
+	/**
 	 * Call a SOAP source with provided configuration.
 	 *
 	 * @param ObjectEntity $source The SOAP source ObjectEntity.
@@ -251,15 +335,10 @@ class SOAPService {
 			unset($config['json']);
 		}
 
-		// Allow the SOAP/WSDL engine to resolve schema imports during this call
-		// window only.  The permissive loader is ALWAYS restored in the finally
-		// block so that an exception inside the call cannot leave the process-
-		// global entity loader open (XXE prevention).
-		libxml_set_external_entity_loader(
-			static function (string $public, string $system): string {
-				return $system;
-			}
-		);
+		// Schema imports resolve during this call window only, and only from the
+		// WSDL's own host (integriq#960); the finally block below ALWAYS restores
+		// the null loader, so an exception cannot leave it open.
+		self::allowWsdlImports(source: $source);
 
 		try {
 			/*

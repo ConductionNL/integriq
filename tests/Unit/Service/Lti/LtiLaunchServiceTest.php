@@ -15,6 +15,9 @@
  * @license   EUPL-1.2
  *
  * @spec openspec/specs/lti-platform/spec.md#requirement-launch-id-token-validation-and-dispatch-to-the-consuming-app-tool-role-req-lti-005
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -28,12 +31,14 @@ use Jose\Component\Signature\Algorithm\RS256;
 use Jose\Component\Signature\JWSBuilder;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use OCA\Integriq\Exception\LtiValidationException;
-use OCA\Integriq\Service\AuthorizationService;
+use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
+use OCA\Integriq\Tests\Helpers\OpenRegisterCredentials;
 use OCA\Integriq\Service\Lti\LtiJwksResolverService;
 use OCA\Integriq\Service\Lti\LtiKeyService;
 use OCA\Integriq\Service\Lti\LtiLaunchService;
 use OCA\Integriq\Service\Lti\LtiRegistrationResolverService;
 use OCA\Integriq\Tests\Helpers\ArrayCache;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\ICacheFactory;
 use OCP\IGroupManager;
@@ -42,6 +47,7 @@ use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests exercising a real JWS sign/verify round trip against the launch
@@ -68,13 +74,13 @@ class LtiLaunchServiceTest extends TestCase {
 	/**
 	 * Build a real AuthorizationService instance (reused, not mocked, for iat/exp/nbf).
 	 *
-	 * @return AuthorizationService
+	 * @return OpenRegisterCredentialBridge
 	 */
-	private function makeAuthorizationService(): AuthorizationService {
+	private function makeAuthorizationService(): OpenRegisterCredentialBridge {
 		$cacheFactory = $this->createMock(ICacheFactory::class);
 		$cacheFactory->method('createDistributed')->willReturn(new ArrayCache());
 
-		return new AuthorizationService(
+		return OpenRegisterCredentials::bridge(
 			$this->createMock(IUserManager::class),
 			$this->createMock(IUserSession::class),
 			$this->createMock(\OCA\OpenRegister\Service\ObjectService::class),
@@ -187,7 +193,7 @@ class LtiLaunchServiceTest extends TestCase {
 		);
 
 		$keyServiceObjectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
-		$keyService = new LtiKeyService($keyServiceObjectService, new NullLogger());
+		$keyService = new LtiKeyService($keyServiceObjectService, new NullLogger(), new \OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto());
 
 		return new LtiLaunchService(
 			$resolver,
@@ -353,6 +359,44 @@ class LtiLaunchServiceTest extends TestCase {
 		}
 
 	}//end testReplayedNonceRejected()
+
+	/**
+	 * A launch without state (no cookie, no posted value, or only one of them)
+	 * is rejected 401 before the id_token is even looked at, and the nonce
+	 * stays unconsumed.
+	 *
+	 * @return void
+	 */
+	public function testLaunchWithoutStateIsRejected(): void {
+		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
+
+		$login = $service->initiateLogin(
+			self::DEPLOYMENT_UUID,
+			['iss' => self::PLATFORM_ISS, 'client_id' => self::CLIENT_ID, 'login_hint' => 'user-1', 'target_link_uri' => 'https://tool.example/'],
+			'https://tool.example/launch'
+		);
+		$idToken = $this->signAsPlatform($this->baseLaunchClaims($login['nonce']));
+
+		$cases = [
+			'no cookie, no posted state' => [null, null],
+			'no cookie'                  => [null, $login['state']],
+			'no posted state'            => [$login['state'], null],
+			'empty posted state'         => [$login['state'], ''],
+		];
+		foreach ($cases as $label => [$cookieState, $presentedState]) {
+			try {
+				$service->validateLaunch($idToken, self::DEPLOYMENT_UUID, $cookieState, $presentedState);
+				$this->fail('Launch without state was accepted: ' . $label);
+			} catch (LtiValidationException $exception) {
+				$this->assertSame(401, $exception->getHttpStatus(), $label);
+			}
+		}
+
+		// The nonce was never consumed, so the launch with both states still succeeds.
+		$result = $service->validateLaunch($idToken, self::DEPLOYMENT_UUID, $login['state'], $login['state']);
+		$this->assertNotEmpty($result['launchReference']);
+
+	}//end testLaunchWithoutStateIsRejected()
 
 	/**
 	 * An id_token with an unknown/unresolvable kid is rejected 401.
@@ -536,7 +580,7 @@ class LtiLaunchServiceTest extends TestCase {
 
 		$this->expectException(LtiValidationException::class);
 		try {
-			$service->validateLaunch($idToken, self::DEPLOYMENT_UUID, null, null);
+			$service->validateLaunch($idToken, self::DEPLOYMENT_UUID, 'state-1', 'state-1');
 		} catch (LtiValidationException $exception) {
 			$this->assertSame(400, $exception->getHttpStatus());
 			throw $exception;
@@ -601,6 +645,102 @@ class LtiLaunchServiceTest extends TestCase {
 
 	}//end testMissingMessageTypeRejected()
 
+	/**
+	 * A login initiation without an issuer is refused 400 before any lookup.
+	 *
+	 * @return void
+	 */
+	public function testLoginWithoutIssuerRejected(): void {
+		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
+
+		try {
+			$service->initiateLogin(self::DEPLOYMENT_UUID, ['client_id' => self::CLIENT_ID, 'login_hint' => 'user-1', 'target_link_uri' => 'https://tool.example/'], 'https://tool.example/launch');
+			$this->fail('Expected a login without iss to be refused.');
+		} catch (LtiValidationException $exception) {
+			$this->assertSame('Missing iss', $exception->getMessage());
+			$this->assertSame(400, $exception->getHttpStatus());
+		}
+
+	}//end testLoginWithoutIssuerRejected()
+
+	/**
+	 * An array aud holding the client_id with a matching azp is accepted.
+	 *
+	 * @return void
+	 */
+	public function testArrayAudienceWithMatchingAzpAccepted(): void {
+		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
+		$login = $service->initiateLogin(
+			self::DEPLOYMENT_UUID,
+			['iss' => self::PLATFORM_ISS, 'client_id' => self::CLIENT_ID, 'login_hint' => 'user-1', 'target_link_uri' => 'https://tool.example/'],
+			'https://tool.example/launch'
+		);
+
+		$idToken = $this->signAsPlatform($this->baseLaunchClaims($login['nonce'], ['aud' => ['other-client', self::CLIENT_ID], 'azp' => self::CLIENT_ID]));
+		$result = $service->validateLaunch($idToken, self::DEPLOYMENT_UUID, $login['state'], $login['state']);
+
+		$this->assertStringStartsWith('https://tool.example/app', $result['redirectUrl']);
+		$this->assertNotEmpty($result['launchReference']);
+
+	}//end testArrayAudienceWithMatchingAzpAccepted()
+
+	/**
+	 * An array aud is refused 401 when it lacks the client_id, or when azp is not the client_id.
+	 *
+	 * @return void
+	 */
+	public function testArrayAudienceRefusals(): void {
+		$cases = [
+			'aud does not contain the expected client_id' => ['aud' => ['other-client'], 'azp' => self::CLIENT_ID],
+			'azp does not match the expected client_id' => ['aud' => ['other-client', self::CLIENT_ID], 'azp' => 'other-client'],
+		];
+
+		foreach ($cases as $message => $overrides) {
+			$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
+			$login = $service->initiateLogin(
+				self::DEPLOYMENT_UUID,
+				['iss' => self::PLATFORM_ISS, 'client_id' => self::CLIENT_ID, 'login_hint' => 'user-1', 'target_link_uri' => 'https://tool.example/'],
+				'https://tool.example/launch'
+			);
+			$idToken = $this->signAsPlatform($this->baseLaunchClaims($login['nonce'], $overrides));
+
+			try {
+				$service->validateLaunch($idToken, self::DEPLOYMENT_UUID, $login['state'], $login['state']);
+				$this->fail('Expected the launch to be refused with "' . $message . '".');
+			} catch (LtiValidationException $exception) {
+				$this->assertSame($message, $exception->getMessage());
+				$this->assertSame(401, $exception->getHttpStatus());
+			}
+		}
+
+	}//end testArrayAudienceRefusals()
+
+	/**
+	 * A launch claiming an LTI version other than 1.3.0 is refused 400.
+	 *
+	 * @return void
+	 */
+	public function testUnsupportedVersionRejected(): void {
+		$service = $this->makeService($this->makeResolver(), $this->makeJwksResolver());
+		$login = $service->initiateLogin(
+			self::DEPLOYMENT_UUID,
+			['iss' => self::PLATFORM_ISS, 'client_id' => self::CLIENT_ID, 'login_hint' => 'user-1', 'target_link_uri' => 'https://tool.example/'],
+			'https://tool.example/launch'
+		);
+		$idToken = $this->signAsPlatform(
+			$this->baseLaunchClaims($login['nonce'], ['https://purl.imsglobal.org/spec/lti/claim/version' => '1.1.0'])
+		);
+
+		try {
+			$service->validateLaunch($idToken, self::DEPLOYMENT_UUID, $login['state'], $login['state']);
+			$this->fail('Expected an unsupported version to be refused.');
+		} catch (LtiValidationException $exception) {
+			$this->assertSame('Missing or unsupported LTI version claim', $exception->getMessage());
+			$this->assertSame(400, $exception->getHttpStatus());
+		}
+
+	}//end testUnsupportedVersionRejected()
+
 	// =========================================================================
 	// REQ-LTI-006 — Platform-role launch initiation + Deep Linking
 	// =========================================================================
@@ -641,7 +781,10 @@ class LtiLaunchServiceTest extends TestCase {
 			}
 		);
 		$objectService->method('saveObject')->willReturnCallback(
-			function ($object = [], $register = null, $schema = null, $uuid = null) use (&$registrations) {
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$registrations) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$registrations[$uuid] = $object;
 				$entity = new ObjectEntity();
 				$entity->setUuid($uuid);
@@ -649,7 +792,7 @@ class LtiLaunchServiceTest extends TestCase {
 				return $entity;
 			}
 		);
-		$keyService = new LtiKeyService($objectService, new NullLogger());
+		$keyService = new LtiKeyService($objectService, new NullLogger(), new \OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto());
 		$activeKey = $keyService->generateKey('lti_tool', $toolUuid);
 
 		$cacheFactory = $this->createMock(ICacheFactory::class);
@@ -677,6 +820,82 @@ class LtiLaunchServiceTest extends TestCase {
 	}//end testPlatformRoleLaunchSignedWithToolActiveKey()
 
 	/**
+	 * With no temp file for the tool's private key, the launch is refused as a
+	 * server error and no id_token is produced.
+	 *
+	 * @return void
+	 */
+	public function testPlatformLaunchWithoutATempFileForTheKeyIsAServerError(): void {
+		$toolUuid = 'tool-uuid-1';
+		$tool = new ObjectEntity();
+		$tool->setUuid($toolUuid);
+		$tool->setObject(['clientId' => 'tool-client-id', 'launchUrl' => 'https://tool.example/launch']);
+
+		$deployment = new ObjectEntity();
+		$deployment->setUuid('dep-tool-1');
+		$deployment->setObject(['deploymentId' => 'deploy-2', 'ltiToolId' => $toolUuid]);
+
+		$resolver = $this->createMock(LtiRegistrationResolverService::class);
+		$resolver->method('findDeploymentByUuid')->willReturnCallback(
+			fn ($uuid) => ($uuid === 'dep-tool-1') ? $deployment : null
+		);
+		$resolver->method('findRegistrationByUuid')->willReturnCallback(
+			fn ($type, $uuid) => ($type === 'lti_tool' && $uuid === $toolUuid) ? $tool : null
+		);
+
+		// Real LtiKeyService with an in-memory registration store so the
+		// tool has a genuine generated active key.
+		$registrations = [$toolUuid => ['signingKeys' => []]];
+		$objectService = $this->createMock(\OCA\OpenRegister\Service\ObjectService::class);
+		$objectService->method('find')->willReturnCallback(
+			function ($id) use (&$registrations) {
+				$entity = new ObjectEntity();
+				$entity->setUuid($id);
+				$entity->setObject($registrations[$id]);
+				return $entity;
+			}
+		);
+		$objectService->method('saveObject')->willReturnCallback(
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$registrations) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
+				$registrations[$uuid] = $object;
+				$entity = new ObjectEntity();
+				$entity->setUuid($uuid);
+				$entity->setObject($object);
+				return $entity;
+			}
+		);
+		$keyService = new LtiKeyService($objectService, new NullLogger(), new \OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto());
+		$keyService->generateKey('lti_tool', $toolUuid);
+
+		$cacheFactory = $this->createMock(ICacheFactory::class);
+		$cacheFactory->method('createDistributed')->willReturn(new ArrayCache());
+
+		$service = new LtiLaunchService(
+			$resolver,
+			$this->makeAuthorizationService(),
+			$this->makeJwksResolver(),
+			$keyService,
+			$cacheFactory,
+			new NullLogger()
+		);
+
+		FunctionShadow::override('tempnam', static fn (): bool => false);
+
+		try {
+			$service->initiatePlatformLaunch('dep-tool-1', 'https://our-platform.example', 'user-42', 'LtiResourceLinkRequest');
+			$this->fail('A launch without a signing key file must be refused.');
+		} catch (LtiValidationException $e) {
+			$this->assertSame('Could not allocate temp file for LTI signing', $e->getMessage());
+			$this->assertSame(500, $e->getHttpStatus());
+		} finally {
+			FunctionShadow::reset();
+		}
+	}//end testPlatformLaunchWithoutATempFileForTheKeyIsAServerError()
+
+	/**
 	 * buildDeepLinkingResponse() signs the response with the platform
 	 * registration's active key and carries the content items claim.
 	 *
@@ -695,7 +914,10 @@ class LtiLaunchServiceTest extends TestCase {
 			}
 		);
 		$objectService->method('saveObject')->willReturnCallback(
-			function ($object = [], $register = null, $schema = null, $uuid = null) use (&$registrations) {
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$registrations) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
 				$registrations[$uuid] = $object;
 				$entity = new ObjectEntity();
 				$entity->setUuid($uuid);
@@ -703,7 +925,7 @@ class LtiLaunchServiceTest extends TestCase {
 				return $entity;
 			}
 		);
-		$keyService = new LtiKeyService($objectService, new NullLogger());
+		$keyService = new LtiKeyService($objectService, new NullLogger(), new \OCA\Integriq\Tests\Unit\Service\Lti\Support\AesTestCrypto());
 		$activeKey = $keyService->generateKey('lti_platform', $platformUuid);
 
 		$resolver = $this->createMock(LtiRegistrationResolverService::class);
@@ -817,6 +1039,41 @@ class LtiLaunchServiceTest extends TestCase {
 
 	}//end testVerifyDeepLinkingResponseRejectsWrongMessageType()
 
+	/**
+	 * verifyDeepLinkingResponse() rejects a deep-linking response of another LTI version.
+	 *
+	 * @return void
+	 */
+	public function testVerifyDeepLinkingResponseRejectsWrongVersion(): void {
+		$toolClientId = 'tool-dl-client-3';
+		$tool = new ObjectEntity();
+		$tool->setUuid('tool-dl-3');
+		$tool->setObject(['clientId' => $toolClientId, 'jwksUri' => 'https://tool.example/jwks.json']);
+
+		$resolver = $this->createMock(LtiRegistrationResolverService::class);
+		$resolver->method('findToolByClientId')->willReturnCallback(fn ($clientId) => ($clientId === $toolClientId) ? $tool : null);
+
+		$service = $this->makeService($resolver, $this->makeJwksResolver());
+
+		$now = time();
+		$idToken = $this->signAsPlatform(
+			[
+				'iss' => $toolClientId,
+				'aud' => $toolClientId,
+				'iat' => $now,
+				'exp' => ($now + 300),
+				'https://purl.imsglobal.org/spec/lti/claim/message_type' => 'LtiDeepLinkingResponse',
+				'https://purl.imsglobal.org/spec/lti/claim/version' => '1.1',
+				'https://purl.imsglobal.org/spec/lti-dl/claim/content_items' => [],
+			]
+		);
+
+		$this->expectException(LtiValidationException::class);
+		$this->expectExceptionMessage('Unsupported LTI version');
+		$service->verifyDeepLinkingResponse($idToken);
+
+	}//end testVerifyDeepLinkingResponseRejectsWrongVersion()
+
 	// =========================================================================
 	// REQ-LTI-011 — registration trust gate, integration
 	//
@@ -880,7 +1137,7 @@ class LtiLaunchServiceTest extends TestCase {
 
 		$this->expectException(LtiValidationException::class);
 		try {
-			$service->validateLaunch($idToken, self::DEPLOYMENT_UUID, null, null);
+			$service->validateLaunch($idToken, self::DEPLOYMENT_UUID, 'state-1', 'state-1');
 		} catch (LtiValidationException $exception) {
 			$this->assertSame(400, $exception->getHttpStatus());
 			throw $exception;

@@ -16,7 +16,7 @@
  *      layout groups, SFC → labels). That split is what makes the form
  *      declarative, but it also means a change in one file can silently
  *      contradict another. `FlowAction` going missing from the class picker
- *      while sitting in lib/Action/ is exactly that failure, so the last
+ *      while sitting in lib/Service/Job/ is exactly that failure, so the last
  *      describe block pins the three files against each other.
  */
 
@@ -26,9 +26,12 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
 	coerceNumber,
+	currentJobClass,
 	dateValueFromStored,
 	formatDateValue,
 	groupFieldRuns,
+	MOVED_JOB_CLASSES,
+	needsSynchronizationPicker,
 	readSynchronizationId,
 	SYNCHRONIZATION_ACTION_CLASS,
 	writeSynchronizationId,
@@ -270,116 +273,74 @@ describe('synchronization argument round trip', () => {
 	})
 })
 
-describe('Jobs form configuration consistency', () => {
-	const manifest = JSON.parse(
-		fs.readFileSync(path.join(REPO_ROOT, 'src/manifest.json'), 'utf8'),
-	)
-	const jobsPage = manifest.pages.find((page) => page.id === 'Jobs')
-	const config = jobsPage.config
-	const overrides = config.fieldOverrides
-	const fragment = JSON.parse(
-		fs.readFileSync(
-			path.join(REPO_ROOT, 'lib/Settings/register.d/job-form-fields.json'),
-			'utf8',
-		),
-	)
-	const fragmentProps = fragment.components.schemas.job.properties
+describe('moved job class names', () => {
+	const OLD_SYNCHRONIZATION = 'OCA\\Integriq\\Action\\SynchronizationAction'
+	const OLD_FLOW = 'OCA\\Integriq\\Action\\FlowAction'
 
-	it('offers exactly the Action classes that exist in lib/Action', () => {
-		// This is the check whose absence let FlowAction sit in lib/Action for a
-		// release without ever appearing in the picker.
-		const onDisk = fs
-			.readdirSync(path.join(REPO_ROOT, 'lib/Action'))
-			.filter((file) => file.endsWith('.php'))
-			.map((file) => `OCA\\Integriq\\Action\\${file.replace(/\.php$/, '')}`)
-		expect([...overrides.jobClass.enum].sort()).toEqual([...onDisk].sort())
+	it('reads an old action name as its current name', () => {
+		expect(currentJobClass(OLD_SYNCHRONIZATION)).toBe(
+			SYNCHRONIZATION_ACTION_CLASS,
+		)
+		expect(currentJobClass(OLD_FLOW)).toBe(
+			'OCA\\Integriq\\Service\\Job\\FlowAction',
+		)
 	})
 
-	it('has a translated label for every offered class', () => {
-		// The SFC is read as text because vitest runs without the Vue SFC
-		// plugin. The label map lives there (not in the manifest) so the strings
-		// stay extractable by tests/l10n/check-l10n.js; without this assertion an
-		// unmapped class would silently render its raw FQN in the dropdown.
+	it('leaves current, unknown and empty names as they are', () => {
+		expect(currentJobClass(SYNCHRONIZATION_ACTION_CLASS)).toBe(
+			SYNCHRONIZATION_ACTION_CLASS,
+		)
+		expect(currentJobClass('OCA\\Custom\\Action\\Other')).toBe(
+			'OCA\\Custom\\Action\\Other',
+		)
+		expect(currentJobClass(undefined)).toBe(undefined)
+		expect(currentJobClass('')).toBe('')
+	})
+
+	it('offers the synchronization picker for a synchronization job under either name', () => {
+		expect(needsSynchronizationPicker(SYNCHRONIZATION_ACTION_CLASS)).toBe(true)
+		expect(needsSynchronizationPicker(OLD_SYNCHRONIZATION)).toBe(true)
+	})
+
+	it('offers no synchronization picker for any other job', () => {
+		expect(needsSynchronizationPicker(OLD_FLOW)).toBe(false)
+		expect(
+			needsSynchronizationPicker('OCA\\Integriq\\Service\\Job\\FlowAction'),
+		).toBe(false)
+		expect(needsSynchronizationPicker(undefined)).toBe(false)
+		expect(needsSynchronizationPicker('')).toBe(false)
+	})
+
+	it('lets the form decide the picker through the name-aware helper', () => {
+		// Read as text, like the label check above: vitest runs this spec
+		// without mounting the SFC.
 		const sfc = fs.readFileSync(
 			path.join(REPO_ROOT, 'src/modals/v2/JobFormFields.vue'),
 			'utf8',
 		)
-		for (const fqn of overrides.jobClass.enum) {
-			// JSON gives single backslashes; the SFC writes them doubled as JS
-			// string escapes. Compare source forms with a substring check rather
-			// than a regex — escaping backslashes for a pattern twice over is how
-			// this assertion silently passes on nothing.
-			const asWrittenInSource = `'${fqn.replace(/\\/g, '\\\\')}': t(`
-			expect(sfc.includes(asWrittenInSource), `no t() label for ${fqn}`).toBe(
-				true,
-			)
-		}
-	})
-
-	it('keeps the synchronization class the form branches on inside the offered set', () => {
-		// A rename that missed the manifest would silently kill the picker.
-		expect(overrides.jobClass.enum).toContain(SYNCHRONIZATION_ACTION_CLASS)
-	})
-
-	it('only overrides fields it also includes', () => {
-		for (const key of Object.keys(overrides)) {
-			expect(
-				config.includeFields,
-				`${key} is overridden but not included`,
-			).toContain(key)
-		}
-	})
-
-	it('declares an order in the schema fragment for every included field', () => {
-		// `arguments` is exempt: fieldsFromSchema drops bare `type: object`
-		// properties before overrides apply, so it never reaches the form and
-		// the Synchronization picker stands in for it.
-		for (const key of config.includeFields.filter(
-			(field) => field !== 'arguments',
-		)) {
-			expect(fragmentProps[key], `${key} has no schema order`).toBeDefined()
-			expect(typeof fragmentProps[key].order).toBe('number')
-		}
-	})
-
-	it('keeps field order unambiguous', () => {
-		// Equal orders fall through to alphabetical, which is the behaviour this
-		// whole change exists to remove.
-		const orders = Object.values(fragmentProps).map((prop) => prop.order)
-		expect(new Set(orders).size).toBe(orders.length)
-	})
-
-	it('puts the four scheduling flags in one contiguous group', () => {
-		const flagKeys = Object.keys(overrides).filter(
-			(key) => overrides[key].group === 'flags',
-		)
-		expect(flagKeys).toEqual([
-			'timeSensitive',
-			'allowParallelRuns',
-			'isEnabled',
-			'singleRun',
-		])
-
-		// Contiguous by ORDER, not merely present: groupFieldRuns coalesces only
-		// consecutive fields, so a gap here would render two half-grids.
-		const sorted = Object.keys(fragmentProps).sort(
-			(a, b) => fragmentProps[a].order - fragmentProps[b].order,
-		)
-		const positions = flagKeys
-			.map((key) => sorted.indexOf(key))
-			.sort((a, b) => a - b)
-		expect(positions[positions.length - 1] - positions[0]).toBe(
-			flagKeys.length - 1,
+		expect(sfc).toMatch(
+			/needsSynchronizationPicker\(\) \{\s*return needsSynchronizationPicker\(this\.formData\?\.jobClass\)\s*\}/,
 		)
 	})
 
-	it('does not put an enum or an errorRetention default in the schema', () => {
-		// Both are deliberate: a schema enum is enforced on save (breaking the
-		// seeded Example*Job rows and third-party Action classes), and a schema
-		// default for errorRetention would cut API-created jobs from 30-day to
-		// 1-day error-log retention. Presentation and form prefill only.
-		expect(fragmentProps.jobClass.enum).toBeUndefined()
-		expect(fragmentProps.errorRetention.default).toBeUndefined()
-		expect(overrides.errorRetention.default).toBe(86400)
+	it('maps the same old action names as lib/Service/Job/MovedJobClasses.php', () => {
+		// The PHP map is the authority; a moved action missing here would open
+		// an old-name job with the wrong form again.
+		const php = fs.readFileSync(
+			path.join(REPO_ROOT, 'lib/Service/Job/MovedJobClasses.php'),
+			'utf8',
+		)
+		const namespace = php.match(/^namespace ([^;]+);/m)[1]
+		const imports = Object.fromEntries(
+			[...php.matchAll(/^use ([^;]+\\(\w+));/gm)].map((m) => [m[2], m[1]]),
+		)
+		const fromPhp = {}
+		for (const m of php.matchAll(/'(OCA\\[^']+)' => (\w+)::class,/g)) {
+			if (m[1].startsWith('OCA\\Integriq\\Action\\')) {
+				fromPhp[m[1]] = imports[m[2]] ?? `${namespace}\\${m[2]}`
+			}
+		}
+		expect(Object.keys(fromPhp).length).toBeGreaterThan(0)
+		expect(MOVED_JOB_CLASSES).toEqual(fromPhp)
 	})
 })

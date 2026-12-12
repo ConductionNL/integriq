@@ -17,6 +17,9 @@
  * @category Test
  * @package  OCA\Integriq\Tests\Stubs
  * @license  EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -34,7 +37,12 @@ class ValidationException extends Exception {
 		string $message = 'Validation failed',
 		int $code = 400,
 		?Throwable $previous = null,
+		private readonly mixed $errors = null,
 	) {
 		parent::__construct($message, $code, $previous);
+	}
+
+	public function getErrors(): mixed {
+		return $this->errors;
 	}
 }

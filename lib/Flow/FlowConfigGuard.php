@@ -3,6 +3,9 @@
 /**
  * Integriq Flow Config Guard.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * The save-time validation both contributed node types share: what a node's
  * configuration may NOT contain, and what an endpoint path may NOT be.
  *
@@ -39,27 +42,25 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\Integriq\Kernel\EndpointContainment;
 use OCP\IL10N;
 use UnexpectedValueException;
 
 /**
  * Shared save-time configuration rules for Integriq's flow nodes.
  *
- * @spec openspec/changes/integriq-flow-nodes/tasks.md#task-3-explicit-failure-fail-closed-attribution-validation-and-scope
+ * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-3-explicit-failure-fail-closed-attribution-validation-and-scope
  */
 final class FlowConfigGuard {
 
@@ -68,35 +69,35 @@ final class FlowConfigGuard {
 	 *
 	 * @var string
 	 */
-	public const ESCAPE_CONTROL_CHARACTER = 'control-character';
+	public const ESCAPE_CONTROL_CHARACTER = EndpointContainment::ESCAPE_CONTROL_CHARACTER;
 
 	/**
 	 * Escape code: the endpoint is scheme-relative (`//host`, `\\host`).
 	 *
 	 * @var string
 	 */
-	public const ESCAPE_SCHEME_RELATIVE = 'scheme-relative';
+	public const ESCAPE_SCHEME_RELATIVE = EndpointContainment::ESCAPE_SCHEME_RELATIVE;
 
 	/**
 	 * Escape code: the endpoint is an absolute URL (it carries a scheme).
 	 *
 	 * @var string
 	 */
-	public const ESCAPE_ABSOLUTE_URL = 'absolute-url';
+	public const ESCAPE_ABSOLUTE_URL = EndpointContainment::ESCAPE_ABSOLUTE_URL;
 
 	/**
 	 * Escape code: the endpoint percent-decodes to a scheme-relative reference.
 	 *
 	 * @var string
 	 */
-	public const ESCAPE_DECODED_SCHEME_RELATIVE = 'decoded-scheme-relative';
+	public const ESCAPE_DECODED_SCHEME_RELATIVE = EndpointContainment::ESCAPE_DECODED_SCHEME_RELATIVE;
 
 	/**
 	 * Escape code: the endpoint leaves its Source location via `../`.
 	 *
 	 * @var string
 	 */
-	public const ESCAPE_PATH_TRAVERSAL = 'path-traversal';
+	public const ESCAPE_PATH_TRAVERSAL = EndpointContainment::ESCAPE_PATH_TRAVERSAL;
 
 	/**
 	 * Config keys that would let a flow document name an outbound target.
@@ -202,7 +203,7 @@ final class FlowConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When a forbidden field is present.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function assertNoForbiddenFields(array $config, IL10N $l10n): void {
 		foreach (array_keys($config) as $key) {
@@ -259,7 +260,7 @@ final class FlowConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When an authentication header is present.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private static function assertNoAuthHeaders(array $config, IL10N $l10n): void {
 		$headers = ($config['headers'] ?? []);
@@ -295,7 +296,7 @@ final class FlowConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When the key is reserved.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function assertOutputKeyAllowed(string $outputKey, IL10N $l10n): void {
 		if (trim($outputKey) === '') {
@@ -334,7 +335,7 @@ final class FlowConfigGuard {
 	 *
 	 * @throws UnexpectedValueException When the endpoint escapes the Source.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public static function assertEndpointContained(string $endpoint, IL10N $l10n, bool $rendered = false): void {
 		$subject = trim($endpoint);
@@ -381,7 +382,7 @@ final class FlowConfigGuard {
 	 *
 	 * @return string|null The reason, or null when the endpoint is contained.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private static function endpointEscapeReason(string $endpoint, IL10N $l10n): ?string {
 		return match (self::endpointEscapeCode(endpoint: $endpoint)) {
@@ -399,55 +400,25 @@ final class FlowConfigGuard {
 	 * Name, as a stable machine code, the reason an endpoint escapes its
 	 * Source — or null when the endpoint is contained.
 	 *
-	 * THE RULES LIVE HERE AND ONLY HERE. This is the single containment
-	 * predicate for the whole app: {@see endpointEscapeReason()} translates its
-	 * verdict for the flow-node validation messages, and
-	 * {@see \OCA\Integriq\Service\CallService::renderEndpointPath()} calls
-	 * it directly (it has no IL10N and needs a verdict, not a sentence) for the
-	 * templated `targetType: api` upstream path (ocon#1069). The class docblock
-	 * already states that a divergence between two copies of these rules would
-	 * be a security defect rather than a style inconsistency; a shared,
-	 * translation-free predicate is how that is prevented.
+	 * The rules live in {@see EndpointContainment::escapeCode()}, the single
+	 * containment predicate for the whole app: {@see endpointEscapeReason()}
+	 * translates its verdict for the flow-node validation messages, and
+	 * {@see \OCA\Integriq\Service\CallService::renderEndpointPath()} asks
+	 * it directly for the templated `targetType: api` upstream path (ocon#1069).
+	 * A divergence between two copies of these rules would be a security
+	 * defect, which one shared, translation-free predicate prevents.
 	 *
 	 * @param string $endpoint The endpoint value (literal or rendered).
 	 *
 	 * @return string|null One of the ESCAPE_* codes, or null when contained.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) delegates to the one shared rule set
 	 */
 	public static function endpointEscapeCode(string $endpoint): ?string {
-		// A control character or a newline would let an endpoint smuggle a
-		// second request line or an extra header past the HTTP client.
-		if (preg_match('/[\x00-\x1F\x7F]/', $endpoint) === 1) {
-			return self::ESCAPE_CONTROL_CHARACTER;
-		}
+		return EndpointContainment::escapeCode(endpoint: $endpoint);
 
-		if (str_starts_with($endpoint, '//') === true || str_starts_with($endpoint, '\\\\') === true) {
-			return self::ESCAPE_SCHEME_RELATIVE;
-		}
-
-		if (preg_match('#^[A-Za-z][A-Za-z0-9+.\-]*:#', $endpoint) === 1) {
-			return self::ESCAPE_ABSOLUTE_URL;
-		}
-
-		$decoded = strtolower(rawurldecode($endpoint));
-		if ($decoded !== strtolower($endpoint)) {
-			// Re-run the host-ish checks over the percent-decoded form so an
-			// encoded `%2f%2f` or `%2e%2e%2f` cannot slip through.
-			if (str_starts_with($decoded, '//') === true) {
-				return self::ESCAPE_DECODED_SCHEME_RELATIVE;
-			}
-		}
-
-		if ($decoded === '..'
-			|| str_starts_with($decoded, '../') === true
-			|| str_contains($decoded, '/../') === true
-			|| str_ends_with($decoded, '/..') === true
-		) {
-			return self::ESCAPE_PATH_TRAVERSAL;
-		}
-
-		return null;
 	}//end endpointEscapeCode()
 
 	/**
@@ -457,7 +428,7 @@ final class FlowConfigGuard {
 	 *
 	 * @return string The lower-cased, alphanumeric-only form.
 	 *
-	 * @spec openspec/changes/integriq-flow-nodes/specs/flow-nodes/spec.md
+	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	private static function normaliseKey(string $key): string {
 		return strtolower((string)preg_replace('/[^A-Za-z0-9]/', '', $key));

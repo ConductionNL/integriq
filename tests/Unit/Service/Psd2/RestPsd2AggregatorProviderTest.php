@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/psd2-ais-bank-feed-connector/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/tasks.md#task-2
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -21,10 +21,10 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Psd2;
 
 use GuzzleHttp\Psr7\Response;
-use OCA\Integriq\Exception\BrokeredCallConfigurationException;
-use OCA\Integriq\Exception\Psd2ConsentRevokedException;
 use OCA\Integriq\Exception\Psd2ProviderException;
+use OCA\Integriq\Service\BrokeredCallConfigurationException;
 use OCA\Integriq\Service\BrokeredCallService;
+use OCA\Integriq\Service\Psd2\Psd2ConsentRevokedException;
 use OCA\Integriq\Service\Psd2\RestPsd2AggregatorProvider;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests for the generic GoCardless-shape REST PSD2 provider (brokered dispatch).
  *
- * @spec openspec/changes/psd2-ais-bank-feed-connector/specs/psd2-ais-bank-feed-connector/spec.md#scenario-the-rest-provider-brokers-its-token
+ * @spec openspec/changes/archive/2026-07-12-psd2-ais-bank-feed-connector/specs/psd2-ais-bank-feed-connector/spec.md#scenario-the-rest-provider-brokers-its-token
  */
 class RestPsd2AggregatorProviderTest extends TestCase {
 

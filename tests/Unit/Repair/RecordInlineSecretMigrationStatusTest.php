@@ -19,7 +19,10 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/migrate-inline-secrets-to-broker/specs/source-credential-custody/spec.md#requirement-phase-d-gate-signal
+ * @spec openspec/specs/source-credential-custody/spec.md#requirement-phase-d-gate-signal
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -28,7 +31,10 @@ namespace OCA\Integriq\Tests\Unit\Repair;
 
 use OCA\Integriq\Repair\RecordInlineSecretMigrationStatus;
 use OCA\Integriq\Service\Security\InlineSecretMigrationExecutor;
+use OCA\Integriq\Service\Security\InlineSecretMigrationExecutorInterface;
+use OCA\Integriq\Service\Security\InlineSecretMigrationFactory;
 use OCA\Integriq\Service\Security\InlineSecretMigrationPlanner;
+use OCA\Integriq\Service\Security\InlineSecretMigrationPlannerInterface;
 use OCA\Integriq\Tests\Helpers\RenderBoundarySimulatingObjectService;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\IAppConfig;
@@ -159,48 +165,109 @@ class RecordingAppConfig implements IAppConfig {
 }//end class
 
 /**
- * A migration executor spy that records whether migrateAll() ran, without touching
- * \OCP\Server or any real broker.
+ * A migration executor spy that records whether migrateEverything() ran, without
+ * touching \OCP\Server or any real broker.
+ *
+ * It overrides migrateEverything() and NOT migrateAll() on purpose: the repair
+ * step is the only thing that drives the migration on an upgrade, and
+ * migrateAll() is hardcoded to `source`, so a spy on migrateAll() would keep
+ * passing while `sender_identity` was never migrated (integriq#2104 review
+ * 5264751700, blocker 2). migrateAll() is deliberately left throwing here so a
+ * regression to it fails loudly rather than silently.
  */
 class SpyMigrationExecutor extends InlineSecretMigrationExecutor {
 
 	/**
-	 * How many times migrateAll() was invoked.
+	 * How many times migrateEverything() was invoked.
 	 *
 	 * @var int
 	 */
 	public int $migrateCalls = 0;
 
 	/**
-	 * When true, migrateAll() throws (simulating a blocked/absent broker).
+	 * When true, migrateEverything() throws (simulating a blocked/absent broker).
 	 *
 	 * @var boolean
 	 */
 	public bool $throws = false;
 
 	/**
-	 * Record the invocation and return a fixed summary.
+	 * Record the invocation and return a fixed estate summary.
 	 *
 	 * @param int $limit Unused.
 	 *
 	 * @return array<string, mixed>
 	 */
-	public function migrateAll(int $limit = 1000): array {
+	public function migrateEverything(int $limit = 1000): array {
 		$this->migrateCalls++;
 		if ($this->throws === true) {
 			throw new \RuntimeException('broker unavailable (test)');
 		}
 
 		return [
-			'sources' => [],
-			'totalSources' => 0,
+			'schemas' => [
+				'source' => [
+					'objects' => [],
+					'totalObjects' => 0,
+					'migrated' => 1,
+					'failed' => 0,
+					'blocked' => 0,
+					'skipped' => 0,
+					'postRun' => ['clean' => true, 'pending' => 0, 'manual' => 0],
+				],
+			],
 			'migrated' => 1,
 			'failed' => 0,
 			'blocked' => 0,
 			'skipped' => 0,
-			'postRun' => ['clean' => true, 'pending' => 0, 'manual' => 0],
 		];
+	}//end migrateEverything()
+
+	/**
+	 * The source-only entry point, which the repair step must NOT call.
+	 *
+	 * @param int $limit Unused.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws \RuntimeException Always.
+	 */
+	public function migrateAll(int $limit = 1000): array {
+		throw new \RuntimeException(
+			'the repair step must drive migrateEverything(), not the source-only migrateAll()'
+		);
 	}//end migrateAll()
+}//end class
+
+/**
+ * A container that resolves nothing, for the spy executor which never looks
+ * anything up. The step's own container is private, so the seam cannot borrow it.
+ */
+class EmptyContainer implements ContainerInterface {
+
+	/**
+	 * Never resolves anything.
+	 *
+	 * @param string $id The service id.
+	 *
+	 * @return mixed
+	 *
+	 * @throws \RuntimeException Always.
+	 */
+	public function get(string $id): mixed {
+		throw new \RuntimeException('the spy executor resolves nothing: ' . $id);
+	}//end get()
+
+	/**
+	 * Holds nothing.
+	 *
+	 * @param string $id The service id.
+	 *
+	 * @return boolean
+	 */
+	public function has(string $id): bool {
+		return false;
+	}//end has()
 }//end class
 
 /**
@@ -220,13 +287,13 @@ class TestableRecordStep extends RecordInlineSecretMigrationStatus {
 	 * Return the spy instead of a real executor.
 	 *
 	 * @param OrObjectService $objectService The object service.
-	 * @param InlineSecretMigrationPlanner $planner The planner.
+	 * @param InlineSecretMigrationPlannerInterface $planner The planner.
 	 *
-	 * @return InlineSecretMigrationExecutor
+	 * @return InlineSecretMigrationExecutorInterface
 	 */
-	protected function makeExecutor(OrObjectService $objectService, InlineSecretMigrationPlanner $planner): InlineSecretMigrationExecutor {
+	protected function makeExecutor(OrObjectService $objectService, InlineSecretMigrationPlannerInterface $planner): InlineSecretMigrationExecutorInterface {
 		if ($this->spy === null) {
-			$this->spy = new SpyMigrationExecutor($objectService, $planner, new NullLogger());
+			$this->spy = new SpyMigrationExecutor($objectService, $planner, new NullLogger(), new EmptyContainer());
 		}
 
 		return $this->spy;
@@ -261,7 +328,7 @@ class RecordInlineSecretMigrationStatusTest extends TestCase {
 			}
 		);
 
-		return new RecordInlineSecretMigrationStatus($container, $appConfig, new NullLogger());
+		return new RecordInlineSecretMigrationStatus($container, $appConfig, new NullLogger(), new InlineSecretMigrationFactory(new NullLogger(), $container));
 	}//end makeStep()
 
 	/**
@@ -346,7 +413,7 @@ class RecordInlineSecretMigrationStatusTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willThrowException(new \RuntimeException('boom'));
 
-		$step = new RecordInlineSecretMigrationStatus($container, $appConfig, new NullLogger());
+		$step = new RecordInlineSecretMigrationStatus($container, $appConfig, new NullLogger(), new InlineSecretMigrationFactory(new NullLogger(), $container));
 		$step->run($this->createMock(IOutput::class));
 
 		$this->assertSame(
@@ -396,7 +463,7 @@ class RecordInlineSecretMigrationStatusTest extends TestCase {
 			}
 		);
 
-		$step = new TestableRecordStep($container, $appConfig, new NullLogger());
+		$step = new TestableRecordStep($container, $appConfig, new NullLogger(), new InlineSecretMigrationFactory(new NullLogger(), $container));
 		$step->run($this->createMock(IOutput::class));
 
 		$this->assertNotNull($step->spy);
@@ -427,8 +494,13 @@ class RecordInlineSecretMigrationStatusTest extends TestCase {
 			}
 		);
 
-		$step = new TestableRecordStep($container, $appConfig, new NullLogger());
-		$step->spy = new SpyMigrationExecutor($objectService, new InlineSecretMigrationPlanner($objectService, new NullLogger()), new NullLogger());
+		$step = new TestableRecordStep($container, $appConfig, new NullLogger(), new InlineSecretMigrationFactory(new NullLogger(), $container));
+		$step->spy = new SpyMigrationExecutor(
+			$objectService,
+			new InlineSecretMigrationPlanner($objectService, new NullLogger()),
+			new NullLogger(),
+			$this->createMock(ContainerInterface::class)
+		);
 		$step->spy->throws = true;
 
 		// Must not throw.
@@ -477,4 +549,15 @@ class RecordInlineSecretMigrationStatusTest extends TestCase {
 		$this->assertLessThan($remove, $record, 'The migration must run before the Phase D removal.');
 		$this->assertLessThan($mat, $remove, 'The Phase D removal must run before MaterializeCatalogItems.');
 	}//end testRepairStepOrderingContract()
+
+	/**
+	 * The step names itself for the upgrade output.
+	 *
+	 * @return void
+	 */
+	public function testTheStepNamesWhatItDoes(): void {
+		$step = $this->makeStep([], new RecordingAppConfig());
+
+		$this->assertSame('Migrate Integriq source inline secrets to the broker, then record the Phase D gate', $step->getName());
+	}//end testTheStepNamesWhatItDoes()
 }//end class

@@ -1,8 +1,10 @@
 # digikoppeling-adapter Specification
 
 ## Purpose
-TBD - created by archiving change digikoppeling-adapter. Update Purpose after archive.
+Integriq talks to government services over Digikoppeling, the Dutch standard for exchanging messages between public bodies. The adapter is one catalogue entry that covers the WUS synchronous profile, ebMS2 reliable messaging and Grote Berichten for large payloads, signs and encrypts SOAP messages with WS-Security, and takes its PKIoverheid keys from the credential broker instead of storing them in plain text.
+
 ## Requirements
+
 ### Requirement: Digikoppeling adapter is a catalogue entry, not a menu (REQ-DK-001)
 
 The Digikoppeling adapter MUST be delivered as a catalogue entry in the
@@ -21,7 +23,6 @@ credential, and the reliable-messaging parameters for ebMS2.
 - **WHEN** the *Adapters* catalogue is inspected
 - **THEN** it SHALL show a Digikoppeling catalogue entry with a configuration schema
 - **AND** no top-level menu item or `/beheer` route SHALL be added for it
-- @e2e exclude catalogue registration — covered by PHPUnit
 
 ### Requirement: WUS synchronous profile with WS-Security signing (REQ-DK-002)
 
@@ -42,7 +43,6 @@ produced by the existing content services without modifying that body.
 - **THEN** the outgoing SOAP envelope SHALL carry a valid WS-Security X.509
   signature over the body
 - **AND** a correctly signed response SHALL be accepted as a completed call
-- @e2e exclude backend signing — covered by PHPUnit
 
 #### Scenario: a tampered or unsigned response is rejected
 
@@ -50,7 +50,6 @@ produced by the existing content services without modifying that body.
 - **WHEN** the adapter processes the reply
 - **THEN** the call SHALL be recorded as a transport error
 - **AND** the response body SHALL NOT be treated as a successful answer
-- @e2e exclude backend signature verification — covered by PHPUnit
 
 ### Requirement: ebMS2 reliable asynchronous messaging (REQ-DK-003)
 
@@ -63,7 +62,6 @@ retransmission budget MUST be moved to the dead-letter surface for audited
 replay rather than silently dropped. Inbound ebMS2 messages MUST be acknowledged
 and their delivery status MUST be observable.
 
-@e2e exclude backend reliable messaging state machine — covered by PHPUnit
 
 #### Scenario: an unacknowledged message is retransmitted then dead-lettered
 
@@ -71,14 +69,12 @@ and their delivery status MUST be observable.
 - **WHEN** the retry budget is exhausted
 - **THEN** the message SHALL have been retransmitted up to the configured budget
 - **AND** it SHALL land on the dead-letter surface for audited replay
-- @e2e exclude backend retransmission — covered by PHPUnit
 
 #### Scenario: a duplicate MessageId is eliminated on receipt
 
 - **GIVEN** an inbound ebMS2 message whose `MessageId` was already processed
 - **WHEN** it arrives again
 - **THEN** it SHALL be de-duplicated (processed at most once)
-- @e2e exclude backend dedup — covered by PHPUnit
 
 ### Requirement: Grote Berichten out-of-band large-payload transfer (REQ-DK-004)
 
@@ -88,7 +84,6 @@ inline, and the payload MUST be fetched or served separately with its checksum
 verified on retrieval. A checksum mismatch MUST be rejected as a transport
 error. This mechanism MUST be usable by both the WUS and ebMS2 profiles.
 
-@e2e exclude backend large-payload reference handling — covered by PHPUnit
 
 #### Scenario: a large payload is transferred by reference with checksum
 
@@ -97,7 +92,6 @@ error. This mechanism MUST be usable by both the WUS and ebMS2 profiles.
 - **THEN** the message SHALL carry a payload reference (URL + checksum), not the
   inline payload
 - **AND** on retrieval a checksum mismatch SHALL be rejected as a transport error
-- @e2e exclude backend GB handling — covered by PHPUnit
 
 ### Requirement: PKIoverheid keys resolved via the broker, never plaintext (REQ-DK-005)
 
@@ -108,7 +102,6 @@ error messages (ADR-007). When key material required for in-process WS-Security
 signing cannot be supplied, the adapter MUST fail closed with an actionable
 config error and MUST NOT fall back to a plaintext key on disk.
 
-@e2e exclude backend credential brokering — covered by PHPUnit
 
 #### Scenario: the signing key is brokered and never appears in config or logs
 
@@ -117,7 +110,6 @@ config error and MUST NOT fall back to a plaintext key on disk.
 - **THEN** the private key SHALL be resolved through the credential broker
 - **AND** the private key SHALL NOT appear in adapter/source config, exports,
   logs, or error messages
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 #### Scenario: absent key material fails closed, no plaintext fallback
 
@@ -126,5 +118,17 @@ config error and MUST NOT fall back to a plaintext key on disk.
 - **WHEN** a signed message dispatch is attempted
 - **THEN** the dispatch SHALL fail with an actionable config error
 - **AND** no plaintext-key-on-disk fallback SHALL be used
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
+### Requirement: A SOAP source encrypts its body and decrypts the answer (REQ-WSE-001)
+
+A SOAP source MUST be able to switch on WS-Security encryption. When it is on, integriq MUST encrypt the SOAP body with XML Encryption for the partner's certificate held on the source, after signing it, and MUST decrypt an encrypted answer with the organisation's private key from the credential broker before it verifies the signature. An answer that cannot be decrypted MUST fail the call with the reason, and MUST NOT be passed on as an empty body.
+
+#### Scenario: a partner that demands encryption receives an encrypted body
+- GIVEN a SOAP source with encryption on and the partner's certificate set
+- WHEN integriq calls it
+- THEN the SOAP body on the wire is an `EncryptedData` element and the signature still verifies after decryption
+
+#### Scenario: an answer that cannot be decrypted fails the call
+- GIVEN an encrypted answer for a different key
+- WHEN integriq receives it
+- THEN the call fails naming the decryption error and nothing is mapped

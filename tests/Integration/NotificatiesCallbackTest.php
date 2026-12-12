@@ -30,10 +30,11 @@ namespace OCA\Integriq\Tests\Integration;
 
 use OCA\Integriq\Controller\NotificatiesSubscriberController;
 use OCA\Integriq\Service\ActionAuthService;
-use OCA\Integriq\Service\AuthorizationService;
+use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
+use OCA\Integriq\Tests\Helpers\OpenRegisterCredentials;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\EventService;
-use OCA\Integriq\Service\FlowRunnerService;
+use OCA\Integriq\Service\EngineFlowRunnerInterface;
 use OCA\Integriq\Service\JobService;
 use OCA\Integriq\Service\NotificatiesSubscriberService;
 use OCA\Integriq\Service\SynchronizationService;
@@ -51,6 +52,8 @@ use OCP\IUserManager;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * @spec openspec/specs/notificaties-api-connector/spec.md#requirement-inbound-notifications-are-normalized-into-the-existing-cloudevents-pipe-req-003
@@ -106,7 +109,9 @@ class NotificatiesCallbackTest extends TestCase {
 
 		$orObjectService = ObjectServiceMockBuilder::make($this);
 		$orObjectService->method('find')->willReturnCallback(
-			function (string $id, string $register, string $schema) use ($abonnement, $synchronization) {
+			function (string $id, ?ObjectFindOptions $options = null) use ($abonnement, $synchronization) {
+				$register = $options?->register;
+				$schema = $options?->schema;
 				if ($schema === 'notificaties_abonnement') {
 					return $abonnement;
 				}
@@ -133,7 +138,7 @@ class NotificatiesCallbackTest extends TestCase {
 			}
 		);
 		$orObjectService->method('saveObject')->willReturnCallback(
-			fn (array $object, string $register, string $schema, ?string $uuid = null) => ObjectServiceMockBuilder::objectEntity($this, $object, ($uuid ?? ('generated-' . $schema)))
+			fn (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) => ObjectServiceMockBuilder::objectEntity($this, $object, (($options->uuid) ?? ('generated-' . ($options->target->schema))))
 		);
 
 		$logger = $this->createMock(LoggerInterface::class);
@@ -152,7 +157,7 @@ class NotificatiesCallbackTest extends TestCase {
 			$synchronizationService,
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(FlowRunnerService::class)
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class)
 		);
 
 		// Real NotificatiesSubscriberService — the capability under test.
@@ -173,7 +178,7 @@ class NotificatiesCallbackTest extends TestCase {
 		$cacheFactory = $this->createMock(ICacheFactory::class);
 		$cacheFactory->method('createDistributed')->willReturn($cache);
 
-		$authorizationService = new AuthorizationService(
+		$authorizationService = OpenRegisterCredentials::bridge(
 			$this->createMock(IUserManager::class),
 			$this->createMock(IUserSession::class),
 			$orObjectService,
@@ -249,7 +254,7 @@ class NotificatiesCallbackTest extends TestCase {
 
 		$orObjectService = ObjectServiceMockBuilder::make($this);
 		$orObjectService->method('find')->willReturnCallback(
-			fn (string $id, string $register, string $schema) => ($schema === 'notificaties_abonnement') ? $abonnement : null
+			fn (string $id, ?ObjectFindOptions $options = null) => (($options?->schema) === 'notificaties_abonnement') ? $abonnement : null
 		);
 		$orObjectService->method('findAll')->willReturnCallback(
 			function (array $config = [], ...$rest) use ($consumer) {
@@ -271,7 +276,7 @@ class NotificatiesCallbackTest extends TestCase {
 			$synchronizationService,
 			$this->createMock(JobService::class),
 			$this->createMock(CallService::class),
-			$this->createMock(FlowRunnerService::class)
+			$this->createMock(originalClassName: EngineFlowRunnerInterface::class)
 		);
 
 		$urlGenerator = $this->createMock(IURLGenerator::class);
@@ -288,7 +293,7 @@ class NotificatiesCallbackTest extends TestCase {
 		$cacheFactory = $this->createMock(ICacheFactory::class);
 		$cacheFactory->method('createDistributed')->willReturn($cache);
 
-		$authorizationService = new AuthorizationService(
+		$authorizationService = OpenRegisterCredentials::bridge(
 			$this->createMock(IUserManager::class),
 			$this->createMock(IUserSession::class),
 			$orObjectService,

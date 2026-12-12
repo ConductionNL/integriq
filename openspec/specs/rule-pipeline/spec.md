@@ -20,9 +20,10 @@ integriq-local concept with no OpenRegister equivalent.
 
 **OpenSpec changes**
 - [`vng-klantinteracties-adapter`](../../changes/archive/2026-07-12-vng-klantinteracties-adapter/) _(archived 2026-07-12)_ — added a composite transactional fan-out Rule type (REQ-RULE-006, used for VNG's composite `maak-klantcontact`) and a `referentienummer` generation Rule (REQ-RULE-007). Both are dialect-agnostic gateway mechanics (ADR-031 external-integration exception).
+
 ## Requirements
 
-### REQ-RULE-UI-001: Rule Management UI
+### Requirement: Rule Management UI (REQ-RULE-UI-001)
 
 Integriq MUST provide a Rules section in its SPA where administrators can
 browse, create, edit, and configure rule objects that are referenced by endpoints.
@@ -59,7 +60,6 @@ MUST be returned immediately. Any exception thrown while applying a rule MUST be
 caught and surfaced as an HTTP 500 `JSONResponse` whose body carries the
 endpoint name, rule name, rule type, and error message.
 
-@e2e exclude backend rule pipeline execution — covered by PHPUnit, not browser UI
 
 #### Scenario: rules execute in ascending order
 
@@ -244,9 +244,9 @@ it as a `DataDownloadResponse`.
   per-file write failures are swallowed with no log and no error surfaced to the
   caller. The rule reports success even when some/all files failed to write.
   Documented as observed behaviour; recommended for follow-up hardening.
-- **Stub (flagged):** `processJavaScriptRule` (rule type `javascript`) is a
-  no-op — it returns the data unchanged with a `@todo` for the unimplemented JS
-  engine. The rule type is dispatchable but inert.
+- `processJavaScriptRule` (rule type `javascript`) throws: integriq runs no
+  scripts, and a rule of that type is refused at save and at run time (see
+  REQ-GTP-003). It used to return the data unchanged.
 - `processSyncRule` honours `synchronization.preDelay` / `postDelay` via
   blocking `sleep()` calls inside the request thread.
 
@@ -378,7 +378,6 @@ through the pipeline's existing short-circuit contract (the same contract
 An `approval` rule configured with `timing: after` MUST be treated as
 invalid configuration and MUST NOT be dispatched.
 
-@e2e exclude backend rule pipeline execution — covered by PHPUnit, not browser UI
 
 #### Scenario: approval rule short-circuits the before-phase pipeline
 
@@ -423,7 +422,6 @@ identically to its current, untraced behaviour — no step buffering, no
 additional OpenRegister writes, no change to REQ-RULE-001's
 ordering/condition/short-circuit contract.
 
-@e2e exclude backend rule pipeline execution — covered by PHPUnit, not browser UI
 
 #### Scenario: a traced pipeline records a step per evaluated rule
 
@@ -465,7 +463,6 @@ MUST forward `isTest: true` to `SynchronizationService::synchronize()`
 rather than being unconditionally skipped, since the target synchronization
 already knows how to no-op safely.
 
-@e2e exclude backend rule pipeline execution — covered by PHPUnit, not browser UI
 
 #### Scenario: dryRun suppresses a save_object rule's write
 
@@ -506,6 +503,7 @@ already knows how to no-op safely.
   set (likely yes, or a forwarded dry-run flag mirroring the
   `synchronization` partial exception above); until then a dry-run replay of
   an endpoint carrying a `flow` rule WOULD trigger a real flow run.
+
 ### Requirement: `flow` rule action type triggers a flow run (REQ-RULE-009)
 
 The system MUST provide a `flow` rule type in
@@ -529,7 +527,6 @@ through the pipeline's existing error contract) — a flow rule does not
 introduce a new pipeline-level failure mode beyond what `error`/`approval`
 rule types already establish.
 
-@e2e exclude backend rule pipeline dispatch — covered by PHPUnit, not browser UI
 
 #### Scenario: a `flow` rule triggers a flow run mid-pipeline
 
@@ -549,6 +546,23 @@ rule types already establish.
 - **WHEN** the pipeline reaches that rule
 - **THEN** `FlowRunnerService::run()` is NOT called
 - **AND** the pipeline proceeds to the next rule as normal
+
+#### Scenario: an anonymous call starts no flow run
+
+- **GIVEN** a `flow` rule on an endpoint
+- **WHEN** a call reaches the rule with no consumer resolved by the
+  endpoint's authentication and no signed-in user
+- **THEN** the pipeline ends with HTTP 401 and the flow engine is not asked
+- **AND** no flow run starts (buildiq REQ-BQTR-003: a call without the key
+  does nothing)
+
+#### Scenario: a consumer's key in the call runs the flow as that consumer
+
+- **GIVEN** a `flow` rule on an endpoint without an `authentication` rule
+- **WHEN** a call carries a consumer's API key or token in its
+  `Authorization` header
+- **THEN** that consumer is resolved and the flow runs
+- **AND** a key no consumer holds is refused with HTTP 401 and no run starts
 
 #### Notes
 
@@ -575,8 +589,75 @@ rule types already establish.
   `approval` rule type, per REQ-RULE-008, gates the endpoint response
   itself).
 
+### Requirement: A custom rule runs a registered plug-in (REQ-GTP-002)
+
+A rule of type `custom` MUST run the plug-in registered under the id in its `configuration.plugin`. A sibling app MUST be able to register a plug-in without changing integriq. An id no plug-in answers to MUST be refused with a message naming the id.
+
+#### Scenario: a sibling app adds its own step to an endpoint
+- GIVEN a sibling app that registered the rule plug-in `bsn-mask`
+- WHEN a request passes an endpoint with a custom rule naming `bsn-mask`
+- THEN the plug-in's output is what the next rule and the consumer receive
+
+### Requirement: A JavaScript rule is refused (REQ-GTP-003)
+
+Integriq MUST NOT offer a JavaScript rule in the rule editor, MUST refuse to store a rule of type `javascript`, and MUST fail a `javascript` rule that still exists when it runs, with a message that integriq runs no scripts.
+
+#### Scenario: an administrator looks for a script rule
+- GIVEN the rule editor
+- WHEN an administrator opens the rule type list
+- THEN JavaScript is not in it
+
+### Requirement: A script rule runs in the isolated runner (REQ-GTP-004)
+
+Integriq MUST run a rule of type `script` in the `flow-code-runner` ExApp, one fresh isolate per run, and MUST NOT run its source in the Nextcloud process.
+The run MUST have no network: integriq MUST NOT pass egress hosts to the runner.
+Every run MUST leave a call log entry with its duration, its outcome, the source hash and the script's log lines.
+
+#### Scenario: a script reshapes the body
+- GIVEN an endpoint with a `before` rule of type `script` whose source adds `reshaped: true` to the body
+- WHEN a request reaches the endpoint
+- THEN the next rule sees the body with `reshaped: true`
+- AND the call log entry of the run names the duration, the outcome and the source hash
+
+### Requirement: A script sees the request as data without credentials (REQ-GTP-007)
+
+The script MUST receive `timing`, `method`, `path`, `query`, `headers` and `body` (and `status` on an `after` rule) as data, with credential headers removed.
+Integriq MUST take back only `query`, `headers` and `body` (and `status` on an `after` rule), and MUST drop a credential header the script adds.
+
+#### Scenario: a script never sees a credential
+- GIVEN a request with an `Authorization` header
+- WHEN a `script` rule runs on it
+- THEN the item sent to the runner carries no `authorization` header
+- AND a credential header the script adds is not applied
+
+### Requirement: A script that exceeds a limit fails the request (REQ-GTP-005)
+
+A `script` rule MUST run within its time and memory limits (defaults 1,000 ms and 32 MB), capped by the instance ceilings in integriq's settings; a rule whose limits exceed a ceiling MUST be refused at save, naming the ceiling.
+A run that loops past its time limit, allocates past its memory limit, returns more than 1 MB, or reaches for the network MUST fail the request with the runner's message, as a failing rule does (REQ-RULE-001).
+
+#### Scenario: an endless loop stops at the limit
+- GIVEN a `script` rule whose source loops forever, with a 200 ms limit
+- WHEN a request reaches the endpoint
+- THEN the request fails within about 200 ms plus the runner hop
+- AND the answer says the code ran longer than 200 ms
+
+#### Scenario: a script reaches for the network
+- GIVEN a `script` rule whose source calls `fetch`
+- WHEN it runs
+- THEN the run fails because `fetch` does not exist in the script
+
+### Requirement: Without the runner the script rule is not offered (REQ-GTP-006)
+
+When the `flow-code-runner` ExApp is not installed, not enabled or fails its health check, integriq MUST NOT offer the `script` type in the rule editor, MUST refuse to store a `script` rule, and MUST fail an existing `script` rule at run time with a message naming `flow-code-runner`.
+The `javascript` type MUST stay refused whether or not the runner is present (REQ-GTP-003).
+
+#### Scenario: an instance without the runner
+- GIVEN an instance where `flow-code-runner` is not installed
+- WHEN an administrator opens the rule type list
+- THEN `script` is not in it
+- AND JavaScript is not in it either
+
 ## Non-Functional Requirements
 
 - **Performance:** the composite Rule MUST bound its writes to the resources named in the request (no unbounded cascade).
 - **Internationalization:** rule error messages MUST be localisable (Dutch + English, hydra ADR-007) — REQ-RULE-006/007 error messages are not yet localised; flagged as a follow-up in the archived change's tasks.md.
-

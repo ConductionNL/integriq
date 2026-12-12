@@ -1,0 +1,109 @@
+{
+  "$comment": "Wave-1 Integriq ingestion connector for Croatia: Croatian public procurement (EOJN RH) through the Open Contracting Partnership's OCDS mirror (publication 80), ported from spectr/connectors/croatia_eojn.json (native-data-gathering-provider, Wave 1, 'croatia OCP-mirror'). The native EOJN source sits behind Croatia's NIAS eID login (confirmed in the spectr draft), so the connector reads the OCP mirror instead: OCDS releases as gzipped line-delimited JSON, read with `sourceConfig.format: \"jsonl\"` (oc#97) in batches of `pageSize` records per run. Public and unauthenticated: no secrets. Changes from the spectr draft: the Source points at the OCP mirror with `decompress: gzip`, the Synchronization reads JSONL, the closing date keeps its time (the tender schema's `date-time` format refuses a bare date), and empty optional fields are unset rather than written as an empty string. The Source ships enabled and the Job disabled (version 1.0.1, like the Wave-0 jobs): a fresh install downloads nothing until an administrator enables the weekly job. LIVE-VERIFIED 2026-11-30 against a single-year export on a sandbox (Nextcloud 34, OpenRegister main, Integriq development, spectr register imported): see the change's tasks.md for the run counts.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "croatia-eojn"
+        },
+        "name": "OCP Data Registry - Croatia (publication 80)",
+        "description": "Croatian public procurement (EOJN RH) as OCDS releases, mirrored by the Open Contracting Partnership (publication 80) as gzipped line-delimited JSON. Public, unauthenticated. Feeds the spectr `tender` register/schema via the croatia-eojn-to-spectr-tender synchronization. The native EOJN bulk endpoint sits behind Croatia's NIAS eID login and is not used.",
+        "type": "api",
+        "location": "https://data.open-contracting.org/en/publication/80",
+        "auth": "none",
+        "documentation": "https://data.open-contracting.org/en/publication/80",
+        "configuration": {
+          "headers": {
+            "Accept": "application/gzip"
+          },
+          "decompress": "gzip"
+        },
+        "isEnabled": true,
+        "test": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "croatia-eojn-to-tender"
+        },
+        "name": "Croatia OCDS to Spectr Tender",
+        "description": "Maps a single decompressed OCDS release (one JSONL line, once a gunzip pre-processing step exists - see $comment) onto the spectr `tender` schema. Field paths carried over from sync_croatia_eojn.py's own `upsert_tender()`/`extract_cpv_codes()`, structurally identical to slovenia_ocds.json/romania_seap.json's mapping (this script additionally checks `additionalClassifications` for CPV codes, folded into the same single-value `cpvCodes` cast-to-array field below since Twig cannot union it with the main classification array, see IMPORT.md) - NOT independently re-verified live this batch, since neither Croatian endpoint (native or mirror) can be fetched at all by this engine.",
+        "mapping": {
+          "sourceRef": "ocid",
+          "publicatieId": "ocid",
+          "source": "croatia-eojn",
+          "title": "{{ tender.title|default(tender.description)|default('Croatian tender ' ~ ocid) }}",
+          "displayName": "{{ (tender.title|default(tender.description)|default('Croatian tender ' ~ ocid))|slice(0, 250) }}",
+          "organisation": "{{ buyer.name|default('') }}",
+          "country": "HR",
+          "description": "{{ tender.description|default('') }}",
+          "publicationDate": "{{ (tender.tenderPeriod.startDate|default(date))|default('')|slice(0, 10) }}",
+          "closingDate": "{{ tender.tenderPeriod.endDate|default('') }}",
+          "status": "new",
+          "procedure": "{{ tender.procurementMethodDetails|default(tender.procurementMethod)|default('') }}",
+          "typeOpdracht": "{{ tender.mainProcurementCategory|default('') }}",
+          "estimatedValue": "{{ tender.value.amount|default('') }}",
+          "cpvCodes": "tender.items.0.classification.id",
+          "tenderUrl": "{{ tender.id is defined ? ('https://eojn.nn.hr/oglasnik/notice/' ~ tender.id) : ('https://data.open-contracting.org/en/publication/80?ocid=' ~ ocid) }}"
+        },
+        "unset": [],
+        "cast": {
+          "cpvCodes": "array",
+          "organisation": "unsetIfValue==",
+          "description": "unsetIfValue==",
+          "publicationDate": "unsetIfValue==",
+          "closingDate": "unsetIfValue==",
+          "procedure": "unsetIfValue==",
+          "typeOpdracht": "unsetIfValue==",
+          "estimatedValue": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "croatia-eojn-to-spectr-tender"
+        },
+        "name": "Croatia OCDS to Spectr Tender",
+        "description": "Wave-1 ingestion sync: OCP publication 80's OCDS releases -> spectr register, tender schema. `sourceConfig.format: \"jsonl\"` makes the engine stream the download to a temporary file and read it back one line at a time (gzip or plain), one batch per run; `resultsPosition: '_root'` returns the parsed records unchanged. Production endpoint `full.jsonl.gz` (the complete export); `usesPagination: false` (one bulk file).",
+        "sourceId": "croatia-eojn",
+        "sourceType": "api",
+        "sourceConfig": {
+          "endpoint": "/download?name=full.jsonl.gz",
+          "idPosition": "ocid",
+          "resultsPosition": "_root",
+          "usesPagination": false,
+          "format": "jsonl"
+        },
+        "sourceTargetMapping": "croatia-eojn-to-tender",
+        "targetId": "spectr/tender",
+        "targetType": "register/schema",
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "job",
+          "slug": "croatia-eojn-weekly-sync"
+        },
+        "name": "Croatia OCDS Weekly Sync",
+        "description": "Runs the croatia-eojn-to-spectr-tender synchronization weekly. Ships disabled; an administrator switches it on. Each run downloads `full.jsonl.gz` and reads one batch of `sourceConfig.pageSize` records (default 5,000); a run with batches left comes back on the next cron tick. The synchronization-contract-keyed upsert dedups on re-run.",
+        "jobClass": "OCA\\Integriq\\Service\\Job\\SynchronizationAction",
+        "arguments": {
+          "synchronizationId": "croatia-eojn-to-spectr-tender"
+        },
+        "interval": 604800,
+        "isEnabled": false,
+        "singleRun": false,
+        "allowParallelRuns": false,
+        "version": "1.0.1"
+      }
+    ]
+  }
+}

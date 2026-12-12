@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/dso-connector-adapter/tasks.md
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Translation matrix: full/partial Verzoeken, and the literal-leak guard.
  *
- * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
+ * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#requirement-inbound-verzoek-translation-with-a-literal-leak-guard-req-002
  */
 class DsoRequestTranslatorTest extends TestCase {
 
@@ -53,13 +53,13 @@ class DsoRequestTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-full-aanvraag-verzoek-translates-to-mapped
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-full-aanvraag-verzoek-translates-to-mapped
 	 */
 	public function testFullAanvraagVerzoekTranslatesCompletely(): void {
 		$request = [
 			'verzoekId' => 'dso-12345',
 			'type' => 'aanvraag',
-			'activiteiten' => [['code' => 'bouwen-01', 'omschrijving' => 'Bouwen van een woning']],
+			'activiteiten' => [['activityId' => 'Demo-0000-Bouwen', 'activityName' => 'Bouwen van een woning']],
 			'projectbeschrijving' => 'Nieuwbouw eengezinswoning',
 			'aanvrager' => ['bsn' => '999993653', 'kvkNummer' => null],
 		];
@@ -84,20 +84,25 @@ class DsoRequestTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-partial-melding-verzoek-still-translates-with-fallbacks
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-partial-melding-verzoek-still-translates-with-fallbacks
 	 */
 	public function testPartialMeldingVerzoekTranslatesWithFallbacks(): void {
 		$request = [
 			'verzoekId' => 'dso-partial-1',
 			'type' => 'melding',
-			'activiteiten' => [['code' => 'kappen-01']],
+			'activiteiten' => [['activityId' => 'Demo-0000-Kappen']],
 		];
 
 		$result = $this->translator->translate(request: $request);
 
-		$this->assertSame('kappen-01', $result['mappedTitle']);
-		$this->assertSame('kappen-01', $result['mappedSummary']);
+		$this->assertSame('Demo-0000-Kappen', $result['mappedTitle']);
+		$this->assertSame('Demo-0000-Kappen', $result['mappedSummary']);
 		$this->assertSame('normaal', $result['mappedPriority']);
+		$this->assertSame(
+			'Kappen',
+			$this->translator->translate(request: ['verzoekId' => 'dso-old-1', 'type' => 'melding', 'activiteiten' => [['code' => 'k', 'omschrijving' => 'Kappen']]])['mappedTitle'],
+			'A verzoek parsed before the STAM identifiers still gets its title'
+		);
 		$this->assertNull($result['requester']['bsn']);
 
 	}//end testPartialMeldingVerzoekTranslatesWithFallbacks()
@@ -125,7 +130,7 @@ class DsoRequestTranslatorTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-verzoek-with-no-verzoekid-is-refused-not-fabricated
+	 * @spec openspec/changes/archive/2026-07-15-dso-connector-adapter/specs/dso-connector-adapter/spec.md#scenario-a-verzoek-with-no-verzoekid-is-refused-not-fabricated
 	 */
 	public function testMissingVerzoekIdThrows(): void {
 		$this->expectException(DsoTranslationException::class);

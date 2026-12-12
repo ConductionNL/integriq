@@ -35,6 +35,19 @@
 					{{ statusLabel }}
 				</span>
 			</div>
+			<p
+				v-if="tierLabel"
+				class="oc-catalog-card__tier"
+				:class="`oc-catalog-card__tier--${catalogItem.tier}`"
+				data-testid="catalog-tier">
+				{{ tierLabel }}
+			</p>
+			<p
+				v-if="providedByLabel"
+				class="oc-catalog-card__tier"
+				data-testid="catalog-provided-by">
+				{{ providedByLabel }}
+			</p>
 			<p v-if="catalogItem.description" class="oc-catalog-card__desc">
 				{{ catalogItem.description }}
 			</p>
@@ -58,6 +71,13 @@
 
 <script>
 import { EVENT_OPEN_CATALOG_ITEM_DETAIL, modalBus } from '../handlers/modalBus.js'
+
+/** The translated label of each known catalog item kind. */
+const KIND_LABELS = {
+	adapter: () => t('integriq', 'Adapter'),
+	'source-template': () => t('integriq', 'Source template'),
+	'configuration-template': () => t('integriq', 'Configuration template'),
+}
 
 export default {
 	name: 'CatalogItemCard',
@@ -124,16 +144,46 @@ export default {
 		 * @spec openspec/specs/connector-catalog/spec.md#requirement-catalog-lists-adapters-seeded-source-templates-and-configuration-templates-with-category-filter-and-status-badges-req-001
 		 */
 		kindLabel() {
-			switch (this.catalogItem.kind) {
-				case 'adapter':
-					return t('integriq', 'Adapter')
-				case 'source-template':
-					return t('integriq', 'Source template')
-				case 'configuration-template':
-					return t('integriq', 'Configuration template')
-				default:
-					return this.catalogItem.kind || ''
+			const label = KIND_LABELS[this.catalogItem.kind]
+			return label ? label() : this.catalogItem.kind || ''
+		},
+
+		/**
+		 * What kind of template this is: generated from the API directory (with
+		 * the snapshot it came from) or checked by a person. Adapters and older
+		 * cards without a tier show nothing.
+		 *
+		 * @return {string}
+		 * @spec openspec/specs/connector-catalog/spec.md#requirement-generated-saas-templates-come-from-a-pinned-directory-and-a-reviewed-allow-list-req-ccx-003
+		 */
+		tierLabel() {
+			if (this.catalogItem.tier === 'generated') {
+				return t('integriq', 'Generated from the API directory of {date}', {
+					date: this.catalogItem.snapshotDate || '',
+				})
 			}
+			if (
+				this.catalogItem.tier === 'curated'
+				&& this.catalogItem.verifiedAgainst
+			) {
+				return t('integriq', 'Checked against a published interface')
+			}
+			return ''
+		},
+
+		/**
+		 * The extension app that contributed this card, or nothing for
+		 * integriq's own cards.
+		 *
+		 * @return {string}
+		 * @spec openspec/changes/archive/2026-11-24-platform-connector-extension-kit/specs/connector-extension-kit/spec.md#requirement-an-administrator-sees-what-each-extension-contributed-req-cxk-003
+		 */
+		providedByLabel() {
+			const app = this.catalogItem.providedBy
+			if (typeof app !== 'string' || app === '') {
+				return ''
+			}
+			return t('integriq', 'Provided by {app}', { app })
 		},
 
 		/**
@@ -249,5 +299,15 @@ export default {
 
 .oc-catalog-card__chip--muted {
 	color: var(--color-text-maxcontrast);
+}
+
+.oc-catalog-card__tier {
+	margin: 0 0 6px;
+	font-size: 0.9em;
+	color: var(--color-text-maxcontrast);
+}
+
+.oc-catalog-card__tier--generated {
+	font-style: italic;
 }
 </style>

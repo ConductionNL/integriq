@@ -1,0 +1,84 @@
+{
+  "$comment": "The LearnerProfile fields the HR feed writes, copied from learniq development lib/Settings/learniq_register.json (LearnerProfile 0.7.0) on 2026-11-29.",
+  "type": "object",
+  "required": [
+    "ncUserId",
+    "tenant_id"
+  ],
+  "properties": {
+    "ncUserId": {
+      "type": "string",
+      "description": "Nextcloud user ID of the learner.",
+      "title": "Nextcloud User ID"
+    },
+    "tenant_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Tenant identifier for multi-tenant scoping.",
+      "title": "Tenant ID"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "learner",
+          "instructor",
+          "hr",
+          "manager",
+          "compliance-officer",
+          "admin",
+          "mentor",
+          "principal",
+          "parent",
+          "inspector"
+        ],
+        "x-enum-labels": {
+          "learner": "Learner",
+          "instructor": "Teacher",
+          "hr": "HR",
+          "manager": "Manager",
+          "compliance-officer": "Compliance officer",
+          "admin": "Administrator",
+          "mentor": "Mentor",
+          "principal": "Principal",
+          "parent": "Parent",
+          "inspector": "Inspector"
+        }
+      },
+      "description": "One or more Learniq roles. The highest-priority role is materialised as primaryRole.",
+      "title": "Learniq Roles"
+    },
+    "department": {
+      "type": "string",
+      "nullable": true,
+      "description": "Organisational unit, written as a path from the top down with a slash between levels (for example Operations/Infra/Team A). Compliance rolls up along the path, from team to department to directorate, and a regulation scoped to a department covers the units under it.",
+      "title": "Department"
+    },
+    "managerId": {
+      "type": "string",
+      "nullable": true,
+      "description": "Nextcloud user ID of the learner's line manager.",
+      "title": "Manager ID"
+    },
+    "jobTitle": {
+      "type": "string",
+      "nullable": true,
+      "title": "Job title",
+      "description": "The person's job title as the HR system holds it. On a profile with hrSource it comes from the HR feed and cannot be changed by hand."
+    },
+    "hrSource": {
+      "type": "string",
+      "nullable": true,
+      "title": "HR source",
+      "description": "The HR system that feeds this profile (for example afas or humaniq). When set, department, roles, managerId and jobTitle come from that system and are refused when changed by hand. Written by the HR feed."
+    },
+    "hrSyncedAt": {
+      "type": "string",
+      "format": "date-time",
+      "nullable": true,
+      "title": "HR synced at",
+      "description": "When the HR feed last wrote this profile."
+    }
+  }
+}

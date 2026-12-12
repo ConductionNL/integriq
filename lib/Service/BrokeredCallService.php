@@ -3,6 +3,9 @@
 /**
  * Integriq Brokered Call Service.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Isolates ALL coupling between the outbound HTTP call engine and the
  * OpenRegister credential broker (`OCA\OpenRegister\Service\Credential\
  * CredentialBrokerService`). A Source whose merged configuration carries
@@ -29,9 +32,6 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
- * SPDX-License-Identifier: EUPL-1.2
- *
  * @version GIT: <git_id>
  *
  * @link https://www.Integriq.nl
@@ -41,15 +41,17 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use GuzzleHttp\Psr7\MultipartStream;
 use GuzzleHttp\Psr7\Response;
-use OCA\Integriq\Exception\BrokeredCallConfigurationException;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Credential\CredentialAccessDeniedException;
 use OCA\OpenRegister\Service\Credential\CredentialUpstreamException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\App\IAppManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionException;
 use ReflectionMethod;
@@ -66,27 +68,55 @@ use Throwable;
  * same resolution infrastructure (broker resolution, credentialName→id, owner
  * pinning) as the proxy path; keeping both here is what keeps that shared logic
  * DRY — at the cost of the class length, which is why it too is suppressed.
+ * The TLS client identity (cert / ssl_key) is resolved through that same
+ * injection path (integriq#2102), which takes the method count past 25 for
+ * the same reason.
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ * @SuppressWarnings(PHPMD.TooManyMethods)
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  * @SuppressWarnings(PHPMD.ExcessiveClassLength)
  *
  * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
  */
-class BrokeredCallService {
+class BrokeredCallService implements BrokeredCallServiceInterface {
 
 	/**
-	 * The app id the broker authorises against the credential's allowedApps.
+	 * The configuration keys that carry a TLS client identity (Guzzle's `cert` / `ssl_key`).
+	 *
+	 * @var array<int, string>
+	 */
+	private const TLS_IDENTITY_KEYS = ['cert', 'ssl_key'];
+
+	/**
+	 * The field of a multi-field credential a placeholder reads when it names none: the secret itself.
 	 *
 	 * @var string
 	 */
-	// Frozen on the old id: this is NOT this app's Nextcloud app id but the identity
-	// OpenRegister's credential broker matches against a stored credential's
-	// `allowedApps` (strict in_array). Every credential minted so far carries
-	// "openconnector"; renaming it fails every brokered call CLOSED.
-	// Moves only with a credential re-provisioning pass — as do the hint strings
-	// below that tell the admin which value to add to `allowedApps`.
-	public const APP_ID = 'openconnector';
+	private const FIELD_KEY = 'key';
+
+	/**
+	 * The configuration key whose placeholder supplies the source's base URL (integriq#2103).
+	 *
+	 * @var string
+	 */
+	public const LOCATION_KEY = 'location';
+
+	/**
+	 * FQCN of OpenRegister's field-aware inject request (openregister#4009).
+	 *
+	 * @var string
+	 */
+	private const INJECTABLE_REQUEST_CLASS = 'OCA\OpenRegister\Service\Credential\InjectableSecretRequest';
+
+	/**
+	 * The fields read per credential during ONE hydration, so a source whose URL, client id
+	 * and secret come from one credential reads it once. Cleared after every hydration: a
+	 * rotated secret is picked up by the next call, never served from an older read.
+	 *
+	 * @var array<string, array<string, array{value: string, secret: bool}>>
+	 */
+	private array $fieldCache = [];
 
 	/**
 	 * FQCN of the OpenRegister credential broker (resolved lazily — the class
@@ -144,6 +174,7 @@ class BrokeredCallService {
 	 * @param IUserSession $userSession Session used to determine the acting user.
 	 * @param IUserManager $userManager User manager used to assert the pinned owner still exists and is enabled.
 	 * @param LoggerInterface $logger Logger for secret-free refusal diagnostics.
+	 * @param ContainerInterface $container App container the OpenRegister credential broker is resolved from.
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
@@ -151,6 +182,7 @@ class BrokeredCallService {
 		private readonly IUserSession $userSession,
 		private readonly IUserManager $userManager,
 		private readonly LoggerInterface $logger,
+		private readonly ContainerInterface $container,
 	) {
 
 	}//end __construct()
@@ -201,12 +233,103 @@ class BrokeredCallService {
 	 */
 	public function hasInjectableCredentials(array $sourceData): bool {
 		$authentication = ($sourceData['configuration']['authentication'] ?? null);
-		if (is_array($authentication) === false) {
-			return false;
+		if (is_array($authentication) === true && $this->containsPlaceholder(node: $authentication) === true) {
+			return true;
 		}
 
-		return $this->containsPlaceholder(node: $authentication);
+		return $this->hasInjectableTlsIdentity(config: (array)($sourceData['configuration'] ?? []));
 	}//end hasInjectableCredentials()
+
+	/**
+	 * Whether a configuration's TLS client identity (`cert` / `ssl_key`) is a credential placeholder.
+	 *
+	 * A client certificate and its key are secrets as much as a client secret is, so they
+	 * may be kept in the credential broker too (integriq#2102). Either key may hold a
+	 * `{"credentialRef": {...}}` placeholder, or Guzzle's `[path, passphrase]` pair with a
+	 * placeholder in either position.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return boolean Whether `cert` or `ssl_key` carries a placeholder.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	public function hasInjectableTlsIdentity(array $config): bool {
+		foreach (self::TLS_IDENTITY_KEYS as $key) {
+			$value = ($config[$key] ?? null);
+			if ($this->isPlaceholder(value: $value) === true) {
+				return true;
+			}
+
+			if (is_array($value) === true && $this->containsPlaceholder(node: $value) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasInjectableTlsIdentity()
+
+	/**
+	 * Resolve a configuration's TLS client identity placeholders to their PEM material.
+	 *
+	 * Interim custody for mTLS sources (integriq#2102, option 2): the certificate and key
+	 * are read from the broker through the same inject-only resolver as an authentication
+	 * placeholder, and the engine writes them to its own TLS context. The material enters
+	 * this process, which is weaker than a broker that presents the certificate itself
+	 * (openregister#2720 case 2), and stronger than keeping it on the source in clear.
+	 *
+	 * @param array $config A merged call configuration.
+	 *
+	 * @return array The configuration with `cert` / `ssl_key` placeholders replaced.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure (mapped to a 409 CallLog).
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	public function hydrateInjectableTlsIdentity(array $config): array {
+		if ($this->hasInjectableTlsIdentity(config: $config) === false) {
+			return $config;
+		}
+
+		$this->assertBrokerAvailable();
+		$this->resolveBroker();
+
+		try {
+			foreach (self::TLS_IDENTITY_KEYS as $key) {
+				$value = ($config[$key] ?? null);
+				if ($this->isPlaceholder(value: $value) === true) {
+					$config[$key] = $this->resolveInjectableSecret(ref: $value['credentialRef']);
+					continue;
+				}
+
+				if (is_array($value) === true) {
+					$config[$key] = $this->hydrateNode(node: $value);
+				}
+			}
+		} finally {
+			$this->fieldCache = [];
+		}
+
+		return $config;
+	}//end hydrateInjectableTlsIdentity()
+
+	/**
+	 * Whether a configuration carries a real (non-empty) TLS client identity.
+	 *
+	 * @param array $config A merged call configuration.
+	 *
+	 * @return boolean Whether `cert` or `ssl_key` holds anything but an empty value.
+	 */
+	private function hasTlsIdentity(array $config): bool {
+		foreach (self::TLS_IDENTITY_KEYS as $key) {
+			$value = ($config[$key] ?? null);
+			if ($value !== null && $value !== '' && $value !== []) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasTlsIdentity()
 
 	/**
 	 * Resolves every credential placeholder under `configuration.authentication` to its plaintext.
@@ -236,15 +359,248 @@ class BrokeredCallService {
 		$this->assertBrokerAvailable();
 		$this->resolveBroker();
 
-		$authentication = ($sourceData['configuration']['authentication'] ?? []);
-		if (is_array($authentication) === false) {
-			return $sourceData;
-		}
+		try {
+			$authentication = ($sourceData['configuration']['authentication'] ?? []);
+			if (is_array($authentication) === true) {
+				$sourceData['configuration']['authentication'] = $this->hydrateNode(node: $authentication);
+			}
 
-		$sourceData['configuration']['authentication'] = $this->hydrateNode(node: $authentication);
+			if (is_array($sourceData['configuration'] ?? null) === true) {
+				$sourceData['configuration'] = $this->hydrateInjectableTlsIdentity(config: $sourceData['configuration']);
+			}
+		} finally {
+			$this->fieldCache = [];
+		}
 
 		return $sourceData;
 	}//end hydrateInjectableCredentials()
+
+	/**
+	 * Resolve one credential reference to its secret, for a caller that is not a source.
+	 *
+	 * The same inject-only lookup {@see hydrateInjectableCredentials()} runs for a
+	 * placeholder under a source's authentication: the broker's owner and
+	 * allowedApps guards apply, and a host-locked proxy credential is refused.
+	 *
+	 * @param array $ref The inner reference, `{credentialId}` or `{credentialName}`.
+	 *
+	 * @return string The secret.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-broker-credentials-are-a-credential-reference-resolved-at-publish-req-ebsc-003
+	 */
+	public function resolveCredentialRef(array $ref): string {
+		$this->assertBrokerAvailable();
+
+		return $this->resolveInjectableSecret(ref: $ref);
+
+	}//end resolveCredentialRef()
+
+	/**
+	 * Whether a configuration carries a credential placeholder outside its secret positions.
+	 *
+	 * A source's configuration is mostly per-implementation, not secret: the base URL, a
+	 * client id, a tenant, a header naming the caller (integriq#2103). Any of those may be a
+	 * `{"credentialRef": {"credentialId": "<uuid>", "field": "url"}}` placeholder, so one
+	 * credential, filled through one secret request, configures the whole source. The
+	 * authentication block and the TLS identity keep their own resolvers and are skipped here.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return boolean Whether a placeholder sits anywhere but `authentication`, `cert` and `ssl_key`.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function hasInjectableConfiguration(array $config): bool {
+		foreach ($this->readableConfiguration(config: $config) as $value) {
+			if ($this->isPlaceholder(value: $value) === true) {
+				return true;
+			}
+
+			if (is_array($value) === true && $this->containsPlaceholder(node: $value) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasInjectableConfiguration()
+
+	/**
+	 * Resolve every placeholder outside the secret positions to the credential field it names.
+	 *
+	 * Only a field the credential store marks readable (`secret: false`: the URL, the login or
+	 * client id) may be placed here. Those values reach the call log and an operator's screen,
+	 * which is what keeps a misconfigured source diagnosable; a secret field anywhere but under
+	 * `authentication`, `cert` or `ssl_key` is refused, because only there does the engine keep
+	 * it out of the log. A placeholder without `field` reads `key`, which is always secret, so
+	 * it is refused here too.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return array The configuration with those placeholders replaced by their values.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure, or a secret field outside its positions.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	public function hydrateInjectableConfiguration(array $config): array {
+		if ($this->hasInjectableConfiguration(config: $config) === false) {
+			return $config;
+		}
+
+		$this->assertBrokerAvailable();
+		$this->resolveBroker();
+
+		try {
+			foreach (array_keys($this->readableConfiguration(config: $config)) as $key) {
+				$config[$key] = $this->hydrateReadable(value: $config[$key], path: (string)$key);
+			}
+		} finally {
+			$this->fieldCache = [];
+		}
+
+		return $config;
+	}//end hydrateInjectableConfiguration()
+
+	/**
+	 * The configuration without the keys whose placeholders have their own resolvers.
+	 *
+	 * @param array $config A source `configuration` or a merged call configuration.
+	 *
+	 * @return array The remaining entries, keyed as in the configuration.
+	 */
+	private function readableConfiguration(array $config): array {
+		unset($config['authentication']);
+		foreach (self::TLS_IDENTITY_KEYS as $key) {
+			unset($config[$key]);
+		}
+
+		return $config;
+	}//end readableConfiguration()
+
+	/**
+	 * Replace placeholders in one configuration value with readable credential fields.
+	 *
+	 * @param mixed  $value The value.
+	 * @param string $path  Its dotted path in the configuration, for the error message.
+	 *
+	 * @return mixed The value with every placeholder resolved.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure, or a secret field.
+	 */
+	private function hydrateReadable(mixed $value, string $path): mixed {
+		if ($this->isPlaceholder(value: $value) === true) {
+			$validated = $this->validateInnerRef(ref: $value['credentialRef']);
+			$field     = $this->resolveField(ref: $validated);
+			if ($field['secret'] !== false) {
+				throw new BrokeredCallConfigurationException(
+					message: 'configuration.' . $path . ' reads the credential field "' . ($validated['field'] ?? self::FIELD_KEY)
+						. '", which is secret. A secret field may only be placed under configuration.authentication, cert or '
+						. 'ssl_key, where it is kept out of the call log; outside them only a readable field (url, login) '
+						. 'may be referenced.'
+				);
+			}
+
+			return $field['value'];
+		}
+
+		if (is_array($value) === false) {
+			return $value;
+		}
+
+		foreach ($value as $key => $child) {
+			$value[$key] = $this->hydrateReadable(value: $child, path: $path . '.' . $key);
+		}
+
+		return $value;
+	}//end hydrateReadable()
+
+	/**
+	 * Read one named field of a multi-field credential through the broker (openregister#4009).
+	 *
+	 * The credential is read once per hydration: every placeholder naming it is answered from
+	 * that read. The owner and allowedApps guards, the inject-only rule and the refusal of a
+	 * host-locked proxy credential are the broker's, exactly as for a single secret.
+	 *
+	 * @param array{credentialId: string|null, credentialName: string|null, field: string|null} $ref The validated reference.
+	 *
+	 * @return array{value: string, secret: bool} The field and its sensitivity.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure, or a field the credential does not hold.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-credential-placeholder-may-configure-any-field-of-a-source-req-sbc-005
+	 */
+	private function resolveField(array $ref): array {
+		$credentialId = $this->resolveCredentialId(ref: $ref);
+		if (isset($this->fieldCache[$credentialId]) === false) {
+			$this->fieldCache[$credentialId] = $this->readFields(credentialId: $credentialId, ref: $ref);
+		}
+
+		$name   = ($ref['field'] ?? self::FIELD_KEY);
+		$fields = $this->fieldCache[$credentialId];
+		$value  = ($fields[$name]['value'] ?? null);
+		if (is_string($value) === false || $value === '') {
+			throw new BrokeredCallConfigurationException(
+				message: 'The referenced credential holds no field "' . $name . '". Fill it in the credential (or its secret '
+					. 'request), or reference one of the fields it holds: ' . implode(', ', array_map('strval', array_keys($fields))) . '.'
+			);
+		}
+
+		return ['value' => $value, 'secret' => (($fields[$name]['secret'] ?? true) !== false)];
+	}//end resolveField()
+
+	/**
+	 * Every field of an inject-only credential, read through the broker's field-aware resolver.
+	 *
+	 * @param string $credentialId The resolved credential UUID.
+	 * @param array  $ref          The validated reference (for credential loading).
+	 *
+	 * @return array<string, array{value: string, secret: bool}> The fields by name.
+	 *
+	 * @throws BrokeredCallConfigurationException On any resolution failure.
+	 */
+	private function readFields(string $credentialId, array $ref): array {
+		$credential   = $this->loadCredential(credentialId: $credentialId, ref: $ref);
+		$actingUserId = $this->resolveActingUser(credential: $credential, credentialId: $credentialId);
+
+		$broker = $this->resolveBroker();
+		if (method_exists($broker, 'resolveInjectableFields') === false || class_exists(self::INJECTABLE_REQUEST_CLASS) === false) {
+			throw new BrokeredCallConfigurationException(
+				message: 'This source reads a named field of a credential (credentialRef.field), but the installed '
+					. 'OpenRegister credential broker reads only a single secret. Upgrade OpenRegister to a version whose '
+					. 'CredentialBrokerService provides resolveInjectableFields() (openregister#4009).'
+			);
+		}
+
+		$requestClass = self::INJECTABLE_REQUEST_CLASS;
+		try {
+			$fields = $broker->resolveInjectableFields(new $requestClass($credentialId, self::APP_ID, $actingUserId));
+		} catch (CredentialAccessDeniedException $exception) {
+			$this->logger->warning(
+				'[BrokeredCallService] credential broker refused a field read',
+				[
+					'credentialId' => $credentialId,
+					'sessionless' => ($actingUserId !== null),
+					'reason' => $exception->getMessage(),
+				]
+			);
+			throw new BrokeredCallConfigurationException(
+				message: 'The credential broker refused to read the credential ('
+					. $exception->getMessage() . '). Add "' . self::APP_ID . '" to the credential\'s allowedApps and '
+					. 'ensure the acting user owns it.'
+			);
+		}//end try
+
+		if (is_array($fields) === false) {
+			throw new BrokeredCallConfigurationException(
+				message: 'The referenced credential is a host-locked proxy credential and cannot be read '
+					. 'app-side; its secret never leaves OpenRegister. Reference a generic (inject-only) credential.'
+			);
+		}
+
+		return $fields;
+	}//end readFields()
 
 	/**
 	 * Whether any leaf under the given node is a credential placeholder (recursive).
@@ -340,6 +696,10 @@ class BrokeredCallService {
 	 */
 	private function resolveInjectableSecret(array $ref): string {
 		$validated = $this->validateInnerRef(ref: $ref);
+		if ($validated['field'] !== null && $validated['field'] !== self::FIELD_KEY) {
+			return $this->resolveField(ref: $validated)['value'];
+		}
+
 		$credentialId = $this->resolveCredentialId(ref: $validated);
 		$credential = $this->loadCredential(credentialId: $credentialId, ref: $validated);
 		$actingUserId = $this->resolveActingUser(credential: $credential, credentialId: $credentialId);
@@ -374,7 +734,7 @@ class BrokeredCallService {
 			);
 			throw new BrokeredCallConfigurationException(
 				message: 'The credential broker refused to resolve the app-injected credential ('
-					. $exception->getMessage() . '). Add "openconnector" to the credential\'s allowedApps and '
+					. $exception->getMessage() . '). Add "' . self::APP_ID . '" to the credential\'s allowedApps and '
 					. 'ensure the acting user owns it.'
 			);
 		}//end try
@@ -396,22 +756,35 @@ class BrokeredCallService {
 	 *
 	 * @param array $ref The inner reference object.
 	 *
-	 * @return array{credentialId: string|null, credentialName: string|null} The validated reference.
+	 * @return array{credentialId: string|null, credentialName: string|null, field: string|null} The validated reference.
 	 *
 	 * @throws BrokeredCallConfigurationException On any shape violation.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	private function validateInnerRef(array $ref): array {
-		$unknownKeys = array_diff(array_keys($ref), ['credentialId', 'credentialName']);
+		$unknownKeys = array_diff(array_keys($ref), ['credentialId', 'credentialName', 'field']);
 		if (empty($unknownKeys) === false) {
 			throw new BrokeredCallConfigurationException(
-				message: 'A credentialRef placeholder only accepts credentialId or credentialName '
+				message: 'A credentialRef placeholder only accepts credentialId or credentialName, and an optional field '
 					. '(found: ' . implode(', ', array_map('strval', $unknownKeys)) . ').'
 			);
 		}
 
-		return $this->extractSingleRefValue(ref: $ref);
+		$validated = $this->extractSingleRefValue(ref: $ref);
+		$validated['field'] = null;
+		if (array_key_exists('field', $ref) === true) {
+			if (is_string($ref['field']) === false || trim($ref['field']) === '') {
+				throw new BrokeredCallConfigurationException(
+					message: 'credentialRef.field must be a non-empty string naming a field of the credential '
+						. '(url, login, key, or a field a secret request filled).'
+				);
+			}
+
+			$validated['field'] = trim($ref['field']);
+		}
+
+		return $validated;
 	}//end validateInnerRef()
 
 	/**
@@ -437,6 +810,48 @@ class BrokeredCallService {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
 	 */
 	public function prepare(array $config, array $sourceData, bool $asynchronous): array {
+		$ref = $this->validateCredentialRef(authentication: $this->authenticationOf(config: $config));
+		$this->refuseSoapSource(sourceData: $sourceData);
+		$this->refuseAsynchronousDispatch(asynchronous: $asynchronous);
+		$this->refuseTopLevelTlsIdentity(config: $config);
+		$this->assertBrokerAvailable();
+
+		// Resolve the broker eagerly so a container-resolution failure is a
+		// 409 config error here — not an unhandled throw at dispatch time.
+		$this->resolveBroker();
+
+		// Per-user OAuth (sources-per-user-oauth D2): a per-user reference resolves to the
+		// signed-in user's own personal credential at the provider, and the
+		// broker is called as that user. There is no shared fallback.
+		if (($ref['perUserProvider'] ?? null) !== null) {
+			return [
+				'credentialId' => $this->resolvePerUserCredentialId(provider: (string)$ref['perUserProvider']),
+				'actingUserId' => null,
+			];
+		}
+
+		$credentialId = $this->resolveCredentialId(ref: $ref);
+		$credential = $this->loadCredential(credentialId: $credentialId, ref: $ref);
+
+		return [
+			'credentialId' => $credentialId,
+			'actingUserId' => $this->resolveActingUser(credential: $credential, credentialId: $credentialId),
+		];
+
+	}//end prepare()
+
+	/**
+	 * The source configuration's `authentication` object.
+	 *
+	 * @param array $config The merged call configuration.
+	 *
+	 * @return array The authentication object.
+	 *
+	 * @throws BrokeredCallConfigurationException When it is not an object.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-credentialref-source-authentication-contract-req-sbc-001
+	 */
+	private function authenticationOf(array $config): array {
 		$authentication = ($config['authentication'] ?? []);
 		if (is_array($authentication) === false) {
 			throw new BrokeredCallConfigurationException(
@@ -444,24 +859,9 @@ class BrokeredCallService {
 			);
 		}
 
-		$ref = $this->validateCredentialRef(authentication: $authentication);
-		$this->assertScopeGuards(config: $config, sourceData: $sourceData, asynchronous: $asynchronous);
-		$this->assertBrokerAvailable();
+		return $authentication;
 
-		// Resolve the broker eagerly so a container-resolution failure is a
-		// 409 config error here — not an unhandled throw at dispatch time.
-		$this->resolveBroker();
-
-		$credentialId = $this->resolveCredentialId(ref: $ref);
-		$credential = $this->loadCredential(credentialId: $credentialId, ref: $ref);
-		$actingUserId = $this->resolveActingUser(credential: $credential, credentialId: $credentialId);
-
-		return [
-			'credentialId' => $credentialId,
-			'actingUserId' => $actingUserId,
-		];
-
-	}//end prepare()
+	}//end authenticationOf()
 
 	/**
 	 * Dispatches one brokered call through the OpenRegister credential broker.
@@ -578,7 +978,7 @@ class BrokeredCallService {
 	 */
 	private function buildRefusalMessage(string $brokerReason, string $method, bool $sessionless): string {
 		$message = 'Credential broker refused the request (' . $brokerReason . '). '
-			. 'If Integriq should be allowed to use this credential, add "openconnector" to the '
+			. 'If Integriq should be allowed to use this credential, add "' . self::APP_ID . '" to the '
 			. "credential's allowedApps and verify the provider allow-rules cover " . $method . ' requests.';
 
 		if ($sessionless === true) {
@@ -601,14 +1001,13 @@ class BrokeredCallService {
 	}//end isBrokerClassAvailable()
 
 	/**
-	 * Resolves the broker instance from the server container (protected seam for tests).
+	 * Resolves the broker instance from the injected container (protected seam for tests).
 	 *
 	 * @return object The CredentialBrokerService instance.
 	 *
 	 * @throws BrokeredCallConfigurationException When the container cannot resolve the broker.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) -- \OCP\Server is the only way to
-	 * lazily resolve a cross-app class that may not exist at DI wiring time.
+	 * @spec exclude Container-resolution seam — lazy cross-app service lookup, no domain behavior (overridden in tests).
 	 */
 	protected function resolveBroker(): object {
 		if ($this->broker !== null) {
@@ -616,7 +1015,7 @@ class BrokeredCallService {
 		}
 
 		try {
-			$this->broker = \OCP\Server::get(self::BROKER_CLASS);
+			$this->broker = $this->container->get(self::BROKER_CLASS);
 		} catch (Throwable $exception) {
 			throw new BrokeredCallConfigurationException(
 				message: 'credentialRef is configured but the OpenRegister credential broker could not be resolved: '
@@ -661,6 +1060,10 @@ class BrokeredCallService {
 			);
 		}
 
+		if (array_key_exists('perUser', $ref) === true) {
+			return self::validatePerUserRef(ref: $ref);
+		}
+
 		$unknownKeys = array_diff(array_keys($ref), ['credentialId', 'credentialName']);
 		if (empty($unknownKeys) === false) {
 			throw new BrokeredCallConfigurationException(
@@ -671,6 +1074,131 @@ class BrokeredCallService {
 
 		return $this->extractSingleRefValue(ref: $ref);
 	}//end validateCredentialRef()
+
+	/**
+	 * Validate a per-user reference: `{"provider": "<slug>", "perUser": true}` and nothing else.
+	 *
+	 * @param array $ref The credentialRef object.
+	 *
+	 * @return array{credentialId: null, credentialName: null, perUserProvider: string} The validated reference.
+	 *
+	 * @throws BrokeredCallConfigurationException When the shape is anything else.
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+	 */
+	private static function validatePerUserRef(array $ref): array {
+		$provider = ($ref['provider'] ?? null);
+		$shapeIsValid = array_diff(array_keys($ref), ['provider', 'perUser']) === []
+			&& $ref['perUser'] === true
+			&& is_string($provider) === true
+			&& trim($provider) !== '';
+		if ($shapeIsValid === false) {
+			throw new BrokeredCallConfigurationException(
+				message: 'A per-user credentialRef must be exactly {"provider": "<provider slug>", "perUser": true}.'
+			);
+		}
+
+		return ['credentialId' => null, 'credentialName' => null, 'perUserProvider' => trim($provider)];
+	}//end validatePerUserRef()
+
+	/**
+	 * The signed-in user's own personal credential at a provider.
+	 *
+	 * Refuses a call without a signed-in user, because there is no account to
+	 * use, and refuses rather than guesses when the user has more than one.
+	 * Only the user's own, enabled, personal credentials count: never another
+	 * user's and never an organisation credential.
+	 *
+	 * @param string $provider The provider slug.
+	 *
+	 * @return string The credential UUID.
+	 *
+	 * @throws PerUserAccountNotConnectedException When the user has no such credential.
+	 * @throws BrokeredCallConfigurationException  Without a signed-in user, or with more than one credential.
+	 *
+	 * @spec openspec/changes/archive/2026-11-30-sources-per-user-oauth/specs/http-call-engine/spec.md#requirement-a-source-can-call-with-the-signed-in-users-own-account-req-puoa-001
+	 */
+	private function resolvePerUserCredentialId(string $provider): string {
+		$uid = (string)($this->userSession->getUser()?->getUID() ?? '');
+		if ($uid === '') {
+			throw new BrokeredCallConfigurationException(
+				message: 'This source calls with each user\'s own account at "' . $provider . '", and this call runs '
+					. 'without a signed-in user (a background job or synchronization), so there is no account to use. '
+					. 'Call it from a user session.'
+			);
+		}
+
+		$owned = array_values(
+			array_filter(
+				$this->perUserCandidates(provider: $provider),
+				static fn ($row): bool => self::isUsablePersonalCredential(row: $row, uid: $uid)
+			)
+		);
+		if ($owned === []) {
+			throw new PerUserAccountNotConnectedException(provider: $provider);
+		}
+
+		if (count($owned) > 1) {
+			throw new BrokeredCallConfigurationException(
+				message: 'You have ' . count($owned) . ' connected accounts at "' . $provider . '"; disconnect the ones '
+					. 'this source should not use.'
+			);
+		}
+
+		return (string)$owned[0]->getUuid();
+	}//end resolvePerUserCredentialId()
+
+	/**
+	 * The broker's credentials at a provider, before the owner filter.
+	 *
+	 * @param string $provider The provider slug.
+	 *
+	 * @return array<int, mixed> The rows.
+	 *
+	 * @throws BrokeredCallConfigurationException When the lookup fails.
+	 */
+	private function perUserCandidates(string $provider): array {
+		try {
+			$matches = $this->objectService->findAll(
+				config: [
+					'filters' => [
+						'register' => self::CREDENTIAL_REGISTER,
+						'schema' => self::CREDENTIAL_SCHEMA,
+						'provider' => $provider,
+					],
+				]
+			);
+		} catch (Throwable $exception) {
+			throw new BrokeredCallConfigurationException(
+				message: 'The connected accounts at "' . $provider . '" could not be read: ' . $exception->getMessage()
+			);
+		}
+
+		$rows = ($matches['results'] ?? $matches);
+		if (is_array($rows) === false) {
+			return [];
+		}
+
+		return $rows;
+	}//end perUserCandidates()
+
+	/**
+	 * Whether a credential row is the user's own, personal, enabled credential.
+	 *
+	 * @param mixed  $row The row.
+	 * @param string $uid The signed-in user.
+	 *
+	 * @return bool
+	 */
+	private static function isUsablePersonalCredential(mixed $row, string $uid): bool {
+		if ($row instanceof ObjectEntity === false || $row->getOwner() !== $uid) {
+			return false;
+		}
+
+		$data = $row->getObject();
+
+		return (string)($data['scope'] ?? 'personal') === 'personal' && (string)($data['status'] ?? '') !== 'disabled';
+	}//end isUsablePersonalCredential()
 
 	/**
 	 * Enforces the exactly-one-of contract and non-empty value on a shape-valid ref.
@@ -720,19 +1248,17 @@ class BrokeredCallService {
 	}//end extractSingleRefValue()
 
 	/**
-	 * Enforces the v1 scope guards: no SOAP, no async, no TLS client certs.
+	 * v1 scope: credentialRef is refused on a SOAP source, whose transport bypasses the brokered HTTP path.
 	 *
-	 * @param array $config The merged call configuration.
 	 * @param array $sourceData The raw source data array.
-	 * @param boolean $asynchronous Whether asynchronous dispatch was requested.
 	 *
 	 * @return void
 	 *
-	 * @throws BrokeredCallConfigurationException On any v1 scope violation.
+	 * @throws BrokeredCallConfigurationException On a SOAP source.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
-	private function assertScopeGuards(array $config, array $sourceData, bool $asynchronous): void {
+	private function refuseSoapSource(array $sourceData): void {
 		if (($sourceData['type'] ?? null) === 'soap') {
 			throw new BrokeredCallConfigurationException(
 				message: 'credentialRef is not supported on SOAP sources (v1 scope) — the SOAP transport '
@@ -740,6 +1266,20 @@ class BrokeredCallService {
 			);
 		}
 
+	}//end refuseSoapSource()
+
+	/**
+	 * v1 scope: credentialRef is refused on asynchronous dispatch; the brokered call is synchronous in-process.
+	 *
+	 * @param boolean $asynchronous Whether asynchronous dispatch was requested.
+	 *
+	 * @return void
+	 *
+	 * @throws BrokeredCallConfigurationException On asynchronous dispatch.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 */
+	private function refuseAsynchronousDispatch(bool $asynchronous): void {
 		if ($asynchronous === true) {
 			throw new BrokeredCallConfigurationException(
 				message: 'credentialRef does not support asynchronous dispatch (v1 scope) — the brokered '
@@ -747,14 +1287,37 @@ class BrokeredCallService {
 			);
 		}
 
-		if (isset($config['cert']) === true || isset($config['ssl_key']) === true) {
+	}//end refuseAsynchronousDispatch()
+
+	/**
+	 * A real TLS client certificate is refused next to a top-level credentialRef.
+	 *
+	 * An empty `cert` / `ssl_key` is no certificate: the seeded BRP source ships both
+	 * as "" placeholders, and `isset("")` is true, so the proxy path refused a source
+	 * that carried no certificate at all (integriq#2102). A REAL certificate is still
+	 * refused here: on the proxy path the broker opens the TLS connection itself and
+	 * cannot present a client certificate, so accepting one would send the call
+	 * without it. The app-injected form carries both.
+	 *
+	 * @param array $config The merged call configuration.
+	 *
+	 * @return void
+	 *
+	 * @throws BrokeredCallConfigurationException When the configuration carries a certificate.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 */
+	private function refuseTopLevelTlsIdentity(array $config): void {
+		if ($this->hasTlsIdentity(config: $config) === true) {
 			throw new BrokeredCallConfigurationException(
-				message: 'TLS client-certificate configuration (cert / ssl_key) is not supported alongside '
-					. 'credentialRef (v1 scope) — outbound TLS identity is the broker\'s concern once brokered.'
+				message: 'A TLS client certificate (cert / ssl_key) cannot be used with a top-level '
+					. 'authentication.credentialRef: the broker makes that call and cannot present the certificate. '
+					. 'Use app-injected credentials instead: put a {"credentialRef": {...}} placeholder at the secret\'s '
+					. 'own position under authentication, and at cert and ssl_key.'
 			);
 		}
 
-	}//end assertScopeGuards()
+	}//end refuseTopLevelTlsIdentity()
 
 	/**
 	 * Soft-fail guard: the broker class must exist AND openregister must be enabled.
@@ -880,8 +1443,7 @@ class BrokeredCallService {
 		try {
 			$credential = $this->objectService->find(
 				id: $credentialId,
-				register: self::CREDENTIAL_REGISTER,
-				schema: self::CREDENTIAL_SCHEMA,
+				options: new ObjectFindOptions(register: self::CREDENTIAL_REGISTER, schema: self::CREDENTIAL_SCHEMA),
 				_rbac: false
 			);
 		} catch (Throwable) {
@@ -1165,11 +1727,15 @@ class BrokeredCallService {
 	}//end deriveHeaders()
 
 	/**
-	 * Derives the raw request body: `config['body']` verbatim, or JSON-encoded `config['json']`.
+	 * Derives the raw request body: `config['body']` verbatim, the encoded
+	 * `config['multipart']` parts, or JSON-encoded `config['json']`.
 	 *
 	 * When the body comes from `config['json']` and no Content-Type header is
 	 * configured, `application/json` is added (mirroring Guzzle's `json`
-	 * option behaviour).
+	 * option behaviour). A multipart body replaces any configured Content-Type
+	 * with `multipart/form-data` and its boundary, as Guzzle's `multipart`
+	 * option does; without this the parts were dropped and the call went out
+	 * with no body (a Documenten API bestandsdeel answered "not a file").
 	 *
 	 * @param array $config The normalised request configuration.
 	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
@@ -1177,33 +1743,91 @@ class BrokeredCallService {
 	 * @return string|null The raw body, or null when the request has none.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
 	 */
 	private function deriveBody(array $config, array &$headers): ?string {
-		if (isset($config['body']) === true && is_string($config['body']) === true && $config['body'] !== '') {
-			return $config['body'];
+		$body = ($config['body'] ?? null);
+		if (is_string($body) === true && $body !== '') {
+			return $body;
+		}
+
+		if (is_array($config['multipart'] ?? null) === true) {
+			return self::multipartBody(parts: $config['multipart'], headers: $headers);
 		}
 
 		if (array_key_exists('json', $config) === true) {
-			$encoded = json_encode($config['json']);
-			if ($encoded !== false) {
-				$hasContentType = false;
-				foreach (array_keys($headers) as $name) {
-					if (strtolower((string)$name) === 'content-type') {
-						$hasContentType = true;
-						break;
-					}
-				}
-
-				if ($hasContentType === false) {
-					$headers['Content-Type'] = 'application/json';
-				}
-
-				return $encoded;
-			}
+			return self::jsonBody(json: $config['json'], headers: $headers);
 		}
 
 		return null;
 	}//end deriveBody()
+
+	/**
+	 * JSON-encode a `json` body, adding `application/json` when no
+	 * Content-Type is configured (as Guzzle's `json` option does).
+	 *
+	 * @param mixed                 $json    The value to encode.
+	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
+	 *
+	 * @return string|null The encoded body, null when it cannot be encoded.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 */
+	private static function jsonBody(mixed $json, array &$headers): ?string {
+		$encoded = json_encode($json);
+		if ($encoded === false) {
+			return null;
+		}
+
+		if (self::hasContentType(headers: $headers) === false) {
+			$headers['Content-Type'] = 'application/json';
+		}
+
+		return $encoded;
+	}//end jsonBody()
+
+	/**
+	 * Encode multipart parts as Guzzle's `multipart` option would, replacing
+	 * any configured Content-Type with `multipart/form-data` and the boundary.
+	 *
+	 * @param array                 $parts   The parts: name, contents and optionally filename and headers.
+	 * @param array<string, string> $headers The broker header map (modified in place for Content-Type).
+	 *
+	 * @return string The encoded body.
+	 *
+	 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-filinq-delivery-becomes-a-document-in-the-case-system-req-csd-002
+	 */
+	private static function multipartBody(array $parts, array &$headers): string {
+		$stream = new MultipartStream(elements: $parts);
+		foreach (array_keys($headers) as $name) {
+			if (strtolower((string)$name) === 'content-type') {
+				unset($headers[$name]);
+			}
+		}
+
+		$headers['Content-Type'] = 'multipart/form-data; boundary=' . $stream->getBoundary();
+
+		return (string)$stream;
+	}//end multipartBody()
+
+	/**
+	 * Whether the header map carries a Content-Type, in any case.
+	 *
+	 * @param array<string, string> $headers The broker header map.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
+	 */
+	private static function hasContentType(array $headers): bool {
+		foreach (array_keys($headers) as $name) {
+			if (strtolower((string)$name) === 'content-type') {
+				return true;
+			}
+		}
+
+		return false;
+	}//end hasContentType()
 
 	/**
 	 * Adapts the broker's `array{status, headers, body}` return to a PSR-7 response.

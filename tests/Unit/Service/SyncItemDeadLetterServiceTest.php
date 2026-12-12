@@ -29,6 +29,7 @@ use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the sync-item dead-letter capture/replay/discard machinery.
@@ -70,8 +71,11 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 		$this->saved = [];
 		$this->objectService = $this->createMock(ORObjectService::class);
 		$this->objectService->method('saveObject')->willReturnCallback(
-			function ($object = [], $register = null, $schema = null, $uuid = null) {
-				$this->saved[] = ['object' => $object, 'schema' => $schema, 'uuid' => $uuid];
+			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions(), bool $_rbac = true) {
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$uuid = $options->uuid;
+				$this->saved[] = ['object' => $object, 'schema' => $schema, 'uuid' => $uuid, 'rbac' => $_rbac];
 				$entity = new ObjectEntity();
 				$entity->setUuid($uuid ?? ('saved-' . count($this->saved)));
 				$entity->setObject(is_array($object) === true ? $object : []);
@@ -246,6 +250,35 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 	}//end testDiscardMarksEntryDiscarded()
 
 	/**
+	 * The engine writes and reads dead letters unscoped (integriq#2145).
+	 *
+	 * `sync_item_dead_letter` is admin-only to write through the object API
+	 * (99-audit-records-lockdown). A failure is recorded for whoever triggered
+	 * the run, so every save and the replay/discard read pass `_rbac: false`;
+	 * who may replay or discard is the dead-letter page's admin gate.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dead-letter-replay/spec.md#requirement-audited-discard-of-a-dead-lettered-sync-item-req-dlr-010
+	 */
+	public function testDeadLettersAreWrittenAndReadUnscoped(): void {
+		$this->service->recordFailure(
+			synchronization: ['uuid' => 'sync-1'],
+			payload: ['foo' => 'bar'],
+			error: 'mapping exploded',
+			originId: 'origin-42',
+		);
+
+		$existing = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'failed'], 'dl-9');
+		$this->objectService->expects($this->once())->method('find')
+			->with($this->anything(), $this->anything(), false)
+			->willReturn($existing);
+		$this->service->discardMessage(id: 'dl-9', actorUid: 'bob');
+
+		$this->assertSame(expected: [false, false], actual: array_column($this->saved, 'rbac'));
+	}//end testDeadLettersAreWrittenAndReadUnscoped()
+
+	/**
 	 * REQ-DLR-010 — discard on an already-discarded/replayed entry is rejected.
 	 *
 	 * @return void
@@ -257,5 +290,29 @@ class SyncItemDeadLetterServiceTest extends TestCase {
 		$this->expectException(InvalidMessageStateException::class);
 		$this->service->discardMessage(id: 'dl-4', actorUid: 'bob');
 	}//end testDiscardOnDiscardedEntryThrows()
+
+	/**
+	 * learniq-exchange-jobs-native REQ-006 — replaying an exchange rejection
+	 * resubmits it instead of re-running a synchronization it does not have.
+	 *
+	 * @return void
+	 */
+	public function testReplayOfAnExchangeRejectionResubmitsIt(): void {
+		$existing = ObjectServiceMockBuilder::objectEntity($this, ['status' => 'failed', 'exchangeJob' => 'job-1'], 'dl-9');
+		$this->objectService->method('find')->willReturn($existing);
+
+		$replayed = new ObjectEntity();
+		$replayed->setUuid('dl-9');
+		$replayed->setObject(['status' => 'replayed', 'exchangeJob' => 'job-1']);
+		$resubmitter = $this->createMock(\OCA\Integriq\Service\Exchange\ExchangeRejectionService::class);
+		$resubmitter->expects($this->once())->method('resubmit')->with('dl-9', 'alice')
+			->willReturn(['rejection' => $replayed, 'rejectionId' => 'dl-9', 'jobId' => 'job-2']);
+		$this->container->method('get')->willReturn($resubmitter);
+
+		$result = $this->service->replayMessage(id: 'dl-9', actorUid: 'alice');
+
+		$this->assertSame('replayed', $result->getObject()['status']);
+		$this->assertCount(0, $this->saved, 'The synchronization replay path is not taken.');
+	}//end testReplayOfAnExchangeRejectionResubmitsIt()
 
 }//end class

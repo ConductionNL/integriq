@@ -181,6 +181,7 @@ made) and MUST NOT apply `webhook-signing`.
   transforms them into the target shape, and `CallService::call()` POSTs
   the result to the resolved `Source`'s `/leads` endpoint
 - **AND** on a 2xx response the message is persisted `status='delivered'`
+- @e2e exclude covered by `tests/Integration/Forms/FormsOutboundMappingIntegrationTest::testFormsSubmissionEventDrivesExternalCallViaAnswerMapping`; neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive
 
 #### Scenario: a resolution or mapping failure follows the standard retry/backoff machine
 

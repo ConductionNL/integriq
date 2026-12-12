@@ -15,7 +15,10 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -42,7 +45,7 @@ use OCP\IL10N;
  *   `GET /subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.DesktopVirtualization
  *     /hostPools/{hostPool}/sessionHosts/{sessionHost}/userSessions?api-version=2023-09-05`
  *
- * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+ * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
  */
 class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 
@@ -76,7 +79,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
 	public function getId(): string {
 		return 'azure-virtual-desktop';
@@ -87,7 +90,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
 	public function getLabel(): string {
 		return $this->l10n->t('Azure Virtual Desktop');
@@ -98,7 +101,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
 	public function getIcon(): string {
 		return 'Monitor';
@@ -109,7 +112,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
 	public function getRequiredApp(): ?string {
 		return null;
@@ -120,7 +123,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<int,string>
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
 	public function getCapabilities(): array {
 		return ['session-enumeration', 'user-mapping', 'audit-event-ingestion'];
@@ -138,7 +141,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 * @return array<int,array<string,mixed>> Normalised session summaries; empty when
 	 *                                        unconfigured or the upstream call fails.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
 	public function listSessions(
 		string $subscriptionId,
@@ -147,41 +150,108 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 		string $sessionHost,
 		array $filters = [],
 	): array {
-		$path = sprintf(
+		return $this->listHostSessions(
+			host: new SessionHostRef(
+				subscriptionId: $subscriptionId,
+				resourceGroup: $resourceGroup,
+				hostPool: $hostPool,
+				sessionHost: $sessionHost
+			)
+		);
+
+	}//end listSessions()
+
+	/**
+	 * Enumerate active user sessions on one session host.
+	 *
+	 * @param SessionHostRef $host The session host.
+	 *
+	 * @return array<int,array<string,mixed>> Normalised session summaries; empty when
+	 *                                        unconfigured or the upstream call fails.
+	 *
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
+	 */
+	public function listHostSessions(SessionHostRef $host): array {
+		$response = $this->brokeredRequest(method: 'GET', path: $this->sessionsPath(host: $host));
+
+		return array_map(
+			static fn (array $session): array => self::sessionSummary(session: $session),
+			self::answeredRows(response: $response)
+		);
+
+	}//end listHostSessions()
+
+	/**
+	 * The ARM `userSessions` path of a session host, every segment encoded.
+	 *
+	 * @param SessionHostRef $host The session host.
+	 *
+	 * @return string The path.
+	 */
+	private function sessionsPath(SessionHostRef $host): string {
+		return sprintf(
 			'/subscriptions/%s/resourceGroups/%s/providers/Microsoft.DesktopVirtualization'
 			. '/hostPools/%s/sessionHosts/%s/userSessions?api-version=%s',
-			rawurlencode($subscriptionId),
-			rawurlencode($resourceGroup),
-			rawurlencode($hostPool),
-			rawurlencode($sessionHost),
+			rawurlencode($host->subscriptionId),
+			rawurlencode($host->resourceGroup),
+			rawurlencode($host->hostPool),
+			rawurlencode($host->sessionHost),
 			self::ARM_API_VERSION
 		);
 
-		$response = $this->brokeredRequest(method: 'GET', path: $path);
+	}//end sessionsPath()
+
+	/**
+	 * The session rows of a 2xx answer, or none for anything else.
+	 *
+	 * @param array|null $response The brokered answer, null when unconfigured or failed.
+	 *
+	 * @return array<int,array<string,mixed>> The rows.
+	 */
+	private static function answeredRows(?array $response): array {
 		if ($response === null || $response['status'] < 200 || $response['status'] >= 300) {
 			return [];
 		}
 
-		$decoded = json_decode($response['body'], true);
+		return self::sessionRows(body: $response['body']);
+
+	}//end answeredRows()
+
+	/**
+	 * The `value` list of an ARM answer body, or none when it has no such list.
+	 *
+	 * @param string $body The answer body.
+	 *
+	 * @return array<int,array<string,mixed>> The rows.
+	 */
+	private static function sessionRows(string $body): array {
+		$decoded = json_decode($body, true);
 		if (is_array($decoded) === false || isset($decoded['value']) === false || is_array($decoded['value']) === false) {
 			return [];
 		}
 
-		return array_map(
-			static function (array $session): array {
-				$properties = ($session['properties'] ?? []);
-				return [
-					'id' => ($session['name'] ?? null),
-					'userPrincipalName' => ($properties['userPrincipalName'] ?? null),
-					'sessionState' => ($properties['sessionState'] ?? null),
-					'createTime' => ($properties['createTime'] ?? null),
-					'activeDirectoryUserName' => ($properties['activeDirectoryUserName'] ?? null),
-				];
-			},
-			$decoded['value']
-		);
+		return $decoded['value'];
 
-	}//end listSessions()
+	}//end sessionRows()
+
+	/**
+	 * The summary of one session row.
+	 *
+	 * @param array<string,mixed> $session The ARM session row.
+	 *
+	 * @return array<string,mixed> id, userPrincipalName, sessionState, createTime, activeDirectoryUserName.
+	 */
+	private static function sessionSummary(array $session): array {
+		$properties = ($session['properties'] ?? []);
+		return [
+			'id' => ($session['name'] ?? null),
+			'userPrincipalName' => ($properties['userPrincipalName'] ?? null),
+			'sessionState' => ($properties['sessionState'] ?? null),
+			'createTime' => ($properties['createTime'] ?? null),
+			'activeDirectoryUserName' => ($properties['activeDirectoryUserName'] ?? null),
+		];
+
+	}//end sessionSummary()
 
 	/**
 	 * Map an AVD session's `userPrincipalName` to a normalised identity shape.
@@ -190,7 +260,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array{userPrincipalName: ?string, displayName: ?string} Normalised mapping.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
 	public function mapSessionToUser(array $session): array {
 		$upn = ($session['userPrincipalName'] ?? null);
@@ -219,7 +289,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<string,mixed> Normalised audit-event row.
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 */
 	public function ingestAuditEvent(array $event): array {
 		return [
@@ -248,7 +318,7 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 	 *
 	 * @return array<int,array<string,mixed>>
 	 *
-	 * @spec openspec/changes/connector-category-adapter-scaffolding/tasks.md#task-2
+	 * @spec openspec/changes/archive/2026-09-29-connector-category-adapter-scaffolding/tasks.md#task-2
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) register/schema/objectId are mandated by
 	 *   IntegrationProvider but this adapter is instance-scoped, not object-scoped.
@@ -258,11 +328,13 @@ class AzureVirtualDesktopAdapter extends AbstractCategoryAdapterProvider {
 			return [];
 		}
 
-		return $this->listSessions(
-			subscriptionId: (string)$filters['subscriptionId'],
-			resourceGroup: (string)$filters['resourceGroup'],
-			hostPool: (string)$filters['hostPool'],
-			sessionHost: (string)$filters['sessionHost']
+		return $this->listHostSessions(
+			host: new SessionHostRef(
+				subscriptionId: (string)$filters['subscriptionId'],
+				resourceGroup: (string)$filters['resourceGroup'],
+				hostPool: (string)$filters['hostPool'],
+				sessionHost: (string)$filters['sessionHost']
+			)
 		);
 
 	}//end list()

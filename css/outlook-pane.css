@@ -1,0 +1,57 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * The Outlook task pane (templates/outlook-pane.php). Outlook frames the page
+ * in a narrow column, so it drops the public layout's background and reads
+ * as a plain panel in the Nextcloud theme's colours.
+ */
+#body-public.layout-base {
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+}
+
+#body-public.layout-base #content.app-public {
+	background: transparent;
+	min-height: 0;
+}
+
+.integriq-outlook-pane {
+	max-width: 480px;
+	padding: calc(var(--default-grid-baseline) * 4);
+	font-size: var(--default-font-size);
+	line-height: 1.5;
+}
+
+.integriq-outlook-pane h1 {
+	font-size: 1.25em;
+	font-weight: bold;
+	margin-bottom: calc(var(--default-grid-baseline) * 2);
+}
+
+.integriq-outlook-pane p {
+	margin-bottom: calc(var(--default-grid-baseline) * 3);
+}
+
+.integriq-outlook-pane__status:empty {
+	display: none;
+}
+
+.integriq-outlook-pane__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: calc(var(--default-grid-baseline) * 2);
+}
+
+.integriq-outlook-pane__actions button:first-child {
+	background-color: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+}
+
+/* The Word and Excel pane (templates/office-pane.php) adds a title field. */
+.integriq-outlook-pane__field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--default-grid-baseline);
+	margin-bottom: calc(var(--default-grid-baseline) * 3);
+}

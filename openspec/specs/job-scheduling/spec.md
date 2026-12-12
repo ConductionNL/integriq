@@ -7,8 +7,9 @@ status: done
 ## Purpose
 Schedules, runs, and logs Integriq background jobs. It registers jobs as Nextcloud timed tasks, sweeps and executes due jobs on a cron cadence (honouring enablement, next-run time, single-run, and force-run semantics), exposes manual run/test endpoints and a paginated job-log API, and periodically deletes expired call, job, and synchronization logs according to per-job and global retention.
 
-@e2e exclude backend job log API + cron scheduling internals (no browser UI) — covered by PHPUnit/Newman
+
 ## Requirements
+
 ### Requirement: Job log listing with pagination and filter parameters (REQ-001)
 
 `JobsController::logs(SearchService $searchService): JSONResponse` MUST
@@ -30,6 +31,7 @@ On any `\Exception`, the method MUST return `500` with body
 string).
 
 #### Scenario: pagination computes page and offset from query params
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - **GIVEN** `?_page=3&_limit=5`
 - **WHEN** `logs(...)` is called
@@ -37,6 +39,7 @@ string).
 - **AND** the response carries `page=3`
 
 #### Scenario: exception path returns 500 with localised error
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** OR throws `\Exception('db down')`
 - **WHEN** `logs(...)` is called
@@ -76,6 +79,7 @@ response is `500` with body `{ "error": "Failed to execute job: <message>" }`.
 Both methods carry `@NoAdminRequired` and `@NoCSRFRequired`.
 
 #### Scenario: run defaults to non-force execution
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a job that is not yet due and no `forceRun` in the body
 - **WHEN** `run('<uuid>')` is called
@@ -83,6 +87,7 @@ Both methods carry `@NoAdminRequired` and `@NoCSRFRequired`.
 - **AND** the response body is literal `null`
 
 #### Scenario: test always forces
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a disabled job
 - **WHEN** `test('<uuid>')` is called
@@ -90,6 +95,7 @@ Both methods carry `@NoAdminRequired` and `@NoCSRFRequired`.
 - **AND** the job runs anyway
 
 #### Scenario: missing job returns 404
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **WHEN** `run('does-not-exist')` is called
 - **THEN** the response status is 404
@@ -129,6 +135,7 @@ delegate execution to `JobService::run()` and MUST NOT inspect the
 - `setAllowParallelRuns(false)` — at most one instance at a time
 
 #### Scenario: every cron invocation calls JobService::run unconditionally
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a JobTask instance scheduled with arguments `{ jobId: 'abc', forceRun: true }`
 - **WHEN** NC's cron invokes `JobTask::run($argument)`
@@ -244,6 +251,7 @@ return `new DateTime('now +' . max($retentions) . 'milliseconds')`.
      that had fallen out of sync with already-shipped fixes. -->
 
 #### Scenario: scheduleJob registers a new JobTask entry
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a job with `isEnabled: true`, `jobListId: null`, no `scheduleAfter`
 - **WHEN** `scheduleJob($job)` is called
@@ -251,6 +259,7 @@ return `new DateTime('now +' . max($retentions) . 'milliseconds')`.
 - **AND** the saved job has the new `jobListId` populated
 
 #### Scenario: executeJob honours nextRun unless forced
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a job with `nextRun = now + 1 hour`, `isEnabled: true`
 - **WHEN** `executeJob($job, forceRun: false)` is called
@@ -258,6 +267,7 @@ return `new DateTime('now +' . max($retentions) . 'milliseconds')`.
 - **AND** the job action is NOT invoked
 
 #### Scenario: forceRun bypasses both isEnabled and nextRun
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a job with `isEnabled: false`, `nextRun: now + 1h`
 - **WHEN** `executeJob($job, forceRun: true)` is called
@@ -265,6 +275,7 @@ return `new DateTime('now +' . max($retentions) . 'milliseconds')`.
 - **AND** a SUCCESS / matching-level log is saved
 
 #### Scenario: rate-limit nextRun is honoured if later than the interval-based one
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** action returns `{ nextRun: <unix-timestamp 30 min from now>, level: 'SUCCESS' }`
 - **AND** the job's interval would have produced nextRun 10 min from now
@@ -272,6 +283,7 @@ return `new DateTime('now +' . max($retentions) . 'milliseconds')`.
 - **THEN** the saved `nextRun` is the rate-limit timestamp (rounded to next minute)
 
 #### Scenario: truncateMessage truncates with marker
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a message of 50_000 characters
 - **WHEN** `truncateMessage($msg, 10000)` is called
@@ -279,11 +291,13 @@ return `new DateTime('now +' . max($retentions) . 'milliseconds')`.
 - **AND** the marker reports original length 50000
 
 #### Scenario: calculateExpires returns null on indefinite
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **WHEN** `calculateExpires(3600000, 0)` is called
 - **THEN** the result is `null`
 
 #### Scenario: a throwing job's identity does not bleed into the next job (#1006)
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** two enabled jobs due in the same `run()` pass — job A configured
   with `userId: 'alice'` whose action throws, and job B with no `userId`
@@ -296,6 +310,7 @@ return `new DateTime('now +' . max($retentions) . 'milliseconds')`.
   (NOT `alice`)
 
 #### Scenario: a throwing job does not block the rest of the cron sweep (#1005)
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** three enabled, due jobs — job A (throws), job B, job C — in the
   same `run()` pass
@@ -353,6 +368,7 @@ The task is registered with:
 - `setAllowParallelRuns(true)` — concurrent sweeps allowed
 
 #### Scenario: each schema is cleaned in order
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **WHEN** `run()` is invoked
 - **THEN** `cleanupSchema('call_log')` is called first
@@ -361,6 +377,7 @@ The task is registered with:
 - **AND** then `cleanupSchema('synchronization_log')`
 
 #### Scenario: cleanupSchema soft-fails per object
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** OR returns 3 expired objects and `deleteObject` throws on the second
 - **WHEN** `cleanupSchema('call_log')` runs
@@ -446,6 +463,7 @@ _validation: false)`.
 record was closed**. A sweep that closes nothing logs nothing.
 
 #### Scenario: an abandoned run is closed as failed
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a `synchronization_run` with `status: running` whose `updatedAt` is
   45 minutes old
@@ -456,6 +474,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** an `info` line reports `closed 1 abandoned synchronization run(s).`
 
 #### Scenario: a recently-updated run is left alone
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a `running` record whose `updatedAt` is 60 seconds old
 - **WHEN** `run()` is invoked
@@ -463,6 +482,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** nothing is logged
 
 #### Scenario: a run killed before its first progress tick falls back
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a `running` record with no `updatedAt`, a `startedAt` 40 minutes old
 - **WHEN** `run()` is invoked
@@ -470,6 +490,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** the record is closed as `failed`
 
 #### Scenario: a record whose age cannot be established is not closed
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a `running` record with no parseable `updatedAt`, `startedAt` or
   `created`
@@ -478,6 +499,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** a `warning` names the uuid and says it is not being closed
 
 #### Scenario: one unwritable record does not abort the sweep
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** three stale records and `saveObject` throws on the second
 - **WHEN** `run()` is invoked
@@ -486,6 +508,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** the `info` line reports `closed 2`
 
 #### Scenario: a failed query aborts the tick without touching anything
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `findAll` throws
 - **WHEN** `run()` is invoked
@@ -493,6 +516,7 @@ record was closed**. A sweep that closes nothing logs nothing.
 - **AND** `saveObject` is never called
 
 #### Scenario: terminal runs are never re-opened or re-closed
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** records with `status: success` and `status: failed`
 - **WHEN** `run()` is invoked
@@ -532,7 +556,6 @@ record was closed**. A sweep that closes nothing logs nothing.
 - `STALE_AFTER_SECONDS` is `public`, so a test may assert against it rather than
   hard-coding 1800.
 
-
 ### Requirement: Work deferred off a request runs on the cron worker with its dispatch-time context (REQ-007)
 
 Work that an event listener triggers but that cannot change the outcome of the
@@ -558,6 +581,7 @@ A deferred job of this kind SHALL:
 @e2e exclude backend deferred-job dispatch and cron execution internals — covered by PHPUnit, not browser UI
 
 #### Scenario: the delete request returns without waiting for the cascade
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a `view` object with matching `extendview` objects
 - **WHEN** the view is deleted
@@ -565,6 +589,7 @@ A deferred job of this kind SHALL:
 - **AND** a deferred cascade job is queued to remove the extended views
 
 #### Scenario: the deferred job uses captured ids, not a re-resolution
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a queued cascade entry for a view that is now soft-deleted
 - **WHEN** the job runs
@@ -574,9 +599,147 @@ A deferred job of this kind SHALL:
   re-resolving the soft-deleted subject would have produced
 
 #### Scenario: OpenRegister unavailable between dispatch and run is reported, not faked
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a queued cascade entry
 - **WHEN** the job runs and the OpenRegister object service is unavailable
 - **THEN** the entries are dropped
 - **AND** the reason is recorded in the log rather than the job reporting a
   successful cascade
+
+### Requirement: A job can carry a calendar schedule instead of an interval (REQ-JCAL-001)
+
+The `job` schema MUST accept a `schedule` object whose `type` is `interval` or
+`calendar`. A calendar MUST carry weekdays, an optional day-of-month rule
+(`first`, `last`, `firstWorkingDay`, `lastWorkingDay` or a day number from 1
+to 31), one or more times of day, an IANA time zone and an optional list of
+dates to skip. A job without `schedule` MUST behave as `type: interval`.
+
+#### Scenario: a pull runs at seven on working days
+- GIVEN an administrator on the Jobs page editing a synchronization job
+- WHEN they choose "On a calendar", tick Monday to Friday, set 07:00 and time zone Europe/Amsterdam, and save
+- THEN the job's next run is the next weekday at 07:00 Amsterdam time
+- e2e: tests/e2e/job-calendar-schedule.spec.ts
+
+#### Scenario: an existing interval job is unchanged
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+- GIVEN a job saved before this change with `interval` 3600 and no `schedule`
+- WHEN it runs
+- THEN its next run is one hour later, as before
+
+### Requirement: The next run follows the calendar after success and after failure (REQ-JCAL-002)
+
+After a calendar job runs, `JobService` MUST set `nextRun` to the first
+calendar slot after the current time, whether the run succeeded or failed. A
+calendar job with no `nextRun`, or whose schedule changed since `nextRun` was
+computed, MUST get its next run computed and MUST NOT run on that tick.
+
+#### Scenario: the last working day of the month
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN a job with `dayOfMonth: lastWorkingDay` at 18:00 and 31 October 2026 falling on a Saturday
+- WHEN the calculator computes the next run from 1 October 2026
+- THEN the result is Friday 30 October 2026 at 18:00
+
+#### Scenario: a skipped date is skipped
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN a working-day job at 07:00 with 25 December 2026 in its skipped dates
+- WHEN the calculator computes the next run from 24 December 2026 at 08:00
+- THEN the result is Monday 28 December 2026 at 07:00
+
+#### Scenario: a failure waits for the next slot
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+- GIVEN a calendar job at 07:00 on working days whose run fails on Tuesday
+- WHEN `JobService` advances the timeline
+- THEN the next run is Wednesday at 07:00, not the next tick
+
+#### Scenario: an edited calendar is picked up
+- GIVEN a calendar job whose next run is Monday at 07:00
+- WHEN an administrator changes its time to 09:00
+- THEN on the next tick the next run becomes Monday at 09:00 and the job does not run early
+- @e2e exclude a cron tick; covered by PHPUnit on JobService::run
+
+### Requirement: The job form previews the next five run times (REQ-JCAL-003)
+
+The job form MUST show the next five run times of a calendar as the
+administrator edits it, computed by the same calculator the run loop uses,
+through `POST /api/jobs/schedule-preview`. The route MUST require the action
+`job.schedule-preview`.
+
+#### Scenario: the preview answers "which days"
+- GIVEN an administrator editing a calendar with `dayOfMonth: first` at 06:00
+- WHEN they change the rule to `firstWorkingDay`
+- THEN the preview lists the next five first working days at 06:00
+- e2e: tests/e2e/job-calendar-schedule.spec.ts
+
+### Requirement: A calendar job migrates to a flow only when a cron can say it (REQ-JCAL-004)
+
+The job to flow generator MUST translate a calendar with weekdays and whole
+times, and no day-of-month rule and no skipped dates, into a five-field cron
+per time of day. It MUST refuse any other calendar with a reason that names the
+field a cron cannot express, and MUST NOT round or drop it.
+
+#### Scenario: a weekday calendar becomes a cron
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+- GIVEN a job at 07:00 on Monday to Friday
+- WHEN the generator runs
+- THEN the generated flow's cron is `0 7 * * 1-5`
+
+#### Scenario: the last day of the month is refused
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+- GIVEN a job with `dayOfMonth: last`
+- WHEN the generator runs
+- THEN it refuses with a reason naming `dayOfMonth`, and no flow document is produced
+
+### Requirement: A scheduled job without a user acts as the system (REQ-JSYS-001)
+
+A job run started by the cron loop (`JobService::run()`) for a job without
+`userId` MUST call its action inside OpenRegister's `SystemOperationContext`
+(through `SystemWrite::run()`), for integriq's own bookkeeping and its target
+writes alike. A job with `userId` MUST keep acting as that user. A run started
+by a person (the run and test endpoints) or by an event delivery MUST NOT act as
+the system, whatever the job carries. When OpenRegister cannot grant the
+context, the run MUST be logged as an ERROR rather than run without it.
+
+#### Scenario: a shipped synchronization job runs on a clean cron
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+- GIVEN an enabled, due job without `userId` and a cron process with no session user
+- WHEN the cron loop runs it
+- THEN its action runs inside the system-operation context and its writes are not refused as Anonymous
+- AND the context has ended when the action returns or throws
+
+#### Scenario: a job with a user keeps that user
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+- GIVEN an enabled, due job with `userId: alice`
+- WHEN the cron loop runs it
+- THEN its action runs as alice, not as the system
+
+#### Scenario: a person cannot run a job as the system
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+- GIVEN a job without `userId`
+- WHEN a signed-in user runs it through the run or test endpoint
+- THEN its action runs as that user, not as the system
+
+### Requirement: A job with work left runs again on the next tick (REQ-JRES-001)
+
+When a job's action returns `resumeSoon: true`, the scheduler SHALL set the
+job's `nextRun` to now, so the next cron tick runs it again, instead of
+advancing it by the job's interval. `SynchronizationAction` SHALL return
+`resumeSoon: true` when the synchronization run's result carries `resume`
+(a batched source with batches left; a batch whose download failed does not
+carry it). A job that does not return the flag SHALL keep its interval.
+
+
+#### Scenario: a batched synchronization continues on the next tick
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+
+- **GIVEN** a synchronization job with a weekly interval whose run read one
+  batch of a larger JSONL file
+- **WHEN** the scheduler records the run
+- **THEN** the job's `nextRun` is no later than the next minute
+
+#### Scenario: a finished run keeps the interval
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+
+- **GIVEN** the same job whose run read the last batch
+- **WHEN** the scheduler records the run
+- **THEN** the job's `nextRun` is the run time plus its interval

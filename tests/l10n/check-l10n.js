@@ -3,6 +3,9 @@
 /**
  * l10n extraction / drift check — FRONTEND catalogue.
  *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
  * Scans the frontend source for translation calls — t('<app>', '...'),
  * n('<app>', '...', '...', n) and the $t/$n template variants — and asserts
  * every literal source string is present as a key in l10n/en.js.
@@ -26,11 +29,15 @@
  *
  * ## Plurals
  *
- * An n() call has TWO source strings but only ONE catalogue key — the singular.
- * The plural lives in that key's value as an array of the locale's nplurals
- * forms. So the plural source is never itself a required key, and --write emits
- * `[singular, plural]` for an n() key rather than a bare string (a string value
- * on a plural key renders blank at runtime).
+ * An n() call has TWO source strings, and @nextcloud/l10n 3 translatePlural
+ * looks it up under ONE combined key: `_<singular>_::_<plural>_`, whose value is
+ * an array of the locale's nplurals forms. That lookup key is the only place
+ * the forms are read from: an array stored under the bare singular alone is
+ * never consulted, so the string renders English in every locale while a
+ * singular-only check stays green (integriq#4405 found seven such plurals).
+ * So for an n() call this gate requires the singular key (as before) AND the
+ * lookup key, and --write emits `[singular, plural]` for both rather than a
+ * bare string (a string value on a plural key renders blank at runtime).
  *
  * Extraction is delegated to scripts/lib/l10n.js (vendored from openregister),
  * which reads real string literals — decoding \u/\x escapes and rejecting
@@ -58,9 +65,6 @@
  *   L10N_APP_ID   override the app id (default: the id en.js registers)
  *   L10N_SRC_DIR  override the source dir to scan (default: src)
  *   L10N_FILE     override the en.js path (default: l10n/en.js)
- *
- * SPDX-License-Identifier: EUPL-1.2
- * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  */
 
 'use strict'
@@ -68,7 +72,7 @@
 const fs = require('fs')
 const path = require('path')
 const {
-	loadJsTranslations,
+	loadSourceCatalogue,
 	serializeJs,
 	walk,
 	extractTranslationCalls,
@@ -91,7 +95,11 @@ if (!fs.existsSync(enFile)) {
 	process.exit(1)
 }
 
-const { app: registeredApp, translations, pluralForm } = loadJsTranslations(enFile)
+// en.js is generated from en.json without the entries equal to their key (a
+// t() call falls back to its key anyway), so the key set is en.js completed
+// from en.json. See loadSourceCatalogue in scripts/lib/l10n.js.
+const { app: registeredApp, translations, pluralForm } = loadSourceCatalogue(enFile)
+const enJsonFile = enFile.replace(/\.js$/, '.json')
 // The id en.js registers is the source of truth: it is what OC.L10N keys the
 // catalogue under at runtime, so a mismatch with package.json "name" would make
 // every t() call in src/ invisible to this scan.
@@ -103,11 +111,21 @@ const appId = process.env.L10N_APP_ID || registeredApp
 // locales while CI stayed green. See SRC_EXTS there.
 const files = walk(srcDir, SRC_EXTS)
 
-// key -> Set of "file:line". Only REAL catalogue keys land here: a t() key, or
-// an n() singular. An n() plural source is recorded in pluralOf instead.
+// key -> Set of "file:line". Only REAL catalogue keys land here: a t() key, an
+// n() singular, or an n() lookup key `_<singular>_::_<plural>_`. A bare n()
+// plural source is never a key of its own.
 const used = new Map()
-// n() singular -> its plural source string, for --write's forms array.
+// n() singular or lookup key -> [singular, plural], for --write's forms array.
 const pluralOf = new Map()
+
+/**
+ * The key @nextcloud/l10n translatePlural reads an n() call's forms from.
+ *
+ * @param {string} singular the n() singular source string
+ * @param {string} plural the n() plural source string
+ * @return {string} `_<singular>_::_<plural>_`
+ */
+const pluralLookupKey = (singular, plural) => `_${singular}_::_${plural}_`
 
 for (const file of files) {
 	const text = fs.readFileSync(file, 'utf8')
@@ -116,14 +134,20 @@ for (const file of files) {
 	for (const c of calls) {
 		const where = `${path.relative(ROOT, file)}:${posToLine(c.index)}`
 		// c.keys is [key] for t(), [singular, plural] for n().
-		const key = c.keys[0]
+		const keys = [c.keys[0]]
 		if (c.fn === 'n' && c.keys.length === 2) {
-			pluralOf.set(key, c.keys[1])
+			const forms = [c.keys[0], c.keys[1]]
+			const lookup = pluralLookupKey(c.keys[0], c.keys[1])
+			pluralOf.set(c.keys[0], forms)
+			pluralOf.set(lookup, forms)
+			keys.push(lookup)
 		}
-		if (!used.has(key)) {
-			used.set(key, new Set())
+		for (const key of keys) {
+			if (!used.has(key)) {
+				used.set(key, new Set())
+			}
+			used.get(key).add(where)
 		}
-		used.get(key).add(where)
 	}
 }
 
@@ -155,12 +179,24 @@ if (WRITE) {
 	// because en IS the source language (for any OTHER locale a value equal to
 	// its key is the one thing never to write — it is indistinguishable from a
 	// finished translation and so never gets revisited).
-	const merged = { ...translations }
+	const extracted = {}
 	for (const { key } of missing) {
 		// A plural key's value must be an array of this locale's nplurals forms;
 		// a bare string there renders blank at runtime.
-		merged[key] = pluralOf.has(key) ? [key, pluralOf.get(key)] : key
+		extracted[key] = pluralOf.has(key) ? [...pluralOf.get(key)] : key
 	}
+	if (enJsonFile !== enFile && fs.existsSync(enJsonFile)) {
+		// en.json is the source and en.js is generated from it, so the keys go
+		// into en.json; `npm run l10n:build` then regenerates en.js.
+		const doc = JSON.parse(fs.readFileSync(enJsonFile, 'utf8'))
+		doc.translations = { ...(doc.translations || {}), ...extracted }
+		fs.writeFileSync(enJsonFile, JSON.stringify(doc, null, 4) + '\n')
+		console.log(`l10n-check: WROTE ${missing.length} missing key(s) into `
+			+ `${path.relative(ROOT, enJsonFile)} (value === English source). `
+			+ 'Run `npm run l10n:build`, review the diff, then translate the other locales.')
+		process.exit(0)
+	}
+	const merged = { ...translations, ...extracted }
 	fs.writeFileSync(enFile, serializeJs({ app: appId, translations: merged, pluralForm }))
 	console.log(`l10n-check: WROTE ${missing.length} missing key(s) into `
 		+ `${path.relative(ROOT, enFile)} (value === English source). `

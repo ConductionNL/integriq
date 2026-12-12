@@ -28,7 +28,6 @@ names are documented against a real GO instance.
 - **GIVEN** the GO RIS API has not yet been investigated
 - **WHEN** the bundle `configurations/decidesk-ris-import/` is inspected
 - **THEN** it MUST contain no GO Source/Mapping/Synchronization files, and the investigation MUST be tracked as open tasks
-- @e2e exclude investigation/backlog spec, not a runnable flow — verified by absence of GO bundle files
 
 ### Requirement: GO importer SHALL target decidesk OR objects once built
 

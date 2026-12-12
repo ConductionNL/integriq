@@ -18,6 +18,9 @@
  * @link https://conduction.nl
  *
  * @spec openspec/specs/lti-platform/spec.md
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -27,7 +30,7 @@ namespace OCA\Integriq\Service\Lti;
 use OCA\Integriq\Exception\LtiValidationException;
 use OCA\Integriq\Service\AuthenticationService;
 use OCA\Integriq\Service\CallService;
-use OCA\Integriq\Service\EventService;
+use OCA\Integriq\Service\CloudEventEmitterInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\ICache;
 use OCP\ICacheFactory;
@@ -42,14 +45,13 @@ use Throwable;
  *
  * @spec openspec/specs/lti-platform/spec.md
  */
-class LtiAgsService {
+class LtiAgsService implements LtiAgsServiceInterface {
 
 	/**
 	 * AGS scope URIs (1EdTech LTI Advantage AGS 2.0).
 	 *
 	 * @var string
 	 */
-	public const SCOPE_LINEITEM = 'https://purl.imsglobal.org/spec/lti-ags/scope/lineitem';
 	public const SCOPE_SCORE = 'https://purl.imsglobal.org/spec/lti-ags/scope/score';
 	public const SCOPE_RESULT = 'https://purl.imsglobal.org/spec/lti-ags/scope/result.readonly';
 	public const SCOPE_NRPS = 'https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly';
@@ -61,6 +63,7 @@ class LtiAgsService {
 	 */
 	public const ALLOWED_SCOPES = [
 		self::SCOPE_LINEITEM,
+		self::SCOPE_LINEITEM_READONLY,
 		self::SCOPE_SCORE,
 		self::SCOPE_RESULT,
 		self::SCOPE_NRPS,
@@ -96,7 +99,7 @@ class LtiAgsService {
 	 * @param LtiKeyService $keyService This instance's own signing keys (Tool-role assertions).
 	 * @param AuthenticationService $authenticationService Reused `fetchOAuthTokens()` (Tool-role outbound grant).
 	 * @param CallService $callService Outbound HTTP call engine for the AGS REST call itself.
-	 * @param EventService $eventService Reused `emitCloudEvent()` (AGS score passback fan-out).
+	 * @param CloudEventEmitterInterface $eventService Reused `emitCloudEvent()` (AGS score passback fan-out).
 	 * @param ICacheFactory $cacheFactory Cache factory for issued-token storage.
 	 * @param LoggerInterface $logger Logger for issuance/dispatch outcomes.
 	 */
@@ -106,7 +109,7 @@ class LtiAgsService {
 		private readonly LtiKeyService $keyService,
 		private readonly AuthenticationService $authenticationService,
 		private readonly CallService $callService,
-		private readonly EventService $eventService,
+		private readonly CloudEventEmitterInterface $eventService,
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,
 	) {
@@ -122,47 +125,87 @@ class LtiAgsService {
 	 * RFC 7523 JWT-bearer client-credentials grant: exchange a signed
 	 * `client_assertion` for a deployment-scoped access token.
 	 *
-	 * @param string $clientAssertion The `client_assertion` JWT posted to `POST /api/lti/token`.
-	 * @param string $requestedScope Space-separated requested scopes.
-	 * @param string $deploymentUuid The `lti_deployment` this token is scoped to.
+	 * A conformant LTI Advantage token request carries no deployment (1EdTech
+	 * Security Framework 4.1): the tool is named by the assertion's `iss`/`sub`.
+	 * The token is still scoped to exactly one deployment (design.md D8,
+	 * REQ-LTI-007): the asserting tool's only deployment, or, for a tool with
+	 * several, the one the caller names in the optional `deployment_id`.
+	 *
+	 * @param string      $clientAssertion The `client_assertion` JWT posted to `POST /api/lti/token`.
+	 * @param string      $requestedScope  Space-separated requested scopes.
+	 * @param string|null $deploymentUuid  The `lti_deployment` to scope to; optional when the tool has one.
 	 *
 	 * @return array{access_token: string, token_type: string, expires_in: integer, scope: string}
 	 *
 	 * @throws LtiValidationException On any assertion/deployment/scope failure (no cross-deployment token — design.md D8).
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
+	 * @spec openspec/changes/archive/2026-11-26-connectors-lti-platform-launch/specs/lti-platform/spec.md#requirement-a-launched-tool-can-send-a-grade-back-to-the-placement-req-ltil-003
 	 */
-	public function issueAccessToken(string $clientAssertion, string $requestedScope, string $deploymentUuid): array {
-		[$payload, $tool] = $this->launchService->verifyIdTokenSignature(idToken: $clientAssertion, registrationType: 'lti_tool');
+	public function issueAccessToken(string $clientAssertion, string $requestedScope, ?string $deploymentUuid = null): array {
+		$request = new AgsTokenRequest(clientAssertion: $clientAssertion, requestedScope: $requestedScope);
+		$request->deploymentUuid = $deploymentUuid;
 
-		// RFC 7523: the assertion's iss and sub MUST both be the client's own
-		// identifier — anything else is a forged/mismatched assertion.
-		if (empty($payload['iss']) === true || $payload['iss'] !== ($payload['sub'] ?? null)) {
-			throw new LtiValidationException(message: 'client_assertion iss/sub mismatch', details: [], httpStatus: 400);
-		}
+		return $this->issueToken(request: $request);
+
+	}//end issueAccessToken()
+
+	/**
+	 * Verify the client assertion, scope the token to one deployment and grant only allowed scopes.
+	 *
+	 * @param AgsTokenRequest $request The token request.
+	 *
+	 * @return array{access_token: string, token_type: string, expires_in: int, scope: string}
+	 *
+	 * @throws LtiValidationException When the assertion, the deployment or a scope is refused.
+	 */
+	private function issueToken(AgsTokenRequest $request): array {
+		[$payload, $tool] = $this->launchService->verifyIdTokenSignature(idToken: $request->clientAssertion, registrationType: 'lti_tool');
+		$this->assertSelfIssued(payload: $payload);
 
 		// Reused from LtiLaunchService — converts AuthorizationService's
 		// generic AuthenticationException into an LtiValidationException
 		// (HTTP 401) rather than letting it escape uncaught.
 		$this->launchService->validateTiming(payload: $payload);
 
-		$deployment = $this->resolver->findDeploymentByUuid(deploymentUuid: $deploymentUuid);
-		if ($deployment === null) {
-			throw new LtiValidationException(message: 'Unknown lti_deployment', details: [], httpStatus: 400);
+		$grant = [
+			'deploymentUuid' => $this->tokenDeployment(toolUuid: $tool->getUuid(), deploymentUuid: $request->deploymentUuid),
+			'toolUuid' => $tool->getUuid(),
+			'scopes' => $this->grantedScopes(requestedScope: $request->requestedScope),
+		];
+
+		return $this->tokenResponse(accessToken: $this->cacheToken(grant: $grant), scopes: $grant['scopes']);
+
+	}//end issueToken()
+
+	/**
+	 * Refuse an assertion that is not the client's own: RFC 7523 wants iss and sub both to be its identifier.
+	 *
+	 * @param array<string, mixed> $payload The verified assertion's claims.
+	 *
+	 * @return void
+	 *
+	 * @throws LtiValidationException When iss is missing or differs from sub.
+	 */
+	private function assertSelfIssued(array $payload): void {
+		// RFC 7523: the assertion's iss and sub MUST both be the client's own
+		// identifier — anything else is a forged/mismatched assertion.
+		if (empty($payload['iss']) === true || $payload['iss'] !== ($payload['sub'] ?? null)) {
+			throw new LtiValidationException(message: 'client_assertion iss/sub mismatch', details: [], httpStatus: 400);
 		}
 
-		$deploymentData = $deployment->getObject();
-		if (($deploymentData['ltiToolId'] ?? null) !== $tool->getUuid()) {
-			// Per-deployment isolation (design.md D8): the asserting tool
-			// must own this deployment — never issue a token scoped to a
-			// deployment belonging to a different tool registration.
-			throw new LtiValidationException(
-				message: 'Deployment is not registered under the asserting tool',
-				details: [],
-				httpStatus: 403
-			);
-		}
+	}//end assertSelfIssued()
 
+	/**
+	 * The scopes granted: every requested one, which must all be allowed.
+	 *
+	 * @param string $requestedScope The space-separated scopes asked for.
+	 *
+	 * @return list<string> The granted scopes, in the order asked.
+	 *
+	 * @throws LtiValidationException When no scope is asked, or one is not allowed.
+	 */
+	private function grantedScopes(string $requestedScope): array {
 		$requestedScopes = array_values(array_filter(explode(' ', trim($requestedScope))));
 		if ($requestedScopes === []) {
 			throw new LtiValidationException(message: 'No scope requested', details: [], httpStatus: 400);
@@ -173,32 +216,95 @@ class LtiAgsService {
 			throw new LtiValidationException(message: 'Requested scope not permitted', details: ['scope' => $requestedScope], httpStatus: 400);
 		}
 
+		return $grantedScopes;
+
+	}//end grantedScopes()
+
+	/**
+	 * Mint an opaque access token and cache its grant for the token's lifetime.
+	 *
+	 * @param array{deploymentUuid: string, toolUuid: string, scopes: list<string>} $grant What the token allows.
+	 *
+	 * @return string The access token.
+	 */
+	private function cacheToken(array $grant): string {
 		$accessToken = bin2hex(random_bytes(32));
-		$this->tokenCache->set(
-			'token:' . $accessToken,
-			json_encode(
-				[
-					'deploymentUuid' => $deployment->getUuid(),
-					'toolUuid' => $tool->getUuid(),
-					'scopes' => $grantedScopes,
-				]
-			),
-			self::ACCESS_TOKEN_TTL_SECONDS
-		);
+		$this->tokenCache->set('token:' . $accessToken, json_encode($grant), self::ACCESS_TOKEN_TTL_SECONDS);
 
 		$this->logger->info(
 			'LtiAgsService: issued access token',
-			['deploymentUuid' => $deployment->getUuid(), 'scopes' => $grantedScopes]
+			['deploymentUuid' => $grant['deploymentUuid'], 'scopes' => $grant['scopes']]
 		);
 
+		return $accessToken;
+
+	}//end cacheToken()
+
+	/**
+	 * The token endpoint's answer.
+	 *
+	 * @param string $accessToken The access token.
+	 * @param list<string> $scopes The granted scopes.
+	 *
+	 * @return array{access_token: string, token_type: string, expires_in: int, scope: string}
+	 */
+	private function tokenResponse(string $accessToken, array $scopes): array {
 		return [
 			'access_token' => $accessToken,
 			'token_type' => 'Bearer',
 			'expires_in' => self::ACCESS_TOKEN_TTL_SECONDS,
-			'scope' => implode(' ', $grantedScopes),
+			'scope' => implode(' ', $scopes),
 		];
 
-	}//end issueAccessToken()
+	}//end tokenResponse()
+
+	/**
+	 * The one deployment a token for this tool is scoped to.
+	 *
+	 * @param string      $toolUuid       The asserting tool's registration uuid.
+	 * @param string|null $deploymentUuid A deployment the caller named, or null.
+	 *
+	 * @return string The deployment uuid.
+	 *
+	 * @throws LtiValidationException When the named deployment is unknown (400) or
+	 *                                not the tool's (403), or, unnamed, the tool has
+	 *                                no deployment or more than one (400).
+	 */
+	private function tokenDeployment(string $toolUuid, ?string $deploymentUuid): string {
+		if ($deploymentUuid !== null && $deploymentUuid !== '') {
+			$deployment = $this->resolver->findDeploymentByUuid(deploymentUuid: $deploymentUuid);
+			if ($deployment === null) {
+				throw new LtiValidationException(message: 'Unknown lti_deployment', details: [], httpStatus: 400);
+			}
+
+			if (($deployment->getObject()['ltiToolId'] ?? null) !== $toolUuid) {
+				// Per-deployment isolation (design.md D8): the asserting tool
+				// must own this deployment.
+				throw new LtiValidationException(
+					message: 'Deployment is not registered under the asserting tool',
+					details: [],
+					httpStatus: 403
+				);
+			}
+
+			return (string)$deployment->getUuid();
+		}
+
+		$deployments = $this->resolver->findDeploymentsForTool(toolUuid: $toolUuid);
+		if (count($deployments) === 1) {
+			return (string)$deployments[0]->getUuid();
+		}
+
+		if ($deployments === []) {
+			throw new LtiValidationException(message: 'The asserting tool has no deployment', details: [], httpStatus: 400);
+		}
+
+		throw new LtiValidationException(
+			message: 'The asserting tool has more than one deployment; name one with deployment_id',
+			details: ['deployments' => count($deployments)],
+			httpStatus: 400
+		);
+	}//end tokenDeployment()
 
 	/**
 	 * Resolve an issued access token to its bound deployment + granted scopes.
@@ -224,13 +330,13 @@ class LtiAgsService {
 	}//end resolveAccessToken()
 
 	/**
-	 * Enforce that a token is valid, carries the required scope, and is
-	 * bound to the given deployment (route-layer enforcement, REQ-LTI-007
+	 * Enforce that a token is valid, carries one of the accepted scopes, and
+	 * is bound to the given deployment (route-layer enforcement, REQ-LTI-007
 	 * scenario: cross-deployment access rejected 403).
 	 *
-	 * @param string $accessToken The bearer token value.
-	 * @param string $deploymentUuid The deployment the calling route is scoped to.
-	 * @param string $requiredScope The scope the endpoint requires.
+	 * @param string                    $accessToken    The bearer token value.
+	 * @param string                    $deploymentUuid The deployment the calling route is scoped to.
+	 * @param string|array<int, string> $requiredScope  The scope the endpoint requires, or the scopes any one of which suffices.
 	 *
 	 * @return array The resolved token data.
 	 *
@@ -238,13 +344,13 @@ class LtiAgsService {
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
 	 */
-	public function assertScopedToDeployment(string $accessToken, string $deploymentUuid, string $requiredScope): array {
+	public function assertScopedToDeployment(string $accessToken, string $deploymentUuid, string|array $requiredScope): array {
 		$tokenData = $this->resolveAccessToken(accessToken: $accessToken);
 		if ($tokenData === null) {
 			throw new LtiValidationException(message: 'Invalid or expired access token', details: [], httpStatus: 401);
 		}
 
-		if ($tokenData['deploymentUuid'] !== $deploymentUuid) {
+		if (($tokenData['deploymentUuid'] ?? null) !== $deploymentUuid) {
 			throw new LtiValidationException(
 				message: 'Access token is not scoped to this deployment',
 				details: [],
@@ -252,10 +358,11 @@ class LtiAgsService {
 			);
 		}
 
-		if (in_array(needle: $requiredScope, haystack: $tokenData['scopes'], strict: true) === false) {
+		$accepted = (array)$requiredScope;
+		if (array_intersect($accepted, (array)($tokenData['scopes'] ?? [])) === []) {
 			throw new LtiValidationException(
 				message: 'Access token lacks the required scope',
-				details: ['requiredScope' => $requiredScope],
+				details: ['requiredScope' => implode(' ', $accepted)],
 				httpStatus: 403
 			);
 		}
@@ -280,38 +387,68 @@ class LtiAgsService {
 	 * @spec openspec/specs/lti-platform/spec.md
 	 */
 	public function receiveScore(string $accessToken, string $deploymentUuid, string $lineItemId, array $scorePayload): array {
-		$this->assertScopedToDeployment(accessToken: $accessToken, deploymentUuid: $deploymentUuid, requiredScope: self::SCOPE_SCORE);
+		$score = new AgsScoreSubmission(accessToken: $accessToken, deploymentUuid: $deploymentUuid);
+		$score->lineItemId = $lineItemId;
+		$score->payload = $scorePayload;
 
-		$deployment = $this->resolver->findDeploymentByUuid(deploymentUuid: $deploymentUuid);
+		return $this->receiveSubmittedScore(score: $score);
+	}//end receiveScore()
+
+	/**
+	 * Check the token's scope and deployment, then publish the score as a CloudEvent.
+	 *
+	 * @param AgsScoreSubmission $score The posted score.
+	 *
+	 * @return array{messagesCreated: int}
+	 *
+	 * @throws LtiValidationException When the token is refused, or the deployment is unknown.
+	 */
+	private function receiveSubmittedScore(AgsScoreSubmission $score): array {
+		$this->assertScopedToDeployment(accessToken: $score->accessToken, deploymentUuid: $score->deploymentUuid, requiredScope: self::SCOPE_SCORE);
+
+		$deployment = $this->resolver->findDeploymentByUuid(deploymentUuid: $score->deploymentUuid);
 		if ($deployment === null) {
 			throw new LtiValidationException(message: 'Unknown lti_deployment', details: [], httpStatus: 400);
 		}
 
-		$deploymentData = $deployment->getObject();
-
-		// Never write directly to gradeSink — publish the CloudEvent and let
-		// the consuming app's own event_subscription (with its own
-		// mapping/authorization) do the write (design.md D7).
-		$messages = $this->eventService->emitCloudEvent(
-			type: self::AGS_SCORE_RECEIVED_EVENT_TYPE,
-			source: 'lti_deployment/' . $deployment->getUuid(),
-			subject: $lineItemId,
-			data: [
-				'deploymentUuid' => $deployment->getUuid(),
-				'deploymentId' => ($deploymentData['deploymentId'] ?? null),
-				'lineItemId' => $lineItemId,
-				'gradeSink' => ($deploymentData['gradeSink'] ?? null),
-				'score' => $scorePayload,
-			]
-		);
+		$messages = $this->publishScoreReceived(deployment: $deployment, score: $score);
 
 		$this->logger->info(
 			'LtiAgsService: score received, CloudEvent published',
-			['deploymentUuid' => $deployment->getUuid(), 'lineItemId' => $lineItemId, 'messagesCreated' => count($messages)]
+			['deploymentUuid' => $deployment->getUuid(), 'lineItemId' => $score->lineItemId, 'messagesCreated' => count($messages)]
 		);
 
 		return ['messagesCreated' => count($messages)];
-	}//end receiveScore()
+	}//end receiveSubmittedScore()
+
+	/**
+	 * Publish the score-received CloudEvent.
+	 *
+	 * Never write directly to gradeSink — publish the CloudEvent and let the
+	 * consuming app's own event_subscription (with its own
+	 * mapping/authorization) do the write (design.md D7).
+	 *
+	 * @param ObjectEntity $deployment The deployment.
+	 * @param AgsScoreSubmission $score The posted score.
+	 *
+	 * @return array The event messages created.
+	 */
+	private function publishScoreReceived(ObjectEntity $deployment, AgsScoreSubmission $score): array {
+		$deploymentData = $deployment->getObject();
+
+		return $this->eventService->emitCloudEvent(
+			type: self::AGS_SCORE_RECEIVED_EVENT_TYPE,
+			source: 'lti_deployment/' . $deployment->getUuid(),
+			subject: $score->lineItemId,
+			data: [
+				'deploymentUuid' => $deployment->getUuid(),
+				'deploymentId' => ($deploymentData['deploymentId'] ?? null),
+				'lineItemId' => $score->lineItemId,
+				'gradeSink' => ($deploymentData['gradeSink'] ?? null),
+				'score' => $score->payload,
+			]
+		);
+	}//end publishScoreReceived()
 
 	// =========================================================================
 	// REQ-LTI-008 — Tool-role outbound score publish / result read
@@ -506,42 +643,16 @@ class LtiAgsService {
 	 */
 	private function dispatchAgsCall(string $url, string $method, string $accessToken, ?array $body): array {
 		$parts = parse_url($url);
-		$location = (($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? ''));
-		if (isset($parts['port']) === true) {
-			$location .= ':' . $parts['port'];
-		}
 
-		$endpoint = ($parts['path'] ?? '');
-		if (isset($parts['query']) === true) {
-			$endpoint .= '?' . $parts['query'];
-		}
-
-		$source = new ObjectEntity();
-		$source->setUuid('lti-ags-adhoc');
-		$source->setObject(
-			[
-				'name' => 'LTI AGS call (ad-hoc, not persisted)',
-				'isEnabled' => true,
-				'location' => $location,
-			]
-		);
-
-		$config = [
-			'headers' => [
-				'Authorization' => 'Bearer ' . $accessToken,
-				'Content-Type' => 'application/vnd.ims.lis.v1.score+json',
-			],
-		];
-		if ($body !== null) {
-			$config['json'] = $body;
-		}
-
+		// Ad-hoc, never-persisted source: see LtiJwksResolverService::fetchJwks()
+		// for why its call is not written as a call log.
 		$callLog = $this->callService->call(
-			source: $source,
-			endpoint: $endpoint,
+			source: $this->adhocSource(parts: $parts),
+			endpoint: $this->endpointOf(parts: $parts),
 			method: $method,
-			config: $config,
-			read: ($method === 'GET')
+			config: $this->requestConfig(accessToken: $accessToken, body: $body),
+			read: ($method === 'GET'),
+			persistLog: false
 		);
 
 		$logData = $callLog->getObject();
@@ -552,4 +663,65 @@ class LtiAgsService {
 		];
 
 	}//end dispatchAgsCall()
+
+	/**
+	 * The ad-hoc, never-persisted source for the URL's scheme, host and port.
+	 *
+	 * @param array<string, int|string>|false $parts The parsed AGS URL.
+	 *
+	 * @return ObjectEntity
+	 */
+	private function adhocSource(array|false $parts): ObjectEntity {
+		$location = (($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? ''));
+		if (isset($parts['port']) === true) {
+			$location .= ':' . $parts['port'];
+		}
+
+		$source = new ObjectEntity();
+		$source->setUuid('lti-ags-adhoc');
+		$source->setObject(['name' => 'LTI AGS call (ad-hoc, not persisted)', 'isEnabled' => true, 'location' => $location]);
+
+		return $source;
+
+	}//end adhocSource()
+
+	/**
+	 * The URL's path with its query, as the endpoint on the ad-hoc source.
+	 *
+	 * @param array<string, int|string>|false $parts The parsed AGS URL.
+	 *
+	 * @return string
+	 */
+	private function endpointOf(array|false $parts): string {
+		$endpoint = (string)($parts['path'] ?? '');
+		if (isset($parts['query']) === true) {
+			$endpoint .= '?' . $parts['query'];
+		}
+
+		return $endpoint;
+
+	}//end endpointOf()
+
+	/**
+	 * The bearer and score content-type headers, with the JSON body for a POST.
+	 *
+	 * @param string     $accessToken The platform's bearer token.
+	 * @param array|null $body        The JSON body, or null for a GET.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function requestConfig(string $accessToken, ?array $body): array {
+		$config = [
+			'headers' => [
+				'Authorization' => 'Bearer ' . $accessToken,
+				'Content-Type' => 'application/vnd.ims.lis.v1.score+json',
+			],
+		];
+		if ($body !== null) {
+			$config['json'] = $body;
+		}
+
+		return $config;
+
+	}//end requestConfig()
 }//end class

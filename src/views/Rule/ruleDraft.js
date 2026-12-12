@@ -19,6 +19,8 @@
  * `serializeRuleConditions()` below.
  */
 
+import { loadState } from '@nextcloud/initial-state'
+
 /**
  * Default empty root-group used when a rule has no conditions yet (or when the
  * persisted value is not a recognisable JsonLogic group node). Centralised so
@@ -55,10 +57,18 @@ export function emptyRootGroup() {
  * matching backend arm breaks evaluation of every rule using it.
  *
  * Not the full set the backend accepts: `audit_trail`, `override`, `custom`,
- * `composite_fanout`, `referentienummer`, `avg_bsn_policy`, `selfurl_hal` and
- * `flow` also have match arms but no authoring UI, so they are deliberately
- * not offered. Rules of those types are seeded from configurations, and a rule
+ * `composite_fanout`, `referentienummer`, `avg_bsn_policy` and `selfurl_hal`
+ * also have match arms but no authoring UI, so they are deliberately not
+ * offered. (`flow` was in that list until its picker, `actionForms/FlowForm.vue`,
+ * landed with automation-endpoint-flow-trigger.) Rules of those types are seeded from configurations, and a rule
  * carrying one keeps it — nothing here rewrites a type that was not picked.
+ *
+ * `javascript` is not offered either, on purpose: integriq runs no scripts
+ * in Nextcloud, the register refuses the type, and the runtime fails a rule
+ * that still carries it (gateway-endpoint-transform-and-plugins REQ-GTP-003).
+ * `script` is the route for your own logic: it runs in OpenRegister's
+ * flow-code-runner app, and is offered only when that app is there (see
+ * offeredActionTypes()).
  *
  * The reverse gap also exists, in one place — see UNDISPATCHED_ACTION_TYPES.
  */
@@ -66,7 +76,6 @@ export const ACTION_TYPES = [
 	{ id: 'error', label: 'Error' },
 	{ id: 'mapping', label: 'Mapping' },
 	{ id: 'synchronization', label: 'Synchronization' },
-	{ id: 'javascript', label: 'JavaScript' },
 	{ id: 'authentication', label: 'Authentication' },
 	{ id: 'download', label: 'Download' },
 	{ id: 'upload', label: 'Upload' },
@@ -80,7 +89,58 @@ export const ACTION_TYPES = [
 	{ id: 'extend_external_input', label: 'Extend external input' },
 	{ id: 'webhook_signature', label: 'Webhook signature' },
 	{ id: 'approval', label: 'Approval' },
+	{ id: 'flow', label: 'Flow' },
+	{ id: 'script', label: 'Script' },
 ]
+
+/**
+ * Whether this instance can run a `script` rule: OpenRegister's
+ * `flow-code-runner` app is installed and answering. The page gets it as the
+ * `script_runtime` initial state; without it the type is not offered
+ * (sandboxed-tenant-scripts REQ-GTP-006).
+ *
+ * @return {boolean} True when the runner is there.
+ *
+ * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+ */
+export function scriptRuntimeAvailable() {
+	try {
+		return loadState('integriq', 'script_runtime', false) === true
+	} catch {
+		return false
+	}
+}
+
+/**
+ * The action types to offer: ACTION_TYPES without `script` when the runner is
+ * not there. A rule that already carries `script` keeps it; only the offer
+ * changes.
+ *
+ * @param {boolean} scriptRuntime Whether the script runner is available.
+ * @return {Array<{id: string, label: string}>} The offered types.
+ *
+ * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
+ */
+export function offeredActionTypes(scriptRuntime = scriptRuntimeAvailable()) {
+	return ACTION_TYPES.filter((entry) => entry.id !== 'script' || scriptRuntime === true)
+}
+
+/**
+ * Whether a rule draft is a `flow` rule that names no flow.
+ *
+ * `EndpointService::processFlowRule()` throws
+ * "flow rule type requires configuration.flow" for such a rule, so the first
+ * failure would be a partner's 500. The editors refuse it at save instead.
+ *
+ * @param {object} draft The rule draft (top-level `type`, `configuration`).
+ * @return {boolean} True when the draft is a flow rule without a flow id.
+ *
+ * @spec openspec/specs/rule-editor-ui/spec.md#requirement-an-administrator-can-start-a-flow-from-an-endpoint-rule-req-aft-001
+ */
+export function flowRuleMissingFlow(draft) {
+	if (draft?.type !== 'flow') return false
+	return String(draft?.configuration?.flow ?? '').trim() === ''
+}
 
 /**
  * Action types this UI offers that NO backend pipeline can dispatch.
@@ -190,42 +250,92 @@ export function emptyRuleDraft() {
  * @spec openspec/specs/rule-editor-ui/spec.md
  */
 export function normaliseConditions(raw) {
-	if (raw === null || raw === undefined || raw === '') {
+	if (isBlankConditions(raw)) {
 		return emptyRootGroup()
 	}
 	if (typeof raw === 'string') {
-		try {
-			return normaliseConditions(JSON.parse(raw))
-		} catch (_e) {
-			return emptyRootGroup()
-		}
+		return normaliseConditionText(raw)
 	}
 	if (Array.isArray(raw)) {
-		if (raw.length === 0) return emptyRootGroup()
-		// Single-item array wrapping a group → unwrap and recurse.
-		if (
-			raw.length === 1
-			&& raw[0]
-			&& typeof raw[0] === 'object'
-			&& !Array.isArray(raw[0])
-		) {
-			return normaliseConditions(raw[0])
-		}
-		// Multi-item array of leaves → wrap with AND.
-		return { and: raw }
+		return normaliseConditionList(raw)
 	}
-	if (typeof raw === 'object') {
-		const keys = Object.keys(raw)
-		if (
-			keys.length === 1
-			&& (keys[0] === 'and' || keys[0] === 'or')
-			&& Array.isArray(raw[keys[0]])
-		) {
-			return raw
-		}
-		return { and: [raw] }
+	return typeof raw === 'object' ? normaliseConditionObject(raw) : emptyRootGroup()
+}
+
+/**
+ * Whether a stored conditions value holds nothing: null, undefined or ''.
+ *
+ * @param {unknown} raw The stored value.
+ * @return {boolean} True when blank.
+ */
+function isBlankConditions(raw) {
+	return raw === null || raw === undefined || raw === ''
+}
+
+/**
+ * Normalise conditions stored as an object: a group as it is, a leaf wrapped
+ * in an AND group.
+ *
+ * @param {object} node The stored object.
+ * @return {object} JsonLogic group node.
+ */
+function normaliseConditionObject(node) {
+	return isConditionGroup(node) ? node : { and: [node] }
+}
+
+/**
+ * Normalise conditions stored as JSON text by the legacy raw editor.
+ *
+ * @param {string} text The stored text.
+ * @return {object} JsonLogic group node; an empty AND group when unparseable.
+ */
+function normaliseConditionText(text) {
+	try {
+		return normaliseConditions(JSON.parse(text))
+	} catch (_e) {
+		return emptyRootGroup()
 	}
-	return emptyRootGroup()
+}
+
+/**
+ * Normalise conditions stored as a list.
+ *
+ * @param {Array} list The stored list.
+ * @return {object} JsonLogic group node.
+ */
+function normaliseConditionList(list) {
+	if (list.length === 0) return emptyRootGroup()
+	// Single-item array wrapping a group → unwrap and recurse.
+	if (list.length === 1 && isPlainObject(list[0])) {
+		return normaliseConditions(list[0])
+	}
+	// Multi-item array of leaves → wrap with AND.
+	return { and: list }
+}
+
+/**
+ * Whether a value is a non-null object that is not an array.
+ *
+ * @param {unknown} value The value.
+ * @return {boolean} True for a plain object.
+ */
+function isPlainObject(value) {
+	return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+/**
+ * Whether an object is a JsonLogic group: one `and` or `or` key holding a list.
+ *
+ * @param {object} node The object.
+ * @return {boolean} True for a group node.
+ */
+function isConditionGroup(node) {
+	const keys = Object.keys(node)
+	return (
+		keys.length === 1
+		&& (keys[0] === 'and' || keys[0] === 'or')
+		&& Array.isArray(node[keys[0]])
+	)
 }
 
 /**

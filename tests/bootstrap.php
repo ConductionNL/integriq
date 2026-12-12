@@ -11,6 +11,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://openconnector.app
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -21,6 +24,13 @@ define('PHPUNIT_RUN', 1);
 // Include Composer's autoloader. Use `require` (not `require_once`) so the
 // ClassLoader instance is returned even when PHPUnit has already pulled it in.
 $autoloader = require __DIR__ . '/../vendor/autoload.php';
+
+// Namespaced pass-through shadows (tests/Support/function-shadows/) let a test
+// force the failure branch of a filesystem/class_exists/OpenSSL call. They must
+// be declared before any lib class runs: PHP caches where an unqualified call
+// resolves the first time it runs.
+require_once __DIR__ . '/Support/FunctionShadow.php';
+\OCA\Integriq\Tests\Support\FunctionShadow::loadShadows();
 
 // Whether a real Nextcloud will be bootstrapped at the foot of this file.
 //
@@ -46,11 +56,69 @@ $autoloader = require __DIR__ . '/../vendor/autoload.php';
 // (OCA\OpenRegister, OCA\Tables, OCA\Forms) stay unconditional: those apps
 // genuinely may not be installed, and their class_exists() guards do work,
 // because nothing else is racing to define them.
+//
+// "Present" means INSTALLED, not merely checked out. `lib/base.php` from a
+// source tree that was never installed (the workspace checkout above
+// apps-extra/ has a 0-byte config/config.php) still declares `OC` and builds
+// `\OC::$server` before it throws "Not installed". That server cannot be
+// undone (`OC::$server` is a typed static), so from then on every
+// `\OC::$server->get()` in the code under test hits a container that knows
+// none of this app's registrations and autowires from scratch; constructor
+// cycles then recurse until memory runs out (19 GB and 6 GB of swap in one
+// openregister run on 2026-09-08). The decision therefore has to be made
+// BEFORE base.php is loaded, on the `installed` flag in config/config.php.
+
+/**
+ * Tell whether a Nextcloud root is an INSTALLED instance, not just a source tree.
+ *
+ * @param string $ncRoot Candidate Nextcloud root.
+ *
+ * @return bool True when config/config.php declares `installed => true`.
+ */
+function integriq_nc_root_is_installed(string $ncRoot): bool
+{
+	$configFile = $ncRoot . '/config/config.php';
+	if (is_file($configFile) === false || filesize($configFile) === 0) {
+		return false;
+	}
+
+	// The config file is a plain `$CONFIG = [...]` script; including it in a
+	// closure keeps `$CONFIG` out of the global scope.
+	$config = (static function () use ($configFile): array {
+		$CONFIG = [];
+		try {
+			include $configFile;
+		} catch (\Throwable) {
+			return [];
+		}
+
+		if (is_array($CONFIG) === false) {
+			return [];
+		}
+
+		return $CONFIG;
+	})();
+
+	return ($config['installed'] ?? false) === true;
+}//end integriq_nc_root_is_installed()
+
+$ncRoot = realpath(__DIR__ . '/../../..');
 $ncBase = __DIR__ . '/../../../lib/base.php';
-$ncConfig = __DIR__ . '/../../../config/config.php';
 $ncPresent = (defined('OC_CONSOLE') === false
-	&& is_readable($ncConfig) === true
-	&& file_exists($ncBase) === true);
+	&& $ncRoot !== false
+	&& file_exists($ncBase) === true
+	&& integriq_nc_root_is_installed($ncRoot) === true);
+
+if ($ncPresent === false && defined('OC_CONSOLE') === false && $ncRoot !== false && file_exists($ncBase) === true) {
+	fwrite(
+		STDERR,
+		sprintf(
+			"[integriq/tests/bootstrap] Nextcloud root at %s is not an installed instance (config/config.php lacks installed => true); "
+			. "skipping lib/base.php and running with composer autoload and stubs only (pure-unit mode).\n",
+			$ncRoot
+		)
+	);
+}
 
 // Register the OCP/NCU namespaces from the nextcloud/ocp dev dependency so that
 // unit tests can run in a bare environment (no installed Nextcloud server). When
@@ -64,6 +132,55 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader && is_dir(__DIR__ . '/
 	}
 }
 
+// OpenRegister's PUBLISHED contracts. Not stubs: these are the real
+// files, shipped byte for byte by conduction/hydra-gates v1.18.0 and
+// held identical to openregister's own `lib/Contract/` by gate 67
+// (`openregister-contract-parity`). Loading the real definition is the
+// whole point: a hand-written double of a published contract is what
+// ADR-084 exists to stop.
+//
+// They need a `require_once` because the package declares no PSR-4
+// autoload for `OCA\OpenRegister\Contract\`; it ships the directory as
+// data. Verified against the installed vendor tree, not assumed:
+// `interface_exists()` on the resolver contract is false after a plain
+// composer install and true after this line.
+//
+// One source only. shillinq's run copied these files into its own repo
+// and dragged OpenRegister's `@spec` annotations along with them, which
+// the anchor gate then tried to resolve against the consuming repo:
+// seven findings for paths that were never going to be there. Reading
+// them out of vendor keeps the annotations pointing at the repo that
+// owns them.
+//
+// `RegisterSlugResolution` is a CLASS and `RegisterSlugResolverInterface`
+// an INTERFACE, so the guard has to ask both questions; a
+// `require_once` of an already-declared type is a fatal, not a no-op.
+$contractsDir = __DIR__ . '/../vendor/conduction/hydra-gates/hydra-gates/contracts';
+foreach (['RegisterSlugResolution', 'RegisterSlugResolverInterface', 'ObjectEntityInterface'] as $contract) {
+	$fqcn = 'OCA\\OpenRegister\\Contract\\' . $contract;
+	if (class_exists($fqcn) === true || interface_exists($fqcn) === true) {
+		continue;
+	}
+
+	if (is_file($contractsDir . '/' . $contract . '.php') === true) {
+		require_once $contractsDir . '/' . $contract . '.php';
+	}
+}
+
+// An integration run that names a Nextcloud server checkout gets that server's
+// real doctrine/dbal instead of the stubs below. The stubs carry only what the
+// unit tests touch, so a test that opens a real database connection (the
+// database adapter's live test) fails inside DBAL on a missing constant.
+// Only the Doctrine namespaces are mapped, not the server's whole 3rdparty.
+$ncRoot = getenv('INTEGRIQ_NC_ROOT');
+if ($autoloader instanceof \Composer\Autoload\ClassLoader
+	&& is_string($ncRoot) === true
+	&& is_dir($ncRoot . '/3rdparty/doctrine/dbal/src') === true
+) {
+	$autoloader->addPsr4('Doctrine\\DBAL\\', $ncRoot . '/3rdparty/doctrine/dbal/src/', true);
+	$autoloader->addPsr4('Doctrine\\Common\\', $ncRoot . '/3rdparty/doctrine/event-manager/src/', true);
+}
+
 // Register test stubs for Doctrine\DBAL\* (referenced at parse-time by OCP
 // QueryBuilder interfaces) and OCA\OpenRegister\* (peer app not in vendor).
 // Stubs are guarded by class_exists() so they never clobber a real class when
@@ -74,6 +191,7 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader && is_dir(__DIR__ . '/
 // classes are defined regardless of lookup-cache state.
 if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 	$stubsDir = __DIR__ . '/stubs';
+	$autoloader->addPsr4('OCA\\OpenRegister\\', $stubsDir . '/OCA/OpenRegister/');
 	if (is_dir($stubsDir) === true) {
 		// Doctrine\DBAL stubs — required by OCP\DB\QueryBuilder\IQueryBuilder
 		// and OCP\DB\QueryBuilder\IExpressionBuilder which reference constants
@@ -94,6 +212,15 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 
 			if (class_exists('Doctrine\\DBAL\\Query\\Expression\\ExpressionBuilder') === false) {
 				require_once $stubsDir . '/Doctrine/DBAL/Query/Expression/ExpressionBuilder.php';
+			}
+
+			// The connection, schema and type classes the database seam
+			// (DbalDatabaseConnection and its factory) calls, so its unit tests
+			// can drive it over mocks. Types before Schema: Column names Type.
+			if (class_exists('Doctrine\\DBAL\\Connection') === false) {
+				foreach (['Types/TypeRegistry', 'Types/Type', 'Schema/Column', 'Schema/View', 'Schema/AbstractSchemaManager', 'Result', 'Connection', 'DriverManager'] as $dbalStub) {
+					require_once $stubsDir . '/Doctrine/DBAL/' . $dbalStub . '.php';
+				}
 			}
 		}//end if
 
@@ -122,6 +249,28 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Db/ObjectEntity.php';
 		}
 
+		// OpenRegister's form submit path and destination validator, and the save
+		// options of main's object API, as on main (open-formulieren-submits-into-its-case).
+		// Schema first: FormDestination takes one; the save options last.
+		$formStubs = [
+			'OCA\\OpenRegister\\Db\\Schema' => '/OCA/OpenRegister/Db/Schema.php',
+			'OCA\\OpenRegister\\Exception\\FormSubmitRefusedException' => '/OCA/OpenRegister/Exception/FormSubmitRefusedException.php',
+			'OCA\\OpenRegister\\Service\\Form\\FormSubmitter' => '/OCA/OpenRegister/Service/Form/FormSubmitter.php',
+			'OCA\\OpenRegister\\Service\\Form\\FormSubmission' => '/OCA/OpenRegister/Service/Form/FormSubmission.php',
+			'OCA\\OpenRegister\\Service\\Form\\FormDestination' => '/OCA/OpenRegister/Service/Form/FormDestination.php',
+			'OCA\\OpenRegister\\Service\\Form\\FormDestinationValidatorInterface' => '/OCA/OpenRegister/Service/Form/FormDestinationValidatorInterface.php',
+			'OCA\\OpenRegister\\Service\\Form\\FormSubmitServiceInterface' => '/OCA/OpenRegister/Service/Form/FormSubmitServiceInterface.php',
+			'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\ObjectFindTarget' => '/OCA/OpenRegister/Kernel/Contracts/Value/ObjectFindTarget.php',
+			'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\SavePolicy' => '/OCA/OpenRegister/Kernel/Contracts/Value/SavePolicy.php',
+			'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\SaveActor' => '/OCA/OpenRegister/Kernel/Contracts/Value/SaveActor.php',
+			'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\ObjectSaveOptions' => '/OCA/OpenRegister/Kernel/Contracts/Value/ObjectSaveOptions.php',
+		];
+		foreach ($formStubs as $formClass => $formFile) {
+			if (class_exists($formClass) === false && interface_exists($formClass) === false) {
+				require_once $stubsDir . $formFile;
+			}
+		}
+
 		// The shared task entity + service the HITL mirror writes through
 		// (hitl-on-shared-tasks). The entity must load before the service:
 		// the service's signatures reference it.
@@ -129,12 +278,53 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Db/Task.php';
 		}
 
+		if (class_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Value\\TaskActorRef') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Value/TaskActorRef.php';
+		}
+
 		if (class_exists('OCA\\OpenRegister\\Service\\Task\\TaskService') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Task/TaskService.php';
 		}
 
+		if (class_exists('OCA\\OpenRegister\\Event\\TaskTerminalEvent') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Event/TaskTerminalEvent.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Kernel\\Contracts\\RenderSelection') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/RenderSelection.php';
+		}
+
 		if (class_exists('OCA\\OpenRegister\\Service\\ObjectService') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/ObjectService.php';
+		}
+
+		// openregister main's object API value objects (ObjectFindOptions and
+		// friends), which replaced the register:/schema: named arguments.
+		foreach (['ObjectFindTarget', 'ObjectFindOptions', 'ObjectSaveOptions', 'ObjectDeletion'] as $valueStub) {
+			if (class_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Value\\' . $valueStub) === false) {
+				require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Value/' . $valueStub . '.php';
+			}
+		}
+
+		// OpenRegister main's PermissionHandler::hasPermission() takes one
+		// PermissionAsk; DsoAccountRights builds it when the handler asks for it.
+		if (class_exists('OCA\\OpenRegister\\Service\\Object\\PermissionAsk') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Object/PermissionAsk.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Service\\ObjectServiceMapperAdapter') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/ObjectServiceMapperAdapter.php';
+		}
+
+		// OpenRegister's MCP attribute surface, copied from openregister
+		// development 8e001f4ec1 (hermiq-ai-tooling): the attribute, the opt-in
+		// interface, and the REAL scanner and validator, so the catalogue test
+		// reads IntegriqAgentTools the way OpenRegister does.
+		foreach (['Mcp/Attribute/McpTool', 'Mcp/IMcpScannableServices', 'Mcp/Service/Mcp/McpAnnotationValidator', 'Mcp/AttributeToolScanner'] as $mcpStub) {
+			$mcpClass = 'OCA\\OpenRegister\\' . str_replace('/', '\\', $mcpStub);
+			if (class_exists($mcpClass) === false && interface_exists($mcpClass) === false) {
+				require_once $stubsDir . '/OCA/OpenRegister/' . $mcpStub . '.php';
+			}
 		}
 
 		// A stub file that nothing requires is a stub that does not exist.
@@ -144,6 +334,43 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 		// naming nothing about a missing stub.
 		if (class_exists('OCA\\OpenRegister\\Service\\SystemOperationContext') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/SystemOperationContext.php';
+		}
+
+		// gate 23: integriq's inbound credential checks run in OpenRegister's
+		// AuthorizationService. These are the REAL files, copied byte for byte
+		// from openregister development 75088d6237 (#4361 landed), so the
+		// tests verify real signed tokens against OpenRegister's own code and
+		// not against a double. ConsumerMapper is the one stand-in: a required
+		// constructor argument integriq never lets the service read. Order
+		// matters: interfaces and value classes before the service.
+		foreach (
+			[
+				'Exception/AuthenticationException',
+				'Db/ConsumerMapper',
+				'Service/Consumer/ConsumerSource',
+				'Service/Consumer/ConsumerIdentity',
+				'Service/Consumer/ConsumerAuthorization',
+				'Service/Consumer/ResolvedConsumer',
+				'Service/Consumer/RsaJwsVerifier',
+				'Service/Consumer/JwtValidator',
+				'Service/Consumer/EndpointAllowList',
+				'Service/AuthorizationService',
+			] as $authStub
+		) {
+			$authClass = 'OCA\\OpenRegister\\' . str_replace('/', '\\', $authStub);
+			if (class_exists($authClass) === false && interface_exists($authClass) === false) {
+				require_once $stubsDir . '/OCA/OpenRegister/' . $authStub . '.php';
+			}
+		}
+
+		// The abstract base is a copy of OpenRegister's: it implements the
+		// interface and throws its NotImplementedException, so both load first.
+		if (interface_exists('OCA\\OpenRegister\\Service\\Integration\\IntegrationProvider') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Integration/IntegrationProvider.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Exception\\NotImplementedException') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Exception/NotImplementedException.php';
 		}
 
 		if (class_exists('OCA\\OpenRegister\\Service\\Integration\\AbstractIntegrationProvider') === false) {
@@ -167,6 +394,23 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 
 		if (class_exists('OCA\\OpenRegister\\Db\\SchemaMapper') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Db/SchemaMapper.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Service\\File\\FileTarget') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/File/FileTarget.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Service\\File\\FileTransfer') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/File/FileTransfer.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Service\\File\\FileUpload') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/File/FileUpload.php';
+		}
+
+		// The event apps contribute mapping Twig functions on.
+		if (class_exists('OCA\\OpenRegister\\Service\\RegisterMappingFunctionsEvent') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/RegisterMappingFunctionsEvent.php';
 		}
 
 		if (class_exists('OCA\\OpenRegister\\Service\\FileService') === false) {
@@ -202,6 +446,12 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 		// pre-existing, previously-unsurfaced gap.
 		if ($ncPresent === false && class_exists('OC\\AppFramework\\Http') === false) {
 			require_once $stubsDir . '/OC/AppFramework/Http.php';
+		}
+
+		// OC\AppFramework\DependencyInjection\DIContainer: the declared type of
+		// App::$container on NC 35, absent from nextcloud/ocp. Bare mode only.
+		if ($ncPresent === false && class_exists('OC\\AppFramework\\DependencyInjection\\DIContainer') === false) {
+			require_once $stubsDir . '/OC/AppFramework/DependencyInjection/DIContainer.php';
 		}
 
 		if (class_exists('OCA\\OpenRegister\\Service\\OrganisationService') === false) {
@@ -251,10 +501,10 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Credential/CredentialUpstreamException.php';
 		}
 
-		// Handoff engine stubs (open-formulieren-intake change). HandoffService
-		// is the real cross-app DI target OpenFormulierenIntakeService injects
-		// (same pattern as ObjectService); HandoffException/NotAuthorizedException
-		// are the typed failures it propagates.
+		// Handoff engine stubs (open-formulieren-intake change). Nothing in lib/
+		// injects HandoffService since open-formulieren-submits-into-its-case
+		// task 1.4; HandoffException/NotAuthorizedException stay for the tests
+		// that still name them.
 		if (class_exists('OCA\\OpenRegister\\Service\\Handoff\\HandoffService') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Handoff/HandoffService.php';
 		}
@@ -275,6 +525,17 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Exception/ValidationException.php';
 		}
 
+		// ReferentialIntegrityException and its DeletionAnalysis, copied from
+		// openregister development 98a3469c0f: what a permanent delete throws
+		// when another object restricts it (synchronisation-source-destruction-purge).
+		if (class_exists('OCA\\OpenRegister\\Dto\\DeletionAnalysis') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Dto/DeletionAnalysis.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Exception\\ReferentialIntegrityException') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Exception/ReferentialIntegrityException.php';
+		}
+
 		// OCA\OpenRegister\Event\Object{Created,Updated,Deleted}Event stubs —
 		// peer app not in vendor. Used by outbound-webhooks-activation's
 		// CloudEventListenerTest to construct real event instances (PHPUnit
@@ -282,6 +543,10 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 		// and mocking them would not exercise the
 		// getObject()/getNewObject()/getOldObject() shape this listener
 		// depends on).
+		if (class_exists('OCA\\OpenRegister\\Event\\RegistrySubscriptionRequestedEvent') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Event/RegistrySubscriptionRequestedEvent.php';
+		}
+
 		if (class_exists('OCA\\OpenRegister\\Event\\ObjectCreatedEvent') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Event/ObjectCreatedEvent.php';
 		}
@@ -292,6 +557,63 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 
 		if (class_exists('OCA\\OpenRegister\\Event\\ObjectDeletedEvent') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Event/ObjectDeletedEvent.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Event\\ObjectDeletingEvent') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Event/ObjectDeletingEvent.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Event\\ObjectLeavingEvent') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Event/ObjectLeavingEvent.php';
+		}
+
+		if (interface_exists('OCA\\OpenRegister\\Notifications\\Service\\Notification\\RecipientResolverInterface') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Notifications/Service/Notification/RecipientResolverInterface.php';
+		}
+
+		// OpenRegister's scheduled-notification grammar and its annotation
+		// validator with the rule validators it delegates to, copied verbatim
+		// from openregister main (0f8e856049) so the register's scheduled
+		// rules are validated, parsed and matched by the code that runs them
+		// live. Interfaces first: the validator implements one.
+		if (interface_exists('OCA\\OpenRegister\\Service\\Notification\\ReferencedAddressNotifierInterface') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Notification/ReferencedAddressNotifierInterface.php';
+		}
+
+		$notificationClasses = [
+			'NotificationAnnotationValidatorInterface',
+			'ScheduledFilterGrammar',
+			'ScheduledFilterPosition',
+			'ScheduledFilterClause',
+			'ScheduledFilterDates',
+			'ScheduledFilterParser',
+			'ScheduledFilterTarget',
+			'ScheduledFilterEvaluator',
+			'ForcedChannelPolicy',
+			'DeclaredTrigger',
+			'RecipientEntry',
+			'NotificationRuleContext',
+			'NotificationSchemaFacts',
+			'NotificationTriggerValidator',
+			'NotificationRecipientValidator',
+			'NotificationContentValidator',
+			'NotificationDigestValidator',
+			'NotificationTransportValidator',
+			'NotificationAnnotationValidator',
+		];
+		foreach ($notificationClasses as $notificationClass) {
+			$notificationFqcn = 'OCA\\OpenRegister\\Notifications\\Service\\Notification\\'.$notificationClass;
+			if (class_exists($notificationFqcn) === false && interface_exists($notificationFqcn) === false) {
+				require_once $stubsDir . '/OCA/OpenRegister/Notifications/Service/Notification/'.$notificationClass.'.php';
+			}
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Event\\ObjectCreatingEvent') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Event/ObjectCreatingEvent.php';
+		}
+
+		if (class_exists('OCA\\OpenRegister\\Event\\ObjectUpdatingEvent') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Event/ObjectUpdatingEvent.php';
 		}
 
 		// nextcloud-event-hub: the four OCP\Calendar\Events\* stubs that used to
@@ -337,6 +659,12 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 		// The leaf `IntegriqAdmin` (Settings + Sections) and
 		// `InitializeActions` classes extend these directly, so autoloading
 		// the subclass requires the parent to resolve.
+		foreach (['SettingsPlacement', 'SectionAppearance', 'AdminFormServices'] as $settingsValue) {
+			if (class_exists('OCA\\OpenRegister\\AppHost\\Settings\\' . $settingsValue) === false) {
+				require_once $stubsDir . '/OCA/OpenRegister/AppHost/Settings/' . $settingsValue . '.php';
+			}
+		}
+
 		if (class_exists('OCA\\OpenRegister\\AppHost\\Settings\\GenericAdminSettings') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/AppHost/Settings/GenericAdminSettings.php';
 		}
@@ -358,6 +686,10 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 		// must exist before they are parsed — exactly the compile-time
 		// reference the runtime `class_exists()` guard in Application.php
 		// exists to avoid resolving on an instance without a flow engine.
+		if (class_exists('OCA\\OpenRegister\\Service\\Flow\\FlowNodeCall') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/FlowNodeCall.php';
+		}
+
 		if (interface_exists('OCA\\OpenRegister\\Service\\Flow\\IFlowNode') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/IFlowNode.php';
 		}
@@ -419,23 +751,63 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 		if (class_exists('OCA\\OpenRegister\\Service\\Flow\\FlowNodeResumeState') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/FlowNodeResumeState.php';
 		}
+
+		// Contract-sweep-reports-completed: ContractSweepNode `implements
+		// IFlowEndNode`, a marker interface, so its own type satisfies the
+		// connectivity check without a trailing `openregister.end` node, which
+		// used to make every generated sync report `stopped` instead of
+		// `completed`. Verbatim copy of the real OpenRegister file.
+		if (interface_exists('OCA\\OpenRegister\\Service\\Flow\\IFlowEndNode') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/IFlowEndNode.php';
+		}
+
+		// Flow-run-step-summaries: SourcePaginateNode, ContractMatchNode,
+		// ContractCommitNode and ContractSweepNode all write a per-hop summary
+		// (fetched/paged counts, contract outcome tallies, commit counts, swept
+		// count) onto the run log through this handle, the same mechanism
+		// FlowMessagingService already uses for `report.messaging`. A subset of
+		// the real OpenRegister class (see the stub's own docblock).
+		if (class_exists('OCA\\OpenRegister\\Service\\Flow\\FlowStepReport') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Service/Flow/FlowStepReport.php';
+		}
 	}
 }
 
-// Bootstrap Nextcloud only when the config file is readable (i.e., in a
-// properly provisioned dev/CI environment). Skip silently in standalone mode —
-// OCP stubs are sufficient for unit-only test suites.
+// Bootstrap Nextcloud only when the root is an installed instance (i.e., in a
+// properly provisioned dev/CI environment). A bare source tree was reported
+// above and runs in pure-unit mode: OCP stubs are sufficient for unit-only
+// test suites.
 //
 // $ncPresent, decided at the top of this file, is the same condition; the core
 // and vendor stubs above were skipped precisely because this block is about to
 // run and provide the real classes.
 if ($ncPresent === true) {
-	if (file_exists($ncBase) === true) {
-		try {
-			require_once $ncBase;
-		} catch (\Throwable $e) {
-			// NC not fully installed — unit tests continue with vendor stubs only.
-		}
+	try {
+		require_once $ncBase;
+	} catch (\Throwable $e) {
+		// The tree IS installed, so the dangerous case this guard exists for
+		// (loading a bare source tree) did not happen. base.php still failed
+		// part-way.
+		//
+		// This does NOT abort. `OC::$server` is a typed static, so a half-built
+		// container cannot be unset, and aborting was tried: it turned all six
+		// PHPUnit legs red on a suite that passes (humaniq, 2026-09-08). The
+		// runaway this guard exists for needs an autowiring lookup to reach the
+		// poisoned container, this app has none in lib, and phpunit.xml's 2G cap
+		// bounds one anyway.
+		//
+		// So: say plainly that the container is unreliable, and let the pure unit
+		// tests run. A container-bound test failing loudly is the intended outcome.
+		fwrite(
+			STDERR,
+			sprintf(
+				"[integriq/tests/bootstrap] Nextcloud at %s could not finish booting (%s).\n"
+				. "  \\OC::\$server now holds a HALF-BUILT container and cannot be unset. Pure unit tests\n"
+				. "  continue; anything resolving a service from that container is UNVERIFIED by this run.\n",
+				$ncRoot,
+				$e->getMessage()
+			)
+		);
 	}
 
 	// Load Test\TestCase and other NC test classes (NC convention).

@@ -53,6 +53,7 @@ canvas's own editor behaviour is covered by `@conduction/nextcloud-vue`'s
 own test suite, not duplicated here).
 
 ## Requirements
+
 ### Requirement: Flow steps execute sequentially in `order` (REQ-001)
 
 The system MUST provide a `flow` OpenRegister schema (register
@@ -70,7 +71,6 @@ that entity's existing service method — `CallService::call()` for `call`,
 `EventService::emitCloudEvent()` for `event`. No step type's dispatch MUST
 reimplement the logic of the service it calls.
 
-@e2e exclude backend flow execution engine — covered by PHPUnit, not browser UI
 
 #### Scenario: a 3-step flow (call → mapping → synchronization) runs in order
 
@@ -107,7 +107,6 @@ seeded once at flow start from the triggering request so step conditions
 MAY reference `request.parameters.*`, matching how an endpoint rule's
 JsonLogic condition can already do so.
 
-@e2e exclude backend flow context threading — covered by PHPUnit, not browser UI
 
 #### Scenario: a step's output becomes the next step's input
 
@@ -129,7 +128,6 @@ downstream service called) and recorded in `flow_run_log` with
 `status: skipped`. A step with no `condition` (absent or empty) MUST
 always run.
 
-@e2e exclude backend condition evaluation — covered by PHPUnit, not browser UI
 
 #### Scenario: a false condition skips the step
 
@@ -165,7 +163,6 @@ MUST cause the flow run to fail with a fatal error (not a silent skip),
 regardless of any step's individual `onError` policy — an unresolvable
 branch target is a configuration error, not a runtime step failure.
 
-@e2e exclude backend branch step evaluation — covered by PHPUnit, not browser UI
 
 #### Scenario: branch selects the first matching target
 
@@ -215,7 +212,6 @@ rejection, the flow run's status MUST be set to `stopped`. On timeout
 run's status MUST be set per the approval step's `onTimeout` config,
 matching the endpoint-rule case's `onTimeout` semantics.
 
-@e2e exclude backend approval suspend/resume — covered by PHPUnit, not browser UI
 
 #### Scenario: an approval step suspends the run
 
@@ -261,7 +257,6 @@ MUST catch the throwable, record `flow_run_log` for that step with
   runs can be filtered/queried separately from cleanly-stopped ones (an
   operator worklist, matching the existing `SyncDeadLetters` pattern).
 
-@e2e exclude backend error-policy dispatch — covered by PHPUnit, not browser UI
 
 #### Scenario: onError stop halts the run on the failing step
 
@@ -293,7 +288,7 @@ MUST catch the throwable, record `flow_run_log` for that step with
 The system MUST support triggering `FlowRunnerService::run()` from four
 surfaces, each reusing an existing trigger mechanism rather than
 introducing a new scheduler: (a) a cron-scheduled `job` OR object whose
-`jobClass` is `OCA\Integriq\Action\FlowAction`, resolved and
+`jobClass` is `OCA\Integriq\Service\Job\FlowAction`, resolved and
 `run($arguments)`-invoked by `JobService::executeJob()` exactly as any
 other job action; (b) a `flow` rule action type added to
 `EndpointService::processRules()`'s existing type dispatch, valid for
@@ -306,12 +301,11 @@ Flow detail page calling `POST /api/flows/{id}/run`, which invokes
 `FlowRunnerService::run()` synchronously and returns the resulting
 `flow_run`.
 
-@e2e exclude backend job/rule/event trigger wiring — covered by PHPUnit/Newman, not browser UI (manual-trigger UI is covered under REQ-009)
 
 #### Scenario: a cron job triggers a flow
 
 - **GIVEN** an enabled `job` OR object with `jobClass:
-  'OCA\Integriq\Action\FlowAction'` and `arguments: { flowId: '<uuid>' }`
+  'OCA\Integriq\Service\Job\FlowAction'` and `arguments: { flowId: '<uuid>' }`
 - **WHEN** `JobService::run()` sweeps due jobs and calls
   `FlowAction::run($arguments)`
 - **THEN** `FlowRunnerService::run()` is invoked for the referenced flow
@@ -345,7 +339,6 @@ per REQ-003) MUST append a `flow_run_log` entry with `stepOrder`, `type`,
 `status` (`completed` | `skipped` | `failed`), `startedAt`, `finishedAt`,
 and `error` (present only when `status: failed`).
 
-@e2e exclude backend trace persistence — covered by PHPUnit, not browser UI
 
 #### Scenario: a completed run's log reflects every step outcome
 
@@ -429,11 +422,9 @@ replaced by a uniformity rule:
 - **AND** the typed step list remains reachable as the keyboard-operable
   authoring surface for the same flow
 
-@e2e exclude graph view not yet offered — the canvas is introduced with the
 OpenRegister engine relocation (ADR-065); this scenario becomes testable when
 the Flow pages gain a graph view, and the step-list scenarios above cover the
 current UI
-
 
 ### Requirement: The Flow detail page is a draft editor, not a live one (REQ-010)
 
@@ -463,8 +454,6 @@ while the route says flow B will PUT A's steps over B on the next save.
 - **WHEN** they Discard
 - **THEN** the name and the step list return to what was loaded
 - **AND** Save and Discard are no longer offered
-- @e2e exclude requires a seeded flow with steps and a multi-field edit —
-  covered by the store's unit tests
 
 #### Scenario: switching flows does not carry the draft across
 
@@ -472,7 +461,6 @@ while the route says flow B will PUT A's steps over B on the next save.
 - **WHEN** the route changes to flow B
 - **THEN** flow B is loaded from the server and the editor shows B's steps
 - **AND** a subsequent save writes B, never A
-- @e2e exclude needs two seeded flows and a route change mid-edit — covered by
   the store's unit tests
 
 ### Requirement: A flow is validated before it can be saved (REQ-011)
@@ -506,15 +494,12 @@ an error.
 - **WHEN** they trigger a manual run
 - **THEN** a flow run is created for that flow
 - **AND** its status is reflected on the page without a reload
-- @e2e exclude needs a runnable seeded flow and a run to complete — covered by
-  `tests/e2e/ci/flow-controls.spec.ts` and by the engine's unit tests
 
 #### Scenario: a suspended run is not shown as a failure
 
 - **GIVEN** a flow whose most recent run is suspended at an approval step
 - **WHEN** the detail page renders its last-run state
 - **THEN** it is presented as awaiting action, not as an error
-- @e2e exclude requires an approval-suspended run — covered by the engine's
   unit tests
 
 ### Requirement: The step row authors the same conditions the engine evaluates (REQ-013)
@@ -537,7 +522,6 @@ document.
 - **GIVEN** an admin editing a `branch` step in a flow with three steps
 - **WHEN** they add a branch and open its target picker
 - **THEN** the options are the flow's existing step orders
-- @e2e exclude needs a seeded multi-step branch flow — covered by the step
   row's unit tests
 
 #### Scenario: clearing a condition removes it rather than storing an empty one
@@ -564,16 +548,12 @@ the operator has asked for any of them.
 - **WHEN** the admin expands that run in the run log
 - **THEN** the run's per-step entries are fetched and listed with their type,
   status and any error
-- @e2e exclude needs a flow with recorded runs — covered by
-  `tests/e2e/ci/flow-controls.spec.ts`, which creates a run, and by the
-  engine's unit tests
 
 #### Scenario: an empty history says so
 
 - **GIVEN** a flow that has never run
 - **WHEN** the admin opens its run log
 - **THEN** an empty state is shown rather than an empty list
-- @e2e exclude covered by `tests/e2e/ci/flow-controls.spec.ts`
 
 ### Requirement: A node that calls a Source once per item dispatches those calls concurrently (REQ-015)
 
@@ -618,7 +598,6 @@ would be the regression this requirement exists to prevent.
 - **WHEN** the step's `onError` policy is `continue`
 - **THEN** the failing item carries the error record and the succeeding item
   keeps its response, exactly as it did when the node looped
-- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php`
 
 #### Scenario: an out-of-bounds endpoint on a later item prevents every call
 
@@ -650,14 +629,12 @@ the editor holds unsaved state.
   and a `callLog`
 - **WHEN** the engine asks the node for that entry's actions
 - **THEN** links to the Source and to the CallLog are returned
-- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php`
 
 #### Scenario: an entry from another node type earns nothing
 
 - **GIVEN** a log entry written by a node this app does not own
 - **WHEN** the engine asks this node for its actions
 - **THEN** no links are returned, rather than links built from absent ids
-- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php`
 
 ### Requirement: Integriq's Flow pages are the shared canvas over the one native flow store (REQ-017)
 
@@ -698,3 +675,150 @@ operator just created.
 - **AND** a hard document reload of the same URL resolves to the same flow rather than the
   dashboard
 - @e2e flow-orchestration::flow-detail-renders-the-shared-canvas
+
+### Requirement: A flow reads and writes a register schema as a reference table (REQ-018)
+
+A small table of reference data (code lists, lookup values, per-partner settings) SHALL be a register schema in OpenRegister, and a flow SHALL read and update it through OpenRegister's object read and object write nodes (`openregister.object-read`, `openregister.object-write` with create, update and upsert). Integriq SHALL NOT keep a table store of its own for this.
+
+#### Scenario: A flow looks up a value in a reference table
+
+- **GIVEN** a register schema `codes` with an object `{code: "A1", label: "Aanvraag"}`
+- **WHEN** a flow runs an object read node on that schema filtered on `code = A1`
+- **THEN** the next node receives the object with `label = "Aanvraag"`
+
+#### Scenario: A flow updates a reference table
+
+- **GIVEN** the same schema
+- **WHEN** a flow runs an object write node in upsert mode with `{code: "A1", label: "Aanvraag omgevingsvergunning"}`
+- **THEN** the existing object is updated in place and no second object with code `A1` is created
+
+### Requirement: Integriq MUST NOT declare its own flow schema
+
+A schema slug is global on a shared OpenRegister, and OpenRegister declares
+`flow` as a core schema. An app that declares the same slug makes both
+definitions resolvable from one bare `$ref`, and the wrong one can answer.
+
+Integriq's flows are OpenRegister `flow` objects. Integriq contributes node
+types through `RegisterFlowNodesEvent`.
+
+#### Scenario: The register declares no flow schema
+- GIVEN Integriq's shipped register descriptors
+- WHEN gate-106 checks them against the fleet slug baseline
+- THEN no descriptor declares the slug `flow`
+
+#### Scenario: The live row is removed, not merely undeclared
+- GIVEN an instance that imported Integriq's former `flow` schema
+- WHEN `occ openregister:schemas:prune-retired --app integriq --slug flow --apply` runs
+- THEN the schema row is deleted and every referencing register is unlinked
+- AND a second run reports the slug as not found
+
+### Requirement: Integriq MUST run every flow on OpenRegister's engine
+
+Integriq has no flow runner of its own. Every path that starts a flow (Run on
+the Flows page, a job, an event subscription, an endpoint rule) hands an
+OpenRegister flow uuid to OpenRegister's flow engine. A flow picker offers
+OpenRegister's flows by uuid.
+
+#### Scenario: An id the engine does not know is not found
+- GIVEN a flow id that OpenRegister's engine does not have
+- WHEN any Integriq path asks to run it
+- THEN the answer is 404 and no other runner is asked
+
+#### Scenario: An OpenRegister without the engine answers unavailable
+- GIVEN an OpenRegister that offers no flow service
+- WHEN any Integriq path asks to run a flow
+- THEN the answer is 503 and names the missing engine
+
+#### Scenario: A run the retired runner paused cannot be approved
+- GIVEN a pending approval_request that carries a `flowRunId` of the retired runner
+- WHEN an approver approves it
+- THEN the answer is 410 and the request stays pending and unchanged
+- AND when the approver rejects it, the old flow_run is stopped
+
+### Requirement: Integriq MUST contribute a node for every step type it retires
+
+Retiring the step vocabulary without a node for each type leaves a migrated
+flow that cannot run. The failure is silent in the way flow failures usually
+are: the run reports a step it cannot dispatch, and the work simply does not
+happen.
+
+#### Scenario: Every former step type has a node
+- GIVEN the former step vocabulary call, mapping, synchronization, event, approval, branch
+- WHEN the flow node registry is enumerated with Integriq enabled
+- THEN each type resolves to a registered node
+
+#### Scenario: An approval step pauses and resumes
+- GIVEN a migrated flow whose approval node awaits a signal
+- WHEN the request is approved
+- THEN the run resumes on the approve edge
+- AND when it is rejected the run takes the reject edge
+
+### Requirement: The migration MUST preserve branch targets
+
+A `branch` step references its targets by step `order`, which is a stable
+identifier rather than an array position. A migration that renumbers loses
+every branch.
+
+#### Scenario: Branch targets survive translation
+- GIVEN a flow whose branch step names nextStepOrder 40 and defaultNextStepOrder 50
+- WHEN the flow is translated to nodes and edges
+- THEN the branch node's edges point at the nodes whose ids are 40 and 50
+
+#### Scenario: A flow with duplicate step orders is refused
+- GIVEN a flow with two steps carrying order 20
+- WHEN the translator runs
+- THEN it refuses the flow, as FlowRunnerService::run() refuses it today
+- AND it does not emit a graph with one of the two nodes missing
+
+### Requirement: The migration MUST translate branch conditions onto the engine's item
+
+`FlowRunnerService` evaluates a branch condition against the FlowToken slots
+(`syncInputAmended`, `syncOutputAmended`, `requestOriginal`, `requestAmended`);
+OpenRegister's engine evaluates it against `{json, binary, itemIndex,
+itemCount, context, subject}`. A condition copied verbatim reads keys the
+engine's document does not have, is false on every run and sends every run
+down the else. The translator MUST rewrite each path onto the item for the
+step whose result reaches the branch, and MUST refuse the flow, naming the
+path, where the item has no counterpart.
+
+#### Scenario: A condition after a call reads the node's response
+- GIVEN a branch after a call step whose condition reads `syncOutputAmended.statusCode`
+- WHEN the flow is translated
+- THEN the switch exit's condition reads `json.response.status`
+- AND it holds on the engine's item for exactly the responses it held for in the runner
+
+#### Scenario: A condition after a mapping reads the record
+- GIVEN a branch after a mapping step whose condition reads `syncInputAmended.urgent`
+- WHEN the flow is translated
+- THEN the switch exit's condition reads `json.urgent`
+
+#### Scenario: A condition the engine cannot answer is refused
+- GIVEN a branch whose condition reads `requestOriginal.method`, or the result of a synchronization or event step, or a result that differs between the paths into the branch
+- WHEN the translator runs
+- THEN it refuses the flow with one sentence naming the step and the path
+- AND it does not emit a graph whose branch always takes the else
+
+### Requirement: A run-if step condition migrates to a skip gate
+
+When a retired step-list flow is migrated to a graph, a step's run-if
+`condition` SHALL become that node's step-level `condition` with
+`conditionMode: "skip"` (openregister#14528), instead of refusing the flow:
+the retired runner skipped such a step and went on, and the gate passes the
+item on unchanged. The condition SHALL be rewritten onto the item exactly as a
+branch condition is, against the result that reaches the step. Because a
+skipped step leaves the earlier result in place, a step after a conditioned
+step SHALL be treated as fed by either result, so a later condition that reads
+the previous result has no single translation when the two differ and is
+refused by name. A run-if condition the gate cannot carry (an unsafe operator,
+a path with no counterpart on the item, an OpenRegister without step
+conditions) SHALL still be refused, naming the step.
+
+#### Scenario: A run-if mapping step after a call
+
+- **GIVEN** a call step (order 10) and a mapping step (order 20) with
+  `condition: {"==": [{"var": "syncOutputAmended.statusCode"}, 200]}`
+- **WHEN** the flow is migrated
+- **THEN** node `step-20` carries `conditionMode: "skip"` and
+  `condition: {"==": [{"var": "json.response.status"}, 200]}`
+
+@e2e exclude migration with no screen of its own; asserted by phpunit:FlowStepsToGraphTranslatorTest and FlowBranchFeedsTest

@@ -4,6 +4,7 @@
 import {
 	buildManifest,
 	CnPageRenderer,
+	createLeanWebHistory,
 	defaultPageTypes,
 	registerFlowNodeEditor,
 	registerIcons,
@@ -18,6 +19,7 @@ import { generateUrl } from '@nextcloud/router'
 import { createApp, defineAsyncComponent, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
+import formatters from './formatters.js'
 import { setRouter } from './handlers/routerRef.js'
 import appIcons from './icons.js'
 import bundledManifest from './manifest.json'
@@ -42,7 +44,8 @@ import './publicpath.js'
 // register files so the registry can never drift behind the icons the
 // manifests name (ADR-077).
 // Library CSS — must be an explicit import (webpack tree-shakes side-effect imports from aliased packages)
-import '@conduction/nextcloud-vue/css/index.css'
+// The library stylesheet is linked by templates/index.php (css/nextcloud-vue.css,
+// copied by LibraryStylesheetCopy), not inserted from this bundle as text.
 // GridStack CSS. `gridstack` is a *required* peerDependency of
 // @conduction/nextcloud-vue (CnDashboardGrid / CnWidgetGrid import `GridStack`
 // from it) and the library deliberately bundles neither the JS nor the CSS, so
@@ -219,7 +222,8 @@ const router = createRouter({
 	// still 404 correctly) and verified live before this line changed: a
 	// never-before-hit deep path returned 200/text-html. This was the only
 	// missing piece.
-	history: createWebHistory(routerBase()),
+	// The lean history saves the scroll position without a forced layout when the page is left.
+	history: createLeanWebHistory(createWebHistory, routerBase()),
 	routes: routesFromManifest(mergedManifest),
 })
 
@@ -246,6 +250,9 @@ const customComponentsProp = { ...customComponents }
 // resolve `type:"custom"` page components under nc-vue@2. Shallow-cloned for the
 // same extensibility reason as the maps above.
 const registryProp = { ...registry }
+// Column formatters (connection-registry D8): shallow-cloned for the same
+// extensibility reason as the maps above.
+const formattersProp = { ...formatters }
 
 const app = createApp({
 	// Pure Vue 3 (ADR-066): native render() with `h` from 'vue'. Props pass
@@ -255,6 +262,7 @@ const app = createApp({
 			manifest: mergedManifest,
 			customComponents: customComponentsProp,
 			registry: registryProp,
+			formatters: formattersProp,
 			pageTypes: pageTypesProp,
 		}),
 })

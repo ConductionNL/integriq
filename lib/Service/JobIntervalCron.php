@@ -29,7 +29,7 @@
  *
  * @link https://www.Integriq.nl
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ namespace OCA\Integriq\Service;
 /**
  * Translates a job interval in seconds into a cron expression.
  *
- * @spec openspec/changes/flow-native-synchronization/design.md
+ * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
  */
 final class JobIntervalCron {
 
@@ -77,7 +77,7 @@ final class JobIntervalCron {
 	 *
 	 * @return integer The interval; 0 or less when there is none usable.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function secondsOf(mixed $interval): int {
 		if (is_numeric($interval) === false) {
@@ -94,7 +94,7 @@ final class JobIntervalCron {
 	 *
 	 * @return string|null The five-field cron, or null when a cron cannot say it.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function cronFor(int $seconds): ?string {
 		return (self::CRON_FOR_INTERVAL[$seconds] ?? null);
@@ -105,7 +105,7 @@ final class JobIntervalCron {
 	 *
 	 * @return array<int, integer> The intervals, in seconds, ascending.
 	 *
-	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function expressibleIntervals(): array {
 		return array_keys(self::CRON_FOR_INTERVAL);

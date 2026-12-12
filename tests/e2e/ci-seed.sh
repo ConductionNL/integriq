@@ -499,6 +499,27 @@ fi
 
 echo "[ci-seed] Integriq register + schemas provisioned."
 
+# ── 3c. Let sources call the instance under test (integriq#1004) ─────────────
+# Every outbound call passes the EgressGuard, which refuses plain http and
+# loopback targets unless the host is on `egress_allowed_hosts`. The specs and
+# the newman collection point their mock sources at this instance itself
+# (http://localhost, its own status.php), so allow exactly that host. Both
+# jobs need it, so it runs before the register-only exit below.
+EGRESS_HOST="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname or "")' "$BASE")"
+EGRESS_HOSTS="localhost,127.0.0.1"
+case ",${EGRESS_HOSTS}," in
+	*",${EGRESS_HOST},"*|",,") ;;
+	*) EGRESS_HOSTS="${EGRESS_HOSTS},${EGRESS_HOST}" ;;
+esac
+EGRESS_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -u "${USER_NAME}:${USER_PASS}" \
+	-H 'OCS-APIRequest: true' -X POST --data-urlencode "value=${EGRESS_HOSTS}" \
+	"${BASE}/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/egress_allowed_hosts" || true)"
+if [ "$EGRESS_CODE" = "200" ]; then
+	echo "[ci-seed] egress_allowed_hosts = ${EGRESS_HOSTS}"
+else
+	echo "::warning::could not set integriq egress_allowed_hosts (HTTP ${EGRESS_CODE}); sources pointing at this instance will be refused."
+fi
+
 # ── 3b. Stop here for API-only consumers (SEED_SCOPE=register) ───────────────
 # The `Integration Tests (Newman)` job needs EXACTLY steps 1-3 and nothing
 # else: every request in the collection is an HTTP API call, and that job
@@ -605,14 +626,12 @@ echo "[ci-seed] done."
 # Installing would push the app's whole demo dataset into every list the suite
 # asserts on. `demo-data-setup-step.spec.ts` exercises the install deliberately.
 #
-# Uses the workflow's own exported credentials rather than this script's, so it
-# does not depend on where in the file it sits.
-#
 # Tolerant on purpose: an app whose wizard has no demo-data step answers 400
 # here, and that is not a seeding failure.
-DEMO_BASE="${BASE_URL:-${NEXTCLOUD_URL:-http://localhost:8080}}"
+# Uses the target and credentials resolved at the top, so off CI it never
+# reaches the shared dev container.
 DEMO_CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 300 \
-	-u "${ADMIN_USER:-admin}:${ADMIN_PASSWORD:-admin}" -X POST \
+	-u "${USER_NAME}:${USER_PASS}" -X POST \
 	-H 'Content-Type: application/json' -H 'OCS-APIRequest: true' --data '{}' \
-	"${DEMO_BASE}/index.php/apps/integriq/api/setup/action/skip-demo-data" || echo 000)"
+	"${BASE}/index.php/apps/integriq/api/setup/action/skip-demo-data" || echo 000)"
 echo "[ci-seed] POST setup/action/skip-demo-data -> HTTP ${DEMO_CODE}"

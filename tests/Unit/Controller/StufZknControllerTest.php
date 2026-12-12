@@ -10,7 +10,7 @@
  * @copyright 2026 Conduction B.V.
  * @license   EUPL-1.2
  *
- * @spec openspec/changes/stuf-zkn-bridge/tasks.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/tasks.md
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -25,7 +25,7 @@ use OCA\Integriq\Exception\StufZknProviderException;
 use OCA\Integriq\Exception\StufZknTranslationException;
 use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\StufZknSyncService;
-use OCA\Integriq\Service\WebhookSignatureService;
+use OCA\Integriq\Service\Intake\WebhookGate;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
 use OCP\IL10N;
@@ -39,7 +39,7 @@ use Psr\Log\LoggerInterface;
  * Tests for the StUF-ZKN inbound SOAP endpoint (signature gate, Bv03 reply on success) and the
  * authenticated outbound push endpoint.
  *
- * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md
+ * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md
  */
 class StufZknControllerTest extends TestCase {
 
@@ -54,9 +54,9 @@ class StufZknControllerTest extends TestCase {
 	private $syncService;
 
 	/**
-	 * @var WebhookSignatureService|\PHPUnit\Framework\MockObject\MockObject
+	 * @var WebhookGate|\PHPUnit\Framework\MockObject\MockObject
 	 */
-	private $signatureService;
+	private $gate;
 
 	/**
 	 * @var IUserSession|\PHPUnit\Framework\MockObject\MockObject
@@ -93,7 +93,7 @@ class StufZknControllerTest extends TestCase {
 
 		$this->request = $this->createMock(IRequest::class);
 		$this->syncService = $this->createMock(StufZknSyncService::class);
-		$this->signatureService = $this->createMock(WebhookSignatureService::class);
+		$this->gate = $this->createMock(WebhookGate::class);
 		$this->userSession = $this->createMock(IUserSession::class);
 		$this->actionAuth = $this->createMock(ActionAuthService::class);
 		$this->l = $this->createMock(IL10N::class);
@@ -117,7 +117,7 @@ class StufZknControllerTest extends TestCase {
 			'integriq',
 			$this->request,
 			$this->syncService,
-			$this->signatureService,
+			$this->gate,
 			$this->userSession,
 			$this->actionAuth,
 			$this->l,
@@ -126,74 +126,8 @@ class StufZknControllerTest extends TestCase {
 
 	}//end buildController()
 
-	/**
-	 * No stuf-zkn source configured at all fails the inbound endpoint closed (401) — no secret
-	 * to verify against.
-	 *
-	 * @return void
-	 */
-	public function testInboundWithNoSourceConfiguredReturns401(): void {
-		$this->syncService->method('resolveActiveSource')
-			->willThrowException(new StufZknProviderException(message: 'no source'));
-		$this->signatureService->expects($this->never())->method('verify');
 
-		$response = $this->controller->inbound();
 
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-
-	}//end testInboundWithNoSourceConfiguredReturns401()
-
-	/**
-	 * An unsigned/tampered inbound request is rejected 401 before any processing.
-	 *
-	 * @return void
-	 */
-	public function testInboundInvalidSignatureReturns401BeforeAnySideEffect(): void {
-		$source = new ObjectEntity();
-		$source->setObject(['configuration' => ['webhookSignature' => ['secret' => 'whsec_test']]]);
-		$this->syncService->method('resolveActiveSource')->willReturn($source);
-		$this->signatureService->method('verify')->willReturn(false);
-
-		$this->syncService->expects($this->never())->method('receiveInbound');
-
-		$response = $this->controller->inbound();
-
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
-		$this->assertSame('invalid signature', $response->getData()['error']);
-
-	}//end testInboundInvalidSignatureReturns401BeforeAnySideEffect()
-
-	/**
-	 * A verified inbound request is routed to receiveInbound() and its Bv03/Fo03 reply is
-	 * returned verbatim as an XML body.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/changes/stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#requirement-inbound-soap-endpoint-with-bv03-fo03-shaping-req-005
-	 */
-	public function testInboundVerifiedRequestReturnsSyncServiceReplyVerbatim(): void {
-		$source = new ObjectEntity();
-		$source->setObject(['configuration' => ['webhookSignature' => ['secret' => 'whsec_test']]]);
-		$this->syncService->method('resolveActiveSource')->willReturn($source);
-		$this->signatureService->method('verify')->willReturn(true);
-
-		$ackXml = '<soap:Envelope><soap:Body><StUF:Bv03Bericht/></soap:Body></soap:Envelope>';
-		$this->syncService->expects($this->once())->method('receiveInbound')->willReturn($ackXml);
-
-		$response = $this->controller->inbound();
-
-		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame($ackXml, $response->render());
-
-		// Response::getHeaders() needs a booted \OC (it appends the CSP
-		// header via the server container), so read the raw protected
-		// headers property instead — standalone-suite safe (mirrors
-		// ConfigurationControllerTest::testExportReturnsAttachmentWithServiceDocument()).
-		$property = new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers');
-		$headers = $property->getValue($response);
-		$this->assertSame('text/xml; charset=utf-8', $headers['Content-Type']);
-
-	}//end testInboundVerifiedRequestReturnsSyncServiceReplyVerbatim()
 
 	/**
 	 * An unauthenticated caller gets 401 on the outbound push endpoint without reaching the
@@ -314,4 +248,97 @@ class StufZknControllerTest extends TestCase {
 		$this->assertSame('stuf_zkn_send_failed', $response->getData()['error']);
 
 	}//end testOutboundMapsProviderFailureTo502()
+
+	/**
+	 * outbound() asks for the `stuf-zkn.push` action, and a caller refused it
+	 * never reaches the sync service.
+	 *
+	 * @return void
+	 */
+	public function testOutboundStopsACallerRefusedThePushAction(): void {
+		$this->request->method('getParams')->willReturn(['zaak' => ['id' => 'z-1'], 'verwerkingssoort' => 'T']);
+		$this->actionAuth->expects($this->once())->method('requireAction')
+			->with($this->anything(), 'stuf-zkn.push')
+			->willThrowException(new \OCP\AppFramework\OCS\OCSForbiddenException('no'));
+		$this->syncService->expects($this->never())->method('sendNotification');
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->controller->outbound();
+
+	}//end testOutboundStopsACallerRefusedThePushAction()
+
+	/**
+	 * A missing zaak is refused like a missing verwerkingssoort, and both reach
+	 * the sync service once there.
+	 *
+	 * @return void
+	 */
+	public function testOutboundNeedsBothFieldsAndPassesThem(): void {
+		$this->request->method('getParams')->willReturnOnConsecutiveCalls(
+			['verwerkingssoort' => 'T'],
+			['zaak' => ['id' => 'z-1'], 'verwerkingssoort' => 'W']
+		);
+		$this->syncService->expects($this->once())->method('sendNotification')
+			->with(['id' => 'z-1'], 'W')->willReturn(['ref' => 'r']);
+
+		$this->assertSame(
+			['error' => 'missing_fields', 'message' => 'The "zaak" and "verwerkingssoort" fields are required'],
+			$this->controller->outbound()->getData()
+		);
+		$this->assertSame(['ref' => 'r'], $this->controller->outbound()->getData());
+
+	}//end testOutboundNeedsBothFieldsAndPassesThem()
+
+	/**
+	 * The failure envelopes carry the exception's message, and only a
+	 * provider failure is logged.
+	 *
+	 * @return void
+	 */
+	public function testOutboundFailureEnvelopes(): void {
+		$this->request->method('getParams')->willReturn(['zaak' => ['id' => 'z-1'], 'verwerkingssoort' => 'T']);
+		$this->syncService->method('sendNotification')->willReturnOnConsecutiveCalls(
+			$this->throwException(new \OCA\Integriq\Exception\StufZknTranslationException(message: 'bad zaak')),
+			$this->throwException(new \OCA\Integriq\Exception\StufZknProviderException(message: 'No active StUF-ZKN source here')),
+			$this->throwException(new \OCA\Integriq\Exception\StufZknProviderException(message: 'HTTP 500'))
+		);
+		$this->logger->expects($this->exactly(2))->method('warning');
+
+		$first = $this->controller->outbound();
+		$this->assertSame([Http::STATUS_BAD_REQUEST, ['error' => 'invalid_kennisgeving', 'message' => 'bad zaak']], [$first->getStatus(), $first->getData()]);
+		$second = $this->controller->outbound();
+		$this->assertSame([Http::STATUS_SERVICE_UNAVAILABLE, ['error' => 'not_configured', 'message' => 'No active StUF-ZKN source here']], [$second->getStatus(), $second->getData()]);
+		$third = $this->controller->outbound();
+		$this->assertSame([Http::STATUS_BAD_GATEWAY, ['error' => 'stuf_zkn_send_failed', 'message' => 'HTTP 500']], [$third->getStatus(), $third->getData()]);
+
+	}//end testOutboundFailureEnvelopes()
+
+	/**
+	 * A kennisgeving is answered with the sync service's reply as XML, run as
+	 * the identified account; a refused write answers the gate's not-stored
+	 * response and a refused identification is answered as is.
+	 *
+	 * @return void
+	 */
+	public function testInboundAnswersTheReplyOrTheGatesRefusal(): void {
+		$refusal = new \OCP\AppFramework\Http\JSONResponse(['error' => 'bad signature'], Http::STATUS_UNAUTHORIZED);
+		$identity = new \OCA\Integriq\Service\Dso\DsoIdentity($this->createMock(IUser::class), 'c-1');
+		$this->gate->method('identify')->willReturnOnConsecutiveCalls($refusal, $identity, $identity);
+		$this->syncService->method('receiveInbound')->with('')->willReturn('<Bv03/>');
+		$this->gate->expects($this->exactly(2))->method('deliver')->willReturnOnConsecutiveCalls(
+			$this->returnCallback(fn ($who, callable $operation) => $operation()),
+			$this->throwException(new \RuntimeException('write refused'))
+		);
+		$notStored = new \OCP\AppFramework\Http\JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE);
+		$this->gate->expects($this->once())->method('notStored')->with('stuf-zkn-webhook', 'write refused')->willReturn($notStored);
+
+		$this->assertSame($refusal, $this->controller->inbound());
+		$reply = $this->controller->inbound();
+		$this->assertInstanceOf(\OCP\AppFramework\Http\DataDisplayResponse::class, $reply);
+		$this->assertSame(['<Bv03/>', Http::STATUS_OK], [$reply->getData(), $reply->getStatus()]);
+		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($reply);
+		$this->assertSame('text/xml; charset=utf-8', $headers['Content-Type']);
+		$this->assertSame($notStored, $this->controller->inbound());
+
+	}//end testInboundAnswersTheReplyOrTheGatesRefusal()
 }//end class

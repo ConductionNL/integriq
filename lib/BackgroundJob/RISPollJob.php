@@ -16,14 +16,19 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\Integriq\BackgroundJob;
 
-use OCA\Integriq\Service\IBabsConnectorService;
+use OCA\Integriq\Service\IBabsConnectorServiceInterface;
+use OCA\Integriq\Service\Security\RawSourceResolver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
@@ -39,7 +44,7 @@ use Psr\Log\LoggerInterface;
  * @psalm-api
  * @SuppressWarnings(PHPMD.LongVariable)
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
  */
 class RISPollJob extends TimedJob {
 
@@ -54,15 +59,15 @@ class RISPollJob extends TimedJob {
 	 * RISPollJob constructor.
 	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
-	 * @param IBabsConnectorService $ibabsConnectorService iBabs connector service.
+	 * @param IBabsConnectorServiceInterface $ibabsConnectorService iBabs connector service.
 	 * @param OrObjectService $orObjectService OR object service for sync records.
 	 * @param LoggerInterface $logger Logger for error handling.
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
 	 */
 	public function __construct(
 		ITimeFactory $time,
-		private readonly IBabsConnectorService $ibabsConnectorService,
+		private readonly IBabsConnectorServiceInterface $ibabsConnectorService,
 		private readonly OrObjectService $orObjectService,
 		private readonly LoggerInterface $logger,
 	) {
@@ -93,7 +98,7 @@ class RISPollJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 *
-	 * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-4
+	 * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-4
 	 */
 	public function run(mixed $argument): void {
 		$this->logger->info('RISPollJob: starting besluit poll');
@@ -254,13 +259,22 @@ class RISPollJob extends TimedJob {
 	/**
 	 * Load a source ObjectEntity from OpenRegister by ID.
 	 *
+	 * Sources are admin-only and cron runs without a user, so the job reads the
+	 * source as the engine and unrendered (credentials intact). Read as the
+	 * caller, the find refused every source and the poll silently did nothing.
+	 *
 	 * @param string $sourceId The source UUID or slug.
 	 *
 	 * @return \OCA\OpenRegister\Db\ObjectEntity|null The source, or null if not found.
 	 */
 	private function loadSource(string $sourceId): ?\OCA\OpenRegister\Db\ObjectEntity {
 		try {
-			return $this->orObjectService->find(id: $sourceId);
+			return $this->orObjectService->find(
+				id: $sourceId,
+				options: new ObjectFindOptions(register: RawSourceResolver::REGISTER, schema: RawSourceResolver::SCHEMA, render: false),
+				_rbac: false,
+				_multitenancy: false
+			);
 		} catch (\Exception $e) {
 			$this->logger->warning('RISPollJob: loadSource failed', ['id' => $sourceId, 'e' => $e->getMessage()]);
 			return null;

@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Verifies REQ-ADM-003: a missing OpenRegister surfaces a 503 health signal.
  *
- * @spec openspec/changes/licence-and-or-requirement-honesty/specs/app-distribution-metadata/spec.md
+ * @spec openspec/changes/archive/2026-07-07-licence-and-or-requirement-honesty/specs/app-distribution-metadata/spec.md
  */
 class HealthControllerOpenRegisterGuardTest extends TestCase {
 	/**

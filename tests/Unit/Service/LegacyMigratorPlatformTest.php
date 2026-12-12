@@ -22,6 +22,9 @@
  * @license   EUPL-1.2
  *
  * @spec openspec/specs/openconnector-storage-migration/spec.md
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -31,6 +34,7 @@ namespace OCA\Integriq\Tests\Unit\Service;
 use OCA\Integriq\Service\Migration\LegacyToRegisterMigrator;
 use OCP\AppFramework\Services\IAppConfig;
 use OCP\IDBConnection;
+use OCP\Security\ISecureRandom;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -67,7 +71,8 @@ class LegacyMigratorPlatformTest extends TestCase {
 		$migrator = new LegacyToRegisterMigrator(
 			$this->createMock(IDBConnection::class),
 			$this->createMock(IAppConfig::class),
-			$logger
+			$logger,
+			$this->createMock(ISecureRandom::class)
 		);
 
 		$method = new ReflectionMethod(LegacyToRegisterMigrator::class, 'platformFor');

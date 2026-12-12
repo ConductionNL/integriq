@@ -30,12 +30,14 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Flow;
 
-use OCA\Integriq\Exception\FlowNodeException;
+use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowNodeSupport;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCA\OpenRegister\Service\Flow\FlowSuspension;
 use OCP\IL10N;
 use OCP\IURLGenerator;
@@ -300,11 +302,11 @@ class SourcePaginateNodeTest extends TestCase {
 			'failureReason' => null,
 		];
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['trigger' => 'manual'], 'binary' => ['file' => 'x']]],
 			['synchronization' => 'demo-sync', 'pageSize' => 2, 'output' => 'page'],
 			$this->context()
-		);
+		));
 
 		$this->assertCount(3, $out);
 		$this->assertSame([1, 2, 3], array_map(static fn (array $item): int => $item['json']['page']['page'], $out));
@@ -332,6 +334,52 @@ class SourcePaginateNodeTest extends TestCase {
 	}//end testEmitsOneItemPerPageWithTruthfulCounts()
 
 	/**
+	 * Regression coverage: the per-page object/page counts used to be
+	 * scattered across the emitted items (`page.count`, `page.pages`) with no
+	 * single run-level total, so a flow run's log carried no way to know how
+	 * many objects or pages this hop fetched overall.
+	 *
+	 * `pages` and `sourcePages` are deliberately different numbers here (3 vs
+	 * 2): `pages` is this node's OWN re-chunking of the fetched objects for
+	 * downstream item emission (`pageSize` 2 over 5 objects is 3 chunks),
+	 * while `sourcePages` is the engine's own count of pages it actually
+	 * fetched from the source. Conflating them previously made the Logboek
+	 * report a page count the source never saw.
+	 *
+	 * @return void
+	 */
+	public function testItReportsTheTotalObjectsAndPagesFetched(): void {
+		$this->givenOwner();
+		$this->synchronizationService->objects = $this->objects(5);
+		$this->synchronizationService->fetchInfoToWrite = [
+			'complete' => true,
+			'pagesFetched' => 2,
+			'failureReason' => null,
+		];
+
+		$report = new FlowStepReport();
+
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['trigger' => 'manual']]],
+			['synchronization' => 'demo-sync', 'pageSize' => 2, 'output' => 'page'],
+			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
+		));
+
+		$this->assertSame(
+			[
+				'fetch' => [
+					'objects' => ['count' => 5],
+					'pages' => ['count' => 3],
+					'sourcePages' => ['count' => 2],
+					'errors' => ['count' => 0],
+				],
+			],
+			$report->take()
+		);
+
+	}//end testItReportsTheTotalObjectsAndPagesFetched()
+
+	/**
 	 * The engine's own completeness verdict rides on every page.
 	 *
 	 * This is what the stale sweep downstream refuses to delete without: a
@@ -349,11 +397,11 @@ class SourcePaginateNodeTest extends TestCase {
 			'failureReason' => 'page_fetch_failed',
 		];
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => []]],
 			['synchronization' => 'demo-sync', 'pageSize' => 2],
 			$this->context()
-		);
+		));
 
 		$this->assertCount(2, $out);
 		foreach ($out as $item) {
@@ -376,7 +424,7 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->synchronizationService->objects = $this->objects(1);
 		$this->synchronizationService->fetchInfoToWrite = null;
 
-		$out = $this->node->execute([['json' => []]], ['synchronization' => 'demo-sync'], $this->context());
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->context()));
 
 		$this->assertTrue($out[0]['json']['fetchInfo']['complete']);
 		$this->assertSame(0, $out[0]['json']['fetchInfo']['pagesFetched']);
@@ -394,11 +442,11 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->givenOwner();
 		$this->synchronizationService->objects = $this->objects(2);
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['trigger' => 'schedule']]],
 			['synchronization' => 'demo-sync'],
 			$this->context()
-		);
+		));
 
 		$this->assertCount(1, $out);
 		$this->assertArrayNotHasKey('trigger', $out[0]['json']);
@@ -421,7 +469,7 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->givenOwner();
 		$this->synchronizationService->objects = [];
 
-		$out = $this->node->execute([['json' => []]], ['synchronization' => 'demo-sync'], $this->context());
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->context()));
 
 		$this->assertCount(1, $out);
 		$this->assertSame(1, $out[0]['json']['page']);
@@ -446,11 +494,11 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->synchronizationService->objects = $this->objects(10);
 
 		try {
-			$this->node->execute(
+			$this->node->execute(new FlowNodeCall(
 				[['json' => []]],
 				['synchronization' => 'demo-sync', 'pageSize' => 1, 'maxPages' => 4],
 				$this->context()
-			);
+			));
 			$this->fail('A fetch above the ceiling must raise.');
 		} catch (FlowNodeException $exception) {
 			$details = $exception->getDetails();
@@ -476,7 +524,7 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->expectExceptionMessageMatches('/connection refused/');
 
-		$this->node->execute([['json' => []]], ['synchronization' => 'demo-sync'], $this->context());
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->context()));
 
 	}//end testAFailedFetchRaisesUnderStop()
 
@@ -493,7 +541,7 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->expectException(FlowNodeException::class);
 		$this->expectExceptionMessageMatches('/no such synchronization/');
 
-		$this->node->execute([['json' => []]], ['synchronization' => 'ghost'], $this->context());
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'ghost'], $this->context()));
 
 	}//end testAnUnresolvableSynchronizationFails()
 
@@ -507,11 +555,11 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->givenOwner();
 		$this->synchronizationService->throwOnFetch = new RuntimeException('gateway timeout');
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['trigger' => 'manual'], 'binary' => ['f' => 1]]],
 			['synchronization' => 'demo-sync', 'onError' => 'continue'],
 			$this->context()
-		);
+		));
 
 		$this->assertCount(1, $out);
 		$this->assertArrayNotHasKey('results', $out[0]['json']);
@@ -528,6 +576,41 @@ class SourcePaginateNodeTest extends TestCase {
 	}//end testAFailedFetchContinuesWithAnErrorItem()
 
 	/**
+	 * Under `continue` every failed fetch is counted in the hop report.
+	 *
+	 * Without the `errors` bucket a run whose every fetch failed reported
+	 * `objects 0 / pages 0`, the same summary as a source that is empty.
+	 *
+	 * @return void
+	 */
+	public function testItReportsEachFailedFetchUnderContinue(): void {
+		$this->givenOwner();
+		$this->synchronizationService->throwOnFetch = new RuntimeException('gateway timeout');
+
+		$report = new FlowStepReport();
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['n' => 1]], ['json' => ['n' => 2]]],
+			['synchronization' => 'demo-sync', 'onError' => 'continue'],
+			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
+		));
+
+		$this->assertCount(expectedCount: 2, haystack: $out);
+		$this->assertSame(
+			expected: [
+				'fetch' => [
+					'objects' => ['count' => 0],
+					'pages' => ['count' => 0],
+					'sourcePages' => ['count' => 0],
+					'errors' => ['count' => 2],
+				],
+			],
+			actual: $report->take()
+		);
+
+	}//end testItReportsEachFailedFetchUnderContinue()
+
+	/**
 	 * `dead_letter` is absorbed like `continue`: the item carries explicit
 	 * error state and the capture itself is engine-side wiring.
 	 *
@@ -537,11 +620,11 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->givenOwner();
 		$this->synchronizationService->throwOnFetch = new RuntimeException('boom');
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => []]],
 			['synchronization' => 'demo-sync', 'onError' => 'dead_letter'],
 			$this->context()
-		);
+		));
 
 		$this->assertCount(1, $out);
 		$this->assertArrayHasKey(FlowNodeSupport::ERROR_KEY, $out[0]['json']);
@@ -568,11 +651,11 @@ class SourcePaginateNodeTest extends TestCase {
 		);
 
 		try {
-			$this->node->execute(
+			$this->node->execute(new FlowNodeCall(
 				[['json' => []]],
 				['synchronization' => 'demo-sync', 'onError' => 'continue'],
 				$this->context()
-			);
+			));
 			$this->fail('A rate limit must suspend the run, not produce items.');
 		} catch (FlowSuspension $suspension) {
 			$resumeAt = $suspension->getResumeAt();
@@ -594,11 +677,11 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->givenOwner();
 		$this->synchronizationService->objects = $this->objects(3);
 
-		$out = $this->node->execute(
+		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['n' => 1]], ['json' => ['n' => 2]]],
 			['synchronization' => 'demo-sync', 'pageSize' => 2],
 			$this->context()
-		);
+		));
 
 		$this->assertCount(4, $out);
 		$this->assertSame([0, 0, 1, 1], array_map(
@@ -619,7 +702,7 @@ class SourcePaginateNodeTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnEmptyBranchFetchesNothing(): void {
-		$this->assertSame([], $this->node->execute([], ['synchronization' => 'demo-sync'], $this->context()));
+		$this->assertSame([], $this->node->execute(new FlowNodeCall([], ['synchronization' => 'demo-sync'], $this->context())));
 		$this->assertArrayNotHasKey('getAllObjectsFromApi', $this->synchronizationService->received);
 
 	}//end testAnEmptyBranchFetchesNothing()
@@ -635,7 +718,7 @@ class SourcePaginateNodeTest extends TestCase {
 		$this->expectException(Throwable::class);
 
 		try {
-			$this->node->execute([['json' => []]], ['synchronization' => 'demo-sync'], $this->context());
+			$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->context()));
 		} finally {
 			$this->assertArrayNotHasKey('getAllObjectsFromApi', $this->synchronizationService->received);
 		}
@@ -681,6 +764,48 @@ class SourcePaginateNodeTest extends TestCase {
 	}//end givenOwner()
 
 	/**
+	 * A source answering with ONE object (`resultsPosition: "_object"`) yields
+	 * that one object, wrapped as the legacy run wraps it, not its fields (#1968).
+	 *
+	 * @return void
+	 */
+	public function testASingleObjectSourceYieldsTheObjectNotItsFields(): void {
+		$this->givenOwner();
+		$this->synchronizationService->synchronizationExtra = ['sourceConfig' => ['resultsPosition' => '_object']];
+		$this->synchronizationService->objects = ['id' => 'only', 'name' => 'The one object'];
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['trigger' => 'manual']]],
+			['synchronization' => 'demo-sync', 'output' => 'page'],
+			$this->context()
+		));
+
+		$this->assertCount(1, $out);
+		$this->assertSame([['id' => 'only', 'name' => 'The one object']], $out[0]['json']['page']['results']);
+
+	}//end testASingleObjectSourceYieldsTheObjectNotItsFields()
+
+	/**
+	 * A list-shaped source is unaffected by the single-object rule.
+	 *
+	 * @return void
+	 */
+	public function testAListSourceWithObjectPositionStaysAList(): void {
+		$this->givenOwner();
+		$this->synchronizationService->synchronizationExtra = ['sourceConfig' => ['resultsPosition' => '_object']];
+		$this->synchronizationService->objects = [['id' => 'a'], ['id' => 'b']];
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => []]],
+			['synchronization' => 'demo-sync', 'output' => 'page'],
+			$this->context()
+		));
+
+		$this->assertSame([['id' => 'a'], ['id' => 'b']], $out[0]['json']['page']['results']);
+
+	}//end testAListSourceWithObjectPositionStaysAList()
+
+	/**
 	 * Build the recording subclass double.
 	 *
 	 * @return SynchronizationService The double.
@@ -724,6 +849,13 @@ class SourcePaginateNodeTest extends TestCase {
 			public ?Throwable $throwOnResolve = null;
 
 			/**
+			 * Extra fields of the resolved synchronization record.
+			 *
+			 * @var array<string, mixed>
+			 */
+			public array $synchronizationExtra = [];
+
+			/**
 			 * Bypass the real constructor: nothing the overridden methods
 			 * touch needs the real dependencies.
 			 */
@@ -750,7 +882,7 @@ class SourcePaginateNodeTest extends TestCase {
 
 				$entity = new ObjectEntity();
 				$entity->setUuid('44444444-4444-4444-4444-444444444444');
-				$entity->setObject(['name' => 'Demo synchronization', 'sourceType' => 'api']);
+				$entity->setObject(['name' => 'Demo synchronization', 'sourceType' => 'api'] + $this->synchronizationExtra);
 
 				return $entity;
 			}//end getSynchronization()

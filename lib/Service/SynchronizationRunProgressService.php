@@ -11,6 +11,9 @@
  * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  *
  * @link https://github.com/ConductionNL/integriq
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -18,6 +21,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service;
 
 use DateTime;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use Psr\Log\LoggerInterface;
 
@@ -57,23 +63,7 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-mid-run-progress-is-observable-without-slowing-the-run-req-022
  */
-class SynchronizationRunProgressService {
-
-	/**
-	 * The register progress records live in.
-	 *
-	 * @var string
-	 */
-	// Frozen on the old id: this is the OpenRegister REGISTER SLUG, not the app id.
-	// OpenRegister matches registers by slug; renaming it orphans every stored object.
-	public const REGISTER = 'integriq';
-
-	/**
-	 * The schema progress records live in.
-	 *
-	 * @var string
-	 */
-	public const SCHEMA = 'synchronization_run';
+class SynchronizationRunProgressService implements SynchronizationRunProgressServiceInterface {
 
 	/**
 	 * Minimum seconds between two progress writes.
@@ -84,6 +74,20 @@ class SynchronizationRunProgressService {
 	 * @var float
 	 */
 	public const THROTTLE_SECONDS = 2.0;
+
+	/**
+	 * The scheduler started the run.
+	 *
+	 * @var string
+	 */
+	public const TRIGGER_CRON = 'cron';
+
+	/**
+	 * Every value `triggeredBy` may hold, as the register's enum lists them.
+	 *
+	 * @var array<int, string>
+	 */
+	public const TRIGGERS = [self::TRIGGER_CRON, self::TRIGGER_MANUAL, self::TRIGGER_RERUN];
 
 	/**
 	 * The run record's uuid, once started; null when progress is not being
@@ -140,6 +144,14 @@ class SynchronizationRunProgressService {
 	private float $writeMillis = 0.0;
 
 	/**
+	 * The uuid of the last run this service opened, kept after finish() so the
+	 * caller can link the run it just started.
+	 *
+	 * @var string|null
+	 */
+	private ?string $lastRunUuid = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param OrObjectService $objectService The OpenRegister object service.
@@ -161,6 +173,9 @@ class SynchronizationRunProgressService {
 	 * @param string $synchronizationId The synchronization being run.
 	 * @param bool $enabled False leaves the run unrecorded, and every
 	 *                      later tick/finish a no-op.
+	 * @param string|null $sourceId The source the synchronization reads, as it
+	 *                              is at the start of this run.
+	 * @param string $triggeredBy What started the run: cron, manual or rerun.
 	 *
 	 * @return void
 	 *
@@ -172,8 +187,14 @@ class SynchronizationRunProgressService {
 	 *   and hand callers a way to start a run they then never tick.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-mid-run-progress-is-observable-without-slowing-the-run-req-022
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#requirement-every-run-records-its-source-and-what-started-it-req-crun-001
 	 */
-	public function start(string $synchronizationId, bool $enabled = true): void {
+	public function start(
+		string $synchronizationId,
+		bool $enabled = true,
+		?string $sourceId = null,
+		string $triggeredBy = self::TRIGGER_MANUAL,
+	): void {
 		if ($enabled === false) {
 			return;
 		}
@@ -182,6 +203,7 @@ class SynchronizationRunProgressService {
 
 		$this->counters = [
 			'synchronizationId' => $synchronizationId,
+			'triggeredBy' => self::resolveTrigger(requested: $triggeredBy, traceTrigger: null),
 			'status' => 'running',
 			'startedAt' => $now,
 			'updatedAt' => $now,
@@ -196,9 +218,16 @@ class SynchronizationRunProgressService {
 			'progressWriteFailures' => 0,
 		];
 
+		// The source as it is NOW. Joining through the synchronization at read
+		// time would move past runs to another source once it is edited.
+		if ($sourceId !== null && $sourceId !== '') {
+			$this->counters['sourceId'] = $sourceId;
+		}
+
 		$saved = $this->write(object: $this->counters);
 		if ($saved !== null) {
 			$this->runUuid = $saved;
+			$this->lastRunUuid = $saved;
 			// Count the opening write against the throttle so a run whose first
 			// page is fast does not immediately write twice.
 			$this->lastWrite = microtime(true);
@@ -270,6 +299,43 @@ class SynchronizationRunProgressService {
 	}//end finish()
 
 	/**
+	 * The uuid of the last run record this service opened, also after it finished.
+	 *
+	 * @return string|null The run record's uuid, or null when none was written.
+	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#requirement-a-failed-pull-restarts-with-one-click-req-crun-003
+	 */
+	public function lastRunId(): ?string {
+		return $this->lastRunUuid;
+	}//end lastRunId()
+
+	/**
+	 * What started a run.
+	 *
+	 * A caller that asks for a known trigger gets it (Run again asks for
+	 * `rerun`). Otherwise a run inside a cron-started trace is `cron`, and
+	 * everything else was started by a person, so `manual`.
+	 *
+	 * @param string|null $requested The trigger the caller asked for, if any.
+	 * @param string|null $traceTrigger The active execution trace's triggeredBy.
+	 *
+	 * @return string One of cron, manual or rerun.
+	 *
+	 * @spec openspec/specs/connection-run-monitoring/spec.md#requirement-every-run-records-its-source-and-what-started-it-req-crun-001
+	 */
+	public static function resolveTrigger(?string $requested, ?string $traceTrigger): string {
+		if ($requested !== null && in_array($requested, self::TRIGGERS, true) === true) {
+			return $requested;
+		}
+
+		if ($traceTrigger === self::TRIGGER_CRON) {
+			return self::TRIGGER_CRON;
+		}
+
+		return self::TRIGGER_MANUAL;
+	}//end resolveTrigger()
+
+	/**
 	 * How many progress writes were actually issued this run.
 	 *
 	 * The overhead control needs this: a throttle that never fired would show no
@@ -306,13 +372,13 @@ class SynchronizationRunProgressService {
 
 			$saved = $this->objectService->saveObject(
 				object: $object,
-				register: self::REGISTER,
-				schema: self::SCHEMA,
-				uuid: $uuid,
+				options: new ObjectSaveOptions(
+					target: new ObjectFindTarget(register: self::REGISTER, schema: self::SCHEMA),
+					uuid: $uuid,
+					policy: new SavePolicy(silent: true, validation: false)
+				),
 				_rbac: false,
-				_multitenancy: false,
-				silent: true,
-				_validation: false,
+				_multitenancy: false
 			);
 
 			$this->writeMillis += ((microtime(true) - $started) * 1000);

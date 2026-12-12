@@ -11,12 +11,16 @@
  * @category Test
  * @package  OCA\Integriq\Tests\Stubs
  * @license  EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
 
 namespace OCA\OpenRegister\Db;
 
+use OCA\OpenRegister\Contract\ObjectEntityInterface;
 use OCP\AppFramework\Db\Entity;
 
 /**
@@ -25,7 +29,7 @@ use OCP\AppFramework\Db\Entity;
  * Uses the real Nextcloud Entity base so that magic __call-based getters
  * (getUuid, getObject, etc.) work through the proper Entity path.
  */
-class ObjectEntity extends Entity {
+class ObjectEntity extends Entity implements ObjectEntityInterface {
 	/** @var string */
 	protected $uuid = '';
 
@@ -44,6 +48,14 @@ class ObjectEntity extends Entity {
 	 * @var string|null
 	 */
 	protected $name = null;
+
+	/**
+	 * The real ObjectEntity declares `slug` (the object slug, `@self.slug`).
+	 * ConnectionStore::findSourceBySlug() reads it for a seeded source.
+	 *
+	 * @var string|null
+	 */
+	protected $slug = null;
 
 	/** @var string|null */
 	protected $register = null;
@@ -137,8 +149,45 @@ class ObjectEntity extends Entity {
 	 *
 	 * @return string
 	 */
-	public function getUuid(): string {
+	public function getUuid(): ?string {
 		return (string)$this->uuid;
+	}
+
+	/**
+	 * The register this object belongs to.
+	 *
+	 * Declared explicitly because the real OCA\OpenRegister\Db\ObjectEntity
+	 * declares it (`public function getRegister(): ?string`), so
+	 * method_exists($entity, 'getRegister') is TRUE in production. While this
+	 * stub served it through Entity __call, a method_exists() probe was false
+	 * here and true there, so a guard could pass its tests and reject every
+	 * real object (integriq#1222). OpenRegister stores the numeric register id.
+	 *
+	 * @return string|null
+	 */
+	public function getRegister(): ?string {
+		if ($this->register === null) {
+			return null;
+		}
+
+		return (string)$this->register;
+	}
+
+	/**
+	 * The schema this object conforms to.
+	 *
+	 * Declared explicitly for the same reason as getRegister(): the real class
+	 * declares `public function getSchema(): ?string`. OpenRegister stores the
+	 * numeric schema id.
+	 *
+	 * @return string|null
+	 */
+	public function getSchema(): ?string {
+		if ($this->schema === null) {
+			return null;
+		}
+
+		return (string)$this->schema;
 	}
 
 	/**
@@ -150,6 +199,32 @@ class ObjectEntity extends Entity {
 	public function setUuid(string $uuid): void {
 		$this->uuid = $uuid;
 		$this->markFieldUpdated('uuid');
+	}
+
+	/**
+	 * The owning organisation's UUID (ObjectEntityInterface), as the real entity answers it.
+	 *
+	 * @return string|null
+	 */
+	public function getOrganisation(): ?string {
+		if ($this->organisation === null) {
+			return null;
+		}
+
+		return (string)$this->organisation;
+	}
+
+	/**
+	 * The owner's user id (ObjectEntityInterface), as the real entity answers it.
+	 *
+	 * @return string|null
+	 */
+	public function getOwner(): ?string {
+		if ($this->owner === null) {
+			return null;
+		}
+
+		return (string)$this->owner;
 	}
 
 	public function jsonSerialize(): array {
