@@ -312,7 +312,7 @@ test.describe('developer portal', () => {
 		expect(JSON.stringify(await queued.json())).toContain('pending_approval')
 	})
 
-	// @e2e access-developer-portal-and-subscriptions::another-developers-application-is-out-of-reach
+	// @e2e api-product-gateway::another-developers-application-is-out-of-reach
 	test("another developer's application is out of reach", async ({
 		playwright,
 	}) => {

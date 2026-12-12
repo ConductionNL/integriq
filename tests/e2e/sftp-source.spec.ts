@@ -163,7 +163,7 @@ test.describe("sources-sftp-adapter: pinning a partner server's host key", () =>
 		}
 	})
 
-	// @e2e data-infra-connectors::an-administrator-pins-a-partner-s-server
+	// @e2e data-infra-connectors::an-administrator-pins-a-partners-server
 	test('the presented fingerprint is shown and pinned once the administrator confirms it', async ({
 		page,
 	}) => {
