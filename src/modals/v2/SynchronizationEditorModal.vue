@@ -305,6 +305,11 @@
 										)
 									}}
 								</p>
+								<SyncSelectionFields
+									v-if="selectionFields.length > 0"
+									:fields="selectionFields"
+									:values="draft.selection || {}"
+									@update:values="updateDraft('selection', $event)" />
 								<!-- Emits `update` (not `update:node`) — matches the detail page. -->
 								<RuleConditionGroup
 									:node="rootConditionGroup"
@@ -464,6 +469,12 @@ import RuleConditionGroup from '../../views/Rule/RuleConditionGroup.vue'
 import SyncConfigWidget from '../../views/Synchronization/SyncConfigWidget.vue'
 import SyncMappingPicker from '../../views/Synchronization/SyncMappingPicker.vue'
 import SyncReferenceList from '../../views/Synchronization/SyncReferenceList.vue'
+import SyncSelectionFields from '../../views/Synchronization/SyncSelectionFields.vue'
+import {
+	compileSelection,
+	extractSelection,
+	selectionFieldsOf,
+} from '../../views/Synchronization/selectionConditions.js'
 import SyncWriteBackFields from '../../views/Synchronization/SyncWriteBackFields.vue'
 import EditorIdentityFields from './EditorIdentityFields.vue'
 import EditorSaveButton from './EditorSaveButton.vue'
@@ -506,6 +517,7 @@ export default {
 		SyncConfigWidget,
 		SyncMappingPicker,
 		SyncReferenceList,
+		SyncSelectionFields,
 		SyncWriteBackFields,
 		ArrowRightIcon,
 		DatabaseArrowLeftOutlineIcon,
@@ -674,6 +686,16 @@ export default {
 			return purges(this.draft?.sourceConfig)
 		},
 
+		/**
+		 * The selection fields this synchronization declares (REQ-CMKT-002).
+		 *
+		 * @return {Array<object>}
+		 * @spec openspec/changes/connectors-course-marketplace/specs/course-marketplace-connectors/spec.md#requirement-an-administrator-imports-a-selection-not-the-whole-catalogue-req-cmkt-002
+		 */
+		selectionFields() {
+			return selectionFieldsOf(this.draft?.sourceConfig)
+		},
+
 		/** @spec openspec/specs/sync-editor-ui/spec.md */
 		rootConditionGroup() {
 			return normaliseConditions(this.draft?.conditions)
@@ -717,7 +739,16 @@ export default {
 						base[key] = this.item[key]
 					}
 				}
-				base.conditions = normaliseConditions(this.item.conditions)
+				// A declared selection is read out of the stored conditions;
+				// the builder gets the rest (REQ-CMKT-002).
+				const { values, rest } = extractSelection(
+					selectionFieldsOf(base.sourceConfig),
+					this.item.conditions,
+				)
+				base.selection = values
+				base.conditions = normaliseConditions(rest)
+			} else {
+				base.selection = {}
 			}
 			// writeBack is not in emptyDraft: the detail page shares that and
 			// does not edit it. Null means the record declares none.
@@ -866,11 +897,14 @@ export default {
 		 * @spec openspec/changes/archive/2026-12-06-connectors-case-system-document-delivery/specs/case-system-document-delivery/spec.md#requirement-a-push-writes-its-outcome-back-onto-the-object-that-started-it-req-csd-001
 		 */
 		savePayload() {
-			const { writeBack, ...draft } = this.draft
+			const { writeBack, selection, ...draft } = this.draft
 			const payload = {
 				...(this.item || {}),
 				...draft,
-				conditions: serializeConditions(this.draft.conditions),
+				conditions: [
+					...serializeConditions(this.draft.conditions),
+					...compileSelection(selectionFieldsOf(draft.sourceConfig), selection),
+				],
 			}
 			delete payload.writeBack
 			if (writeBack) {

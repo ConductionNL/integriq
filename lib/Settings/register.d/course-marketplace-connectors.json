@@ -1,5 +1,5 @@
 {
-  "$comment": "ADR-037 register fragment (connectors-course-marketplace). Seeds three DORMANT course marketplace sets (Go1, LinkedIn Learning, Udemy Business): per provider one source, three mappings and three synchronizations that write each selected provider course into learniq as one Course, one LTI Lesson and one LtiToolPlacement. The three objects of one course name each other by ids derived from the provider course id with the uuidFor() mapping function (a UUID v5), so they link without a lookup and a second run updates instead of duplicating. Every provider call goes through the source's broker credential. The sets live here, not in lib/Settings/configurations/: that directory is read by ZgwSetCatalogue for the six ZGW sets only, so a file there would never be installed. Selection: the synchronization `conditions`. Retiring a withdrawn course (REQ-CMKT-003) is Task 5; until then the disappearance policy is keepAndFlag, so nothing is ever deleted. See openspec/changes/connectors-course-marketplace/design.md.",
+  "$comment": "ADR-037 register fragment (connectors-course-marketplace). Seeds three DORMANT course marketplace sets (Go1, LinkedIn Learning, Udemy Business): per provider one source, three mappings and three synchronizations that write each selected provider course into learniq as one Course, one LTI Lesson and one LtiToolPlacement. The three objects of one course name each other by ids derived from the provider course id with the uuidFor() mapping function (a UUID v5), so they link without a lookup and a second run updates instead of duplicating. Every provider call goes through the source's broker credential. The sets live here, not in lib/Settings/configurations/: that directory is read by ZgwSetCatalogue for the six ZGW sets only, so a file there would never be installed. Selection: the synchronization `conditions`; each synchronization declares in `sourceConfig.selectionFields` where the collection, language and text sit on its provider's course, and the synchronization form writes what an administrator fills there as `conditions` (decision 10 Dec 2026). The collection paths (Go1 `tags`, LinkedIn Learning classifications, Udemy Business `categories`) are read from the providers' documentation, not from a live account; an administrator can change them. Retiring a withdrawn course (REQ-CMKT-003) is Task 5; until then the disappearance policy is keepAndFlag, so nothing is ever deleted. See openspec/changes/connectors-course-marketplace/design.md.",
   "components": {
     "objects": [
       {
@@ -133,6 +133,23 @@
           "disappearanceValues": {
             "lifecycle": "archived"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "tags"
+            },
+            {
+              "kind": "language",
+              "path": "language"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title",
+                "description"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-go1-placement",
@@ -144,7 +161,7 @@
         "conditions": [],
         "targetId": "learniq/course",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -174,6 +191,23 @@
           "disappearanceValues": {
             "lifecycle": "retired"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "tags"
+            },
+            {
+              "kind": "language",
+              "path": "language"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title",
+                "description"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-go1-placement",
@@ -188,7 +222,7 @@
         },
         "targetId": "learniq/lti-tool-placement",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -218,6 +252,23 @@
           "disappearanceValues": {
             "lifecycle": "retired"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "tags"
+            },
+            {
+              "kind": "language",
+              "path": "language"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title",
+                "description"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-go1-placement",
@@ -229,7 +280,7 @@
         "conditions": [],
         "targetId": "learniq/lesson",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -363,6 +414,24 @@
           "disappearanceValues": {
             "lifecycle": "archived"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "details.classifications",
+              "itemPath": "associatedClassification.name.value"
+            },
+            {
+              "kind": "language",
+              "path": "title.locale.language"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title.value",
+                "details.description.value"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-linkedin-learning-placement",
@@ -374,7 +443,7 @@
         "conditions": [],
         "targetId": "learniq/course",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -405,6 +474,24 @@
           "disappearanceValues": {
             "lifecycle": "retired"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "details.classifications",
+              "itemPath": "associatedClassification.name.value"
+            },
+            {
+              "kind": "language",
+              "path": "title.locale.language"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title.value",
+                "details.description.value"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-linkedin-learning-placement",
@@ -419,7 +506,7 @@
         },
         "targetId": "learniq/lti-tool-placement",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -450,6 +537,24 @@
           "disappearanceValues": {
             "lifecycle": "retired"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "details.classifications",
+              "itemPath": "associatedClassification.name.value"
+            },
+            {
+              "kind": "language",
+              "path": "title.locale.language"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title.value",
+                "details.description.value"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-linkedin-learning-placement",
@@ -461,7 +566,7 @@
         "conditions": [],
         "targetId": "learniq/lesson",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -592,6 +697,23 @@
           "disappearanceValues": {
             "lifecycle": "archived"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "categories"
+            },
+            {
+              "kind": "language",
+              "path": "locale.locale"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title",
+                "headline"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-udemy-business-placement",
@@ -603,7 +725,7 @@
         "conditions": [],
         "targetId": "learniq/course",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -632,6 +754,23 @@
           "disappearanceValues": {
             "lifecycle": "retired"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "categories"
+            },
+            {
+              "kind": "language",
+              "path": "locale.locale"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title",
+                "headline"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-udemy-business-placement",
@@ -646,7 +785,7 @@
         },
         "targetId": "learniq/lti-tool-placement",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       },
       {
         "@self": {
@@ -675,6 +814,23 @@
           "disappearanceValues": {
             "lifecycle": "retired"
           },
+          "selectionFields": [
+            {
+              "kind": "collection",
+              "path": "categories"
+            },
+            {
+              "kind": "language",
+              "path": "locale.locale"
+            },
+            {
+              "kind": "text",
+              "paths": [
+                "title",
+                "headline"
+              ]
+            }
+          ],
           "requiredMappingValues": [
             {
               "mapping": "course-marketplace-udemy-business-placement",
@@ -686,7 +842,7 @@
         "conditions": [],
         "targetId": "learniq/lesson",
         "targetType": "register/schema",
-        "version": "1.0.0"
+        "version": "1.1.0"
       }
     ]
   }
