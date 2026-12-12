@@ -360,8 +360,16 @@ jobs:
       # a deadlock that hung the job until timeout-minutes (run 30821823343).
       # #132 sets PHP_CLI_SERVER_WORKERS=8 on this job's server, which is what
       # makes the self-referential fixtures serveable. Merged 2026-08-03.
-      newman-seed-command: 'SEED_SCOPE=register bash apps/integriq/tests/e2e/ci-seed.sh'
+      #
+      # decidiq is enabled first for tests/postman/ori-public-serving: it diffs
+      # the ori-parity endpoint against decidiq's own OriController and stops
+      # at its precondition when decidiq's register is absent (1 of its 41
+      # requests ran in CI). It is an e2e-additional-app, not an
+      # additional-app: only the browser/Newman jobs need it, and a decidiq
+      # that does not enable must not abort the run, so it only warns.
+      newman-seed-command: 'php occ app:enable decidiq || echo "::warning::decidiq did not enable; ori-public-serving stops at its precondition"; SEED_SCOPE=register bash apps/integriq/tests/e2e/ci-seed.sh'
       additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
+      e2e-additional-apps: '[{"repo":"ConductionNL/decidiq","app":"decidiq","ref":"main"}]'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # `playwright-test-path` does double duty in the shared workflow:
