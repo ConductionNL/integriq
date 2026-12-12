@@ -69,7 +69,7 @@ enforced on save and would make existing rows unsaveable.
 
 - GIVEN a consumer with one allowed domain
 - WHEN the operator removes that entry and saves
-- THEN the persisted `domains` is absent, so the consumer becomes unrestricted
+- THEN the save sends `domains: null` (an edit saves only the keys that changed, so leaving the key out would keep the stored list) and the persisted `domains` is empty, so the consumer becomes unrestricted
 - AND it does NOT become an empty allowlist that rejects every request
 
 #### Scenario: allowlist entries persist as an array, not a joined string

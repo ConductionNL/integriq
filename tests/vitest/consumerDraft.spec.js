@@ -217,10 +217,19 @@ describe('buildConsumerPayload — allowlist omission (REQ-CON-SCOPE-001)', () =
 		expect(payload.ips).toEqual(['10.0.0.0/8'])
 	})
 
-	it('drops a previously stored allowlist when the last entry is removed', () => {
-		// The key must be absent, not `[]` — otherwise "I removed the domains"
-		// would silently mean "reject everyone" instead of "stop restricting".
+	it('clears a previously stored allowlist when the last entry is removed', () => {
+		// `null`, not `[]` — otherwise "I removed the domains" would silently
+		// mean "reject everyone" instead of "stop restricting". Not omitted
+		// either: an edit saves only the keys that changed, so an omitted key
+		// kept the stored list (cov-pw-n8).
 		const item = { id: 7, domains: ['old.example.com'], ips: ['10.0.0.1'] }
+		const payload = buildConsumerPayload(item, namedDraft(), undefined)
+		expect(payload.domains).toBeNull()
+		expect(payload.ips).toBeNull()
+	})
+
+	it('leaves out an allowlist the stored consumer never had', () => {
+		const item = { id: 7, domains: null }
 		const payload = buildConsumerPayload(item, namedDraft(), undefined)
 		expect('domains' in payload).toBe(false)
 		expect('ips' in payload).toBe(false)

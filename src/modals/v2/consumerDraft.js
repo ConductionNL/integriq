@@ -383,8 +383,10 @@ export function buildConsumerPayload(item, draft, authConfig) {
 		quota: buildQuota(draft.quotaLimit, draft.quotaPeriod),
 	}
 
-	// Rule 1 — omit an empty allowlist rather than sending `[]`.
-	setListsOrOmit(payload, {
+	// Rule 1 — omit an empty allowlist rather than sending `[]`; a list the
+	// stored consumer had is sent as `null`, since an edit saves only the keys
+	// that changed and an omitted key would keep the old list.
+	setListsOrOmit(payload, item, {
 		domains: normaliseList(draft.domains),
 		ips: normaliseList(draft.ips),
 	})
@@ -403,17 +405,21 @@ export function buildConsumerPayload(item, draft, authConfig) {
 }
 
 /**
- * Set each list on the payload, or leave its key out when the list is empty.
+ * Set each list on the payload. An empty list is left out, or sent as `null`
+ * when the stored record had a value, so clearing it removes the stored list.
  *
- * @param {object} payload The payload being built; changed in place.
- * @param {object} lists   The normalised lists, keyed by payload key.
+ * @param {object}      payload The payload being built; changed in place.
+ * @param {object|null} item    The stored record, or null for a create.
+ * @param {object}      lists   The normalised lists, keyed by payload key.
  *
  * @return {void}
  */
-function setListsOrOmit(payload, lists) {
+function setListsOrOmit(payload, item, lists) {
 	for (const [key, list] of Object.entries(lists)) {
 		if (list.length > 0) {
 			payload[key] = list
+		} else if (item && item[key] !== undefined && item[key] !== null) {
+			payload[key] = null
 		} else {
 			delete payload[key]
 		}
