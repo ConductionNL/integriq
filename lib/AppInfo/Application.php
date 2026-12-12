@@ -28,6 +28,7 @@ namespace OCA\Integriq\AppInfo;
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Middleware\ActionRefusalMiddleware;
 use OCA\Integriq\Middleware\ApiContractMiddleware;
+use OCA\Integriq\Middleware\ParameterRangeMiddleware;
 use OCA\Integriq\Outbound\OutboundRegistrar;
 use OCA\Integriq\Expression\ExpressionRegistrar;
 use OCA\Integriq\Flow\FlowRegistrar;
@@ -133,6 +134,9 @@ class Application extends App implements IBootstrap {
 
 		// An action refusal (OCSForbiddenException) from a plain controller answers 403, not 500.
 		$context->registerMiddleware(ActionRefusalMiddleware::class);
+
+		// An out-of-range paging parameter (?limit=0/1000/abc) answers 400, not Nextcloud's HTML 500.
+		$context->registerMiddleware(ParameterRangeMiddleware::class);
 
 		$this->assertStorageMigrated();
 

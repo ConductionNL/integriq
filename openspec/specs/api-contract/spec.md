@@ -35,6 +35,19 @@ A JSON error response (status 400 or higher) of an endpoint under `/api/` MUST b
 - THEN its content type MUST be `application/problem+json`
 - AND its body MUST be `{"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Thing not found", "error": "Thing not found"}`
 
+### Requirement: An out-of-range parameter is a client error
+
+When Nextcloud's dispatcher refuses a controller parameter as out of range (an `int $limit` outside 1 to 500, `?limit=abc`, or any `int<min, max>` docblock range), the app MUST answer `400` with a JSON body naming the parameter, the value it became and the allowed range, instead of Nextcloud's HTML `500` page. Under `/api/` that body is then served as problem details like every other API error.
+
+#### Scenario: A limit above the range is a 400
+
+@e2e exclude a status code and a body shape on a paging parameter, not browser behaviour; covered by PHPUnit ParameterRangeMiddlewareTest.
+
+- GIVEN `GET /index.php/apps/integriq/api/outbound/opt-outs?limit=1000`
+- WHEN the dispatcher range-checks `limit`
+- THEN the response MUST be `400`
+- AND its body MUST carry `{"error": "parameter_out_of_range", "parameter": "limit", "value": 1000, "min": 1, "max": 500}`
+
 ### Requirement: The API publishes its own OpenAPI document
 
 `GET /index.php/apps/integriq/api/v1/openapi.json` MUST return the OpenAPI document without authentication, with `Access-Control-Allow-Origin: *` and with `info.version` set to the installed app version (/core/publish-openapi). When the document is not installed it MUST answer 404.
