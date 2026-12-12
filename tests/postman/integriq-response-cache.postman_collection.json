@@ -797,7 +797,19 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200', () => pm.response.to.have.status(200));"
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 200) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b[\"body\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"encoding\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"headers\"]).to.be.an('object');",
+                  "    pm.expect(b[\"responseTime\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"size\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"statusCode\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"statusMessage\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -871,7 +883,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: endpoint deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: endpoint deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }
@@ -918,7 +934,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: rule deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: rule deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }
@@ -965,7 +985,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: endpoint deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: endpoint deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }
@@ -1012,7 +1036,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: source deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: source deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }
@@ -1059,7 +1087,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: endpoint deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: endpoint deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }
@@ -1106,7 +1138,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Teardown: source deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                  "pm.test('Teardown: source deleted', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 204) { return; }",
+                  "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+                  "});"
                 ]
               }
             }
