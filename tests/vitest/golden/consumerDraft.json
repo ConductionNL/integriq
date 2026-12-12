@@ -900,6 +900,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"extra": "x",
 			"name": "",
 			"description": "",
@@ -913,6 +915,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"extra",
 			"name",
 			"description",
@@ -929,6 +933,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "",
@@ -942,6 +948,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -958,6 +966,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "",
@@ -971,6 +981,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1116,6 +1128,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"extra": "x",
 			"name": "n",
 			"description": "",
@@ -1129,6 +1143,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"extra",
 			"name",
 			"description",
@@ -1145,6 +1161,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "n",
@@ -1158,6 +1176,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1174,6 +1194,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "n",
@@ -1187,6 +1209,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1203,6 +1227,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"extra": "x",
 			"name": "n",
 			"description": "",
@@ -1216,6 +1242,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"extra",
 			"name",
 			"description",
@@ -1232,6 +1260,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "n",
@@ -1245,6 +1275,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1261,6 +1293,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "n",
@@ -1274,6 +1308,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1290,6 +1326,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"extra": "x",
 			"name": "n",
 			"description": "",
@@ -1303,6 +1341,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"extra",
 			"name",
 			"description",
@@ -1319,6 +1359,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "n",
@@ -1332,6 +1374,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1348,6 +1392,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "n",
@@ -1361,6 +1407,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1377,6 +1425,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"extra": "x",
 			"name": "n",
 			"description": "",
@@ -1389,6 +1439,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"extra",
 			"name",
 			"description",
@@ -1404,6 +1456,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "n",
@@ -1417,6 +1471,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1433,6 +1489,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": {
 				"key": "new"
 			},
@@ -1448,6 +1506,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1464,6 +1524,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"extra": "x",
 			"name": "",
 			"description": "",
@@ -1477,6 +1539,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"extra",
 			"name",
 			"description",
@@ -1493,6 +1557,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "",
@@ -1506,6 +1572,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1522,6 +1590,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "",
@@ -1535,6 +1605,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1551,6 +1623,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"extra": "x",
 			"name": "",
 			"description": "",
@@ -1564,6 +1638,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"extra",
 			"name",
 			"description",
@@ -1580,6 +1656,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "",
@@ -1593,6 +1671,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
@@ -1609,6 +1689,8 @@
 		"result": {
 			"id": 9,
 			"uuid": "u-9",
+			"domains": null,
+			"ips": null,
 			"authorizationConfiguration": null,
 			"extra": "x",
 			"name": "",
@@ -1622,6 +1704,8 @@
 		"keys": [
 			"id",
 			"uuid",
+			"domains",
+			"ips",
 			"authorizationConfiguration",
 			"extra",
 			"name",
