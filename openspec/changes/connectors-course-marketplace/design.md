@@ -60,11 +60,18 @@ provider could not tell who the learner is.
 
 ## D3. An administrator imports a selection
 
-A catalogue of thousands imported whole buries a school's own courses. Each
-synchronization's `sourceConfig` carries a selection: topic or collection
-ids, languages and a free text filter, applied in the provider's query where
-its API allows and in the mapping otherwise. The source form shows these
-fields for a course marketplace source.
+A catalogue of thousands imported whole buries a school's own courses. The
+selection (collections, languages and a free text filter) is the
+synchronization's `conditions`, applied by the engine to every fetched course
+(see "Selection and retirement"). Each synchronization declares in
+`sourceConfig.selectionFields` where the collection, language and text sit on
+its provider's course, for example
+`{"kind": "language", "path": "locale.locale"}`; the synchronization form shows
+a field per declared kind and writes what an administrator fills there as
+`conditions` entries, and reads them back out on the next edit. Nothing else
+stores the selection, so when a connector set is shared the selection stays
+with the receiver (Ruben, 10 Dec 2026, decision 6; open question 7 of
+`platform-connector-set-sharing`).
 
 ## D4. A withdrawn course is retired, not deleted
 

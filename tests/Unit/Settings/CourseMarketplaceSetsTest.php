@@ -213,28 +213,36 @@ final class CourseMarketplaceSetsTest extends TestCase {
 	}//end testASeededPlacementWithoutADeploymentIsRefusedByLearniq()
 
 	/**
-	 * A selection of language `nl` and the text `AVG` lets only Dutch AVG courses through.
+	 * The selections the synchronization form writes (collection, language, text
+	 * filter; fixture selections.json) let only the matching courses through,
+	 * with the engine's own JsonLogic (REQ-CMKT-002).
 	 *
 	 * @return void
 	 */
 	public function testASelectionOfDutchAvgCoursesLetsOnlyThoseThrough(): void {
-		$selections = [
-			'go1' => ['and' => [['==' => [['var' => 'language'], 'nl']], ['in' => ['AVG', ['var' => 'title']]]]],
-			'linkedin-learning' => ['and' => [['==' => [['var' => 'title.locale.language'], 'nl']], ['in' => ['AVG', ['var' => 'title.value']]]]],
-			'udemy-business' => ['and' => [['==' => [['substr' => [['var' => 'locale.locale'], 0, 2]], 'nl']], ['in' => ['AVG', ['var' => 'title']]]]],
-		];
-		$expected = ['go1' => [1830612], 'linkedin-learning' => ['urn:li:lyndaCourse:2814005'], 'udemy-business' => [5678281]];
+		$path    = dirname(__DIR__, 2) . '/fixtures/course-marketplace/selections.json';
+		$fixture = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+		$this->assertNotSame(expected: [], actual: $fixture['cases']);
 
-		foreach ($selections as $provider => $conditions) {
-			$sync = $this->row(schema: 'synchronization', slug: 'course-marketplace-' . $provider . '-course');
-			$passed = [];
-			foreach ($this->catalogue(provider: $provider) as $course) {
-				if (JsonLogic::apply($conditions, $course) === true) {
-					$passed[] = $course[$sync['sourceConfig']['idPosition']];
+		foreach ($fixture['cases'] as $case) {
+			foreach (self::PROVIDERS as $provider) {
+				$sync = $this->row(schema: 'synchronization', slug: 'course-marketplace-' . $provider . '-course');
+				$this->assertNotSame(expected: [], actual: $sync['sourceConfig']['selectionFields'], message: $provider . ' declares its selection fields');
+
+				$passed = [];
+				foreach ($this->catalogue(provider: $provider) as $course) {
+					$holds = true;
+					foreach ($case['conditions'][$provider] as $condition) {
+						$holds = $holds && JsonLogic::apply($condition, $course) === true;
+					}
+
+					if ($holds === true) {
+						$passed[] = $course[$sync['sourceConfig']['idPosition']];
+					}
 				}
-			}
 
-			$this->assertSame($expected[$provider], $passed, $provider);
+				$this->assertSame(expected: $case['expected'][$provider], actual: $passed, message: $case['name'] . ': ' . $provider);
+			}
 		}
 	}//end testASelectionOfDutchAvgCoursesLetsOnlyThoseThrough()
 

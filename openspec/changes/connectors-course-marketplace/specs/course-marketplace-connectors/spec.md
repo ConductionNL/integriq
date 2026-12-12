@@ -48,14 +48,22 @@ go through the credential broker.
 
 ### Requirement: An administrator imports a selection, not the whole catalogue (REQ-CMKT-002)
 
-A course marketplace source MUST accept a selection of collections or
-topics, languages and a text filter, and the synchronization MUST import
-only courses that match it.
+A course marketplace synchronization MUST accept a selection of collections
+or topics, languages and a text filter on the synchronization form, stored as
+the synchronization's `conditions`, and the synchronization MUST import only
+courses that match it.
 
 #### Scenario: only Dutch courses on privacy arrive
 - GIVEN a selection of language `nl` and the text filter `AVG`
 - WHEN the synchronization runs
 - THEN only Dutch courses matching `AVG` are written to learniq
+- e2e: `tests/e2e/course-marketplace.spec.ts`
+
+#### Scenario: the selection is filled on the synchronization form
+- GIVEN a course marketplace synchronization
+- WHEN an administrator opens it in the synchronization editor
+- THEN the Conditions tab shows the fields Collections, Languages and Text filter
+- AND what is filled there is saved as the synchronization's `conditions` and shown again on the next edit
 - e2e: `tests/e2e/course-marketplace.spec.ts`
 
 ### Requirement: A withdrawn course is retired, never deleted (REQ-CMKT-003)

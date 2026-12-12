@@ -1,0 +1,505 @@
+{
+  "$comment": "Selections as the synchronization form writes them (src/views/Synchronization/selectionConditions.js over each course synchronization's sourceConfig.selectionFields), and which catalogue-page courses each lets through. tests/vitest/selectionConditions.spec.js checks the form writes exactly these conditions; CourseMarketplaceSetsTest applies them with the engine's JsonLogic. REQ-CMKT-002.",
+  "cases": [
+    {
+      "name": "Dutch courses on AVG",
+      "values": {
+        "language": "nl",
+        "text": "AVG"
+      },
+      "expected": {
+        "go1": [
+          1830612
+        ],
+        "linkedin-learning": [
+          "urn:li:lyndaCourse:2814005"
+        ],
+        "udemy-business": [
+          5678281
+        ]
+      },
+      "conditions": {
+        "go1": [
+          {
+            "==": [
+              {
+                "substr": [
+                  {
+                    "var": [
+                      "language",
+                      ""
+                    ]
+                  },
+                  0,
+                  2
+                ]
+              },
+              "nl"
+            ]
+          },
+          {
+            "or": [
+              {
+                "in": [
+                  "AVG",
+                  {
+                    "var": [
+                      "title",
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "in": [
+                  "AVG",
+                  {
+                    "var": [
+                      "description",
+                      ""
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "linkedin-learning": [
+          {
+            "==": [
+              {
+                "substr": [
+                  {
+                    "var": [
+                      "title.locale.language",
+                      ""
+                    ]
+                  },
+                  0,
+                  2
+                ]
+              },
+              "nl"
+            ]
+          },
+          {
+            "or": [
+              {
+                "in": [
+                  "AVG",
+                  {
+                    "var": [
+                      "title.value",
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "in": [
+                  "AVG",
+                  {
+                    "var": [
+                      "details.description.value",
+                      ""
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "udemy-business": [
+          {
+            "==": [
+              {
+                "substr": [
+                  {
+                    "var": [
+                      "locale.locale",
+                      ""
+                    ]
+                  },
+                  0,
+                  2
+                ]
+              },
+              "nl"
+            ]
+          },
+          {
+            "or": [
+              {
+                "in": [
+                  "AVG",
+                  {
+                    "var": [
+                      "title",
+                      ""
+                    ]
+                  }
+                ]
+              },
+              {
+                "in": [
+                  "AVG",
+                  {
+                    "var": [
+                      "headline",
+                      ""
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "Dutch privacy courses",
+      "values": {
+        "collection": "Privacy",
+        "language": "nl"
+      },
+      "expected": {
+        "go1": [
+          1830612
+        ],
+        "linkedin-learning": [
+          "urn:li:lyndaCourse:2814005"
+        ],
+        "udemy-business": []
+      },
+      "conditions": {
+        "go1": [
+          {
+            "in": [
+              "Privacy",
+              {
+                "var": [
+                  "tags",
+                  []
+                ]
+              }
+            ]
+          },
+          {
+            "==": [
+              {
+                "substr": [
+                  {
+                    "var": [
+                      "language",
+                      ""
+                    ]
+                  },
+                  0,
+                  2
+                ]
+              },
+              "nl"
+            ]
+          }
+        ],
+        "linkedin-learning": [
+          {
+            "some": [
+              {
+                "var": [
+                  "details.classifications",
+                  []
+                ]
+              },
+              {
+                "==": [
+                  {
+                    "var": "associatedClassification.name.value"
+                  },
+                  "Privacy"
+                ]
+              }
+            ]
+          },
+          {
+            "==": [
+              {
+                "substr": [
+                  {
+                    "var": [
+                      "title.locale.language",
+                      ""
+                    ]
+                  },
+                  0,
+                  2
+                ]
+              },
+              "nl"
+            ]
+          }
+        ],
+        "udemy-business": [
+          {
+            "in": [
+              "Privacy",
+              {
+                "var": [
+                  "categories",
+                  []
+                ]
+              }
+            ]
+          },
+          {
+            "==": [
+              {
+                "substr": [
+                  {
+                    "var": [
+                      "locale.locale",
+                      ""
+                    ]
+                  },
+                  0,
+                  2
+                ]
+              },
+              "nl"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "English or Dutch, any collection of two",
+      "values": {
+        "collection": "Security, Business",
+        "language": "en, NL"
+      },
+      "expected": {
+        "go1": [
+          1830613
+        ],
+        "linkedin-learning": [],
+        "udemy-business": [
+          5678282
+        ]
+      },
+      "conditions": {
+        "go1": [
+          {
+            "or": [
+              {
+                "in": [
+                  "Security",
+                  {
+                    "var": [
+                      "tags",
+                      []
+                    ]
+                  }
+                ]
+              },
+              {
+                "in": [
+                  "Business",
+                  {
+                    "var": [
+                      "tags",
+                      []
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "or": [
+              {
+                "==": [
+                  {
+                    "substr": [
+                      {
+                        "var": [
+                          "language",
+                          ""
+                        ]
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  "en"
+                ]
+              },
+              {
+                "==": [
+                  {
+                    "substr": [
+                      {
+                        "var": [
+                          "language",
+                          ""
+                        ]
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  "nl"
+                ]
+              }
+            ]
+          }
+        ],
+        "linkedin-learning": [
+          {
+            "or": [
+              {
+                "some": [
+                  {
+                    "var": [
+                      "details.classifications",
+                      []
+                    ]
+                  },
+                  {
+                    "==": [
+                      {
+                        "var": "associatedClassification.name.value"
+                      },
+                      "Security"
+                    ]
+                  }
+                ]
+              },
+              {
+                "some": [
+                  {
+                    "var": [
+                      "details.classifications",
+                      []
+                    ]
+                  },
+                  {
+                    "==": [
+                      {
+                        "var": "associatedClassification.name.value"
+                      },
+                      "Business"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "or": [
+              {
+                "==": [
+                  {
+                    "substr": [
+                      {
+                        "var": [
+                          "title.locale.language",
+                          ""
+                        ]
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  "en"
+                ]
+              },
+              {
+                "==": [
+                  {
+                    "substr": [
+                      {
+                        "var": [
+                          "title.locale.language",
+                          ""
+                        ]
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  "nl"
+                ]
+              }
+            ]
+          }
+        ],
+        "udemy-business": [
+          {
+            "or": [
+              {
+                "in": [
+                  "Security",
+                  {
+                    "var": [
+                      "categories",
+                      []
+                    ]
+                  }
+                ]
+              },
+              {
+                "in": [
+                  "Business",
+                  {
+                    "var": [
+                      "categories",
+                      []
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "or": [
+              {
+                "==": [
+                  {
+                    "substr": [
+                      {
+                        "var": [
+                          "locale.locale",
+                          ""
+                        ]
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  "en"
+                ]
+              },
+              {
+                "==": [
+                  {
+                    "substr": [
+                      {
+                        "var": [
+                          "locale.locale",
+                          ""
+                        ]
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  "nl"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -502,6 +502,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "keep": 1,
       },
@@ -527,6 +528,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "keep": 1,
       },
@@ -552,6 +554,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "keep": 1,
       },
@@ -577,6 +580,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": "picked",
       "sourceHashMapping": "",
       "sourceId": "",
@@ -600,6 +604,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": "picked",
       "sourceHashMapping": "",
       "sourceId": "picked",
@@ -623,6 +628,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": "picked",
       "sourceHashMapping": "",
       "sourceId": "picked",
@@ -646,6 +652,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -678,6 +685,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -711,6 +719,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -745,6 +754,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -780,6 +790,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -816,6 +827,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -852,6 +864,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -888,6 +901,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -924,6 +938,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -958,6 +973,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -992,6 +1008,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -1026,6 +1043,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -1060,6 +1078,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": [],
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
@@ -1094,6 +1113,7 @@ exports[`template handlers > the editor modal writes each pick as recorded 1`] =
       "description": "picked",
       "followUps": "picked",
       "name": "picked",
+      "selection": {},
       "sourceConfig": {
         "0": "p",
         "1": "i",
