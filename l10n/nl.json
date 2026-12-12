@@ -5648,7 +5648,9 @@
         "Text filter": "Tekstfilter",
         "One or more collection names, separated by commas": "Een of meer namen van collecties, gescheiden door komma's",
         "One or more language codes, such as nl, en": "Een of meer taalcodes, zoals nl, en",
-        "Text in the title or description; capitals count": "Tekst in de titel of beschrijving; hoofdletters tellen mee"
+        "Text in the title or description; capitals count": "Tekst in de titel of beschrijving; hoofdletters tellen mee",
+        "New rule": "Nieuwe regel",
+        "Failed to create the rule": "De regel kon niet worden aangemaakt"
     },
     "plurals": {}
 }

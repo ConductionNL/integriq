@@ -14,6 +14,13 @@
     PATCH /api/objects/integriq/endpoint/{id}
   with `{ rules: [...string ids...] }`. Multi-select is supported so the
   user can attach several rules in one trip.
+
+  "New rule" opens RuleEditorModal on top of this dialog (create mode). The
+  Rules index that used to host that modal went with the old-pages removal
+  (Ruben, 7 Dec 2026), which left no screen that creates a rule; this is
+  where one is needed, because a rule only runs once an endpoint carries it.
+  The new rule is POSTed to OpenRegister and comes back pre-selected, so one
+  Save attaches it. REQ-RULEUI-006.
 -->
 <template>
 	<CnDialog
@@ -53,8 +60,23 @@
 					:clearable="true"
 					:placeholder="t('integriq', 'Pick one or more rules')"
 					inputId="cn-add-endpoint-rule-select" />
+				<NcButton
+					class="cn-add-endpoint-rule-modal__new"
+					variant="tertiary"
+					data-testid="add-endpoint-rule-new"
+					@click="creatingRule = true">
+					<template #icon>
+						<PlusIcon :size="20" />
+					</template>
+					{{ t('integriq', 'New rule') }}
+				</NcButton>
 			</form>
 		</div>
+		<RuleEditorModal
+			:show="creatingRule"
+			:item="null"
+			:confirm="createRule"
+			:close="closeNewRule" />
 		<template #actions>
 			<NcButton v-if="!success" @click="onClose">
 				<template #icon>
@@ -94,6 +116,8 @@ import {
 } from '@nextcloud/vue'
 import CancelIcon from 'vue-material-design-icons/Cancel.vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
+import PlusIcon from 'vue-material-design-icons/Plus.vue'
+import RuleEditorModal from './RuleEditorModal.vue'
 
 export default {
 	name: 'AddEndpointRuleModal',
@@ -106,6 +130,8 @@ export default {
 		NcNoteCard,
 		CancelIcon,
 		ContentSaveOutline,
+		PlusIcon,
+		RuleEditorModal,
 	},
 
 	props: {
@@ -124,6 +150,7 @@ export default {
 			success: false,
 			addedCount: 0,
 			error: '',
+			creatingRule: false,
 		}
 	},
 
@@ -184,6 +211,41 @@ export default {
 			this.success = false
 			this.addedCount = 0
 			this.error = ''
+			this.creatingRule = false
+		},
+
+		/** @spec openspec/specs/rule-editor-ui/spec.md#requirement-rules-index-offers-a-complete-createedit-modal-req-ruleui-006 */
+		closeNewRule() {
+			this.creatingRule = false
+		},
+
+		/**
+		 * RuleEditorModal's `confirm`: create the rule in OpenRegister, then
+		 * offer it pre-selected so the next Save attaches it to the endpoint.
+		 * A refusal is thrown with the server's message, which the editor shows.
+		 *
+		 * @param {object} payload The rule the editor built.
+		 * @return {Promise<object>} The stored rule.
+		 * @spec openspec/specs/rule-editor-ui/spec.md#requirement-rules-index-offers-a-complete-createedit-modal-req-ruleui-006
+		 */
+		async createRule(payload) {
+			let created
+			try {
+				const response = await axios.post(
+					generateUrl('/apps/openregister/api/objects/integriq/rule'),
+					payload,
+				)
+				created = response.data
+			} catch (err) {
+				throw new Error(err?.response?.data?.message || err?.message || t('integriq', 'Failed to create the rule'), { cause: err })
+			}
+			const id = String(created?.id || created?.uuid || created?.['@self']?.id || '')
+			if (id) {
+				const option = { id, label: created.name || payload.name || id }
+				this.availableRules = [...this.availableRules.filter((rule) => rule.id !== id), option]
+				this.selectedRules = [...this.selectedRules.filter((rule) => rule.id !== id), option]
+			}
+			return created
 		},
 
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
@@ -263,5 +325,9 @@ export default {
 	gap: 16px;
 	min-width: 480px;
 	max-width: 720px;
+}
+
+.cn-add-endpoint-rule-modal__new {
+	margin-top: 8px;
 }
 </style>

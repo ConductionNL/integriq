@@ -599,7 +599,9 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} cuenta está en este grupo.",
             "{count} cuentas están en este grupo."
-        ]
+        ],
+        "New rule": "Nueva regla",
+        "Failed to create the rule": "No se pudo crear la regla"
     },
     "plurals": {}
 }

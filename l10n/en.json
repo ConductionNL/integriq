@@ -5366,7 +5366,9 @@
         "Text filter": "Text filter",
         "One or more collection names, separated by commas": "One or more collection names, separated by commas",
         "One or more language codes, such as nl, en": "One or more language codes, such as nl, en",
-        "Text in the title or description; capitals count": "Text in the title or description; capitals count"
+        "Text in the title or description; capitals count": "Text in the title or description; capitals count",
+        "New rule": "New rule",
+        "Failed to create the rule": "Failed to create the rule"
     },
     "plurals": {}
 }
