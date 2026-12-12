@@ -27,7 +27,7 @@
 			:open="replayOpen"
 			:callId="id"
 			@replayed="onReplayed"
-			@close="replayOpen = false" />
+			@close="onClose" />
 	</div>
 </template>
 
@@ -54,6 +54,7 @@ export default {
 	data() {
 		return {
 			replayOpen: false,
+			replayed: false,
 		}
 	},
 
@@ -83,13 +84,31 @@ export default {
 		t,
 
 		/**
-		 * Show the new attempt in the list.
+		 * Note that the list must show the new attempt once the dialog closes.
+		 *
+		 * The list is not refreshed here: refreshing re-renders the table, which
+		 * unmounts this row and the open dialog with it, so the administrator
+		 * would never read the replay's outcome.
 		 *
 		 * @return {void}
 		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
 		 */
 		onReplayed() {
-			refreshLogPage(this)
+			this.replayed = true
+		},
+
+		/**
+		 * Close the dialog, and show the new attempt in the list after a replay.
+		 *
+		 * @return {void}
+		 * @spec openspec/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+		 */
+		onClose() {
+			this.replayOpen = false
+			if (this.replayed) {
+				this.replayed = false
+				refreshLogPage(this)
+			}
 		},
 	},
 }
