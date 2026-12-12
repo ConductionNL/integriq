@@ -19,12 +19,10 @@ Integriq MUST accept `yivi` as a provider on an `idpRegistration`, and MUST refu
 #### Scenario: an administrator adds Yivi for the municipality
 - **WHEN** an administrator adds a registration for provider `yivi`, kind `oidc-rp`, with the bridge's issuer and two attributes
 - **THEN** the registration is saved with `yiviTrust` `low`, and the screen lists it with its readiness
-- @e2e exclude admin settings screen covered by the e2e of `portal-idp-broker-config`; the save rule is covered by PHPUnit
 
 #### Scenario: Yivi over SAML is refused
 - **WHEN** an administrator saves a `yivi` registration with kind `saml-sp`
 - **THEN** the save is refused with a message that Yivi needs an OIDC bridge
-- @e2e exclude backend validation; covered by PHPUnit
 
 ### Requirement: A login asks for exactly the attributes the consumer names (REQ-YIVI-002)
 
@@ -38,7 +36,6 @@ The browser start address for `yivi` MUST take a list of attribute ids. Integriq
 #### Scenario: an attribute the organisation did not allow
 - **WHEN** a start names an attribute outside the registration's list
 - **THEN** integriq shows its error page and does not redirect
-- @e2e exclude backend refusal; covered by PHPUnit
 
 ### Requirement: A Yivi envelope carries only the disclosed attributes (REQ-YIVI-003)
 
@@ -52,7 +49,6 @@ After a verified callback, integriq MUST issue an envelope with `provider` `yivi
 #### Scenario: the resident shares less than asked
 - **WHEN** the ID token lacks the e-mail claim that was asked for
 - **THEN** integriq refuses on its own page with "U heeft niet alle gevraagde gegevens gedeeld" and issues no code
-- @e2e exclude backend refusal; covered by PHPUnit
 
 ### Requirement: The assurance floor applies to the government providers, a Yivi login carries its registration's trust (REQ-YIVI-004)
 
@@ -65,4 +61,3 @@ Integriq MUST keep the substantial floor of REQ-IDPC-006 for `digid`, `eherkenni
 #### Scenario: a low-trust Yivi login does not open a substantial form
 - **WHEN** a Yivi login with `yiviTrust` `low` completes for a start that asked `substantial`
 - **THEN** no code is issued
-- @e2e exclude backend trust mapping; covered by PHPUnit

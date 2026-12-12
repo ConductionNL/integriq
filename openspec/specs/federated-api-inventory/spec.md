@@ -44,4 +44,3 @@ For a discovered API with an OpenAPI description, integriq MUST offer to start t
 - GIVEN a credential broker that cannot sign AWS Signature Version 4
 - WHEN the Amazon discovery runs
 - THEN no request is sent, and the inventory page shows the Amazon connector as waiting on OpenRegister
-- @e2e exclude covered by PHPUnit on the refusal

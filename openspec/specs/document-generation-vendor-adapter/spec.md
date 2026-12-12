@@ -28,7 +28,6 @@ a `credentialRef` and MUST say so.
 - GIVEN a source with `providerId = log`
 - WHEN a render is requested
 - THEN a one-page PDF naming the template id and the data hash is returned and the job is `rendered`
-- @e2e exclude the log provider is a backend fixture; covered by PHPUnit
 
 ### Requirement: A render is a typed command with a tracked job (REQ-DGV-002)
 
@@ -47,13 +46,11 @@ the requesting app can file it; the job keeps only its length
 - GIVEN filinq dispatches `DocumentRenderRequestedEvent` for a template on a mock-mode SmartDocuments source
 - WHEN integriq handles it
 - THEN a job in `queued` exists with the data hash and no data, the result slot carries its id, and a later status poll moves it to `rendered` and dispatches `DocumentRenderedEvent` with the file reference and the fetched document
-- @e2e exclude cross-app typed events; covered by PHPUnit with a stub requester and a mock-mode source
 
 #### Scenario: A vendor error keeps the job and names the cause
 - GIVEN the provider answers an error
 - WHEN the render runs
 - THEN the job is `failed` with `lastError` set and `DocumentRenderedEvent` carries the failure
-- @e2e exclude failure path; covered by PHPUnit
 
 ### Requirement: Credentials are resolved by reference, never passed by value (REQ-DGV-003)
 
@@ -66,7 +63,6 @@ job object or the source page.
 - GIVEN a source with a `credentialRef`
 - WHEN a render runs
 - THEN the material is resolved inside integriq and no key appears in any call argument or log line
-- @e2e exclude covered by PHPUnit on the binding with a stub broker and a log assertion
 
 ### Requirement: Templates are listed from the vendor, not copied (REQ-DGV-004)
 
@@ -101,7 +97,6 @@ A `documentGenerationJob` MUST be created, read and updated only by an administr
 - GIVEN a `documentGenerationJob` created by a member of `documentgeneratie`
 - WHEN a signed-in account outside the group lists `documentGenerationJob` objects
 - THEN the job is not returned
-- @e2e exclude authorization block shape, covered by PHPUnit (SchemaAuthorizationRatchetTest::testDocumentGenerationIsForTheGroupOnly)
 
 #### Scenario: The status sweep still settles queued jobs
 - GIVEN a queued job and no session

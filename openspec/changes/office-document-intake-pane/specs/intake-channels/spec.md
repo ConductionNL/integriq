@@ -17,13 +17,11 @@ MUST see why, not a bare error.
 - GIVEN a routing rule on channel `office-document` whose condition is `fields.title` contains "Aanvraag" and whose target is the permit case type
 - WHEN a user sends the open Word document titled "Aanvraag dakkapel" from the pane
 - THEN the message is routed, the case app opens a permit case for it, and the document is handed over with it
-- @e2e exclude Word hosts the pane and cannot be driven from Playwright; covered by PHPUnit on OfficeIntakeController and OfficeDocumentAdapter, vitest on the pane, and a manual check listed in tasks
 
 #### Scenario: a document no rule matches waits in the inbox
 - GIVEN no routing rule matches the document
 - WHEN a user sends it from the pane
 - THEN the message is held with its file and the pane says it waits in the intake inbox
-- @e2e exclude as above
 
 #### Scenario: someone without the action is told why
 - GIVEN a user who does not hold the `intake.document` action

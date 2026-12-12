@@ -48,7 +48,6 @@ SHALL be skipped by the scheduler. The run-on-demand endpoint `POST
 /api/jobs/{id}/run` SHALL execute the job synchronously and return the log
 entry.
 
-@e2e exclude backend job-execution runtime — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: disabled job is skipped by the scheduler
 
@@ -74,7 +73,6 @@ entry.
 The system SHALL provide a `POST /api/jobs/{id}/test` endpoint that executes
 the job in dry-run mode (no side-effects committed) and returns a preview log.
 
-@e2e exclude backend job dry-run — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: dry-run writes no persistent changes
 
@@ -102,7 +100,6 @@ already returns, deriving `level` from the resulting `flow_run.status`
 `job_log` persistence (REQ-001 of this spec) requires no changes to
 handle flow-backed jobs.
 
-@e2e exclude backend job action dispatch — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: a job configured with FlowAction runs the referenced flow
 

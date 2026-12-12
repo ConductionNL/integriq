@@ -32,7 +32,6 @@ go through the credential broker.
 - GIVEN courses imported from LinkedIn Learning
 - WHEN the synchronization runs again and one title changed at the provider
 - THEN that course's name changes and no second course appears
-- @e2e exclude identity handling is an engine property; covered by PHPUnit on the mapping and REQ-003
 
 #### Scenario: no deployment, no run
 - GIVEN a Udemy Business source with no `lti_deployment`
@@ -44,7 +43,6 @@ go through the credential broker.
 - GIVEN a placement written by a course marketplace synchronization
 - WHEN a learner launches it
 - THEN the id_token carries the provider's course id in the LTI custom claim, under the parameter name the placement synchronization declares
-- @e2e exclude the claim travels inside a signed id_token posted to the provider's tool, which a browser test cannot read; covered by PHPUnit through the real authorization controller (`LtiPlatformLaunchTest`)
 
 ### Requirement: An administrator imports a selection, not the whole catalogue (REQ-CMKT-002)
 
@@ -77,4 +75,3 @@ allows a deletion in that run.
 - GIVEN an imported Go1 course with completions in learniq
 - WHEN Go1 stops offering it and the next complete run finishes
 - THEN the course is archived, its placement retired, and every completion still names it
-- @e2e exclude a lifecycle transition checked on stored objects; covered by an integration test on the synchronization

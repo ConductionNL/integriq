@@ -155,7 +155,6 @@ persists the supplied `object` to the `openconnector` register / `mapping` schem
 `object` is missing. `getObjects()` reports OpenRegister availability and lists available
 registers via `RegisterMapper::findAll()`.
 
-@e2e exclude backend mapping controller HTTP surface — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: Test endpoint rejects missing required fields
 
@@ -191,7 +190,6 @@ descending `_score` (`sortResultArray()`), and merges facet aggregations
 (`mergeAggregations()` / `mergeFacets()`, summing counts by `_id`), returning a paginated
 envelope.
 
-@e2e exclude backend search query compilation and facet merging — covered by PHPUnit, not browser UI
 
 #### Scenario: Free-text search compiles to a regex OR clause
 
@@ -274,7 +272,6 @@ A mapping MUST be its own object, referenced by id. A synchronization, an endpoi
 - GIVEN a mapping referenced by a synchronization and by a flow's apply-mapping step
 - WHEN an administrator renames one output field in the mapping
 - THEN the next synchronization run and the next flow run both write the new field name
-- @e2e exclude cross-reference resolution; covered by PHPUnit
 
 ### Requirement: The unset list leaves fields out (REQ-SCB-008)
 
@@ -284,7 +281,6 @@ A mapping MAY list fields to unset. Integriq MUST remove every listed field from
 - GIVEN a pass-through mapping that unsets `interneNotitie`
 - WHEN a record with `interneNotitie` is mapped
 - THEN the output carries every other field and no `interneNotitie`
-- @e2e exclude mapping engine; covered by PHPUnit on MappingService
 
 ### Requirement: A synchronization reads a CSV source response (REQ-MFL-001)
 
@@ -304,7 +300,6 @@ as a select of `json`, `jsonl`, `xml` and `csv`.
 - GIVEN a CSV row whose address field is quoted and holds a line break
 - WHEN it is decoded
 - THEN the row has one address value containing the line break
-- @e2e exclude a parser rule; covered by PHPUnit on CsvCodec
 
 ### Requirement: A mapping declares its output format (REQ-MFL-002)
 
@@ -324,7 +319,6 @@ next to the array, and the mapping detail page MUST show it.
 - GIVEN a mapping with `outputFormat: csv`, delimiter `;` and header on
 - WHEN it is rendered for two rows
 - THEN the text has a header line and two data lines separated by `;`
-- @e2e exclude a writer rule; covered by PHPUnit on MappingService::renderOutput
 
 ### Requirement: A synchronization sends the mapping's output format to an API target (REQ-MFL-003)
 
@@ -337,7 +331,6 @@ A mapping without `outputFormat` MUST be sent as JSON, as before.
 - GIVEN a synchronization to an API target whose mapping declares `xml`
 - WHEN an object is written
 - THEN the call log shows a request with `Content-Type: application/xml` and an XML body
-- @e2e exclude an outbound call; covered by PHPUnit on SynchronizationService with a mocked CallService
 
 ### Requirement: A mapping can look up a value in an allowed register schema (REQ-MFL-004)
 
@@ -358,13 +351,11 @@ Results MUST be cached for the duration of one mapping run.
 - GIVEN a schema that is not on the lookup allowlist
 - WHEN a mapping calls `lookup` on it
 - THEN the mapping fails with a message naming the schema and no object is read
-- @e2e exclude a refusal; covered by PHPUnit on MappingRuntime
 
 #### Scenario: two matches do not pick one
 - GIVEN two objects in an allowed schema matching the filters
 - WHEN `lookup` runs
 - THEN it returns the default and the trace step carries a warning naming the filters
-- @e2e exclude a trace warning; covered by PHPUnit on MappingRuntime
 
 ### Requirement: The lookup allowlist is administered and every change is recorded (REQ-MFL-005)
 
@@ -382,7 +373,6 @@ recorded with the administrator and the time.
 - GIVEN a signed-in user who is not an administrator
 - WHEN they post to `/api/admin/mapping-lookups`
 - THEN the response is 403 and the allowlist is unchanged
-- @e2e exclude an authorization refusal; covered by PHPUnit on the controller
 
 ## Non-Functional Requirements
 

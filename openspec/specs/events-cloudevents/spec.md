@@ -799,13 +799,11 @@ require the action `event.subscriptions`.
 - GIVEN an instance with the RabbitMQ, Kafka REST, CloudEvents HTTP and log transports registered
 - WHEN an administrator's browser calls `GET /api/events/brokers`
 - THEN four entries are returned with their ids and labels, and `log` is labelled "No broker configured"
-- @e2e exclude an API listing; covered by PHPUnit on EventsController and by the form test that consumes it
 
 #### Scenario: the list needs the action
 - GIVEN a signed-in user outside every group allowed `event.subscriptions`
 - WHEN they call `GET /api/events/brokers`
 - THEN the response is 403
-- @e2e exclude an authorization refusal; covered by PHPUnit on EventsController
 
 ### Requirement: The subscription form offers broker as a delivery action (REQ-EBSC-002)
 
@@ -840,13 +838,11 @@ message and MUST NOT enter the retry loop.
 - GIVEN a broker subscription whose `credentialRef` names credential `rabbitmq-zaken`
 - WHEN a matching event is dispatched
 - THEN the RabbitMQ transport receives the username stored on the subscription and the password held by that credential, and the subscription object holds no secret
-- @e2e exclude credential resolution inside dispatch; covered by PHPUnit on EventService with a mocked BrokeredCallService
 
 #### Scenario: an unknown credential fails once
 - GIVEN a broker subscription whose `credentialRef` names a credential that does not exist
 - WHEN a matching event is dispatched
 - THEN the event message records a configuration error and is not scheduled for retry
-- @e2e exclude a failure path; covered by PHPUnit on EventService
 
 ### Requirement: Stored broker secrets are masked on the app's subscription endpoints (REQ-EBSC-004)
 
@@ -859,7 +855,6 @@ and offer a credential to replace it.
 - GIVEN a subscription written through the API with `protocolSettings.broker.password` set
 - WHEN an administrator lists subscriptions through `GET /api/events/subscriptions`
 - THEN the password is returned as a mask, never in clear
-- @e2e exclude a redaction rule; covered by PHPUnit on EventsController
 
 ### Requirement: A broker dispatch leaves a redacted trace step (REQ-EBSC-005)
 
@@ -911,15 +906,12 @@ Rows: `evt-receive` (integriq matrix).
 #### Scenario: An envelope without a type is refused
 - **WHEN** a source POSTs a CloudEvent without `type`
 - **THEN** the receiver answers 400 naming the missing field and stores nothing
-- @e2e exclude needs a signed request from a configured source; covered by PHPUnit (CloudEventHttpBindingDecodeTest, CloudEventReceiverControllerTest)
 
 #### Scenario: A repeated event is not processed twice
 - **GIVEN** an event with `id` `a1` from a source was received
 - **WHEN** the same source sends `a1` again
 - **THEN** the receiver answers 200 without running any subscription again
-- @e2e exclude needs a signed request from a configured source; covered by PHPUnit (CloudEventReceiverTest, CloudEventReceiverControllerTest)
 
 #### Scenario: An unsigned request is refused
 - **WHEN** a request reaches the receiver without a valid signature or credential for its source
 - **THEN** the receiver answers 401 and stores nothing
-- @e2e exclude the refusal comes from the shared webhook gate, which needs a configured source connection; covered by PHPUnit (CloudEventReceiverControllerTest)

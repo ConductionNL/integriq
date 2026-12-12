@@ -39,7 +39,6 @@ registration at token-issuance or roster-read time.
 - **THEN** it SHALL show an "LTI 1.3 / LTI Advantage" catalogue entry backed
   by the `lti_platform`, `lti_tool`, and `lti_deployment` schemas
 - **AND** no top-level menu item SHALL be added for it
-- @e2e exclude catalogue registration — covered by PHPUnit
 
 #### Scenario: an lti_deployment references exactly one registration
 
@@ -47,7 +46,6 @@ registration at token-issuance or roster-read time.
 - **WHEN** it is validated
 - **THEN** it SHALL reference exactly one of `lti_platform` or `lti_tool`
   (never both, never neither)
-- @e2e exclude schema validation — covered by PHPUnit
 
 #### Scenario: the single-reference constraint is re-asserted at dispatch-time deployment resolution
 
@@ -60,7 +58,6 @@ registration at token-issuance or roster-read time.
   rather than returning an ambiguous deployment
 - **AND** a well-formed deployment referencing exactly one registration SHALL
   resolve unchanged
-- @e2e exclude backend read-time deployment-resolution gate — covered by PHPUnit
 
 ### Requirement: Own signing-key lifecycle with rotation and a per-registration JWKS publish endpoint (REQ-LTI-002)
 
@@ -79,7 +76,6 @@ The system MUST expose a public
 endpoint per registration returning the `active` and any `previous` (grace
 window) public keys as a JWKS document; `retired` keys MUST NOT appear.
 
-@e2e exclude backend key lifecycle + JWKS publish endpoint — covered by PHPUnit/Newman
 
 #### Scenario: rotation keeps previously-signed tokens verifiable through the grace window
 
@@ -89,7 +85,6 @@ window) public keys as a JWKS document; `retired` keys MUST NOT appear.
   `previous` key
 - **AND** a token signed with the `previous` key before rotation SHALL still
   verify successfully against the published set
-- @e2e exclude backend rotation — covered by PHPUnit
 
 #### Scenario: a retired key is removed from the published set
 
@@ -97,7 +92,6 @@ window) public keys as a JWKS document; `retired` keys MUST NOT appear.
   elapsed
 - **WHEN** its JWKS endpoint is fetched
 - **THEN** the retired key SHALL NOT appear in the response
-- @e2e exclude backend retirement — covered by PHPUnit
 
 ### Requirement: External JWKS resolution with kid lookup, per-registration caching, and rate-limited refetch (REQ-LTI-003)
 
@@ -117,7 +111,6 @@ token. The outbound fetch MUST go through the existing `CallService` HTTP
 call machinery (inheriting timeout/CallLog observability), not a bare,
 unlogged HTTP client call.
 
-@e2e exclude backend JWKS resolution and caching — covered by PHPUnit
 
 #### Scenario: an unknown kid triggers exactly one refetch within the guard window
 
@@ -128,7 +121,6 @@ unlogged HTTP client call.
 - **THEN** the resolver SHALL issue exactly one outbound JWKS fetch
 - **AND** all three launches SHALL be rejected if the fetched set still does
   not contain that `kid`
-- @e2e exclude backend refetch guard — covered by PHPUnit
 
 #### Scenario: two registrations sharing a jwks_uri do not share a cache entry
 
@@ -137,7 +129,6 @@ unlogged HTTP client call.
 - **WHEN** A's JWKS is resolved and cached
 - **THEN** B's cache lookup SHALL be a separate miss (namespaced by
   registration id, not by `jwks_uri`)
-- @e2e exclude backend cache namespacing — covered by PHPUnit
 
 ### Requirement: OIDC third-party-initiated login (Tool role) (REQ-LTI-004)
 
@@ -277,7 +268,6 @@ published as a `nl.conduction.lti.ags.score.received` CloudEvent via the
 existing `EventService::processEvent()` (unmodified) — the system MUST NOT
 write the score directly into any consuming-app-owned register.
 
-@e2e exclude backend token issuance, AGS endpoints, CloudEvent fan-out — covered by PHPUnit/Newman
 
 #### Scenario: a valid client assertion is exchanged for a deployment-scoped access token
 
@@ -317,7 +307,6 @@ dispatch the AGS REST call through the existing outbound HTTP call machinery
 (`http-call-engine`). No new outbound-authentication code path MUST be
 introduced for this flow.
 
-@e2e exclude backend outbound AGS calls reusing existing auth/call machinery — covered by PHPUnit
 
 #### Scenario: a score publish reuses the existing JWT-bearer client-credentials grant
 
@@ -354,7 +343,6 @@ client-credentials against the platform's token endpoint, scoped to
 `.../contextmembership.readonly`) and the existing outbound HTTP call
 machinery.
 
-@e2e exclude backend NRPS dispatch (both directions) — covered by PHPUnit/Newman
 
 #### Scenario: a roster request is served from the deployment's configured register/schema
 
@@ -389,7 +377,6 @@ and (2) create an `event_subscription` (existing `events-cloudevents`
 mechanism, unmodified) filtering on `type = 'nl.conduction.lti.ags.score.received'`
 and `source` matching its own deployment.
 
-@e2e exclude backend contract shape — covered by PHPUnit, consumed by the scholiq lti-tool-placement leaf (separate repo/change)
 
 #### Scenario: a consuming app fully wires a placement with two objects
 
@@ -411,7 +398,6 @@ and `source` matching its own deployment.
   behaviour: zero matching subscriptions produces zero messages, not an
   error) and the consuming app SHALL simply not have received it until it
   subscribes
-- @e2e exclude backend event fan-out edge case — covered by PHPUnit
 
 ### Requirement: Registration trust gate — a Platform/Tool is unusable until an admin approves it (REQ-LTI-011)
 
@@ -610,7 +596,6 @@ check and MUST NOT post anything.
 - GIVEN a tool registration with one redirect URI
 - WHEN the authorization request names another
 - THEN the endpoint shows an error naming the redirect URI and posts nothing
-- @e2e exclude a crafted request a real tool does not send; covered by PHPUnit on LtiPlatformController
 
 ### Requirement: A launched tool can send a grade back to the placement (REQ-LTIL-003)
 
@@ -624,7 +609,6 @@ tool then posts through the existing token and score routes MUST reach the
 - GIVEN a learner who completed a quiz in a tool launched from a placement
 - WHEN the tool gets a token and posts a score to the line item from the id_token
 - THEN a `nl.conduction.lti.ags.score.received` CloudEvent is emitted naming the placement as line item and the learner as user
-- @e2e exclude a tool-to-platform service call; covered by an integration test against an LTI reference tool fixture
 
 ### Requirement: An administrator can give a tool the platform details it needs (REQ-LTIL-004)
 

@@ -42,7 +42,6 @@ The system SHALL fetch the synchronization provenance rows for the current objec
 
 #### Scenario: a case synchronized from the case system
 
-@e2e exclude needs a synchronization run into dossiq; covered by RecordProvenanceServiceTest and the dossiq tab e2e once seeded.
 
 - **GIVEN** a contract targeting case 2026-0082 from origin ZAAK-2026-0082 of source "Zaaksysteem Centric", with 14 log entries
 - **WHEN** a case handler who may read the case asks for its provenance
@@ -50,7 +49,6 @@ The system SHALL fetch the synchronization provenance rows for the current objec
 
 #### Scenario: a record the caller cannot read
 
-@e2e exclude a rights check; covered by RecordProvenanceControllerTest.
 
 - **GIVEN** a record outside the caller's rights
 - **WHEN** they ask for its provenance

@@ -10,13 +10,11 @@ Integriq MUST offer a `digipoort-sbr` source type with a `log` provider and a `w
 - GIVEN the seeded `digipoort-sbr` source on the `log` provider
 - WHEN a VAT return instance is delivered
 - THEN a deterministic delivery reference is returned and no call leaves the instance
-- @e2e exclude backend provider; covered by PHPUnit
 
 #### Scenario: the certificate is missing
 - GIVEN a `wus` source whose certificate reference the broker cannot resolve
 - WHEN an instance is delivered
 - THEN the delivery fails with a reason naming the certificate, and the filing is not marked delivered
-- @e2e exclude backend provider; covered by PHPUnit
 
 ### Requirement: A filing request becomes one delivery (REQ-DPS-002)
 
@@ -26,13 +24,11 @@ Integriq MUST consume `nl.conduction.sbr.filing.requested` objects created in it
 - GIVEN shillinq creates a request for the OB aangifte 2026 Q3 of Adviesbureau Kade B.V. with the instance stored in Nextcloud Files
 - WHEN integriq consumes it
 - THEN one `sbr_filing` exists with the delivery reference, and the instance was delivered once
-- @e2e exclude backend consumer; covered by PHPUnit
 
 #### Scenario: the same request arrives twice
 - GIVEN a filing already delivered for that return
 - WHEN the request is created again
 - THEN no second delivery is made
-- @e2e exclude backend consumer; covered by PHPUnit
 
 ### Requirement: Every status change is reported back (REQ-DPS-003)
 

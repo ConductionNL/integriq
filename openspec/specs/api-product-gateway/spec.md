@@ -55,7 +55,6 @@ creating an `api_product_subscription` referencing the product, the
 consumer, and the chosen tier. The chosen tier MUST exist in the product's
 `tiers` map; an unknown tier MUST be rejected with HTTP 400.
 
-@e2e exclude backend subscription creation — covered by Newman, not browser UI
 
 #### Scenario: subscribing to a tier that requires no approval activates immediately
 
@@ -82,7 +81,6 @@ approval_request id. Approving the request MUST flip the subscription's
 rate-limit/quota policy (`REQ-APG-005`); requests from a consumer with no
 `active` subscription to a product's endpoint MUST receive HTTP 403.
 
-@e2e exclude backend approval-gated subscription flow — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: a gold tier requiring approval creates a pending subscription
 
@@ -117,7 +115,6 @@ with the same `RateLimit-*`/`Retry-After` header contract as
 today's Consumer-level `rateLimit`/`quota` (`REQ-CON-RL-002`) applies
 unchanged.
 
-@e2e exclude backend enforcement — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: over-tier request returns 429
 
@@ -224,7 +221,6 @@ endpoint response.
 - GIVEN a consumer with a valid API key and no subscription to `woo-publications`
 - WHEN it pulls the `publications` channel
 - THEN the response is 403 with error `subscription_required`
-- @e2e exclude a consumer API call; covered by Newman in `tests/postman/`
 
 #### Scenario: endpoints and channels share one tier budget
 - GIVEN a consumer on the `free` tier with 2 requests per 60 seconds
@@ -236,7 +232,6 @@ endpoint response.
 - GIVEN the existing tests for REQ-APG-004 and REQ-APG-005
 - WHEN they run against the moved policy code
 - THEN they pass without modification
-- @e2e exclude a refactor guard; covered by the existing PHPUnit suite
 
 ### Requirement: Push deliveries follow the product subscription (REQ-AAPI-003)
 
@@ -253,19 +248,16 @@ metadata address.
 - GIVEN a consumer with a push subscription on `publications`
 - WHEN an administrator revokes its product subscription and a publication is created
 - THEN no delivery is made to the consumer's sink
-- @e2e exclude an outbound delivery; covered by PHPUnit on EventService
 
 #### Scenario: over quota waits
 - GIVEN a consumer whose tier quota for the day is spent
 - WHEN a matching event is dispatched to its push subscription
 - THEN the delivery is recorded as failed with `retryAfter` at the end of the quota window and is delivered after it
-- @e2e exclude a quota window; covered by PHPUnit on EventService
 
 #### Scenario: an internal sink is refused
 - GIVEN a consumer registering a push subscription with sink `http://169.254.169.254/latest`
 - WHEN it posts the registration
 - THEN the response is 400 and no subscription is created
-- @e2e exclude a consumer API call; covered by PHPUnit on ProductChannelsController
 
 ### Requirement: The product publishes an AsyncAPI document of its channels (REQ-AAPI-004)
 
@@ -280,7 +272,6 @@ with an active subscription when it is `private`.
 - GIVEN the public product `woo-publications` with channel `publications`
 - WHEN a developer requests its AsyncAPI document
 - THEN the document is valid AsyncAPI 3.0 and lists channel `publications` with message `nl.woo.publication.created`
-- @e2e exclude a JSON document; covered by PHPUnit with an AsyncAPI schema validation fixture
 
 ### Requirement: Product usage is split per consumer and per endpoint (REQ-APGU-001)
 
@@ -332,7 +323,6 @@ Integriq MUST let a developer create an application, which is a consumer they ow
 - GIVEN developer A and developer B's application
 - WHEN A requests access using B's application id
 - THEN the answer is 404 and no subscription is written
-- @e2e exclude covered by PHPUnit on the ownership check
 
 ### Requirement: A developer manages the keys of their own application (REQ-DEVP-003)
 
@@ -362,4 +352,3 @@ Integriq MUST let an administrator set an end date on a subscription. After that
 - GIVEN a subscription ending 2026-12-31
 - WHEN its consumer calls on 2027-01-02
 - THEN the answer is 403 and names 2026-12-31, and the subscription shows as expired
-- @e2e exclude request-time check and a daily job; covered by PHPUnit and Newman

@@ -20,13 +20,11 @@ shape; no set MUST translate it to another shape or version (design D5). No set 
 - GIVEN a mock-mode source with `apiVersion = 1.6` and three fixture zaken
 - WHEN the `zgw-zaken` set is installed and its synchronization runs
 - THEN three objects carrying the remote urls exist in the bound schema, each with a synchronization contract whose origin id is that url
-- @e2e exclude synchronization run; covered by PHPUnit with the mock-mode fixture
 
 #### Scenario: A bound schema holds the store's own shape
 - GIVEN a mock-mode source whose zaken carry the store's own ZGW fields
 - WHEN the `zgw-zaken` set's synchronization runs
 - THEN each object in the bound schema carries every field of its zaak as the store sent it, untranslated, and no set file names a translator
-- @e2e exclude synchronization run; covered by PHPUnit with the mock-mode fixture and the seed test
 
 ### Requirement: A set binds to an operator-chosen register and schema (REQ-ZGWC-002)
 
@@ -58,10 +56,8 @@ MUST keep the local change and set `syncStatus = conflict`.
 - GIVEN an installed `zgw-zaken` set and an abonnement
 - WHEN a notification for one zaak arrives at the callback
 - THEN only that zaak is pulled and its local object reflects the new status
-- @e2e exclude callback and pull; covered by PHPUnit with a recorded notification
 
 #### Scenario: The store refuses a write-back
 - GIVEN a local edit on a zaak and a remote that answers 400
 - WHEN the push runs
 - THEN the local edit stays and the object carries `syncStatus = conflict`
-- @e2e exclude push failure path; covered by PHPUnit

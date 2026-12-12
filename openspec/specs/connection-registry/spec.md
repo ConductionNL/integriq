@@ -68,7 +68,6 @@ A declaration MAY carry `switch` `{configKey, jsonPath?, offValues?}` and `disab
 
 Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not older than the row's `refreshedAt`. An `at` equal to `refreshedAt` MUST count. A row without `refreshedAt` retires nothing.
 
-@e2e exclude The resolver is a pure backend rule set. ConnectionStatusResolverTest asserts every D4 row, both orderings, rule 4a against a newer probe, the JSON path edge cases, the unchanged defaults, every observation a refresh retires, each value that counts as empty for `requiredConfig`, and the switch against a newer probe, a mock adapter, a JSON path and unset keys.
 
 #### Scenario: a disabled app shows unavailable
 
@@ -329,7 +328,6 @@ cannot be read SHALL still be probed, so its probe reports it missing.
 `POST /api/connections/probe` SHALL take an `app` and, for an administrator only, probe that app's connections that have a linked, switched-on source straight away, at most 25, writing `lastProbe` and resolving the status as the hourly health job does. It SHALL then re-resolve all of that app's rows without writing `refreshedAt`. It SHALL answer `{app, probed}` with the number of rows probed, refuse a request without an app with 400, and refuse a non-administrator before anything is probed.
 
 #### Scenario: Check all probes the app's linked connections
-@e2e exclude Needs a reachable outside source per connection; tests/Unit/Service/ConnectionProbeServiceTest.php asserts probeApp() probes only that app's linked, switched-on rows, and tests/Unit/Controller/ConnectionsControllerTest.php asserts the route's answer and its refusals.
 
 - **GIVEN** stackiq has two linked connections and one without a source, and dossiq has one linked connection
 - **WHEN** an administrator posts `app=stackiq` to `/api/connections/probe`
@@ -338,7 +336,6 @@ cannot be read SHALL still be probed, so its probe reports it missing.
 - **AND** the answer SHALL be `{"app": "stackiq", "probed": 2}`
 
 #### Scenario: Only an administrator checks
-@e2e exclude An attribute rule; tests/Unit/Controller/ConnectionsControllerTest.php asserts the action carries AuthorizedAdminSetting for IntegriqAdmin.
 
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they post to `/api/connections/probe`

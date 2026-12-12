@@ -243,19 +243,16 @@ Integriq MUST verify inbound JWT, Basic, OAuth, API-key and Nextcloud-session cr
 - GIVEN the same consumers
 - WHEN the token names an issuer that is no consumer, is signed with another key, or carries a header algorithm other than the consumer's
 - THEN the endpoint answers 401 with "The issuer was not found" or "The token could not be validated" and nobody acts for the request
-- @e2e exclude covered by PHPUnit InboundCredentialCallersTest
 
 #### Scenario: a reused jti and a future iat are refused
 - GIVEN a token with jti `once-only` that was accepted once
 - WHEN it is presented again, or a token is issued an hour in the future
 - THEN the endpoint answers 401 with "The token has already been used (jti replay)" or "The token has an invalid issue time"
-- @e2e exclude covered by PHPUnit InboundCredentialCallersTest
 
 #### Scenario: a consumer API key resolves its consumer
 - GIVEN consumer `key-consumer` of authorizationType `apiKey`
 - WHEN a caller presents its key on an `apikey` rule with no rule-inline keys
 - THEN the call passes as that consumer, and a wrong key is refused with "Invalid API key"
-- @e2e exclude covered by PHPUnit InboundCredentialCallersTest and OpenRegisterCredentialBridgeApiKeyTest
 
 ### Requirement: integriq keeps its token lifetime cap (REQ-007)
 
@@ -265,13 +262,11 @@ Integriq MUST refuse a token whose `exp` lies more than 3600 seconds after its `
 - GIVEN a token signed correctly for `hs-consumer`, `rs-consumer` or `ps-consumer` with `exp = iat + 7200`
 - WHEN it is presented on a `jwt` rule
 - THEN the endpoint answers 401 with "The token lifetime exceeds the maximum allowed duration", nobody acts for the request and no consumer is resolved
-- @e2e exclude covered by PHPUnit InboundCredentialCallersTest
 
 #### Scenario: the LTI timing check keeps the cap
 - GIVEN an LTI launch payload with `exp = iat + 7200`
 - WHEN `LtiLaunchService::validateTiming()` runs
 - THEN it throws LtiValidationException 401 with the same message
-- @e2e exclude covered by PHPUnit InboundCredentialCallersTest
 
 ### Requirement: an OpenRegister without the public checks is refused (REQ-008)
 
@@ -281,7 +276,6 @@ On an OpenRegister that lacks the ConsumerSource interface or any of the public 
 - GIVEN an OpenRegister whose AuthorizationService has the checks protected and no ConsumerSource interface
 - WHEN any of the JWT, API-key, Basic, OAuth, Nextcloud-session or payload checks is called
 - THEN each is refused with integriq's AuthenticationException, nobody acts for the request and no consumer is resolved
-- @e2e exclude covered by PHPUnit OpenRegisterCredentialBridgeOldOpenRegisterTest
 
 ### Requirement: An endpoint can require a client certificate (REQ-CRED-004)
 
@@ -297,7 +291,6 @@ Integriq MUST offer an `mtls` authentication type on an endpoint rule. It MUST r
 - GIVEN a request from an address that is not a trusted proxy
 - WHEN it carries an `X-SSL-Client-Cert` header
 - THEN integriq ignores the header and answers 401
-- @e2e exclude covered by PHPUnit
 
 ### Requirement: An endpoint accepts any one of several login methods (REQ-CRED-005)
 
@@ -307,7 +300,6 @@ Integriq MUST let an endpoint's authentication rule list several methods under `
 - GIVEN an endpoint whose rule lists `apikey` and `jwt` under `anyOf`
 - WHEN one partner calls with an API key and another with a JWT
 - THEN both calls pass, and a call with neither gets 401 naming both reasons
-- @e2e exclude request-time check; covered by PHPUnit and Newman
 
 ### Requirement: A consumer token is checked against its issuer's JWKS (REQ-TOKV-001)
 
@@ -323,7 +315,6 @@ Integriq MUST verify a consumer's JWT against the keys published at the consumer
 - GIVEN a consumer with key source `jwks`
 - WHEN a caller presents a token with header `alg` HS256
 - THEN the endpoint answers 401 and the reason names the algorithm
-- @e2e exclude covered by PHPUnit on AuthorizationService
 
 ### Requirement: A consumer can accept tokens from an outside OpenID Connect provider (REQ-TOKV-002)
 
@@ -343,13 +334,11 @@ Integriq MUST serve an OAuth 2.0 token endpoint for the `client_credentials` gra
 - GIVEN a consumer with a client secret and scope `zaken:read`
 - WHEN the partner posts `grant_type=client_credentials` with its id and secret to `/api/oauth/token`
 - THEN it receives a JWT that expires in five minutes, and a call with that token to an endpoint requiring `zaken:read` passes
-- @e2e exclude machine-to-machine flow; covered by Newman
 
 #### Scenario: the signing key never appears on an object
 - GIVEN the token issuer has a signing key
 - WHEN any integriq object is read over the OpenRegister object API
 - THEN no private key material appears in the response
-- @e2e exclude covered by PHPUnit
 
 ### Requirement: A protected endpoint publishes where to get a token (REQ-TOKV-004)
 
@@ -392,19 +381,16 @@ A route that answers a caller without a Nextcloud user, and authenticates that c
 - GIVEN an abonnement on the schema `notificaties_abonnement`, which has no authorization rule
 - WHEN the notification service calls back with the abonnement's token and no Nextcloud user
 - THEN integriq finds the abonnement with the app's authority and handles the notification
-- @e2e exclude the callback needs a ZGW notification service; asserted on the OpenRegister calls in PHPUnit
 
 #### Scenario: A wallet collects a credential
 - GIVEN an offer and an issuance session on `eudi_credential_offer` and `eudi_issuance_session`, which have no authorization rule
 - WHEN a wallet resolves the offer, exchanges its code and collects the credential, with no Nextcloud user
 - THEN each write of the offer, the session and the status list runs with the app's authority
-- @e2e exclude the flow needs an EUDI wallet; asserted on the OpenRegister calls in PHPUnit
 
 #### Scenario: An anonymous caller reads a public endpoint
 - GIVEN an endpoint published with `isPublic: true` that belongs to an API product
 - WHEN a caller without a credential reads it
 - THEN integriq finds the endpoint's product and its GET endpoints with the app's authority, so the deprecation headers and the call log still apply
-- @e2e exclude asserted on the OpenRegister calls in PHPUnit; the endpoint's own target schema is the operator's to mark public
 
 ### Requirement: A public endpoint on a schema without a read rule is named to the administrator (REQ-011)
 

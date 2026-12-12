@@ -19,19 +19,16 @@ A humaniq `PayrollHandoff` that reaches `klaargezet` MUST be delivered once to t
 - GIVEN HR set the September 2026 handoff of Adviesbureau Kade B.V. to `klaargezet` with three mutations
 - WHEN the push runs against the linked Loket.nl source
 - THEN the three mutations are delivered once and the handoff reads `verzonden` with Loket.nl's reference
-- @e2e exclude backend synchronization; covered by PHPUnit against a recorded Loket.nl exchange
 
 #### Scenario: the bureau's payslips come back by SFTP
 - GIVEN a `verzonden` handoff and the bureau's return file with two payslips in the SFTP drop
 - WHEN the pickup runs
 - THEN two `Payslip` objects with the handoff id exist in humaniq and the handoff reads `ontvangen`
-- @e2e exclude backend synchronization; covered by PHPUnit and a run against the SFTP container
 
 #### Scenario: the bureau templates ship dormant
 - GIVEN a fresh install
 - WHEN the seed configuration is imported
 - THEN templates for the Loket.nl API, the Nmbrs API and an SFTP file drop exist, disabled, each naming its credential by broker reference and holding no secret value
-- @e2e exclude seeded configuration; covered by PHPUnit on the payroll templates
 
 ### Requirement: A learning platform learns who works where, and finished trainings come back (REQ-HRX-002)
 
@@ -41,4 +38,3 @@ Integriq MUST ship a dormant Studytube template. It MUST push the changes in hum
 - GIVEN an employee who completed "BHV herhaling" in Studytube
 - WHEN the completions pull runs twice
 - THEN one `TrainingRecord` for that employee exists with status `gevolgd` and source `lms`
-- @e2e exclude backend synchronization; covered by PHPUnit against recorded Studytube answers

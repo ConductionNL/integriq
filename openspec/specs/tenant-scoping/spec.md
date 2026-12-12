@@ -13,19 +13,16 @@ Integriq MUST leave OpenRegister's organisation filter on for every read, list, 
 - GIVEN a source owned by organisation B
 - WHEN a user whose active organisation is A requests that source, tests it, or trips or resets its circuit breaker
 - THEN integriq answers 404 and does not call the source
-- @e2e exclude covered by PHPUnit per controller
 
 #### Scenario: a user of organisation A cannot run or change organisation B's synchronisation
 - GIVEN a synchronisation and a job owned by organisation B
 - WHEN a user of organisation A reruns the synchronisation, resets its cursor, deletes its logs, replays its dead letters, or runs the job
 - THEN integriq answers 404 and nothing runs or changes
-- @e2e exclude covered by PHPUnit per controller
 
 #### Scenario: logs and events stay within the organisation
 - GIVEN call logs, synchronisation logs and events of organisations A and B
 - WHEN a user of organisation A lists or opens them
 - THEN only organisation A's entries are listed, and opening one of B's answers 404
-- @e2e exclude covered by PHPUnit per controller
 
 ### Requirement: Admins see across organisations only as OpenRegister defines (REQ-TEN-002)
 
@@ -35,7 +32,6 @@ Integriq MUST NOT widen an admin's view beyond what OpenRegister grants. An admi
 - GIVEN OpenRegister's admin override is off and an admin whose active organisation is A
 - WHEN the admin opens the Sources page
 - THEN only organisation A's sources are listed
-- @e2e exclude covered by OpenRegister's multitenancy tests; integriq passes the default flags
 
 ### Requirement: System paths run unscoped only with a stated reason (REQ-TEN-003)
 

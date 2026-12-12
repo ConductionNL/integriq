@@ -37,7 +37,6 @@ refused class and the app that offered it.
 - GIVEN an app that contributes an intake channel adapter claiming `teams`
 - WHEN the intake registry is built
 - THEN integriq's Teams adapter keeps the id, the contribution is refused, and the log names the app
-- @e2e exclude a boot-time registry decision; covered by PHPUnit on IntakeChannelRegistry
 
 ### Requirement: An administrator sees what each extension contributed (REQ-CXK-003)
 
@@ -62,4 +61,3 @@ extend the contract test cases and pass in integriq's CI.
 - GIVEN a developer who copies `examples/connector-extension/` and renames it
 - WHEN they run its tests
 - THEN the contract tests run against the sample adapter and pass, and the guide names each file they change
-- @e2e exclude a developer workflow outside the browser; covered by the skeleton's PHPUnit run in CI

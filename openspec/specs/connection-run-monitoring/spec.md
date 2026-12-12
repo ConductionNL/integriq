@@ -38,7 +38,6 @@ source detail page MUST show this table and a list of the source's runs.
 - GIVEN an administrator's browser requesting a summary from January to June
 - WHEN the route is called
 - THEN the answer is 400 naming the 31-day limit
-- @e2e exclude an API guard; covered by PHPUnit on RunSummaryController
 
 ### Requirement: A failed pull restarts with one click (REQ-CRUN-003)
 
@@ -95,7 +94,6 @@ The alerts page MUST list alerts with their state.
 - GIVEN a fresh install where no group is named for connection alerts
 - WHEN an alert opens
 - THEN the members of the `admin` group are notified and the alerts page lists the alert as open
-- @e2e exclude a recipient resolution; covered by PHPUnit on ConnectionAlertRecipientResolver
 
 ### Requirement: A source shows how it performed in the last 24 hours (REQ-CRUN-006)
 
@@ -120,7 +118,6 @@ When a source's mTLS certificate is a keepiq reference, the source page and the 
 
 #### Scenario: Without an answer from keepiq the expiry is unknown
 
-@e2e exclude needs an instance without keepiq; covered by ConnectionCertificateExpiryTest.
 
 - **GIVEN** keepiq is not installed
 - **WHEN** an administrator opens the connection monitor

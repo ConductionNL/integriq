@@ -10,13 +10,11 @@ Integriq MUST offer `OCA\Integriq\Event\PaymentRequestedEvent`, a typed ADR-041 
 - GIVEN a Mollie payment source and a shillinq job without a user session
 - WHEN shillinq dispatches `PaymentRequestedEvent` for invoice 2026-0142, EUR 125.00, description "Factuur 2026-0142"
 - THEN the result slot holds a payment intent id, the Mollie payment id and a checkout URL, the stored `payment_intent` names shillinq as source app, and Mollie was given integriq's own absolute webhook URL, all without a Nextcloud session
-- @e2e exclude backend command event; covered by PHPUnit with the real event class
 
 #### Scenario: no payment source is configured
 - GIVEN an instance with no payment source
 - WHEN shillinq dispatches the command
 - THEN the event is handled with refusal code `no-source` and a reason, and shillinq receives no exception: every request that cannot be served is marked handled with one of `invalid`, `no-source`, `provider-error` or `unsupported` and a reason, and never throws to the caller
-- @e2e exclude backend command event; covered by PHPUnit
 
 ### Requirement: Every provider settlement is reported once with its transactions (REQ-LPP-008)
 
@@ -42,13 +40,11 @@ Integriq MUST list the point-of-sale terminals of a payment source to an adminis
 - GIVEN a Mollie source with the terminal `term_example0001` registered by user anna
 - WHEN shillinq dispatches the command with method `pointofsale` and that terminal for EUR 23.50
 - THEN a payment is created on the terminal, the result slot holds its provider payment id and no checkout URL, and its capture arrives later as an `nl.conduction.payment.status` event
-- @e2e exclude backend command event; covered by PHPUnit against recorded Mollie responses
 
 #### Scenario: the provider has no point-of-sale method
 - GIVEN a source on the `log` provider
 - WHEN shillinq asks for a point-of-sale payment
 - THEN the refusal code is `unsupported`, so shillinq can show the checkout as a QR code instead
-- @e2e exclude backend command event; covered by PHPUnit
 
 #### Scenario: an administrator looks up the terminals of a source
 - GIVEN an administrator with the `payments.create` action

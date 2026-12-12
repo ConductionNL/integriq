@@ -22,25 +22,21 @@ bound schema by the binding's field map.
 - GIVEN a binding onto filinq's `documentType` with a type "Besluit" (confidentiality `openbaar`, category "besluiten")
 - WHEN a Documenten API client with `catalogi.lezen` follows the type's `url`
 - THEN it receives the type with `omschrijving` "Besluit", `vertrouwelijkheidaanduiding` `openbaar`, `informatieobjectcategorie` "besluiten", and a `catalogus` URL that resolves to the catalogue; every `url` and `catalogus` is the absolute URL integriq serves, so following it returns the same resource
-- @e2e exclude a machine-to-machine API; covered by Newman `tests/postman/zgw-catalogi-served.postman_collection.json` and PHPUnit `InformatieobjecttypeEndpointHandlerTest::testATypeIsServedWithItsOwnUrl`
 
 #### Scenario: a write is refused
 - GIVEN a client with every catalogi scope
 - WHEN it sends `POST`, `PUT`, `PATCH` or `DELETE` to any catalogi route
 - THEN the answer is 405 and nothing is written: the facade is read only
-- @e2e exclude a refusal; covered by Newman and PHPUnit `InformatieobjecttypeEndpointHandlerTest::testWritesAnswer405`
 
 #### Scenario: a list is filtered by catalogue and status
 - GIVEN two catalogues, each with definitive types
 - WHEN a client lists informatieobjecttypen with the filters `catalogus` and `status`
 - THEN only the types of that catalogue in that status come back, in the paged envelope `count`, `next`, `previous`, `results` that every list answer uses
-- @e2e exclude a machine-to-machine API; covered by Newman `tests/postman/zgw-catalogi-served.postman_collection.json`
 
 #### Scenario: no catalogue is configured
 - GIVEN no `catalogi_binding`, as on an instance without filinq
 - WHEN a client lists informatieobjecttypen
 - THEN the answer is 404 with the problem code `catalogue-not-configured` and no rows
-- @e2e exclude an unconfigured path; covered by PHPUnit `InformatieobjecttypeEndpointHandlerTest::testAnUnboundFacadeAnswersNotConfigured`
 
 ### Requirement: Only an authorised client reads, and concept types stay hidden (REQ-ZCS-002)
 
@@ -54,13 +50,11 @@ concept reads and the request asks `status=concept` or `status=alles`.
 - GIVEN a client whose JWT lacks `catalogi.lezen`
 - WHEN it lists informatieobjecttypen
 - THEN the answer is 403 and OpenRegister is not queried
-- @e2e exclude an authorization refusal; covered by PHPUnit `CatalogiTokenServiceTest::testAMissingScopeIsRefusedBeforeAnyRead`
 
 #### Scenario: an inactive type is not served as definitive
 - GIVEN a document type with `active` false
 - WHEN a client lists with the default status
 - THEN the type is not in `results`, and a request by its uuid answers 404
-- @e2e exclude a filter; covered by PHPUnit `InformatieobjecttypeEndpointHandlerTest::testConceptTypesAreHiddenByDefault`
 
 ### Requirement: A Woo starter set gives one type per Woo information category (REQ-ZCS-003)
 
@@ -82,4 +76,3 @@ report how many it created and skipped, and SHALL refuse with
 - GIVEN the TOOI informatiecategorie scheme is absent from the concept register
 - WHEN an administrator runs the starter set
 - THEN it refuses with `tooi-scheme-missing` and creates nothing
-- @e2e exclude a refusal; covered by PHPUnit `InformationCategoryStarterSetTest::testAMissingSchemeRefuses`

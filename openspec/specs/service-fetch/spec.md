@@ -27,22 +27,18 @@ Integriq MUST offer `OCA\Integriq\Event\ServiceFetchRequestedEvent` carrying the
 - **WHEN** portaliq dispatches the command for `kadaster-eigenaar` with a BSN and a nummeraanduiding
 - **THEN** the result is `{ ok: true, outputs: { isEigenaar: true } }`
 - **AND** the call log line names app `portaliq` and fetch `kadaster-eigenaar` with the BSN redacted
-- @e2e exclude backend command; covered by PHPUnit with a recorded source answer
 
 #### Scenario: an app that is not allowed
 - **WHEN** an app outside the fetch's `allowedApps` dispatches the command
 - **THEN** the refusal is `not-allowed` and no outside call is made
-- @e2e exclude backend command; covered by PHPUnit
 
 #### Scenario: the outside service is down
 - **WHEN** the source answers 503 or its circuit breaker is open
 - **THEN** the refusal is `source-unavailable`, which portaliq shows as situation 4 of FormNotAvailable
-- @e2e exclude backend command; covered by PHPUnit
 
 #### Scenario: a required input is missing
 - **WHEN** the command arrives without the required input `bsn`
 - **THEN** the refusal is `invalid-input` naming `bsn` and no outside call is made
-- @e2e exclude backend command; covered by PHPUnit
 
 ### Requirement: A form designer can list the fetches an app may call (REQ-SF-003)
 
@@ -51,4 +47,3 @@ Integriq MUST answer `GET /api/service-fetches?app={app}` for a signed-in user w
 #### Scenario: the designer picks a fetch
 - **WHEN** a form designer asks for the fetches of `portaliq`
 - **THEN** the answer lists `kadaster-eigenaar` with its inputs and its output `isEigenaar`, and no source or path
-- @e2e exclude backend endpoint; covered by PHPUnit and the designer's own e2e in buildiq

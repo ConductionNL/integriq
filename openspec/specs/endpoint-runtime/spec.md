@@ -68,7 +68,6 @@ requests `application/xml`, and apply CORS via `corsAfterController`. The system
 MUST also provide a CORS preflight (`OPTIONS`) response carrying the configured
 allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`.
 
-@e2e exclude backend endpoint dispatch runtime — covered by Newman/PHPUnit, not browser UI
 
 #### Scenario: single matching endpoint is routed with CORS
 
@@ -125,7 +124,6 @@ parts are numeric (HTTP 500 on misconfiguration), and map GET (single/collection
 with pagination), POST (201), PUT, PATCH, and DELETE (204) to the corresponding
 mapper operations, returning HTTP 405 for unsupported methods.
 
-@e2e exclude backend fast-path dispatch — covered by Newman/PHPUnit, not browser UI
 
 #### Scenario: simple endpoint bypasses the full pipeline
 
@@ -172,7 +170,6 @@ return the response with a method-appropriate status code (POST→201,
 DELETE→204, otherwise 200, or a configured `defaultStatusCode`). An endpoint
 with neither a schema nor a source target MUST raise an error.
 
-@e2e exclude backend pipeline dispatch — covered by Newman/PHPUnit, not browser UI
 
 #### Scenario: register/schema target runs full CRUD pipeline
 
@@ -479,7 +476,6 @@ When an endpoint has an `outputMapping`, integriq MUST apply that mapping to the
 - GIVEN an endpoint on the `zaak` schema with an output mapping that renames `identificatie` to `zaaknummer`
 - WHEN a consumer calls the endpoint for one zaak
 - THEN the answer carries `zaaknummer` and not `identificatie`
-- @e2e exclude gateway response shape; covered by PHPUnit on EndpointService
 
 ### Requirement: Path placeholders reach the upstream path (REQ-SCB-004)
 
@@ -489,7 +485,6 @@ An endpoint's address MAY name placeholders such as `{owner}`. Integriq MUST tak
 - GIVEN an endpoint `/labels/{owner}/{repo}` that proxies to `/hydra/label/{owner}/{repo}`
 - WHEN a consumer calls `/labels/conduction/integriq`
 - THEN the source receives a call on `/hydra/label/conduction/integriq`
-- @e2e exclude gateway dispatch; covered by PHPUnit on EndpointService
 
 ### Requirement: Endpoints answer without a Nextcloud session (REQ-SCB-005)
 
@@ -499,13 +494,11 @@ Every endpoint MUST be reachable without a Nextcloud login. An endpoint that nee
 - GIVEN an endpoint with no authentication rule
 - WHEN a caller without a session or key calls it
 - THEN the endpoint answers with its data
-- @e2e exclude gateway dispatch; covered by Newman
 
 #### Scenario: an authentication rule closes it
 - GIVEN the same endpoint with an authentication rule
 - WHEN a caller without a key calls it
 - THEN the answer is 401 and the target is not called
-- @e2e exclude gateway dispatch; covered by Newman
 
 ### Requirement: A saved endpoint applies on the next request (REQ-SCB-006)
 
@@ -539,13 +532,11 @@ Integriq MUST let an endpoint of type `api` carry a list of targets, each a sour
 - GIVEN an endpoint with target `zaken-oud` at weight 95 and `zaken-nieuw` at weight 5
 - WHEN consumers make a thousand calls
 - THEN about fifty reach `zaken-nieuw`, and each call log names its target
-- @e2e exclude traffic split; covered by PHPUnit
 
 #### Scenario: archive requests go to the archive system
 - GIVEN a target `zaken-archief` with a rule that matches `archief=true`
 - WHEN a consumer calls with `?archief=true`
 - THEN the call reaches `zaken-archief` and the call log gives the matched rule as the reason
-- @e2e exclude covered by PHPUnit
 
 ### Requirement: A target that is down is skipped (REQ-UPRT-002)
 
@@ -555,7 +546,6 @@ Integriq MUST leave out a target whose source circuit breaker is open and coolin
 - GIVEN two targets, one whose breaker has just opened
 - WHEN a consumer sends a GET
 - THEN the call goes to the healthy target and succeeds
-- @e2e exclude covered by PHPUnit with fake sources
 
 ### Requirement: The call log records which target served a call (REQ-UPRT-003)
 
@@ -595,7 +585,6 @@ Integriq MUST let an administrator set a rate limit per tool on an `mcp` endpoin
 - GIVEN a limit of 10 calls a minute on tool `search`
 - WHEN a consumer calls `search` an eleventh time within a minute
 - THEN it gets 429 with a JSON-RPC error naming `search`, and a call to `fetch` still passes
-- @e2e exclude covered by PHPUnit
 
 ### Requirement: An endpoint can cache its answers (REQ-RCPE-001)
 
@@ -605,7 +594,6 @@ Integriq MUST let an administrator enable a response cache on an endpoint with a
 - GIVEN an endpoint caching GET answers for 60 seconds
 - WHEN the same consumer asks the same question twice within a minute
 - THEN the source is called once, the second answer carries `X-Cache: HIT`, and the call log marks it as a hit
-- @e2e exclude caching is server behaviour; covered by PHPUnit
 
 #### Scenario: an administrator clears a stale answer
 - GIVEN a cached endpoint whose source data just changed
@@ -621,7 +609,6 @@ Integriq MUST answer every error from an endpoint with an RFC 9457 problem docum
 - GIVEN a consumer with a wrong key
 - WHEN it calls a protected endpoint
 - THEN the answer is 401 with content type `application/problem+json`, a `type` URI for authentication failures, and the old `error` member still present
-- @e2e exclude response format; covered by PHPUnit and Newman
 
 ### Requirement: Declarative id-fetch guard for single-object GET (REQ-EP-010)
 
@@ -638,7 +625,6 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **AND** the object at the requested id has `lifecycle: "published"`
 - **WHEN** `getObjects()`'s id-branch resolves the object
 - **THEN** the object is returned as today, unchanged
-- @e2e exclude backend dispatch guard — covered by Newman/PHPUnit, not browser UI
 
 #### Scenario: A fetched object failing the fixed filter set 404s instead of returning
 
@@ -646,7 +632,6 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **AND** the object at the requested id has `lifecycle: "draft"`
 - **WHEN** `getObjects()`'s id-branch resolves the object
 - **THEN** the response is HTTP 404, not the draft object
-- @e2e exclude backend dispatch guard — covered by Newman/PHPUnit, not browser UI
 
 #### Scenario: An Endpoint with no declared fixed filter set is unaffected
 
@@ -655,7 +640,6 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **WHEN** `getObjects()`'s id-branch resolves an object
 - **THEN** behaviour is unchanged from pre-change — the object is returned
   as long as it exists, exactly as today
-- @e2e exclude backend dispatch guard — covered by Newman/PHPUnit, not browser UI
 
 #### Scenario: The guard checks the object's own field, not a request parameter
 
@@ -664,7 +648,6 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **WHEN** the fetched object's own `decisionType` field is `"amendment"`
 - **THEN** the response is HTTP 404, regardless of what (if anything) the
   caller supplied in the request
-- @e2e exclude backend dispatch guard — covered by Newman/PHPUnit, not browser UI
 
 ### Requirement: An endpoint may name its target register and schema by slug (REQ-EP-011)
 
@@ -681,21 +664,18 @@ hold, MUST NOT resolve to any other register's schema.
 - **AND** an Endpoint with `targetId: "decidiq/meeting"`
 - **WHEN** a request reaches the endpoint
 - **THEN** it reads decidiq's `meeting` schema
-- @e2e exclude backend dispatch resolution, covered by PHPUnit (OriPublicEndpointsTest), not browser UI
 
 #### Scenario: A schema outside the register does not resolve
 
 - **GIVEN** an Endpoint with `targetId: "decidiq/vote"` and decidiq's register holds no `vote` schema
 - **WHEN** the target is resolved
 - **THEN** it is not found, even when another register holds a `vote` schema
-- @e2e exclude backend dispatch resolution, covered by PHPUnit (OriPublicEndpointsTest), not browser UI
 
 #### Scenario: A target of two ids is unchanged
 
 - **GIVEN** an Endpoint with `targetId: "20/111"`
 - **WHEN** the target is resolved
 - **THEN** it is register 20 and schema 111, used as it is, with no lookup
-- @e2e exclude backend dispatch resolution, covered by PHPUnit (OriPublicEndpointsTest), not browser UI
 
 ### Requirement: An endpoint's fixed filters narrow its collection, and no path skips them (REQ-EP-012)
 
@@ -710,14 +690,12 @@ single object without the id-fetch guard.
 - **GIVEN** an Endpoint whose `fixedFilters` are `{lifecycle: "published"}`
 - **WHEN** a caller requests the collection with `lifecycle=draft`
 - **THEN** the query asks for `lifecycle` `published`, so one declaration gates the list and the single objects in it and the two cannot drift apart
-- @e2e exclude backend dispatch guard, covered by PHPUnit (OriPublicEndpointsTest, EndpointsControllerTest), not browser UI
 
 #### Scenario: A public endpoint with fixed filters is not served by the fast path
 
 - **GIVEN** an Endpoint with `isPublic: true`, no rules and `fixedFilters` `{decisionType: "motion"}`
 - **WHEN** a GET reaches it
 - **THEN** it is handled by the full endpoint pipeline, where the id-fetch guard runs
-- @e2e exclude backend dispatch guard, covered by PHPUnit (OriPublicEndpointsTest, EndpointsControllerTest), not browser UI
 
 ### Requirement: A public endpoint may declare its own anonymous rate limit (REQ-EP-013)
 
@@ -736,14 +714,12 @@ endpoints, which runs no rate limit.
 - **THEN** the first 120 are served and the 121st answers HTTP 429
 - **AND** another client address, or another endpoint, is counted separately
 - **AND** an identified consumer is held to its own consumer or tier limit (REQ-CON-RL-002) instead
-- @e2e exclude backend throttle, covered by PHPUnit (OriPublicEndpointsTest) and TC-12 in the parity run, not browser UI
 
 #### Scenario: An endpoint without the setting is not throttled
 
 - **GIVEN** an Endpoint without `anonymousRateLimit`
 - **WHEN** an unidentified caller sends a request
 - **THEN** the endpoint applies no rate limit of its own: an Endpoint without `anonymousRateLimit` is unchanged
-- @e2e exclude backend throttle, covered by PHPUnit (OriPublicEndpointsTest) and TC-12 in the parity run, not browser UI
 
 ### Requirement: An endpoint may declare its own CORS policy (REQ-EP-014)
 
@@ -799,14 +775,12 @@ back on afterwards is not overruled.
 - **GIVEN** the Endpoint `ori-parity/v1/persons/{{id}}` with `enabled: false`
 - **WHEN** an anonymous caller requests `/api/endpoint/ori-parity/v1/persons`
 - **THEN** the answer is the same 404 as for a path no endpoint is registered for
-- @e2e exclude HTTP routing contract, covered by PHPUnit (EndpointsControllerTest) and the parity Newman run, not browser UI
 
 #### Scenario: An endpoint without the setting is served
 
 - **GIVEN** an Endpoint that does not declare `enabled`
 - **WHEN** its path is requested
 - **THEN** it is served as before
-- @e2e exclude HTTP routing contract, covered by PHPUnit (EndpointsControllerTest), not browser UI
 
 #### Scenario: The upgrade switches off the seeded ruled endpoints once
 
@@ -824,7 +798,6 @@ Integriq MUST offer an endpoint `targetType` of `graphql` that forwards GraphQL 
 - GIVEN a `graphql` endpoint that allows only `zaakDetails` and `zakenLijst`
 - WHEN a consumer sends a mutation named `verwijderZaak`
 - THEN the answer is 403 with a GraphQL error, and the source receives nothing
-- @e2e exclude protocol handling; covered by PHPUnit
 
 #### Scenario: an administrator finds the slow operation
 - GIVEN calls of two operations through one endpoint

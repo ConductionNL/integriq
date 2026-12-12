@@ -323,7 +323,6 @@ Notes: This requirement adds reachability only; it does not change REQ-001–REQ
 - WHEN they choose "Everything that writes into one register", pick a register and press Export
 - THEN integriq reads `GET /api/registers/{id}/export` and the browser saves `register-<slug>.json`
 - AND the file holds the endpoints and synchronizations that target that register, with the sources, mappings, rules and jobs they use, with source credentials redacted as in REQ-005
-- @e2e exclude covered by tests/vitest/exportRegisterRun.spec.js and a live run; the download itself is the browser's
 
 ### Requirement: REQ-007 — Preview an import before writing anything
 
@@ -445,7 +444,6 @@ Integriq MUST NOT open a sharing connection of its own to another instance, to G
 - WHEN integriq prepares the share
 - THEN it passes the set to OpenRegister's sharing service
 - AND integriq's own HTTP client makes no outbound call for the share
-- @e2e exclude backend wiring; covered by PHPUnit asserting the OpenRegister call and no CallService or Guzzle use
 
 ### Requirement: Sharing a connector set does not need GitHub (REQ-CSHR-002)
 
@@ -455,7 +453,6 @@ Sharing a connector set with another instance MUST work on an instance that has 
 - GIVEN an instance with no GitHub token configured
 - WHEN an administrator shares a connector set with a peer instance
 - THEN the share completes without any request to github.com or api.github.com
-- @e2e exclude needs two federated instances; covered by an integration test with outbound GitHub hosts blocked
 
 ### Requirement: Credentials never travel with a shared set (REQ-CSHR-003)
 
@@ -467,7 +464,6 @@ Secrets MUST be redacted, and a `credentialRef` MUST pass through unresolved.
 - WHEN the connector set is shared
 - THEN the shared payload holds no API key value
 - AND the `credentialRef` is present unresolved
-- @e2e exclude payload content; covered by PHPUnit on the shareable type's serialiser
 
 #### Scenario: the receiver re-enters credentials
 - GIVEN a shared set installed on another instance

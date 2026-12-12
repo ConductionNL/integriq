@@ -136,7 +136,6 @@ shape. It SHALL obtain the klantcontacten by dispatching `CustomerContactsQueryE
 and SHALL NOT read another app's store itself. The routes SHALL require a signed-in
 Nextcloud account; the answering app reads with that account's access checks.
 
-@e2e exclude backend read endpoint over an in-process event — covered by PHPUnit; the live read is pipelinq specify-capability-rows 15.1
 
 #### Scenario: A listed klantcontact carries its self url
 - GIVEN an app answers the query with one klantcontact with uuid `abc` and a total of 1

@@ -24,7 +24,6 @@ other call path not originating from one of the four entry points), no
 `traceId` is minted and no trace is recorded — this MUST NOT change
 existing behaviour for untraced call paths.
 
-@e2e exclude backend correlation-id propagation — covered by PHPUnit
 
 #### Scenario: an endpoint call mints one traceId shared by every downstream step
 
@@ -63,7 +62,6 @@ retain the pipeline's actual execution order (`order` matches the sequence
 observed, not the rule's configured `order` field alone, since mapping and
 call steps interleave between rule steps).
 
-@e2e exclude backend step assembly — covered by PHPUnit
 
 #### Scenario: a skipped rule still produces a step
 
@@ -91,7 +89,6 @@ produces for `call_log` persistence (per `http-call-engine` REQ-006) rather
 than deriving a second, independent redaction of the same data — see
 `design.md` Decision 3.
 
-@e2e exclude backend redaction — covered by PHPUnit; integration scenario
 below is the cross-layer contract test
 
 #### Scenario: a redacted rule-step snapshot never contains a plaintext secret
@@ -128,7 +125,6 @@ where the system MUST update the SAME `execution_trace` object (matched by
 context) to append the `after`-phase steps rather than create a second,
 disconnected trace for the same logical execution.
 
-@e2e exclude backend persistence orchestration — covered by PHPUnit
 
 #### Scenario: a successful execution persists exactly one trace
 
@@ -174,7 +170,6 @@ create a NEW `execution_trace` with `isReplay: true`, `dryRun: true`, and
 `replayOf` set to the original trace's id — it MUST NOT mutate the original
 trace.
 
-@e2e exclude backend replay orchestration — covered by PHPUnit
 
 #### Scenario: a dry-run replay of a failed sync-entryPoint trace makes no writes
 
@@ -224,7 +219,6 @@ business data, never a credential. Every forced replay MUST create a new
 `execution_trace` with `isReplay: true`, `dryRun: false`, `replayOf` set to
 the original trace's id.
 
-@e2e exclude backend replay orchestration — covered by PHPUnit
 
 #### Scenario: a forced replay of a failed sync-entryPoint trace writes for real
 
@@ -317,7 +311,6 @@ from `call_log`/`synchronization_log`'s append-only/immutable pattern — see
 `design.md` Decision 2 for why the approval-resume continuation requires
 mutability).
 
-@e2e exclude backend retention annotation — covered by the register.d
 fragment's own schema validation, not a runtime test
 
 #### Scenario: a successful non-replay trace expires after 7 days
@@ -410,19 +403,16 @@ step.
 - GIVEN a consumer sending `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`
 - WHEN it calls an integriq endpoint
 - THEN the resulting execution trace has `otelTraceId` `4bf92f35-77b3-4da6-a3ce-929d0e0e4736`, its exported spans carry that trace id, and the exported root span has parent `00f067aa0ba902b7`
-- @e2e exclude a header contract; covered by PHPUnit in `TraceContextPropagationTest`
 
 #### Scenario: a known trace id cannot overwrite a record
 - GIVEN two requests carrying the same valid `traceparent`
 - WHEN both call an integriq endpoint
 - THEN two `execution_trace` records exist, each with its own id, neither id being the header's trace id
-- @e2e exclude a persistence-id claim; covered by PHPUnit in `TraceContextPropagationTest`
 
 #### Scenario: a partner sees integriq's trace
 - GIVEN an endpoint that proxies to a source during a trace
 - WHEN integriq calls the source
 - THEN the request carries a `traceparent` with the trace's id and the call step's span id
-- @e2e exclude an outbound header; covered by PHPUnit on CallService
 
 ### Requirement: Export is configured by an administrator (REQ-OTEL-005)
 
@@ -462,7 +452,6 @@ the listener, so a failing sink cannot raise an error about itself.
 - GIVEN an error message that contains the BSN `999993653`
 - WHEN it is forwarded
 - THEN the posted payload does not contain `999993653`
-- @e2e exclude a payload absence claim; covered by PHPUnit `ErrorSinkExporterTest::testTheRedactorRunsBeforeTheEventIsQueued`
 
 #### Scenario: a message below the level or from an unlisted app stays home
 - GIVEN the minimum level error and an app list without `dossiq`

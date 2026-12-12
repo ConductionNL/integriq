@@ -117,7 +117,6 @@ Integriq's ADR-023 action-matrix seeding repair step (`Repair\InitializeActions`
 - **GIVEN** an admin has customised the action-authorization matrix (non-empty)
 - **WHEN** `InitializeActions` runs again on a subsequent upgrade
 - **THEN** the existing matrix MUST be preserved unchanged (the generic step only seeds an empty matrix)
-- @e2e exclude backend repair-step behaviour — covered by `tests/Unit/Repair/InitializeActionsAppHostAdapterTest.php` and the OR AppHost engine's own `GenericInitializeActions` unit tests
 
 ---
 

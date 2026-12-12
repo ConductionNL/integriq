@@ -17,13 +17,11 @@ Integriq MUST read `lib/Settings/feeds.json` from every enabled app on install, 
 - WHEN integriq syncs declarations
 - THEN the product is created with status `draft`, so the API design check (REQ-ADRC-003) does not refuse the sync, and the endpoints are served
 - AND an administrator makes it active from the product page once its design findings are fixed or waived; a later sync keeps that status
-- @e2e exclude declaration sync; covered by PHPUnit
 
 #### Scenario: a declared field does not exist
 - GIVEN a dataset listing a field the schema does not declare
 - WHEN integriq syncs
 - THEN that dataset is refused with the missing field named and the other datasets are served
-- @e2e exclude declaration sync; covered by PHPUnit
 
 ### Requirement: A feed answers only its declared fields, page by page (REQ-DDF-002)
 

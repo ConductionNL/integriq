@@ -60,13 +60,11 @@ object other than the run record.
 - GIVEN a synchronization with a case whose expected output would create a target object
 - WHEN the suite runs
 - THEN no target object is created and the live source receives no request
-- @e2e exclude an absence claim across two systems; covered by PHPUnit on RegressionSuiteService with a mocked CallService
 
 #### Scenario: an ignored path does not fail a case
 - GIVEN a case that ignores `dateModified`
 - WHEN the actual output differs from the expected output only at `dateModified`
 - THEN the case passes
-- @e2e exclude a comparison rule; covered by PHPUnit on the comparator
 
 ### Requirement: Running and recording suites are named actions (REQ-IRT-004)
 
@@ -78,7 +76,6 @@ action matrix with admin as the default group.
 - GIVEN a signed-in user outside every group allowed `regression-suite.run`
 - WHEN they call `POST /api/regression-suites/mapping/{id}/run`
 - THEN the response is 403 and no run record is written
-- @e2e exclude an authorization refusal; covered by PHPUnit on RegressionSuiteController
 
 ### Requirement: The promotion preview shows failing cases before a change goes live (REQ-IRT-005)
 
@@ -98,4 +95,3 @@ the override was given.
 - GIVEN the same failing case
 - WHEN the administrator confirms the promotion without the override
 - THEN the promotion is refused with a message naming the failing count, and nothing is sent to the target
-- @e2e exclude a refusal before a cross-instance call; covered by PHPUnit on PromotionService

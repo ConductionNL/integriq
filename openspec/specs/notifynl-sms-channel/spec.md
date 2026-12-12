@@ -48,7 +48,6 @@ never depend on a specific vendor's status strings. A source's
 - WHEN it implements `SmsProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to
   `SmsDispatchService` or `NotifyNlController`
-- @e2e exclude backend provider seam — covered by PHPUnit
 
 ### Requirement: Log and NotifyNL REST provider bindings (REQ-002)
 
@@ -65,7 +64,6 @@ configuration and MUST be the default when `configuration.provider` is absent.
 - WHEN a message is sent
 - THEN a synthetic `MOCK-SMS-<n>` id SHALL be returned with no outbound HTTP
   call and no credential read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 ### Requirement: NotifyNL REST provider with JWT-signed requests (REQ-003)
 
@@ -89,14 +87,12 @@ dependencies).
 - WHEN a message is sent
 - THEN the request SHALL carry `Authorization: Bearer <jwt>` with `alg=HS256`
   and `iss` equal to the API key's service-id segment
-- @e2e exclude backend JWT signing — covered by PHPUnit
 
 #### Scenario: an upstream error is mapped, never a crash
 
 - GIVEN NotifyNL responds with a non-2xx status
 - WHEN `send()` or `fetchStatus()` processes the response
 - THEN a descriptive `SmsProviderException` SHALL be raised, not an unhandled 500
-- @e2e exclude backend error mapping — covered by PHPUnit
 
 ### Requirement: NotifyNL credential handling — encrypted at rest, never plaintext (REQ-004)
 
@@ -123,7 +119,6 @@ actionable, secret-free error; there is no plaintext-key fallback.
 - WHEN a message is sent or its status polled
 - THEN the raw API key SHALL NOT appear in source configuration reads,
   exports, logs, or error messages
-- @e2e exclude backend credential hygiene — covered by PHPUnit
 
 #### Scenario: a missing credential fails closed with no plaintext fallback
 
@@ -131,7 +126,6 @@ actionable, secret-free error; there is no plaintext-key fallback.
 - WHEN a send is attempted
 - THEN it SHALL fail with an actionable config error and no plaintext-key
   fallback SHALL be used
-- @e2e exclude backend credential hygiene — covered by PHPUnit
 
 ### Requirement: E.164 phone validation with NL default region (REQ-005)
 
@@ -149,7 +143,6 @@ fail before any provider call or persistence.
 - GIVEN the raw number `0612345678`
 - WHEN it is normalised with the default NL calling code
 - THEN the result SHALL be `+31612345678`
-- @e2e exclude backend pure validator — covered by PHPUnit
 
 #### Scenario: an unnormalisable number is rejected before any send
 
@@ -157,7 +150,6 @@ fail before any provider call or persistence.
 - WHEN `sendMessage()` is called
 - THEN it SHALL fail with a descriptive error and no `sms_message` record or
   provider call SHALL be made
-- @e2e exclude backend input validation — covered by PHPUnit
 
 ### Requirement: Send endpoint consumable by sibling apps (REQ-006)
 
@@ -178,7 +170,6 @@ envelope, never a 500.
   personalisation}`
 - THEN the response SHALL include the created `sms_message`'s `id`,
   `providerMessageId`, and `status`
-- @e2e exclude backend send endpoint — covered by PHPUnit
 
 ### Requirement: Delivery-status polling and callback (REQ-007)
 
@@ -198,14 +189,12 @@ unknown `providerMessageId` MUST be recorded and MUST NOT 500.
 - WHEN `GET /api/notifynl/messages/{id}` is called
 - THEN the message SHALL be persisted `status=delivered` and one
   `nl.conduction.sms.delivery.status` event SHALL be emitted
-- @e2e exclude backend status poll — covered by PHPUnit
 
 #### Scenario: an unsigned inbound callback is rejected before any side effect
 
 - GIVEN an inbound callback whose signature is missing or does not verify
 - WHEN it arrives at `POST /api/notifynl/inbound`
 - THEN the response SHALL be HTTP 401 and no message SHALL change status
-- @e2e exclude backend signature gate — covered by PHPUnit
 
 ### Requirement: The status callback acts as the NotifyNL connection's account (REQ-020)
 
@@ -218,21 +207,18 @@ unknown `providerMessageId` MUST be recorded and MUST NOT 500.
 - WHEN NotifyNL posts a correctly signed status callback without a session
 - THEN the answer is 200
 - AND the message is updated by that account
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A missing connection answers 503
 
 - GIVEN no `notifynl-webhook` consumer, or one whose account lacks `update` on `sms_message`
 - WHEN a correctly signed callback arrives
 - THEN the answer is 503 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN a `notifynl-webhook` consumer
 - WHEN a callback arrives signed with another secret
 - THEN the answer is 401 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 ### Requirement: CM.com, MessageBird and Twilio send through the SMS provider seam (REQ-SMSP-001)
 
@@ -284,7 +270,6 @@ a source of type `sms`, built from `GET /api/sms/providers`.
 - GIVEN a source `brp-haalcentraal` of type `api`
 - WHEN a caller sends with `sourceSlug` `brp-haalcentraal`
 - THEN the send is refused with a reason naming the slug, and nothing is sent
-- @e2e exclude a server-to-server call; covered by PHPUnit on SmsDispatchService
 
 ### Requirement: Vendor delivery status reaches the stored message (REQ-SMSP-004)
 
@@ -305,7 +290,6 @@ status read.
 - GIVEN a callback with a wrong token or a bad signature
 - WHEN it arrives
 - THEN it is refused before its body is read, and no message changes
-- @e2e exclude a refused public request; covered by PHPUnit on SmsStatusController
 
 ### Requirement: NotifyNL sends e-mail and the send is logged per recipient (REQ-SMSP-005)
 
@@ -331,7 +315,6 @@ NotifyNL's delivery callback and status read MUST update that record.
 - GIVEN an address with no domain
 - WHEN a caller posts an e-mail for it
 - THEN the request is refused and nothing is sent or recorded
-- @e2e exclude a server-to-server validation; covered by PHPUnit
 
 ### Requirement: A vendor delivery receipt acts as the SMS status connection's account (REQ-SMSP-006)
 
@@ -351,11 +334,9 @@ NotifyNL's delivery callback and status read MUST update that record.
 - GIVEN no `sms-status-webhook` consumer, or one whose account lacks `read` or `update` on `sms_message`
 - WHEN a receipt arrives
 - THEN the answer is 503, the administrators are alerted and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit (`WebhookGateIdentifyAccountTest`, `SmsStatusControllerTest`)
 
 #### Scenario: A refused write answers 503
 
 - GIVEN an `sms-status-webhook` consumer and a correctly signed receipt
 - WHEN OpenRegister refuses the account's update of the message
 - THEN the answer is 503, so the vendor delivers again
-- @e2e exclude server-to-server webhook: covered by PHPUnit (`SmsStatusControllerTest::testARefusedWriteAnswers503`)

@@ -30,19 +30,16 @@ PEM by value — and MUST refuse closed, naming what is missing, when no
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `send()` is called with `berichtsoort: inschrijving`
 - THEN a synthetic `MOCK-ROD-<n>` ref SHALL be returned with no outbound HTTP call
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the Edukoppeling provider refuses closed without a certificate reference
 - GIVEN a source with `configuration.provider: edukoppeling` and no `certificateRef`
 - WHEN `send()` is called
 - THEN `RodProviderException` SHALL be raised naming the missing certificate reference, and no envelope SHALL be built
-- @e2e exclude backend fail-closed guard — covered by PHPUnit
 
 #### Scenario: a future alternative DUO-compatible transport is a drop-in binding
 - GIVEN a future transport implementing `RodProviderInterface`
 - WHEN it is registered
 - THEN it SHALL be selectable via `configuration.provider` with no change to `RodService` or `RodController`
-- @e2e exclude backend provider seam — covered by PHPUnit
 
 ### Requirement: REQ-002: Outbound envelope translation with a literal-leak guard
 
@@ -63,19 +60,16 @@ translator so a future correction is localized.
 - GIVEN a payload with `bsn`, `inschrijvingsdatum`, `leerjaar`, `groep` all populated
 - WHEN `RodEnvelopeTranslator::translate()` is called with `berichtsoort: inschrijving`
 - THEN an envelope SHALL be returned carrying all four fields in its body
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: a missing required field never reaches the envelope
 - GIVEN a payload missing `leerjaar` for `berichtsoort: inschrijving`
 - WHEN `translate()` is called
 - THEN `RodTranslationException` SHALL be raised naming `leerjaar`, and no envelope SHALL be returned or sent
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
 
 #### Scenario: schooladvies carries no leerjaar/groep fields
 - GIVEN a payload with only `schooladviesWaarde` and `schooladviesDatum` for `berichtsoort: schooladvies`
 - WHEN translated
 - THEN the envelope SHALL carry those two fields and MUST NOT require `leerjaar` or `groep`
-- @e2e exclude backend translator — covered by PHPUnit
 
 ### Requirement: REQ-003: DUO acknowledgement and signaalcode translation to a typed event
 
@@ -92,19 +86,16 @@ message.
 - GIVEN a DUO retour with `signaalcode: 0` (accepted) and a valid `kenmerk`
 - WHEN `RodAcknowledgementTranslator::translate()` is called
 - THEN `RodAcknowledgementReceivedEvent` SHALL be dispatched with `accepted: true`
-- @e2e exclude backend inbound translator — covered by PHPUnit
 
 #### Scenario: a rejection signaalcode dispatches an event with accepted false and the reason
 - GIVEN a DUO retour with a non-zero `signaalcode` and a description
 - WHEN translated
 - THEN the event SHALL carry `accepted: false`, the `signaalcode`, and `signaalOmschrijving` unchanged
-- @e2e exclude backend inbound translator — covered by PHPUnit
 
 #### Scenario: a retour with no kenmerk is rejected before any event
 - GIVEN a retour with an empty `kenmerk`
 - WHEN translated
 - THEN `RodTranslationException` SHALL be raised and no event SHALL be dispatched
-- @e2e exclude backend literal-leak guard (inbound) — covered by PHPUnit
 
 ### Requirement: REQ-004: Push endpoint and signed retour receiver
 
@@ -122,25 +113,21 @@ even when translation fails internally (logged, never a 500).
 - GIVEN an authenticated session and a configured `log` or `edukoppeling` ROD source
 - WHEN `POST /api/rod/berichten` is called with a complete inschrijving payload
 - THEN HTTP 200 SHALL be returned with `{ref, berichtsoort: "inschrijving", status: "sent"}`
-- @e2e exclude backend push endpoint — covered by PHPUnit
 
 #### Scenario: a push request with no active source returns not_configured
 - GIVEN no active `type=rod` source
 - WHEN `POST /api/rod/berichten` is called
 - THEN HTTP 503 `not_configured` SHALL be returned, no envelope built
-- @e2e exclude backend push endpoint — covered by PHPUnit
 
 #### Scenario: an unsigned retour is rejected before any processing
 - GIVEN a `POST /api/rod/retour` request with a missing or invalid signature header
 - WHEN received
 - THEN HTTP 401 SHALL be returned and no `rod_message` record SHALL be created or updated
-- @e2e exclude backend webhook signature gate — covered by PHPUnit
 
 #### Scenario: a verified retour always acknowledges receipt
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message
 - WHEN received
 - THEN the endpoint SHALL still respond `{received: true}` (never a 500) and log the unresolved reference
-- @e2e exclude backend never-500-on-verified-callback — covered by PHPUnit
 
 ### Requirement: REQ-005: Per-message audit persistence and isolated retry
 
@@ -157,20 +144,17 @@ clean no-op.
 - GIVEN a complete inschrijving push against the `log` provider
 - WHEN `RodService::sendBericht()` completes
 - THEN a `rod_message` record SHALL be persisted with `direction: outbound`, `status: sent`, and the provider-returned `ref`
-- @e2e exclude backend persistence — covered by PHPUnit
 
 #### Scenario: a failed outbound send persists a failed record and is retried later
 - GIVEN an `edukoppeling` provider that raises `RodProviderException` on send
 - WHEN `sendBericht()` is called
 - THEN a `rod_message` record SHALL be persisted with `status: failed` and `error` set
 - AND WHEN `RodRetryJob` next runs THEN `retryFailed()` SHALL re-attempt that record
-- @e2e exclude backend retry job — covered by PHPUnit
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed `rod_message` rows, one of which raises on retry
 - WHEN `retryFailed()` runs
 - THEN the failing row SHALL be logged and skipped while the other row is still retried
-- @e2e exclude backend per-message isolation — covered by PHPUnit
 
 ### Requirement: REQ-006: BSN hygiene — raw on the wire, hashed at rest
 
@@ -185,7 +169,6 @@ MUST be SHA-256-hashed before the record is saved, consistent with
 - WHEN `sendBericht()` runs
 - THEN the envelope handed to the provider SHALL contain the raw BSN
 - AND the persisted `rod_message` record SHALL contain only a SHA-256 hash of it, never the raw value
-- @e2e exclude backend AVG hygiene — covered by PHPUnit
 
 ### Requirement: REQ-007: the persoonsgebonden nummer goes in DUO's choice element
 Every ROD message MUST carry `persoonsgebondenNummer` with exactly one child named by
@@ -267,18 +250,15 @@ thrown or stored. Translation failures MUST name fields, never values.
 - WHEN DUO (ROD) posts a correctly signed delivery without a session
 - THEN it is stored
 - AND every write runs as that account
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A connection without a usable account answers 503
 
 - GIVEN a `rod-webhook` consumer without an account
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN a `rod-webhook` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof

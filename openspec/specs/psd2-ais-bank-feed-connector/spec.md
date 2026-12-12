@@ -59,7 +59,6 @@ values (`YOUR_API_KEY_HERE`).
 - WHEN a requisition is created, accounts listed, and transactions pulled
 - THEN canned data SHALL be returned for each step with no outbound HTTP call
   and no credential read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the rest provider brokers its token
 
@@ -69,7 +68,6 @@ values (`YOUR_API_KEY_HERE`).
 - THEN the call SHALL route through the credential broker with the token
   injected at call time
 - AND the token SHALL NOT appear in the source configuration, exports, or logs
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 ### Requirement: Redirect-based SCA consent flow (REQ-002)
 
@@ -93,7 +91,6 @@ consent renewal (REQ-BC-006).
 - GIVEN a PSD2 source `sourceSlug` and an `institutionId`
 - WHEN `POST /api/psd2/connect` is called with a `redirectUrl`
 - THEN the response SHALL carry the aggregator's bank SCA redirect URL
-- @e2e exclude backend SCA initiation — covered by PHPUnit/Newman
 
 #### Scenario: callback finalises consent and stores only the reference
 
@@ -102,7 +99,6 @@ consent renewal (REQ-BC-006).
 - THEN the consent/refresh token SHALL be stored via the credential broker
 - AND a `bankfeed_connection` SHALL be persisted with `consentReference`,
   `consentExpiresAt`, and `lifecycleState='active'`, carrying no token field
-- @e2e exclude backend consent finalisation — covered by PHPUnit
 
 ### Requirement: Account discovery after consent (REQ-003)
 
@@ -118,14 +114,12 @@ discovery MUST NOT expose the consent token and MUST be re-runnable idempotently
 - WHEN account discovery runs
 - THEN each authorised account's IBAN/BIC/currency/account-id SHALL be recorded
   on the connection, with no token exposed
-- @e2e exclude backend account discovery — covered by PHPUnit
 
 #### Scenario: re-discovery is idempotent
 
 - GIVEN a connection whose accounts were already discovered
 - WHEN discovery runs again
 - THEN the account set SHALL be updated in place with no duplicates
-- @e2e exclude backend discovery idempotency — covered by PHPUnit
 
 ### Requirement: Scheduled transaction sync emitting a synced event with a batch URI (REQ-004)
 
@@ -160,7 +154,6 @@ window without gaps or double-counting.
 - GIVEN a connection whose `lifecycleState` is `expired`
 - WHEN the sync job runs
 - THEN no aggregator call SHALL be made for it and no synced event SHALL be emitted
-- @e2e exclude backend lifecycle guard — covered by PHPUnit
 
 #### Scenario: a failed pull does not advance the watermark
 
@@ -168,7 +161,6 @@ window without gaps or double-counting.
 - WHEN the sync job runs
 - THEN the watermark SHALL NOT advance and the same window SHALL be re-attempted
   on the next run
-- @e2e exclude backend watermark integrity — covered by PHPUnit
 
 ### Requirement: Consent-lifecycle CloudEvents for consumer state transitions (REQ-005)
 
@@ -187,7 +179,6 @@ NOT itself mutate any consuming app's records — it only emits events.
 - WHEN the connection becomes `active`
 - THEN a `nl.conduction.bankfeed.consent.granted` event SHALL be emitted with
   the connection identifiers
-- @e2e exclude backend consent event — covered by PHPUnit
 
 #### Scenario: an approaching expiry emits an expiring event once
 
@@ -195,7 +186,6 @@ NOT itself mutate any consuming app's records — it only emits events.
 - WHEN the lifecycle check runs
 - THEN a single `nl.conduction.bankfeed.consent.expiring` event SHALL be emitted
   (not repeated every sweep)
-- @e2e exclude backend expiry event — covered by PHPUnit
 
 ### Requirement: Consent tokens and aggregator credentials brokered, never plaintext (REQ-006)
 
@@ -215,7 +205,6 @@ and MUST remain usable with none configured.
 - THEN the token SHALL be resolved through the credential broker
 - AND the token SHALL NOT appear in source config, the `bankfeed_connection`,
   exports, logs, or errors
-- @e2e exclude backend credential brokering — covered by PHPUnit
 
 #### Scenario: absent token material fails closed with no plaintext fallback
 
@@ -223,5 +212,4 @@ and MUST remain usable with none configured.
 - WHEN a sync is attempted
 - THEN it SHALL fail with an actionable config error
 - AND no plaintext-token fallback SHALL be used
-- @e2e exclude backend credential brokering — covered by PHPUnit
 

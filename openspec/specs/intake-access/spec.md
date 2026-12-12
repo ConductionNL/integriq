@@ -14,7 +14,6 @@ Intake messages and verdicts hold what citizens send in, so only the account tha
 - GIVEN an account in none of the four groups that is not an administrator
 - WHEN it reads, creates or updates an `intake_message` or a `verdict` through the OpenRegister API
 - THEN every request is refused
-- @e2e exclude backend RBAC: covered by the register test and the live proof per role
 
 #### Scenario: A handler reads and updates
 
@@ -22,7 +21,6 @@ Intake messages and verdicts hold what citizens send in, so only the account tha
 - WHEN it reads and updates an intake message and a verdict
 - THEN both succeed
 - AND it cannot create either
-- @e2e exclude backend RBAC: covered by the live proof per role
 
 #### Scenario: The chosen account joins the intake group
 
@@ -31,7 +29,6 @@ Intake messages and verdicts hold what citizens send in, so only the account tha
 - THEN the save succeeds and the account is a member of `intakekanalen-intake`
 - AND a signed delivery is stored as that account
 - AND once the account is removed from the group a delivery answers 503
-- @e2e exclude group membership: covered by PHPUnit and the live proof
 
 #### Scenario: An upgraded instance keeps its webhook accounts
 
@@ -51,7 +48,6 @@ The webhook settings MUST return `handlerGroup: {id, empty}` for every webhook w
 - WHEN an administrator opens the webhook settings
 - THEN the form-submission row warns and names `intakekanalen-behandelaars`
 - AND the ROD row carries `handlerGroup: null` and no warning
-- @e2e exclude settings payload: covered by PHPUnit and the live render on the throwaway instance
 
 ### Requirement: The connection settings say when nobody can read the intake records (REQ-IAC-001)
 
@@ -63,7 +59,6 @@ The DSO connection settings and the Open Formulieren connection settings MUST sh
 - AND `openformulieren-behandelaars` has no members
 - THEN the section shows a warning that names `openformulieren-behandelaars`
 - AND the settings endpoint returns `handlerGroup: {id: "openformulieren-behandelaars", empty: true}`
-- @e2e exclude settings payload: covered by PHPUnit and the live settings GET; the card is a plain v-if on that field
 
 #### Scenario: The warning goes away once a handler joins
 
@@ -71,4 +66,3 @@ The DSO connection settings and the Open Formulieren connection settings MUST sh
 - WHEN an administrator opens the DSO connection settings
 - THEN the section shows no handler-group warning
 - AND the settings endpoint returns `empty: false`
-- @e2e exclude settings payload: covered by PHPUnit and the live settings GET

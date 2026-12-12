@@ -34,19 +34,16 @@ only to a principal holding a named permission.
 - GIVEN a source without an open window
 - WHEN a call to it returns 500 with a body
 - THEN the record carries the status, the timing and the redacted headers, `bodyCaptured` is false, and neither the request body nor the response body is stored
-- @e2e exclude a storage absence claim; covered by PHPUnit `CallServiceBodyCaptureTest::testAFailureOutsideAWindowStoresNoBody`
 
 #### Scenario: a credential never reaches the record
 - GIVEN a call whose headers carry an authorization token
 - WHEN the record is written
 - THEN the token is redacted before the write
-- @e2e exclude redaction runs before buffering; covered by PHPUnit on the recorder
 
 #### Scenario: the log is permissioned
 - GIVEN a principal without the call-log permission
 - WHEN they request the log
 - THEN the request is refused and no call is disclosed
-- @e2e exclude an authorization refusal; covered by PHPUnit on the controller
 
 ### Requirement: A failed call is replayed from the screen, singly and in bulk (REQ-OCD-002)
 
@@ -70,7 +67,6 @@ the same way. The replay's answer MUST name the new row.
 - GIVEN a subscription holding a signing secret
 - WHEN a failed delivery is replayed
 - THEN the replayed request carries a valid signature under the subscription's current secret
-- @e2e exclude signature verification; covered by PHPUnit against `webhook-signing` REQ-WHS-001
 
 #### Scenario: a dry run changes nothing
 - GIVEN a failed call
@@ -96,7 +92,6 @@ triggered one.
 - GIVEN a principal without the replay permission
 - WHEN they attempt to fire a call
 - THEN the attempt is refused and nothing is sent
-- @e2e exclude an authorization refusal; covered by PHPUnit on the controller
 
 ### Requirement: The retry schedule is configuration, per connection (REQ-OCD-004)
 
@@ -120,7 +115,6 @@ dead-lettered again.
 - GIVEN a call that exhausts its configured retries
 - WHEN the last attempt fails
 - THEN the call appears in the dead-letter list and stays replayable
-- @e2e exclude the dead-letter hand-off; covered by PHPUnit `CallReplayServiceTest::testAnExhaustedCallIsDeadLetteredNotLost`
 
 ### Requirement: A replay names the mapping version it ran under (REQ-OCD-005)
 
@@ -139,7 +133,6 @@ new version rather than mutating the one past calls ran under.
 - GIVEN a mapping past calls ran under
 - WHEN an administrator edits it in the mapping editor
 - THEN a new version is created and the recorded calls still name the version they ran under
-- @e2e exclude version creation; covered by PHPUnit on the mapping service
 
 ### Requirement: An external verdict is recorded against the record it judges (REQ-OCD-006)
 
@@ -152,13 +145,11 @@ and MUST NOT change the object it judges.
 - GIVEN an external checker posting a `fail` with a reason for a case
 - WHEN the verdict arrives
 - THEN it is stored against that case, readable by dossiq with its source and reason
-- @e2e exclude an inbound verdict callback; covered by Newman against the endpoint
 
 #### Scenario: a verdict changes nothing by itself
 - GIVEN a stored `fail` verdict
 - WHEN the object is read
 - THEN the object is unchanged and the verdict sits beside it
-- @e2e exclude an absence claim; covered by PHPUnit
 
 ### Requirement: A blocking pre-check asks an outside system and reports the answer (REQ-OCD-007)
 
@@ -197,7 +188,6 @@ NOT be able to open a window.
 - GIVEN the source `zgw-zaken` without a window, and an administrator
 - WHEN she opens a window of 24 hours with the reason "melding 4711: verkeerde zaaktypen"
 - THEN calls to `zgw-zaken` in the next 24 hours store their request and response bodies, the record says `bodyCaptured: true`, and the source's audit trail names her and the reason
-- @e2e exclude the page that opens a window is built in outbound-call-log-investigation-window-page-and-allowlist; covered here by PHPUnit `BodyCaptureControllerTest::testAnAdministratorOpensAWindowWithAReason` and `CallServiceBodyCaptureTest::testASuccessInsideAWindowStoresBothBodies`
 
 #### Scenario: the window switches itself off
 - GIVEN a window on `zgw-zaken` that ended one minute ago
@@ -215,7 +205,6 @@ NOT be able to open a window.
 - GIVEN a principal with only the call-log read permission
 - WHEN they try to open a window
 - THEN the request is refused with 403 and the source is unchanged
-- @e2e exclude an authorization refusal; covered by PHPUnit `BodyCaptureControllerTest::testAReaderCannotOpenAWindow`
 
 ### Requirement: Captured bodies age out and the record stays (REQ-OCD-009)
 
@@ -241,7 +230,6 @@ the request it sent as `replayRequest`, and a successful one carries none.
 - GIVEN a failed call outside any window
 - WHEN an administrator with the replay permission replays it
 - THEN the original request is sent again, and after the replay succeeds its row holds no `replayRequest`
-- @e2e exclude a replay payload lifecycle; covered by PHPUnit `CallReplayServiceTest::testASuccessfulReplayRowCarriesNoReplayRequest`
 
 ### Requirement: Call records are readable only by admins and through integriq's own endpoints (REQ-OCD-012)
 
@@ -264,13 +252,11 @@ the field rule of REQ-OCD-009 holds only when the generic API cannot read the ro
 - GIVEN a non-admin whose action makes integriq call a source, or an inbound consumer call
 - WHEN integriq records the call
 - THEN the record is written, because integriq writes call records past the admin-only rule
-- @e2e exclude an engine write path; covered by PHPUnit `CallRecorderRbacTest::testEveryCallLogAccessBypassesRbac` and `EndpointServiceTierPolicyTest::testRecordInboundThrottleWritesPastRbac`
 
 #### Scenario: the call log pages keep working
 - GIVEN a principal with the call-log read permission
 - WHEN they open a call in integriq
 - THEN CallLogController returns it, read through the recorder past the admin-only rule
-- @e2e exclude an authorization path; covered by PHPUnit `CallRecorderRbacTest::testEveryCallLogAccessBypassesRbac`
 
 ### Requirement: Personal data is masked before a body is logged (REQ-PDM-001)
 
@@ -335,7 +321,6 @@ class outside the allowlist passes `logBody`.
 - GIVEN a class outside the allowlist that passes `logBody: true`
 - WHEN the test suite runs
 - THEN `CallServiceBodyCaptureTest::testOnlyListedCallersPassLogBody` fails, naming the class
-- @e2e exclude a source scan; covered by PHPUnit
 
 ### Requirement: The source page shows the window and says when no body was stored (REQ-OCD-011)
 

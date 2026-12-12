@@ -26,20 +26,17 @@ leaf app.
 - GIVEN a property declaring provider `bag` and an identifier
 - WHEN the value is resolved
 - THEN the `bag` provider answers it
-- @e2e exclude provider dispatch; covered by PHPUnit
 
 #### Scenario: an unknown provider fails loudly
 - GIVEN a property declaring a provider id no binding answers to
 - WHEN the value is resolved
 - THEN the resolution fails with an error naming the provider id
 - AND no value is returned and none is invented
-- @e2e exclude provider dispatch; covered by PHPUnit
 
 #### Scenario: describe says what the provider keys on
 - GIVEN the `brp` provider
 - WHEN `describe()` is read
 - THEN it names the identifier it keys on and its staleness budget
-- @e2e exclude contract shape; covered by PHPUnit
 
 ### Requirement: Suggest and resolve are separate calls with separate guarantees (REQ-RFS-002)
 
@@ -58,7 +55,6 @@ result, and MUST NOT treat a suggestion as an authoritative value.
 - GIVEN a suggestion returned for a partial query
 - WHEN the field is saved
 - THEN the value is resolved by its identifier before it is stored
-- @e2e exclude resolution ordering; covered by PHPUnit
 
 ### Requirement: A resolved value carries its provenance (REQ-RFS-003)
 
@@ -73,19 +69,16 @@ a note or a log line only.
 - GIVEN an address resolved through the `bag` provider
 - WHEN the value is read
 - THEN it carries provider `bag`, the BAG object id and the read timestamp
-- @e2e exclude value shape; covered by PHPUnit
 
 #### Scenario: a hand-typed address says nobody looked it up
 - GIVEN an address a handler typed
 - WHEN the value is read
 - THEN it carries `manual` and no provider id
-- @e2e exclude value shape; covered by PHPUnit
 
 #### Scenario: a cached answer reports its age
 - GIVEN a value served from cache
 - WHEN the value is read
 - THEN it says it came from cache and how old the entry is
-- @e2e exclude cache reporting; covered by PHPUnit
 
 ### Requirement: Live means a stated staleness budget (REQ-RFS-004)
 
@@ -99,13 +92,11 @@ budget.
 - GIVEN a cached value older than the provider's budget
 - WHEN it is resolved
 - THEN the source is read and the cache is replaced
-- @e2e exclude cache expiry; covered by PHPUnit
 
 #### Scenario: a caller demands a fresh read
 - GIVEN a cached value inside the budget
 - WHEN a caller requests a fresh read
 - THEN the source is read
-- @e2e exclude cache bypass; covered by PHPUnit
 
 ### Requirement: An unreachable source degrades to a labelled last value (REQ-RFS-005)
 
@@ -124,7 +115,6 @@ source could not be reached.
 - GIVEN a `brp` provider that is unreachable and no cached value
 - WHEN the value is resolved
 - THEN no value is returned and the unreachable state is reported
-- @e2e exclude failure path; covered by PHPUnit
 
 ### Requirement: BAG, BRP and KvK bind to sources that already exist (REQ-RFS-006)
 
@@ -137,13 +127,11 @@ and MUST go through the source and call service.
 - GIVEN the `bag` provider
 - WHEN an address is resolved
 - THEN the PDOK connector answers it in the canonical address shape
-- @e2e exclude connector reuse; covered by PHPUnit
 
 #### Scenario: a binding without a source is a configuration error
 - GIVEN a binding whose source is not configured
 - WHEN a resolve is attempted
 - THEN it fails naming the missing source and no HTTP call is made
-- @e2e exclude configuration; covered by PHPUnit
 
 ### Requirement: A list-shaped source resyncs on demand (REQ-RFS-007)
 
@@ -162,7 +150,6 @@ last resync ran, and MUST report what changed.
 - GIVEN a list-shaped provider whose source fails mid-resync
 - WHEN the resync runs
 - THEN the previous list is still served and the failure is reported
-- @e2e exclude partial failure; covered by PHPUnit
 
 ### Requirement: A BAG object is read by its identificatie, and an unanswered read is not a missing object
 

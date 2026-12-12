@@ -50,7 +50,6 @@ dialog MUST stay open.
 - GIVEN a signed-in user who does not hold `intake.rules`
 - WHEN they post a rule to `/api/intake/routing-rules`
 - THEN the request is refused and no rule is stored
-- @e2e exclude an authorization refusal on the endpoint; covered by PHPUnit on IntakeChannelsController
 
 ### Requirement: A draft rule is tested against a sample message without side effects (REQ-IRE-002)
 
@@ -70,7 +69,6 @@ object and MUST NOT dispatch `IntakeMessageRoutedEvent`.
 - GIVEN a draft rule that matches the sample
 - WHEN the test runs
 - THEN no `intake_message` is written and no routed event is dispatched
-- @e2e exclude a negative on the event bus; covered by PHPUnit on IntakeChannelsController::testRule
 
 ### Requirement: A held message is routed again on request, with its files (REQ-IRE-003)
 
@@ -113,7 +111,6 @@ MUST see why, not a bare error.
 - GIVEN an administrator deployed the add-in and set the mailbox source, and a user reading a mail in Outlook on the web
 - WHEN the user opens the integriq pane and chooses "Send to intake"
 - THEN the mail is imported, and the pane shows the case it linked to or the new case it opened
-- @e2e exclude Outlook hosts the pane and cannot be driven from Playwright; covered by PHPUnit on OutlookAddinController and a manual check listed in tasks
 
 #### Scenario: the manifest names this instance
 - GIVEN an administrator on the integriq admin page

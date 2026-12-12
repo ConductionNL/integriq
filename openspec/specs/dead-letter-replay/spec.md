@@ -89,7 +89,6 @@ REQ-002/REQ-009).
 - **THEN** `SynchronizationService::synchronize` SHALL be invoked with the resolved synchronization
 - **AND** no HTTP request SHALL be made to any `sink`
 - **AND** on success the message SHALL be persisted `status='delivered'` with `replayedBy` set
-- @e2e exclude replay EXECUTION, which needs a genuinely dead-lettered item and a mapping fix to replay it against. `regression/dead-letter-replay.spec.ts` and `spec-coverage/dead-letters-ui.spec.ts` cover the surface, its filters, badges and detail modal, but neither performs a replay and asserts its outcome. Uncovered rather than covered elsewhere
 
 ### Requirement: Audited discard as a distinct terminal state (REQ-DLR-004)
 
@@ -258,14 +257,12 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
   `replayedBy` = the admin's uid
 - **AND** the corresponding `synchronization_contract` SHALL be
   created/updated as if the item had succeeded on first processing
-- @e2e exclude replay EXECUTION, which needs a genuinely dead-lettered item and a mapping fix to replay it against. `regression/dead-letter-replay.spec.ts` and `spec-coverage/dead-letters-ui.spec.ts` cover the surface, its filters, badges and detail modal, but neither performs a replay and asserts its outcome. Uncovered rather than covered elsewhere
 
 #### Scenario: replaying an already-replayed entry is rejected
 
 - **GIVEN** an entry with `status='replayed'`
 - **WHEN** an admin calls replay on it again
 - **THEN** the response SHALL be HTTP 409 and the entry SHALL be unchanged
-- @e2e exclude replay EXECUTION, which needs a genuinely dead-lettered item and a mapping fix to replay it against. `regression/dead-letter-replay.spec.ts` and `spec-coverage/dead-letters-ui.spec.ts` cover the surface, its filters, badges and detail modal, but neither performs a replay and asserts its outcome. Uncovered rather than covered elsewhere
 
 #### Scenario: a repeat failure on replay is recorded without abandoning
 
@@ -273,7 +270,6 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
 - **WHEN** an admin replays it
 - **THEN** `status` SHALL remain `failed`
 - **AND** `retryCount` SHALL increment and a new `attempts[]` entry SHALL be
-- @e2e exclude replay EXECUTION, which needs a genuinely dead-lettered item and a mapping fix to replay it against. `regression/dead-letter-replay.spec.ts` and `spec-coverage/dead-letters-ui.spec.ts` cover the surface, its filters, badges and detail modal, but neither performs a replay and asserts its outcome. Uncovered rather than covered elsewhere
   appended
 
 ### Requirement: Audited discard of a dead-lettered sync item (REQ-DLR-010)

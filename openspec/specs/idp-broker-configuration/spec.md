@@ -40,14 +40,12 @@ reads.
 - **WHEN** a login is started and the stub answers with a signed assertion at level Substantieel
 - **THEN** the callback SHALL redirect to the consumer with a one-time code
 - **AND** the redeemed envelope SHALL carry `provider` `digid`, `trust` `substantial` and a pseudonym as `sub`
-- @e2e exclude cross-app browser redirect against a stub identity provider; covered by PHPUnit and a Newman round trip
 
 #### Scenario: An OIDC registration logs an employee in through the stub identity provider
 
 - **GIVEN** a ready `oidc-rp` registration for eHerkenning, pointing at the OIDC stub issuer
 - **WHEN** a login is started and the stub returns an ID token with `acr` mapped to EH3 and a KvK number
 - **THEN** the redeemed envelope SHALL carry `subType` `kvk` and `trust` `substantial`
-- @e2e exclude cross-app browser redirect against a stub identity provider; covered by PHPUnit and a Newman round trip
 
 #### Scenario: A forged or unsigned response is refused
 
@@ -61,7 +59,6 @@ reads.
 - **GIVEN** the integriq source tree
 - **WHEN** `lib/`, `src/`, `appinfo/` and `lib/Settings/` are searched for broker vendor names
 - **THEN** there SHALL be no match
-- @e2e exclude static source check; covered by a PHPUnit source guard
 
 ### Requirement: Each organisation has its own registration per provider (REQ-IDPC-002)
 
@@ -86,21 +83,18 @@ MUST no longer be read.
 - **GIVEN** ready DigiD registrations for `gemeente-x` and `gemeente-y`, each with its own EntityID
 - **WHEN** a login started for `gemeente-x` returns an assertion addressed to the EntityID of `gemeente-y`
 - **THEN** the assertion SHALL be refused on the audience check and no code SHALL be issued
-- @e2e exclude backend audience check; covered by PHPUnit
 
 #### Scenario: A duplicate registration is refused
 
 - **GIVEN** a DigiD registration for `gemeente-x`
 - **WHEN** an administrator saves a second DigiD registration for `gemeente-x`
 - **THEN** the save SHALL be refused with a message naming the existing registration
-- @e2e exclude uniqueness enforced on save; covered by PHPUnit, the screen's handling by the settings e2e
 
 #### Scenario: A non-administrator cannot read a registration
 
 - **GIVEN** a registration and a signed-in user outside the admin group
 - **WHEN** that user requests the `idpRegistration` objects through the OpenRegister API
 - **THEN** no registration SHALL be returned
-- @e2e exclude RBAC through the OpenRegister API; covered by Newman
 
 ### Requirement: Every SP is published at its own metadata URL (REQ-IDPC-003)
 
@@ -121,14 +115,12 @@ NOT include any part of the credential in the response or the log.
 - **WHEN** `GET /apps/integriq/api/idp/metadata/gemeente-x-uuid/digid` is requested without authentication
 - **THEN** the response SHALL be `application/samlmetadata+xml` naming the registration's EntityID and the callback `/apps/integriq/api/idp/digid/callback`
 - **AND** it SHALL contain the certificate and no private key material
-- @e2e exclude machine endpoint; covered by PHPUnit and Newman
 
 #### Scenario: The endpoint does not reveal which organisations exist
 
 - **GIVEN** organisation `gemeente-x` with a disabled registration and an organisation id that does not exist
 - **WHEN** metadata is requested for both
 - **THEN** both SHALL answer 404 with the same body
-- @e2e exclude machine endpoint; covered by Newman
 
 ### Requirement: Identity provider secrets are read from Keepiq and fail closed (REQ-IDPC-004)
 
@@ -152,21 +144,18 @@ from the next login on.
 - **WHEN** a login is started
 - **THEN** integriq SHALL refuse on its own error page and SHALL NOT redirect to the identity provider
 - **AND** the registration's status SHALL be `keepiq-missing`
-- @e2e exclude backend seam; covered by PHPUnit with Keepiq absent
 
 #### Scenario: A missing secret refuses the login and names its role
 
 - **GIVEN** a `saml-sp` registration whose `signing` reference resolves to nothing
 - **WHEN** a login is started
 - **THEN** the login SHALL be refused and the log SHALL name the registration and the role `signing`, and no value
-- @e2e exclude backend seam; covered by PHPUnit
 
 #### Scenario: A rotated key is used on the next login
 
 - **GIVEN** a ready registration whose signing credential is rotated in Keepiq
 - **WHEN** the next login is started
 - **THEN** the authentication request SHALL be signed with the new key
-- @e2e exclude backend seam; covered by PHPUnit with a broker double returning a new value
 
 ### Requirement: Pseudonymisation mode is chosen per registration (REQ-IDPC-005)
 
@@ -183,7 +172,6 @@ both modes.
 - **GIVEN** a DigiD registration with `pseudonymisation` `polymorphic`
 - **WHEN** the assertion carries a BSN attribute and no polymorphic pseudonym
 - **THEN** no code SHALL be issued and the BSN SHALL NOT appear in any log line
-- @e2e exclude backend pseudonymisation; covered by PHPUnit
 
 #### Scenario: An HMAC registration yields a stable pseudonym per organisation
 
@@ -191,7 +179,6 @@ both modes.
 - **WHEN** the same resident logs in to both twice
 - **THEN** each organisation SHALL see the same pseudonym on both logins
 - **AND** the two organisations SHALL see different pseudonyms
-- @e2e exclude backend pseudonymisation; covered by PHPUnit
 
 ### Requirement: Substantial is the assurance floor (REQ-IDPC-006)
 
@@ -225,28 +212,24 @@ the relay state, and MUST NOT issue a code.
 - **GIVEN** a ready eHerkenning registration and a login started for trust `substantial`
 - **WHEN** the assertion carries EH3
 - **THEN** the envelope SHALL carry `trust` `substantial`
-- @e2e exclude backend trust mapping; covered by PHPUnit
 
 #### Scenario: eHerkenning EH2+ is refused
 
 - **GIVEN** a ready eHerkenning registration
 - **WHEN** the assertion carries EH2+
 - **THEN** no code SHALL be issued and the page SHALL say that this service needs EH3 or higher
-- @e2e exclude backend trust floor against the stub identity provider; covered by PHPUnit
 
 #### Scenario: A start asking for low is refused
 
 - **GIVEN** a registered consumer
 - **WHEN** the start is called with trust `low`
 - **THEN** integriq's error page SHALL show and the browser SHALL NOT be redirected to the identity provider
-- @e2e exclude backend start validation; covered by PHPUnit
 
 #### Scenario: The request asks the identity provider for substantial at least
 
 - **GIVEN** a ready `saml-sp` registration whose assurance mapping names the provider's substantial spelling
 - **WHEN** the authentication request is built
 - **THEN** it SHALL carry `RequestedAuthnContext` with `Comparison="minimum"` and that spelling
-- @e2e exclude backend request building; covered by PHPUnit
 
 ### Requirement: Readiness is one answer for the screen and the runtime (REQ-IDPC-007)
 
@@ -262,7 +245,6 @@ the settings screen MUST show the same status the registry acts on.
 - **WHEN** a login is started for its organisation
 - **THEN** the Log adapter SHALL refuse it
 - **AND** the screen SHALL show `incomplete` naming the client id
-- @e2e exclude backend binding; the screen side is covered by the settings e2e
 
 ### Requirement: Beheer > Authenticatie configures the registrations (REQ-IDPC-008)
 
@@ -307,4 +289,3 @@ administrators and MUST NOT be a route in the app's router.
 - **GIVEN** a signed-in user outside the admin group
 - **WHEN** they open integriq's admin settings URL
 - **THEN** Nextcloud SHALL deny the page and no registration SHALL be shown
-- @e2e exclude Nextcloud's settings framework enforces admin access; covered by the admin-router and route-auth gates

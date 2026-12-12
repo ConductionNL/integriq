@@ -20,13 +20,11 @@ An objecttype uuid MUST survive a reseed of the register it points at.
 - GIVEN two registers that each hold a schema named `melding`
 - WHEN an objecttype is configured for one of them
 - THEN reads and writes for that objecttype reach only the configured register
-- @e2e exclude configuration resolution; covered by PHPUnit
 
 #### Scenario: a reseed does not change the published uuid
 - GIVEN a configured objecttype and a register that is reseeded
 - WHEN a counterparty reads the objecttype by its uuid
 - THEN the same uuid still resolves
-- @e2e exclude configuration durability; covered by PHPUnit
 
 ### Requirement: The Objecttypen API serves the schema it stands for (REQ-OAF-002)
 
@@ -48,13 +46,11 @@ another version.
 - GIVEN a configured objecttype whose OpenRegister schema gains a property
 - WHEN the objecttype version is read again
 - THEN the new property is in the `jsonSchema`
-- @e2e exclude render-at-read-time; covered by PHPUnit
 
 #### Scenario: an unlisted version is a 404, not a newer one
 - GIVEN an objecttype whose configuration allows version 1 only
 - WHEN a consumer reads version 2
 - THEN the response is 404 and no schema is returned
-- @e2e exclude version guard; covered by PHPUnit
 
 ### Requirement: The Objecten API reads objects in the standard's shape (REQ-OAF-003)
 
@@ -83,13 +79,11 @@ MUST NOT leak an OpenRegister field name a VNG consumer does not expect.
 - GIVEN an object carrying OpenRegister metadata
 - WHEN it is read through the Objecten API
 - THEN the response carries only the standard's fields and the object's own data
-- @e2e exclude literal-leak guard; covered by PHPUnit
 
 #### Scenario: a geometry search finds what is inside the radius
 - GIVEN two objects with a point geometry, one inside a 500 metre radius and one outside
 - WHEN a consumer posts that geometry to the search route
 - THEN only the object inside the radius is returned
-- @e2e exclude geo query; covered by Newman
 
 ### Requirement: A write lands in OpenRegister and announces (REQ-OAF-004)
 
@@ -108,13 +102,11 @@ through `notificaties-api-connector` in the standard notification body.
 - GIVEN a configured `objecten` kanaal
 - WHEN a consumer creates an object
 - THEN a notification for that object is published on the kanaal
-- @e2e exclude publisher path; covered by PHPUnit
 
 #### Scenario: the audit trail records the token's principal
 - GIVEN a consumer writing with a configured token
 - WHEN the object is created
 - THEN the OpenRegister audit entry names the token's principal, not an anonymous caller
-- @e2e exclude audit assertion; covered by PHPUnit
 
 ### Requirement: A token carries a permission per objecttype (REQ-OAF-005)
 
@@ -135,19 +127,16 @@ and field-level rules MUST still apply.
 - GIVEN a token with read on objecttype A
 - WHEN it posts a record of objecttype A
 - THEN the response is 403 and nothing is created
-- @e2e exclude permission matrix; covered by PHPUnit
 
 #### Scenario: no request without a token
 - GIVEN a request with no `Authorization` header
 - WHEN it reaches any route of either API
 - THEN the response is 401 and no register is read
-- @e2e exclude fail-closed ordering; covered by PHPUnit
 
 #### Scenario: the key never appears anywhere readable
 - GIVEN a configured token, whose key is resolved through the credential broker
 - WHEN an operator exports the endpoint configuration, reads the objecttype configuration and reads the logs of a request
 - THEN no key material appears in any of them
-- @e2e exclude credential custody; covered by PHPUnit with a log assertion
 
 ### Requirement: A leaf app declares the objecttypes it publishes (REQ-OAF-006)
 
@@ -160,17 +149,14 @@ be throttled under ADR-082.
 - GIVEN dossiq declaring its `caseObject` types as objecttypes
 - WHEN integriq reads the declaration
 - THEN the objecttypes are served and dossiq ships no controller for them
-- @e2e exclude declaration reader; covered by PHPUnit
 
 #### Scenario: an objecttype is served with the classification its declaration gives
 - GIVEN a declaration carrying `dataClassification` `intern` and a `namePlural`
 - WHEN a consumer reads the objecttype
 - THEN `dataClassification` is `intern` and `namePlural` is the declared one; a declaration naming neither is served as `open` under its `name`
 - AND a classification outside `open`, `intern`, `confidential`, `strictly_confidential` refuses the declaration with its reason instead of publishing it as `open`
-- @e2e exclude declaration rules; covered by PHPUnit
 
 #### Scenario: a burst is throttled
 - GIVEN a token making more requests than the configured rate allows
 - WHEN the limit is passed
 - THEN further requests are refused with the throttle response and the register is not read
-- @e2e exclude throttling; covered by PHPUnit

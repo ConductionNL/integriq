@@ -206,7 +206,6 @@ and English strings.
 - WHEN an operator opens the subscription page
 - THEN the verification recipe is shown with the header name, the signed string and the algorithm
 - AND the secret itself is redacted
-- @e2e exclude modal content; covered by `tests/vitest/subscriptionSigningRecipe.spec.js`
 
 ### Requirement: An unsigned subscription and an unsigned attempt are marked (REQ-SOW-003)
 
@@ -224,7 +223,6 @@ it was signed, for immediate attempts, retries and operator replays alike.
 - GIVEN an unsigned subscription with three delivery attempts
 - WHEN an operator reads its delivery log
 - THEN each attempt records that it was sent unsigned
-- @e2e exclude delivery logging; covered by PHPUnit `EventServiceTest::testAnUnsignedSubscriptionSendsNoSignatureAndTheAttemptSaysSo`
 
 ### Requirement: Inbound verification reads the Microsoft Teams scheme (REQ-WHS-005)
 

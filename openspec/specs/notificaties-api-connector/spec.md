@@ -67,7 +67,6 @@ back as the `Authorization` header on every delivered notification — there is 
 response handshake step (see design.md Decision 4; flagged as an assumption pending verification against
 a specific target NRC implementation).
 
-@e2e exclude backend callback authentication — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: a notification carrying the matching auth header is accepted
 

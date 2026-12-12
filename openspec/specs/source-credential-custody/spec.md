@@ -212,13 +212,11 @@ The source schema MUST mark a source's API key, secret, password, JWT and authen
 - GIVEN a source saved with a password
 - WHEN an administrator reads the source through the app or the API
 - THEN the answer carries no password value
-- @e2e exclude render boundary; covered by PHPUnit and the schema fragment test
 
 #### Scenario: the call still logs in
 - GIVEN the same source
 - WHEN integriq calls it
 - THEN the request carries the stored password
-- @e2e exclude outbound login; covered by PHPUnit on CallService
 
 ### Requirement: Migrated secrets live in the credential broker (REQ-SCB-003)
 

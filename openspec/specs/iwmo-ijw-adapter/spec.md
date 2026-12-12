@@ -35,19 +35,16 @@ persisted decrypted.
 - GIVEN a future alternative GGk/VECOZO-compatible transport (e.g. one supporting client-certificate auth)
 - WHEN it implements `IwmoIjwProviderInterface`
 - THEN it SHALL be selectable via `configuration.provider` with no change to `IwmoIjwSyncService` or `IwmoIjwController`
-- @e2e exclude backend provider seam — covered by PHPUnit
 
 #### Scenario: the log provider sends nothing over the network and returns a synthetic ref
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `send()` is called with a Toewijzing envelope
 - THEN a synthetic `MOCK-IWMO-<n>` ref SHALL be returned with no outbound HTTP call and no credential read
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 #### Scenario: the REST provider sends the expected bearer auth header
 - GIVEN a source with `configuration.provider: rest` and a valid `encryptedToken`
 - WHEN `send()` is dispatched
 - THEN the request SHALL carry `Authorization: Bearer <decrypted-token>` and the envelope XML as the raw request body
-- @e2e exclude backend provider binding — covered by PHPUnit
 
 ### Requirement: Outbound berichttype translation with a literal-leak guard (REQ-002)
 
@@ -66,25 +63,21 @@ and rejected if any survive.
 - GIVEN an OR case object with every required toewijzing field populated and `domain: wmo`
 - WHEN `OutboundBerichtTranslator::translate()` is called with `kind: toewijzing`
 - THEN a `Wmo303` envelope SHALL be returned carrying `bsn`, `productcode`, `ingangsdatum`, `omvang`, `leveringsvorm` in the body
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: the same case object translates to Jw303 when domain is jw
 - GIVEN the same OR case object with `domain: jw`
 - WHEN translated
 - THEN the returned berichtcode SHALL be `Jw303`, not `Wmo303`
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: a complete declaratie translates to a valid Wmo321/Jw321 envelope
 - GIVEN an OR case object with every required declaratie field populated (`toewijzingReferentie`, `factuurnummer`, `bedrag`, `periodeStart`, `periodeEind`)
 - WHEN `OutboundBerichtTranslator::translate()` is called with `kind: declaratie`
 - THEN a `Wmo321`/`Jw321` envelope SHALL be returned carrying every declaratie field
-- @e2e exclude backend translator — covered by PHPUnit
 
 #### Scenario: a missing required field never reaches the XML — literal-leak guard
 - GIVEN an OR case object missing `productcode`
 - WHEN `OutboundBerichtTranslator::translate()` is called
 - THEN `IwmoIjwTranslationException` SHALL be raised naming `productcode`, and no XML SHALL be returned or sent
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
 
 ### Requirement: Inbound retour translation to an OR case status update (REQ-003)
 
@@ -100,31 +93,26 @@ system MUST NEVER guess or fall back to an unrelated case.
 - GIVEN a Wmo304 retour with `resultaat: akkoord` and a valid `kenmerk`
 - WHEN `InboundRetourTranslator::translate()` is called
 - THEN the returned update SHALL carry `status: accepted`
-- @e2e exclude backend inbound translator — covered by PHPUnit
 
 #### Scenario: a Wmo302 retour with no explicit resultaat defaults to rejected
 - GIVEN a Wmo302 retour with no `resultaat` field
 - WHEN translated
 - THEN the returned update SHALL carry `status: rejected` (never silently accepted)
-- @e2e exclude backend inbound translator — covered by PHPUnit
 
 #### Scenario: Wmo305/Wmo307 map to care_started/care_stopped with their timestamps
 - GIVEN a Wmo305 retour with `startdatumWerkelijk` and a Wmo307 retour with `einddatumWerkelijk`
 - WHEN each is translated
 - THEN the updates SHALL carry `status: care_started`/`careStartedAt` and `status: care_stopped`/`careStoppedAt` respectively
-- @e2e exclude backend inbound translator — covered by PHPUnit
 
 #### Scenario: a Wmo322 declaratie retour maps betaalstatus to invoice_processed/invoice_rejected
 - GIVEN a Wmo322 retour with `betaalstatus: akkoord` and `betalingReferentie`
 - WHEN translated
 - THEN the update SHALL carry `status: invoice_processed` and `paymentReference` set from `betalingReferentie`
-- @e2e exclude backend inbound translator — covered by PHPUnit
 
 #### Scenario: a retour with no kenmerk is rejected before any OR write
 - GIVEN a retour XML with an empty `stuurgegevens.kenmerk`
 - WHEN translated
 - THEN `IwmoIjwTranslationException` SHALL be raised and no OR case update SHALL be attempted
-- @e2e exclude backend literal-leak guard (inbound) — covered by PHPUnit
 
 ### Requirement: Push endpoint and signed inbound retour receiver (REQ-004)
 
@@ -144,25 +132,21 @@ pipeline may retry on any non-2xx response.
 - GIVEN an authenticated session and a configured `rest` or `log` iWMO/iJW source
 - WHEN `POST /api/iwmo-ijw/berichten` is called with a complete toewijzing payload
 - THEN HTTP 200 SHALL be returned with `{ref, berichttype: "Wmo303"|"Jw303"}`
-- @e2e exclude backend push endpoint — covered by PHPUnit
 
 #### Scenario: a push request with no active source returns not_configured
 - GIVEN no active `type=iwmo-ijw` source
 - WHEN `POST /api/iwmo-ijw/berichten` is called
 - THEN HTTP 503 `not_configured` SHALL be returned, no HTTP attempted
-- @e2e exclude backend push endpoint — covered by PHPUnit
 
 #### Scenario: an unsigned retour is rejected before any processing
 - GIVEN a `POST /api/iwmo-ijw/retour` request with a missing or invalid signature header
 - WHEN received
 - THEN HTTP 401 SHALL be returned and no `iwmo_ijw_message` record SHALL be created, no OR case updated
-- @e2e exclude backend webhook signature gate — covered by PHPUnit
 
 #### Scenario: a verified retour always acknowledges receipt
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message
 - WHEN received
 - THEN the endpoint SHALL still respond `{received: true}` (never a 500) and log the unresolved reference
-- @e2e exclude backend never-500-on-verified-callback — covered by PHPUnit
 
 ### Requirement: Per-message audit persistence and isolated retry (REQ-005)
 
@@ -180,20 +164,17 @@ with no eligible rows MUST be a clean no-op — no exception, no error log.
 - GIVEN a complete toewijzing push against the `log` provider
 - WHEN `sendBericht()` completes
 - THEN an `iwmo_ijw_message` record SHALL be persisted with `direction: outbound`, `status: sent`, and the provider-returned `ref`
-- @e2e exclude backend persistence — covered by PHPUnit
 
 #### Scenario: a failed outbound send persists a failed record with the error and is retried later
 - GIVEN a `rest` provider that raises `IwmoIjwProviderException` on send
 - WHEN `sendBericht()` is called
 - THEN an `iwmo_ijw_message` record SHALL be persisted with `status: failed` and `error` set
 - AND WHEN `IwmoIjwRetryJob` next runs THEN `retryFailed()` SHALL re-attempt that record via the provider
-- @e2e exclude backend retry job — covered by PHPUnit
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed `iwmo_ijw_message` rows, one of which raises on retry
 - WHEN `retryFailed()` runs
 - THEN the failing row SHALL be logged and skipped while the other row is still retried
-- @e2e exclude backend per-message isolation — covered by PHPUnit
 
 ### Requirement: AVG/BSN hygiene — raw on the wire, hashed at rest (REQ-006)
 
@@ -208,7 +189,6 @@ SHA-256-hashed before the record is saved, consistent with
 - WHEN `sendBericht()` runs
 - THEN the envelope handed to the provider SHALL contain the raw BSN
 - AND the persisted `iwmo_ijw_message` record SHALL contain only a SHA-256 hash of it, never the raw value
-- @e2e exclude backend AVG hygiene — covered by PHPUnit
 
 ### Requirement: The retour acts as the iWMO and iJW connection's account (REQ-020)
 
@@ -220,18 +200,15 @@ SHA-256-hashed before the record is saved, consistent with
 - WHEN the iWMO or iJW partner posts a correctly signed delivery without a session
 - THEN it is stored
 - AND every write runs as that account
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A connection without a usable account answers 503
 
 - GIVEN a `iwmo-ijw-webhook` consumer without an account
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN a `iwmo-ijw-webhook` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
-- @e2e exclude server-to-server webhook: covered by PHPUnit and the live proof
