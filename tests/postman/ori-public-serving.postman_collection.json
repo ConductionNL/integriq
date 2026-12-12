@@ -140,7 +140,21 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('an amendment under /motions: 404, the same as an unknown id', () => pm.expect(pm.response.code).to.eql(404));",
-              "pm.test('never 403: hidden and unknown look the same (TC-11)', () => pm.expect(pm.response.code).to.not.eql(403));"
+              "pm.test('never 403: hidden and unknown look the same (TC-11)', () => pm.expect(pm.response.code).to.not.eql(403));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"code\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -208,7 +222,19 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('OriController answers 404 for an amendment under /motions', () => pm.expect(pm.response.code).to.eql(404));"
+              "pm.test('OriController answers 404 for an amendment under /motions', () => pm.expect(pm.response.code).to.eql(404));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"code\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -282,7 +308,21 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('a draft meeting: 404, the same as an unknown id', () => pm.expect(pm.response.code).to.eql(404));",
-              "pm.test('never 403: hidden and unknown look the same (TC-11)', () => pm.expect(pm.response.code).to.not.eql(403));"
+              "pm.test('never 403: hidden and unknown look the same (TC-11)', () => pm.expect(pm.response.code).to.not.eql(403));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"code\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -316,7 +356,19 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('OriController answers 404 for a draft meeting', () => pm.expect(pm.response.code).to.eql(404));"
+              "pm.test('OriController answers 404 for a draft meeting', () => pm.expect(pm.response.code).to.eql(404));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"code\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -390,7 +442,19 @@
             "type": "text/javascript",
             "exec": [
               "pm.collectionVariables.set('oriControlStatus', String(pm.response.code));",
-              "pm.test('OriController answers 404 for a publication not yet live', () => pm.expect(pm.response.code).to.eql(404));"
+              "pm.test('OriController answers 404 for a publication not yet live', () => pm.expect(pm.response.code).to.eql(404));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"code\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -429,7 +493,21 @@
               "pm.test('the endpoint answers what OriController answers', () => pm.expect(String(pm.response.code)).to.eql(pm.collectionVariables.get('oriControlStatus')));",
               "if (pm.response.code === 200 && pm.collectionVariables.get('oriControlStatus') === '404') {",
               "    console.log('Risk 3 does not hold: the publish-window gate needs its own fixed filter on the publications endpoint.');",
-              "}"
+              "}",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"code\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -504,7 +582,19 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('TC-2: 404', () => pm.expect(pm.response.code).to.eql(404));",
-              "pm.test('never 403 (TC-11)', () => pm.expect(pm.response.code).to.not.eql(403));"
+              "pm.test('never 403 (TC-11)', () => pm.expect(pm.response.code).to.not.eql(403));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b).to.be.an('object');",
+              "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+              "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+              "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+              "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+              "});"
             ]
           }
         }
@@ -1214,7 +1304,11 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('removed', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404, 405]));"
+              "pm.test('removed', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404, 405]));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 204) { return; }",
+              "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+              "});"
             ]
           }
         }
@@ -1251,7 +1345,11 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('removed', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404, 405]));"
+              "pm.test('removed', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404, 405]));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 204) { return; }",
+              "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+              "});"
             ]
           }
         }
@@ -1288,7 +1386,11 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('removed', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404, 405]));"
+              "pm.test('removed', () => pm.expect(pm.response.code).to.be.oneOf([200, 204, 404, 405]));",
+              "pm.test(\"the body has the recorded shape\", function () {",
+              "    if (pm.response.code !== 204) { return; }",
+              "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/json\");",
+              "});"
             ]
           }
         }
