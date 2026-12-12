@@ -1,3 +1,4 @@
+import { translate } from '@nextcloud/l10n'
 // @vitest-environment jsdom
 /**
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
@@ -11,8 +12,6 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-
-import { translate } from '@nextcloud/l10n'
 import { describe, expect, it, vi } from 'vitest'
 
 const { trace, post } = vi.hoisted(() => ({ trace: [], post: vi.fn() }))
@@ -49,20 +48,6 @@ globalThis.t = translate
 const page = (await import('@/views/Synchronization/SynchronizationDetailPage.vue'))
 	.default
 
-const FIELDS = [
-	'loading',
-	'saving',
-	'saveError',
-	'loadError',
-	'draft',
-	'original',
-	'rawConditions',
-	'rawConditionsDraft',
-	'rawConditionsError',
-	'tablesEnabled',
-	'formsEnabled',
-	'resettingCursor',
-]
 
 /**
  * A plain context with the page's data, computed getters and methods.
@@ -93,17 +78,6 @@ function context(store, id = 'sync-1') {
 	return ctx
 }
 
-/**
- * The page state as plain JSON.
- *
- * @param {object} ctx the context
- * @return {object} the state
- */
-function state(ctx) {
-	return JSON.parse(
-		JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f, ctx[f] ?? null]))),
-	)
-}
 
 /**
  * A store that answers fetch and save as scripted.
