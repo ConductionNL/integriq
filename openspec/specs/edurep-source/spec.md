@@ -17,7 +17,6 @@ wur_staff and more). Edurep records are IMS LOM 1.2 XML (`czp:` namespace) escap
 every record to one normalised shape, so a second source (Edusources, once SURF offers a supported API) can
 sit behind the same interface without the consumer changing.
 
-@e2e exclude backend source adapter (SRU over HTTP, no browser UI); covered by PHPUnit against recorded fixtures.
 
 ## Requirements
 
@@ -36,6 +35,7 @@ DI container and in the integration registry per ADR-019). `MaterialRecord` MUST
 (a map of facet name to a list of `value` and `count`).
 
 #### Scenario: A Wikiwijs record is normalised
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 - GIVEN the recorded SRU response for query `betoog AND meta.repository.id=wikiwijsmaken`
 - WHEN `search('betoog', ['collection' => ['wikiwijsmaken']], 1)` runs
 - THEN the first record has `sourceId` `urn:wikiwijsmaken:194413`, `title` "Het schrijven van een betoog",
@@ -45,6 +45,7 @@ DI container and in the integration registry per ADR-019). `MaterialRecord` MUST
   `application/x-Wikiwijs-Arrangement`, `collection` `wikiwijsmaken`, `published` `2023-01-29`
 
 #### Scenario: Rights values yes and no are not mistaken for licences
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a record whose `copyrightandotherrestrictions` value is `yes` with a rights description holding a
   URL, and another whose value is `no`
 - WHEN both are normalised
@@ -68,6 +69,7 @@ escaped so a user cannot inject CQL. Timeout 10 seconds; on timeout or a non-200
 throw a typed source-unavailable exception that the consumer renders as "Edurep antwoordt niet".
 
 #### Scenario: Facet counts come back with the results
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 - GIVEN the recorded response for `betoog AND lom.general.language=nl` with drilldown
 - WHEN `search('betoog', [], 1)` runs
 - THEN `total` is 242 and `facets['meta.repository.id']` contains `artik` 86, `metaplus` 43,
@@ -76,12 +78,14 @@ throw a typed source-unavailable exception that the consumer renders as "Edurep 
   `cc-by-30` 30, `cc-by-sa-40` 25, `cc-by-nc-nd-30` 9
 
 #### Scenario: A level filter narrows the query
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN filters `['levels' => ['VO'], 'licenses' => ['CC-BY-4.0', 'CC-BY-SA-4.0']]`
 - WHEN the CQL is built
 - THEN it contains `lom.educational.context=VO` and `(lom.rights.copyrightandotherrestrictions=cc-by-40 OR
   lom.rights.copyrightandotherrestrictions=cc-by-sa-40)` joined with AND to the free-text term
 
 #### Scenario: Edurep does not answer
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN the HTTP client times out after 10 seconds
 - WHEN `search` runs
 - THEN a source-unavailable exception is thrown with the source name and the last successful time
@@ -98,6 +102,7 @@ without a drilldown; a consumer turning a page uses it, because the filters and 
 changed. The answer keeps its shape: `facets` is a map of facet name to a list of `value` and `count`.
 
 #### Scenario: Other levels and a collection that is off keep their rows
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 - GIVEN the recorded responses for `betoog` with level VO and KlasCement left out
 - WHEN `search('betoog', ['levels' => ['VO'], 'excludeCollections' => ['KlasCement']], 1)` runs
 - THEN `total` is 13 and three calls are made, two of them with `maximumRecords=0`
@@ -105,11 +110,13 @@ changed. The answer keeps its shape: `facets` is a map of facet name to a list o
 - AND `facets['meta.repository.id']` contains `KlasCement` 25
 
 #### Scenario: Unticking one licence leaves out only that licence
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 - GIVEN 210 results for `betoog` with KlasCement left out, 9 of them `cc-by-nc-nd-30`
 - WHEN `search('betoog', ['excludeLicenses' => ['CC-BY-NC-ND-3.0'], 'excludeCollections' => ['KlasCement']], 1)` runs
 - THEN `total` is 201 and `cc-by-nc-nd-30` still has its count of 9 in the licence facet
 
 #### Scenario: Turning a page asks for no counts
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 - GIVEN filters with `facets` set to false
 - WHEN `search` runs for page 2
 - THEN one call is made and it has no `x-term-drilldown`
@@ -121,6 +128,7 @@ Edurep returns zero records. The consumer uses it when a teacher adds a result, 
 comes from the record and never from the browser.
 
 #### Scenario: A Schooltv record is found by id
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 - GIVEN the recorded response for the quoted identifier `"WO_NTR_20306689"`
 - WHEN `find('/NTR/POMS/WO_NTR_20306689')` runs
 - THEN the record has `collection` `Schooltv`, `license` `rights-reserved`, `materialType` `video/H264`,
@@ -132,6 +140,7 @@ one empty result and one malformed body) and MUST NOT call Kennisnet. The Mock i
 fixtures. A fixture refresh script MAY exist but MUST NOT run in CI.
 
 #### Scenario: A malformed response is rejected cleanly
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a fixture whose `recordData` is not valid LOM
 - WHEN it is normalised
 - THEN the record is skipped, the skip is logged with the record position, and the other records are
@@ -145,6 +154,7 @@ Kennisnet. A second source (Edusources) MUST be addable as another implementatio
 with its own connection entry; until then learniq declares it as not available.
 
 #### Scenario: Health is reported to the consumer
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN the health check succeeded in 0.3 seconds
 - WHEN learniq asks for the connection status
 - THEN it receives Werkt, the response time and the time of the check
@@ -160,11 +170,13 @@ with `file-too-large`. The answer carries `sourceId`, `url`, `name` (the safe la
 the fetch answers recorded bytes and never calls the network.
 
 #### Scenario: A teacher copies an open file
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a record whose file `https://maken.wikiwijs.nl/files/Betoog%20schrijven.pdf` has open access
 - WHEN learniq asks `download` for that record and that address
 - THEN the answer carries the file's bytes, `name` `Betoog-schrijven.pdf` and its media type
 
 #### Scenario: A restricted file stays at the source
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN the same record names a second file with `RestrictedAccess`
 - WHEN learniq asks `download` for that second address
 - THEN the request is refused with `file-not-copyable` and nothing is fetched
