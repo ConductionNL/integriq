@@ -2652,6 +2652,12 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 200) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/xml\");",
+									"});",
+									"pm.test(\"the body is the Office add-in manifest\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<OfficeApp\");",
+									"    pm.expect(text).to.include(\"http://schemas.microsoft.com/office/appforoffice/1.1\");",
 									"});"
 								]
 							}
@@ -4417,6 +4423,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is the link-not-valid page\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"This link is not valid. Nothing was changed.\");",
 									"});"
 								]
 							}
@@ -4481,6 +4492,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is the link-not-valid page\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"This link is not valid. Nothing was changed.\");",
 									"});"
 								]
 							}
@@ -4533,6 +4549,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is the link-not-valid page\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"This link is not valid. Nothing was changed.\");",
 									"});"
 								]
 							}
@@ -4597,6 +4618,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 200) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is integriq's own page\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"class=\\\"app-integriq\\\"\");",
 									"});"
 								]
 							}
@@ -4661,6 +4687,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 200) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is integriq's own page\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"class=\\\"app-integriq\\\"\");",
 									"});"
 								]
 							}
@@ -9323,6 +9354,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is the launch-not-valid page\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"The launch request is not valid.\");",
 									"});"
 								]
 							}
@@ -9389,6 +9425,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is the launch-not-valid page\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"The launch request is not valid.\");",
 									"});"
 								]
 							}
@@ -11720,6 +11761,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the provider or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -11786,6 +11831,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the provider or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -11840,6 +11889,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the provider or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -11906,6 +11959,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the provider or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -11972,6 +12029,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the provider or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -12026,6 +12087,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the provider or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -24967,6 +25032,12 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 200) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/csv\");",
+									"});",
+									"pm.test(\"the body is the gateway CSV with its header row\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const lines = pm.response.text().trim().split(/\\r?\\n/);",
+									"    pm.expect(lines[0]).to.eql(\"id,label,standard,claimLevel,jurisdiction,transport\");",
+									"    pm.expect(lines.length).to.be.above(1);",
 									"});"
 								]
 							}
@@ -25033,6 +25104,12 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 200) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/csv\");",
+									"});",
+									"pm.test(\"the body is the gateway CSV with its header row\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const lines = pm.response.text().trim().split(/\\r?\\n/);",
+									"    pm.expect(lines[0]).to.eql(\"id,label,standard,claimLevel,jurisdiction,transport\");",
+									"    pm.expect(lines.length).to.be.above(1);",
 									"});"
 								]
 							}
