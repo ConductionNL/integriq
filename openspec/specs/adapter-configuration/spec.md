@@ -20,7 +20,6 @@ Every column declared on such a page MUST name a property the schema declares. A
 - WHEN each administrator-authored schema above is searched for across `src/`
 - THEN each is named by at least one manifest page or component
 - AND `lti_deployment`, `lti_identity_link`, `eudi_issuance_session` and `eudi_credential_offer` are absent by decision, each with a `_note` or spec line saying so
-- @e2e exclude static repo-shape assertion: a grep over `src/` against the register, not a DOM behaviour
 
 #### Scenario: a write-only secret is accepted and never shown
 

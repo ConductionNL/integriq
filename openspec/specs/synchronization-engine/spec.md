@@ -68,33 +68,37 @@ objects, evaluate per-synchronization trigger conditions
 (`sourceConfig.triggerOnlyOnEvents`), resolve parent objects up the relation
 graph where required, and run each matching synchronization with `force: true`.
 
-@e2e exclude backend sync engine internals — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: intern-to-extern push for register/schema source
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a synchronization with `sourceType: register/schema` and an in-memory object
 - **WHEN** `synchronize()` is called
 - **THEN** a `synchronization_log` of type `internToExtern` is created and `synchronizeInternToExtern()` runs.
 
 #### Scenario: extern-to-intern pull for other source types
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a synchronization with any other `sourceType`
 - **WHEN** `synchronize()` is called
 - **THEN** a `synchronization_log` of type `externToIntern` is created, `synchronizeExternToIntern()` runs, and the log is finalized with execution time and a success expiry.
 
 #### Scenario: invalid mutation type is rejected
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** an invalid `mutationType` (not one of create/update/delete)
 - **WHEN** `synchronize()` is called
 - **THEN** it throws an `Exception` naming the allowed mutation types.
 
 #### Scenario: object change event drives matching synchronizations
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** an OpenRegister object create/update/delete event
 - **WHEN** `handleObjectEventSynchronization()` runs
 - **THEN** every direct and related-object synchronization that passes `shouldTriggerOnEvent()` is run with `force: true`, and a delete event is forwarded with `mutationType: delete`.
 
 #### Scenario: trigger conditions skip non-matching synchronizations
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a synchronization configured with `triggerOnlyOnEvents` that does not list the current mutation type
 - **WHEN** the event fires
@@ -141,9 +145,9 @@ unrecognised `sourceType`.
      match observed code; it does not change `getAllObjectsFromSource()`'s
      behaviour. -->
 
-@e2e exclude backend source-fetching internals — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: rate-limit watermark cancels the fetch
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** an `api` source whose `rateLimitRemaining` is `<= 0` and whose `rateLimitReset` is in the future
 - **WHEN** fetching begins
@@ -156,18 +160,21 @@ unrecognised `sourceType`.
 - **THEN** pages are followed (parallel when available, sequential otherwise) until no next page is found or the 50-page safety cap is reached.
 
 #### Scenario: OData next link drives pagination
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a response body containing an OData `$nextLink`
 - **WHEN** `getNextlinkFromCall()` / `getNextEndpoint()` evaluate it
 - **THEN** the next endpoint is extracted and the loop continues; absence of a next link terminates pagination.
 
 #### Scenario: extra sub-resource data is fetched and merged
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a synchronization configured with `extraDataConfigs`
 - **WHEN** an object is processed
 - **THEN** `fetchExtraDataForObject()` / `fetchMultipleExtraData()` fetch the configured sub-resources and merge them per config (dynamic or static endpoint).
 
 #### Scenario: an unrecognised or not-yet-dispatched sourceType yields no fetched objects
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a synchronization with `sourceType` set to `array`, `register/schema`, `database`, or any other value not matched by `getAllObjectsFromSource()`'s dispatch switch
 - **WHEN** `getAllObjectsFromSource()` runs
@@ -212,21 +219,23 @@ lookups (recursively for nested/sub-objects). The system SHALL provide array- an
 XML-shape utilities (XML→array, key sanitisation, array-type classification) used
 during transformation.
 
-@e2e exclude backend mapping and identity internals — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: origin id extracted from configured position
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source object and a `sourceConfig.idPosition` (or the default `id`)
 - **WHEN** `getOriginId()` runs
 - **THEN** the value at that dotted path is returned, or an `Exception` is thrown when the position resolves to null.
 
 #### Scenario: order-independent identity hashing
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** two source objects with the same content in different key orders
 - **WHEN** `hashObject()` / `sortNestedArray()` compute their hashes
 - **THEN** the hashes are equal (order-independent identity).
 
 #### Scenario: related origin ids rewritten to target ids
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source object containing related-origin ids that already have target contracts
 - **WHEN** `replaceRelatedOriginIds()` runs
@@ -239,6 +248,7 @@ during transformation.
 - **THEN** the source object is transformed into the target shape per the mapping definition.
 
 #### Scenario: XML payload converted to a sanitised array
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** an XML source payload
 - **WHEN** `xmlToArray()` converts it
@@ -283,7 +293,6 @@ referenced after a sync.
      adds the syncMode === 'incremental' guard as an unconditional
      precondition, on top of (not instead of) the pre-existing guards. -->
 
-@e2e exclude backend target-write internals — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: OR target write records a contract
 
@@ -292,24 +301,28 @@ referenced after a sync.
 - **THEN** it delegates to `updateTargetOpenRegister()` and a `SynchronizationContract` records the resulting origin/target ids and hashes.
 
 #### Scenario: absent source objects are garbage-collected when the fetch was complete, within the deletion-ratio guard, and syncMode is full
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source no longer returns objects that previously had contracts, a complete fetch (REQ-009), a non-test run, a deletion ratio within the configured threshold (REQ-010), and `syncMode` absent or `full` (REQ-018)
 - **WHEN** `deleteInvalidObjects()` runs
 - **THEN** the now-absent target objects are deleted (garbage-collected).
 
 #### Scenario: referenced file is fetched and persisted
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a sync object referencing a file URL
 - **WHEN** `fetchFile()` runs
 - **THEN** the file is downloaded via `CallService`, the object id is validated as a UUID before write, and the file is persisted to storage; a null response throws an `Exception`.
 
 #### Scenario: batch file fetch with cleanup
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a batch of file references
 - **WHEN** `startAsyncFileFetching()` / `executeAsyncFileFetching()` / `processMultipleFilesWithCleanup()` run
 - **THEN** files are fetched concurrently and orphaned files are cleaned up afterward via `cleanupOrphanedFiles()`.
 
 #### Scenario: unreferenced attachments are removed
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a previously-synced object whose attachments are no longer referenced
 - **WHEN** `cleanupFilesFromAttachments()` runs
@@ -482,9 +495,9 @@ entries (unlike event delivery's `EventRetryJob`), since item transformation
 and write failures are typically deterministic (mapping/config/data errors)
 rather than transient.
 
-@e2e exclude backend per-item isolation and dead-letter internals — covered by PHPUnit, not browser UI
 
 #### Scenario: one bad item does not abort the sync pass
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a synchronization fetching 10 objects from its source, where
   object #4's mapping throws an exception
@@ -498,6 +511,7 @@ rather than transient.
   successfully-processed objects and 1 invalid
 
 #### Scenario: dead-lettered items are not automatically retried
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a `sync_item_dead_letter` entry with `status = 'failed'`
 - **WHEN** the next scheduled run of the same synchronization occurs
@@ -536,7 +550,6 @@ A `429` rate-limit response SHALL continue to be surfaced as a thrown
 `TooManyRequestsHttpException` (unchanged) and SHALL also be treated as an
 incomplete fetch by the caller catching it.
 
-@e2e exclude backend pagination fetch-completeness internals — covered by PHPUnit, not browser UI
 
 #### Scenario: a non-2xx page response marks the fetch incomplete
 
@@ -559,6 +572,7 @@ incomplete fetch by the caller catching it.
 - AND a fetch stopped by the page cap, or a complete fetch, still closes as `Success`
 
 #### Scenario: a natural end of pagination is marked complete
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an `api` source synchronization whose last page returns zero objects
   with HTTP 200
@@ -568,6 +582,7 @@ incomplete fetch by the caller catching it.
   behaviour for a genuinely-empty final page
 
 #### Scenario: reaching the pagination safety cap marks the fetch incomplete
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an `api` source synchronization whose source keeps returning
   non-empty pages past the `DEFAULT_MAX_PAGES` (50) safety limit
@@ -576,6 +591,7 @@ incomplete fetch by the caller catching it.
   marked incomplete with `failureReason: max_pages_reached`
 
 #### Scenario: static and no-op source types are always complete
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a synchronization with `sourceType: array` (static source) or
   `sourceType: register/schema`/`database` (currently no-op)
@@ -602,9 +618,9 @@ parameter (which bypasses unchanged-hash skipping and is already applied
 automatically by event-driven re-syncs) so that automatic re-syncs can never
 silently bypass this guard.
 
-@e2e exclude backend deletion-guard internals — covered by PHPUnit, not browser UI
 
 #### Scenario: incomplete fetch blocks deletion entirely
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a synchronization with 100 existing contracts
 - WHEN a run's fetch is marked incomplete (REQ-009) for any reason
@@ -623,6 +639,7 @@ silently bypass this guard.
   with rate-limit headers) as before — only the deletion side-effect changes
 
 #### Scenario: deleting more than the default threshold aborts and is logged
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - GIVEN a synchronization with 100 existing contracts and a complete fetch
   that would delete 15 of them (15%, above the 10% default)
@@ -632,12 +649,14 @@ silently bypass this guard.
   are recorded with the computed ratio and threshold
 
 #### Scenario: an explicit `forceDeletion` override proceeds past the ratio guard
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN the same 100-contract/15%-deletion scenario above
 - WHEN the run is invoked with `forceDeletion: true`
 - THEN the 15 objects are deleted as they would have been before this change
 
 #### Scenario: a per-synchronization threshold override changes the guard point
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a synchronization with `sourceConfig.deletionRatioThreshold` set to
   `0.5`
@@ -645,6 +664,7 @@ silently bypass this guard.
 - THEN the deletion proceeds without requiring `forceDeletion` (30% < 50%)
 
 #### Scenario: the deleteRestriction single-object delete path is not ratio-guarded
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - GIVEN an OpenRegister `ObjectDeletedEvent` triggers a synchronization run
   with `mutationType: delete` and `sourceConfig.restrictDeletion: true`
@@ -660,9 +680,9 @@ or delete any `SynchronizationContract`, any target object, or any `Source`
 object, and SHALL NOT persist any change to the `Synchronization` entity
 itself (including its `targetLastSynced` timestamp).
 
-@e2e exclude backend dry-run write-suppression internals — covered by PHPUnit, not browser UI
 
 #### Scenario: a test run against a synchronization with existing synced objects deletes nothing
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN a synchronization with 50 previously-synced objects and contracts
 - WHEN `POST .../synchronizations/{id}/test` is called
@@ -670,6 +690,7 @@ itself (including its `targetLastSynced` timestamp).
 - AND all 50 pre-existing target objects and contracts remain unchanged
 
 #### Scenario: a test run does not persist the synchronization's own state
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a synchronization with `targetLastSynced` set to a prior timestamp
 - WHEN a test run completes
@@ -678,6 +699,7 @@ itself (including its `targetLastSynced` timestamp).
   mutating stored state
 
 #### Scenario: a test run against a changed object does not write the target
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a source object whose content differs from its existing contract's
   `originHash`
@@ -687,6 +709,7 @@ itself (including its `targetLastSynced` timestamp).
 - AND no contract is created or updated
 
 #### Scenario: a test run stores no contract log
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a synchronization whose source object has an existing contract
 - WHEN a test run processes that object
@@ -695,6 +718,7 @@ itself (including its `targetLastSynced` timestamp).
   returned to the caller in the result instead (#1008)
 
 #### Scenario: a test run tolerates the uuid-less contracts it necessarily produces
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a synchronization whose source objects have no previously-persisted
   contract
@@ -705,6 +729,7 @@ itself (including its `targetLastSynced` timestamp).
   requirement forbids that
 
 #### Scenario: reference lists report references, not one slot per object
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - WHEN a run finalises its log
 - THEN `result.contracts`, `result.logs` and `result._embed.contracts` contain
@@ -738,9 +763,9 @@ admin-configured Source's `location`. Resolution against an already-configured
 Source (matching `location`) is unaffected and continues to reuse that
 persisted Source, including its rate-limit watermark state.
 
-@e2e exclude backend ad-hoc source-resolution internals — covered by PHPUnit, not browser UI
 
 #### Scenario: an ad-hoc location with no matching Source does not create one
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN no existing Source has `location` equal to
   `https://example.test/ad-hoc-feed`
@@ -750,6 +775,7 @@ persisted Source, including its rate-limit watermark state.
 - AND no new `Source` object is persisted in OpenRegister as a result
 
 #### Scenario: an ad-hoc location that matches an existing Source reuses it unchanged
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN an existing, admin-configured Source with
   `location: "https://example.test/configured-feed"` and rate-limit state
@@ -765,9 +791,9 @@ SHALL NOT automatically delete or merge any of them, when processing a
 source object finds more than one `SynchronizationContract` for the same
 `(synchronizationId, originId)` pair.
 
-@e2e exclude backend contract-deduplication internals — covered by PHPUnit, not browser UI
 
 #### Scenario: a pre-existing duplicate contract pair is logged, not deleted
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN two `SynchronizationContract` objects exist for the same
   synchronization and the same `originId` (e.g. from data created before
@@ -777,6 +803,7 @@ source object finds more than one `SynchronizationContract` for the same
 - AND neither contract nor its target object is deleted by this detection
 
 #### Scenario: the common case of exactly one contract per originId is unaffected
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a synchronization where every `originId` has exactly one contract
 - WHEN a run processes those objects
@@ -875,9 +902,9 @@ If an approved, unconsumed `approval_request` exists for this
 synchronization, the write loop MUST proceed normally and the
 `approval_request` MUST be marked consumed on completion.
 
-@e2e exclude backend sync engine internals — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: a gated synchronization pauses before any writes
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a Synchronization with `sourceConfig.requiresApproval: true` and
   no existing `approval_request` for it
@@ -888,6 +915,7 @@ synchronization, the write loop MUST proceed normally and the
   garbage-collected
 
 #### Scenario: approval resumes the batch write via a bypass token, not a re-serialized payload
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** an `approval_request` for a gated synchronization is approved
 - **WHEN** `ApprovalService::resume()` re-invokes `synchronize()` with
@@ -897,6 +925,7 @@ synchronization, the write loop MUST proceed normally and the
   and the `approval_request` is marked consumed on completion
 
 #### Scenario: an ungated synchronization is unaffected
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a Synchronization with `sourceConfig.requiresApproval` absent or
   `false`
@@ -961,9 +990,9 @@ empty result, for a `format: "jsonl"` synchronization too, before anything
 is downloaded; that batch is incomplete and keeps its cursor. A source presenting none of these signals MUST take the
 exact pre-existing JSON-then-XML-fallback code path, unchanged.
 
-@e2e exclude backend bulk gzip/JSONL ingestion internals, covered by PHPUnit, not browser UI
 
 #### Scenario: gzip-compressed JSONL bulk file is decompressed and parsed line-by-line
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a source whose endpoint is `.gz`-suffixed (or answers
   `application/gzip`, or has `configuration.decompress: "gzip"`)
@@ -974,6 +1003,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **AND** a blank line between two records does not drop the record that follows it
 
 #### Scenario: JSONL parsing works without gzip
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a source with `sourceConfig.format: "jsonl"` and a plain
   (uncompressed) line-delimited JSON body
@@ -983,6 +1013,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
   through the sink, is read the same way
 
 #### Scenario: a large gzip JSONL file is read with bounded memory
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a synchronization with `sourceConfig.format: "jsonl"` and a gzip
   body that decompresses to far more than PHP's memory limit allows
@@ -1002,6 +1033,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
   as complete (#2434)
 
 #### Scenario: one run reads one batch and the next run resumes
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a JSONL file of five records and `sourceConfig.pageSize: 2`
 - **WHEN** three runs follow each other
@@ -1020,6 +1052,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **AND** the run result carries `resume: {page, reason}`
 
 #### Scenario: a file larger than one batch never runs the disappearance pass
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a JSONL file larger than one batch, and a contract for a record
   that is no longer in the file
@@ -1027,6 +1060,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **THEN** no run deleted that record's target
 
 #### Scenario: the file changes between two batches
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** batch 1 of a cycle read a file with ETag `"a"`
 - **WHEN** the run for batch 2 downloads the file and it answers ETag `"b"`
@@ -1034,18 +1068,21 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
   next batch is 2
 
 #### Scenario: a failed download does not come back on the next tick
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a synchronization at batch 4 whose download answers 503
 - **WHEN** the run ends
 - **THEN** `currentPage` stays 4 and the result carries no `resume`
 
 #### Scenario: a file that fits one batch is a complete fetch
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a JSONL file no larger than one batch
 - **WHEN** a run reads it from its first record
 - **THEN** the fetch is complete and `currentPage` stays 1
 
 #### Scenario: gzip decompression works independently of JSONL, for an ordinary JSON body
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source with no `format` override, a gzip-compressed response
   body, and a `resultsPosition` pointing at a nested array
@@ -1054,6 +1091,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
   JSON through the pre-existing `resultsPosition` extraction
 
 #### Scenario: a `.tar.gz` endpoint is refused with a logged warning, not silently mis-parsed
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source whose endpoint identifies a `.tar.gz`/`.tar` archive
 - **WHEN** `fetchSinglePageData()` runs
@@ -1062,6 +1100,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
   attempting to gunzip-then-parse the tar byte stream
 
 #### Scenario: a JSONL synchronization refuses a `.tar.gz` endpoint too
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a synchronization with `sourceConfig.format: "jsonl"` whose
   endpoint identifies a `.tar.gz` archive
@@ -1070,6 +1109,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
   returned, and the fetch is incomplete with the batch kept
 
 #### Scenario: a source with none of the new signals is unaffected
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source with an ordinary JSON (or XML) body, no `.gz`/`.tar`
   suffix, no `application/gzip` Content-Type, no `configuration.decompress`,
@@ -1111,7 +1151,6 @@ presenting neither `configuration.format` value MUST take the exact
 pre-existing JSON-then-XML-fallback (and REQ-006 gzip/JSONL) code path,
 unchanged.
 
-@e2e exclude backend markdown/HTML source extraction internals — covered by PHPUnit, not browser UI
 
 #### Scenario: a markdown "awesome list" source is parsed into one record per list item
 
@@ -1126,6 +1165,7 @@ unchanged.
   error
 
 #### Scenario: an HTML source extracts records via CSS selectors, including attribute values
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source with `configuration.format: "html"`, a
   `configuration.htmlSelector` matching a repeating row/card element, and
@@ -1138,6 +1178,7 @@ unchanged.
   attribute's value
 
 #### Scenario: a markdown list item pointing at an in-document anchor or relative URL is skipped
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source with `configuration.format: "markdown"`
 - **AND** a response body containing a `- [Name](url)` list item whose `url`
@@ -1151,6 +1192,7 @@ unchanged.
 - **AND** no error is raised
 
 #### Scenario: a source with neither new `format` value is unaffected
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a source with `configuration.format` absent, or set to
   anything other than `"markdown"`/`"html"`
@@ -1194,9 +1236,9 @@ with `syncMode` absent or `full` MUST take the exact pre-existing code path —
 no `cursor` context key is added and `sourceConfig.query` values are passed
 through unrendered, unchanged from current behavior.
 
-@e2e exclude backend incremental cursor-filtered fetch internals — covered by PHPUnit, not browser UI
 
 #### Scenario: an incremental run injects the stored watermark into a templated endpoint
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a Synchronization with `syncMode: incremental`, `sourceConfig.endpoint:
   ".../items?updatedAfter={{ cursor }}"`, and a stored `cursorWatermark` of
@@ -1206,6 +1248,7 @@ through unrendered, unchanged from current behavior.
   `.../items?updatedAfter=2026-07-01T00:00:00Z`
 
 #### Scenario: an incremental run injects the stored watermark into a templated query parameter
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a Synchronization with `syncMode: incremental`,
   `sourceConfig.query.updatedAfter: "{{ cursor }}"`, and a stored
@@ -1215,6 +1258,7 @@ through unrendered, unchanged from current behavior.
   `"42"` before the call is made
 
 #### Scenario: an incremental run with no prior watermark passes an empty cursor
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a Synchronization with `syncMode: incremental` and no
   `cursorWatermark` set (its first-ever incremental run)
@@ -1226,6 +1270,7 @@ through unrendered, unchanged from current behavior.
   incremental run
 
 #### Scenario: a full-mode run is unaffected
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a Synchronization with `syncMode` absent or `full`
 - WHEN `getAllObjectsFromApi()` runs
@@ -1267,9 +1312,9 @@ run to throw, mirroring REQ-003's `getOriginId()` behavior for a missing
 would risk producing an incorrect (too-low) high-watermark that
 permanently skips sibling records on every subsequent run.
 
-@e2e exclude backend cursor-watermark internals — covered by PHPUnit, not browser UI
 
 #### Scenario: watermark advances after a complete fetch
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a Synchronization with `syncMode: incremental`,
   `sourceConfig.cursorField: "updatedAt"`, and a fetch that completes
@@ -1301,6 +1346,7 @@ permanently skips sibling records on every subsequent run.
   requirement adds the equivalent guarantee for the watermark side)
 
 #### Scenario: watermark does not advance for a test run even when the fetch is complete
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN a Synchronization with `syncMode: incremental`
 - WHEN `POST .../synchronizations/{id}/test` runs and its fetch completes
@@ -1309,6 +1355,7 @@ permanently skips sibling records on every subsequent run.
   (REQ-011: test runs persist no Synchronization state)
 
 #### Scenario: a record missing the configured cursorField throws rather than silently computing a wrong watermark
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN a Synchronization with `syncMode: incremental` and
   `sourceConfig.cursorField: "updatedAt"`
@@ -1347,9 +1394,9 @@ accidentally delete against a partial incremental fetch. On this refusal,
 mirroring its existing `fetch_incomplete`-reason guard (REQ-010), and MUST
 return `0`.
 
-@e2e exclude backend deletion garbage-collection internals — covered by PHPUnit, not browser UI
 
 #### Scenario: incremental mode blocks deletion even on a complete fetch
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a Synchronization with `syncMode: incremental`, 100 existing
   contracts, and a run whose fetch completes successfully but — because it
@@ -1361,6 +1408,7 @@ return `0`.
   `reason: incremental_mode`
 
 #### Scenario: forceDeletion cannot override the incremental-mode block
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - GIVEN the same Synchronization as above
 - WHEN the run is invoked with `forceDeletion: true`
@@ -1369,6 +1417,7 @@ return `0`.
   unconditional incremental-mode block
 
 #### Scenario: deleteInvalidObjects() called directly against an incremental Synchronization still refuses
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - GIVEN a Synchronization with `syncMode: incremental`
 - WHEN `deleteInvalidObjects()` is invoked directly (not via
@@ -1379,6 +1428,7 @@ return `0`.
   `reason: incremental_mode` is dispatched
 
 #### Scenario: the deleteRestriction single-object delete path is unaffected
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - GIVEN an OpenRegister `ObjectDeletedEvent` triggers a synchronization run
   with `mutationType: delete` and `sourceConfig.restrictDeletion: true`
@@ -1422,9 +1472,9 @@ record for create/update via the existing hash-diff contract mechanism
 Synchronization: REQ-018's guard is keyed on `syncMode`, not on cursor
 state, and a reset-cursor call does not change `syncMode`.
 
-@e2e exclude backend cursor-reset internals — covered by PHPUnit/Newman, not browser UI
 
 #### Scenario: reset-cursor clears the watermark
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN a Synchronization with `syncMode: incremental` and
   `cursorWatermark: "2026-07-10T00:00:00Z"`
@@ -1434,6 +1484,7 @@ state, and a reset-cursor call does not change `syncMode`.
 - AND `syncMode` remains `incremental`, unchanged
 
 #### Scenario: the next run after a reset requests an unfiltered fetch
+@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
 
 - GIVEN a Synchronization whose `cursorWatermark` was just cleared via
   reset-cursor, with `sourceConfig.endpoint: ".../items?updatedAfter={{
@@ -1443,6 +1494,7 @@ state, and a reset-cursor call does not change `syncMode`.
   value)
 
 #### Scenario: reset-cursor does not perform or re-enable deletion
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN a Synchronization with `syncMode: incremental` and 100 existing
   contracts
@@ -1457,6 +1509,7 @@ state, and a reset-cursor call does not change `syncMode`.
   `syncMode` to `full`
 
 #### Scenario: a missing synchronization id returns 404
+@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
 
 - GIVEN no Synchronization exists with the given `id`
 - WHEN `POST /api/synchronizations/{id}/reset-cursor` is called
@@ -1550,9 +1603,9 @@ describes measurably slower or fail it:
 The terminal write SHALL NOT be throttled: a finished run that stayed `running`
 reads as hung to every watcher.
 
-@e2e exclude backend progress-recording internals and write throttling — covered by PHPUnit, not browser UI
 
 #### Scenario: a run opens a progress record and closes it with a terminal status
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** progress recording is enabled for a synchronization
 - **WHEN** the run starts
@@ -1563,6 +1616,7 @@ reads as hung to every watcher.
   and the final counters — unthrottled, so the record is never left `running`
 
 #### Scenario: progress recording can be switched off entirely
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a run started with progress recording disabled
 - **WHEN** progress is reported and the run finishes
@@ -1571,6 +1625,7 @@ reads as hung to every watcher.
   caller cannot start a run it then never closes
 
 #### Scenario: reporting more often than the throttle does not write more often
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a run reporting progress per object
 - **WHEN** many objects are processed inside one throttle window
@@ -1579,6 +1634,7 @@ reads as hung to every watcher.
   write that does happen is not missing them
 
 #### Scenario: a progress write that fails is counted, not swallowed
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** the object service rejects a progress write mid-run
 - **WHEN** the run continues and finishes
@@ -1615,6 +1671,7 @@ deferred job SHALL:
 @e2e exclude backend deferred file-fetch queueing and cron execution — covered by PHPUnit, not browser UI
 
 #### Scenario: an async source returns before its files are fetched
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a source configured with `fileFetchMode: async`
 - **WHEN** a synchronization writes its objects
@@ -1622,12 +1679,14 @@ deferred job SHALL:
 - **AND** one deferred fetch job is queued per object
 
 #### Scenario: the default mode is unchanged
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a source with no `fileFetchMode` set
 - **WHEN** a synchronization processes an object with files
 - **THEN** files are fetched in-request exactly as before, under REQ-004
 
 #### Scenario: an incomplete job argument is dropped, not guessed
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a queued fetch job whose argument is not an array, or is missing
   config, endpoint, or object id
@@ -1635,6 +1694,7 @@ deferred job SHALL:
 - **THEN** it records why it was dropped and performs no fetch
 
 #### Scenario: one object's failed fetch does not affect the next
+@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - **GIVEN** a queued fetch job whose fetch throws
 - **WHEN** the job runs
@@ -1658,9 +1718,9 @@ When either side is absent or unparseable the comparison SHALL yield false, so
 the run falls through to the update path. "Cannot prove it is older" must never
 silently skip a write.
 
-@e2e exclude backend change-detection internals — covered by PHPUnit, not browser UI
 
 #### Scenario: a mapping older than the last check does not force an update
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a contract whose `originHash` still matches the source
 - **AND** a mapping whose `updated` is earlier than the contract's `sourceLastChecked`
@@ -1668,6 +1728,7 @@ silently skip a write.
 - **THEN** the run skips it, exactly as it would with no mapping at all
 
 #### Scenario: a mapping changed since the last check still forces an update
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** the same unchanged contract
 - **AND** a mapping whose `updated` is LATER than `sourceLastChecked`
@@ -1676,6 +1737,7 @@ silently skip a write.
   in the direction it was written for
 
 #### Scenario: an unparseable timestamp does not skip a write
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a contract whose `sourceLastChecked` is missing or unparseable
 - **WHEN** the object is processed
@@ -1741,9 +1803,9 @@ A numeric `id` SHALL still be refused as an upsert key and dropped from the
 payload: it is a legacy identifier, not an OpenRegister one, and it would break
 OpenRegister's `trim($object['id'])` upsert probe.
 
-@e2e exclude backend contract persistence internals — covered by PHPUnit, not browser UI
 
 #### Scenario: re-running a synchronization does not multiply contracts
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a synchronization that has already written a contract for an origin
 - **WHEN** the synchronization runs again and that object takes the update path
@@ -1751,12 +1813,14 @@ OpenRegister's `trim($object['id'])` upsert probe.
 - **AND** the number of contracts for that `(synchronizationId, originId)` stays 1
 
 #### Scenario: a contract read back from OpenRegister is upserted on its `id`
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a contract payload that carries `id` (a uuid string) and no `uuid`
 - **WHEN** it is persisted
 - **THEN** the save is keyed on that `id`
 
 #### Scenario: a legacy numeric id is not used as an upsert key
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a contract payload whose `id` is numeric and which has no `uuid`
 - **WHEN** it is persisted

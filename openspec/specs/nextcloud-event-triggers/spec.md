@@ -153,7 +153,6 @@ per-family check — the pre-existing coarse-action-only posture for those reque
 - **WHEN** the non-admin calls `subscribe()` with `types = ["com.nextcloud.files.node.created"]`
 - **THEN** `requireAction($user, 'event.subscribe-nextcloud-files')` SHALL throw
 - **AND** the response SHALL be HTTP 403
-- @e2e exclude requires a SECOND user and a group grant. The e2e suite runs as admin throughout, and its globalSetup settles overlays for that one user only
 
 #### Scenario: a non-admin succeeds once their group is granted the family action
 
@@ -162,7 +161,6 @@ per-family check — the pre-existing coarse-action-only posture for those reque
 - **WHEN** a non-admin member of `openconnector-power-users` calls `subscribe()` with
   `types = ["com.nextcloud.files.node.created"]`
 - **THEN** the subscription SHALL be created and the response SHALL be HTTP 200
-- @e2e exclude requires a SECOND user and a group grant. The e2e suite runs as admin throughout, and its globalSetup settles overlays for that one user only
 
 #### Scenario: the coarse grant alone is insufficient for NC-native self-service
 

@@ -1076,7 +1076,6 @@ When a user calls through a per-user source without a connected account, integri
 Integriq MUST show each user, in their personal settings, the accounts they connected for integriq sources with the account identity and the last use, and MUST let them disconnect one, which revokes it in the credential broker.
 
 #### Scenario: a user disconnects an account
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - GIVEN a user with a connected Microsoft account
 - WHEN they open personal settings and disconnect it
 - THEN it is gone from the list, and their next call gets the connect prompt

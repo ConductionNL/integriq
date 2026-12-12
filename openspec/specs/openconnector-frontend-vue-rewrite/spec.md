@@ -154,7 +154,6 @@ THEN `CnIndexPage` MUST render a list of source objects returned by
 `GET /index.php/apps/integriq/api/sources`
 
 #### Scenario: Create source form opens from CnIndexPage
-- @e2e exclude covered in substance by `workflows/source-mapping-crud.spec.ts`, which creates a Source through the UI, but that test drives the whole CRUD round trip rather than asserting the form OPENS from CnIndexPage, so the anchor would overclaim
 
 GIVEN the user is on the Sources index page
 WHEN the user clicks the "Add source" action in CnIndexPage

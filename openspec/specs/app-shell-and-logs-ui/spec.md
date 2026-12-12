@@ -7,7 +7,6 @@ status: done
 ## Purpose
 Provides the Integriq application shell and log viewer UI. The root component resolves the current user's effective permissions (injecting an admin marker when applicable) and supplies an app-scoped translate adapter, a modal host opens test-mapping, add-endpoint-rule and run/test dialogs in response to a shared event bus, and a unified log index page lists, paginates, and drills into call, endpoint, job, and sync logs.
 
-@e2e exclude Vue component-internal method/computed behaviour (permissions admin-marker, translateForApp adapter, modal-bus subscribe/unsubscribe, LogIndex config/refresh/pagination/openDetail) reverse-engineered from App.vue/ModalHost.vue/LogIndex.vue — unit-level (vitest), not browser-observable; the app shell render + log sub-page renders are covered by manifest-pages e2e
 
 ## Requirements
 
@@ -19,10 +18,12 @@ boolean admin flag is not present in the permissions array) — and SHALL provid
 translate adapter that closes over the app id for the design-system components.
 
 #### Scenario: Admin marker injection
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - WHEN the current user is a Nextcloud admin
 - THEN `permissions` returns the base permission array with `'admin'` appended
 
 #### Scenario: Translate adapter
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - WHEN a design-system component calls the injected translate function with a key
 - THEN `translateForApp` returns the integriq-scoped translation (or the key on miss)
 
@@ -39,6 +40,7 @@ to bus events, carrying the event payload (mapping / endpoint) into the modal st
 - THEN `openTestMapping` / `openAddEndpointRule` sets the corresponding modal open with its payload
 
 #### Scenario: Bus lifecycle
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 - WHEN the host mounts it subscribes; WHEN it is destroyed `beforeDestroy` unsubscribes
 
 Notes: `ModalHost.vue` (6).
@@ -65,6 +67,7 @@ belongs to the shared nc-vue component per ADR-036.
   is in the render path
 
 #### Scenario: No dead per-logType wrapper code ships in the repo
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** the fleet's dead/stub-code review (`hydra-gate-stub-scan`)
 - **WHEN** it scans `src/views/` for components not referenced by any manifest
@@ -101,6 +104,7 @@ than what it would have done.
 - **AND** no request has been sent
 
 #### Scenario: test mode re-routes to the test endpoint
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** the Run modal for a synchronization
 - **WHEN** the user turns on `Test mode` and runs
@@ -200,6 +204,7 @@ Concretely:
   being built from the one `VIEW_LOGS_TARGETS` entry
 
 #### Scenario: The logs page lands scoped to one job
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** a register holding `job_log` rows for several jobs
 - **WHEN** the user opens `/jobs/logs?jobId=<uuid>`
@@ -207,12 +212,14 @@ Concretely:
 - **AND** only that job's entries are listed
 
 #### Scenario: A query change on the same path re-scopes the list
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **GIVEN** `/jobs/logs?jobId=<a>` is already mounted
 - **WHEN** a navigation replaces the query with `?jobId=<b>`
 - **THEN** the list re-fetches once with the new filter, without a remount
 
 #### Scenario: Reserved list params are not mistaken for filters
+@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
 
 - **WHEN** the query contains `_page`, `_limit`, `_search` or `_order`
 - **THEN** those are consumed as list params and MUST NOT be forwarded as
