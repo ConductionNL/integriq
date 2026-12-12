@@ -3999,6 +3999,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -4062,6 +4066,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -5484,6 +5492,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"This link is not valid. Nothing was changed.\");",
 									"});"
 								]
 							}
@@ -5544,6 +5557,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"This link is not valid. Nothing was changed.\");",
 									"});"
 								]
 							}
@@ -11037,6 +11055,12 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/xml\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<StUF:berichtcode>Fo03</StUF:berichtcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:code>StUF058</StUF:code>\");",
 									"});"
 								]
 							}
@@ -11098,6 +11122,12 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/xml\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<StUF:berichtcode>Fo03</StUF:berichtcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:code>StUF058</StUF:code>\");",
 									"});"
 								]
 							}
@@ -11178,6 +11208,13 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/xml\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<faultcode>SOAP-ENV:Client</faultcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:berichtcode>Fo02</StUF:berichtcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:code>StUF001</StUF:code>\");",
 									"});"
 								]
 							}
@@ -11253,6 +11290,13 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/xml\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<faultcode>SOAP-ENV:Client</faultcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:berichtcode>Fo02</StUF:berichtcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:code>StUF001</StUF:code>\");",
 									"});"
 								]
 							}
@@ -11316,6 +11360,13 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/xml\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<faultcode>SOAP-ENV:Client</faultcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:berichtcode>Fo02</StUF:berichtcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:code>StUF001</StUF:code>\");",
 									"});"
 								]
 							}
@@ -11391,6 +11442,13 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/xml\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<faultcode>SOAP-ENV:Client</faultcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:berichtcode>Fo02</StUF:berichtcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:code>StUF001</StUF:code>\");",
 									"});"
 								]
 							}
@@ -11466,6 +11524,13 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/xml\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<faultcode>SOAP-ENV:Client</faultcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:berichtcode>Fo02</StUF:berichtcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:code>StUF001</StUF:code>\");",
 									"});"
 								]
 							}
@@ -11529,6 +11594,13 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/xml\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"<faultcode>SOAP-ENV:Client</faultcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:berichtcode>Fo02</StUF:berichtcode>\");",
+									"    pm.expect(text).to.include(\"<StUF:code>StUF001</StUF:code>\");",
 									"});"
 								]
 							}
@@ -13684,6 +13756,11 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body carries the recorded refusal\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    const text = pm.response.text();",
+									"    pm.expect(text).to.include(\"The launch request is not valid.\");",
 									"});"
 								]
 							}
@@ -16501,6 +16578,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -16563,6 +16644,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -21952,6 +22037,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 200) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -30092,6 +30181,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 400) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
+									"    if (pm.response.code !== 400) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -36835,6 +36928,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
@@ -36897,6 +36994,10 @@
 									"pm.test(\"the body has the recorded shape\", function () {",
 									"    if (pm.response.code !== 404) { return; }",
 									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
+									"});",
+									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
+									"    if (pm.response.code !== 404) { return; }",
+									"    pm.expect(pm.response.text()).to.eql(\"\");",
 									"});"
 								]
 							}
