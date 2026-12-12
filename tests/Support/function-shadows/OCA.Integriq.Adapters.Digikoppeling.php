@@ -36,3 +36,22 @@ if (function_exists('OCA\\Integriq\\Adapters\\Digikoppeling\\class_exists') === 
 		return FunctionShadow::call('class_exists', $args);
 	}
 }
+
+if (function_exists('OCA\\Integriq\\Adapters\\Digikoppeling\\openssl_sign') === false) {
+	/**
+	 * Shadow of \openssl_sign(); the signature stays by reference.
+	 *
+	 * @param mixed $first  The first argument.
+	 * @param mixed $output The signature, by reference.
+	 * @param mixed ...$rest The remaining arguments.
+	 *
+	 * @return mixed
+	 */
+	function openssl_sign(mixed $first, mixed &$output, mixed ...$rest): mixed {
+		if (FunctionShadow::overrides('openssl_sign') === false) {
+			return \openssl_sign($first, $output, ...$rest);
+		}
+
+		return FunctionShadow::call('openssl_sign', [$first, &$output, ...$rest]);
+	}
+}
