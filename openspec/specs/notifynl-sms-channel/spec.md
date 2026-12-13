@@ -219,7 +219,7 @@ unknown `providerMessageId` MUST be recorded and MUST NOT 500.
 - THEN the answer is 200
 - AND the message is updated by that account
 
-#### Scenario: A missing connection answers 503
+#### Scenario: A missing NotifyNL callback connection answers 503
 @e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - GIVEN no `notifynl-webhook` consumer, or one whose account lacks `update` on `sms_message`
@@ -346,7 +346,7 @@ NotifyNL's delivery callback and status read MUST update that record.
 - AND the source is found and the message updated by that account
 - @e2e sms-providers::a-twilio-delivery-receipt-marks-the-message-delivered
 
-#### Scenario: A missing connection answers 503
+#### Scenario: A missing SMS status connection answers 503
 @e2e exclude a background event, listener, job or outbound delivery with no screen of its own
 
 - GIVEN no `sms-status-webhook` consumer, or one whose account lacks `read` or `update` on `sms_message`
