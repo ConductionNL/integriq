@@ -89,7 +89,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *
 	 * @var array<int, string>
 	 */
-	private const STRIPPED_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'x-api-key'];
+	private const STRIPPED_HEADERS = ['authorization', 'proxy_authorization', 'cookie', 'x_api_key'];
 
 	/**
 	 * The shared task mirroring each approval request (hitl-on-shared-tasks).
@@ -148,13 +148,21 @@ class ApprovalService implements ApprovalServiceInterface {
 	 *                                          steps are carried in the persisted snapshot, alongside the
 	 *                                          FlowToken serialization, so {@see rehydrateTraceContext()} can
 	 *                                          reconstruct the SAME trace on resume.
+	 * @param array<int, string>         $extraHeaders The credential header names the endpoint's authentication rules
+	 *                                          read (integriq#2728), redacted in the snapshot as well.
 	 *
 	 * @return ObjectEntity The created, `pending` approval_request.
 	 *
 	 * @spec openspec/specs/approval-workflow/spec.md
 	 * @spec openspec/specs/execution-trace/spec.md#requirement-trace-persistence-as-one-execution_trace-object-per-execution-req-004
 	 */
-	public function suspend(ObjectEntity $endpoint, ObjectEntity $rule, FlowToken $flowToken, ?ExecutionTraceContext $trace = null): ObjectEntity {
+	public function suspend(
+		ObjectEntity $endpoint,
+		ObjectEntity $rule,
+		FlowToken $flowToken,
+		?ExecutionTraceContext $trace = null,
+		array $extraHeaders = [],
+	): ObjectEntity {
 		$ruleData = $rule->getObject();
 		$config = ($ruleData['configuration']['approval'] ?? []);
 
@@ -168,7 +176,7 @@ class ApprovalService implements ApprovalServiceInterface {
 
 		$requesterUserId = $this->userSession->getUser()?->getUID();
 
-		$snapshot = $this->stripSensitiveHeaders(snapshot: $flowToken->__serialize());
+		$snapshot = $this->stripSensitiveHeaders(snapshot: $flowToken->__serialize(), extraHeaders: $extraHeaders);
 		if ($trace !== null) {
 			// Execution-trace REQ-004: carry the traceId + before-phase steps
 			// alongside the FlowToken serialization so resume appends to the
@@ -921,20 +929,32 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * snapshot's request slots before persisting it — security-hard
 	 * requirement, not a nice-to-have (design.md Security Considerations).
 	 *
-	 * @param array $snapshot The `FlowToken::__serialize()` 8-key array.
+	 * Header names are compared lower-cased with `-` folded to `_`: the
+	 * FlowToken headers bag is keyed `x_api_key` (getHeaders()), a mapping rule
+	 * may key it `X-Api-Key`, and the hyphenated list never matched the first
+	 * (integriq#2728).
+	 *
+	 * @param array              $snapshot     The `FlowToken::__serialize()` 8-key array.
+	 * @param array<int, string> $extraHeaders Further header names to strip: the credential headers the endpoint's
+	 *                                         authentication rules configure, folded the same way.
 	 *
 	 * @return array The snapshot with sensitive request headers redacted.
 	 *
 	 * @spec openspec/specs/approval-workflow/spec.md
 	 */
-	private function stripSensitiveHeaders(array $snapshot): array {
+	private function stripSensitiveHeaders(array $snapshot, array $extraHeaders = []): array {
+		$stripped = self::STRIPPED_HEADERS;
+		foreach ($extraHeaders as $extraHeader) {
+			$stripped[] = str_replace('-', '_', strtolower((string)$extraHeader));
+		}
+
 		foreach (['requestOriginal', 'requestAmended'] as $slot) {
 			if (isset($snapshot[$slot]['headers']) === false || is_array($snapshot[$slot]['headers']) === false) {
 				continue;
 			}
 
 			foreach (array_keys($snapshot[$slot]['headers']) as $headerName) {
-				if (in_array(strtolower((string)$headerName), self::STRIPPED_HEADERS, true) === true) {
+				if (in_array(str_replace('-', '_', strtolower((string)$headerName)), $stripped, true) === true) {
 					$snapshot[$slot]['headers'][$headerName] = '***redacted***';
 				}
 			}
