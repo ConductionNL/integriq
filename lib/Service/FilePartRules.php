@@ -34,8 +34,6 @@ namespace OCA\Integriq\Service;
 use Adbar\Dot;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Exception\ValidationException;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCP\AppFramework\Http\JSONResponse;
 use Psr\Container\ContainerInterface;
 
@@ -156,8 +154,12 @@ class FilePartRules {
 		$saveObject = clone $dataDot;
 		$saveObject[$filePartLocation] = $filepartIds;
 
-		$target = new ObjectFindTarget(register: $registerId, schema: $schemaId);
-		$openRegister->saveObject(object: $saveObject->jsonSerialize(), options: new ObjectSaveOptions(target: $target));
+		// The record itself lives in the super schema: update it in place
+		// (its own schema and uuid), not as a new object of the part schema.
+		$openRegister->saveObject(
+			object: $saveObject->jsonSerialize(),
+			options: RegisterSave::options(register: $registerId, schema: $superSchemaId, uuid: $objectId)
+		);
 
 		return $dataDot->jsonSerialize();
 	}//end createParts()
@@ -194,6 +196,10 @@ class FilePartRules {
 				mapping: $this->mappingService->getMapping(mappingId: $config['mappingOutId']),
 				input: $mappedData
 			);
+		} else {
+			// The chunk is written to storage; the part object and the answer
+			// carry its outcome, not the raw (base64) bytes.
+			unset($mappedData['data']);
 		}
 
 		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find($objectId);
