@@ -184,9 +184,14 @@ class SynchronizationBatchGuardsCoverageTest extends TestCase {
 	public function testOriginIdsForIndexWrapsScalarItemsAsValue(): void {
 		$synchronization = ['id' => 's1', 'sourceConfig' => ['idPosition' => 'value']];
 
-		$originIds = $this->call('originIdsForIndex', ['synchronization' => $synchronization, 'objectList' => ['a', 7, ['value' => 'b'], ['other' => 'x']]]);
+		$objectList = ['a', 7, ['value' => 'b'], ['other' => 'x']];
 
-		$this->assertSame(['a', '7', 'b'], $originIds);
+		$originIds = $this->call(
+			method: 'originIdsForIndex',
+			args: ['synchronization' => $synchronization, 'objectList' => $objectList]
+		);
+
+		$this->assertSame(expected: ['a', '7', 'b'], actual: $originIds);
 	}//end testOriginIdsForIndexWrapsScalarItemsAsValue()
 
 	/**
