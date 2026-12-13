@@ -362,6 +362,11 @@ jobs:
       # makes the self-referential fixtures serveable. Merged 2026-08-03.
       newman-seed-command: 'SEED_SCOPE=register bash apps/integriq/tests/e2e/ci-seed.sh'
       additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
+      # decidiq, for the browser jobs only (newman included), serves
+      # tests/postman/ori-public-serving: its first request checks that
+      # decidiq's register exists and stops the run otherwise, so with
+      # openregister alone TC-1..TC-13 (31 requests) never executed in CI.
+      e2e-additional-apps: '[{"repo":"ConductionNL/decidiq","app":"decidiq","ref":"development"}]'
 
       # ── E2E browser tests ────────────────────────────────────────────────
       # `playwright-test-path` does double duty in the shared workflow:
