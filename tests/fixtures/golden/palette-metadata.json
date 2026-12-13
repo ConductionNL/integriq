@@ -118,7 +118,7 @@
     },
     "OCA\\Integriq\\Flow\\ContractCommitNode": {
         "getId": "openconnector.contract-commit",
-        "getDisplayName": "t(Commit contracts)",
+        "getDisplayName": "t(Save contract)",
         "getDescription": "t(Upsert the page's synchronization contracts in one bulk call, after the objects are written.)",
         "getIcon": "integriq/flow-synchronization-run.svg",
         "configKeys": [
@@ -169,7 +169,7 @@
     },
     "OCA\\Integriq\\Flow\\ContractMatchNode": {
         "getId": "openconnector.contract",
-        "getDisplayName": "t(Match contracts)",
+        "getDisplayName": "t(Check contract)",
         "getDescription": "t(Look up the page's synchronization contracts in one query and stamp every item create, update or skip.)",
         "getIcon": "integriq/flow-synchronization-run.svg",
         "configKeys": [
@@ -243,7 +243,7 @@
     },
     "OCA\\Integriq\\Flow\\ContractSweepNode": {
         "getId": "openconnector.contract-sweep",
-        "getDisplayName": "t(Sweep stale objects)",
+        "getDisplayName": "t(Clean contracts)",
         "getDescription": "t(After a complete pass, remove objects the source no longer has \u2014 through the guarded deletion, never around it.)",
         "getIcon": "integriq/flow-synchronization-run.svg",
         "configKeys": [
