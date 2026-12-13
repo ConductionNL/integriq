@@ -16,7 +16,7 @@
  *
  * @link https://github.com/ConductionNL/integriq
  *
- * @spec openspec/specs/synchronization/spec.md
+ * @spec openspec/specs/synced-from-tab/spec.md#requirement-a-record-says-where-it-was-synchronized-from
  */
 
 declare(strict_types=1);
@@ -33,7 +33,7 @@ use OCP\IUserSession;
 /**
  * Reads the synchronization contract whose target is the record, and the log of that contract.
  *
- * @spec openspec/specs/synchronization/spec.md
+ * @spec openspec/specs/synced-from-tab/spec.md#requirement-a-record-says-where-it-was-synchronized-from
  */
 class RecordProvenanceService implements RecordProvenanceServiceInterface {
 
