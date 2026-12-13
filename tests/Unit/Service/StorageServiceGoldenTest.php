@@ -101,10 +101,9 @@ class StorageServiceGoldenTest extends TestCase {
 	/**
 	 * Every upload and write does exactly what the recording holds.
 	 *
-	 * The join compares the part numbers, in name order with their listing
-	 * keys, to 1..n: parts listed out of order, ten or more parts, or another
-	 * file in the folder leave the parts unjoined. The recording keeps that
-	 * as it is.
+	 * The join compares the part numbers, sorted as numbers, to 1..n and joins
+	 * only the part files in that order: parts listed out of order, ten or more
+	 * parts, and another file or folder next to the parts all join.
 	 *
 	 * @return void
 	 */

@@ -163,7 +163,16 @@
             "get /up/doc.txt_parts",
             "newFile 3.part.txt data-3",
             "get /up/doc.txt_parts",
-            "getDirectoryListing"
+            "getDirectoryListing",
+            "read 1.part.txt",
+            "delete 1.part.txt",
+            "read 2.part.txt",
+            "delete 2.part.txt",
+            "read 3.part.txt",
+            "delete 3.part.txt",
+            "getDirectoryListing",
+            "delete the parts folder",
+            "putContent abdata-3"
         ]
     },
     "write a part missing": {
@@ -190,7 +199,30 @@
             "get /up/doc.txt_parts",
             "newFile 10.part.txt data-10",
             "get /up/doc.txt_parts",
-            "getDirectoryListing"
+            "getDirectoryListing",
+            "read 1.part.txt",
+            "delete 1.part.txt",
+            "read 2.part.txt",
+            "delete 2.part.txt",
+            "read 3.part.txt",
+            "delete 3.part.txt",
+            "read 4.part.txt",
+            "delete 4.part.txt",
+            "read 5.part.txt",
+            "delete 5.part.txt",
+            "read 6.part.txt",
+            "delete 6.part.txt",
+            "read 7.part.txt",
+            "delete 7.part.txt",
+            "read 8.part.txt",
+            "delete 8.part.txt",
+            "read 9.part.txt",
+            "delete 9.part.txt",
+            "read 10.part.txt",
+            "delete 10.part.txt",
+            "getDirectoryListing",
+            "delete the parts folder",
+            "putContent 123456789data-10"
         ]
     },
     "write an extra file joins too": {
@@ -199,7 +231,14 @@
             "get /up/doc.txt_parts",
             "newFile 2.part.txt data-2",
             "get /up/doc.txt_parts",
-            "getDirectoryListing"
+            "getDirectoryListing",
+            "read 1.part.txt",
+            "delete 1.part.txt",
+            "read 2.part.txt",
+            "delete 2.part.txt",
+            "getDirectoryListing",
+            "delete the parts folder",
+            "putContent adata-2"
         ]
     },
     "write a sub folder is skipped": {
@@ -208,7 +247,14 @@
             "get /up/doc.txt_parts",
             "newFile 2.part.txt data-2",
             "get /up/doc.txt_parts",
-            "getDirectoryListing"
+            "getDirectoryListing",
+            "read 1.part.txt",
+            "delete 1.part.txt",
+            "read 2.part.txt",
+            "delete 2.part.txt",
+            "getDirectoryListing",
+            "delete the parts folder",
+            "putContent adata-2"
         ]
     },
     "write other extension": {
