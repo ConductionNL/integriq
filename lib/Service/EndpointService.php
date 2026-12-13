@@ -865,7 +865,7 @@ class EndpointService implements EndpointServiceInterface {
 
 			return $response;
 		} catch (Exception $e) {
-			return $this->failedRequest(exception: $e, trace: $trace);
+			return $this->failedRequest(exception: $e, trace: $trace, request: $request);
 		}//end try
 	}//end doHandleRequest()
 
@@ -1088,14 +1088,19 @@ class EndpointService implements EndpointServiceInterface {
 	 * see the stack trace, file paths or class names; the full exception is
 	 * logged server-side for support lookup.
 	 *
+	 * A failure here is the server's (a misconfigured endpoint, a rule or
+	 * backend that threw), never the caller's, so it answers 500 like the
+	 * resume and replay entry points do (rule-pipeline REQ-RULE-001).
+	 *
 	 * @param Exception             $exception The exception the request threw.
 	 * @param ExecutionTraceContext $trace     The request's execution trace.
+	 * @param IRequest|null         $request   The request, for the problem instance.
 	 *
-	 * @return JSONResponse A 400 with a generic error.
+	 * @return JSONResponse A 500 problem document with a generic error.
 	 *
 	 * @spec openspec/specs/endpoint-runtime/spec.md
 	 */
-	private function failedRequest(Exception $exception, ExecutionTraceContext $trace): JSONResponse {
+	private function failedRequest(Exception $exception, ExecutionTraceContext $trace, ?IRequest $request=null): JSONResponse {
 		$this->logger->error(
 			'Error handling endpoint request: ' . $exception->getMessage(),
 			['exception' => $exception]
@@ -1111,10 +1116,7 @@ class EndpointService implements EndpointServiceInterface {
 			]
 		);
 
-		return new JSONResponse(
-			['error' => 'Internal server error'],
-			400
-		);
+		return $this->internalProblem(detail: 'Internal server error', request: $request);
 
 	}//end failedRequest()
 
