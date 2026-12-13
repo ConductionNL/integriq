@@ -42,7 +42,7 @@ never depend on a specific vendor's status strings. A source's
 `PeppolAccessPointProviderInterface` / `Psd2AggregatorProviderInterface`.
 
 #### Scenario: the interface is the single seam for adding a new gateway vendor
-@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+@e2e exclude a code-structure rule (a new vendor plugs in via SmsProviderInterface and configuration.provider with no change to SmsDispatchService) with no screen of its own; asserted by PHPUnit
 
 - GIVEN a future MessageBird or Twilio adapter
 - WHEN it implements `SmsProviderInterface`
@@ -59,7 +59,7 @@ and `GET /v2/notifications/{id}` endpoints. `log` MUST remain usable with no
 configuration and MUST be the default when `configuration.provider` is absent.
 
 #### Scenario: the log provider sends without a network call or secret
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a sandbox-provider rule (LogSmsProvider returns a MOCK-SMS-<n> id with no outbound HTTP call or credential read) with no screen of its own; asserted by PHPUnit
 
 - GIVEN an SMS source with `configuration.provider: log`
 - WHEN a message is sent
@@ -83,7 +83,7 @@ dependency is added — the two-endpoint contract is implemented directly agains
 dependencies).
 
 #### Scenario: the rest provider signs a fresh JWT per request
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude an outbound request property (HS256 JWT in the Authorization header to NotifyNL) observable only at an external system; asserted by PHPUnit on RestNotifyNlProvider
 
 - GIVEN a NotifyNL source with a valid `authentication.encryptedApiKey`
 - WHEN a message is sent
@@ -91,7 +91,7 @@ dependencies).
   and `iss` equal to the API key's service-id segment
 
 #### Scenario: an upstream error is mapped, never a crash
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (non-2xx from NotifyNL mapped to SmsProviderException by RestNotifyNlProvider) with no screen of its own; asserted by PHPUnit
 
 - GIVEN NotifyNL responds with a non-2xx status
 - WHEN `send()` or `fetchStatus()` processes the response
@@ -117,7 +117,7 @@ full analysis. A missing or undecryptable credential MUST fail closed with an
 actionable, secret-free error; there is no plaintext-key fallback.
 
 #### Scenario: the API key never appears in config, exports, or logs
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a security property (the NotifyNL API key absent from config reads, exports, logs and errors) not observable in a page; asserted by PHPUnit
 
 - GIVEN a NotifyNL source with `authentication.encryptedApiKey` set
 - WHEN a message is sent or its status polled
@@ -125,7 +125,7 @@ actionable, secret-free error; there is no plaintext-key fallback.
   exports, logs, or error messages
 
 #### Scenario: a missing credential fails closed with no plaintext fallback
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a security property (no plaintext-key fallback when encryptedApiKey is missing) not observable in a page; asserted by PHPUnit on RestNotifyNlProvider
 
 - GIVEN a NotifyNL source with no `authentication.encryptedApiKey`
 - WHEN a send is attempted
@@ -144,14 +144,14 @@ normalised to valid E.164 MUST cause `SmsDispatchService::sendMessage()` to
 fail before any provider call or persistence.
 
 #### Scenario: a national-format NL number is normalised to E.164
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a pure data rule (PhoneNumberValidator::toE164 turns 0612345678 into +31612345678) with no screen of its own; asserted by PHPUnit
 
 - GIVEN the raw number `0612345678`
 - WHEN it is normalised with the default NL calling code
 - THEN the result SHALL be `+31612345678`
 
 #### Scenario: an unnormalisable number is rejected before any send
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (SmsDispatchService::sendMessage refuses a non-E.164 recipient before any provider call or sms_message write) with no screen of its own; asserted by PHPUnit
 
 - GIVEN a recipient value that yields no valid E.164 candidate
 - WHEN `sendMessage()` is called
@@ -171,7 +171,7 @@ ADR-023. A provider/config failure MUST return a descriptive 4xx/502 error
 envelope, never a 500.
 
 #### Scenario: a sibling app sends a templated SMS over REST
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (POST /api/notifynl/messages returns id, providerMessageId and status) with no screen of its own; no send-SMS form exists, the API check is Newman's job
 
 - GIVEN an authenticated session and a configured SMS source
 - WHEN `POST /api/notifynl/messages` is called with `{to, templateId,
@@ -192,7 +192,7 @@ callback MUST be rejected 401 before any state change. A callback for an
 unknown `providerMessageId` MUST be recorded and MUST NOT 500.
 
 #### Scenario: polling picks up a delivered status
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (GET /api/notifynl/messages/{id} polls fetchStatus and emits nl.conduction.sms.delivery.status) with no screen of its own; the API check is Newman's job
 
 - GIVEN a message in `sent` state whose provider reports `delivered`
 - WHEN `GET /api/notifynl/messages/{id}` is called
@@ -200,7 +200,7 @@ unknown `providerMessageId` MUST be recorded and MUST NOT 500.
   `nl.conduction.sms.delivery.status` event SHALL be emitted
 
 #### Scenario: an unsigned inbound callback is rejected before any side effect
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (401 on an unsigned POST /api/notifynl/inbound) with no screen of its own; the API check is Newman's job
 
 - GIVEN an inbound callback whose signature is missing or does not verify
 - WHEN it arrives at `POST /api/notifynl/inbound`
@@ -211,7 +211,7 @@ unknown `providerMessageId` MUST be recorded and MUST NOT 500.
 `POST /api/notifynl/inbound` MUST authenticate a delivery against the `notifynl-webhook` consumer, as REQ-CM-020 of `consumer-management` describes, and MUST run every OpenRegister write as that consumer's account. A bad signature MUST answer 401. A missing connection, account or right MUST answer 503 and write nothing. A write OpenRegister refuses MUST answer 503, never 200. Ruben approved this model on 2026-10-04.
 
 #### Scenario: A signed status callback without a session is stored as the connection's account
-@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+@e2e exclude a provider callback (signed POST /api/notifynl/inbound without a session answers 200 and writes as the notifynl-webhook account) from an external system; asserted by PHPUnit
 
 - GIVEN a `notifynl-webhook` consumer whose account may write `sms_message`
 - AND a sent message
@@ -220,14 +220,14 @@ unknown `providerMessageId` MUST be recorded and MUST NOT 500.
 - AND the message is updated by that account
 
 #### Scenario: A missing NotifyNL callback connection answers 503
-@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+@e2e exclude a provider callback (503 on POST /api/notifynl/inbound when the notifynl-webhook consumer or its right is missing) from an external system; asserted by PHPUnit
 
 - GIVEN no `notifynl-webhook` consumer, or one whose account lacks `update` on `sms_message`
 - WHEN a correctly signed callback arrives
 - THEN the answer is 503 and nothing is written
 
 #### Scenario: A wrong signature answers 401
-@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+@e2e exclude a provider callback (401 on POST /api/notifynl/inbound signed with another secret) from an external system; asserted by PHPUnit
 
 - GIVEN a `notifynl-webhook` consumer
 - WHEN a callback arrives signed with another secret
@@ -280,7 +280,7 @@ a source of type `sms`, built from `GET /api/sms/providers`.
 - e2e: `tests/e2e/sms-providers.spec.ts`
 
 #### Scenario: a slug that is not an SMS source is refused
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (send with sourceSlug of a non-SMS source is refused naming the slug) with no screen of its own; no send-SMS form exists, the API check is Newman's job
 - GIVEN a source `brp-haalcentraal` of type `api`
 - WHEN a caller sends with `sourceSlug` `brp-haalcentraal`
 - THEN the send is refused with a reason naming the slug, and nothing is sent
@@ -301,7 +301,7 @@ status read.
 - e2e: `tests/e2e/sms-providers.spec.ts`
 
 #### Scenario: a forged callback changes nothing
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a security property (POST /api/sms/{provider}/status/{token} with a wrong token or signature refused before the body is read) not observable in a page; asserted by PHPUnit
 - GIVEN a callback with a wrong token or a bad signature
 - WHEN it arrives
 - THEN it is refused before its body is read, and no message changes
@@ -327,7 +327,7 @@ NotifyNL's delivery callback and status read MUST update that record.
 - @e2e exclude a provider callback; covered by PHPUnit on NotifyNlController::inbound
 
 #### Scenario: an invalid address is refused before sending
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (POST /api/notifynl/emails refuses an address with no domain) with no screen of its own; no send-mail form exists, the API check is Newman's job
 - GIVEN an address with no domain
 - WHEN a caller posts an e-mail for it
 - THEN the request is refused and nothing is sent or recorded
@@ -337,7 +337,7 @@ NotifyNL's delivery callback and status read MUST update that record.
 `POST /api/sms/{provider}/status/{token}` MUST resolve the `sms-status-webhook` consumer, its account and that account's `read` and `update` rights on `sms_message` before it looks at the token, as REQ-CM-020 of `consumer-management` describes, and MUST run the source lookup and every OpenRegister write as that account. The route token and the vendor's signature, checked with the source's own signing key (REQ-SMSP-004), take the place of the connection's body signature, and MUST be checked before the first write. A missing connection, account or right MUST answer 503, alert the administrators and write nothing. A wrong token or a bad signature MUST answer 401. A write OpenRegister refuses MUST answer 503, never 200. No system context is used and RBAC stays on.
 
 #### Scenario: A signed receipt without a session is stored as the connection's account
-@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+@e2e exclude a provider callback (signed POST /api/sms/{provider}/status/{token} without a session answers 200 and writes as the sms-status-webhook account) from an external system; asserted by PHPUnit
 
 - GIVEN an `sms-status-webhook` consumer whose account may read and update `sms_message` and read the SMS sources
 - AND a message sent through a Twilio source
@@ -347,14 +347,14 @@ NotifyNL's delivery callback and status read MUST update that record.
 - @e2e sms-providers::a-twilio-delivery-receipt-marks-the-message-delivered
 
 #### Scenario: A missing SMS status connection answers 503
-@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+@e2e exclude a provider callback (503 and an admin alert on POST /api/sms/{provider}/status/{token} when the sms-status-webhook consumer or its right is missing) from an external system; asserted by PHPUnit
 
 - GIVEN no `sms-status-webhook` consumer, or one whose account lacks `read` or `update` on `sms_message`
 - WHEN a receipt arrives
 - THEN the answer is 503, the administrators are alerted and nothing is written
 
 #### Scenario: A refused write answers 503
-@e2e exclude a background event, listener, job or outbound delivery with no screen of its own
+@e2e exclude a provider callback (503 on POST /api/sms/{provider}/status/{token} when OpenRegister refuses the update) from an external system; asserted by PHPUnit
 
 - GIVEN an `sms-status-webhook` consumer and a correctly signed receipt
 - WHEN OpenRegister refuses the account's update of the message
