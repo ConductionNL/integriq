@@ -37,3 +37,20 @@ The connector Store SHALL offer a `nextcloud-instance` template (basic auth thro
 - **GIVEN** the Store
 - **WHEN** an administrator instantiates `nextcloud-public` and sets the host
 - **THEN** a disabled source without credentials exists that reads `status.php` without signing in
+
+### Requirement: REQ-ESS-004 Integriq ships the environment mappings and never writes what staff own
+
+Integriq SHALL seed mappings and dormant synchronizations for the instance inventory, the workplace and certificate checks and the self-hosted version pull, for stackiq's flows to apply by slug. Every mapping SHALL declare an owner for every field. A mapping SHALL NOT map an environment's client, client name, package, subscription, support tier or hosting party, and SHALL write name, kind, source and status only when the environment is created, with status `planned`.
+
+#### Scenario: A newly seen instance waits for a client
+@e2e exclude server-side mapping without a UI of its own, covered by EnvironmentStatusFeedsTest
+- **GIVEN** the inventory of an instance stackiq has not seen before
+- **WHEN** the inventory mapping runs on it
+- **THEN** the result has status `planned`, no client, and the instance's version and apps
+
+#### Scenario: A second run leaves staff fields alone
+@e2e exclude server-side mapping without a UI of its own, covered by EnvironmentStatusFeedsTest
+- **GIVEN** an environment staff have set active and linked to a client
+- **WHEN** the inventory mapping runs again with ownership `inbound`
+- **THEN** the update carries the version, apps and users, and no name, kind, source or status
+

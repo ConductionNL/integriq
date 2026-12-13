@@ -32,12 +32,17 @@ things were missing on integriq's side:
   host presents, also when the certificate is expired or self-signed.
 - Connector templates `nextcloud-instance` (S2) and `nextcloud-public` (S3 and
   the self-hosted pull) in the Store, set `nextcloud`.
+- A register fragment `environment-status-feeds.json` with the mappings and the
+  dormant synchronizations stackiq's flows name by slug: the instance inventory
+  (S2), the workplace and certificate checks (S3) and the self-hosted version
+  pull. This follows the service desk set: integriq holds the mapping presets,
+  stackiq ships the flows that apply them.
 
 ## Not in this change
 
-- The flows and mappings that write stackiq environments. Stackiq's
-  `environment-status-feed` design names them as stackiq's
-  (`lib/Settings/flows/environment-*.json`), so they ship there.
+- The flows that write stackiq environments (`lib/Settings/flows/environment-*.json`
+  in stackiq): the schedule, the calls per instance and the write. They apply
+  the mappings this change seeds.
 - S1, the Argo platform. Its API shape and token wait on the platform team
   (stackiq design Q4). Nothing ships for it until that answer is in.
 - S4, the self-hosted report endpoint. It is stackiq's own endpoint and does not
