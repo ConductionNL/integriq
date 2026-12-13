@@ -480,8 +480,8 @@ class OidcRelyingPartyAdapterTest extends TestCase {
 		$der = hex2bin('302e020100300506032b657004220420').$seed;
 		$this->secrets['signing'] = "-----BEGIN PRIVATE KEY-----\n".chunk_split(base64_encode($der), 64, "\n")."-----END PRIVATE KEY-----\n";
 
-		// The kty refusal is raised inside the signing try, so it surfaces wrapped.
-		$this->assertCallbackRefused(adapter: $this->adapter(), reason: 'could not be signed ('.IdpAssertionException::class.')');
+		// The kty refusal reaches the caller as itself, not as a generic signing failure.
+		$this->assertCallbackRefused(adapter: $this->adapter(), reason: 'The signing key is neither RSA nor EC.');
 		$this->assertSame([], $this->issuer->tokenRequests);
 	}
 

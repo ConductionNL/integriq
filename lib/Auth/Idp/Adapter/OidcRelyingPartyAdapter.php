@@ -366,6 +366,9 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 				->build();
 
 			return (new CompactSerializer())->serialize($jws, 0);
+		} catch (IdpAssertionException $exception) {
+			// Our own refusal (the key type) already says what is wrong; keep it.
+			throw $exception;
 		} catch (Throwable $exception) {
 			throw new IdpAssertionException(message: 'The client assertion could not be signed ('.$exception::class.'), so no login results.');
 		}
