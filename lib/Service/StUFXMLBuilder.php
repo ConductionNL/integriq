@@ -71,6 +71,13 @@ class StUFXMLBuilder {
 	public const NS_ZKN = 'http://www.egem.nl/StUF/sector/zkn/0310';
 
 	/**
+	 * The namespace of namespace declarations themselves (xmlns:*).
+	 *
+	 * @var string
+	 */
+	private const NS_XMLNS = 'http://www.w3.org/2000/xmlns/';
+
+	/**
 	 * StUFXMLBuilder constructor.
 	 */
 	public function __construct() {
@@ -89,9 +96,13 @@ class StUFXMLBuilder {
 	 */
 	private function wrapInEnvelope(DOMDocument $doc, DOMElement $bodyContent): void {
 		$envelope = $doc->createElementNS(self::NS_SOAP, 'SOAP-ENV:Envelope');
-		$envelope->setAttribute('xmlns:StUF', self::NS_STUF);
-		$envelope->setAttribute('xmlns:BG', self::NS_BG);
-		$envelope->setAttribute('xmlns:ZKN', self::NS_ZKN);
+		// Declare the prefixes as namespace declarations, not as plain
+		// attributes: a plain 'xmlns:StUF' attribute is written next to the
+		// declaration libxml already made for the StUF elements, and the
+		// duplicate makes the message malformed XML.
+		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:StUF', self::NS_STUF);
+		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:BG', self::NS_BG);
+		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:ZKN', self::NS_ZKN);
 
 		$body = $doc->createElementNS(self::NS_SOAP, 'SOAP-ENV:Body');
 		$body->appendChild($bodyContent);

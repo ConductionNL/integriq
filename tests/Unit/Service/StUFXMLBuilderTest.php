@@ -349,4 +349,29 @@ class StUFXMLBuilderTest extends TestCase {
 		$this->assertStringContainsString('<BG:gor.straatnaam>Dorpsstraat</BG:gor.straatnaam>', $included);
 
 	}//end testNpsLa01RendersTheVerblijfsadresUnlessScopedOut()
+
+	/**
+	 * Every message the builder makes is well-formed XML: no namespace
+	 * prefix is declared twice on one element.
+	 *
+	 * @return void
+	 */
+	public function testEveryMessageIsWellFormedXml(): void {
+		$stuurgegevens = ['zender' => ['organisatie' => 'A'], 'ontvanger' => ['organisatie' => 'B']];
+		$messages = [
+			'Fo01' => $this->builder->buildFo01(code: 'StUF001', omschrijving: 'fout', stuurgegevens: $stuurgegevens),
+			'Fo02' => $this->builder->buildFo02(code: 'StUF002', omschrijving: 'fout', stuurgegevens: $stuurgegevens),
+			'NpsLa01' => $this->builder->buildNpsLa01(persons: [['bsn' => '999993653']], stuurgegevens: $stuurgegevens),
+			'AdrLa01' => $this->builder->buildAdrLa01(addresses: [['postcode' => '1234AB']], stuurgegevens: $stuurgegevens),
+		];
+
+		foreach ($messages as $name => $xml) {
+			$previous = libxml_use_internal_errors(true);
+			$loaded   = (new \DOMDocument())->loadXML($xml);
+			libxml_clear_errors();
+			libxml_use_internal_errors($previous);
+
+			$this->assertTrue(condition: $loaded, message: $name.' is not well-formed XML');
+		}
+	}//end testEveryMessageIsWellFormedXml()
 }//end class

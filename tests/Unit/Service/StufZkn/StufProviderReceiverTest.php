@@ -1348,10 +1348,12 @@ class StufProviderReceiverTest extends TestCase {
 		}
 
 		$fixture = __DIR__ . '/../../../fixtures/stuf-provider/receiver-transcript.json';
-		$this->assertSame(
-			(string)file_get_contents($fixture),
-			json_encode($transcript, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . "\n"
-		);
+		$actual  = json_encode($transcript, (JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) . "\n";
+		if (getenv('RECORD_GOLDEN') === '1') {
+			file_put_contents($fixture, $actual);
+		}
+
+		$this->assertSame((string)file_get_contents($fixture), $actual);
 
 	}//end testGoldenTranscriptOfEveryOutcome()
 }//end class
