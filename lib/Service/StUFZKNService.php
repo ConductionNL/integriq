@@ -377,8 +377,14 @@ class StUFZKNService {
 	/**
 	 * Extract the referentienummer from stuurgegevens for use as crossRefnummer.
 	 *
-	 * @param SimpleXMLElement $body The SOAP body element.
-	 * @param string $stufNs The StUF namespace URI.
+	 * Searches every body child in any namespace (a standard ZKN:zakLk01
+	 * carries ZKN:stuurgegevens), and reads StUF:referentienummer by the
+	 * StUF 03.01 namespace URI itself: the hint lookup for 'stuf' also matches
+	 * the sector URIs (http://www.egem.nl/StUF/sector/...), so it can return
+	 * the ZKN namespace when that one is declared first.
+	 *
+	 * @param SimpleXMLElement $body   The SOAP body element.
+	 * @param string           $stufNs The StUF namespace URI resolved from the message ('' when none).
 	 *
 	 * @return string|null The referentienummer, or null if not present.
 	 *
@@ -389,16 +395,10 @@ class StUFZKNService {
 			return null;
 		}
 
-		foreach ($body->children() as $child) {
-			$stufKids = $child->children($stufNs);
-			if (isset($stufKids->stuurgegevens) === false) {
-				continue;
-			}
-
-			$sg = $stufKids->stuurgegevens;
-			$sgKids = $sg->children($stufNs);
-			if (isset($sgKids->referentienummer) === true && (string)$sgKids->referentienummer !== '') {
-				return (string)$sgKids->referentienummer;
+		$path = '*/*[local-name()="stuurgegevens"]/*[local-name()="referentienummer" and namespace-uri()="' . StUFXMLBuilder::NS_STUF . '"]';
+		foreach (($body->xpath($path) ?: []) as $referentienummer) {
+			if ((string)$referentienummer !== '') {
+				return (string)$referentienummer;
 			}
 		}
 
