@@ -618,7 +618,8 @@
                             "path": "/zaken"
                         }
                     },
-                    "case-trace"
+                    "case-trace",
+                    []
                 ]
             ],
             [
@@ -667,7 +668,8 @@
                             "path": "/zaken"
                         }
                     },
-                    null
+                    null,
+                    []
                 ]
             ],
             [
