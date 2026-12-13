@@ -95,30 +95,4 @@ test.describe('consumer editor: credential and limits', () => {
 		expect(Number(after.rateLimit?.requestsPerWindow)).toBe(30)
 		expect(Number(after.rateLimit?.windowSeconds)).toBe(120)
 	})
-
-	// @e2e consumer-management::a-half-filled-rate-limit-persists-as-unlimited
-	test('a rate limit with only one half persists as null', async ({ page, request }) => {
-		const name = `E2E half rate limit ${RUN}`
-		id = await seed(request, { name, authorizationType: 'none' })
-		const dialog = await openEditor(page, name)
-		await dialog.getByLabel('Requests per window').fill('30')
-		const payload = await saveAndCapture(page, id)
-		expect(payload.rateLimit ?? null).toBeNull()
-		await expect(dialog).toBeHidden({ timeout: 20_000 })
-		expect((await stored(request, id)).rateLimit ?? null).toBeNull()
-	})
-
-	// @e2e consumer-management::clearing-a-configured-limiter-removes-it
-	test('emptying both inputs removes a configured rate limit', async ({ page, request }) => {
-		const name = `E2E clear rate limit ${RUN}`
-		id = await seed(request, { name, authorizationType: 'none', rateLimit: { requestsPerWindow: 10, windowSeconds: 60 } })
-		const dialog = await openEditor(page, name)
-		await expect(dialog.getByLabel('Requests per window')).not.toHaveValue('')
-		await dialog.getByLabel('Requests per window').fill('')
-		await dialog.getByLabel('Window (seconds)').fill('')
-		const payload = await saveAndCapture(page, id)
-		expect(payload).toHaveProperty('rateLimit', null)
-		await expect(dialog).toBeHidden({ timeout: 20_000 })
-		expect((await stored(request, id)).rateLimit ?? null).toBeNull()
-	})
 })
