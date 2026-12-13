@@ -55,7 +55,7 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 * @return IRequest
 	 */
 	private function request(string $contentType, array $params, string $method = 'POST'): IRequest {
-		$request = $this->createMock(IRequest::class);
+		$request = $this->createMock(originalClassName: IRequest::class);
 		$request->method('getMethod')->willReturn($method);
 		$request->method('getParams')->willReturn($params);
 		$request->method('getHeader')->willReturnMap([['Content-Type', $contentType]]);
