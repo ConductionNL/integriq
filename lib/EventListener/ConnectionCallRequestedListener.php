@@ -120,7 +120,8 @@ class ConnectionCallRequestedListener implements IEventListener {
 			method: $event->getMethod(),
 			path: $event->getPath(),
 			query: $event->getQuery(),
-			body: $event->getBody()
+			body: $event->getBody(),
+			headers: $event->getHeaders()
 		);
 	}//end ask()
 }//end class

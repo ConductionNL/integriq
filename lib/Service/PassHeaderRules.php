@@ -91,4 +91,35 @@ class PassHeaderRules {
 
 		return $errors;
 	}//end errors()
+
+	/**
+	 * The headers a caller sent that its connection lets through.
+	 *
+	 * A header passes when its name, compared case-insensitively, is listed in the
+	 * declaration's `passHeaders` and is not a forbidden header. Every other header
+	 * is dropped without failing the call; a value that is not a string is dropped too.
+	 *
+	 * @param array<mixed>               $headers     The caller's headers, name to value.
+	 * @param array<string|int,mixed>    $declaration The connection's declaration.
+	 *
+	 * @return array<string,string> The headers to send, as the caller named them.
+	 *
+	 * @spec openspec/changes/passwork-source/specs/connection-registry/spec.md#scenario-only-the-listed-header-reaches-the-source
+	 */
+	public function passed(array $headers, array $declaration): array {
+		$listed = $declaration['passHeaders'] ?? [];
+		if ($this->isHeaderList(value: $listed) === false) {
+			return [];
+		}
+
+		$allowed = array_diff(array_map('strtolower', $listed), self::FORBIDDEN);
+		$passed  = [];
+		foreach ($headers as $name => $value) {
+			if (is_string($value) === true && in_array(strtolower((string)$name), $allowed, true) === true) {
+				$passed[(string)$name] = $value;
+			}
+		}
+
+		return $passed;
+	}//end passed()
 }//end class

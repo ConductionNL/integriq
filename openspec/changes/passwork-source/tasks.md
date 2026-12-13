@@ -11,7 +11,8 @@
 - [x] 2.1 `withholdBodies` and `passHeaders` in `connections.schema.json`, `ConnectionDeclarationValidator` and the connection row. Verify: validator PHPUnit, including the refused `Authorization`.
   - The connection row needs no change: the sync stores the whole entry as `declaration` (`ConnectionRegistryService`), so both fields reach the row as declared. Header names are RFC 9110 tokens; `Authorization`, `Proxy-Authorization`, `Cookie` and `Host` are refused in any letter case.
 - [ ] 2.1b The matching hydra D2 contract PR (split out of 2.1: the hydra connection-registry design names the declaration fields).
-- [ ] 2.2 `headers` on `ConnectionCallRequestedEvent`, filtering in the listener, and a forced `withholdBodies` in both the listener and the health probe. Verify: listener PHPUnit for both REQ-CONN-010 scenarios.
+- [x] 2.2 `headers` on `ConnectionCallRequestedEvent`, filtering in the listener, and a forced `withholdBodies` in both the listener and the health probe. Verify: listener PHPUnit for both REQ-CONN-010 scenarios.
+  - Filtering and the forced option sit in `ConnectionCallService::call()` (the listener's service), with `PassHeaderRules::passed()`; `tests/Unit/Service/ConnectionCallDeclarationTest.php`. The health probe needed no change: it runs through `SourceTestService` with `persistLog: false`, so it writes no call log for any connection.
 
 ## 3. Passwork session
 
