@@ -2805,6 +2805,11 @@ class CallServiceTest extends TestCase {
 
 		return [
 			'a refused connection' => [new \GuzzleHttp\Exception\ConnectException('cURL error 7: Failed to connect', $request)],
+			// Guzzle 7 (Nextcloud core's, loaded first) raises a plain
+			// RequestException for cURL error 56, with no response.
+			'a tunnel the proxy refused, as Guzzle 7 raises it' => [
+				new \GuzzleHttp\Exception\RequestException('cURL error 56: CONNECT tunnel failed, response 502', $request),
+			],
 			'a tunnel the proxy refused' => [
 				new class('cURL error 56: CONNECT tunnel failed, response 502', $request)
 					extends \RuntimeException

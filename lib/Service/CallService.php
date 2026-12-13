@@ -82,6 +82,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
 use Psr\Http\Client\NetworkExceptionInterface;
+use Psr\Http\Client\RequestExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -1452,6 +1453,23 @@ class CallService implements CallServiceInterface {
 				// egress guard refused answers 403 (integriq#1004).
 				$this->removeFiles(config: $config);
 				$response = self::unreachable(exception: $exception);
+			} catch (RequestExceptionInterface $exception) {
+				// Any other transfer failure. The Guzzle that loads first (core's
+				// Guzzle 7) raises a plain RequestException for a cURL error it does
+				// not class as a connect error, such as error 56 when a proxy refuses
+				// the CONNECT tunnel. It escaped this method, so no call log was
+				// written and callers turned the proxy's status into their own HTTP
+				// answer (a sync test answered 502). Use its response when it carries
+				// one, otherwise treat the upstream as unreachable like above.
+				$this->removeFiles(config: $config);
+				$response = null;
+				if (method_exists($exception, 'getResponse') === true) {
+					$response = $exception->getResponse();
+				}
+
+				if ($response instanceof ResponseInterface === false) {
+					$response = self::unreachable(exception: $exception);
+				}
 			}//end try
 		}//end if
 
@@ -4235,6 +4253,13 @@ class CallService implements CallServiceInterface {
 		}
 
 		if ($reason instanceof NetworkExceptionInterface === true) {
+			$response = new Response(status: 503, body: $reason->getMessage());
+		}
+
+		// Any other transfer failure without a response (core's Guzzle 7 raises
+		// a plain RequestException for, say, a proxy refusing the tunnel), the
+		// same 503 as dispatchRequest() gives it.
+		if ($response === null && $reason instanceof RequestExceptionInterface === true) {
 			$response = new Response(status: 503, body: $reason->getMessage());
 		}
 
