@@ -473,6 +473,23 @@ class ApprovalsControllerTest extends TestCase {
 	}//end testIndexListsForCaller()
 
 	/**
+	 * index(): a status given as a list (`?status[]=pending`) is a 400, and the
+	 * service, which takes one status, is never called with it.
+	 *
+	 * @return void
+	 */
+	public function testIndexStatusListIs400(): void {
+		$this->request->method('getParam')->willReturn(['pending']);
+		$this->approvalService->expects($this->never())->method('listFor');
+
+		$response = $this->controller->index();
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => '`status` must be a single value'], $response->getData());
+
+	}//end testIndexStatusListIs400()
+
+	/**
 	 * REQ-INAV-004: the gate only honours an APPROVED request, so the
 	 * approve is stored before the synchronization resumes. Before this, the
 	 * run met a pending request, paused again and opened a new one on every
