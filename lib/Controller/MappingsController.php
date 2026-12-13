@@ -493,10 +493,24 @@ class MappingsController extends Controller {
 		// OR's ObjectService::saveObject signature is `(object, register?,
 		// schema?)`. Prior code passed the register slug as the first arg
 		// — a TypeError under the new signature, which surfaced as 500.
-		$saved = $openRegisters->saveObject(
-			object: $object,
-			options: RegisterSave::options(register: $register, schema: $data['schema'] ?? 'mapping')
-		);
+		// A result that does not match the target schema is the caller's input,
+		// not a server fault: OpenRegister's ValidationException used to escape
+		// as Nextcloud's HTML 500 page. Caught by name, so an instance without
+		// OpenRegister never autoloads the class (the 412 above returned first).
+		try {
+			$saved = $openRegisters->saveObject(
+				object: $object,
+				options: RegisterSave::options(register: $register, schema: $data['schema'] ?? 'mapping')
+			);
+		} catch (\OCA\OpenRegister\Exception\ValidationException $e) {
+			return new JSONResponse(
+				[
+					'error'   => $this->l->t('The result does not match the schema'),
+					'message' => $e->getMessage(),
+				],
+				422
+			);
+		}
 
 		return new JSONResponse($saved->getObject());
 	}//end saveObject()

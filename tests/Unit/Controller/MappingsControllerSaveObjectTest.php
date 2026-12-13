@@ -34,6 +34,7 @@ use OCA\Integriq\Service\ActionAuthService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\SourceMappingService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Exception\ValidationException;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -98,6 +99,46 @@ class MappingsControllerSaveObjectTest extends TestCase {
 			$this->createMock(ContainerInterface::class)
 		);
 	}//end controller()
+
+	/**
+	 * A result the target schema refuses is a 422 carrying OpenRegister's
+	 * message, not the HTML 500 page the escaping exception produced.
+	 *
+	 * @return void
+	 */
+	public function testASchemaRefusalIs422(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('saveObject')->willThrowException(
+			new ValidationException(message: "Property 'root' should be type 'object' but is 'array'.")
+		);
+
+		$sourceMapping = $this->createMock(SourceMappingService::class);
+		$sourceMapping->method('getOpenRegisters')->willReturn($objectService);
+
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParams')->willReturn(['object' => ['o' => 1], 'register' => 'zaken', 'schema' => 'zaak']);
+
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+
+		$controller = new MappingsController(
+			'openconnector',
+			$request,
+			$this->createMock(MappingService::class),
+			$sourceMapping,
+			$l,
+			$this->createMock(IUserSession::class),
+			$this->createMock(ActionAuthService::class),
+			$this->createMock(LoggerInterface::class),
+			$this->createMock(ContainerInterface::class)
+		);
+
+		$response = $controller->saveObject();
+
+		$this->assertSame(422, $response->getStatus());
+		$this->assertSame('The result does not match the schema', $response->getData()['error']);
+		$this->assertSame("Property 'root' should be type 'object' but is 'array'.", $response->getData()['message']);
+	}//end testASchemaRefusalIs422()
 
 	/**
 	 * 🔴 A mapping result carrying an identity saves as a NEW object.
