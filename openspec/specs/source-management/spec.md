@@ -174,7 +174,7 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   empty `client_id` / `client_secret` / `scope`, and `configuration.cert` /
   `configuration.ssl_key` are empty placeholders
 
-#### Scenario: seed re-import is idempotent
+#### Scenario: BRP seed re-import is idempotent
 
 - GIVEN the `brp-haalcentraal` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
@@ -219,7 +219,7 @@ OpenRegister's `ImportHandler`.
   `https://api.opencorporates.com/v0.4`) exist in register `openconnector`,
   schema `source`, each with `auth = "apikey"` and `isEnabled = false`
 
-#### Scenario: seed re-import is idempotent
+#### Scenario: KvK and OpenCorporates seed re-import is idempotent
 
 - GIVEN the `kvk` and `opencorporates` sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
@@ -269,7 +269,7 @@ body/recipient travels in the POST body — so there is no SSRF surface.
   `openconnector`, schema `source`, each with `auth = "apikey"` and
   `isEnabled = false`
 
-#### Scenario: seed re-import is idempotent
+#### Scenario: Messaging seed re-import is idempotent
 
 - GIVEN the five messaging sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
@@ -308,7 +308,7 @@ idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   `openconnector`, schema `source`, with `auth = "none"`, `isEnabled = false`,
   and a non-empty `location`
 
-#### Scenario: seed re-import is idempotent
+#### Scenario: xWiki seed re-import is idempotent
 
 - GIVEN the `xwiki` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
