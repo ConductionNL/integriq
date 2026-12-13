@@ -1414,33 +1414,13 @@ class CallService implements CallServiceInterface {
 				}
 
 				if ($asynchronous === true) {
-					// #1012(b): the async branch previously returned the Promise
-					// immediately and skipped removeFiles + CallLog + rate-limit
-					// handling — temp cert/key files leaked on disk and async
-					// calls were invisible in the log. Attach cleanup to the
-					// promise's then/otherwise so the same hygiene applies
-					// regardless of dispatch mode. The promise contract for the
-					// outer caller remains unchanged: same Promise object,
-					// same eventual response or rejection.
-					// We snapshot the certificate paths NOW because the caller
-					// mutates $config after we return.
-					$certPaths = $this->snapshotCertPaths(config: $config);
-					$promise = $this->client->requestAsync($method, $url, $requestOptions);
-					$promise->then(
-						function ($asyncResponse) use ($certPaths) {
-							$this->removeFiles(config: $certPaths);
-
-							return $asyncResponse;
-						},
-						function ($asyncReason) use ($certPaths) {
-							$this->removeFiles(config: $certPaths);
-
-							return $asyncReason;
-						}
+					return $this->requestAsyncWithCleanup(
+						method: $method,
+						url: $url,
+						requestOptions: $requestOptions,
+						config: $config
 					);
-
-					return $promise;
-				}//end if
+				}
 			} catch (BadResponseException $e) {
 				$this->removeFiles(config: $config);
 				$response = $e->getResponse();
@@ -1462,14 +1442,7 @@ class CallService implements CallServiceInterface {
 				// answer (a sync test answered 502). Use its response when it carries
 				// one, otherwise treat the upstream as unreachable like above.
 				$this->removeFiles(config: $config);
-				$response = null;
-				if (method_exists($exception, 'getResponse') === true) {
-					$response = $exception->getResponse();
-				}
-
-				if ($response instanceof ResponseInterface === false) {
-					$response = self::unreachable(exception: $exception);
-				}
+				$response = self::failedTransferResponse(exception: $exception);
 			}//end try
 		}//end if
 
@@ -1477,6 +1450,67 @@ class CallService implements CallServiceInterface {
 
 		return $response;
 	}//end dispatchRequest()
+
+	/**
+	 * Send a request asynchronously and remove its temporary certificate files once it settles.
+	 *
+	 * #1012(b): the async branch previously returned the Promise immediately and
+	 * skipped removeFiles, so temp cert/key files leaked on disk. Cleanup is attached
+	 * to the promise's then/otherwise so the same hygiene applies regardless of
+	 * dispatch mode; the caller gets the same Promise object, with the same eventual
+	 * response or rejection. The certificate paths are snapshotted now because the
+	 * caller mutates $config after this returns.
+	 *
+	 * @param string $method         The HTTP method.
+	 * @param string $url            The full URL.
+	 * @param array  $requestOptions The Guzzle options to send with.
+	 * @param array  $config         The request configuration holding the certificate paths.
+	 *
+	 * @return PromiseInterface The pending request.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private function requestAsyncWithCleanup(string $method, string $url, array $requestOptions, array $config): PromiseInterface {
+		$certPaths = $this->snapshotCertPaths(config: $config);
+		$promise = $this->client->requestAsync($method, $url, $requestOptions);
+		$promise->then(
+			function ($asyncResponse) use ($certPaths) {
+				$this->removeFiles(config: $certPaths);
+
+				return $asyncResponse;
+			},
+			function ($asyncReason) use ($certPaths) {
+				$this->removeFiles(config: $certPaths);
+
+				return $asyncReason;
+			}
+		);
+
+		return $promise;
+	}//end requestAsyncWithCleanup()
+
+	/**
+	 * The response to log for a transfer failure: the upstream's own response when
+	 * the exception carries one, otherwise the unreachable-upstream answer.
+	 *
+	 * @param RequestExceptionInterface $exception The transfer failure.
+	 *
+	 * @return ResponseInterface The response to continue with.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private static function failedTransferResponse(RequestExceptionInterface $exception): ResponseInterface {
+		$response = null;
+		if (method_exists($exception, 'getResponse') === true) {
+			$response = $exception->getResponse();
+		}
+
+		if ($response instanceof ResponseInterface === false) {
+			$response = self::unreachable(exception: $exception);
+		}
+
+		return $response;
+	}//end failedTransferResponse()
 
 	/**
 	 * Why the egress guard refuses this URL, or null when it may be called (integriq#970).
