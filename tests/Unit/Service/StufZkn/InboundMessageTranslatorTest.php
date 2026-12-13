@@ -213,6 +213,29 @@ XML;
 	}//end testCompleteEdcLk01TranslatesToNormalisedDocument()
 
 	/**
+	 * An `edcLk01` without isRelevantVoor (or with an empty one) translates
+	 * with no case identificatie instead of throwing a TypeError.
+	 *
+	 * @return void
+	 */
+	public function testEdcLk01WithoutACaseRelationHasNoCaseIdentificatie(): void {
+		$relation = '<zkn:isRelevantVoor>
+          <zkn:gerelateerde>
+            <zkn:identificatie>ZAAK-1</zkn:identificatie>
+          </zkn:gerelateerde>
+        </zkn:isRelevantVoor>';
+		foreach (['' => 'no isRelevantVoor', '<zkn:isRelevantVoor/>' => 'empty isRelevantVoor'] as $replacement => $case) {
+			$xml = str_replace(search: $relation, replace: $replacement, subject: $this->edcLk01());
+			$this->assertStringNotContainsString(needle: 'ZAAK-1', haystack: $xml, message: $case);
+
+			$result = $this->translator->translate($xml);
+
+			$this->assertSame(expected: 'DOC-1', actual: $result['fields']['identificatie'], message: $case);
+			$this->assertNull(actual: $result['fields']['zaakIdentificatie'], message: $case);
+		}
+	}//end testEdcLk01WithoutACaseRelationHasNoCaseIdentificatie()
+
+	/**
 	 * Each recognised verwerkingssoort (T/W/I/V) is accepted and echoed back.
 	 *
 	 * @param string $processingKind The verwerkingssoort code under test.

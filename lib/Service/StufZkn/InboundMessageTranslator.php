@@ -312,8 +312,14 @@ class InboundMessageTranslator {
 	 * @return array<string, mixed> The normalised document fields — see design.md's inbound field table.
 	 */
 	private function extractDocumentFields(SimpleXMLElement $object, string $identification): array {
-		$isRelevantFor = $object->children(StufZknNamespaces::ZKN)->isRelevantVoor;
-		$gerelateerde = $isRelevantFor->children(StufZknNamespaces::ZKN)->gerelateerde;
+		// A document without isRelevantVoor/gerelateerde names no case: read
+		// that as no case identificatie (as a nil one already is), not as a
+		// TypeError that escapes the Fo03 handling of the caller.
+		$gerelateerde = $object->children(StufZknNamespaces::ZKN)->isRelevantVoor?->children(StufZknNamespaces::ZKN)?->gerelateerde;
+		$zaakIdentificatie = null;
+		if ($gerelateerde instanceof SimpleXMLElement === true && count($gerelateerde) > 0) {
+			$zaakIdentificatie = $this->readField(parent: $gerelateerde, name: 'identificatie');
+		}
 
 		return [
 			'identificatie' => $identification,
@@ -326,7 +332,7 @@ class InboundMessageTranslator {
 			'auteur' => $this->readField(parent: $object, name: 'auteur'),
 			'versie' => $this->readField(parent: $object, name: 'versie'),
 			'bestandsnaam' => $this->readField(parent: $object, name: 'bestandsnaam'),
-			'zaakIdentificatie' => $this->readField(parent: $gerelateerde, name: 'identificatie'),
+			'zaakIdentificatie' => $zaakIdentificatie,
 		];
 
 	}//end extractDocumentFields()
