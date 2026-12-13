@@ -2964,6 +2964,100 @@ class CallServiceTest extends TestCase {
 	}//end testATransferFailureWithAResponseIsLoggedWithThatResponsesStatus()
 
 	/**
+	 * The outcomes of a synchronous dispatch (an answer, or a failure it
+	 * catches), each of which must delete the certificate and key it wrote to
+	 * disk for the request.
+	 *
+	 * @return array<string, array{0: \Throwable|null, 1: int}>
+	 */
+	public static function transferOutcomeProvider(): array {
+		$request = new \GuzzleHttp\Psr7\Request('GET', 'https://api.example.invalid/v1/items');
+
+		return [
+			'a 200 answer' => [null, 200],
+			'an error answer' => [
+				new \GuzzleHttp\Exception\ServerException('Server error', $request, new Response(500, [], 'boom')),
+				500,
+			],
+			'a refused connection' => [
+				new \GuzzleHttp\Exception\ConnectException('cURL error 7: Failed to connect', $request),
+				503,
+			],
+			'a tunnel the proxy refused, as Guzzle 7 raises it' => [
+				new \GuzzleHttp\Exception\RequestException('cURL error 56: CONNECT tunnel failed, response 502', $request),
+				503,
+			],
+		];
+
+	}//end transferOutcomeProvider()
+
+	/**
+	 * A synchronous call removes the client certificate and private key it
+	 * wrote for the request, whatever the transfer's outcome: an answer, an
+	 * error answer, a refused connection or another transfer failure. The
+	 * files hold key material and must not outlive the request.
+	 *
+	 * @param \Throwable|null $failure The failure the client raises, null for a 200 answer.
+	 * @param int             $status  The status the call is logged with.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('transferOutcomeProvider')]
+	public function testASyncCallRemovesTheCertificateFilesItWroteWhateverTheOutcome(?\Throwable $failure, int $status): void {
+		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+		$written = [];
+		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient->method('request')->willReturnCallback(
+			function (string $method, string $url, array $options) use (&$written, $failure) {
+				$written = [$options['cert'], $options['ssl_key']];
+				foreach ($written as $path) {
+					$this->assertFileExists(filename: $path);
+				}
+
+				if ($failure === null) {
+					return new Response(200, [], '{}');
+				}
+
+				throw $failure;
+			}
+		);
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setAccessible(true);
+		$clientProperty->setValue($service, $mockClient);
+
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid-failed-transfer-cleanup');
+		$source->setObject(
+			[
+				'name' => 'mtls-source',
+				'isEnabled' => true,
+				'location' => 'https://api.example.invalid',
+				'configuration' => [
+					'cert' => "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----",
+					'ssl_key' => "-----BEGIN PRIVATE KEY-----\nfixture\n-----END PRIVATE KEY-----",
+				],
+			]
+		);
+
+		$service->call(source: $source, endpoint: '/v1/items');
+
+		$this->assertCount(expectedCount: 2, haystack: $written);
+		foreach ($written as $path) {
+			$this->assertFileDoesNotExist(filename: $path);
+		}
+
+		$logs = $this->savedCallLogs();
+		$this->assertCount(expectedCount: 1, haystack: $logs);
+		$this->assertSame(expected: $status, actual: $logs[0]['object']['statusCode']);
+
+	}//end testASyncCallRemovesTheCertificateFilesItWroteWhateverTheOutcome()
+
+	/**
 	 * A CallService over the given collaborators, for the private-helper tests below.
 	 *
 	 * @param LoggerInterface $logger        The logger.
