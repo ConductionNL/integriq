@@ -2884,6 +2884,86 @@ class CallServiceTest extends TestCase {
 	}//end testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503()
 
 	/**
+	 * A transfer failure that carries the upstream's answer (a proxy refusing
+	 * with 407, raised as Guzzle 7's plain RequestException) is logged with
+	 * that answer's status, not the synthetic 503, synchronously and async.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	public function testATransferFailureWithAResponseIsLoggedWithThatResponsesStatus(): void {
+		$request = new \GuzzleHttp\Psr7\Request('GET', 'https://api.example.invalid/v1/items');
+		// Shaped like Guzzle 7's RequestException (core's, loaded first), which
+		// carries the response it got; Guzzle 8's own class takes none.
+		$failure = new class('Proxy Authentication Required', $request, new \GuzzleHttp\Psr7\Response(407, [], 'proxy says no'))
+			extends \RuntimeException
+			implements \Psr\Http\Client\RequestExceptionInterface, \GuzzleHttp\Exception\GuzzleException {
+			/**
+			 * @param string                                 $message  The failure.
+			 * @param \Psr\Http\Message\RequestInterface  $request  The request that failed.
+			 * @param \Psr\Http\Message\ResponseInterface $response The answer the proxy gave.
+			 */
+			public function __construct(
+				string $message,
+				private readonly \Psr\Http\Message\RequestInterface $request,
+				private readonly \Psr\Http\Message\ResponseInterface $response
+			) {
+				parent::__construct(message: $message);
+			}
+
+			/**
+			 * @return \Psr\Http\Message\RequestInterface
+			 */
+			public function getRequest(): \Psr\Http\Message\RequestInterface {
+				return $this->request;
+			}
+
+			/**
+			 * @return \Psr\Http\Message\ResponseInterface
+			 */
+			public function getResponse(): \Psr\Http\Message\ResponseInterface {
+				return $this->response;
+			}
+		};
+
+		foreach (['sync', 'async'] as $mode) {
+			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered->method('hasCredentialRef')->willReturn(false);
+			$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient->method('request')->willThrowException($failure);
+			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
+			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+			$clientProperty->setAccessible(true);
+			$clientProperty->setValue($service, $mockClient);
+
+			$source = new ObjectEntity();
+			$source->setUuid('source-uuid-transfer-failure-with-response');
+			$source->setObject(
+				[
+					'name' => 'proxied-source',
+					'isEnabled' => true,
+					'location' => 'https://api.example.invalid',
+					'configuration' => [],
+				]
+			);
+
+			if ($mode === 'sync') {
+				$service->call(source: $source, endpoint: '/v1/items');
+			} else {
+				$service->callAsync(source: $source, endpoint: '/v1/items')->wait();
+			}
+
+			$logs = $this->savedCallLogs();
+			$this->assertCount(expectedCount: 1, haystack: $logs, message: $mode);
+			$this->assertSame(expected: 407, actual: $logs[0]['object']['statusCode'], message: $mode);
+		}
+
+	}//end testATransferFailureWithAResponseIsLoggedWithThatResponsesStatus()
+
+	/**
 	 * A CallService over the given collaborators, for the private-helper tests below.
 	 *
 	 * @param LoggerInterface $logger        The logger.
