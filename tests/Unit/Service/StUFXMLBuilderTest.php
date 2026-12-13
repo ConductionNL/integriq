@@ -349,4 +349,29 @@ class StUFXMLBuilderTest extends TestCase {
 		$this->assertStringContainsString('<BG:gor.straatnaam>Dorpsstraat</BG:gor.straatnaam>', $included);
 
 	}//end testNpsLa01RendersTheVerblijfsadresUnlessScopedOut()
+
+	/**
+	 * Every message the builder writes is well-formed XML: the envelope
+	 * declares each prefix once (it used to write xmlns:StUF twice).
+	 *
+	 * @return void
+	 */
+	public function testEveryMessageIsWellFormedXml(): void {
+		$messages = [
+			'npsLa01' => $this->builder->buildNpsLa01(persons: [['inp.bsn' => '999993653']], stuurgegevens: $this->stuurgegevens),
+			'adrLa01' => $this->builder->buildAdrLa01(addresses: [], stuurgegevens: $this->stuurgegevens),
+			'fo01' => $this->builder->buildFo01(code: 'StUF001', omschrijving: 'x', stuurgegevens: $this->stuurgegevens),
+			'fo02' => $this->builder->buildFo02(code: 'StUF001', omschrijving: 'x', stuurgegevens: $this->stuurgegevens),
+			'fo03' => $this->builder->buildFo03(code: 'StUF001', omschrijving: 'x', stuurgegevens: $this->stuurgegevens),
+			'zakLa01' => $this->builder->buildZakLa01(cases: [], stuurgegevens: $this->stuurgegevens),
+			'bv03' => $this->builder->buildBv03(caseIdentification: 'ZAAK-1', stuurgegevens: $this->stuurgegevens),
+			'npsLv01' => $this->builder->buildNpsLv01(criteria: ['bsn' => '999993653'], stuurgegevens: $this->stuurgegevens),
+		];
+
+		foreach ($messages as $name => $xml) {
+			$doc = new \DOMDocument();
+			$this->assertTrue(@$doc->loadXML($xml), $name . ' must be well-formed XML.');
+		}
+
+	}//end testEveryMessageIsWellFormedXml()
 }//end class

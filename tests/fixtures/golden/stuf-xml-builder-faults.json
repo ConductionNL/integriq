@@ -1,8 +1,8 @@
 {
     "fo01-default-client": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <SOAP-ENV:Fault xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "      <faultcode>SOAP-ENV:Client</faultcode>",
         "      <faultstring>Niet gevonden &lt;leeg&gt;</faultstring>",
@@ -35,8 +35,8 @@
     ],
     "fo01-server": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <SOAP-ENV:Fault xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "      <faultcode>SOAP-ENV:Server</faultcode>",
         "      <faultstring>Interne fout</faultstring>",
@@ -70,8 +70,8 @@
     ],
     "fo01-other-plek": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <SOAP-ENV:Fault xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "      <faultcode>SOAP-ENV:Client</faultcode>",
         "      <faultstring>Onbekend</faultstring>",
@@ -105,8 +105,8 @@
     ],
     "fo02-default-server": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <SOAP-ENV:Fault xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "      <faultcode>SOAP-ENV:Server</faultcode>",
         "      <faultstring>Geen antwoord</faultstring>",
@@ -140,8 +140,8 @@
     ],
     "fo02-client": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <SOAP-ENV:Fault xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "      <faultcode>SOAP-ENV:Client</faultcode>",
         "      <faultstring>Fout verzoek</faultstring>",
@@ -174,8 +174,8 @@
     ],
     "fo03": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <SOAP-ENV:Fault xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "      <faultcode>SOAP-ENV:Client</faultcode>",
         "      <faultstring>Zaak fout</faultstring>",
@@ -208,8 +208,8 @@
     ],
     "fo03-defaults": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <SOAP-ENV:Fault xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "      <faultcode>SOAP-ENV:Client</faultcode>",
         "      <faultstring></faultstring>",
@@ -241,8 +241,8 @@
     ],
     "bv03": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <StUF:Bv03Bericht xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
         "      <StUF:stuurgegevens>",
         "        <StUF:berichtcode>Bv03</StUF:berichtcode>",
@@ -268,8 +268,8 @@
     ],
     "nps-lv01": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
-        "  <SOAP-ENV:Body xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
+        "<SOAP-ENV:Envelope xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\" xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:ZKN=\"http://www.egem.nl/StUF/sector/zkn/0310\">",
+        "  <SOAP-ENV:Body>",
         "    <BG:npsLv01 xmlns:BG=\"http://www.egem.nl/StUF/sector/bg/0310\" xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "      <StUF:stuurgegevens xmlns:StUF=\"http://www.egem.nl/StUF/StUF0301\">",
         "        <StUF:berichtcode>Lv01</StUF:berichtcode>",
