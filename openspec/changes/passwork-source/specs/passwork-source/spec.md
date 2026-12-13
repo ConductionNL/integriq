@@ -2,13 +2,14 @@
 
 ### Requirement: A source can log in with a Passwork session (REQ-PWK-001)
 
-integriq MUST offer the source authentication type `passwork-session`. It reads an access token and a refresh token from one brokered credential and sends `Authorization: Bearer <accessToken>`. On a token-expired answer it MUST refresh once at `POST /api/v1/sessions/refresh`, with the old access token, the refresh token and the passed `X-Master-Key-Hash`. It MUST write the new pair over the same credential id, then repeat the call once. Refreshes on one credential MUST run one at a time, and each MUST re-read the credential first.
+integriq MUST offer the source authentication type `passwork-session`: it reads an access token and a refresh token from one brokered credential and sends `Authorization: Bearer <accessToken>`. On a token-expired answer it MUST refresh once, write the new pair over the same credential id and repeat the call once. Refreshes on one credential MUST run one at a time, each re-reading the credential first.
 
 #### Scenario: An expired token is renewed and the call succeeds
 @e2e exclude a server-side call with no screen of its own; covered by PHPUnit with a mocked Passwork
 - **GIVEN** a `passwork` source whose stored access token has expired
 - **WHEN** Keepiq calls `GET /api/v1/vaults`
 - **THEN** integriq refreshes, stores the new pair under the same credential id and returns the vault list
+- **AND** the refresh is `POST /api/v1/sessions/refresh` carrying the old access token, the refresh token and the passed `X-Master-Key-Hash`
 - **AND** the next call uses the new access token without a refresh
 
 #### Scenario: A failed write keeps the old pair and fails closed
