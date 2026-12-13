@@ -30166,7 +30166,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{}"
+							"raw": "{\"source\": \"newman-missing-0000\"}"
 						}
 					},
 					"event": [
@@ -30175,16 +30175,17 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"POST /api/migration-sources/preview as non-admin answers 400\", function () {",
-									"    pm.response.to.have.status(400);",
+									"// Recorded on NC34 + PG16 + OpenRegister main with a body that carries every required parameter,",
+									"// so the controller runs (an empty body is refused by the framework with a bare 400 first).",
+									"pm.test(\"POST /api/migration-sources/preview (non-admin) answers 403\", function () {",
+									"    pm.response.to.have.status(403);",
 									"});",
-									"pm.test(\"the body has the recorded shape\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/html\");",
-									"});",
-									"pm.test(\"the body is empty: nothing about the route, the caller or the server leaks\", function () {",
-									"    if (pm.response.code !== 400) { return; }",
-									"    pm.expect(pm.response.text()).to.eql(\"\");",
+									"pm.test(\"the answer is the controller's JSON, with the recorded keys\", function () {",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(Object.keys(b)).to.include.members([\"detail\", \"message\", \"status\", \"title\", \"type\"]);",
+									"    pm.expect(b.message).to.eql(\"Action 'migration.preview' requires admin rights\");",
+									"    pm.expect(b.status).to.eql(403);",
 									"});"
 								]
 							}
