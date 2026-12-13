@@ -40,6 +40,8 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 */
 	protected function tearDown(): void {
 		unset($GLOBALS['flowTokenBodyShadow']);
+		$_POST = [];
+		$_FILES = [];
 		parent::tearDown();
 	}//end tearDown()
 
@@ -51,9 +53,9 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 *
 	 * @return IRequest
 	 */
-	private function request(string $contentType, array $params): IRequest {
+	private function request(string $contentType, array $params, string $method='POST'): IRequest {
 		$request = $this->createMock(IRequest::class);
-		$request->method('getMethod')->willReturn('POST');
+		$request->method('getMethod')->willReturn($method);
 		$request->method('getParams')->willReturn($params);
 		$request->method('getHeader')->willReturnMap([['Content-Type', $contentType]]);
 		return $request;
@@ -67,12 +69,9 @@ class FlowTokenRequestBodyTest extends TestCase {
 	public function testMultipartBodyMergesFieldsAndFileContents(): void {
 		$upload = tempnam(sys_get_temp_dir(), 'ft');
 		\file_put_contents($upload, 'file bytes');
-		$GLOBALS['flowTokenBodyShadow'] = [
-			'multipart' => [
-				['title' => 'Report', 'kind' => 'from-body'],
-				['attachment' => ['tmp_name' => $upload, 'name' => 'a.txt']],
-			],
-		];
+		// PHP parsed the multipart POST itself.
+		$_POST = ['title' => 'Report', 'kind' => 'from-body'];
+		$_FILES = ['attachment' => ['tmp_name' => $upload, 'name' => 'a.txt']];
 
 		try {
 			$token = new FlowToken(
@@ -104,4 +103,40 @@ class FlowTokenRequestBodyTest extends TestCase {
 
 		$this->assertSame(expected: ['q' => 'x'], actual: $token->getRequestOriginal()['parameters']);
 	}//end testUnreadableInputStreamFallsBackToTheParameters()
+
+	/**
+	 * A multipart PUT is read with request_parse_body() where PHP has it
+	 * (8.4); on 8.3 it is not readable and the request's own parameters stay.
+	 *
+	 * @return void
+	 */
+	public function testMultipartPutUsesRequestParseBodyWhereItExists(): void {
+		$GLOBALS['flowTokenBodyShadow'] = ['multipart' => [['title' => 'From PUT'], []]];
+
+		$token = new FlowToken(
+			requestOriginal: $this->request(contentType: 'multipart/form-data; boundary=x', params: ['q' => 'x'], method: 'PUT')
+		);
+
+		$expected = ['q' => 'x'];
+		if (function_exists('request_parse_body') === true) {
+			$expected['title'] = 'From PUT';
+		}
+
+		$this->assertSame(expected: $expected, actual: $token->getRequestOriginal()['parameters']);
+	}//end testMultipartPutUsesRequestParseBodyWhereItExists()
+
+	/**
+	 * A scalar JSON body cannot become the parameters: they stay the request's own.
+	 *
+	 * @return void
+	 */
+	public function testAScalarJsonBodyKeepsTheParameters(): void {
+		foreach (['"abc"', '5', 'true'] as $body) {
+			$GLOBALS['flowTokenBodyShadow'] = ['input' => $body];
+
+			$token = new FlowToken(requestOriginal: $this->request(contentType: 'application/json', params: ['q' => 'x']));
+
+			$this->assertSame(expected: ['q' => 'x'], actual: $token->getRequestOriginal()['parameters'], message: $body);
+		}
+	}//end testAScalarJsonBodyKeepsTheParameters()
 }//end class

@@ -50,6 +50,10 @@ if (function_exists('OCA\Integriq\Service\Helper\file_get_contents') === false) 
 			return false;
 		}
 
+		if ($filename === 'php://input' && isset($GLOBALS['flowTokenBodyShadow']['input']) === true) {
+			return $GLOBALS['flowTokenBodyShadow']['input'];
+		}
+
 		return \file_get_contents($filename);
 	}//end file_get_contents()
 }

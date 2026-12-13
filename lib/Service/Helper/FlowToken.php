@@ -211,6 +211,32 @@ class FlowToken {
 	}//end looksLikeXml()
 
 	/**
+	 * The fields and uploaded files of a multipart body.
+	 *
+	 * PHP parses a multipart POST itself ($_POST/$_FILES, and php://input is
+	 * then empty). Other methods need request_parse_body(), which only
+	 * exists from PHP 8.4 on; on 8.3 such a body is not readable and the
+	 * request's own parameters are used.
+	 *
+	 * @param IRequest $request The inbound request.
+	 *
+	 * @return array{0: array, 1: array} The fields and the files.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md
+	 */
+	private function multipartBody(IRequest $request): array {
+		if (strtoupper($request->getMethod()) === 'POST') {
+			return [$_POST, $_FILES];
+		}
+
+		if (function_exists('request_parse_body') === false) {
+			return [[], []];
+		}
+
+		return request_parse_body();
+	}//end multipartBody()
+
+	/**
 	 * Parse raw content into structured data based on content type.
 	 *
 	 * @param $request The inbound request used to determine content type and fallback parameters.
@@ -223,7 +249,7 @@ class FlowToken {
 		$contentType = $request->getHeader('Content-Type');
 
 		if (str_contains($contentType, 'multipart/form-data') === true) {
-			[$post, $files] = request_parse_body();
+			[$post, $files] = $this->multipartBody(request: $request);
 
 			$parsedFiles = array_map(
 				function ($file) {
@@ -237,9 +263,11 @@ class FlowToken {
 
 		$content = $this->getRawContent();
 
-		// Try JSON decode first.
+		// Try JSON decode first. Only an object or array body becomes the
+		// parameters: a scalar JSON body ("abc", 5, true) cannot be merged
+		// into them and falls through to the request's own parameters.
 		$json = json_decode($content, true);
-		if ($json !== null) {
+		if (is_array($json) === true) {
 			return $json;
 		}
 
