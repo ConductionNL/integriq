@@ -178,6 +178,18 @@ class MappingsController extends Controller {
 			return $this->missingTestInput();
 		}
 
+		// The mapping engine maps an array; a string or number here reached
+		// executeMapping() as a TypeError, which no catch below sees: an HTML 500.
+		if (is_array($data['inputObject']) === false) {
+			return new JSONResponse(
+				data: [
+					'error'   => $this->l->t('Bad request'),
+					'message' => $this->l->t('`inputObject` must be a JSON object'),
+				],
+				statusCode: 400
+			);
+		}
+
 		$schema = $this->resolveTestSchema(openRegisters: $openRegisters, schemaId: ($data['schema'] ?? null));
 		if ($schema instanceof JSONResponse) {
 			return $schema;
