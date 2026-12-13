@@ -238,7 +238,10 @@ class ConnectionDeclarationValidatorTest extends TestCase {
 			'residency with an unknown key' => [self::withResidency(residency: ['country' => 'NL', 'basis' => 'seeded']), false],
 			'residency evidence not a string' => [self::withResidency(residency: ['country' => 'NL', 'evidence' => 4]), false],
 			'residency as a string' => [self::withResidency(residency: 'NL'), false],
-			'withholdBodies and passHeaders (Passwork)' => [self::withPassing(extra: ['withholdBodies' => true, 'passHeaders' => ['X-Master-Key-Hash']]), true],
+			'withholdBodies and passHeaders (Passwork)' => [
+				self::withPassing(extra: ['withholdBodies' => true, 'passHeaders' => ['X-Master-Key-Hash']]),
+				true,
+			],
 			'empty passHeaders list' => [self::withPassing(extra: ['passHeaders' => []]), true],
 			'withholdBodies not boolean' => [self::withPassing(extra: ['withholdBodies' => 'yes']), false],
 			'passHeaders not a list' => [self::withPassing(extra: ['passHeaders' => 'X-Master-Key-Hash']), false],

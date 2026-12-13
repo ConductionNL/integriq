@@ -75,15 +75,6 @@ class ConnectionDeclarationValidator {
 		'passHeaders' => [false, 'headerList'],
 	];
 
-	/**
-	 * Headers a declaration may never pass: they would override the source's
-	 * credential, session or target (passwork-source design D1).
-	 *
-	 * @var string[]
-	 *
-	 * @spec openspec/changes/passwork-source/specs/connection-registry/spec.md#requirement-a-declaration-may-withhold-bodies-and-pass-named-headers-req-conn-009
-	 */
-	public const FORBIDDEN_PASS_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'host'];
 
 	/**
 	 * Adapter object fields: name => [required, type].
@@ -151,6 +142,18 @@ class ConnectionDeclarationValidator {
 		'country' => 'must be an ISO 3166-1 alpha-2 country code in upper case',
 		'headerList' => 'must be an array of HTTP header names',
 	];
+
+	/**
+	 * Constructor.
+	 *
+	 * @param PassHeaderRules $passHeaders The rules for `passHeaders`.
+	 *
+	 * @return void
+	 */
+	public function __construct(
+		private readonly PassHeaderRules $passHeaders=new PassHeaderRules(),
+	) {
+	}//end __construct()
 
 	/**
 	 * Validate a decoded declaration file.
@@ -235,34 +238,8 @@ class ConnectionDeclarationValidator {
 			}
 		}
 
-		return array_merge($errors, $this->forbiddenPassHeaders(entry: $entry, path: $path));
+		return array_merge($errors, $this->passHeaders->errors(value: $entry['passHeaders'] ?? null, path: $path . '/passHeaders'));
 	}//end validateEntry()
-
-	/**
-	 * One error per header in `passHeaders` that would override a credential, a session or the target.
-	 *
-	 * @param array<string|int,mixed> $entry The connection entry.
-	 * @param string                  $path  JSON pointer of the entry.
-	 *
-	 * @return string[] Messages naming the connection's path and the header.
-	 *
-	 * @spec openspec/changes/passwork-source/specs/connection-registry/spec.md#scenario-a-credential-header-cannot-be-passed
-	 */
-	private function forbiddenPassHeaders(array $entry, string $path): array {
-		$headers = $entry['passHeaders'] ?? null;
-		if ($this->isStringList(value: $headers) === false) {
-			return [];
-		}
-
-		$errors = [];
-		foreach ($headers as $header) {
-			if (in_array(strtolower($header), self::FORBIDDEN_PASS_HEADERS, true) === true) {
-				$errors[] = $path . '/passHeaders: may not pass "' . $header . '"';
-			}
-		}
-
-		return $errors;
-	}//end forbiddenPassHeaders()
 
 	/**
 	 * Check one object against a field table: unknown keys, required keys, types.
@@ -384,7 +361,7 @@ class ConnectionDeclarationValidator {
 	private function matchesStructuredPattern(string $type, mixed $value): ?bool {
 		return match ($type) {
 			'anyStringList' => $this->isStringList(value: $value),
-			'headerList' => $this->isHeaderList(value: $value),
+			'headerList' => $this->passHeaders->isHeaderList(value: $value),
 			'requiredList' => $this->isRequiredList(value: $value),
 			'country' => ResidencyZones::isCountry(country: $value),
 			default => null,
@@ -411,27 +388,6 @@ class ConnectionDeclarationValidator {
 
 		return true;
 	}//end isStringList()
-
-	/**
-	 * Whether a value is a list of HTTP header names (RFC 9110 tokens).
-	 *
-	 * @param mixed $value The value.
-	 *
-	 * @return bool
-	 */
-	private function isHeaderList(mixed $value): bool {
-		if ($this->isStringList(value: $value) === false) {
-			return false;
-		}
-
-		foreach ($value as $item) {
-			if (preg_match("/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/", $item) !== 1) {
-				return false;
-			}
-		}
-
-		return true;
-	}//end isHeaderList()
 
 	/**
 	 * Whether a value is a valid `requiredConfig` list.
