@@ -14562,18 +14562,18 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $rule The OpenRegister rule payload array.
 	 * @param array $data The data to write.
-	 * @param string $objectId The object to write the data to.
-	 * @param int $registerId The register the object is in.
-	 * @param int $schemaId The schema the object is in.
+	 * @param string|null $objectId The object to write the data to (null before the object exists).
+	 * @param int|null $registerId The register the object is in.
+	 * @param int|null $schemaId The schema the object is in.
 	 *
 	 * @return array
 	 * @throws ContainerExceptionInterface
 	 * @throws NotFoundExceptionInterface
-	 * @throws Exception When the rule has no configuration, or a file could not be saved.
+	 * @throws Exception When the rule has no configuration, runs before the object exists, or a file could not be saved.
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
-	private function processWriteFileRule(array $rule, array $data, string $objectId, int $registerId, int $schemaId): array {
+	private function processWriteFileRule(array $rule, array $data, ?string $objectId, ?int $registerId, ?int $schemaId): array {
 		$ruleConfiguration = ($rule['configuration'] ?? []);
 		if (isset($ruleConfiguration['write_file']) === false) {
 			throw new Exception('No configuration found for write_file');
@@ -14584,6 +14584,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$files = $dataDot[$config['filePath']];
 		if (isset($files) === false || empty($files) === true) {
 			return $dataDot->jsonSerialize();
+		}
+
+		// ProcessRules() passes no object for a rule with timing 'before':
+		// there is nothing to attach the files to yet.
+		if ($objectId === null || $objectId === '') {
+			throw new Exception('A write_file rule needs the target object, so it cannot run before the object is saved');
 		}
 
 		// Get the object entity and file service.
