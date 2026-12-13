@@ -4256,11 +4256,11 @@ class CallService implements CallServiceInterface {
 			$response = new Response(status: 503, body: $reason->getMessage());
 		}
 
-		// Any other transfer failure without a response (core's Guzzle 7 raises
-		// a plain RequestException for, say, a proxy refusing the tunnel), the
-		// same 503 as dispatchRequest() gives it.
+		// Any other transfer failure (core's Guzzle 7 raises a plain
+		// RequestException for, say, a proxy refusing the tunnel): its own
+		// response when it carries one, else the same 503, as dispatchRequest().
 		if ($response === null && $reason instanceof RequestExceptionInterface === true) {
-			$response = new Response(status: 503, body: $reason->getMessage());
+			$response = $this->carriedResponse(exception: $reason);
 		}
 
 		if ($response === null) {
@@ -4272,6 +4272,26 @@ class CallService implements CallServiceInterface {
 
 		return $this->settleAsyncResponse(prepared: $prepared, response: $response);
 	}//end settleAsyncRejection()
+
+	/**
+	 * The response a transfer failure carries, or a synthetic 503 when it carries none.
+	 *
+	 * @param RequestExceptionInterface $exception The transfer failure.
+	 *
+	 * @return ResponseInterface The carried response, or the 503.
+	 */
+	private function carriedResponse(RequestExceptionInterface $exception): ResponseInterface {
+		$carried = null;
+		if (method_exists($exception, 'getResponse') === true) {
+			$carried = $exception->getResponse();
+		}
+
+		if ($carried instanceof ResponseInterface === true) {
+			return $carried;
+		}
+
+		return new Response(status: 503, body: $exception->getMessage());
+	}//end carriedResponse()
 
 	/**
 	 * Records ONE dispatch outcome against the per-Source circuit breaker
