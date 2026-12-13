@@ -60,6 +60,18 @@ Each item gets `probe.up`, `probe.status`, `probe.latencyMs`, `probe.body`, `pro
 
 The Store has two templates for Nextcloud instances: `nextcloud-instance` signs in with an app password and reads apps, storage and users; `nextcloud-public` reads `status.php` and capabilities without signing in. Stackiq's environment status feed uses both.
 
+Integriq also ships the mappings stackiq's environment flows apply. You find them under Mappings once the register is imported:
+
+| Mapping | What it writes in stackiq |
+|---------|---------------------------|
+| `environment-instance-inventory` | The version, apps and users of an instance you run |
+| `environment-selfhosted-version` | The version of an instance a client runs itself |
+| `environment-workplace-check` | Whether the instance answered, and how fast |
+| `environment-certificate-check` | Whether the certificate is still good |
+| `environment-certificate` | The end date of the certificate |
+
+A mapping never writes the client, the package or the hosting party: staff fill those in stackiq. A new instance arrives as planned, without a client.
+
 ## Read a YAML or base64 file
 
 By default the step reads JSON. Set `decode` to read anything else:
