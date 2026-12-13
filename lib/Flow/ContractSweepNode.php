@@ -147,7 +147,7 @@ class ContractSweepNode implements
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
-		return $this->l10n->t('Sweep stale objects');
+		return $this->l10n->t('Clean contracts');
 	}//end getDisplayName()
 
 	/**

@@ -6,7 +6,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * `openconnector.contract-commit` — the "[Commit contracts]" step of the
+ * `openconnector.contract-commit` — the "[Save contract]" step of the
  * decomposed synchronization flow: AFTER the page's objects are written, the
  * decisions the `openconnector.contract` step stamped are upserted as
  * synchronization contracts in ONE bulk call.
@@ -168,7 +168,7 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
-		return $this->l10n->t('Commit contracts');
+		return $this->l10n->t('Save contract');
 	}//end getDisplayName()
 
 	/**
