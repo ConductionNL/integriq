@@ -396,7 +396,12 @@ class StUFZKNService {
 		}
 
 		$path = '*/*[local-name()="stuurgegevens"]/*[local-name()="referentienummer" and namespace-uri()="' . StUFXMLBuilder::NS_STUF . '"]';
-		foreach (($body->xpath($path) ?: []) as $referentienummer) {
+		$found = $body->xpath($path);
+		if (is_array($found) === false) {
+			return null;
+		}
+
+		foreach ($found as $referentienummer) {
 			if ((string)$referentienummer !== '') {
 				return (string)$referentienummer;
 			}
