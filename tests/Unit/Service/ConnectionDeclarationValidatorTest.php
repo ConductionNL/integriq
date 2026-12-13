@@ -238,8 +238,46 @@ class ConnectionDeclarationValidatorTest extends TestCase {
 			'residency with an unknown key' => [self::withResidency(residency: ['country' => 'NL', 'basis' => 'seeded']), false],
 			'residency evidence not a string' => [self::withResidency(residency: ['country' => 'NL', 'evidence' => 4]), false],
 			'residency as a string' => [self::withResidency(residency: 'NL'), false],
+			'withholdBodies and passHeaders (Passwork)' => [self::withPassing(extra: ['withholdBodies' => true, 'passHeaders' => ['X-Master-Key-Hash']]), true],
+			'empty passHeaders list' => [self::withPassing(extra: ['passHeaders' => []]), true],
+			'withholdBodies not boolean' => [self::withPassing(extra: ['withholdBodies' => 'yes']), false],
+			'passHeaders not a list' => [self::withPassing(extra: ['passHeaders' => 'X-Master-Key-Hash']), false],
+			'passHeaders holding a number' => [self::withPassing(extra: ['passHeaders' => [1]]), false],
+			'passHeaders with a space' => [self::withPassing(extra: ['passHeaders' => ['X Master']]), false],
+			'passHeaders with Authorization' => [self::withPassing(extra: ['passHeaders' => ['Authorization']]), false],
+			'passHeaders with lower-case cookie' => [self::withPassing(extra: ['passHeaders' => ['X-Trace', 'cookie']]), false],
+			'passHeaders with Proxy-Authorization' => [self::withPassing(extra: ['passHeaders' => ['Proxy-Authorization']]), false],
+			'passHeaders with HOST' => [self::withPassing(extra: ['passHeaders' => ['HOST']]), false],
+			'passHeaders with a header that only starts like Host' => [self::withPassing(extra: ['passHeaders' => ['Host-Override']]), true],
 		];
 	}//end fixtures()
+
+	/**
+	 * The valid file with extra fields on its first connection.
+	 *
+	 * @param array<string,mixed> $extra The fields to add.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function withPassing(array $extra): array {
+		$file = self::validFile();
+		$file['connections'][0] = array_merge($file['connections'][0], $extra);
+
+		return $file;
+	}//end withPassing()
+
+	/**
+	 * A credential header in passHeaders is refused, naming the connection and the header.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/passwork-source/specs/connection-registry/spec.md#scenario-a-credential-header-cannot-be-passed
+	 */
+	public function testACredentialHeaderCannotBePassed(): void {
+		$errors = (new ConnectionDeclarationValidator())->validate(self::withPassing(extra: ['passHeaders' => ['X-Master-Key-Hash', 'Authorization']]));
+
+		$this->assertSame(expected: ['/connections/0/passHeaders: may not pass "Authorization"'], actual: $errors);
+	}//end testACredentialHeaderCannotBePassed()
 
 	/**
 	 * The valid file with a residency on its first connection.

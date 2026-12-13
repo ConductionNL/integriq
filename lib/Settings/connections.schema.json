@@ -178,6 +178,21 @@
               "description": "A URL or a short text that shows where the endpoint sits."
             }
           }
+        },
+        "withholdBodies": {
+          "type": "boolean",
+          "description": "true makes every call on this connection, and its health probe, keep no request or response body or header in the call log, whatever the caller passes. Default false."
+        },
+        "passHeaders": {
+          "type": "array",
+          "description": "Header names the declaring app may send on a call; integriq drops every other header. Authorization, Proxy-Authorization, Cookie and Host are refused.",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]+$",
+            "not": {
+              "pattern": "^([Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]|[Pp][Rr][Oo][Xx][Yy]-[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]|[Cc][Oo][Oo][Kk][Ii][Ee]|[Hh][Oo][Ss][Tt])$"
+            }
+          }
         }
       }
     }
