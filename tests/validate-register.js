@@ -342,7 +342,7 @@ function validateSchemasListed(file, errors) {
 		let json
 		try {
 			json = JSON.parse(fs.readFileSync(doc, 'utf8'))
-		} catch (e) {
+		} catch {
 			continue
 		}
 		const c = (json && json.components) || {}

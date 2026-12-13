@@ -5489,7 +5489,17 @@ OC.L10N.register(
         "One or more language codes, such as nl, en": "Een of meer taalcodes, zoals nl, en",
         "Text in the title or description; capitals count": "Tekst in de titel of beschrijving; hoofdletters tellen mee",
         "New rule": "Nieuwe regel",
-        "Failed to create the rule": "De regel kon niet worden aangemaakt"
+        "Failed to create the rule": "De regel kon niet worden aangemaakt",
+        "Probe a source": "Een bron controleren",
+        "Check per item whether a source answers, how long it takes and when its certificate ends. A source that does not answer is recorded as down, and the run goes on.": "Controleer per item of een bron antwoordt, hoe snel en wanneer het certificaat afloopt. Een bron die niet antwoordt, wordt vastgelegd als onbereikbaar en de run gaat door.",
+        "The configured source this step checks. A template such as {{ json.source }} picks the source per item.": "De ingestelde bron die deze stap controleert. Een sjabloon zoals {{ json.source }} kiest de bron per item.",
+        "Path appended to the source's base URL, for example /status.php.": "Pad achter de basis-URL van de bron, bijvoorbeeld /status.php.",
+        "Field to store the result in": "Veld voor het resultaat",
+        "The result is added to the item under this field. Probe when empty.": "Het resultaat komt onder dit veld in het item. Leeg betekent probe.",
+        "Read the certificate end date": "Einddatum van het certificaat lezen",
+        "Read when the TLS certificate of the source's host ends. On unless switched off.": "Lees wanneer het TLS-certificaat van de host van de bron afloopt. Staat aan, tenzij je het uitzet.",
+        "The \"certificate\" field must be true or false.": "Het veld \"certificate\" moet true of false zijn.",
+        "The source did not answer.": "De bron gaf geen antwoord."
     },
     "nplurals=2; plural=(n != 1);"
 )
