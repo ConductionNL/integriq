@@ -104,4 +104,32 @@ class FlowTokenRequestBodyTest extends TestCase {
 
 		$this->assertSame(expected: ['q' => 'x'], actual: $token->getRequestOriginal()['parameters']);
 	}//end testUnreadableInputStreamFallsBackToTheParameters()
+
+	/**
+	 * A scalar JSON body cannot be merged into the parameters: they stay the request's own.
+	 *
+	 * @return void
+	 */
+	public function testScalarJsonBodyKeepsTheParameters(): void {
+		foreach (['5', '"text"', 'true'] as $body) {
+			$GLOBALS['flowTokenBodyShadow'] = ['input' => $body];
+
+			$token = new FlowToken(requestOriginal: $this->request(contentType: 'application/json', params: ['q' => 'x']));
+
+			$this->assertSame(expected: ['q' => 'x'], actual: $token->getRequestOriginal()['parameters'], message: $body);
+		}
+	}//end testScalarJsonBodyKeepsTheParameters()
+
+	/**
+	 * A JSON object body still becomes the parameters.
+	 *
+	 * @return void
+	 */
+	public function testJsonObjectBodyIsMergedIntoTheParameters(): void {
+		$GLOBALS['flowTokenBodyShadow'] = ['input' => '{"title":"Report"}'];
+
+		$token = new FlowToken(requestOriginal: $this->request(contentType: 'application/json', params: ['q' => 'x']));
+
+		$this->assertSame(expected: ['q' => 'x', 'title' => 'Report'], actual: $token->getRequestOriginal()['parameters']);
+	}//end testJsonObjectBodyIsMergedIntoTheParameters()
 }//end class
