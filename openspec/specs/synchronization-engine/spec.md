@@ -2147,3 +2147,27 @@ Source: integriq#1968.
   `references-before-rules` (`replaceId: true`), `references`, then `write`
 
 @e2e exclude migration command with no screen of its own; asserted by phpunit:ResolveReferencesNodeTest and SynchronizationFlowGeneratorTest
+
+### Requirement: The target extend fetch flag reads as a boolean (REQ-029)
+
+A push's `targetConfig.extend_input_fetch_object` MUST be read the way
+`sourceConfig.extendInputFetchObjectBeforeConditions` is, with PHP's
+`FILTER_VALIDATE_BOOLEAN`: `true`, `1`, `'1'`, `'true'`, `'yes'` and `'on'`
+fetch the object again with the `extend_input` properties extended; `false`,
+`0`, `'0'`, `'false'`, `'no'`, `null`, `''` and any other value only extend the
+object as it is. A loose comparison that lets `false` or `0` fetch is not allowed.
+Source: cov-unit-1 note (7 Dec 2026).
+
+#### Scenario: false does not fetch
+
+- **GIVEN** a target config `{"extend_input": ["zaak"], "extend_input_fetch_object": false}`
+- **WHEN** an object is pushed
+- **THEN** the object is extended without being fetched again
+
+#### Scenario: the string true fetches
+
+- **GIVEN** a target config `{"extend_input": ["zaak"], "extend_input_fetch_object": "true"}`
+- **WHEN** an object is pushed
+- **THEN** the object is fetched again with `zaak` extended
+
+@e2e exclude engine configuration flag with no screen of its own; asserted by phpunit:SynchronizationInternToExternTest (golden cases target-extend-fetch-*) and SynchronizationBatchGuardsCoverageTest
