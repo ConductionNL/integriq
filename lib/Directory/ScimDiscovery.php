@@ -7,11 +7,12 @@
  * The SCIM discovery documents: what this server supports, which resource
  * types it serves and which attributes they carry (RFC 7644 §4, #2116).
  *
- * @category Directory
- * @package  OCA\Integriq\Directory
- * @author   Conduction Development Team <dev@conduction.nl>
- * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
- * @link     https://conduction.nl
+ * @category  Directory
+ * @package   OCA\Integriq\Directory
+ * @author    Conduction Development Team <dev@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ * @link      https://conduction.nl
  */
 
 declare(strict_types=1);
