@@ -391,7 +391,7 @@ Integriq SHALL name, in the administration overview, every consumer (register `i
 - THEN the check warns, naming "Zonder" and "Uit", and says to link an enabled user to each
 - @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
 
-#### Scenario: OpenRegister cannot be asked
+#### Scenario: OpenRegister cannot be asked for the consumers
 - GIVEN the consumers cannot be read
 - WHEN the check runs
 - THEN it warns that the consumers could not be read, never passes
@@ -436,7 +436,7 @@ Integriq SHALL name, in the administration overview, every endpoint published wi
 - THEN the check warns, naming "Open", and says to give the schema or its register a read rule for the group public
 - @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
 
-#### Scenario: OpenRegister cannot be asked
+#### Scenario: OpenRegister cannot be asked for the endpoints
 - GIVEN the endpoints cannot be read
 - WHEN the check runs
 - THEN it warns that the endpoints could not be read, never passes
