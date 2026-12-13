@@ -389,16 +389,19 @@ class StUFZKNService {
 			return null;
 		}
 
-		foreach ($body->children() as $child) {
-			$stufKids = $child->children($stufNs);
-			if (isset($stufKids->stuurgegevens) === false) {
-				continue;
-			}
+		// By local name, in any namespace: the message element is namespaced
+		// (ZKN:zakLk01), which children() without a namespace never lists, and
+		// StUF-ZKN 3.10 puts stuurgegevens in the sector (ZKN) namespace with
+		// the StUF elements inside it.
+		$found = $body->xpath('./*/*[local-name()="stuurgegevens"]/*[local-name()="referentienummer"]');
+		if (is_array($found) === false) {
+			return null;
+		}
 
-			$sg = $stufKids->stuurgegevens;
-			$sgKids = $sg->children($stufNs);
-			if (isset($sgKids->referentienummer) === true && (string)$sgKids->referentienummer !== '') {
-				return (string)$sgKids->referentienummer;
+		foreach ($found as $referentienummer) {
+			$value = trim((string)$referentienummer);
+			if ($value !== '') {
+				return $value;
 			}
 		}
 
