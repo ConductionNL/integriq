@@ -68,4 +68,29 @@ test.describe('consumer editor: write-only credential', () => {
 			'Write-only, so it always opens empty. That is not a missing value.',
 		)
 	})
+	// @e2e consumer-management::clearing-the-credential-is-explicit
+	test('the clear control sends authorizationConfiguration: null on save', async ({ page }) => {
+		await page.goto(`${APP_BASE}/consumers`, { waitUntil: 'domcontentloaded' })
+		const row = page.getByTestId('cn-object-row').filter({ hasText: `E2E stored credential ${RUN}` })
+		await expect(row).toBeVisible({ timeout: 20_000 })
+		await row.getByRole('button', { name: 'Actions' }).click()
+		await page.getByRole('menuitem', { name: 'Edit' }).click()
+		const dialog = page.getByRole('dialog')
+		await expect(dialog).toBeVisible({ timeout: 20_000 })
+
+		// Saving without touching the credential leaves it alone: the payload does not name it.
+		await expect(dialog.getByText('The stored credential will be removed when you save.')).toHaveCount(0)
+		await dialog.getByRole('button', { name: 'Clear stored credential' }).click()
+		await expect(dialog.getByText('The stored credential will be removed when you save.')).toBeVisible()
+		await expect(dialog.getByRole('button', { name: 'Clear stored credential' })).toBeDisabled()
+
+		// The consumer object write itself, not the scope sub-resource calls around it.
+		const write = page.waitForRequest((req) =>
+			['POST', 'PUT', 'PATCH'].includes(req.method())
+			&& new RegExp(`/consumer/${consumerId}(\\?|$)`).test(req.url()))
+		await dialog.getByRole('button', { name: /^Save$/ }).click()
+		const body = (await write).postDataJSON()
+		expect(body).toHaveProperty('authorizationConfiguration', null)
+		await expect(dialog).toBeHidden({ timeout: 20_000 })
+	})
 })
