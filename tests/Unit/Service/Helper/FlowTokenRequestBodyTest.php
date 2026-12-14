@@ -40,6 +40,8 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 */
 	protected function tearDown(): void {
 		unset($GLOBALS['flowTokenBodyShadow']);
+		$_POST  = [];
+		$_FILES = [];
 		parent::tearDown();
 	}//end tearDown()
 
@@ -48,12 +50,13 @@ class FlowTokenRequestBodyTest extends TestCase {
 	 *
 	 * @param string $contentType The Content-Type header.
 	 * @param array  $params      The request parameters.
+	 * @param string $method      The request method.
 	 *
 	 * @return IRequest
 	 */
-	private function request(string $contentType, array $params): IRequest {
-		$request = $this->createMock(IRequest::class);
-		$request->method('getMethod')->willReturn('POST');
+	private function request(string $contentType, array $params, string $method = 'POST'): IRequest {
+		$request = $this->createMock(originalClassName: IRequest::class);
+		$request->method('getMethod')->willReturn($method);
 		$request->method('getParams')->willReturn($params);
 		$request->method('getHeader')->willReturnMap([['Content-Type', $contentType]]);
 		return $request;
@@ -67,11 +70,12 @@ class FlowTokenRequestBodyTest extends TestCase {
 	public function testMultipartBodyMergesFieldsAndFileContents(): void {
 		$upload = tempnam(sys_get_temp_dir(), 'ft');
 		\file_put_contents($upload, 'file bytes');
-		$GLOBALS['flowTokenBodyShadow'] = [
-			'multipart' => [
-				['title' => 'Report', 'kind' => 'from-body'],
-				['attachment' => ['tmp_name' => $upload, 'name' => 'a.txt']],
-			],
+		// On POST PHP has already parsed the body into $_POST and $_FILES.
+		$_POST  = ['title' => 'Report', 'kind' => 'from-body'];
+		$_FILES = [
+			'attachment' => ['tmp_name' => $upload, 'name' => 'a.txt', 'error' => UPLOAD_ERR_OK],
+			'failed'     => ['tmp_name' => '', 'name' => 'b.txt', 'error' => UPLOAD_ERR_NO_FILE],
+			'group'      => ['tmp_name' => [$upload], 'name' => ['c.txt'], 'error' => [UPLOAD_ERR_OK]],
 		];
 
 		try {
@@ -91,6 +95,31 @@ class FlowTokenRequestBodyTest extends TestCase {
 			actual: $original['parameters']
 		);
 	}//end testMultipartBodyMergesFieldsAndFileContents()
+
+	/**
+	 * A multipart PUT body is read with request_parse_body() where PHP has it
+	 * (8.4+); on PHP 8.3 it cannot be parsed and the request's own parameters
+	 * stand, instead of a fatal call to an undefined function.
+	 *
+	 * @return void
+	 */
+	public function testMultipartPutBodyNeedsRequestParseBody(): void {
+		$GLOBALS['flowTokenBodyShadow'] = [
+			'multipart' => [['title' => 'Put'], []],
+		];
+
+		$token = new FlowToken(
+			requestOriginal: $this->request(contentType: 'multipart/form-data; boundary=x', params: ['page' => '2'], method: 'PUT')
+		);
+
+		$expected = ['page' => '2'];
+		if (function_exists('request_parse_body') === true) {
+			$expected['title'] = 'Put';
+		}
+
+		$this->assertSame(expected: 'PUT', actual: $token->getRequestOriginal()['method']);
+		$this->assertSame(expected: $expected, actual: $token->getRequestOriginal()['parameters']);
+	}//end testMultipartPutBodyNeedsRequestParseBody()
 
 	/**
 	 * An unreadable input stream counts as an empty body: the parameters stay the request's own.

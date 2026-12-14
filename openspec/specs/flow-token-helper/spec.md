@@ -52,9 +52,15 @@ The private helpers MUST behave as:
   suppress warnings.
 - `parseContent(IRequest $request): mixed` — dispatch by
   `Content-Type`:
-  - `multipart/form-data` → `request_parse_body()` then merge `$post`
-    with `array_map(fn $f => file_get_contents($f['tmp_name']),
-    $files)`.
+  - `multipart/form-data` → read `[$post, $files]` and merge `$post`
+    with each received file's contents keyed by field name. On `POST`
+    the body is `$_POST` / `$_FILES` (PHP already parsed it and the
+    input stream is consumed). Any other method uses
+    `request_parse_body()` when PHP provides it (8.4+); on PHP 8.3, or
+    when that call throws on a malformed body, the body counts as empty
+    and the request's own parameters stand. A file whose upload failed
+    (`error !== UPLOAD_ERR_OK`, empty `tmp_name`) or a `name[]` group is
+    left out instead of read.
   - Otherwise: try `json_decode($content, true)` first; if non-null,
     return the decoded array.
   - If `Content-Type` is `application/xml` or `text/xml` (or empty
@@ -69,6 +75,18 @@ The private helpers MUST behave as:
 - **WHEN** `setRequestOriginal($request, '/foo')` is called
 - **THEN** the stored shape carries `method: 'POST', path: '/foo', parameters: { a: 1 }`
 - **AND** `headers` is a lowercase-key map derived from `$_SERVER`
+
+#### Scenario: a multipart PUT on PHP 8.3 does not fatal
+
+- **GIVEN** PHP 8.3, where `request_parse_body()` does not exist, and an IRequest with method `PUT`, `Content-Type: multipart/form-data; boundary=x` and parameters `{ page: '2' }`
+- **WHEN** `setRequestOriginal($request)` is called
+- **THEN** no error is raised and `parameters` is `{ page: '2' }`
+
+#### Scenario: a multipart POST reads the fields and files PHP already parsed
+
+- **GIVEN** an IRequest with method `POST` and `Content-Type: multipart/form-data`, `$_POST = { title: 'Report' }` and `$_FILES` holding one received upload `attachment` and one failed upload
+- **WHEN** `setRequestOriginal($request)` is called
+- **THEN** `parameters` carries `title: 'Report'` and `attachment` set to the uploaded file's contents, and nothing for the failed upload
 
 #### Scenario: array argument is stored verbatim
 
