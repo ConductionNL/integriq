@@ -471,11 +471,10 @@ class ScimProvisioningService implements ScimProvisioningServiceInterface {
 
 		// An exact filter matches at most one group: read every candidate, keep
 		// the exact match, then page. Without a filter the manager pages itself.
-		if ($filterDisplayName !== '') {
-			$groups = array_slice($this->exactGroups(filterDisplayName: $filterDisplayName), max(0, $offset), $pageSize);
-		} else {
-			$groups = $this->groupManager->search('', $pageSize, max(0, $offset));
-		}
+		$groups = match ($filterDisplayName !== '') {
+			true => array_slice($this->exactGroups(filterDisplayName: $filterDisplayName), max(0, $offset), $pageSize),
+			false => $this->groupManager->search('', $pageSize, max(0, $offset)),
+		};
 
 		$resources = [];
 		foreach ($groups as $group) {
