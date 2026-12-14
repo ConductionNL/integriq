@@ -261,6 +261,7 @@ replay). Every `NcSelect` filter control MUST carry an `inputLabel` prop
 - **THEN** the ordered step timeline renders with each step's type,
   duration, and status, and expanding a step reveals its redacted
   input/output
+- e2e: tests/e2e/execution-trace-ui.spec.ts
 
 #### Scenario: replay defaults to dry-run with a confirmation step for force
 
@@ -269,6 +270,7 @@ replay). Every `NcSelect` filter control MUST carry an `inputLabel` prop
 - **THEN** a dry-run preview runs and is shown before any write occurs
 - **AND** a separate, explicitly confirmed action is required to force a
   real replay
+- e2e: tests/e2e/execution-trace-ui.spec.ts
 
 #### Scenario: the entryPoint filter uses a labeled NcSelect
 
@@ -277,6 +279,7 @@ replay). Every `NcSelect` filter control MUST carry an `inputLabel` prop
 - **THEN** the `NcSelect` carries `:input-label="t('integriq',
   'Entry point')"`, matching the pattern already used in
   `EventDeliveriesPage.vue`
+- e2e: tests/e2e/execution-trace-ui.spec.ts
 
 ### Requirement: `traces_total` Prometheus counter via the AppHost observability engine (REQ-008)
 
