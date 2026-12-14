@@ -46,9 +46,13 @@ test.afterAll(async () => {
 
 test.describe('app-shell-and-logs-ui: a log row with a purpose-built detail page', () => {
 	// @e2e app-shell-and-logs-ui::a-log-whose-detail-surface-is-a-real-page-navigates-to-it
-	test('clicking a trace row opens the Trace page, not a dialog', async ({ page }) => {
+	test('clicking a trace row opens the Trace page, not a dialog', async ({
+		page,
+	}) => {
 		await page.goto(`${APP_BASE}/traces`)
-		await expect(page.getByTestId('cn-logs-page')).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByTestId('cn-logs-page')).toBeVisible({
+			timeout: 30_000,
+		})
 		const row = page.locator('tr', { hasText: 'Failed' }).first()
 		await expect(row).toBeVisible({ timeout: 30_000 })
 
@@ -57,6 +61,8 @@ test.describe('app-shell-and-logs-ui: a log row with a purpose-built detail page
 		await expect(page).toHaveURL(/\/traces\/[^/?]+$/, { timeout: 30_000 })
 		await expect(page.locator('[role="dialog"]')).toHaveCount(0)
 		await expect(page.getByTestId('cn-logs-page')).toHaveCount(0)
-		await expect(page.getByRole('button', { name: /replay/i }).first()).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByRole('button', { name: /replay/i }).first(),
+		).toBeVisible({ timeout: 30_000 })
 	})
 })

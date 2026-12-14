@@ -765,7 +765,9 @@ export default {
 			const added = this.selectedEndpoints.length
 			await this.saveProductField('endpoints', merged)
 			this.selectedEndpoints = []
-			showSuccess(n('integriq', '%n endpoint added', '%n endpoints added', added))
+			showSuccess(
+				n('integriq', '%n endpoint added', '%n endpoints added', added),
+			)
 		},
 
 		/**

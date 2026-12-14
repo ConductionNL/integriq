@@ -444,9 +444,11 @@ test.describe('log filters', () => {
 				(request) => {
 					// The list is read through OpenRegister's batched reads endpoint.
 					const body = request.postData() ?? ''
-					return request.url().includes('/objects/reads')
+					return (
+						request.url().includes('/objects/reads')
 						&& body.includes('"schema":"job_log"')
 						&& body.includes(`jobId=${scopedJobId}`)
+					)
 				},
 				{ timeout: 30_000 },
 			)

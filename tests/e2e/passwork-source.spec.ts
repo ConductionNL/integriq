@@ -83,7 +83,9 @@ async function passworkRow(
 	if (resp.status() !== 200) {
 		return null
 	}
-	const rows = ((await resp.json()).results ?? []) as Array<Record<string, unknown>>
+	const rows = ((await resp.json()).results ?? []) as Array<
+		Record<string, unknown>
+	>
 	return rows.find((row) => row.app === 'keepiq' && row.key === 'passwork') ?? null
 }
 
@@ -99,7 +101,12 @@ test.describe('Passwork source template (passwork-source REQ-PWK-002)', () => {
 			})
 			if (req.method === 'GET' && path.startsWith('/api/v1/vaults')) {
 				res.writeHead(200, { 'content-type': 'application/json' })
-				res.end(JSON.stringify({ status: 'success', data: [{ id: 'v-1', name: BODY_MARKER }] }))
+				res.end(
+					JSON.stringify({
+						status: 'success',
+						data: [{ id: 'v-1', name: BODY_MARKER }],
+					}),
+				)
 				return
 			}
 			res.writeHead(404, { 'content-type': 'application/json' })
@@ -122,16 +129,24 @@ test.describe('Passwork source template (passwork-source REQ-PWK-002)', () => {
 				name: RUN,
 				provider: 'generic-bearer',
 				allowedApps: ['integriq'],
-				secret: JSON.stringify({ accessToken: ACCESS_TOKEN, refreshToken: REFRESH_TOKEN }),
+				secret: JSON.stringify({
+					accessToken: ACCESS_TOKEN,
+					refreshToken: REFRESH_TOKEN,
+				}),
 			},
 		})
-		expect(created.status(), `creating the credential: ${await created.text()}`).toBeLessThan(300)
+		expect(
+			created.status(),
+			`creating the credential: ${await created.text()}`,
+		).toBeLessThan(300)
 		credentialId = idOf((await created.json()) as Record<string, unknown>)
 		expect(credentialId).not.toBe('')
 	})
 
 	test.afterAll(async ({ request }) => {
-		await new Promise<void>((resolve) => (mock === null ? resolve() : mock.close(() => resolve())))
+		await new Promise<void>((resolve) =>
+			mock === null ? resolve() : mock.close(() => resolve()),
+		)
 		const headers = await withRequestToken(request)
 		if (connectionId !== '' && sourceId !== '') {
 			// Back to unlinked, so the next run links again.
@@ -140,10 +155,16 @@ test.describe('Passwork source template (passwork-source REQ-PWK-002)', () => {
 				headers,
 				data: { source: null, status: 'unconfigured', lastProbe: null },
 			})
-			await request.delete(`${OR_BASE}/source/${sourceId}`, { failOnStatusCode: false, headers })
+			await request.delete(`${OR_BASE}/source/${sourceId}`, {
+				failOnStatusCode: false,
+				headers,
+			})
 		}
 		if (credentialId !== '') {
-			await request.delete(`${CREDENTIALS}/${credentialId}`, { failOnStatusCode: false, headers })
+			await request.delete(`${CREDENTIALS}/${credentialId}`, {
+				failOnStatusCode: false,
+				headers,
+			})
 		}
 	})
 
@@ -152,7 +173,10 @@ test.describe('Passwork source template (passwork-source REQ-PWK-002)', () => {
 		page,
 		request,
 	}) => {
-		test.skip(connectionId === '', 'keepiq is not installed here, so no passwork connection is declared')
+		test.skip(
+			connectionId === '',
+			'keepiq is not installed here, so no passwork connection is declared',
+		)
 		const before = await passworkRow(request)
 		test.skip(
 			Boolean(before?.source),
@@ -161,28 +185,44 @@ test.describe('Passwork source template (passwork-source REQ-PWK-002)', () => {
 
 		const sink = trackErrors(page)
 		await navTo(page, 'App connections', '/connections')
-		await page.getByRole('button', { name: /Actions/i }).first().click()
-		await page.getByRole('menuitem', { name: /Add integration/i }).first().click()
+		await page
+			.getByRole('button', { name: /Actions/i })
+			.first()
+			.click()
+		await page
+			.getByRole('menuitem', { name: /Add integration/i })
+			.first()
+			.click()
 
 		const dialog = appDialog(page)
 		await expect(dialog).toBeVisible({ timeout: 10_000 })
-		const connectionSelect = dialog.getByTestId('link-source-connection').locator('input').first()
+		const connectionSelect = dialog
+			.getByTestId('link-source-connection')
+			.locator('input')
+			.first()
 		await connectionSelect.click()
 		await connectionSelect.fill('Passwork')
 		// The one match is highlighted; Enter picks it, as a keyboard user would.
 		await expect(page.getByText(/sync \(keepiq\)/).first()).toBeVisible()
 		await connectionSelect.press('Enter')
-		await expect(dialog.getByTestId('link-source-connection')).toContainText('Passwork sync')
+		await expect(dialog.getByTestId('link-source-connection')).toContainText(
+			'Passwork sync',
+		)
 
 		// The connection declares the template, so the dialog offers it.
-		const template = dialog.getByRole('radio', { name: /from the template passwork/i })
+		const template = dialog.getByRole('radio', {
+			name: /from the template passwork/i,
+		})
 		await expect(template).toBeVisible()
 		await template.check({ force: true })
 		await expect(template).toBeChecked()
 		await dialog.getByTestId('link-source-save').click()
 
 		// Linked at once. The template ships disabled with no URL, so this first probe fails.
-		await expect(dialog.getByTestId('link-source-probe')).toContainText('Linked', { timeout: 30_000 })
+		await expect(dialog.getByTestId('link-source-probe')).toContainText(
+			'Linked',
+			{ timeout: 30_000 },
+		)
 
 		const linked = await passworkRow(request)
 		sourceId = String(linked?.source ?? '')
@@ -200,10 +240,16 @@ test.describe('Passwork source template (passwork-source REQ-PWK-002)', () => {
 			data: {
 				location: mockUrl,
 				isEnabled: true,
-				configuration: { ...configuration, authentication: { credentialId } },
+				configuration: {
+					...configuration,
+					authentication: { credentialId },
+				},
 			},
 		})
-		expect(configured.status(), `configuring the source: ${await configured.text()}`).toBeLessThan(300)
+		expect(
+			configured.status(),
+			`configuring the source: ${await configured.text()}`,
+		).toBeLessThan(300)
 
 		seen.length = 0
 		const probed = await request.post(`${APP_API}/connections/probe`, {
@@ -214,8 +260,13 @@ test.describe('Passwork source template (passwork-source REQ-PWK-002)', () => {
 		expect(probed.status(), `probing keepiq: ${await probed.text()}`).toBe(200)
 
 		// The probe reads the vault list with the access token, in the raw format.
-		const vaultReads = seen.filter((req) => req.method === 'GET' && req.path.startsWith('/api/v1/vaults'))
-		expect(vaultReads.length, `the mock saw: ${JSON.stringify(seen)}`).toBeGreaterThan(0)
+		const vaultReads = seen.filter(
+			(req) => req.method === 'GET' && req.path.startsWith('/api/v1/vaults'),
+		)
+		expect(
+			vaultReads.length,
+			`the mock saw: ${JSON.stringify(seen)}`,
+		).toBeGreaterThan(0)
 		expect(vaultReads[0].authorization).toBe(`Bearer ${ACCESS_TOKEN}`)
 		expect(vaultReads[0].responseFormat).toBe('raw')
 
@@ -224,9 +275,12 @@ test.describe('Passwork source template (passwork-source REQ-PWK-002)', () => {
 
 		// No body kept: neither the row nor any call record of the source holds the answer.
 		expect(JSON.stringify(after)).not.toContain(BODY_MARKER)
-		const logs = await request.get(`${OR_BASE}/call_log?source=${sourceId}&_limit=50`, {
-			failOnStatusCode: false,
-		})
+		const logs = await request.get(
+			`${OR_BASE}/call_log?source=${sourceId}&_limit=50`,
+			{
+				failOnStatusCode: false,
+			},
+		)
 		if (logs.status() === 200) {
 			expect(await logs.text()).not.toContain(BODY_MARKER)
 		}

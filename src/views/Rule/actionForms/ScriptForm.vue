@@ -21,7 +21,12 @@
 			placeholder="item.body.reshaped = true&#10;return item"
 			@input="(event) => patch('source', event.target.value)" />
 		<p class="action-form__hint">
-			{{ t('integriq', 'The script gets the request as item (method, path, query, headers and body) and returns it. It has no network and never sees credentials.') }}
+			{{
+				t(
+					'integriq',
+					'The script gets the request as item (method, path, query, headers and body) and returns it. It has no network and never sees credentials.',
+				)
+			}}
 		</p>
 		<NcTextField
 			:label="t('integriq', 'Time limit (ms)')"

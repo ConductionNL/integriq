@@ -2170,7 +2170,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param array $serializedObject The serialized object (if the object is not available).
 	 * @param array $extend Optional extend spec controlling which refs are inlined.
 	 *
-	 * @return array|null The serialized object including substituted pointers.
+	 * @return array The serialized object including substituted pointers.
 	 *
 	 * @throws ContainerExceptionInterface
 	 * @throws NotFoundExceptionInterface

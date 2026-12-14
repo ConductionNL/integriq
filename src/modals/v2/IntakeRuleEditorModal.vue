@@ -183,7 +183,9 @@
 						:inputLabel="t('integriq', 'Case type')"
 						:disabled="saving"
 						data-testid="intake-rule-mapping-case-type"
-						@update:modelValue="updateFixedValue(index, $event ? $event.id : '')" />
+						@update:modelValue="
+							updateFixedValue(index, $event ? $event.id : '')
+						" />
 					<NcTextField
 						v-else-if="row.fixed"
 						:modelValue="fixedValueOf(row)"
@@ -702,7 +704,8 @@ export default {
 				fetchDossiqCaseTypes(),
 			])
 			// No dossiq is normal: the fixed caseType row then stays a text field.
-			this.dossiqCaseTypes = dossiqCaseTypes.status === 'fulfilled' ? dossiqCaseTypes.value : []
+			this.dossiqCaseTypes =
+				dossiqCaseTypes.status === 'fulfilled' ? dossiqCaseTypes.value : []
 			this.channelsLoading = false
 			this.caseTypesLoading = false
 
@@ -798,9 +801,11 @@ export default {
 		 * @return {boolean} True when the case type picker applies.
 		 */
 		isDossiqCaseTypeRow(row) {
-			return this.draft.targetSchema === 'case'
+			return (
+				this.draft.targetSchema === 'case'
 				&& row.target === 'caseType'
 				&& this.dossiqCaseTypes.length > 0
+			)
 		},
 
 		/**

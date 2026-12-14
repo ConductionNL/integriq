@@ -19,7 +19,11 @@
 <template>
 	<CnDialog
 		v-if="open && source"
-		:name="mode === 'preview' ? t('integriq', 'Preview run') : t('integriq', 'Run now')"
+		:name="
+			mode === 'preview'
+				? t('integriq', 'Preview run')
+				: t('integriq', 'Run now')
+		"
 		size="normal"
 		@closing="onClose">
 		<div class="cn-directory-run" data-testid="directory-run-modal">

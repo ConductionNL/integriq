@@ -39,7 +39,11 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 				return h('div', this.$slots.default?.())
 			},
 		})
-	return { CnDialog: (await import('@nextcloud/vue')).CnDialog, CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
+	return {
+		CnDialog: (await import('@nextcloud/vue')).CnDialog,
+		CnTab: stub('CnTab'),
+		CnTabs: stub('CnTabs'),
+	}
 })
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')

@@ -240,9 +240,18 @@ test.describe('Flows — the shared canvas, scoped to app=openconnector', () => 
 		// health dot (`data-health`) plus the last-run badge. The seeded flow is
 		// enabled and has never run.
 		const row = page.getByTestId('cn-object-row').filter({ hasText: FLOW_NAME })
-		await expect(row.getByRole('switch'), 'enabled state: the seeded flow is enabled').toBeChecked()
-		await expect(row.getByTestId('flow-health'), 'last-run status: the health dot').toHaveAttribute('data-health', /.+/)
-		await expect(row.locator('.cn-status-badge'), 'last-run status: the last-run badge').toBeVisible()
+		await expect(
+			row.getByRole('switch'),
+			'enabled state: the seeded flow is enabled',
+		).toBeChecked()
+		await expect(
+			row.getByTestId('flow-health'),
+			'last-run status: the health dot',
+		).toHaveAttribute('data-health', /.+/)
+		await expect(
+			row.locator('.cn-status-badge'),
+			'last-run status: the last-run badge',
+		).toBeVisible()
 	})
 
 	// `flow-engine-unification` is an OpenRegister change name, not a capability

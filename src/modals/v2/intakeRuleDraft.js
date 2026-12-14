@@ -95,9 +95,11 @@ export function draftFromRule(rule) {
 		targetSchema: text(rule.targetSchema),
 		// A fixed value ({type: 'const', value}) rides along untouched, so
 		// saving the dialog never turns it into the text "[object Object]".
-		mappings: Object.entries(mapping).map(([target, source]) => (isPlainObject(source)
-			? { target, source: '', fixed: source }
-			: { target, source: text(source) })),
+		mappings: Object.entries(mapping).map(([target, source]) =>
+			isPlainObject(source)
+				? { target, source: '', fixed: source }
+				: { target, source: text(source) },
+		),
 		locationField: text(rule.locationField),
 		order: Number.isInteger(rule.order) ? rule.order : DEFAULT_ORDER,
 		isEnabled: rule.isEnabled !== false,
