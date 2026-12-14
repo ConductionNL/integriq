@@ -1,3 +1,5 @@
+import type { Page, Request } from '@playwright/test'
+
 /*
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -6,7 +8,6 @@
  * the rate-limit block (openspec/specs/consumer-management/spec.md).
  */
 import { expect, test } from '@playwright/test'
-import type { Page, Request } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
