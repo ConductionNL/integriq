@@ -1,3 +1,5 @@
+import type { APIRequestContext } from '@playwright/test'
+
 /*
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -6,7 +8,6 @@
  * (openspec/specs/consumer-management/spec.md, REQ-CON-SUB-001).
  */
 import { expect, test } from '@playwright/test'
-import type { APIRequestContext } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
