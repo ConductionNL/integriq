@@ -155,6 +155,26 @@ class MappingsControllerTest extends TestCase {
 	}//end testAnInvalidResultReportsTheSchemaErrors()
 
 	/**
+	 * An inputObject that is not an object is a 400 naming the field, and the
+	 * mapping engine is never called with it (it only maps arrays).
+	 *
+	 * @return void
+	 */
+	public function testANonObjectInputIs400(): void {
+		foreach (['{"a":1}', 5, true] as $input) {
+			$mapping = $this->createMock(MappingService::class);
+			$mapping->expects($this->never())->method('executeMapping');
+
+			$sourceMapping = $this->createMock(SourceMappingService::class);
+			$params = ['inputObject' => $input, 'mapping' => ['mapping' => ['b' => 'a']]];
+			$response = $this->controller($params, null, null, $mapping)->test($sourceMapping);
+
+			$this->assertSame(400, $response->getStatus());
+			$this->assertSame('`inputObject` must be a JSON object', $response->getData()['message']);
+		}
+	}//end testANonObjectInputIs400()
+
+	/**
 	 * Without OpenRegister nothing can be saved: 412.
 	 *
 	 * @return void

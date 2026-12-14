@@ -98,6 +98,12 @@ class ApprovalsController extends Controller {
 		}
 
 		$status = $this->request->getParam('status');
+		// `?status[]=pending` arrives as an array; listFor() takes ?string, so it
+		// reached the service as a TypeError: an HTML 500 instead of a refusal.
+		if ($status !== null && is_string($status) === false) {
+			return new JSONResponse(['error' => $this->l->t('`status` must be a single value')], Http::STATUS_BAD_REQUEST);
+		}
+
 		$rows = $this->approvalService->listFor(user: $user, statusFilter: $status);
 
 		return new JSONResponse(['results' => array_map([$this, 'summarize'], $rows)]);
