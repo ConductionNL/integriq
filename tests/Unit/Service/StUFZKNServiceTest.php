@@ -266,6 +266,36 @@ class StUFZKNServiceTest extends TestCase {
 	}//end buildZakLk01Xml()
 
 	/**
+	 * A namespaced zakLv01 echoes its referentienummer as crossRefnummer,
+	 * whether stuurgegevens is in the ZKN (3.10) or the StUF namespace.
+	 *
+	 * @return void
+	 */
+	public function testHandleZakLv01EchoesTheReferentienummerOfANamespacedMessage(): void {
+		$this->orObjectService->method('findAll')->willReturn(['results' => [], 'total' => 0]);
+
+		$seen = [];
+		$this->xmlBuilder->method('buildZakLa01')->willReturnCallback(
+			static function (array $cases, array $stuurgegevens) use (&$seen): string {
+				$seen[] = ($stuurgegevens['crossRefnummer'] ?? null);
+				return '<La01/>';
+			}
+		);
+
+		foreach (['ZKN', 'StUF'] as $prefix) {
+			$soapXml = str_replace(
+				search: '<ZKN:zakLv01>',
+				replace: '<ZKN:zakLv01><'.$prefix.':stuurgegevens><StUF:berichtcode>Lv01</StUF:berichtcode>'
+					.'<StUF:referentienummer>REF-'.$prefix.'</StUF:referentienummer></'.$prefix.':stuurgegevens>',
+				subject: $this->buildZakLv01Xml(zaakidentificatie: 'ZAAK-2024-001')
+			);
+			$this->service->handleZakLv01(soapXml: $soapXml, stuurgegevens: $this->stuurgegevens);
+		}
+
+		$this->assertSame(expected: ['REF-ZKN', 'REF-StUF'], actual: $seen);
+	}//end testHandleZakLv01EchoesTheReferentienummerOfANamespacedMessage()
+
+	/**
 	 * Build a minimal zakLv01 SOAP query.
 	 *
 	 * @param string $zaakidentificatie The zaak identifier to query.
