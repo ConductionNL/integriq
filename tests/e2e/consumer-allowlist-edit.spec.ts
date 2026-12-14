@@ -49,15 +49,6 @@ async function openEditor(page: Page, name: string) {
 	return dialog
 }
 
-/** Opens the create form from the Consumers page. */
-async function openCreate(page: Page) {
-	await page.goto(`${APP_BASE}/consumers`, { waitUntil: 'domcontentloaded' })
-	await page.getByRole('button', { name: /^(\+ )?Add/ }).first().click()
-	const dialog = page.getByRole('dialog')
-	await expect(dialog.locator('.cn-consumer-editor')).toBeVisible({ timeout: 20_000 })
-	return dialog
-}
-
 /** Clicks Save and returns the write request the editor sent. */
 async function save(page: Page, dialog: ReturnType<Page['getByRole']>): Promise<Request> {
 	const write = page.waitForRequest((req) =>
@@ -68,13 +59,6 @@ async function save(page: Page, dialog: ReturnType<Page['getByRole']>): Promise<
 	return req
 }
 
-/** Adds one entry to a taggable allowlist select. */
-async function addEntry(page: Page, dialog: ReturnType<Page['getByRole']>, label: string, value: string) {
-	const combo = dialog.getByRole('combobox', { name: label })
-	await combo.click()
-	await page.keyboard.type(value)
-	await page.keyboard.press('Enter')
-}
 
 
 test.describe('consumer editor: editing an allowlist', () => {
