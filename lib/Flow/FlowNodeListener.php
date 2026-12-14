@@ -82,6 +82,7 @@ class FlowNodeListener implements IEventListener {
 	 * @param IBabsAgendaItemNode $ibabsAgendaItemNode Places a document on an iBabs agenda (#1497).
 	 * @param DsoAdviesverzoekNode $dsoAdviesverzoekNode Sends a DSO-SWF adviesverzoek (#1536).
 	 * @param ResolveReferencesNode $resolveReferencesNode Rewrites embedded origin ids into target ids (#1968).
+	 * @param SourceProbeNode $sourceProbeNode Checks whether a source answers, and its certificate end.
 	 */
 	public function __construct(
 		private readonly SourceCallNode $sourceCallNode,
@@ -105,6 +106,7 @@ class FlowNodeListener implements IEventListener {
 		private readonly IBabsAgendaItemNode $ibabsAgendaItemNode,
 		private readonly DsoAdviesverzoekNode $dsoAdviesverzoekNode,
 		private readonly ResolveReferencesNode $resolveReferencesNode,
+		private readonly SourceProbeNode $sourceProbeNode,
 	) {
 
 	}//end __construct()
@@ -148,6 +150,7 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->ibabsAgendaItemNode);
 		$event->registerNode(node: $this->dsoAdviesverzoekNode);
 		$event->registerNode(node: $this->resolveReferencesNode);
+		$event->registerNode(node: $this->sourceProbeNode);
 
 	}//end handle()
 }//end class

@@ -327,6 +327,34 @@ XML;
 	}//end testMissingIdentificatieThrows()
 
 	/**
+	 * An edcLk01 whose document names no related zaak is refused as untranslatable,
+	 * not left to fail with a TypeError further down.
+	 *
+	 * @return void
+	 */
+	public function testEdcLk01WithoutRelatedZaakThrows(): void {
+		$xml = (string)preg_replace('#<zkn:isRelevantVoor>.*</zkn:isRelevantVoor>#s', '', $this->edcLk01());
+
+		$this->expectException(StufZknTranslationException::class);
+		$this->expectExceptionMessage('isRelevantVoor/gerelateerde');
+		$this->translator->translate($xml);
+
+	}//end testEdcLk01WithoutRelatedZaakThrows()
+
+	/**
+	 * An isRelevantVoor without a gerelateerde is refused the same way.
+	 *
+	 * @return void
+	 */
+	public function testEdcLk01WithEmptyIsRelevantVoorThrows(): void {
+		$xml = (string)preg_replace('#<zkn:isRelevantVoor>.*</zkn:isRelevantVoor>#s', '<zkn:isRelevantVoor/>', $this->edcLk01());
+
+		$this->expectException(StufZknTranslationException::class);
+		$this->translator->translate($xml);
+
+	}//end testEdcLk01WithEmptyIsRelevantVoorThrows()
+
+	/**
 	 * An envelope with neither zakLk01 nor edcLk01 is rejected.
 	 *
 	 * @return void

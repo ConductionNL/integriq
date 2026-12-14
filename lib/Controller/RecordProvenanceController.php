@@ -15,7 +15,7 @@
  *
  * @link https://github.com/ConductionNL/integriq
  *
- * @spec openspec/specs/synchronization/spec.md
+ * @spec openspec/specs/synced-from-tab/spec.md#requirement-a-record-says-where-it-was-synchronized-from
  */
 
 declare(strict_types=1);
@@ -39,7 +39,7 @@ use Throwable;
 /**
  * Answers only for a record the caller may read: the read is checked first, under OpenRegister's rights.
  *
- * @spec openspec/specs/synchronization/spec.md
+ * @spec openspec/specs/synced-from-tab/spec.md#requirement-a-record-says-where-it-was-synchronized-from
  */
 class RecordProvenanceController extends Controller {
 

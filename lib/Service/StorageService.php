@@ -268,11 +268,11 @@ class StorageService {
 	 */
 	private function attemptCloseUpload(array $folderContents, File $target, int $numParts): bool {
 		$folder = $folderContents[0]->getParent();
-		if ($this->partNumbers(folderContents: $folderContents, target: $target) !== range(start: 1, end: $numParts)) {
+		if (array_values($this->partNumbers(folderContents: $folderContents, target: $target)) !== range(start: 1, end: $numParts)) {
 			return false;
 		}
 
-		$totalContent = $this->takeContents(folderContents: $folderContents);
+		$totalContent = $this->takeContents(folderContents: $folderContents, target: $target);
 		if ($folder->getDirectoryListing() === []) {
 			$folder->delete();
 		}
@@ -283,28 +283,29 @@ class StorageService {
 	}//end attemptCloseUpload()
 
 	/**
-	 * The part numbers of the part files in the folder.
+	 * The part numbers of the part files in the folder, in numeric order.
 	 *
-	 * The numbers are in name order and keep their listing keys, so they only
-	 * equal 1..n when the listing already holds exactly those parts in order.
+	 * Numeric, not name order: by name 10.part sorts before 2.part, so an
+	 * upload of ten or more parts never equalled 1..n. Files that are not
+	 * parts of the target do not count.
 	 *
 	 * @param \OCP\Files\Node[] $folderContents The contents of the folder containing the partial files.
 	 * @param File               $target         The target file; its extension names the parts.
 	 *
-	 * @return array<int,int> Listing key => part number.
+	 * @return array<int,int> Listing key => part number, ordered by part number.
 	 *
 	 * @spec openspec/specs/storage-uploads/spec.md
 	 */
 	private function partNumbers(array $folderContents, File $target): array {
-		$partNames = $this->partNames(folderContents: $folderContents, target: $target);
-		asort($partNames);
-
-		return array_map(
+		$numbers = array_map(
 			function ($filename) use ($target) {
 				return intval(str_replace(search: ".part.{$target->getExtension()}", replace: '', subject: $filename));
 			},
-			$partNames
+			$this->partNames(folderContents: $folderContents, target: $target)
 		);
+		asort($numbers, SORT_NUMERIC);
+
+		return $numbers;
 	}//end partNumbers()
 
 	/**
@@ -328,20 +329,21 @@ class StorageService {
 	}//end partNames()
 
 	/**
-	 * Read every file in the folder, in name order, and delete it.
+	 * Read the target's part files, in part order, and delete them.
+	 *
+	 * Any other file in the folder is left where it is.
 	 *
 	 * @param \OCP\Files\Node[] $folderContents The contents of the folder containing the partial files.
+	 * @param File               $target         The target file; its extension names the parts.
 	 *
-	 * @return string The files' contents, joined.
+	 * @return string The parts' contents, joined.
 	 *
 	 * @spec openspec/specs/storage-uploads/spec.md
 	 */
-	private function takeContents(array $folderContents): string {
-		$files = array_combine($this->namesOf(folderContents: $folderContents), $folderContents);
-		ksort($files);
-
+	private function takeContents(array $folderContents, File $target): string {
 		$totalContent = '';
-		foreach ($files as $filePart) {
+		foreach (array_keys($this->partNumbers(folderContents: $folderContents, target: $target)) as $key) {
+			$filePart = $folderContents[$key];
 			if ($filePart instanceof File === false) {
 				continue;
 			}

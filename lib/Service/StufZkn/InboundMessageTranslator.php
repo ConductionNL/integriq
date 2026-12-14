@@ -310,15 +310,20 @@ class InboundMessageTranslator {
 	 * @param string $identification The already-validated, non-empty identificatie.
 	 *
 	 * @return array<string, mixed> The normalised document fields — see design.md's inbound field table.
+	 *
+	 * @throws StufZknTranslationException When the document names no related zaak (isRelevantVoor/gerelateerde).
 	 */
 	private function extractDocumentFields(SimpleXMLElement $object, string $identification): array {
-		// A document without isRelevantVoor/gerelateerde names no case: read
-		// that as no case identificatie (as a nil one already is), not as a
-		// TypeError that escapes the Fo03 handling of the caller.
-		$gerelateerde = $object->children(StufZknNamespaces::ZKN)->isRelevantVoor?->children(StufZknNamespaces::ZKN)?->gerelateerde;
-		$zaakIdentificatie = null;
-		if ($gerelateerde instanceof SimpleXMLElement === true && count($gerelateerde) > 0) {
-			$zaakIdentificatie = $this->readField(parent: $gerelateerde, name: 'identificatie');
+		$isRelevantFor = $object->children(StufZknNamespaces::ZKN)->isRelevantVoor;
+		$gerelateerde = null;
+		if (count($isRelevantFor) > 0) {
+			$gerelateerde = $isRelevantFor->children(StufZknNamespaces::ZKN)->gerelateerde;
+		}
+
+		if ($gerelateerde === null || count($gerelateerde) === 0) {
+			throw new StufZknTranslationException(
+				message: 'StUF-ZKN edcLk01 object is missing `isRelevantVoor/gerelateerde` (the related zaak).'
+			);
 		}
 
 		return [
@@ -332,7 +337,7 @@ class InboundMessageTranslator {
 			'auteur' => $this->readField(parent: $object, name: 'auteur'),
 			'versie' => $this->readField(parent: $object, name: 'versie'),
 			'bestandsnaam' => $this->readField(parent: $object, name: 'bestandsnaam'),
-			'zaakIdentificatie' => $zaakIdentificatie,
+			'zaakIdentificatie' => $this->readField(parent: $gerelateerde, name: 'identificatie'),
 		];
 
 	}//end extractDocumentFields()
