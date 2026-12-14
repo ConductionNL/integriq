@@ -260,4 +260,99 @@ test.describe('Rule detail page editor', () => {
 		const stored = (await find(api, 'rule', id)).conditions
 		expect(stored === undefined || stored === null || JSON.stringify(stored) === '{}', JSON.stringify(stored)).toBeTruthy()
 	})
+	test('the picked action type is saved at the top-level type the engine dispatches on', async ({ page }) => {
+		// @e2e rule-editor-ui::the-picked-type-reaches-the-property-the-engine-reads
+		const id = await seedRule('top-level type')
+		const main = await openRule(page, id)
+		await pick(page, main.getByRole('combobox', { name: 'Action type' }), 'Error')
+		await save(page, main)
+
+		const stored = await find(api, 'rule', id)
+		expect(stored.type).toBe('error')
+		expect(stored.configuration?.type).toBe('error')
+	})
+
+	test('editing a mapping rule adds no error configuration', async ({ page }) => {
+		// @e2e rule-editor-ui::a-non-error-rule-gains-no-error-configuration
+		const id = await seedRule('no error bag')
+		const main = await openRule(page, id)
+		await main.getByRole('textbox', { name: 'Name *' }).fill(`${runId} no error bag renamed`)
+		await save(page, main)
+
+		const stored = await find(api, 'rule', id)
+		expect(stored.name).toBe(`${runId} no error bag renamed`)
+		expect(stored.type).toBe('mapping')
+		expect(stored.configuration ?? {}).not.toHaveProperty('error')
+	})
+
+	test('configuration keys of other action types survive an edit', async ({ page }) => {
+		// @e2e rule-editor-ui::sibling-configuration-keys-survive-an-edit
+		const siblings = {
+			authentication: { type: 'apikey', keys: ['k-one', 'k-two'] },
+			error: { code: 418, name: 'Teapot', message: 'kept', includeJsonLogicResult: true },
+			synchronization: 'sync-kept',
+		}
+		const id = await seedRule('siblings', { configuration: { type: 'mapping', mapping: '', ...siblings } })
+		const main = await openRule(page, id)
+		await main.getByRole('textbox', { name: 'Description' }).fill('only the description changes')
+		await save(page, main)
+
+		const stored = await find(api, 'rule', id)
+		expect(stored.description).toBe('only the description changes')
+		expect(stored.configuration).toMatchObject(siblings)
+	})
+
+	test('an action form writes only its own configuration slot', async ({ page }) => {
+		// @e2e rule-editor-ui::a-form-edits-only-its-own-configuration-shape
+		const id = await seedRule('own slot', {
+			type: 'extend_input',
+			configuration: { type: 'extend_input', extend_input: { properties: ['case.owner'] }, mapping: 'mapping-kept' },
+		})
+		const main = await openRule(page, id)
+		const property = main.getByRole('textbox', { name: 'Property (dot path)' })
+		await expect(property).toHaveValue('case.owner')
+		const put = page.waitForRequest((r) => r.method() === 'PUT' && /\/objects\/integriq\/rule\//.test(r.url()))
+		await property.fill('case.assignee')
+		await save(page, main)
+
+		const sent = (await put).postDataJSON().configuration
+		expect(sent.extend_input).toEqual({ properties: ['case.assignee'] })
+		expect(sent.mapping).toBe('mapping-kept')
+		const stored = await find(api, 'rule', id)
+		expect(stored.configuration.extend_input).toEqual({ properties: ['case.assignee'] })
+		expect(stored.configuration.mapping).toBe('mapping-kept')
+	})
+
+	test('each property row has a remove button named Remove row', async ({ page }) => {
+		// @e2e rule-editor-ui::a-screen-reader-announces-the-remove-buttons-purpose
+		const id = await seedRule('remove rows', {
+			type: 'extend_input',
+			configuration: { type: 'extend_input', extend_input: { properties: ['a.one', 'b.two'] } },
+		})
+		const main = await openRule(page, id)
+		const remove = main.getByRole('button', { name: 'Remove row', exact: true })
+		await expect(remove).toHaveCount(2)
+		await remove.first().click()
+		await expect(remove).toHaveCount(1)
+		await expect(main.getByRole('textbox', { name: 'Property (dot path)' })).toHaveValue('b.two')
+	})
+
+	test('text that is not a JSON array in the merge slot is refused, not stored', async ({ page }) => {
+		// @e2e rule-editor-ui::invalid-json-slot-input-is-rejected-gracefully
+		const merge = { merge: [[1], [2]] }
+		const id = await seedRule('json slot', { conditions: { and: [merge] } })
+		const main = await openRule(page, id)
+		const slot = main.getByRole('textbox', { name: /Arrays to merge/ })
+		await expect(slot).toBeVisible()
+
+		await slot.fill('{"not": "an array"}')
+		await expect(main.locator('.rule-condition-leaf__error')).toHaveText('merge expects a JSON array')
+		await slot.fill('[[1], [2')
+		await expect(main.locator('.rule-condition-leaf__error')).toContainText('Invalid JSON')
+
+		// The tree still holds the last valid value.
+		await rawToggle(main).click()
+		const tree = JSON.parse(await rawEditor(main).inputValue())
+		expect(tree.and[0]).toEqual(merge)
+	})
 })
