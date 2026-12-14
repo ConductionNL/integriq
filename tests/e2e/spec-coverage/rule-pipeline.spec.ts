@@ -26,6 +26,52 @@ import { APP_BASE } from './_helpers.ts'
 // REQ-RULE-UI-001: Rule Management UI
 // ---------------------------------------------------------------------------
 
+const OR_RULES = '/index.php/apps/openregister/api/objects/integriq/rule'
+
+test.describe('REQ-RULE-UI-001: Rule detail page of an existing rule', () => {
+	const RUN = `e2e-rule-${Date.now().toString(36)}`
+	let ruleId = ''
+
+	test.use({ extraHTTPHeaders: { 'OCS-APIRequest': 'true' } })
+
+	test.beforeAll(async ({ request }) => {
+		const resp = await request.post(OR_RULES, {
+			data: {
+				name: `${RUN} rule`,
+				description: 'Created by the rule detail e2e',
+				action: 'GET',
+				timing: 'before',
+				type: 'error',
+				configuration: { error: { code: 418, message: 'teapot' } },
+				order: 7,
+			},
+			failOnStatusCode: false,
+		})
+		expect([200, 201]).toContain(resp.status())
+		const body = await resp.json()
+		ruleId = String(body.uuid ?? body.id ?? body['@self']?.id ?? '')
+		expect(ruleId).not.toBe('')
+	})
+
+	test.afterAll(async ({ request }) => {
+		if (ruleId) {
+			await request.delete(`${OR_RULES}/${ruleId}`, { failOnStatusCode: false })
+		}
+	})
+
+	// @e2e rule-pipeline::rule-detail-page-renders-for-an-existing-rule
+	test('Rule detail shows the stored rule name and order, not an error', async ({
+		page,
+	}) => {
+		await page.goto(`${APP_BASE}/rules/${ruleId}`, { waitUntil: 'domcontentloaded' })
+		await expect(page.getByLabel(/^Name/).first()).toHaveValue(`${RUN} rule`, {
+			timeout: 30_000,
+		})
+		await expect(page.getByLabel(/^Order/).first()).toHaveValue('7')
+		await expect(page.getByText(/not found|something went wrong/i)).toHaveCount(0)
+	})
+})
+
 test.describe('REQ-RULE-UI-001: Rule detail page', () => {
 	// @e2e rule-pipeline::rule-detail-page-renders-for-an-existing-rule
 	test('Rule detail URL renders app-content without crashing', async ({
