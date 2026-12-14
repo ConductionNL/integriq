@@ -2838,19 +2838,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $object;
 		}
 
+		// Read as a boolean the way extendInputFetchObjectBeforeConditions is, so
+		// true, 1, '1', 'true', 'yes' and 'on' fetch while false, 0, '0', 'false'
+		// and null do not. The former loose switch's `case 0` made false fetch.
 		$fetchObject = false;
 		if (isset($targetConfig['extend_input_fetch_object']) === true) {
-			// Loose comparison on purpose: it decides which configured values fetch.
-			switch ($targetConfig['extend_input_fetch_object']) {
-				case 0:
-				case true:
-				case 'true':
-					$fetchObject = true;
-					break;
-				default:
-					$fetchObject = false;
-					break;
-			}
+			$fetchObject = filter_var($targetConfig['extend_input_fetch_object'], FILTER_VALIDATE_BOOLEAN) === true;
 		}
 
 		$extendedObject = $this->processExtendInputRule(
