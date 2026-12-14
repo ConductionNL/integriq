@@ -15,11 +15,11 @@
  * again; no sync is run.
  */
 
+import type { ApiClient } from './workflows/_fixture.ts'
+
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 import { createObject, deleteObject, find, idOf, makeApiClient, makeRunId } from './workflows/_fixture.ts'
-
-import type { ApiClient } from './workflows/_fixture.ts'
 
 const RUN = makeRunId()
 const NAME = `e2e-sync-config-${RUN}`

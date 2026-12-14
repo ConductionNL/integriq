@@ -1,3 +1,4 @@
+import { expect, test } from '@playwright/test'
 /*
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -9,7 +10,6 @@
  * traces of that kind.
  */
 import { randomUUID } from 'node:crypto'
-import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
