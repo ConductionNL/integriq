@@ -67,7 +67,6 @@ use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
-use OCA\Integriq\Service\Passwork\BrokerPassworkCredentialStore;
 use OCA\Integriq\Service\Passwork\PassworkSession;
 use OCA\Integriq\Service\Passwork\PassworkSourceCall;
 use OCA\Integriq\Service\Residency\EgressResidencyPolicy;
@@ -84,7 +83,6 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
-use OCP\Lock\ILockingProvider;
 use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Client\RequestExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -128,8 +126,8 @@ class CallService implements CallServiceInterface {
 	/**
 	 * Sends the calls of a `passwork-session` source (passwork-source REQ-PWK-001).
 	 *
-	 * Built on first use ({@see self::passworkCall()}) from the broker-backed
-	 * credential store and this service's own client, like the egress guard. A test sets it directly.
+	 * Built on first use ({@see self::passworkCall()}) from the injected session
+	 * and this service's own client, which a test replaces after construction.
 	 *
 	 * @var PassworkSourceCall|null
 	 */
@@ -276,6 +274,7 @@ class CallService implements CallServiceInterface {
 	 * @param BodyCapturePolicyInterface $bodyCapturePolicy Decides whether call bodies are stored (outbound-call-log-investigation-window).
 	 * @param CaseSystemOperations|null $caseSystemOperations Answers case-system sources in-process (case-system-operations-for-decidiq).
 	 * @param SourcePacer|null $pacer Spaces calls to a paced source (sources-outbound-rate-limit-pacing); no pacing when null.
+	 * @param PassworkSession|null $passworkSession The `passwork-session` login (passwork-source REQ-PWK-001); such a source is refused when null.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
@@ -290,6 +289,7 @@ class CallService implements CallServiceInterface {
 		private readonly BodyCapturePolicyInterface $bodyCapturePolicy,
 		private readonly ?CaseSystemOperations $caseSystemOperations = null,
 		private readonly ?SourcePacer $pacer = null,
+		private readonly ?PassworkSession $passworkSession = null,
 	) {
 		$this->client = new Client([]);
 		// NO AUTOESCAPE: this environment renders headers/query/body values for
@@ -1484,8 +1484,6 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return PassworkSourceCall|null
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `\OCP\Server::get()` is the public container accessor.
-	 *
 	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-a-source-can-log-in-with-a-passwork-session-req-pwk-001
 	 */
 	private function passworkCall(ObjectEntity $source): ?PassworkSourceCall {
@@ -1494,14 +1492,7 @@ class CallService implements CallServiceInterface {
 		}
 
 		if ($this->passworkSourceCall === null) {
-			$this->passworkSourceCall = new PassworkSourceCall(
-				session: new PassworkSession(
-					store: \OCP\Server::get(BrokerPassworkCredentialStore::class),
-					client: $this->client,
-					lockingProvider: \OCP\Server::get(ILockingProvider::class),
-				),
-				client: $this->client,
-			);
+			$this->passworkSourceCall = new PassworkSourceCall(session: $this->passworkSession, client: $this->client);
 		}
 
 		return $this->passworkSourceCall;

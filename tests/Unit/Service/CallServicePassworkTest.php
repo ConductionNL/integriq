@@ -33,7 +33,6 @@ use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\Passwork\PassworkCredentialStore;
 use OCA\Integriq\Service\Passwork\PassworkSession;
-use OCA\Integriq\Service\Passwork\PassworkSourceCall;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -107,9 +106,11 @@ final class CallServicePassworkTest extends TestCase {
 	/**
 	 * A CallService whose client answers like Passwork: access-1 has expired, access-2 is live.
 	 *
+	 * @param bool $withSession Whether the Passwork session is injected.
+	 *
 	 * @return CallService
 	 */
-	private function service(): CallService {
+	private function service(bool $withSession = true): CallService {
 		$objectService = $this->createMock(originalClassName: ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function ($object = [], ObjectSaveOptions $options = new ObjectSaveOptions()) {
@@ -133,21 +134,6 @@ final class CallServicePassworkTest extends TestCase {
 		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
 		$brokered->method('hasCredentialRef')->willReturn(false);
 
-		$service = new CallService(
-			objectService: $objectService,
-			loader: new ArrayLoader([]),
-			authenticationService: $this->createMock(originalClassName: AuthenticationService::class),
-			appConfig: $appConfig,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
-			brokeredCallService: $brokered,
-			sensitiveFieldRegistry: new SensitiveFieldRegistry(),
-			bodyCapturePolicy: new BodyCapturePolicy(
-				appConfig: $appConfig,
-				clock: $clock,
-				userSession: $this->createMock(originalClassName: IUserSession::class)
-			),
-		);
-
 		$this->client = $this->createMock(originalClassName: Client::class);
 		$this->client->method('request')->willReturnCallback(
 			function (string $method, string $url, array $options = []): Response {
@@ -163,15 +149,24 @@ final class CallServicePassworkTest extends TestCase {
 				return new Response(200, ['Content-Type' => 'application/json'], '{"vaults":[]}');
 			}
 		);
+		$service = new CallService(
+			objectService: $objectService,
+			loader: new ArrayLoader([]),
+			authenticationService: $this->createMock(originalClassName: AuthenticationService::class),
+			appConfig: $appConfig,
+			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			brokeredCallService: $brokered,
+			sensitiveFieldRegistry: new SensitiveFieldRegistry(),
+			bodyCapturePolicy: new BodyCapturePolicy(
+				appConfig: $appConfig,
+				clock: $clock,
+				userSession: $this->createMock(originalClassName: IUserSession::class)
+			),
+			passworkSession: $withSession === true ? new PassworkSession(store: $this->store(), client: $this->client) : null,
+		);
+
 		(new ReflectionProperty(CallService::class, 'client'))->setValue($service, $this->client);
 		(new ReflectionProperty(CallService::class, 'egressGuard'))->setValue($service, null);
-		(new ReflectionProperty(CallService::class, 'passworkSourceCall'))->setValue(
-			$service,
-			new PassworkSourceCall(
-				session: new PassworkSession(store: $this->store(), client: $this->client),
-				client: $this->client
-			)
-		);
 
 		return $service;
 	}//end service()
@@ -348,13 +343,13 @@ final class CallServicePassworkTest extends TestCase {
 	public function testAFailedWriteKeepsTheOldPairAndFailsClosed(): void {
 		$this->refuseWrites = true;
 
-		$this->service()->call(source: $this->source(), endpoint: '/api/v1/vaults');
+		$callLog = $this->service()->call(source: $this->source(), endpoint: '/api/v1/vaults');
 
 		self::assertCount(1, $this->requestsTo(suffix: '/api/v1/vaults'));
 		self::assertSame(['accessToken' => 'access-1', 'refreshToken' => 'refresh-1'], $this->stored[self::CREDENTIAL]);
-		$log = $this->callLogs()[0];
-		self::assertSame(502, $log['statusCode']);
-		self::assertStringContainsString('credential write', (string)json_encode($log));
+		self::assertSame(502, $this->callLogs()[0]['statusCode']);
+		$answer = json_decode((string)$callLog->getObject()['response']['body'], true);
+		self::assertStringContainsString('credential write', $answer['error']);
 	}//end testAFailedWriteKeepsTheOldPairAndFailsClosed()
 
 	/**
@@ -363,11 +358,12 @@ final class CallServicePassworkTest extends TestCase {
 	 * @return void
 	 */
 	public function testASourceWithoutACredentialIdSendsNothing(): void {
-		$this->service()->call(source: $this->source(authentication: []), endpoint: '/api/v1/vaults');
+		$callLog = $this->service()->call(source: $this->source(authentication: []), endpoint: '/api/v1/vaults');
 
 		self::assertSame([], $this->requests);
 		self::assertSame(502, $this->callLogs()[0]['statusCode']);
-		self::assertStringContainsString('credentialId', (string)json_encode($this->callLogs()[0]));
+		$answer = json_decode((string)$callLog->getObject()['response']['body'], true);
+		self::assertStringContainsString('credentialId', $answer['error']);
 	}//end testASourceWithoutACredentialIdSendsNothing()
 
 	/**
@@ -409,6 +405,19 @@ final class CallServicePassworkTest extends TestCase {
 		self::assertSame(200, $promise->wait()->getStatusCode());
 		self::assertCount(1, $this->requestsTo(suffix: PassworkSession::REFRESH_PATH));
 	}//end testAnAsynchronousDispatchIsSettled()
+
+	/**
+	 * Without the session (a hand-built service) a passwork-session source is refused, not sent unauthenticated.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheSessionTheSourceIsRefused(): void {
+		$callLog = $this->service(withSession: false)->call(source: $this->source(), endpoint: '/api/v1/vaults');
+
+		self::assertSame([], $this->requests);
+		$answer = json_decode((string)$callLog->getObject()['response']['body'], true);
+		self::assertStringContainsString('not available', $answer['error']);
+	}//end testWithoutTheSessionTheSourceIsRefused()
 
 	/**
 	 * Any other source is sent exactly as before, with no Authorization added.

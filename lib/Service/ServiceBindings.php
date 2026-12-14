@@ -267,9 +267,15 @@ use OCA\Integriq\Service\Verzuimloket\VerzuimloketEdukoppelingClient;
 use OCA\Integriq\Service\Verzuimloket\VerzuimloketProviderRegistry;
 use OCA\Integriq\Service\Zgw\ZgwSetInstaller;
 use OCA\Integriq\Service\Zgw\ZgwSetInstallerInterface;
+use OCA\Integriq\Service\Passwork\BrokerPassworkCredentialStore;
+use OCA\Integriq\Service\Passwork\PassworkCredentialStore;
+use OCA\Integriq\Service\Passwork\PassworkSession;
 use OCA\OpenRegister\Service\Integration\IntegrationRegistry;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\Lock\ILockingProvider;
+use Psr\Container\ContainerInterface;
+use GuzzleHttp\Client;
 
 /**
  * Binds each Service contract to the class that implements it, so callers
@@ -529,6 +535,7 @@ final class ServiceBindings {
 		$this->registerObjectenApis(context: $context);
 		$this->registerTablesAndFormsClients(context: $context);
 		$this->registerMicrosoft365Adapter(context: $context);
+		$this->registerPassworkSession(context: $context);
 	}
 	/**
 	 * Register integriq-side IntegrationProviders with OR's IntegrationRegistry.
@@ -829,6 +836,30 @@ final class ServiceBindings {
 		// tools (OpenRegister Application, IMcpScannableServices::<appId>).
 		$context->registerServiceAlias(HermiqVerdictClient::class, HttpHermiqVerdictClient::class);
 	}//end registerAgentToolClient()
+
+	/**
+	 * Registers the `passwork-session` login (passwork-source REQ-PWK-001).
+	 *
+	 * Its token pair lives in OpenRegister's broker, and its refresh goes out on
+	 * a client of its own; CallService sends the call itself on its own client.
+	 *
+	 * @param IRegistrationContext $context The registration context.
+	 *
+	 * @return void
+	 */
+	private function registerPassworkSession(IRegistrationContext $context): void {
+		$context->registerServiceAlias(PassworkCredentialStore::class, BrokerPassworkCredentialStore::class);
+		$context->registerService(
+			PassworkSession::class,
+			static function (ContainerInterface $c): PassworkSession {
+				return new PassworkSession(
+					store: $c->get(PassworkCredentialStore::class),
+					client: new Client(),
+					lockingProvider: $c->get(ILockingProvider::class),
+				);
+			}
+		);
+	}//end registerPassworkSession()
 
 	/**
 	 * Registers the Objecten and Objecttypen API services.

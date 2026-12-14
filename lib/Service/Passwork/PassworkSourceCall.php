@@ -48,13 +48,13 @@ final class PassworkSourceCall {
 	/**
 	 * Constructor.
 	 *
-	 * @param PassworkSession $session The session that refreshes and writes back.
+	 * @param PassworkSession|null $session The session that refreshes and writes back; null refuses every call.
 	 * @param ClientInterface $client  Sends the call itself.
 	 *
 	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-a-source-can-log-in-with-a-passwork-session-req-pwk-001
 	 */
 	public function __construct(
-		private readonly PassworkSession $session,
+		private readonly ?PassworkSession $session,
 		private readonly ClientInterface $client,
 	) {
 	}//end __construct()
@@ -94,6 +94,10 @@ final class PassworkSourceCall {
 		$headers = self::withoutAuthorization(headers: (array)($requestOptions['headers'] ?? []));
 
 		try {
+			if ($this->session === null) {
+				throw new PassworkSessionException(message: 'The passwork-session login is not available on this instance.');
+			}
+
 			return $this->session->call(
 				credentialId: self::credentialId(sourceData: $sourceData),
 				baseUrl: self::baseUrl(sourceData: $sourceData, url: $url),
@@ -189,7 +193,9 @@ final class PassworkSourceCall {
 				$value = reset($value);
 			}
 
-			return is_scalar($value) === true ? (string)$value : '';
+			if (is_scalar($value) === true) {
+				return (string)$value;
+			}
 		}
 
 		return '';

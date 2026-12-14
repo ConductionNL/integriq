@@ -199,6 +199,8 @@
 	"context.registerService(OCA\\Integriq\\Service\\Tables\\TablesClientInterface, closure, bool)",
 	"context.registerService(OCA\\Integriq\\Service\\Forms\\FormsClientInterface, closure, bool)",
 	"context.registerService(OCA\\Integriq\\Service\\Adapter\\Saas\\Microsoft365AdapterInterface, closure, bool)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\Passwork\\PassworkCredentialStore, OCA\\Integriq\\Service\\Passwork\\BrokerPassworkCredentialStore)",
+	"context.registerService(OCA\\Integriq\\Service\\Passwork\\PassworkSession, closure, bool)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\OptOutRegistryInterface, OCA\\Integriq\\Outbound\\Identity\\OptOutRegistry)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Call\\CallReplayServiceInterface, OCA\\Integriq\\Outbound\\Call\\CallReplayService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Outbound\\Identity\\UnsubscribeTokenServiceInterface, OCA\\Integriq\\Outbound\\Identity\\UnsubscribeTokenService)",
