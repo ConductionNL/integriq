@@ -29,7 +29,7 @@ test.describe('consumer detail: API Product subscriptions', () => {
 		}
 	})
 
-	// @e2e consumer-management::an-operator-sees-a-consumer-s-active-and-pending-subscriptions
+	// @e2e consumer-management::an-operator-sees-a-consumers-active-and-pending-subscriptions
 	test('active and pending subscriptions are listed with product, tier and status', async ({ page, request }) => {
 		const consumer = await create(request, 'consumer', { name: `E2E subs consumer ${RUN}`, authorizationType: 'none', userId: 'admin' })
 		created.push(['consumer', consumer])
