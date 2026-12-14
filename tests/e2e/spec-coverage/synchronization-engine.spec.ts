@@ -37,7 +37,18 @@ test.describe('REQ-UI-001: Synchronization contracts sub-page', () => {
 		await page.goto(`${APP_BASE}/synchronizations/contracts`, {
 			waitUntil: 'domcontentloaded',
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The Contracts index itself, not the dashboard fallback: heading,
+		// view switch, the add action and the (empty or filled) list state.
+		await expect(
+			main.getByRole('heading', { name: 'Contracts', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(main.getByText('Cards', { exact: true })).toBeVisible()
+		await expect(main.getByText('Table', { exact: true })).toBeVisible()
+		await expect(
+			main.getByRole('button', { name: /Add SynchronizationContract/i }),
+		).toBeVisible()
 	})
 })
 
@@ -49,7 +60,18 @@ test.describe('REQ-UI-001: Synchronization logs sub-page', () => {
 		await page.goto(`${APP_BASE}/synchronizations/logs`, {
 			waitUntil: 'domcontentloaded',
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The logs page itself: heading plus the Synchronization and Test run filters.
+		await expect(
+			main.getByRole('heading', { name: 'Synchronization Logs', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const filter of ['Synchronization', 'Test run', 'Time']) {
+			await expect(
+				main.getByText(filter, { exact: true }).first(),
+				`filter "${filter}" must render`,
+			).toBeVisible()
+		}
 	})
 })
 
