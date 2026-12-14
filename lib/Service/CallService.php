@@ -67,6 +67,9 @@ use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Passwork\BrokerPassworkCredentialStore;
+use OCA\Integriq\Service\Passwork\PassworkSession;
+use OCA\Integriq\Service\Passwork\PassworkSourceCall;
 use OCA\Integriq\Service\Residency\EgressResidencyPolicy;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
@@ -81,6 +84,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\SavePolicy;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\IAppConfig;
+use OCP\Lock\ILockingProvider;
 use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Client\RequestExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -120,6 +124,16 @@ class CallService implements CallServiceInterface {
 	 * @var EgressGuardInterface|null
 	 */
 	private ?EgressGuardInterface $egressGuard = null;
+
+	/**
+	 * Sends the calls of a `passwork-session` source (passwork-source REQ-PWK-001).
+	 *
+	 * Built on first use ({@see self::passworkCall()}) from the broker-backed
+	 * credential store and this service's own client, like the egress guard. A test sets it directly.
+	 *
+	 * @var PassworkSourceCall|null
+	 */
+	private ?PassworkSourceCall $passworkSourceCall = null;
 
 	// Retention defaults moved to job_log / call_log x-openregister-archival annotations (adr-004).
 
@@ -1399,6 +1413,7 @@ class CallService implements CallServiceInterface {
 
 		// A soap or case-system source is answered in-process; every other
 		// source goes out over HTTP below.
+		$passwork = null;
 		$response = $this->dispatchInProcess(source: $source, endpoint: $endpoint, config: $config, asynchronous: $asynchronous);
 
 		if ($response === null) {
@@ -1407,13 +1422,20 @@ class CallService implements CallServiceInterface {
 			// options handed to Guzzle — never to $config, which is logged/redacted/
 			// persisted and cannot carry a resource.
 			$requestOptions = $this->buildRequestOptions(config: $config, sink: $sink, onHeaders: $onHeaders);
+			// A passwork-session source may refresh and repeat its call, so it is
+			// always sent synchronously; an asynchronous caller gets it settled.
+			$passwork = $this->passworkCall(source: $source);
 
 			try {
-				if ($asynchronous === false) {
+				if ($passwork !== null) {
+					$response = $passwork->send(sourceData: $source->getObject(), method: $method, url: $url, requestOptions: $requestOptions);
+				}
+
+				if ($passwork === null && $asynchronous === false) {
 					$response = $this->client->request($method, $url, $requestOptions);
 				}
 
-				if ($asynchronous === true) {
+				if ($passwork === null && $asynchronous === true) {
 					return $this->requestAsyncWithCleanup(
 						method: $method,
 						url: $url,
@@ -1448,8 +1470,42 @@ class CallService implements CallServiceInterface {
 
 		$this->removeFiles(config: $config);
 
+		if ($asynchronous === true && $passwork !== null) {
+			return new FulfilledPromise($response);
+		}
+
 		return $response;
 	}//end dispatchRequest()
+
+	/**
+	 * The Passwork session sender when the source logs in with `passwork-session`, else null.
+	 *
+	 * @param ObjectEntity $source The source being called.
+	 *
+	 * @return PassworkSourceCall|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `\OCP\Server::get()` is the public container accessor.
+	 *
+	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-a-source-can-log-in-with-a-passwork-session-req-pwk-001
+	 */
+	private function passworkCall(ObjectEntity $source): ?PassworkSourceCall {
+		if (PassworkSourceCall::applies(sourceData: $source->getObject()) === false) {
+			return null;
+		}
+
+		if ($this->passworkSourceCall === null) {
+			$this->passworkSourceCall = new PassworkSourceCall(
+				session: new PassworkSession(
+					store: \OCP\Server::get(BrokerPassworkCredentialStore::class),
+					client: $this->client,
+					lockingProvider: \OCP\Server::get(ILockingProvider::class),
+				),
+				client: $this->client,
+			);
+		}
+
+		return $this->passworkSourceCall;
+	}//end passworkCall()
 
 	/**
 	 * Send a request asynchronously and remove its temporary certificate files once it settles.
