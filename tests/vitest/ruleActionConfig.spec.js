@@ -87,14 +87,20 @@ describe('reading the action type', () => {
 
 	it('shows a stored type the picker does not offer instead of reading as unset', () => {
 		const form = vm({ type: 'audit_trail' })
-		expect(form.selectedTypeOption).toEqual({ id: 'audit_trail', label: 'audit_trail' })
+		expect(form.selectedTypeOption).toEqual({
+			id: 'audit_trail',
+			label: 'audit_trail',
+		})
 	})
 
 	it('has no form for a type without one, such as javascript', () => {
 		const form = vm({ type: 'javascript' })
 		expect(form.formComponent).toBeNull()
 		// An unlisted type is shown as stored, never as unset.
-		expect(form.selectedTypeOption).toEqual({ id: 'javascript', label: 'javascript' })
+		expect(form.selectedTypeOption).toEqual({
+			id: 'javascript',
+			label: 'javascript',
+		})
 		expect(form.rawEditorLabel).toBe('Raw configuration for javascript')
 	})
 

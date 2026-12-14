@@ -66,109 +66,115 @@
 
 		<template v-else>
 			<div class="idp-registrations__scroll">
-			<table class="idp-registrations" data-testid="idp-registrations-table">
-				<thead>
-					<tr>
-						<th scope="col">{{ t('integriq', 'Organisation') }}</th>
-						<th scope="col">{{ t('integriq', 'Provider') }}</th>
-						<th scope="col">{{ t('integriq', 'Protocol') }}</th>
-						<th scope="col">{{ t('integriq', 'Trust') }}</th>
-						<th scope="col">{{ t('integriq', 'Status') }}</th>
-						<th scope="col">{{ t('integriq', 'Metadata URL') }}</th>
-						<th scope="col">{{ t('integriq', 'Actions') }}</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr
-						v-for="row in registrations"
-						:key="row.id"
-						:data-testid="`idp-registration-row-${row.id}`">
-						<td>{{ organisationName(row) }}</td>
-						<td>{{ labelOf(providers, row.provider) }}</td>
-						<td>{{ labelOf(kinds, row.kind) }}</td>
-						<td data-testid="idp-registration-trust">
-							{{ trustText(row.trust) }}
-						</td>
-						<td>
-							<span data-testid="idp-registration-status">{{
-								statusText(row.status, row.reasons)
-							}}</span>
-							<ul
-								v-if="results[row.id]"
-								class="idp-registrations__checks"
-								data-testid="idp-registration-checks">
-								<li
-									v-for="check in results[row.id]"
-									:key="check.check"
-									:class="
-										check.passed
-											? 'idp-registrations__passed'
-											: 'idp-registrations__failed'
-									">
-									{{
-										check.passed
-											? t('integriq', '{check}: passed', {
-													check: checkLabel(check.check),
-												})
-											: t('integriq', '{check}: failed', {
-													check: checkLabel(check.check),
-												})
-									}}
-								</li>
-							</ul>
-						</td>
-						<td class="idp-registrations__url">
-							<code>{{ row.metadataUrl }}</code>
-							<NcButton
-								variant="tertiary"
-								:aria-label="t('integriq', 'Copy metadata URL')"
-								data-testid="idp-registration-copy"
-								@click="copy(row.metadataUrl)">
-								{{ t('integriq', 'Copy') }}
-							</NcButton>
-						</td>
-						<td>
-							<div class="idp-registrations__actions">
-							<NcButton
-								:disabled="busy === row.id"
-								data-testid="idp-registration-test"
-								@click="test(row)">
-								{{ t('integriq', 'Test') }}
-							</NcButton>
-							<NcButton
-								:disabled="busy === row.id"
-								data-testid="idp-registration-toggle"
-								@click="toggle(row)">
-								{{
-									row.enabled
-										? t('integriq', 'Disable')
-										: t('integriq', 'Enable')
-								}}
-							</NcButton>
-							<NcButton
-								:disabled="busy === row.id"
-								data-testid="idp-registration-edit"
-								@click="edit(row)">
-								{{ t('integriq', 'Edit') }}
-							</NcButton>
-							<NcButton
-								:href="row.metadataUrl"
-								target="_blank"
-								data-testid="idp-registration-download">
-								{{ t('integriq', 'Download metadata') }}
-							</NcButton>
-							<NcButton
-								variant="error"
-								:disabled="busy === row.id"
-								data-testid="idp-registration-delete"
-								@click="deleting = row">
-								{{ t('integriq', 'Delete') }}
-							</NcButton>
-							</div>
-						</td>
-					</tr>
-				</tbody>
-			</table>
+				<table
+					class="idp-registrations"
+					data-testid="idp-registrations-table">
+					<thead>
+						<tr>
+							<th scope="col">{{ t('integriq', 'Organisation') }}</th>
+							<th scope="col">{{ t('integriq', 'Provider') }}</th>
+							<th scope="col">{{ t('integriq', 'Protocol') }}</th>
+							<th scope="col">{{ t('integriq', 'Trust') }}</th>
+							<th scope="col">{{ t('integriq', 'Status') }}</th>
+							<th scope="col">{{ t('integriq', 'Metadata URL') }}</th>
+							<th scope="col">{{ t('integriq', 'Actions') }}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr
+							v-for="row in registrations"
+							:key="row.id"
+							:data-testid="`idp-registration-row-${row.id}`">
+							<td>{{ organisationName(row) }}</td>
+							<td>{{ labelOf(providers, row.provider) }}</td>
+							<td>{{ labelOf(kinds, row.kind) }}</td>
+							<td data-testid="idp-registration-trust">
+								{{ trustText(row.trust) }}
+							</td>
+							<td>
+								<span data-testid="idp-registration-status">{{
+									statusText(row.status, row.reasons)
+								}}</span>
+								<ul
+									v-if="results[row.id]"
+									class="idp-registrations__checks"
+									data-testid="idp-registration-checks">
+									<li
+										v-for="check in results[row.id]"
+										:key="check.check"
+										:class="
+											check.passed
+												? 'idp-registrations__passed'
+												: 'idp-registrations__failed'
+										">
+										{{
+											check.passed
+												? t('integriq', '{check}: passed', {
+														check: checkLabel(
+															check.check,
+														),
+													})
+												: t('integriq', '{check}: failed', {
+														check: checkLabel(
+															check.check,
+														),
+													})
+										}}
+									</li>
+								</ul>
+							</td>
+							<td class="idp-registrations__url">
+								<code>{{ row.metadataUrl }}</code>
+								<NcButton
+									variant="tertiary"
+									:aria-label="t('integriq', 'Copy metadata URL')"
+									data-testid="idp-registration-copy"
+									@click="copy(row.metadataUrl)">
+									{{ t('integriq', 'Copy') }}
+								</NcButton>
+							</td>
+							<td>
+								<div class="idp-registrations__actions">
+									<NcButton
+										:disabled="busy === row.id"
+										data-testid="idp-registration-test"
+										@click="test(row)">
+										{{ t('integriq', 'Test') }}
+									</NcButton>
+									<NcButton
+										:disabled="busy === row.id"
+										data-testid="idp-registration-toggle"
+										@click="toggle(row)">
+										{{
+											row.enabled
+												? t('integriq', 'Disable')
+												: t('integriq', 'Enable')
+										}}
+									</NcButton>
+									<NcButton
+										:disabled="busy === row.id"
+										data-testid="idp-registration-edit"
+										@click="edit(row)">
+										{{ t('integriq', 'Edit') }}
+									</NcButton>
+									<NcButton
+										:href="row.metadataUrl"
+										target="_blank"
+										data-testid="idp-registration-download">
+										{{ t('integriq', 'Download metadata') }}
+									</NcButton>
+									<NcButton
+										variant="error"
+										:disabled="busy === row.id"
+										data-testid="idp-registration-delete"
+										@click="deleting = row">
+										{{ t('integriq', 'Delete') }}
+									</NcButton>
+								</div>
+							</td>
+						</tr>
+					</tbody>
+				</table>
 			</div>
 			<div class="integriq-admin__matrix-actions">
 				<NcButton

@@ -24,7 +24,10 @@ test.describe('promotions history', () => {
 	test.beforeAll(async ({ playwright, baseURL }) => {
 		const api = await playwright.request.newContext({
 			baseURL: baseURL!,
-			httpCredentials: { username: process.env.NC_ADMIN_USER ?? 'admin', password: process.env.NC_ADMIN_PASS ?? 'admin' },
+			httpCredentials: {
+				username: process.env.NC_ADMIN_USER ?? 'admin',
+				password: process.env.NC_ADMIN_PASS ?? 'admin',
+			},
 			extraHTTPHeaders: OCS,
 		})
 		const resp = await api.post(`${OR_BASE}/promotion_audit`, {
@@ -39,7 +42,10 @@ test.describe('promotions history', () => {
 				startedAt: new Date().toISOString(),
 			},
 		})
-		expect(resp.status(), `seeding a failed promotion: ${await resp.text()}`).toBeLessThan(300)
+		expect(
+			resp.status(),
+			`seeding a failed promotion: ${await resp.text()}`,
+		).toBeLessThan(300)
 		const body = await resp.json()
 		id = String(body.id ?? body.uuid ?? body['@self']?.id)
 		await api.dispose()
@@ -48,15 +54,23 @@ test.describe('promotions history', () => {
 	test.afterAll(async ({ playwright, baseURL }) => {
 		const api = await playwright.request.newContext({
 			baseURL: baseURL!,
-			httpCredentials: { username: process.env.NC_ADMIN_USER ?? 'admin', password: process.env.NC_ADMIN_PASS ?? 'admin' },
+			httpCredentials: {
+				username: process.env.NC_ADMIN_USER ?? 'admin',
+				password: process.env.NC_ADMIN_PASS ?? 'admin',
+			},
 			extraHTTPHeaders: OCS,
 		})
-		if (id) await api.delete(`${OR_BASE}/promotion_audit/${id}`, { failOnStatusCode: false })
+		if (id)
+			await api.delete(`${OR_BASE}/promotion_audit/${id}`, {
+				failOnStatusCode: false,
+			})
 		await api.dispose()
 	})
 
 	// @e2e environments-and-promotion::a-failed-promotion-shows-in-the-history
-	test('a failed promotion shows From, To, Outcome failed and its message', async ({ page }) => {
+	test('a failed promotion shows From, To, Outcome failed and its message', async ({
+		page,
+	}) => {
 		await page.goto(`${APP_BASE}/promotions`, { waitUntil: 'domcontentloaded' })
 		const row = page.getByRole('row').filter({ hasText: MESSAGE })
 		await expect(row).toBeVisible({ timeout: 20_000 })

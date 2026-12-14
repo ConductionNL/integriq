@@ -66,7 +66,13 @@
 			</NcButton>
 			<NcButton
 				variant="primary"
-				:disabled="saving || checkingLockout || !dirty || missingFlow || !!rawConditionsError"
+				:disabled="
+					saving
+					|| checkingLockout
+					|| !dirty
+					|| missingFlow
+					|| !!rawConditionsError
+				"
 				data-testid="rule-save"
 				@click="onSave">
 				<template #icon>

@@ -15,7 +15,12 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
-import { createObject, deleteObject, find, makeApiClient } from './workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	find,
+	makeApiClient,
+} from './workflows/_fixture.ts'
 
 const runId = `ruleui-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
@@ -25,7 +30,10 @@ test.describe('Rule detail page editor', () => {
 	let api: ApiClient
 	const created: string[] = []
 
-	async function seedRule(name: string, data: Record<string, unknown> = {}): Promise<string> {
+	async function seedRule(
+		name: string,
+		data: Record<string, unknown> = {},
+	): Promise<string> {
 		const rule = await createObject(api, 'rule', {
 			name: `${runId} ${name}`,
 			type: 'mapping',
@@ -43,7 +51,9 @@ test.describe('Rule detail page editor', () => {
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/rules/${id}`, { waitUntil: 'domcontentloaded' })
 		const main = page.getByRole('main')
-		await expect(main.getByRole('heading', { level: 2, name: /^Rule: / })).toBeVisible({ timeout: 30_000 })
+		await expect(
+			main.getByRole('heading', { level: 2, name: /^Rule: / }),
+		).toBeVisible({ timeout: 30_000 })
 		return main
 	}
 
@@ -54,14 +64,24 @@ test.describe('Rule detail page editor', () => {
 
 	/** Save, and wait for the object PUT/PATCH to come back. */
 	async function save(page: Page, main: Locator): Promise<void> {
-		const written = page.waitForResponse((r) => /\/objects\/integriq\/rule\//.test(r.url()) && ['PUT', 'PATCH', 'POST'].includes(r.request().method()))
+		const written = page.waitForResponse(
+			(r) =>
+				/\/objects\/integriq\/rule\//.test(r.url())
+				&& ['PUT', 'PATCH', 'POST'].includes(r.request().method()),
+		)
 		await main.getByRole('button', { name: 'Save', exact: true }).click()
 		expect((await written).ok()).toBeTruthy()
-		await expect(main.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+		await expect(
+			main.getByRole('button', { name: 'Save', exact: true }),
+		).toBeDisabled()
 	}
 
-	const rawToggle = (main: Locator) => main.getByRole('button', { name: /Edit conditions as raw JSON|Switch back to visual builder/ })
-	const rawEditor = (main: Locator) => main.getByRole('textbox', { name: 'Conditions (JSON Logic)' })
+	const rawToggle = (main: Locator) =>
+		main.getByRole('button', {
+			name: /Edit conditions as raw JSON|Switch back to visual builder/,
+		})
+	const rawEditor = (main: Locator) =>
+		main.getByRole('textbox', { name: 'Conditions (JSON Logic)' })
 
 	test.beforeAll(async ({ browser, baseURL }) => {
 		api = await makeApiClient(browser, baseURL!)
@@ -74,7 +94,9 @@ test.describe('Rule detail page editor', () => {
 		await api?.dispose()
 	})
 
-	test('Save and Discard wake up only once a field is edited', async ({ page }) => {
+	test('Save and Discard wake up only once a field is edited', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::discard-is-unavailable-with-no-unsaved-edits
 		// @e2e rule-editor-ui::editing-a-field-marks-the-page-dirty
 		const id = await seedRule('dirty')
@@ -84,12 +106,16 @@ test.describe('Rule detail page editor', () => {
 		await expect(discard).toBeDisabled()
 		await expect(saveButton).toBeDisabled()
 
-		await main.getByRole('textbox', { name: 'Description' }).fill('edited in the browser')
+		await main
+			.getByRole('textbox', { name: 'Description' })
+			.fill('edited in the browser')
 		await expect(discard).toBeEnabled()
 		await expect(saveButton).toBeEnabled()
 	})
 
-	test('Discard puts back the stored rule, conditions included', async ({ page }) => {
+	test('Discard puts back the stored rule, conditions included', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::discard-restores-the-last-persisted-version
 		const id = await seedRule('discard')
 		const main = await openRule(page, id)
@@ -99,8 +125,12 @@ test.describe('Rule detail page editor', () => {
 
 		await main.getByRole('button', { name: 'Discard', exact: true }).click()
 		await expect(name).toHaveValue(`${runId} discard`)
-		await expect(main.getByRole('textbox', { name: 'Value' })).toHaveValue('active')
-		await expect(main.getByRole('button', { name: 'Discard', exact: true })).toBeDisabled()
+		await expect(main.getByRole('textbox', { name: 'Value' })).toHaveValue(
+			'active',
+		)
+		await expect(
+			main.getByRole('button', { name: 'Discard', exact: true }),
+		).toBeDisabled()
 
 		// The raw editor is rendered from the restored tree, not the edited one.
 		await rawToggle(main).click()
@@ -110,28 +140,45 @@ test.describe('Rule detail page editor', () => {
 		expect((await find(api, 'rule', id)).name).toBe(`${runId} discard`)
 	})
 
-	test('a rule that cannot be loaded says so and Retry asks again', async ({ page }) => {
+	test('a rule that cannot be loaded says so and Retry asks again', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::load-failure-offers-retry
 		const root = await resolveAppRoot(page)
 		const missing = '00000000-0000-4000-8000-000000000000'
-		await page.goto(`${root}/rules/${missing}`, { waitUntil: 'domcontentloaded' })
-		const note = page.getByRole('main').getByRole('note', { name: 'The requested rule could not be found' })
+		await page.goto(`${root}/rules/${missing}`, {
+			waitUntil: 'domcontentloaded',
+		})
+		const note = page
+			.getByRole('main')
+			.getByRole('note', { name: 'The requested rule could not be found' })
 		await expect(note).toBeVisible({ timeout: 30_000 })
 
-		const again = page.waitForRequest((r) => r.method() === 'GET' && r.url().includes(missing))
+		const again = page.waitForRequest(
+			(r) => r.method() === 'GET' && r.url().includes(missing),
+		)
 		await note.getByRole('button', { name: 'Retry' }).click()
 		await again
 		await expect(note).toBeVisible()
 	})
 
-	test('the action is a select over the four request methods and is saved', async ({ page }) => {
+	test('the action is a select over the four request methods and is saved', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::the-required-action-field-is-editable
 		const id = await seedRule('action')
 		const main = await openRule(page, id)
 		const action = main.getByRole('combobox', { name: 'Action', exact: true })
 		await action.click()
-		const options = (await page.getByRole('option').allInnerTexts()).map((o) => o.replace(/\s+/g, ''))
-		expect(options).toEqual(['Post(Create)', 'Get(Read)', 'Put(Update)', 'Delete(Delete)'])
+		const options = (await page.getByRole('option').allInnerTexts()).map((o) =>
+			o.replace(/\s+/g, ''),
+		)
+		expect(options).toEqual([
+			'Post(Create)',
+			'Get(Read)',
+			'Put(Update)',
+			'Delete(Delete)',
+		])
 		await page.getByRole('option').filter({ hasText: 'Read' }).click()
 
 		await save(page, main)
@@ -147,28 +194,46 @@ test.describe('Rule detail page editor', () => {
 		await main.getByRole('button', { name: 'Add condition' }).first().click()
 		await expect(main.getByRole('textbox', { name: 'Field' })).toHaveCount(2)
 		await main.getByRole('button', { name: 'Add group' }).first().click()
-		await expect(main.getByRole('combobox', { name: 'Group operator' })).toHaveCount(2)
-		await expect(main.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+		await expect(
+			main.getByRole('combobox', { name: 'Group operator' }),
+		).toHaveCount(2)
+		await expect(
+			main.getByRole('button', { name: 'Save', exact: true }),
+		).toBeEnabled()
 
 		await rawToggle(main).click()
 		const tree = JSON.parse(await rawEditor(main).inputValue())
 		const root = tree.and ?? tree.or
 		expect(root).toHaveLength(3)
-		expect(root.some((child: Record<string, unknown>) => 'and' in child || 'or' in child)).toBeTruthy()
+		expect(
+			root.some(
+				(child: Record<string, unknown>) => 'and' in child || 'or' in child,
+			),
+		).toBeTruthy()
 	})
 
-	test('a unary operator drops the value slot and keeps the field', async ({ page }) => {
+	test('a unary operator drops the value slot and keeps the field', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::operator-change-reshapes-leaf-arguments
 		const id = await seedRule('operator')
 		const main = await openRule(page, id)
-		const operator = main.getByRole('combobox', { name: 'Operator', exact: true })
+		const operator = main.getByRole('combobox', {
+			name: 'Operator',
+			exact: true,
+		})
 		await operator.click()
-		const unary = page.getByRole('option').filter({ hasText: /not set|is empty|missing|truthy|falsy|^not/i }).first()
+		const unary = page
+			.getByRole('option')
+			.filter({ hasText: /not set|is empty|missing|truthy|falsy|^not/i })
+			.first()
 		const unaryText = (await unary.innerText()).replace(/\s+/g, ' ')
 		await unary.click()
 
 		await expect(main.getByRole('textbox', { name: 'Value' })).toHaveCount(0)
-		await expect(main.getByRole('textbox', { name: 'Field' })).toHaveValue('status')
+		await expect(main.getByRole('textbox', { name: 'Field' })).toHaveValue(
+			'status',
+		)
 
 		await rawToggle(main).click()
 		const raw = await rawEditor(main).inputValue()
@@ -180,39 +245,75 @@ test.describe('Rule detail page editor', () => {
 		// @e2e rule-editor-ui::selecting-an-action-type-swaps-the-form
 		const id = await seedRule('swap')
 		const main = await openRule(page, id)
-		await expect(main.getByRole('combobox', { name: 'Mapping', exact: true })).toBeVisible()
-		await expect(main.getByRole('spinbutton', { name: 'HTTP status code' })).toHaveCount(0)
+		await expect(
+			main.getByRole('combobox', { name: 'Mapping', exact: true }),
+		).toBeVisible()
+		await expect(
+			main.getByRole('spinbutton', { name: 'HTTP status code' }),
+		).toHaveCount(0)
 
-		await pick(page, main.getByRole('combobox', { name: 'Action type' }), 'Error')
-		await expect(main.getByRole('spinbutton', { name: 'HTTP status code' })).toBeVisible()
-		await expect(main.getByRole('textbox', { name: 'Error message' })).toBeVisible()
-		await expect(main.getByRole('combobox', { name: 'Mapping', exact: true })).toHaveCount(0)
+		await pick(
+			page,
+			main.getByRole('combobox', { name: 'Action type' }),
+			'Error',
+		)
+		await expect(
+			main.getByRole('spinbutton', { name: 'HTTP status code' }),
+		).toBeVisible()
+		await expect(
+			main.getByRole('textbox', { name: 'Error message' }),
+		).toBeVisible()
+		await expect(
+			main.getByRole('combobox', { name: 'Mapping', exact: true }),
+		).toHaveCount(0)
 	})
 
-	test('a rule with only a top-level type shows it in the picker', async ({ page }) => {
+	test('a rule with only a top-level type shows it in the picker', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::a-legacy-rules-type-populates-the-picker
-		const id = await seedRule('legacy type', { type: 'error', configuration: {} })
+		const id = await seedRule('legacy type', {
+			type: 'error',
+			configuration: {},
+		})
 		const main = await openRule(page, id)
 		const picker = main.getByRole('combobox', { name: 'Action type' })
-		await expect(picker.locator('xpath=ancestor::*[contains(@class,"v-select")][1]')).toContainText('Error')
-		await expect(main.getByRole('spinbutton', { name: 'HTTP status code' })).toBeVisible()
+		await expect(
+			picker.locator('xpath=ancestor::*[contains(@class,"v-select")][1]'),
+		).toContainText('Error')
+		await expect(
+			main.getByRole('spinbutton', { name: 'HTTP status code' }),
+		).toBeVisible()
 	})
 
 	test('conditions stored as a bare leaf load as a group', async ({ page }) => {
 		// @e2e rule-editor-ui::legacy-condition-shapes-normalise-on-load
 		const id = await seedRule('bare leaf', { conditions: STATUS_ACTIVE })
 		const main = await openRule(page, id)
-		await expect(main.getByRole('combobox', { name: 'Group operator' })).toHaveCount(1)
-		await expect(main.getByRole('textbox', { name: 'Field' })).toHaveValue('status')
-		await expect(main.getByRole('textbox', { name: 'Value' })).toHaveValue('active')
+		await expect(
+			main.getByRole('combobox', { name: 'Group operator' }),
+		).toHaveCount(1)
+		await expect(main.getByRole('textbox', { name: 'Field' })).toHaveValue(
+			'status',
+		)
+		await expect(main.getByRole('textbox', { name: 'Value' })).toHaveValue(
+			'active',
+		)
 	})
 
-	test('raw JSON and the visual builder show the same conditions', async ({ page }) => {
+	test('raw JSON and the visual builder show the same conditions', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::raw-json-round-trips-through-the-visual-builder
 		// @e2e rule-editor-ui::conditions-are-normalised-on-input
 		const id = await seedRule('round trip', { conditions: {} })
 		const main = await openRule(page, id)
-		const pasted = { and: [{ '==': [{ var: 'status' }, 'active'] }, { '>=': [{ var: 'age' }, 18] }] }
+		const pasted = {
+			and: [
+				{ '==': [{ var: 'status' }, 'active'] },
+				{ '>=': [{ var: 'age' }, 18] },
+			],
+		}
 		await rawToggle(main).click()
 		await rawEditor(main).fill(JSON.stringify(pasted))
 		await rawToggle(main).click()
@@ -221,7 +322,9 @@ test.describe('Rule detail page editor', () => {
 		await expect(fields).toHaveCount(2)
 		await expect(fields.nth(0)).toHaveValue('status')
 		await expect(fields.nth(1)).toHaveValue('age')
-		await expect(main.getByRole('combobox', { name: 'Group operator' })).toHaveCount(1)
+		await expect(
+			main.getByRole('combobox', { name: 'Group operator' }),
+		).toHaveCount(1)
 
 		await rawToggle(main).click()
 		const back = JSON.parse(await rawEditor(main).inputValue())
@@ -231,17 +334,27 @@ test.describe('Rule detail page editor', () => {
 		expect(JSON.stringify(back.and[1])).toMatch(/18/)
 	})
 
-	test('text that is not JSON shows an error and blocks Save', async ({ page }) => {
+	test('text that is not JSON shows an error and blocks Save', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::invalid-json-blocks-the-save
 		const id = await seedRule('invalid json')
 		const main = await openRule(page, id)
 		await rawToggle(main).click()
 		await rawEditor(main).fill('{"and": [ {"==": ')
 		await expect(main.locator('.rule-detail-page__helper--error')).toBeVisible()
-		await expect(main.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+		await expect(
+			main.getByRole('button', { name: 'Save', exact: true }),
+		).toBeDisabled()
 
-		await rawEditor(main).fill(JSON.stringify({ and: [STATUS_ACTIVE, { '==': [{ var: 'kind' }, 'melding'] }] }))
-		await expect(main.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+		await rawEditor(main).fill(
+			JSON.stringify({
+				and: [STATUS_ACTIVE, { '==': [{ var: 'kind' }, 'melding'] }],
+			}),
+		)
+		await expect(
+			main.getByRole('button', { name: 'Save', exact: true }),
+		).toBeEnabled()
 	})
 
 	test('clearing every condition stores an empty object', async ({ page }) => {
@@ -250,7 +363,10 @@ test.describe('Rule detail page editor', () => {
 		const main = await openRule(page, id)
 		await main.getByRole('button', { name: 'Remove condition' }).click()
 		await expect(main.getByRole('textbox', { name: 'Field' })).toHaveCount(0)
-		const put = page.waitForRequest((r) => r.method() === 'PUT' && /\/objects\/integriq\/rule\//.test(r.url()))
+		const put = page.waitForRequest(
+			(r) =>
+				r.method() === 'PUT' && /\/objects\/integriq\/rule\//.test(r.url()),
+		)
 		await save(page, main)
 
 		// The page writes a bare empty object, not an empty operator or an array.
@@ -258,13 +374,24 @@ test.describe('Rule detail page editor', () => {
 		// OpenRegister drops an empty object on write; what reads back must not
 		// be the old tree, an operator or an array.
 		const stored = (await find(api, 'rule', id)).conditions
-		expect(stored === undefined || stored === null || JSON.stringify(stored) === '{}', JSON.stringify(stored)).toBeTruthy()
+		expect(
+			stored === undefined
+				|| stored === null
+				|| JSON.stringify(stored) === '{}',
+			JSON.stringify(stored),
+		).toBeTruthy()
 	})
-	test('the picked action type is saved at the top-level type the engine dispatches on', async ({ page }) => {
+	test('the picked action type is saved at the top-level type the engine dispatches on', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::the-picked-type-reaches-the-property-the-engine-reads
 		const id = await seedRule('top-level type')
 		const main = await openRule(page, id)
-		await pick(page, main.getByRole('combobox', { name: 'Action type' }), 'Error')
+		await pick(
+			page,
+			main.getByRole('combobox', { name: 'Action type' }),
+			'Error',
+		)
 		await save(page, main)
 
 		const stored = await find(api, 'rule', id)
@@ -276,7 +403,9 @@ test.describe('Rule detail page editor', () => {
 		// @e2e rule-editor-ui::a-non-error-rule-gains-no-error-configuration
 		const id = await seedRule('no error bag')
 		const main = await openRule(page, id)
-		await main.getByRole('textbox', { name: 'Name *' }).fill(`${runId} no error bag renamed`)
+		await main
+			.getByRole('textbox', { name: 'Name *' })
+			.fill(`${runId} no error bag renamed`)
 		await save(page, main)
 
 		const stored = await find(api, 'rule', id)
@@ -285,7 +414,9 @@ test.describe('Rule detail page editor', () => {
 		expect(stored.configuration ?? {}).not.toHaveProperty('error')
 	})
 
-	test('configuration keys of other action types survive an edit', async ({ page }) => {
+	test('configuration keys of other action types survive an edit', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::sibling-configuration-keys-survive-an-edit
 		const siblings = {
 			// `authentication.keys` is left out on purpose: the rule lockdown
@@ -293,13 +424,25 @@ test.describe('Rule detail page editor', () => {
 			// OpenRegister keeps the stored map on write. Only readable siblings
 			// can be asserted from the browser.
 			authentication: { type: 'apikey' },
-			error: { code: 418, name: 'Teapot', message: 'kept', includeJsonLogicResult: true },
+			error: {
+				code: 418,
+				name: 'Teapot',
+				message: 'kept',
+				includeJsonLogicResult: true,
+			},
 			synchronization: 'sync-kept',
 		}
-		const id = await seedRule('siblings', { configuration: { type: 'mapping', mapping: '', ...siblings } })
+		const id = await seedRule('siblings', {
+			configuration: { type: 'mapping', mapping: '', ...siblings },
+		})
 		const main = await openRule(page, id)
-		await main.getByRole('textbox', { name: 'Description' }).fill('only the description changes')
-		const put = page.waitForRequest((r) => r.method() === 'PUT' && /\/objects\/integriq\/rule\//.test(r.url()))
+		await main
+			.getByRole('textbox', { name: 'Description' })
+			.fill('only the description changes')
+		const put = page.waitForRequest(
+			(r) =>
+				r.method() === 'PUT' && /\/objects\/integriq\/rule\//.test(r.url()),
+		)
 		await save(page, main)
 
 		expect((await put).postDataJSON().configuration).toMatchObject(siblings)
@@ -308,16 +451,25 @@ test.describe('Rule detail page editor', () => {
 		expect(stored.configuration).toMatchObject(siblings)
 	})
 
-	test('an action form writes only its own configuration slot', async ({ page }) => {
+	test('an action form writes only its own configuration slot', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::a-form-edits-only-its-own-configuration-shape
 		const id = await seedRule('own slot', {
 			type: 'extend_input',
-			configuration: { type: 'extend_input', extend_input: { properties: ['case.owner'] }, mapping: 'mapping-kept' },
+			configuration: {
+				type: 'extend_input',
+				extend_input: { properties: ['case.owner'] },
+				mapping: 'mapping-kept',
+			},
 		})
 		const main = await openRule(page, id)
 		const property = main.getByRole('textbox', { name: 'Property (dot path)' })
 		await expect(property).toHaveValue('case.owner')
-		const put = page.waitForRequest((r) => r.method() === 'PUT' && /\/objects\/integriq\/rule\//.test(r.url()))
+		const put = page.waitForRequest(
+			(r) =>
+				r.method() === 'PUT' && /\/objects\/integriq\/rule\//.test(r.url()),
+		)
 		await property.fill('case.assignee')
 		await save(page, main)
 
@@ -325,25 +477,36 @@ test.describe('Rule detail page editor', () => {
 		expect(sent.extend_input).toEqual({ properties: ['case.assignee'] })
 		expect(sent.mapping).toBe('mapping-kept')
 		const stored = await find(api, 'rule', id)
-		expect(stored.configuration.extend_input).toEqual({ properties: ['case.assignee'] })
+		expect(stored.configuration.extend_input).toEqual({
+			properties: ['case.assignee'],
+		})
 		expect(stored.configuration.mapping).toBe('mapping-kept')
 	})
 
-	test('each property row has a remove button named Remove row', async ({ page }) => {
+	test('each property row has a remove button named Remove row', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::a-screen-reader-announces-the-remove-buttons-purpose
 		const id = await seedRule('remove rows', {
 			type: 'extend_input',
-			configuration: { type: 'extend_input', extend_input: { properties: ['a.one', 'b.two'] } },
+			configuration: {
+				type: 'extend_input',
+				extend_input: { properties: ['a.one', 'b.two'] },
+			},
 		})
 		const main = await openRule(page, id)
 		const remove = main.getByRole('button', { name: 'Remove row', exact: true })
 		await expect(remove).toHaveCount(2)
 		await remove.first().click()
 		await expect(remove).toHaveCount(1)
-		await expect(main.getByRole('textbox', { name: 'Property (dot path)' })).toHaveValue('b.two')
+		await expect(
+			main.getByRole('textbox', { name: 'Property (dot path)' }),
+		).toHaveValue('b.two')
 	})
 
-	test('text that is not a JSON array in the merge slot is refused, not stored', async ({ page }) => {
+	test('text that is not a JSON array in the merge slot is refused, not stored', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::invalid-json-slot-input-is-rejected-gracefully
 		const merge = { merge: [[1], [2]] }
 		const id = await seedRule('json slot', { conditions: { and: [merge] } })
@@ -352,9 +515,13 @@ test.describe('Rule detail page editor', () => {
 		await expect(slot).toBeVisible()
 
 		await slot.fill('{"not": "an array"}')
-		await expect(main.locator('.rule-condition-leaf__error')).toHaveText('merge expects a JSON array')
+		await expect(main.locator('.rule-condition-leaf__error')).toHaveText(
+			'merge expects a JSON array',
+		)
 		await slot.fill('[[1], [2')
-		await expect(main.locator('.rule-condition-leaf__error')).toContainText('Invalid JSON')
+		await expect(main.locator('.rule-condition-leaf__error')).toContainText(
+			'Invalid JSON',
+		)
 
 		// The tree still holds the last valid value.
 		await rawToggle(main).click()

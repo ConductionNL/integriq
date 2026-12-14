@@ -22,12 +22,20 @@ test.describe('outbound destinations: undeclared host', () => {
 	test.beforeAll(async ({ playwright, baseURL }) => {
 		const api = await playwright.request.newContext({
 			baseURL: baseURL!,
-			httpCredentials: { username: process.env.NC_ADMIN_USER ?? 'admin', password: process.env.NC_ADMIN_PASS ?? 'admin' },
+			httpCredentials: {
+				username: process.env.NC_ADMIN_USER ?? 'admin',
+				password: process.env.NC_ADMIN_PASS ?? 'admin',
+			},
 			extraHTTPHeaders: OCS,
 		})
 		const resp = await api.post(`${OR_BASE}/call_log`, {
 			failOnStatusCode: false,
-			data: { direction: 'outbound', sourceId: null, created: new Date().toISOString(), request: { url: `https://${HOST}/v1/ping`, method: 'GET' } },
+			data: {
+				direction: 'outbound',
+				sourceId: null,
+				created: new Date().toISOString(),
+				request: { url: `https://${HOST}/v1/ping`, method: 'GET' },
+			},
 		})
 		expect(resp.status(), await resp.text()).toBeLessThan(300)
 		const body = await resp.json()
@@ -38,17 +46,30 @@ test.describe('outbound destinations: undeclared host', () => {
 	test.afterAll(async ({ playwright, baseURL }) => {
 		const api = await playwright.request.newContext({
 			baseURL: baseURL!,
-			httpCredentials: { username: process.env.NC_ADMIN_USER ?? 'admin', password: process.env.NC_ADMIN_PASS ?? 'admin' },
+			httpCredentials: {
+				username: process.env.NC_ADMIN_USER ?? 'admin',
+				password: process.env.NC_ADMIN_PASS ?? 'admin',
+			},
 			extraHTTPHeaders: OCS,
 		})
-		if (id) await api.delete(`${OR_BASE}/call_log/${id}`, { failOnStatusCode: false })
+		if (id)
+			await api.delete(`${OR_BASE}/call_log/${id}`, {
+				failOnStatusCode: false,
+			})
 		await api.dispose()
 	})
 
 	// @e2e data-residency::a-host-nobody-declared-shows-up
-	test('a call to an undeclared host is listed with zone unknown', async ({ page }) => {
-		await page.goto(`${APP_BASE}/egress-destinations`, { waitUntil: 'domcontentloaded' })
-		const row = page.getByTestId('egress-table').getByRole('row').filter({ hasText: HOST })
+	test('a call to an undeclared host is listed with zone unknown', async ({
+		page,
+	}) => {
+		await page.goto(`${APP_BASE}/egress-destinations`, {
+			waitUntil: 'domcontentloaded',
+		})
+		const row = page
+			.getByTestId('egress-table')
+			.getByRole('row')
+			.filter({ hasText: HOST })
 		await expect(row).toBeVisible({ timeout: 20_000 })
 		await expect(row).toContainText(/unknown/i)
 	})

@@ -41,7 +41,9 @@ vi.mock('@nextcloud/vue', () => ({
 vi.mock('vue-material-design-icons/Cancel.vue', () => ({ default: {} }))
 vi.mock('vue-material-design-icons/ContentSaveOutline.vue', () => ({ default: {} }))
 vi.mock('vue-material-design-icons/Plus.vue', () => ({ default: {} }))
-vi.mock('@/modals/v2/RuleEditorModal.vue', () => ({ default: { name: 'RuleEditorModal' } }))
+vi.mock('@/modals/v2/RuleEditorModal.vue', () => ({
+	default: { name: 'RuleEditorModal' },
+}))
 
 const modal = (await import('@/modals/v2/AddEndpointRuleModal.vue')).default
 
@@ -253,10 +255,18 @@ describe('creating a rule from the dialog (REQ-RULEUI-006)', () => {
 	})
 
 	it('posts the new rule to OpenRegister and offers it pre-selected', async () => {
-		post.mockResolvedValue({ data: { id: 'r-new', name: 'Weiger zonder token' } })
+		post.mockResolvedValue({
+			data: { id: 'r-new', name: 'Weiger zonder token' },
+		})
 		const form = vm({ open: true, endpoint: { id: 1 } })
 		form.availableRules = [{ id: 'r-1', label: 'Oud' }]
-		const payload = { name: 'Weiger zonder token', type: 'error', action: 'POST', timing: 'before', order: 0 }
+		const payload = {
+			name: 'Weiger zonder token',
+			type: 'error',
+			action: 'POST',
+			timing: 'before',
+			order: 0,
+		}
 
 		const created = await form.createRule(payload)
 
@@ -269,15 +279,21 @@ describe('creating a rule from the dialog (REQ-RULEUI-006)', () => {
 			{ id: 'r-1', label: 'Oud' },
 			{ id: 'r-new', label: 'Weiger zonder token' },
 		])
-		expect(form.selectedRules).toEqual([{ id: 'r-new', label: 'Weiger zonder token' }])
+		expect(form.selectedRules).toEqual([
+			{ id: 'r-new', label: 'Weiger zonder token' },
+		])
 		expect(form.canSave).toBe(true)
 	})
 
 	it("throws the server's refusal so the editor shows it, and selects nothing", async () => {
-		post.mockRejectedValue({ response: { data: { message: 'A flow rule needs a flow' } } })
+		post.mockRejectedValue({
+			response: { data: { message: 'A flow rule needs a flow' } },
+		})
 		const form = vm({ open: true, endpoint: { id: 1 } })
 
-		await expect(form.createRule({ name: 'x' })).rejects.toThrow('A flow rule needs a flow')
+		await expect(form.createRule({ name: 'x' })).rejects.toThrow(
+			'A flow rule needs a flow',
+		)
 		expect(form.selectedRules).toEqual([])
 	})
 

@@ -76,7 +76,9 @@ test.describe('retired automation index pages', () => {
 		const nav = page.locator('.app-navigation')
 		for (const label of RETIRED_NAV_LABELS) {
 			await expect(
-				nav.getByRole('link', { name: new RegExp(`^\\s*${label}\\s*$`, 'i') }),
+				nav.getByRole('link', {
+					name: new RegExp(`^\\s*${label}\\s*$`, 'i'),
+				}),
 				`Nav entry "${label}" must be gone`,
 			).toHaveCount(0)
 		}

@@ -40,7 +40,16 @@
 			</NcNoteCard>
 
 			<NcNoteCard v-if="success" type="success">
-				<p>{{ n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', addedCount) }}</p>
+				<p>
+					{{
+						n(
+							'integriq',
+							'%n rule added to the endpoint.',
+							'%n rules added to the endpoint.',
+							addedCount,
+						)
+					}}
+				</p>
 			</NcNoteCard>
 			<NcNoteCard v-if="error" type="error">
 				<p>{{ error }}</p>
@@ -108,12 +117,7 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translatePlural as n } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcLoadingIcon,
-	NcNoteCard,
-	NcSelect,
-} from '@nextcloud/vue'
+import { NcButton, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import CancelIcon from 'vue-material-design-icons/Cancel.vue'
 import ContentSaveOutline from 'vue-material-design-icons/ContentSaveOutline.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
@@ -237,13 +241,26 @@ export default {
 				)
 				created = response.data
 			} catch (err) {
-				throw new Error(err?.response?.data?.message || err?.message || t('integriq', 'Failed to create the rule'), { cause: err })
+				throw new Error(
+					err?.response?.data?.message
+						|| err?.message
+						|| t('integriq', 'Failed to create the rule'),
+					{ cause: err },
+				)
 			}
-			const id = String(created?.id || created?.uuid || created?.['@self']?.id || '')
+			const id = String(
+				created?.id || created?.uuid || created?.['@self']?.id || '',
+			)
 			if (id) {
 				const option = { id, label: created.name || payload.name || id }
-				this.availableRules = [...this.availableRules.filter((rule) => rule.id !== id), option]
-				this.selectedRules = [...this.selectedRules.filter((rule) => rule.id !== id), option]
+				this.availableRules = [
+					...this.availableRules.filter((rule) => rule.id !== id),
+					option,
+				]
+				this.selectedRules = [
+					...this.selectedRules.filter((rule) => rule.id !== id),
+					option,
+				]
 			}
 			return created
 		},
@@ -303,7 +320,14 @@ export default {
 				// Rules the endpoint already had are not counted as added.
 				this.addedCount = merged.length - new Set(this.existingRuleIds).size
 				this.success = true
-				showSuccess(n('integriq', '%n rule added to the endpoint.', '%n rules added to the endpoint.', this.addedCount))
+				showSuccess(
+					n(
+						'integriq',
+						'%n rule added to the endpoint.',
+						'%n rules added to the endpoint.',
+						this.addedCount,
+					),
+				)
 			} catch (err) {
 				const detail = err?.response?.data?.message || err?.message || ''
 				this.error =
