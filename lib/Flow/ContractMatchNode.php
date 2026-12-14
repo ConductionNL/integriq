@@ -158,7 +158,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function getDisplayName(): string {
-		return $this->l10n->t('Match contracts');
+		return $this->l10n->t('Check contract');
 	}//end getDisplayName()
 
 	/**

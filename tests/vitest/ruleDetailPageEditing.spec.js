@@ -350,6 +350,43 @@ describe('RuleDetailPage editing', () => {
 		expect(wrapper.vm.draft.name).toBe('Edited')
 	})
 
+	it('refuses to save while the raw JSON does not parse, until it does or the builder is back', async () => {
+		store.saveObject.mockResolvedValue({ ...RULE })
+		const wrapper = await mountPage()
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text() === 'Raw JSON')
+			.trigger('click')
+		const textarea = wrapper.find('#rule-raw-conditions')
+		await textarea.setValue('{"or":[]}')
+		await textarea.setValue('{nope')
+
+		expect(button(wrapper, 'Save').attributes('disabled')).toBeDefined()
+		await wrapper.vm.onSave()
+		expect(store.saveObject).not.toHaveBeenCalled()
+
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text() === 'Visual builder')
+			.trigger('click')
+		expect(wrapper.vm.rawConditionsError).toBe('')
+		expect(button(wrapper, 'Save').attributes('disabled')).toBeUndefined()
+	})
+
+	it('writes an emptied condition set as an empty object', async () => {
+		store.saveObject.mockResolvedValue({ ...RULE })
+		const wrapper = await mountPage()
+		wrapper.vm.onConditionsUpdate({ and: [] })
+		await flushPromises()
+
+		await wrapper.vm.onSave()
+
+		expect(store.saveObject).toHaveBeenCalledWith(
+			'rule',
+			expect.objectContaining({ conditions: {} }),
+		)
+	})
+
 	it('refuses to save a flow rule without a flow', async () => {
 		const wrapper = await mountPage()
 		wrapper.vm.onActionTypeUpdate('flow')

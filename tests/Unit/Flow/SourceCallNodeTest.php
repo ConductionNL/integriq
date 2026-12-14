@@ -442,6 +442,34 @@ class SourceCallNodeTest extends TestCase {
 	}//end testThreeItemsProduceThreeCallsAndThreeItems()
 
 	/**
+	 * The response carries the call's duration in whole milliseconds, and null when the log holds none.
+	 *
+	 * @return void
+	 */
+	public function testResponseCarriesTheLatencyTheCallLogMeasured(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$timed = $this->callLog(statusCode: 200, body: '{"status":"ok"}');
+		$logged = $timed->getObject();
+		$logged['response']['responseTime'] = 123.6;
+		$timed->setObject($logged);
+
+		$this->callService->method('callAsync')->willReturnOnConsecutiveCalls(
+			new FulfilledPromise($timed),
+			$this->promisedLog(statusCode: 200, body: '{"status":"ok"}')
+		);
+
+		$out = $this->node->execute(
+			new FlowNodeCall([['json' => []], ['json' => []]], $this->config() + ['concurrency' => 1], $this->context())
+		);
+
+		$this->assertSame(124, $out[0]['json']['echo']['latencyMs']);
+		$this->assertNull($out[1]['json']['echo']['latencyMs']);
+
+	}//end testResponseCarriesTheLatencyTheCallLogMeasured()
+
+	/**
 	 * Templated endpoint and body are resolved from the item.
 	 *
 	 * @return void

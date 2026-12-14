@@ -413,4 +413,23 @@ class EudiIssuerKeyServiceTest extends TestCase {
 			$this->assertSame('Could not allocate temp file for EUDI issuer signing key', $e->getMessage());
 		}
 	}//end testNoTempFileRefusesThePublicJwkAndTheSignature()
+
+	/**
+	 * When OpenSSL cannot export the generated private key nothing is stored and the failure is named.
+	 *
+	 * @return void
+	 */
+	public function testAKeyOpenSslCannotExportIsRefusedAndNothingIsStored(): void {
+		$service = $this->makeService();
+		FunctionShadow::override('openssl_pkey_export', static fn (): bool => false);
+
+		try {
+			$service->generateKey('org-1');
+			$this->fail('A key that cannot be exported must be refused.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('Unable to export the generated EUDI issuer private key', $e->getMessage());
+		}
+
+		$this->assertSame([], $this->configStore);
+	}//end testAKeyOpenSslCannotExportIsRefusedAndNothingIsStored()
 }//end class

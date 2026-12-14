@@ -421,6 +421,27 @@ XML;
 	}//end testReceiveInboundWithMalformedXmlRepliesFo03()
 
 	/**
+	 * An edcLk01 that names no related zaak is answered with a Fo03 and a
+	 * failed record, instead of escaping as a TypeError.
+	 *
+	 * @return void
+	 */
+	public function testReceiveInboundEdcLk01WithoutRelatedZaakRepliesFo03(): void {
+		$xml = str_replace(
+			'<zkn:isRelevantVoor><zkn:gerelateerde><zkn:identificatie>ZAAK-1</zkn:identificatie></zkn:gerelateerde></zkn:isRelevantVoor>',
+			'',
+			$this->edcLk01('REF-NOZAAK')
+		);
+
+		$reply = $this->service->receiveInbound($xml);
+
+		$this->assertStringContainsString('Fo03Bericht', $reply);
+		$this->assertCount(1, $this->saved[StufZknSyncService::SCHEMA_MESSAGE]);
+		$this->assertSame('failed', $this->saved[StufZknSyncService::SCHEMA_MESSAGE][0]['object']['status']);
+
+	}//end testReceiveInboundEdcLk01WithoutRelatedZaakRepliesFo03()
+
+	/**
 	 * A redelivered inbound message (same referentienummer, already processed) does not create a
 	 * second stuf_message row and does not re-upsert the OR object — idempotency.
 	 *

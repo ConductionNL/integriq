@@ -1165,7 +1165,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function originIdsForIndex(array $synchronization, array $objectList): array {
 		$originIds = [];
 		foreach ($objectList as $item) {
-			$asArray = ['id' => $item];
+			// Wrap a scalar item exactly as processExternObject() and
+			// buildGateChangeSet() do, so the pre-pass reads the same origin id
+			// the item is processed under; ['id' => $item] made a scalar item
+			// miss its contract and show up as 'created' in a gated change set.
+			$asArray = ['value' => $item];
 			if (is_array($item) === true) {
 				$asArray = $item;
 			}
@@ -2834,19 +2838,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $object;
 		}
 
+		// Read as a boolean the way extendInputFetchObjectBeforeConditions is, so
+		// true, 1, '1', 'true', 'yes' and 'on' fetch while false, 0, '0', 'false'
+		// and null do not. The former loose switch's `case 0` made false fetch.
 		$fetchObject = false;
 		if (isset($targetConfig['extend_input_fetch_object']) === true) {
-			// Loose comparison on purpose: it decides which configured values fetch.
-			switch ($targetConfig['extend_input_fetch_object']) {
-				case 0:
-				case true:
-				case 'true':
-					$fetchObject = true;
-					break;
-				default:
-					$fetchObject = false;
-					break;
-			}
+			$fetchObject = filter_var($targetConfig['extend_input_fetch_object'], FILTER_VALIDATE_BOOLEAN) === true;
 		}
 
 		$extendedObject = $this->processExtendInputRule(
@@ -14562,18 +14559,18 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $rule The OpenRegister rule payload array.
 	 * @param array $data The data to write.
-	 * @param string $objectId The object to write the data to.
-	 * @param int $registerId The register the object is in.
-	 * @param int $schemaId The schema the object is in.
+	 * @param string|null $objectId The object to write the data to (null before the object exists).
+	 * @param int|null $registerId The register the object is in.
+	 * @param int|null $schemaId The schema the object is in.
 	 *
 	 * @return array
 	 * @throws ContainerExceptionInterface
 	 * @throws NotFoundExceptionInterface
-	 * @throws Exception When the rule has no configuration, or a file could not be saved.
+	 * @throws Exception When the rule has no configuration, runs before the object exists, or a file could not be saved.
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
 	 */
-	private function processWriteFileRule(array $rule, array $data, string $objectId, int $registerId, int $schemaId): array {
+	private function processWriteFileRule(array $rule, array $data, ?string $objectId, ?int $registerId, ?int $schemaId): array {
 		$ruleConfiguration = ($rule['configuration'] ?? []);
 		if (isset($ruleConfiguration['write_file']) === false) {
 			throw new Exception('No configuration found for write_file');
@@ -14584,6 +14581,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$files = $dataDot[$config['filePath']];
 		if (isset($files) === false || empty($files) === true) {
 			return $dataDot->jsonSerialize();
+		}
+
+		// ProcessRules() passes no object for a rule with timing 'before':
+		// there is nothing to attach the files to yet.
+		if ($objectId === null || $objectId === '') {
+			throw new Exception('A write_file rule needs the target object, so it cannot run before the object is saved');
 		}
 
 		// Get the object entity and file service.

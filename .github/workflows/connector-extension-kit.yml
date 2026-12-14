@@ -17,7 +17,7 @@ on:
       - 'lib/Service/DigitalPost/DigitalPostProviderInterface.php'
       - '.github/workflows/connector-extension-kit.yml'
   push:
-    branches: [development, main]
+    branches: [main, 'stable*']
     paths:
       - 'examples/connector-extension/**'
       - 'tests/Contract/**'

@@ -655,7 +655,9 @@
             "V této skupině jsou {count} účty.",
             "V této skupině je {count} účtů.",
             "V této skupině je {count} účtů."
-        ]
+        ],
+        "New rule": "Nové pravidlo",
+        "Failed to create the rule": "Pravidlo se nepodařilo vytvořit"
     },
     "plurals": {},
     "pluralForm": "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;"

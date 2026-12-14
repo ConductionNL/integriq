@@ -598,7 +598,9 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} konto finns i den här gruppen.",
             "{count} konton finns i den här gruppen."
-        ]
+        ],
+        "New rule": "Ny regel",
+        "Failed to create the rule": "Regeln kunde inte skapas"
     },
     "plurals": {}
 }

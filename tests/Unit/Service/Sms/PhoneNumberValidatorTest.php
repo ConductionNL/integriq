@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Sms;
 
 use OCA\Integriq\Service\Sms\PhoneNumberValidator;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -149,4 +150,43 @@ class PhoneNumberValidatorTest extends TestCase {
 		$this->assertFalse(PhoneNumberValidator::isValidE164(candidate: '31612345678'));
 
 	}//end testIsValidE164RejectsMissingPlus()
+
+	/**
+	 * Drop the preg_replace override.
+	 *
+	 * @return void
+	 */
+	protected function tearDown(): void {
+		FunctionShadow::reset();
+		parent::tearDown();
+	}//end tearDown()
+
+	/**
+	 * When the (0) strip fails, the number is read with the trunk 0 kept rather than dropped whole.
+	 *
+	 * @return void
+	 */
+	public function testAFailedTrunkHintStripKeepsTheNumberAsTyped(): void {
+		FunctionShadow::override(
+			'preg_replace',
+			static fn (array $args, callable $real): ?string => ($args[0] === '/\(0\)/' ? null : $real($args[0], $args[1], $args[2]))
+		);
+
+		$this->assertSame('+310612345678', PhoneNumberValidator::toE164(rawNumber: '+31 (0)6 1234 5678'));
+	}//end testAFailedTrunkHintStripKeepsTheNumberAsTyped()
+
+	/**
+	 * When the digit strip fails, no number is derived.
+	 *
+	 * @return void
+	 */
+	public function testAFailedDigitStripDerivesNoNumber(): void {
+		FunctionShadow::override(
+			'preg_replace',
+			static fn (array $args, callable $real): ?string => ($args[0] === '/\D+/' ? null : $real($args[0], $args[1], $args[2]))
+		);
+
+		$this->assertNull(PhoneNumberValidator::toE164(rawNumber: '+31 6 1234 5678'));
+		$this->assertNull(PhoneNumberValidator::toE164(rawNumber: '06 1234 5678'));
+	}//end testAFailedDigitStripDerivesNoNumber()
 }//end class

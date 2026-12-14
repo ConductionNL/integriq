@@ -368,6 +368,27 @@ class CatalogRegistryServiceTest extends TestCase {
 	}//end testResolveStatusMockSeededDormantWhenSourceMissing()
 
 	/**
+	 * resolveStatus(): an enabled object that OpenRegister found under the slug but whose own
+	 * slug differs (the slug matched another object's id) is not the template's Source: dormant.
+	 *
+	 * @return void
+	 */
+	public function testResolveStatusMockSeededDormantWhenTheFoundObjectHasAnotherSlug(): void {
+		$other = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'other-source', 'isEnabled' => true], 'brp-haalcentraal');
+		$other->setSlug('other-source');
+		$this->orObjectService->method('find')->willReturn($other);
+
+		$status = $this->makeService()->resolveStatus(
+			[
+				'mechanism' => 'mock-seeded',
+				'sourceTemplateSlug' => 'brp-haalcentraal',
+			]
+		);
+
+		$this->assertSame('dormant', $status);
+	}//end testResolveStatusMockSeededDormantWhenTheFoundObjectHasAnotherSlug()
+
+	/**
 	 * findSeedSourcePayload() returns the full raw source payload for a
 	 * known seed slug and null for an unknown one.
 	 *

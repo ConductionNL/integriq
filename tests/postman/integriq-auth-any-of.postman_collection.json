@@ -171,7 +171,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "// REQ-CRED-005: the first method, an API key, lets the call through.",
-                  "pm.test('not refused by authentication', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
+                  "pm.test('not refused by authentication', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 200) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b[\"count\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"next\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"results\"]).to.be.an('array');",
+                  "});"
                 ]
               }
             }
@@ -223,7 +231,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "// REQ-CRED-005: the second method, basic auth for an allowed user, lets the call through without an API key.",
-                  "pm.test('not refused by authentication', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));"
+                  "pm.test('not refused by authentication', () => pm.expect(pm.response.code).to.not.be.oneOf([401, 403]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 200) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b[\"count\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"next\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"results\"]).to.be.an('array');",
+                  "});"
                 ]
               }
             }

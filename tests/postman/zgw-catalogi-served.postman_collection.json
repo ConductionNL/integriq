@@ -25,6 +25,16 @@
       "script": {
         "type": "text/javascript",
         "exec": [
+          "// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+          "(function () {",
+          "    const auth = pm.request.auth;",
+          "    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+          "    const admin = pm.variables.get('adminUser') || 'admin';",
+          "    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+          "    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+          "    const url = pm.variables.replaceIn(pm.request.url.toString());",
+          "    pm.cookies.jar().clear(url, function () {});",
+          "})();",
           "// A fresh HS256 ZGW JWT per request for both clients; the credential bridge caps the lifetime and refuses a replayed jti.",
           "const stamp = pm.collectionVariables.get('ctStamp');",
           "if (stamp) {",
@@ -643,7 +653,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('404', () => pm.response.to.have.status(404));"
+              "pm.test('404', () => pm.response.to.have.status(404));",
+              "pm.test(\"the body is the recorded problem document\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+              "    pm.expect(b[\"title\"]).to.eql(\"No such informatieobjecttype.\");",
+              "    pm.expect(b[\"code\"]).to.eql(\"not-found\");",
+              "    pm.expect(b.status).to.eql(404);",
+              "});"
             ]
           }
         }
@@ -733,7 +751,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('404', () => pm.response.to.have.status(404));"
+              "pm.test('404', () => pm.response.to.have.status(404));",
+              "pm.test(\"the body is the recorded problem document\", function () {",
+              "    if (pm.response.code !== 404) { return; }",
+              "    const b = pm.response.json();",
+              "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+              "    pm.expect(b[\"title\"]).to.eql(\"No such informatieobjecttype.\");",
+              "    pm.expect(b[\"code\"]).to.eql(\"not-found\");",
+              "    pm.expect(b.status).to.eql(404);",
+              "});"
             ]
           }
         }

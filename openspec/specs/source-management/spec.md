@@ -108,7 +108,6 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   `{ resultaten: [...] }` `mockResponse`
 - **THEN** the OpenRegister KvK leaf returns the canned Dutch companies without a
   real KvK API call
-- @e2e exclude requires mock mode enabled for the BRP, KvK or SMS source. `ci-seed.sh` provisions the register but does not turn mock mode on, so these canned responses never appear on the e2e instance. The mock descriptor exists (`lib/Settings/integriq_mock_register.json`) and nothing drives it
 
 #### Scenario: BRP source returns a fake test person plus audit meta
 
@@ -117,7 +116,6 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
 - **THEN** the BRP leaf returns the canned person plus a synthesized Wet-BRP
   audit `meta` (`status`, `durationMs`, `correlationId`) without a real
   HaalCentraal call, and no real person's BSN is used
-- @e2e exclude requires mock mode enabled for the BRP, KvK or SMS source. `ci-seed.sh` provisions the register but does not turn mock mode on, so these canned responses never appear on the e2e instance. The mock descriptor exists (`lib/Settings/integriq_mock_register.json`) and nothing drives it
 
 #### Scenario: SMS/WhatsApp sources return a canned send-success in mock mode
 
@@ -127,7 +125,6 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
 - **THEN** the message-dispatch leaf returns `{ status: 'sent', source, response }`
   carrying the mock message id (`MOCK-SMS-…` / `wamid.MOCK…`) without sending a
   real message
-- @e2e exclude requires mock mode enabled for the SMS source. `ci-seed.sh` provisions the register but does not turn mock mode on, so the canned send-success never appears on the e2e instance
 
 #### Scenario: removing the mock flag restores the real upstream call
 
@@ -135,7 +132,6 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   removes `configuration.mock`
 - **THEN** the leaf performs the real upstream call against the production
   `location` with no other change required
-- @e2e exclude requires mock mode enabled for the BRP, KvK or SMS source. `ci-seed.sh` provisions the register but does not turn mock mode on, so these canned responses never appear on the e2e instance. The mock descriptor exists (`lib/Settings/integriq_mock_register.json`) and nothing drives it
 
 ### Requirement: Pre-built BRP HaalCentraal source seed
 
@@ -178,7 +174,7 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   empty `client_id` / `client_secret` / `scope`, and `configuration.cert` /
   `configuration.ssl_key` are empty placeholders
 
-#### Scenario: seed re-import is idempotent
+#### Scenario: BRP seed re-import is idempotent
 
 - GIVEN the `brp-haalcentraal` source already exists from a prior install
 - WHEN `InitializeRegister` runs again
@@ -223,7 +219,7 @@ OpenRegister's `ImportHandler`.
   `https://api.opencorporates.com/v0.4`) exist in register `openconnector`,
   schema `source`, each with `auth = "apikey"` and `isEnabled = false`
 
-#### Scenario: seed re-import is idempotent
+#### Scenario: KvK and OpenCorporates seed re-import is idempotent
 
 - GIVEN the `kvk` and `opencorporates` sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
@@ -273,7 +269,7 @@ body/recipient travels in the POST body — so there is no SSRF surface.
   `openconnector`, schema `source`, each with `auth = "apikey"` and
   `isEnabled = false`
 
-#### Scenario: seed re-import is idempotent
+#### Scenario: Messaging seed re-import is idempotent
 
 - GIVEN the five messaging sources already exist from a prior install
 - WHEN `InitializeRegister` runs again
@@ -312,7 +308,7 @@ idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   `openconnector`, schema `source`, with `auth = "none"`, `isEnabled = false`,
   and a non-empty `location`
 
-#### Scenario: seed re-import is idempotent
+#### Scenario: xWiki seed re-import is idempotent
 
 - GIVEN the `xwiki` source already exists from a prior install
 - WHEN `InitializeRegister` runs again

@@ -53,7 +53,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Setup: sync answers 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Setup: sync answers 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 200) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b[\"created\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"deleted\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"refused\"]).to.be.an('array');",
+                  "    pm.expect(b[\"unchanged\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"updated\"]).to.be.a(\"number\");",
+                  "});"
                 ]
               }
             }
@@ -573,7 +583,19 @@
                 "exec": [
                   "const present = pm.collectionVariables.get('feedsPresent') === 'true';",
                   "const check = present ? pm.test : pm.test.skip;",
-                  "check('POST on a feed is refused (404 or 405)', () => pm.expect(pm.response.code).to.be.oneOf([404, 405]));"
+                  "check('POST on a feed is refused (404 or 405)', () => pm.expect(pm.response.code).to.be.oneOf([404, 405]));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -614,7 +636,19 @@
                 "exec": [
                   "const present = pm.collectionVariables.get('feedsPresent') === 'true';",
                   "const check = present ? pm.test : pm.test.skip;",
-                  "check('Own administration: 200', () => pm.response.to.have.status(200));"
+                  "check('Own administration: 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -689,7 +723,19 @@
                 "exec": [
                   "const present = pm.collectionVariables.get('feedsPresent') === 'true';",
                   "const check = present ? pm.test : pm.test.skip;",
-                  "check('Another administration through $filter: 403', () => pm.response.to.have.status(403));"
+                  "check('Another administration through $filter: 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }
@@ -760,7 +806,19 @@
                 "exec": [
                   "const present = pm.collectionVariables.get('feedsPresent') === 'true';",
                   "const check = present ? pm.test : pm.test.skip;",
-                  "check('No key: 401', () => pm.response.to.have.status(401));"
+                  "check('No key: 401', () => pm.response.to.have.status(401));",
+                  "pm.test(\"the body has the recorded shape\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b).to.be.an('object');",
+                  "    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+                  "    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"error\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"instance\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+                  "    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+                  "    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+                  "});"
                 ]
               }
             }

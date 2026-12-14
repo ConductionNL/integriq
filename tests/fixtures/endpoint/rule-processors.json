@@ -618,7 +618,8 @@
                             "path": "/zaken"
                         }
                     },
-                    "case-trace"
+                    "case-trace",
+                    []
                 ]
             ],
             [
@@ -667,7 +668,8 @@
                             "path": "/zaken"
                         }
                     },
-                    null
+                    null,
+                    []
                 ]
             ],
             [
@@ -1323,7 +1325,6 @@
             "body": {
                 "order": 1,
                 "id": "p-1",
-                "data": "abc",
                 "successful": true
             }
         },
@@ -1360,7 +1361,6 @@
                 {
                     "order": 1,
                     "id": "p-1",
-                    "data": "abc",
                     "successful": true
                 }
             ]
@@ -1467,7 +1467,6 @@
             "body": {
                 "order": 1,
                 "id": "p-1",
-                "data": "abc",
                 "successful": true
             }
         },
@@ -1504,7 +1503,6 @@
                 {
                     "order": 1,
                     "id": "p-1",
-                    "data": "abc",
                     "successful": true
                 }
             ]

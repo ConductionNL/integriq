@@ -2805,6 +2805,11 @@ class CallServiceTest extends TestCase {
 
 		return [
 			'a refused connection' => [new \GuzzleHttp\Exception\ConnectException('cURL error 7: Failed to connect', $request)],
+			// Guzzle 7 (Nextcloud core's, loaded first) raises a plain
+			// RequestException for cURL error 56, with no response.
+			'a tunnel the proxy refused, as Guzzle 7 raises it' => [
+				new \GuzzleHttp\Exception\RequestException('cURL error 56: CONNECT tunnel failed, response 502', $request),
+			],
 			'a tunnel the proxy refused' => [
 				new class('cURL error 56: CONNECT tunnel failed, response 502', $request)
 					extends \RuntimeException
@@ -2877,6 +2882,180 @@ class CallServiceTest extends TestCase {
 		}
 
 	}//end testANetworkFailureThatIsNotARefusedConnectionIsLoggedAs503()
+
+	/**
+	 * A transfer failure that carries the upstream's answer (a proxy refusing
+	 * with 407, raised as Guzzle 7's plain RequestException) is logged with
+	 * that answer's status, not the synthetic 503, synchronously and async.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	public function testATransferFailureWithAResponseIsLoggedWithThatResponsesStatus(): void {
+		$request = new \GuzzleHttp\Psr7\Request('GET', 'https://api.example.invalid/v1/items');
+		// Shaped like Guzzle 7's RequestException (core's, loaded first), which
+		// carries the response it got; Guzzle 8's own class takes none.
+		$failure = new class('Proxy Authentication Required', $request, new \GuzzleHttp\Psr7\Response(407, [], 'proxy says no'))
+			extends \RuntimeException
+			implements \Psr\Http\Client\RequestExceptionInterface, \GuzzleHttp\Exception\GuzzleException {
+			/**
+			 * @param string                                 $message  The failure.
+			 * @param \Psr\Http\Message\RequestInterface  $request  The request that failed.
+			 * @param \Psr\Http\Message\ResponseInterface $response The answer the proxy gave.
+			 */
+			public function __construct(
+				string $message,
+				private readonly \Psr\Http\Message\RequestInterface $request,
+				private readonly \Psr\Http\Message\ResponseInterface $response
+			) {
+				parent::__construct(message: $message);
+			}
+
+			/**
+			 * @return \Psr\Http\Message\RequestInterface
+			 */
+			public function getRequest(): \Psr\Http\Message\RequestInterface {
+				return $this->request;
+			}
+
+			/**
+			 * @return \Psr\Http\Message\ResponseInterface
+			 */
+			public function getResponse(): \Psr\Http\Message\ResponseInterface {
+				return $this->response;
+			}
+		};
+
+		foreach (['sync', 'async'] as $mode) {
+			$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+			$brokered->method('hasCredentialRef')->willReturn(false);
+			$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+			$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+			$mockClient->method('request')->willThrowException($failure);
+			$mockClient->method('requestAsync')->willReturn(\GuzzleHttp\Promise\Create::rejectionFor($failure));
+			$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+			$clientProperty->setAccessible(true);
+			$clientProperty->setValue($service, $mockClient);
+
+			$source = new ObjectEntity();
+			$source->setUuid('source-uuid-transfer-failure-with-response');
+			$source->setObject(
+				[
+					'name' => 'proxied-source',
+					'isEnabled' => true,
+					'location' => 'https://api.example.invalid',
+					'configuration' => [],
+				]
+			);
+
+			if ($mode === 'sync') {
+				$service->call(source: $source, endpoint: '/v1/items');
+			} else {
+				$service->callAsync(source: $source, endpoint: '/v1/items')->wait();
+			}
+
+			$logs = $this->savedCallLogs();
+			$this->assertCount(expectedCount: 1, haystack: $logs, message: $mode);
+			$this->assertSame(expected: 407, actual: $logs[0]['object']['statusCode'], message: $mode);
+		}
+
+	}//end testATransferFailureWithAResponseIsLoggedWithThatResponsesStatus()
+
+	/**
+	 * The outcomes of a synchronous dispatch (an answer, or a failure it
+	 * catches), each of which must delete the certificate and key it wrote to
+	 * disk for the request.
+	 *
+	 * @return array<string, array{0: \Throwable|null, 1: int}>
+	 */
+	public static function transferOutcomeProvider(): array {
+		$request = new \GuzzleHttp\Psr7\Request('GET', 'https://api.example.invalid/v1/items');
+
+		return [
+			'a 200 answer' => [null, 200],
+			'an error answer' => [
+				new \GuzzleHttp\Exception\ServerException('Server error', $request, new Response(500, [], 'boom')),
+				500,
+			],
+			'a refused connection' => [
+				new \GuzzleHttp\Exception\ConnectException('cURL error 7: Failed to connect', $request),
+				503,
+			],
+			'a tunnel the proxy refused, as Guzzle 7 raises it' => [
+				new \GuzzleHttp\Exception\RequestException('cURL error 56: CONNECT tunnel failed, response 502', $request),
+				503,
+			],
+		];
+
+	}//end transferOutcomeProvider()
+
+	/**
+	 * A synchronous call removes the client certificate and private key it
+	 * wrote for the request, whatever the transfer's outcome: an answer, an
+	 * error answer, a refused connection or another transfer failure. The
+	 * files hold key material and must not outlive the request.
+	 *
+	 * @param \Throwable|null $failure The failure the client raises, null for a 200 answer.
+	 * @param int             $status  The status the call is logged with.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('transferOutcomeProvider')]
+	public function testASyncCallRemovesTheCertificateFilesItWroteWhateverTheOutcome(?\Throwable $failure, int $status): void {
+		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+		$written = [];
+		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient->method('request')->willReturnCallback(
+			function (string $method, string $url, array $options) use (&$written, $failure) {
+				$written = [$options['cert'], $options['ssl_key']];
+				foreach ($written as $path) {
+					$this->assertFileExists(filename: $path);
+				}
+
+				if ($failure === null) {
+					return new Response(200, [], '{}');
+				}
+
+				throw $failure;
+			}
+		);
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setAccessible(true);
+		$clientProperty->setValue($service, $mockClient);
+
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid-failed-transfer-cleanup');
+		$source->setObject(
+			[
+				'name' => 'mtls-source',
+				'isEnabled' => true,
+				'location' => 'https://api.example.invalid',
+				'configuration' => [
+					'cert' => "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----",
+					'ssl_key' => "-----BEGIN PRIVATE KEY-----\nfixture\n-----END PRIVATE KEY-----",
+				],
+			]
+		);
+
+		$service->call(source: $source, endpoint: '/v1/items');
+
+		$this->assertCount(expectedCount: 2, haystack: $written);
+		foreach ($written as $path) {
+			$this->assertFileDoesNotExist(filename: $path);
+		}
+
+		$logs = $this->savedCallLogs();
+		$this->assertCount(expectedCount: 1, haystack: $logs);
+		$this->assertSame(expected: $status, actual: $logs[0]['object']['statusCode']);
+
+	}//end testASyncCallRemovesTheCertificateFilesItWroteWhateverTheOutcome()
 
 	/**
 	 * A CallService over the given collaborators, for the private-helper tests below.

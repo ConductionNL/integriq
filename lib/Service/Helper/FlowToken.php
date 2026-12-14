@@ -211,6 +211,37 @@ class FlowToken {
 	}//end looksLikeXml()
 
 	/**
+	 * Read a multipart/form-data body as [fields, files].
+	 *
+	 * On POST, PHP has already parsed the body into $_POST and $_FILES and the
+	 * input stream is consumed, so those are the body. For any other method the
+	 * body is only readable through request_parse_body(), which exists from
+	 * PHP 8.4 on; on PHP 8.3 (allowed by composer.json) such a body cannot be
+	 * parsed and counts as empty, and a malformed body counts as empty too.
+	 *
+	 * @param string $method The request method.
+	 *
+	 * @return array{0: array, 1: array} The form fields and the uploaded files.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md
+	 */
+	private function readMultipartBody(string $method): array {
+		if (strtoupper($method) === 'POST') {
+			return [$_POST, $_FILES];
+		}
+
+		if (function_exists('request_parse_body') === false) {
+			return [[], []];
+		}
+
+		try {
+			return request_parse_body();
+		} catch (\Throwable) {
+			return [[], []];
+		}
+	}//end readMultipartBody()
+
+	/**
 	 * Parse raw content into structured data based on content type.
 	 *
 	 * @param $request The inbound request used to determine content type and fallback parameters.
@@ -223,23 +254,33 @@ class FlowToken {
 		$contentType = $request->getHeader('Content-Type');
 
 		if (str_contains($contentType, 'multipart/form-data') === true) {
-			[$post, $files] = request_parse_body();
+			[$post, $files] = $this->readMultipartBody(method: $request->getMethod());
 
-			$parsedFiles = array_map(
-				function ($file) {
-					return file_get_contents($file['tmp_name']);
-				},
-				$files
-			);
+			$parsedFiles = [];
+			foreach ($files as $field => $file) {
+				// Only a single, successfully received upload has a readable tmp_name;
+				// a failed upload or a name[] group is left out instead of read as ''.
+				if (is_array($file) === false || is_string($file['tmp_name'] ?? null) === false
+					|| $file['tmp_name'] === '' || ($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK
+				) {
+					continue;
+				}
+
+				$fileContents = file_get_contents($file['tmp_name']);
+				if ($fileContents !== false) {
+					$parsedFiles[$field] = $fileContents;
+				}
+			}
 
 			return array_merge($post, $parsedFiles);
-		}
+		}//end if
 
 		$content = $this->getRawContent();
 
-		// Try JSON decode first.
+		// Try JSON decode first. Only an object or array body becomes the
+		// parameters: a scalar body (5, "text", true) cannot be merged into them.
 		$json = json_decode($content, true);
-		if ($json !== null) {
+		if (is_array($json) === true) {
 			return $json;
 		}
 

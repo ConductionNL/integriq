@@ -550,4 +550,5 @@ this page received applications were reachable only through
 - **GIVEN** an application whose mapping failed
 - **WHEN** a DSO handler opens the DSO applications page
 - **THEN** its row shows status `failed` in red with the error detail
+- @e2e tests/e2e/dso-applications-page.spec.ts
 

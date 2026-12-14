@@ -1,0 +1,4 @@
+{
+  "version": {"major": 31, "minor": 0, "micro": 4, "string": "31.0.4", "edition": "", "extendedSupport": false},
+  "capabilities": {"core": {"pollinterval": 60}}
+}

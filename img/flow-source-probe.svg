@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Probe a source">
+  <title>Probe a source</title>
+  <path fill="currentColor" d="M4 5a2 2 0 0 1 2-2h5v2H6v14h5v2H6a2 2 0 0 1-2-2V5Z"/>
+  <path fill="currentColor" d="M13 12h2.4l1.6-4 2.2 8 1.4-4H22v2h-.8l-2.2 6-2.2-8-.9 2H13v-2Z"/>
+</svg>

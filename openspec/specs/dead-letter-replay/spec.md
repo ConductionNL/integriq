@@ -213,7 +213,7 @@ and a truncated `error` preview. The endpoint MUST NOT carry
 - **WHEN** an admin calls `GET /api/sync-dead-letter?synchronizationId=S1`
 - **THEN** only `S1` entries SHALL be returned
 
-#### Scenario: a non-admin user is rejected
+#### Scenario: A non-admin user is rejected from sync-item dead letters
 
 - **GIVEN** an authenticated non-admin user
 - **WHEN** they call any `/api/sync-dead-letter*` endpoint
@@ -298,7 +298,7 @@ REQ-DLR-010) per id, and return a per-id result map (`ok` | error reason,
 e.g. `not-found`, `invalid-state`). A partial failure MUST NOT abort the
 remaining ids. Requests with more than 100 ids SHALL be rejected with 400.
 
-#### Scenario: bulk replay reports mixed outcomes
+#### Scenario: Bulk replay of sync-item dead letters reports mixed outcomes
 
 - **GIVEN** ids `[A (failed), B (discarded), C (nonexistent)]`
 - **WHEN** an admin posts them to bulk replay

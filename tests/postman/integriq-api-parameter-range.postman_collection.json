@@ -156,6 +156,7 @@
 									"    pm.response.to.have.status(200);",
 									"});",
 									"pm.test(\"issued\", function () {",
+									"    pm.expect(pm.response.json().ocs.data.apppassword, 'an app password').to.be.a('string').and.not.empty;",
 									"    pm.collectionVariables.set('pr_admin_token', pm.response.json().ocs.data.apppassword);",
 									"});"
 								]
@@ -224,6 +225,7 @@
 									"    pm.response.to.have.status(200);",
 									"});",
 									"pm.test(\"issued\", function () {",
+									"    pm.expect(pm.response.json().ocs.data.apppassword, 'an app password').to.be.a('string').and.not.empty;",
 									"    pm.collectionVariables.set('pr_user_token', pm.response.json().ocs.data.apppassword);",
 									"});"
 								]
@@ -2552,6 +2554,15 @@
 								"exec": [
 									"pm.test(\"answers 200\", function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.ocs.meta).to.be.an('object');",
+									"    pm.expect(b.ocs.meta.status).to.eql(\"ok\");",
+									"    pm.expect(b.ocs.meta.statuscode).to.eql(200);",
+									"    pm.expect(b.ocs.meta.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b.ocs.data).to.be.an(\"array\");",
 									"});"
 								]
 							}
@@ -2618,6 +2629,15 @@
 								"exec": [
 									"pm.test(\"answers 200\", function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.ocs.meta).to.be.an('object');",
+									"    pm.expect(b.ocs.meta.status).to.eql(\"ok\");",
+									"    pm.expect(b.ocs.meta.statuscode).to.eql(200);",
+									"    pm.expect(b.ocs.meta.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b.ocs.data).to.be.an(\"array\");",
 									"});"
 								]
 							}
@@ -2683,6 +2703,15 @@
 								"exec": [
 									"pm.test(\"answers 200\", function () {",
 									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b.ocs.meta).to.be.an('object');",
+									"    pm.expect(b.ocs.meta.status).to.eql(\"ok\");",
+									"    pm.expect(b.ocs.meta.statuscode).to.eql(200);",
+									"    pm.expect(b.ocs.meta.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b.ocs.data).to.be.an(\"array\");",
 									"});"
 								]
 							}

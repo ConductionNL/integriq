@@ -54,7 +54,9 @@ class ConnectionCallRequestedEvent extends Event {
 	 * @param array<string,mixed>   $query         Query parameters.
 	 * @param array<mixed>|string|null $body       The request body for a POST.
 	 * @param string                $correlationId Caller-generated id, for the caller's own bookkeeping.
+	 * @param array<string,string>  $headers       Request headers; integriq forwards only those the connection lists in `passHeaders`.
 	 *
+	 * @spec openspec/changes/passwork-source/specs/connection-registry/spec.md#requirement-a-connection-call-honours-its-declaration-req-conn-010
 	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#requirement-an-app-calls-a-connection-it-declared-through-a-typed-command-req-cc-001
 	 */
 	public function __construct(
@@ -65,9 +67,21 @@ class ConnectionCallRequestedEvent extends Event {
 		private readonly array $query = [],
 		private readonly array|string|null $body = null,
 		private readonly string $correlationId = '',
+		private readonly array $headers = [],
 	) {
 		parent::__construct();
 	}//end __construct()
+
+	/**
+	 * The request headers the caller sent, before integriq filters them.
+	 *
+	 * @return array<string,string> Header name to value.
+	 *
+	 * @spec openspec/changes/passwork-source/specs/connection-registry/spec.md#requirement-a-connection-call-honours-its-declaration-req-conn-010
+	 */
+	public function getHeaders(): array {
+		return $this->headers;
+	}//end getHeaders()
 
 	/**
 	 * The calling app id.

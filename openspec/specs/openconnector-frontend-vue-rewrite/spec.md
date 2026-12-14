@@ -146,7 +146,7 @@ GIVEN the baseline export count of `src/registry.js` is 18
 WHEN this change is applied
 THEN the export count MUST be reduced by at least 12 entries (those whose pages moved to standard types) AND the remaining entries MUST all be widget components, not full-page components
 
-#### Scenario: Sources index page renders via CnIndexPage
+#### Scenario: Sources page lists the source objects through CnIndexPage
 
 GIVEN the app is running and the user navigates to `/sources`
 WHEN the Sources page mounts

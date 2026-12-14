@@ -30,6 +30,7 @@ namespace OCA\Integriq\EventListener;
 
 use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\ConnectionStoreInterface;
+use OCA\Integriq\Service\PassHeaderRules;
 use OCA\OpenRegister\Db\ObjectEntity;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -82,6 +83,7 @@ class ConnectionCallService {
 	 * @param ConnectionStoreInterface $store       Reads the app's connection rows and the linked source.
 	 * @param CallServiceInterface     $callService Makes and logs the call.
 	 * @param LoggerInterface          $logger      Records refused and failed calls.
+	 * @param PassHeaderRules          $passHeaders Decides which caller headers a connection lets through.
 	 *
 	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#requirement-an-app-calls-a-connection-it-declared-through-a-typed-command-req-cc-001
 	 */
@@ -89,6 +91,7 @@ class ConnectionCallService {
 		private readonly ConnectionStoreInterface $store,
 		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
+		private readonly PassHeaderRules $passHeaders=new PassHeaderRules(),
 	) {
 	}//end __construct()
 
@@ -101,10 +104,12 @@ class ConnectionCallService {
 	 * @param string                   $path          The path below the source's location.
 	 * @param array<string,mixed>      $query         Query parameters, scalar values only.
 	 * @param array<mixed>|string|null $body          A POST body: an array is sent as JSON.
+	 * @param array<mixed>             $headers       Caller headers; only those the declaration lists in `passHeaders` are sent.
 	 *
 	 * @return array{status:int,body:mixed,sourceSlug:string}|array{refusal:array{code:string,reason:string}}
 	 *
 	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#requirement-an-app-calls-a-connection-it-declared-through-a-typed-command-req-cc-001
+	 * @spec openspec/changes/passwork-source/specs/connection-registry/spec.md#requirement-a-connection-call-honours-its-declaration-req-conn-010
 	 */
 	public function call(
 		string $app,
@@ -113,6 +118,7 @@ class ConnectionCallService {
 		string $path = '',
 		array $query = [],
 		array|string|null $body = null,
+		array $headers = [],
 	): array {
 		$method = strtoupper(trim($method));
 		$linked = $this->validSource(app: $app, key: $connectionKey, method: $method, path: $path, query: $query);
@@ -121,6 +127,13 @@ class ConnectionCallService {
 		}
 
 		$config = self::callConfig(method: $method, query: $query, body: $body);
+		$passed = $this->passHeaders->passed(headers: $headers, declaration: $linked['declaration']);
+		if ($passed !== []) {
+			$config['headers'] = array_merge(($config['headers'] ?? []), $passed);
+		}
+
+		// A connection declared with withholdBodies runs every call that way, whatever the caller asked (REQ-CONN-010).
+		$config['withholdBodies'] = (($linked['declaration']['withholdBodies'] ?? false) === true);
 		return $this->callSource(app: $app, key: $connectionKey, source: $linked['source'], method: $method, path: $path, config: $config);
 	}//end call()
 
@@ -133,7 +146,7 @@ class ConnectionCallService {
 	 * @param string              $path   The path below the source's location.
 	 * @param array<string,mixed> $query  Query parameters.
 	 *
-	 * @return array{source:ObjectEntity,title:string}|array{refusal:array{code:string,reason:string}}
+	 * @return array{source:ObjectEntity,title:string,declaration:array<string|int,mixed>}|array{refusal:array{code:string,reason:string}}
 	 *
 	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#requirement-an-app-calls-a-connection-it-declared-through-a-typed-command-req-cc-001
 	 */
@@ -164,7 +177,9 @@ class ConnectionCallService {
 		$slug = (string)($source->getObject()['slug'] ?? '');
 
 		try {
-			$callLog = $this->callService->call(source: $source, endpoint: $path, method: $method, config: $config);
+			$withhold = ($config['withholdBodies'] ?? false) === true;
+			unset($config['withholdBodies']);
+			$callLog = $this->callService->call(source: $source, endpoint: $path, method: $method, config: $config, withholdBodies: $withhold);
 		} catch (Throwable $e) {
 			$reason = sprintf('The call to the source "%s" failed: %s', $slug, $e->getMessage());
 			return $this->refused(app: $app, key: $key, code: self::CALL_FAILED, reason: $reason);
@@ -202,7 +217,7 @@ class ConnectionCallService {
 	 * @param string $app           The app id.
 	 * @param string $connectionKey The connection key.
 	 *
-	 * @return array{source:ObjectEntity,title:string}|array{refusal:array{code:string,reason:string}}
+	 * @return array{source:ObjectEntity,title:string,declaration:array<string|int,mixed>}|array{refusal:array{code:string,reason:string}}
 	 *
 	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#requirement-an-app-calls-a-connection-it-declared-through-a-typed-command-req-cc-001
 	 */
@@ -221,7 +236,12 @@ class ConnectionCallService {
 			return $this->refused(app: $app, key: $connectionKey, code: self::NOT_LINKED, reason: $reason);
 		}
 
-		return ['source' => $source, 'title' => $title];
+		$declaration = $row['declaration'] ?? [];
+		if (is_array($declaration) === false) {
+			$declaration = [];
+		}
+
+		return ['source' => $source, 'title' => $title, 'declaration' => $declaration];
 	}//end linkedSource()
 
 	/**

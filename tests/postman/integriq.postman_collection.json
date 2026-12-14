@@ -18,6 +18,16 @@
       "script": {
         "type": "text/javascript",
         "exec": [
+          "// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+          "(function () {",
+          "    const auth = pm.request.auth;",
+          "    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+          "    const admin = pm.variables.get('adminUser') || 'admin';",
+          "    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+          "    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+          "    const url = pm.variables.replaceIn(pm.request.url.toString());",
+          "    pm.cookies.jar().clear(url, function () {});",
+          "})();",
           "// Nextcloud's CSRF/precondition middleware rejects requests that do not",
           "// carry the OCS-APIRequest header with HTTP 412 (Precondition Failed).",
           "// Apply it collection-wide so every request (incl. the action/journey",
@@ -51,6 +61,13 @@
             "pm.test(\"the body has the recorded shape\", function () {",
             "    if (pm.response.code !== 200) { return; }",
             "    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"text/plain\");",
+            "});",
+            "pm.test(\"the body is the Prometheus exposition with integriq up\", function () {",
+            "    if (pm.response.code !== 200) { return; }",
+            "    const text = pm.response.text();",
+            "    pm.expect(text).to.include(\"# TYPE integriq_up gauge\");",
+            "    pm.expect(text).to.match(/^integriq_up 1$/m);",
+            "    pm.expect(text).to.match(/^integriq_info\\{version=\"[^\"]+\"/m);",
             "});"
           ] }}]
         },
@@ -467,14 +484,30 @@
           "name": "POST /jobs/run/{fxJobUuid}",
           "request": { "method": "POST", "url": { "raw": "{{ocBase}}/jobs/run/{{fxJobUuid}}", "host": ["{{ocBase}}"], "path": ["jobs", "run", "{{fxJobUuid}}"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds (200/4xx)', () => pm.expect([200, 202, 400, 404, 500]).to.include(pm.response.code));"
+            "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+            "pm.test('the run answers 200 with a job log for this job', () => pm.response.to.have.status(200));",
+            "pm.test('the fixture job is disabled: run logs that and does not run it', () => {",
+            "    const b = pm.response.json();",
+            "    pm.expect(b.jobId).to.eql(pm.collectionVariables.get('fxJobUuid') || pm.variables.get('fxJobUuid'));",
+            "    pm.expect(b.level).to.eql('WARNING');",
+            "    pm.expect(b.message).to.eql('This job is disabled');",
+            "    pm.expect(b.stackTrace).to.eql(null);",
+            "});"
           ] }}]
         },
         {
           "name": "POST /jobs/test/{fxJobUuid}",
           "request": { "method": "POST", "url": { "raw": "{{ocBase}}/jobs/test/{{fxJobUuid}}", "host": ["{{ocBase}}"], "path": ["jobs", "test", "{{fxJobUuid}}"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds (200/4xx)', () => pm.expect([200, 202, 400, 404, 500]).to.include(pm.response.code));"
+            "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+            "pm.test('the test answers 200 with a job log for this job', () => pm.response.to.have.status(200));",
+            "pm.test('the fixture job (not a job action class) is refused in the log, not run', () => {",
+            "    const b = pm.response.json();",
+            "    pm.expect(b.jobId).to.eql(pm.collectionVariables.get('fxJobUuid') || pm.variables.get('fxJobUuid'));",
+            "    pm.expect(b.level).to.eql('WARNING');",
+            "    pm.expect(b.message).to.include('is not an integriq job action; skipping job.');",
+            "    pm.expect(b.stackTrace).to.eql(null);",
+            "});"
           ] }}]
         },
         {
@@ -521,7 +554,17 @@
           "name": "GET /endpoint/newman-fixture — gateway dispatch",
           "request": { "method": "GET", "url": { "raw": "{{ocBase}}/endpoint/newman-fixture", "host": ["{{ocBase}}"], "path": ["endpoint", "newman-fixture"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('endpoint dispatcher answered', () => pm.expect([200, 400, 404, 500]).to.include(pm.response.code));"
+            "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+            "// The fixture endpoint names neither a schema nor a source: a server-side misconfiguration, so 500 (was 400 'The request is not valid').",
+            "pm.test('a misconfigured endpoint answers 500', () => pm.response.to.have.status(500));",
+            "pm.test('the answer is a problem document without internals', () => {",
+            "    const b = pm.response.json();",
+            "    pm.expect(b.status).to.eql(500);",
+            "    pm.expect(b.detail).to.eql('Internal server error');",
+            "    pm.expect(b.error).to.eql('Internal server error');",
+            "    pm.expect(pm.response.text()).to.not.include('schema or source');",
+            "    pm.expect(pm.response.text()).to.not.include('.php');",
+            "});"
           ] }}]
         }
       ]
@@ -533,14 +576,36 @@
           "name": "POST /synchronizations/{id}/test",
           "request": { "method": "POST", "url": { "raw": "{{ocBase}}/synchronizations/{{fxSyncUuid}}/test", "host": ["{{ocBase}}"], "path": ["synchronizations", "{{fxSyncUuid}}", "test"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds', () => pm.expect([200, 202, 400, 404, 500]).to.include(pm.response.code));"
+            "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+            "pm.test('the test answers 200 with a synchronization log', () => pm.response.to.have.status(200));",
+            "pm.test('the log names this synchronization and its counts', () => {",
+            "    const b = pm.response.json();",
+            "    pm.expect(b.synchronizationId).to.eql(pm.variables.get('fxSyncUuid'));",
+            "    pm.expect(b.result).to.be.an('object');",
+            "    pm.expect(b.result.objects).to.include.keys('found', 'created', 'updated', 'deleted', 'invalid');",
+            "    // The fixture source (example.test) is unreachable from the test stack: the run reports it and reads nothing.",
+            "    pm.expect(b.message).to.match(/^Source fetch failed: /);",
+            "    pm.expect(b.message).to.include('Nothing was read.');",
+            "    pm.expect(b.result.objects.found).to.eql(0);",
+            "});"
           ] }}]
         },
         {
           "name": "POST /synchronizations/{id}/run",
           "request": { "method": "POST", "url": { "raw": "{{ocBase}}/synchronizations/{{fxSyncUuid}}/run", "host": ["{{ocBase}}"], "path": ["synchronizations", "{{fxSyncUuid}}", "run"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds', () => pm.expect([200, 202, 400, 404, 500]).to.include(pm.response.code));"
+            "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+            "pm.test('the run answers 200 with a synchronization log', () => pm.response.to.have.status(200));",
+            "pm.test('the log names this synchronization and its counts', () => {",
+            "    const b = pm.response.json();",
+            "    pm.expect(b.synchronizationId).to.eql(pm.variables.get('fxSyncUuid'));",
+            "    pm.expect(b.result).to.be.an('object');",
+            "    pm.expect(b.result.objects).to.include.keys('found', 'created', 'updated', 'deleted', 'invalid');",
+            "    // The fixture source (example.test) is unreachable from the test stack: the run reports it and reads nothing.",
+            "    pm.expect(b.message).to.match(/^Source fetch failed: /);",
+            "    pm.expect(b.message).to.include('Nothing was read.');",
+            "    pm.expect(b.result.objects.found).to.eql(0);",
+            "});"
           ] }}]
         },
         {
@@ -824,7 +889,13 @@
           "name": "POST /synchronization-contracts/{id}/execute — non-existent id is graceful",
           "request": { "method": "POST", "url": { "raw": "{{ocBase}}/synchronization-contracts/00000000-0000-0000-0000-000000000000/execute", "host": ["{{ocBase}}"], "path": ["synchronization-contracts", "00000000-0000-0000-0000-000000000000", "execute"] } },
           "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('responds 404/4xx', () => pm.expect([200, 400, 404, 500]).to.include(pm.response.code));"
+            "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+            "pm.test('an unknown contract answers 404', () => pm.response.to.have.status(404));",
+            "pm.test('the answer is a not-found problem', () => {",
+            "    const b = pm.response.json();",
+            "    pm.expect(b.status).to.eql(404);",
+            "    pm.expect(b.error).to.eql('Contract not found or could not be executed');",
+            "});"
           ] }}]
         }
       ]
@@ -1066,14 +1137,30 @@
               "name": "J2.3 test sync (dry-run)",
               "request": { "method": "POST", "url": { "raw": "{{ocBase}}/synchronizations/{{j2SyncUuid}}/test", "host": ["{{ocBase}}"], "path": ["synchronizations", "{{j2SyncUuid}}", "test"] } },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('test ran', () => pm.expect([200, 202, 400, 404, 500]).to.include(pm.response.code));"
+                "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+                "pm.test('the dry-run test answers 200 with a synchronization log', () => pm.response.to.have.status(200));",
+                "pm.test('the log names this synchronization and its counts', () => {",
+                "    const b = pm.response.json();",
+                "    pm.expect(b.synchronizationId).to.eql(pm.variables.get('j2SyncUuid'));",
+                "    pm.expect(b.result).to.be.an('object');",
+                "    pm.expect(b.result.objects).to.include.keys('found', 'created', 'updated', 'deleted', 'invalid');",
+                "    pm.expect(b.message).to.eql(\"Success\");",
+                "});"
               ] }}]
             },
             {
               "name": "J2.4 run sync",
               "request": { "method": "POST", "url": { "raw": "{{ocBase}}/synchronizations/{{j2SyncUuid}}/run", "host": ["{{ocBase}}"], "path": ["synchronizations", "{{j2SyncUuid}}", "run"] } },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('run dispatched', () => pm.expect([200, 202, 400, 404, 500]).to.include(pm.response.code));"
+                "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+                "pm.test('the run answers 200 with a synchronization log', () => pm.response.to.have.status(200));",
+                "pm.test('the log names this synchronization and its counts', () => {",
+                "    const b = pm.response.json();",
+                "    pm.expect(b.synchronizationId).to.eql(pm.variables.get('j2SyncUuid'));",
+                "    pm.expect(b.result).to.be.an('object');",
+                "    pm.expect(b.result.objects).to.include.keys('found', 'created', 'updated', 'deleted', 'invalid');",
+                "    pm.expect(b.message).to.eql(\"Success\");",
+                "});"
               ] }}]
             },
             {
@@ -1127,7 +1214,14 @@
               "name": "J3.2 GET /api/endpoint/j3-newman",
               "request": { "method": "GET", "url": { "raw": "{{ocBase}}/endpoint/j3-newman", "host": ["{{ocBase}}"], "path": ["endpoint", "j3-newman"] } },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('dispatcher answered', () => pm.expect([200, 400, 404, 500]).to.include(pm.response.code));"
+                "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+                "pm.test('the GET endpoint serves its target collection (200)', () => pm.response.to.have.status(200));",
+                "pm.test('the answer is a paged list of objects', () => {",
+                "    const b = pm.response.json();",
+                "    pm.expect(b.results).to.be.an('array').that.is.not.empty;",
+                "    pm.expect(b.count).to.be.a('number').at.least(b.results.length);",
+                "    b.results.forEach(r => pm.expect(r).to.have.property('id'));",
+                "});"
               ] }}]
             },
             {
@@ -1139,7 +1233,14 @@
                 "body": { "mode": "raw", "raw": "{\"name\":\"j3-source-via-gateway\",\"type\":\"api\",\"location\":\"https://j3.example.test\"}" }
               },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('dispatcher answered', () => pm.expect([200, 201, 400, 404, 500]).to.include(pm.response.code));"
+                "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+                "pm.test('j3-newman is a GET endpoint: POST finds no endpoint (404)', () => pm.response.to.have.status(404));",
+                "pm.test('the answer is a not-found problem naming path and method', () => {",
+                "    const b = pm.response.json();",
+                "    pm.expect(b.type).to.eql('https://integriq.nl/problems/not-found');",
+                "    pm.expect(b.status).to.eql(404);",
+                "    pm.expect(b.detail).to.eql('No matching endpoint found for path and method: j3-newman POST');",
+                "});"
               ] }}]
             },
             {
@@ -1151,7 +1252,14 @@
                 "body": { "mode": "raw", "raw": "{\"description\":\"updated via gateway\"}" }
               },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('dispatcher answered', () => pm.expect([200, 204, 400, 404, 500]).to.include(pm.response.code));"
+                "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+                "pm.test('j3-newman is a GET endpoint: PUT finds no endpoint (404)', () => pm.response.to.have.status(404));",
+                "pm.test('the answer is a not-found problem naming path and method', () => {",
+                "    const b = pm.response.json();",
+                "    pm.expect(b.type).to.eql('https://integriq.nl/problems/not-found');",
+                "    pm.expect(b.status).to.eql(404);",
+                "    pm.expect(b.detail).to.eql('No matching endpoint found for path and method: j3-newman PUT');",
+                "});"
               ] }}]
             },
             {
@@ -1163,14 +1271,28 @@
                 "body": { "mode": "raw", "raw": "{\"description\":\"patched via gateway\"}" }
               },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('dispatcher answered', () => pm.expect([200, 204, 400, 404, 500]).to.include(pm.response.code));"
+                "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+                "pm.test('j3-newman is a GET endpoint: PATCH finds no endpoint (404)', () => pm.response.to.have.status(404));",
+                "pm.test('the answer is a not-found problem naming path and method', () => {",
+                "    const b = pm.response.json();",
+                "    pm.expect(b.type).to.eql('https://integriq.nl/problems/not-found');",
+                "    pm.expect(b.status).to.eql(404);",
+                "    pm.expect(b.detail).to.eql('No matching endpoint found for path and method: j3-newman PATCH');",
+                "});"
               ] }}]
             },
             {
               "name": "J3.5 DELETE /api/endpoint/j3-newman",
               "request": { "method": "DELETE", "url": { "raw": "{{ocBase}}/endpoint/j3-newman", "host": ["{{ocBase}}"], "path": ["endpoint", "j3-newman"] } },
               "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-                "pm.test('dispatcher answered', () => pm.expect([200, 204, 400, 404, 500]).to.include(pm.response.code));"
+                "// Was a list that accepted 500. Recorded on NC34 + PG16 + OpenRegister main: pin the answer.",
+                "pm.test('j3-newman is a GET endpoint: DELETE finds no endpoint (404)', () => pm.response.to.have.status(404));",
+                "pm.test('the answer is a not-found problem naming path and method', () => {",
+                "    const b = pm.response.json();",
+                "    pm.expect(b.type).to.eql('https://integriq.nl/problems/not-found');",
+                "    pm.expect(b.status).to.eql(404);",
+                "    pm.expect(b.detail).to.eql('No matching endpoint found for path and method: j3-newman DELETE');",
+                "});"
               ] }}]
             },
             {
@@ -3969,7 +4091,16 @@
                 "exec": [
                   "pm.test('401', () => pm.response.to.have.status(401));",
                   "const challenge = pm.response.headers.get('WWW-Authenticate') || '';",
-                  "pm.test('a Bearer challenge with resource_metadata', () => pm.expect(challenge).to.match(/^Bearer resource_metadata=\"[^\"]+\\/apps\\/integriq\\/\\.well-known\\/oauth-protected-resource\\/newman-oauth\"$/));"
+                  "pm.test('a Bearer challenge with resource_metadata', () => pm.expect(challenge).to.match(/^Bearer resource_metadata=\"[^\"]+\\/apps\\/integriq\\/\\.well-known\\/oauth-protected-resource\\/newman-oauth\"$/));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 401) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"https://integriq.nl/problems/authentication-failed\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"The caller could not be authenticated\");",
+                  "    pm.expect(b[\"code\"]).to.eql(401);",
+                  "    pm.expect(b.status).to.eql(401);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4386,7 +4517,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('not found', () => pm.response.to.have.status(404));"
+                  "pm.test('not found', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Not found\");",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4409,7 +4548,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(401));"
+                  "pm.test('refused', () => pm.response.to.have.status(401));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 401) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Refused\");",
+                  "    pm.expect(b.status).to.eql(401);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4464,7 +4611,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('not found (REQ-OAF-005: an unknown objecttype is a 404; a published one the token does not name is a 403, covered by Playwright)', () => pm.response.to.have.status(404));"
+                  "pm.test('not found (REQ-OAF-005: an unknown objecttype is a 404; a published one the token does not name is a 403, covered by Playwright)', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Refused\");",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4527,7 +4682,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(403));"
+                  "pm.test('refused', () => pm.response.to.have.status(403));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 403) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Refused\");",
+                  "    pm.expect(b.status).to.eql(403);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4606,7 +4769,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(400));"
+                  "pm.test('refused', () => pm.response.to.have.status(400));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 400) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Bad request\");",
+                  "    pm.expect(b.status).to.eql(400);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4798,7 +4969,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(400));"
+                  "pm.test('refused', () => pm.response.to.have.status(400));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 400) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Bad request\");",
+                  "    pm.expect(b.status).to.eql(400);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4865,7 +5044,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('refused', () => pm.response.to.have.status(403));"
+                  "pm.test('refused', () => pm.response.to.have.status(403));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 403) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Refused\");",
+                  "    pm.expect(b.status).to.eql(403);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }
@@ -4919,7 +5106,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('gone', () => pm.response.to.have.status(404));"
+                  "pm.test('gone', () => pm.response.to.have.status(404));",
+                  "pm.test(\"the body is the recorded problem document\", function () {",
+                  "    if (pm.response.code !== 404) { return; }",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b[\"type\"]).to.eql(\"about:blank\");",
+                  "    pm.expect(b[\"title\"]).to.eql(\"Not found\");",
+                  "    pm.expect(b.status).to.eql(404);",
+                  "    pm.expect(b.detail).to.be.a(\"string\").and.not.empty;",
+                  "});"
                 ]
               }
             }

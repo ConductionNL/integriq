@@ -25,7 +25,7 @@ mismatch, token expired). On success the method MUST set the Nextcloud user sess
 to the consumer's configured `userId`.
 
 #### Scenario: a valid JWT issued by a registered consumer logs the user in
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeJwt sets the consumer's userId as session user on a valid JWT) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the consumer `acme-co` is registered in OR with a matching public key and
   algorithm
@@ -37,7 +37,7 @@ to the consumer's configured `userId`.
   `IUserSession` current user
 
 #### Scenario: a JWT signed by an unregistered issuer is rejected
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeJwt throws AuthenticationException 'The issuer was not found' for an unknown iss) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the JWT's `iss` claim does not match any registered consumer
 - **WHEN** `authorizeJwt(...)` runs
@@ -46,7 +46,7 @@ to the consumer's configured `userId`.
 - **AND** the user session SHALL NOT be mutated
 
 #### Scenario: a JWT with an unsupported algorithm is rejected
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (checkHeaders rejects an algorithm outside HMAC/PKCS1/PSS) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the JWT header carries an algorithm not in the union of
   `HMAC_ALGORITHMS` / `PKCS1_ALGORITHMS` / `PSS_ALGORITHMS`
@@ -56,7 +56,7 @@ to the consumer's configured `userId`.
   underlying `InvalidHeaderException` message
 
 #### Scenario: an expired token is rejected
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (validatePayload throws 'The token has expired' on a past exp) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** a JWT with `exp` in the past (or with no `exp` but an `iat` more than one
   hour ago)
@@ -90,7 +90,7 @@ accepted but **not enforced** — the user/group membership gate is commented ou
 the implementation (see Notes).
 
 #### Scenario: a correct username + password sets the session user
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeBasic sets the session user on a correct password) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `Authorization: Basic <base64("alice:correctpw")>` and `alice` exists in
   Nextcloud with that password
@@ -99,7 +99,7 @@ the implementation (see Notes).
 - **AND** no exception SHALL be thrown
 
 #### Scenario: an unknown user or wrong password is rejected
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeBasic throws 'Invalid username or password') with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `IUserManager::checkPassword` returns `false`
 - **WHEN** `authorizeBasic(...)` runs
@@ -126,7 +126,7 @@ session — it relies on the caller having already authenticated via the standar
 Nextcloud OAuth2 flow before reaching this rule.
 
 #### Scenario: an OAuth-authenticated session passes
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeOAuth passes a logged-in Bearer session without mutating it) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the Nextcloud user is logged in via the OAuth2 app and the request carries
   `Authorization: Bearer <token>`
@@ -135,7 +135,7 @@ Nextcloud OAuth2 flow before reaching this rule.
 - **AND** SHALL NOT modify the user session
 
 #### Scenario: a request without an active OAuth session is rejected
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeOAuth throws 'Not authorized' without a logged-in session) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the Nextcloud session is not logged in
 - **WHEN** `authorizeOAuth(...)` runs with a `Bearer` header
@@ -144,7 +144,7 @@ Nextcloud OAuth2 flow before reaching this rule.
   token
 
 #### Scenario: a non-Bearer authorization scheme is rejected
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeOAuth throws 'Invalid method' on a non-Bearer header) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the header is `Authorization: Basic …` (or any prefix other than
   `Bearer`)
@@ -168,7 +168,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
 `AuthenticationException` with `message = "Invalid API key"`.
 
 #### Scenario: a configured API key sets the session user
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeApiKey maps a configured key to its uid and sets the session user) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `$keys = ['key-abc' => 'alice']` and the header is `key-abc`
 - **WHEN** `authorizeApiKey('key-abc', $keys)` runs
@@ -176,7 +176,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
 - **AND** no exception SHALL be thrown
 
 #### Scenario: an unknown key is rejected
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeApiKey throws 'Invalid API key' on an unknown key) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the header is not present as a key in `$keys`
 - **WHEN** `authorizeApiKey(...)` runs
@@ -184,7 +184,7 @@ a missing key or a uid that does not resolve to an `IUser`, the method MUST thro
   `message = "Invalid API key"`
 
 #### Scenario: a known key mapped to a deleted user is rejected
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (authorizeApiKey throws 'Invalid API key' when the mapped uid no longer exists) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** `$keys = ['key-zoe' => 'zoe-deleted']` and Nextcloud no longer has user
   `zoe-deleted`
@@ -209,7 +209,7 @@ after-middleware. When the request carries an `HTTP_ORIGIN` header, the method M
 does not carry `HTTP_ORIGIN`, the response MUST be returned unchanged.
 
 #### Scenario: a cross-origin request gets its origin echoed back
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a response-header rule (corsAfterController echoes Origin as Access-Control-Allow-Origin) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the request carries `Origin: https://app.example.test`
 - **AND** the response does NOT include `Access-Control-Allow-Credentials: true`
@@ -218,7 +218,7 @@ does not carry `HTTP_ORIGIN`, the response MUST be returned unchanged.
   `Access-Control-Allow-Origin: https://app.example.test`
 
 #### Scenario: a response asserting Allow-Credentials trips the CSRF guard
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a security property (corsAfterController throws SecurityException on Allow-Credentials true) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the request carries `Origin: …` AND the response already includes
   `Access-Control-Allow-Credentials: true`
@@ -228,7 +228,7 @@ does not carry `HTTP_ORIGIN`, the response MUST be returned unchanged.
 - **AND** the response SHALL NOT have an `Access-Control-Allow-Origin` header added
 
 #### Scenario: a same-origin request is a no-op
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a response-header rule (corsAfterController leaves a request without HTTP_ORIGIN unchanged) with no screen of its own; asserted by PHPUnit
 
 - **GIVEN** the request does NOT carry `HTTP_ORIGIN`
 - **WHEN** `corsAfterController(...)` runs
@@ -254,19 +254,19 @@ Integriq MUST verify inbound JWT, Basic, OAuth, API-key and Nextcloud-session cr
 - @e2e exclude token verification has no browser surface; covered by PHPUnit InboundCredentialCallersTest
 
 #### Scenario: a token for the wrong consumer is refused
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude an HTTP contract (401 'The issuer was not found' or 'The token could not be validated' on an endpoint jwt rule) with no screen of its own; asserted by PHPUnit
 - GIVEN the same consumers
 - WHEN the token names an issuer that is no consumer, is signed with another key, or carries a header algorithm other than the consumer's
 - THEN the endpoint answers 401 with "The issuer was not found" or "The token could not be validated" and nobody acts for the request
 
 #### Scenario: a reused jti and a future iat are refused
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude an HTTP contract (401 on a replayed jti or a future iat on an endpoint jwt rule) with no screen of its own; asserted by PHPUnit
 - GIVEN a token with jti `once-only` that was accepted once
 - WHEN it is presented again, or a token is issued an hour in the future
 - THEN the endpoint answers 401 with "The token has already been used (jti replay)" or "The token has an invalid issue time"
 
 #### Scenario: a consumer API key resolves its consumer
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (an apikey rule resolves the consumer by its key, 401 'Invalid API key' otherwise) with no screen of its own; asserted by Newman
 - GIVEN consumer `key-consumer` of authorizationType `apiKey`
 - WHEN a caller presents its key on an `apikey` rule with no rule-inline keys
 - THEN the call passes as that consumer, and a wrong key is refused with "Invalid API key"
@@ -276,13 +276,13 @@ Integriq MUST verify inbound JWT, Basic, OAuth, API-key and Nextcloud-session cr
 Integriq MUST refuse a token whose `exp` lies more than 3600 seconds after its `iat`, on the endpoint runtime and on the LTI timing check, after OpenRegister accepted the token. A refusal MUST leave neither the consumer's user acting nor a resolved consumer. A lifetime of exactly 3600 seconds MUST pass.
 
 #### Scenario: a two-hour token is refused
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude an HTTP contract (401 when exp exceeds iat by more than 3600 seconds on a jwt rule) with no screen of its own; asserted by PHPUnit
 - GIVEN a token signed correctly for `hs-consumer`, `rs-consumer` or `ps-consumer` with `exp = iat + 7200`
 - WHEN it is presented on a `jwt` rule
 - THEN the endpoint answers 401 with "The token lifetime exceeds the maximum allowed duration", nobody acts for the request and no consumer is resolved
 
 #### Scenario: the LTI timing check keeps the cap
-@e2e exclude a PHP service call with no screen of its own; asserted by PHPUnit
+@e2e exclude a PHP service call (LtiLaunchService::validateTiming throws LtiValidationException 401 on a two-hour token) with no screen of its own; asserted by PHPUnit
 - GIVEN an LTI launch payload with `exp = iat + 7200`
 - WHEN `LtiLaunchService::validateTiming()` runs
 - THEN it throws LtiValidationException 401 with the same message
@@ -292,7 +292,7 @@ Integriq MUST refuse a token whose `exp` lies more than 3600 seconds after its `
 On an OpenRegister that lacks the ConsumerSource interface or any of the public entry points, every inbound credential check MUST be refused with "Inbound authentication is unavailable" and a reason that says to update OpenRegister. Integriq MUST NOT fall back to a check of its own and MUST NOT call OpenRegister's protected methods.
 
 #### Scenario: an OpenRegister from before #4361
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a compatibility rule (every inbound credential check refused on an OpenRegister without the public checks) with no screen of its own; asserted by PHPUnit
 - GIVEN an OpenRegister whose AuthorizationService has the checks protected and no ConsumerSource interface
 - WHEN any of the JWT, API-key, Basic, OAuth, Nextcloud-session or payload checks is called
 - THEN each is refused with integriq's AuthenticationException, nobody acts for the request and no consumer is resolved
@@ -308,7 +308,7 @@ Integriq MUST offer an `mtls` authentication type on an endpoint rule. It MUST r
 - @e2e exclude TLS client authentication cannot be driven from the browser test; covered by PHPUnit with fixture certificates
 
 #### Scenario: a forged header from outside is ignored
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a security property (X-SSL-Client-Cert from an untrusted proxy ignored, 401 on an mtls endpoint) with no screen of its own; asserted by PHPUnit
 - GIVEN a request from an address that is not a trusted proxy
 - WHEN it carries an `X-SSL-Client-Cert` header
 - THEN integriq ignores the header and answers 401
@@ -318,7 +318,7 @@ Integriq MUST offer an `mtls` authentication type on an endpoint rule. It MUST r
 Integriq MUST let an endpoint's authentication rule list several methods under `anyOf`. A call MUST pass when any one listed method passes. When none passes, the 401 MUST give each method's reason.
 
 #### Scenario: old and new partners share an endpoint
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude an HTTP contract (an anyOf rule passes on apikey or jwt, 401 naming both reasons otherwise) with no screen of its own; asserted by PHPUnit
 - GIVEN an endpoint whose rule lists `apikey` and `jwt` under `anyOf`
 - WHEN one partner calls with an API key and another with a JWT
 - THEN both calls pass, and a call with neither gets 401 naming both reasons
@@ -334,7 +334,7 @@ Integriq MUST verify a consumer's JWT against the keys published at the consumer
 - @e2e exclude token verification has no browser surface; covered by PHPUnit and Newman
 
 #### Scenario: an HMAC token against a published key set is refused
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (401 naming the algorithm for an HS256 token against a jwks consumer) with no screen of its own; asserted by Newman
 - GIVEN a consumer with key source `jwks`
 - WHEN a caller presents a token with header `alg` HS256
 - THEN the endpoint answers 401 and the reason names the algorithm
@@ -354,13 +354,13 @@ Integriq MUST let an administrator set a consumer's key source to `oidc` with an
 Integriq MUST serve an OAuth 2.0 token endpoint for the `client_credentials` grant. A consumer with a client secret MUST receive a signed JWT carrying its uuid as subject and its granted scopes. The signing key MUST be held in OpenRegister's credential broker and referenced by `credentialRef`. The public key MUST be published as a JWKS, and integriq MUST accept its own tokens on protected endpoints.
 
 #### Scenario: a partner system gets a token and calls an endpoint
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (POST /api/oauth/token client_credentials returns a five-minute JWT accepted on a scoped endpoint) with no screen of its own; asserted by Newman
 - GIVEN a consumer with a client secret and scope `zaken:read`
 - WHEN the partner posts `grant_type=client_credentials` with its id and secret to `/api/oauth/token`
 - THEN it receives a JWT that expires in five minutes, and a call with that token to an endpoint requiring `zaken:read` passes
 
 #### Scenario: the signing key never appears on an object
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude a security property (no private key material in any integriq object read over the OpenRegister object API) with no screen of its own; asserted by Newman
 - GIVEN the token issuer has a signing key
 - WHEN any integriq object is read over the OpenRegister object API
 - THEN no private key material appears in the response
@@ -391,7 +391,7 @@ Integriq SHALL name, in the administration overview, every consumer (register `i
 - THEN the check warns, naming "Zonder" and "Uit", and says to link an enabled user to each
 - @e2e exclude a setup check has no integriq page; asserted on ConsumerUserCheck in PHPUnit
 
-#### Scenario: OpenRegister cannot be asked
+#### Scenario: OpenRegister cannot be asked for the consumers
 - GIVEN the consumers cannot be read
 - WHEN the check runs
 - THEN it warns that the consumers could not be read, never passes
@@ -403,19 +403,19 @@ Integriq SHALL name, in the administration overview, every consumer (register `i
 A route that answers a caller without a Nextcloud user, and authenticates that caller through its own protocol (a ZGW notification's abonnement token, an EUDI wallet's pre-authorized code or access token, an EUDI consumer key, an endpoint an administrator published as `isPublic`), SHALL read and write integriq's own protocol state in OpenRegister with the app's authority (`_rbac: false`), not as the anonymous caller. Such a path SHALL keep working when OpenRegister requires a signed-in caller for a schema without its own rule (openregister change `rbac-default-authenticated`). A signed webhook keeps running as its connection's account (REQ-CM-020), and a credentialed call keeps acting as its consumer's user (REQ-006); neither changes here.
 
 #### Scenario: A ZGW notification arrives for an abonnement
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude a background delivery (a ZGW notification callback finds its abonnement with the app's authority) with no screen of its own; asserted by PHPUnit
 - GIVEN an abonnement on the schema `notificaties_abonnement`, which has no authorization rule
 - WHEN the notification service calls back with the abonnement's token and no Nextcloud user
 - THEN integriq finds the abonnement with the app's authority and handles the notification
 
 #### Scenario: A wallet collects a credential
-@e2e exclude a server-side rule (computation, validation, authorisation or storage) with no screen of its own
+@e2e exclude an external system (an EUDI wallet's offer, token and credential writes run with the app's authority) with no screen of its own; asserted by PHPUnit
 - GIVEN an offer and an issuance session on `eudi_credential_offer` and `eudi_issuance_session`, which have no authorization rule
 - WHEN a wallet resolves the offer, exchanges its code and collects the credential, with no Nextcloud user
 - THEN each write of the offer, the session and the status list runs with the app's authority
 
 #### Scenario: An anonymous caller reads a public endpoint
-@e2e exclude an HTTP contract with no screen of its own; Playwright tests the UI only, the API check is Newman's job
+@e2e exclude an HTTP contract (an anonymous GET on an isPublic endpoint resolves its product with the app's authority, keeping deprecation headers and the call log) with no screen of its own; asserted by Newman
 - GIVEN an endpoint published with `isPublic: true` that belongs to an API product
 - WHEN a caller without a credential reads it
 - THEN integriq finds the endpoint's product and its GET endpoints with the app's authority, so the deprecation headers and the call log still apply
@@ -436,7 +436,7 @@ Integriq SHALL name, in the administration overview, every endpoint published wi
 - THEN the check warns, naming "Open", and says to give the schema or its register a read rule for the group public
 - @e2e exclude a setup check has no integriq page; asserted on PublicEndpointSchemaCheck in PHPUnit
 
-#### Scenario: OpenRegister cannot be asked
+#### Scenario: OpenRegister cannot be asked for the endpoints
 - GIVEN the endpoints cannot be read
 - WHEN the check runs
 - THEN it warns that the endpoints could not be read, never passes

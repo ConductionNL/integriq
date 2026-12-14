@@ -1199,9 +1199,9 @@
         "Run a flow": "Run a flow",
         "Run a synchronization": "Run a synchronization",
         "Apply a mapping": "Apply a mapping",
-        "Match contracts": "Match contracts",
-        "Commit contracts": "Commit contracts",
-        "Sweep stale objects": "Sweep stale objects",
+        "Check contract": "Check contract",
+        "Save contract": "Save contract",
+        "Clean contracts": "Clean contracts",
         "A name is required.": "A name is required.",
         "Allowed domains": "Allowed domains",
         "Allowed IPs": "Allowed IPs",
@@ -5366,7 +5366,9 @@
         "Text filter": "Text filter",
         "One or more collection names, separated by commas": "One or more collection names, separated by commas",
         "One or more language codes, such as nl, en": "One or more language codes, such as nl, en",
-        "Text in the title or description; capitals count": "Text in the title or description; capitals count"
+        "Text in the title or description; capitals count": "Text in the title or description; capitals count",
+        "New rule": "New rule",
+        "Failed to create the rule": "Failed to create the rule"
     },
     "plurals": {}
 }

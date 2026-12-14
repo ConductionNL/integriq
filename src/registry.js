@@ -480,7 +480,9 @@ export default {
 	// draft/option/conditions logic lives in views/Synchronization/syncDraft.js.
 	SynchronizationEditorModal,
 
-	// The Rules page wires `form-dialog` to RuleEditorModal for the same reason:
+	// RuleEditorModal was written for the Rules page's `form-dialog` slot (that
+	// page went with the old-pages removal; AddEndpointRuleModal now opens it
+	// for "New rule"), for the same reason:
 	// it hosts RuleConditionGroup, whose leaf rows lay out field + operator +
 	// value and whose operator select alone carries `min-width: 220px`, so the
 	// dialog has to be wider than NcDialog's `normal`. It carries

@@ -43,6 +43,16 @@
 			"script": {
 				"type": "text/javascript",
 				"exec": [
+					"// cookie jar: a non-admin request must not ride the admin session (Newman keeps the oc_session cookie of earlier admin basic-auth calls and Nextcloud prefers the session).",
+					"(function () {",
+					"    const auth = pm.request.auth;",
+					"    const user = auth && auth.type === 'basic' ? (auth.parameters().get('username') || '') : null;",
+					"    const admin = pm.variables.get('adminUser') || 'admin';",
+					"    if (auth && auth.type === 'basic' && pm.variables.replaceIn(user) === admin) { return; }",
+					"    if ((!auth || auth.type === 'inherit') && !false) { return; }",
+					"    const url = pm.variables.replaceIn(pm.request.url.toString());",
+					"    pm.cookies.jar().clear(url, function () {});",
+					"})();",
 					"// Nextcloud's CSRF check refuses a basic-auth call that also carries the session cookie Newman keeps.",
 					"pm.request.headers.upsert({ key: 'OCS-APIRequest', value: 'true' })"
 				]
@@ -143,7 +153,11 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('user created', () => pm.response.to.have.status(200));"
+									"pm.test('user created', () => pm.response.to.have.status(200));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/xml\");",
+									"});"
 								]
 							}
 						}
@@ -321,7 +335,18 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('401', () => pm.response.to.have.status(401));"
+									"pm.test('401', () => pm.response.to.have.status(401));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 401) { return; }",
+									"    const b = pm.response.json();",
+									"    pm.expect(b).to.be.an('object');",
+									"    pm.expect(b.error || b.message).to.be.a('string').and.not.empty;",
+									"    pm.expect(b[\"detail\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"message\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"status\"]).to.be.a(\"number\");",
+									"    pm.expect(b[\"title\"]).to.be.a(\"string\");",
+									"    pm.expect(b[\"type\"]).to.be.a(\"string\");",
+									"});"
 								]
 							}
 						}
@@ -390,7 +415,11 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test('deleted', () => pm.response.to.have.status(200));"
+									"pm.test('deleted', () => pm.response.to.have.status(200));",
+									"pm.test(\"the body has the recorded shape\", function () {",
+									"    if (pm.response.code !== 200) { return; }",
+									"    pm.expect((pm.response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase()).to.eql(\"application/xml\");",
+									"});"
 								]
 							}
 						}

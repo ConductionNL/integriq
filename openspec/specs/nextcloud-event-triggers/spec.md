@@ -32,14 +32,12 @@ supported Nextcloud version this app targets (NC 28–34; `NodeCreatedEvent` has
   `source = '/nextcloud/files'`, and `data.fileid`/`data.path` populated
 - **AND** `EventService::processEvent` SHALL be invoked with that event, producing a matching
   `event_message`
-- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive. These triggers fire from Nextcloud's own Files, Calendar, Tables and Forms apps rather than from integriq's surface
 
 #### Scenario: a file tag change produces a distinctly-typed event
 
 - **GIVEN** an active `event_subscription` with `types = ["com.nextcloud.files.node.tagged"]`
 - **WHEN** a user applies a system tag to a file and NC dispatches `MapperEvent`
 - **THEN** the persisted `event.type` SHALL be `com.nextcloud.files.node.tagged`, distinct from the create/
-- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive. These triggers fire from Nextcloud's own Files, Calendar, Tables and Forms apps rather than from integriq's surface
   update/delete types, so a subscription can filter on tagging specifically
 
 ### Requirement: Calendar events MUST be normalized to CloudEvents, with an OCA stability caveat (REQ-002)
@@ -61,7 +59,6 @@ DAV event signature change degrades this one listener rather than breaking event
 - **GIVEN** an active subscription with `types = ["com.nextcloud.calendar.object.created"]`
 - **WHEN** a user creates a calendar event and NC dispatches `CachedCalendarObjectCreatedEvent`
 - **THEN** a new `event` record SHALL be persisted with `type =
-- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive. These triggers fire from Nextcloud's own Files, Calendar, Tables and Forms apps rather than from integriq's surface
   'com.nextcloud.calendar.object.created'` and `data.calendarId`/`data.objectUri` populated
 
 #### Scenario: an unexpected DAV event shape does not break dispatch
@@ -99,7 +96,6 @@ feature-detection gate are normative regardless of the exact upstream class name
 - **WHEN** a user edits a row and Tables dispatches its row-updated event
 - **THEN** a new `event` record SHALL be persisted with `type = 'com.nextcloud.tables.row.updated'` and
   `data.tableId`/`data.rowId` populated
-- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive. These triggers fire from Nextcloud's own Files, Calendar, Tables and Forms apps rather than from integriq's surface
 
 ### Requirement: Forms submission events MUST be normalized to CloudEvents when the Forms app is installed (REQ-004)
 
@@ -124,7 +120,6 @@ normative.
 - **WHEN** a user submits a form
 - **THEN** a new `event` record SHALL be persisted with `type = 'com.nextcloud.forms.submission.created'`
   and `data.formId` populated
-- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive. These triggers fire from Nextcloud's own Files, Calendar, Tables and Forms apps rather than from integriq's surface
 
 ### Requirement: Non-admin subscription requests for NC-native types MUST be gated via the existing ADR-023 action matrix (REQ-005)
 
@@ -168,7 +163,7 @@ per-family check — the pre-existing coarse-action-only posture for those reque
   `event.subscribe-nextcloud-calendar`
 - **WHEN** they call `subscribe()` with `types = ["com.nextcloud.calendar.object.created"]`
 - **THEN** the response SHALL be HTTP 403 (both layers MUST pass)
-- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive. These triggers fire from Nextcloud's own Files, Calendar, Tables and Forms apps rather than from integriq's surface
+- @e2e exclude HTTP contract: the WHEN is a subscribe() API call answered with a status, no screen involved; the API check belongs in Newman
 
 #### Scenario: an admin is never gated
 
@@ -184,7 +179,7 @@ per-family check — the pre-existing coarse-action-only posture for those reque
   (an OpenRegister object event, excluded from the domain mapping)
 - **THEN** no `event.subscribe-nextcloud-*` action SHALL be checked
 - **AND** the pre-existing `subscribe()` behaviour (coarse action only) applies unchanged
-- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive. These triggers fire from Nextcloud's own Files, Calendar, Tables and Forms apps rather than from integriq's surface
+- @e2e exclude HTTP contract: the WHEN is a subscribe() API call answered with a status, no screen involved; the API check belongs in Newman
 
 ### Requirement: The four per-family actions MUST be seeded into the existing action matrix (REQ-006)
 
@@ -209,7 +204,6 @@ group via the existing `PUT /api/admin/action-matrix` flow, unchanged.
 - **GIVEN** a fresh install (or an upgrade) after this change
 - **WHEN** an admin opens the existing Action authorization matrix editor
 - **THEN** all four `event.subscribe-nextcloud-*` actions SHALL be listed, each defaulting to `["admin"]`
-- @e2e exclude neither the Tables nor the Forms app is installed on the e2e instance, so this surface does not exist for a browser to drive. These triggers fire from Nextcloud's own Files, Calendar, Tables and Forms apps rather than from integriq's surface
 
 #### Scenario: an admin opens up the Tables family to a group via the existing matrix endpoint
 

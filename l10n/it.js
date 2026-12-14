@@ -516,7 +516,9 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Reinvia %n chiamata","Reinvia %n chiamate"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} attività è arrivata senza imow-id né id attività e non può essere mappata.","{count} attività sono arrivate senza imow-id né id attività e non possono essere mappate."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n lettera Berichtenbox attende da più di 24 ore un esito da Logius. Il suo stato resta inviato; controllare l'adattatore ebMS e il Leveranciersportaal.","%n lettere Berichtenbox attendono da più di 24 ore un esito da Logius. Il loro stato resta inviato; controllare l'adattatore ebMS e il Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} account è in questo gruppo.","{count} account sono in questo gruppo."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["{count} account è in questo gruppo.","{count} account sono in questo gruppo."],
+        "New rule": "Nuova regola",
+        "Failed to create the rule": "Impossibile creare la regola"
     },
     "nplurals=2; plural=(n != 1);"
 )
