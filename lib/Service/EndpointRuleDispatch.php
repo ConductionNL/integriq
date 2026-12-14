@@ -98,6 +98,16 @@ class EndpointRuleDispatch {
 	public bool $dryRun = false;
 
 	/**
+	 * The header names the run's authentication rules read their credential
+	 * from (`authentication.header`, also inside `anyOf`), lower-cased with
+	 * `-` folded to `_` as the headers bag is keyed. Later trace steps and an
+	 * approval snapshot redact them (integriq#2728).
+	 *
+	 * @var array<int, string>
+	 */
+	public array $authHeaders = [];
+
+	/**
 	 * The rule being applied.
 	 *
 	 * @var ObjectEntity
@@ -137,4 +147,54 @@ class EndpointRuleDispatch {
 
 		return $this->flowToken;
 	}//end requiredFlowToken()
+
+	/**
+	 * Record the credential header names an authentication rule configures.
+	 *
+	 * @param array<string, mixed> $ruleData The authentication rule's object data.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	public function noteAuthHeaders(array $ruleData): void {
+		$authentication = ($ruleData['configuration']['authentication'] ?? null);
+		if (is_array($authentication) === false) {
+			return;
+		}
+
+		$methods = [$authentication];
+		if (is_array($authentication['anyOf'] ?? null) === true) {
+			$methods = array_merge($methods, array_values($authentication['anyOf']));
+		}
+
+		foreach ($methods as $method) {
+			if (is_array($method) === false || is_string($method['header'] ?? null) === false || $method['header'] === '') {
+				continue;
+			}
+
+			$folded = str_replace('-', '_', strtolower($method['header']));
+			if (in_array($folded, $this->authHeaders, true) === false) {
+				$this->authHeaders[] = $folded;
+			}
+		}
+	}//end noteAuthHeaders()
+
+	/**
+	 * The recorded credential header names, in both the folded and the
+	 * hyphenated spelling, for a redactor's exact-name list.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	public function authHeaderSpellings(): array {
+		$spellings = [];
+		foreach ($this->authHeaders as $folded) {
+			$spellings[] = $folded;
+			$spellings[] = str_replace('_', '-', $folded);
+		}
+
+		return array_values(array_unique($spellings));
+	}//end authHeaderSpellings()
 }//end class

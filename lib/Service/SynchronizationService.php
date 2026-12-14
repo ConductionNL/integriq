@@ -1165,7 +1165,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function originIdsForIndex(array $synchronization, array $objectList): array {
 		$originIds = [];
 		foreach ($objectList as $item) {
-			$asArray = ['id' => $item];
+			// Wrap a scalar item exactly as processExternObject() and
+			// buildGateChangeSet() do, so the pre-pass reads the same origin id
+			// the item is processed under; ['id' => $item] made a scalar item
+			// miss its contract and show up as 'created' in a gated change set.
+			$asArray = ['value' => $item];
 			if (is_array($item) === true) {
 				$asArray = $item;
 			}

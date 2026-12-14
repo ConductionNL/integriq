@@ -175,6 +175,26 @@ class SynchronizationBatchGuardsCoverageTest extends TestCase {
 	}//end testContractIndexSkipsContractsWithoutOriginId()
 
 	/**
+	 * A scalar source item is indexed under the origin id it is processed
+	 * under: wrapped as ['value' => item], as processExternObject() and
+	 * buildGateChangeSet() wrap it.
+	 *
+	 * @return void
+	 */
+	public function testOriginIdsForIndexWrapsScalarItemsAsValue(): void {
+		$synchronization = ['id' => 's1', 'sourceConfig' => ['idPosition' => 'value']];
+
+		$objectList = ['a', 7, ['value' => 'b'], ['other' => 'x']];
+
+		$originIds = $this->call(
+			method: 'originIdsForIndex',
+			args: ['synchronization' => $synchronization, 'objectList' => $objectList]
+		);
+
+		$this->assertSame(expected: ['a', '7', 'b'], actual: $originIds);
+	}//end testOriginIdsForIndexWrapsScalarItemsAsValue()
+
+	/**
 	 * A non-array row does not take part in the cursor watermark.
 	 *
 	 * @return void

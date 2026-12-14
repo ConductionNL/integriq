@@ -2814,7 +2814,20 @@ class EndpointService implements EndpointServiceInterface {
 		);
 
 		$headers = [];
-		$acceptCrs = ($context->request['headers']['Accept-Crs'] ?? null);
+		// The headers bag is keyed lower-case with `-` folded to `_` (getHeaders()),
+		// so 'Accept-Crs' never matched (integriq#2728); a mapping rule may still key it hyphenated.
+		$acceptCrs = null;
+		foreach ((array)($context->request['headers'] ?? []) as $headerName => $headerValue) {
+			if (str_replace('-', '_', strtolower((string)$headerName)) === 'accept_crs') {
+				$acceptCrs = $headerValue;
+				break;
+			}
+		}
+
+		if (is_array($acceptCrs) === true) {
+			$acceptCrs = ($acceptCrs[0] ?? null);
+		}
+
 		if ($acceptCrs !== null && $acceptCrs !== '') {
 			$headers['Content-Crs'] = $acceptCrs;
 		}
@@ -4186,12 +4199,19 @@ class EndpointService implements EndpointServiceInterface {
 		$ruleData = $context->rule->getObject();
 		$ruleType = ($ruleData['type'] ?? '');
 		$ruleStepStart = microtime(true);
+		if ($ruleType === 'authentication') {
+			$context->noteAuthHeaders(ruleData: $ruleData);
+		}
 
 		try {
 			$result = $this->dispatchEndpointRule(context: $context, data: $data);
 		} catch (Exception $e) {
 			return $this->failEndpointRule(context: $context, failure: ['exception' => $e, 'startedAt' => $ruleStepStart]);
 		}//end try
+
+		if ($ruleType === 'authentication' && $result instanceof JSONResponse === true && $result->getStatus() >= 400) {
+			return $this->denyEndpointRule(context: $context, denial: ['input' => $data, 'response' => $result, 'startedAt' => $ruleStepStart]);
+		}
 
 		$this->traceRuleSuccess(context: $context, io: ['input' => $data, 'output' => $result, 'startedAt' => $ruleStepStart]);
 
@@ -4248,6 +4268,60 @@ class EndpointService implements EndpointServiceInterface {
 	}//end failEndpointRule()
 
 	/**
+	 * Log an authentication rule's refusal and trace it as an `error` step.
+	 *
+	 * A denial used to be traced as `success` and returned before the only
+	 * log line, so a refused caller left no trace of the refusal (integriq#2728).
+	 *
+	 * @param EndpointRuleDispatch $context The pipeline run, with the authentication rule.
+	 * @param array                $denial  The rule's `input`, the refusing `response` and its `startedAt` microtime.
+	 *
+	 * @return JSONResponse The refusal, unchanged.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-trace-step-emission-during-rule-pipeline-execution-req-rule-010
+	 */
+	private function denyEndpointRule(EndpointRuleDispatch $context, array $denial): JSONResponse {
+		$ruleData = $context->rule->getObject();
+		$response = $denial['response'];
+		$this->logger->info(
+			'Authentication rule ' . ($ruleData['name'] ?? '')
+			. ' refused a call to endpoint ' . ($context->endpointData['name'] ?? '')
+			. ' with status ' . $response->getStatus()
+		);
+
+		$input = [];
+		if (is_array($denial['input']) === true) {
+			$input = $denial['input'];
+		}
+
+		$responseData = $response->getData();
+		$error = null;
+		if (is_array($responseData) === true) {
+			$error = ($responseData['error'] ?? null);
+		}
+
+		$this->addRuleStep(
+			context: $context,
+			step: [
+				'name' => ($ruleData['name'] ?? 'authentication'),
+				'status' => 'error',
+				'input' => (new SensitiveFieldRegistry())->redactArray(data: $input, extraExactNames: $context->authHeaderSpellings()),
+				'output' => [
+					'endpoint' => ($context->endpointData['name'] ?? null),
+					'rule' => ($ruleData['name'] ?? null),
+					'ruleType' => 'authentication',
+					'statusCode' => $response->getStatus(),
+					'error' => $error,
+				],
+				'startedAtMicrotime' => $denial['startedAt'],
+				'finishedAtMicrotime' => microtime(true),
+			]
+		);
+
+		return $response;
+	}//end denyEndpointRule()
+
+	/**
 	 * Add the `success` step of a rule, with its input and output redacted, when the run is traced.
 	 *
 	 * @param EndpointRuleDispatch $context The pipeline run, with the rule that ran.
@@ -4279,8 +4353,8 @@ class EndpointService implements EndpointServiceInterface {
 			step: [
 				'name' => ($ruleData['name'] ?? ($ruleData['type'] ?? '')),
 				'status' => 'success',
-				'input' => $redactor->redactArray(data: $ruleStepInputData),
-				'output' => $redactor->redactArray(data: $ruleStepOutputData),
+				'input' => $redactor->redactArray(data: $ruleStepInputData, extraExactNames: $context->authHeaderSpellings()),
+				'output' => $redactor->redactArray(data: $ruleStepOutputData, extraExactNames: $context->authHeaderSpellings()),
 				'startedAtMicrotime' => $io['startedAt'],
 				'finishedAtMicrotime' => microtime(true),
 			]
@@ -4438,7 +4512,8 @@ class EndpointService implements EndpointServiceInterface {
 			endpoint: $context->endpoint,
 			rule: $context->rule,
 			flowToken: $flowToken,
-			trace: $context->trace
+			trace: $context->trace,
+			extraHeaders: $context->authHeaders
 		);
 
 		return new JSONResponse(

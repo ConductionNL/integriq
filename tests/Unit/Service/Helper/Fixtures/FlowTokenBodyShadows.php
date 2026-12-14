@@ -39,7 +39,7 @@ if (function_exists('OCA\Integriq\Service\Helper\request_parse_body') === false)
 
 if (function_exists('OCA\Integriq\Service\Helper\file_get_contents') === false) {
 	/**
-	 * Fail reading php://input when the running test asks for it; read for real otherwise.
+	 * Fail reading php://input, or answer a set body, when the running test asks for it; read for real otherwise.
 	 *
 	 * @param string $filename The file to read.
 	 *

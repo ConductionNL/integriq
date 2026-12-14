@@ -264,8 +264,7 @@ class FlowToken {
 		$content = $this->getRawContent();
 
 		// Try JSON decode first. Only an object or array body becomes the
-		// parameters: a scalar JSON body ("abc", 5, true) cannot be merged
-		// into them and falls through to the request's own parameters.
+		// parameters: a scalar body (5, "text", true) cannot be merged into them.
 		$json = json_decode($content, true);
 		if (is_array($json) === true) {
 			return $json;
