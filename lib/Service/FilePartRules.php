@@ -111,10 +111,9 @@ class FilePartRules {
 		$fileParts = array_map(
 			function ($filePart) use ($mapping, $registerId, $schemaId, $openRegister, $present) {
 
+				$formatted = $filePart;
 				if ($mapping !== null) {
 					$formatted = $this->mappingService->executeMapping(mapping: $mapping, input: $filePart);
-				} else {
-					$formatted = $filePart;
 				}
 
 				try {
@@ -191,15 +190,17 @@ class FilePartRules {
 
 		unset($data['data']);
 
+		if (isset($config['mappingOutId']) === false) {
+			// The chunk is written to storage; the part object and the answer
+			// carry its outcome, not the raw (base64) bytes.
+			unset($mappedData['data']);
+		}
+
 		if (isset($config['mappingOutId']) === true) {
 			$mappedData = $this->mappingService->executeMapping(
 				mapping: $this->mappingService->getMapping(mappingId: $config['mappingOutId']),
 				input: $mappedData
 			);
-		} else {
-			// The chunk is written to storage; the part object and the answer
-			// carry its outcome, not the raw (base64) bytes.
-			unset($mappedData['data']);
 		}
 
 		$object = $this->objectService->getOpenRegisters()->getMapper('objectEntity')->find($objectId);

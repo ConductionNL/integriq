@@ -31,7 +31,7 @@ class View {
 	 * @param string $name The view name, possibly schema-qualified.
 	 * @param string $sql  The view's SQL.
 	 */
-	public function __construct(private readonly string $name, private readonly string $sql = '') {
+	public function __construct(private readonly string $name, private readonly string $sql) {
 	}
 
 	public function getName(): string {

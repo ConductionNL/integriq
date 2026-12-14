@@ -151,7 +151,8 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 			}
 
 			$offset += self::PAGE_SIZE;
-		} while (count($rows) === self::PAGE_SIZE);
+			$fullPage = (count($rows) === self::PAGE_SIZE);
+		} while ($fullPage === true);
 
 		foreach ($pending as $uuid => $data) {
 			$objectService->saveObject(

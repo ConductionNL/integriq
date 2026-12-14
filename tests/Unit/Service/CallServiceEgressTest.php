@@ -132,6 +132,8 @@ class CallServiceEgressTest extends TestCase {
 		$property = new ReflectionProperty(CallService::class, 'client');
 		$property->setValue($service, $this->client);
 		(new ReflectionProperty(CallService::class, 'egressGuard'))->setValue($service, $guard);
+		// Settled even when null: inside a Nextcloud the container would otherwise supply the real guard.
+		(new ReflectionProperty(CallService::class, 'egressGuardSettled'))->setValue($service, true);
 
 		return $service;
 	}//end service()
