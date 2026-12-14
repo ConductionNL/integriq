@@ -240,7 +240,10 @@ class DsoAdviesverzoekNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowN
 					);
 				}
 
-				$this->logger->warning('DsoAdviesverzoekNode: item failed, carried as error state (onError: continue)', ['stepId' => $stepId, 'exception' => $error]);
+				$this->logger->warning(
+					'DsoAdviesverzoekNode: item failed, carried as error state (onError: continue)',
+					['stepId' => $stepId, 'exception' => $error]
+				);
 				$json[FlowNodeSupport::ERROR_KEY] = ['failed' => true, 'stepId' => $stepId, 'message' => $error->getMessage()];
 			}
 

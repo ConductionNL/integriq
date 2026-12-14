@@ -1825,7 +1825,12 @@ class EventService implements EventServiceInterface {
 		}
 
 		try {
-			$callLog = $this->callService->call(source: $target['source'], endpoint: '', method: 'POST', config: ActionDelivery::callConfig(message: $delivery->message, config: ['json' => $target['body']]));
+			$callLog = $this->callService->call(
+				source: $target['source'],
+				endpoint: '',
+				method: 'POST',
+				config: ActionDelivery::callConfig(message: $delivery->message, config: ['json' => $target['body']])
+			);
 		} catch (\Throwable $e) {
 			return $this->failActionRun(delivery: $delivery, exception: $e);
 		}
@@ -2223,11 +2228,16 @@ class EventService implements EventServiceInterface {
 			return $this->failActionRun(delivery: $delivery, exception: $exception);
 		}
 
+		$publishStatus = 'error';
+		if ($result->isPublished() === true) {
+			$publishStatus = 'success';
+		}
+
 		$this->traceBrokerPublish(
 			delivery: $delivery,
 			brokerId: $brokerId,
 			publication: $publication,
-			status: $result->isPublished() === true ? 'success' : 'error',
+			status: $publishStatus,
 			output: [
 				'status' => $result->getStatus(),
 				'statusCode' => $result->getStatusCode(),

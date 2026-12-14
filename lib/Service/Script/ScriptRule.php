@@ -106,9 +106,17 @@ final class ScriptRule {
 		$timeout = (int)($this->appConfig?->getValueInt('integriq', self::SETTING_MAX_TIMEOUT, self::CEILING_TIMEOUT_MS) ?? self::CEILING_TIMEOUT_MS);
 		$memory = (int)($this->appConfig?->getValueInt('integriq', self::SETTING_MAX_MEMORY, self::CEILING_MEMORY_MB) ?? self::CEILING_MEMORY_MB);
 
+		if ($timeout <= 0) {
+			$timeout = self::CEILING_TIMEOUT_MS;
+		}
+
+		if ($memory <= 0) {
+			$memory = self::CEILING_MEMORY_MB;
+		}
+
 		return [
-			'timeoutMs' => ($timeout > 0 ? $timeout : self::CEILING_TIMEOUT_MS),
-			'memoryMb'  => ($memory > 0 ? $memory : self::CEILING_MEMORY_MB),
+			'timeoutMs' => $timeout,
+			'memoryMb'  => $memory,
 		];
 
 	}//end ceilings()

@@ -1592,6 +1592,7 @@ class CallService implements CallServiceInterface {
 	private function egressGuard(): ?EgressGuardInterface {
 		if ($this->egressGuard === null && class_exists(\OC::class, false) === true) {
 			try {
+				// phpcs:ignore CustomSniffs.Nextcloud.NoServiceLocator.GlobalContainerLookup -- lazy, only inside a booted Nextcloud (guarded by class_exists above); constructor injection would change the ten-parameter signature the tests build positionally.
 				$this->egressGuard = \OCP\Server::get(EgressGuardInterface::class);
 			} catch (\Throwable) {
 				$this->egressGuard = null;
