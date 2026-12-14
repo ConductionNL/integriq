@@ -39,7 +39,7 @@ if (function_exists('OCA\Integriq\Service\Helper\request_parse_body') === false)
 
 if (function_exists('OCA\Integriq\Service\Helper\file_get_contents') === false) {
 	/**
-	 * Fail reading php://input when the running test asks for it; read for real otherwise.
+	 * Fail reading php://input, or answer a set body, when the running test asks for it; read for real otherwise.
 	 *
 	 * @param string $filename The file to read.
 	 *
@@ -48,6 +48,10 @@ if (function_exists('OCA\Integriq\Service\Helper\file_get_contents') === false) 
 	function file_get_contents(string $filename): string|false {
 		if ($filename === 'php://input' && ($GLOBALS['flowTokenBodyShadow']['inputFails'] ?? false) === true) {
 			return false;
+		}
+
+		if ($filename === 'php://input' && isset($GLOBALS['flowTokenBodyShadow']['input']) === true) {
+			return $GLOBALS['flowTokenBodyShadow']['input'];
 		}
 
 		return \file_get_contents($filename);
