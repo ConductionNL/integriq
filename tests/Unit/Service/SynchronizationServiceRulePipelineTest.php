@@ -690,6 +690,31 @@ class SynchronizationServiceRulePipelineTest extends TestCase {
 	}//end testAWriteFileRuleSavesAListOfFilesEachOnItsOwn()
 
 	/**
+	 * A write_file rule that runs before the object exists (no object id) is
+	 * refused with a reason, not a TypeError.
+	 *
+	 * @return void
+	 */
+	public function testAWriteFileRuleBeforeTheObjectExistsIsRefused(): void {
+		$this->containerServices['OCA\OpenRegister\Service\FileService'] = $this->createMock(FileService::class);
+		$this->containerServices['OCA\OpenRegister\Service\FileService']->expects($this->never())->method('saveFile');
+		$this->expectException(Exception::class);
+		$this->expectExceptionMessage('cannot run before the object is saved');
+
+		$this->call(
+			'processWriteFileRule',
+			[
+				'rule' => ['configuration' => ['write_file' => ['filePath' => 'body']]],
+				'data' => ['body' => 'abc'],
+				'objectId' => null,
+				'registerId' => null,
+				'schemaId' => null,
+			]
+		);
+
+	}//end testAWriteFileRuleBeforeTheObjectExistsIsRefused()
+
+	/**
 	 * Without files at the configured path nothing is resolved or saved.
 	 *
 	 * @return void
