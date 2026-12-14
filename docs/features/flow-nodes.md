@@ -9,6 +9,7 @@ You build the flow in OpenRegister's flow editor. The Integriq steps appear in t
 | Node | What the step does |
 |------|--------------------|
 | `openconnector.source-call` | Make one governed API call per item through a configured Source |
+| `openconnector.source-probe` | Check per item whether a Source answers, how fast, and when its certificate ends |
 | `openconnector.synchronization-run` | Run a configured Synchronization and hand each synchronised object onward |
 | `openconnector.source-paginate` | Fetch one page of objects from a Source |
 | `openconnector.apply-mapping` | Apply a configured Mapping to every item |
@@ -36,6 +37,40 @@ Add a `source-call` step. Pick a Source, give it a path and a method:
 ```
 
 The step runs once per item. `{{dotted.path}}` placeholders resolve from each item's record, and the response lands under the key you name in `output`. The call goes through `CallService`, so the Source's enablement, host guard, rate limits and call logging all apply unchanged.
+
+Every response also carries `latencyMs`: how long the call took, as the call log measured it.
+
+## Check that a source answers
+
+Add a `source-probe` step. It makes the same governed call as `source-call`, but a source that does not answer is a finding, not a failed run:
+
+```json
+{
+  "id": "workplace",
+  "type": "openconnector.source-probe",
+  "config": {
+    "source": "zuiddrecht-public",
+    "endpoint": "/status.php",
+    "output": "probe"
+  }
+}
+```
+
+Each item gets `probe.up`, `probe.status`, `probe.latencyMs`, `probe.body`, `probe.error`, `probe.certificateValidUntil` and `probe.checkedAt`. A 503 or a refused connection gives `up: false` and the run goes on. The certificate end comes from the host of the source's own base URL, also when the certificate has expired. Set `certificate` to `false` to skip that read.
+
+The Store has two templates for Nextcloud instances: `nextcloud-instance` signs in with an app password and reads apps, storage and users; `nextcloud-public` reads `status.php` and capabilities without signing in. Stackiq's environment status feed uses both.
+
+Integriq also ships the mappings stackiq's environment flows apply. You find them under Mappings once the register is imported:
+
+| Mapping | What it writes in stackiq |
+|---------|---------------------------|
+| `environment-instance-inventory` | The version, apps and users of an instance you run |
+| `environment-selfhosted-version` | The version of an instance a client runs itself |
+| `environment-workplace-check` | Whether the instance answered, and how fast |
+| `environment-certificate-check` | Whether the certificate is still good |
+| `environment-certificate` | The end date of the certificate |
+
+A mapping never writes the client, the package or the hosting party: staff fill those in stackiq. A new instance arrives as planned, without a client.
 
 ## Read a YAML or base64 file
 

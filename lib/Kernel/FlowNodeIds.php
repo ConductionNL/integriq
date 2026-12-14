@@ -169,6 +169,13 @@ final class FlowNodeIds {
 	public const SOURCE_CALL = 'openconnector.source-call';
 
 	/**
+	 * The node type id of {@see \OCA\Integriq\Flow\SourceProbeNode}.
+	 *
+	 * @var string
+	 */
+	public const SOURCE_PROBE = 'openconnector.source-probe';
+
+	/**
 	 * The node type id of {@see \OCA\Integriq\Flow\SourcePaginateNode}.
 	 *
 	 * @var string

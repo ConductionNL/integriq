@@ -783,9 +783,28 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 			'endpoint' => $target->endpoint,
 			'method' => $target->method,
 			'callLog' => $callLog->getUuid(),
+			'latencyMs' => self::latencyOf(response: $response),
 		];
 
 	}//end outcomeOf()
+
+	/**
+	 * How long the call took, in whole milliseconds, as the call log measured it.
+	 *
+	 * @param array $response The CallLog's response array.
+	 *
+	 * @return int|null The duration, or null when the call log holds none.
+	 *
+	 * @spec openspec/changes/environment-status-sources/specs/environment-status-sources/spec.md#requirement-req-ess-002-a-source-call-reports-how-long-it-took
+	 */
+	private static function latencyOf(array $response): ?int {
+		if (is_numeric($response['responseTime'] ?? null) === false) {
+			return null;
+		}
+
+		return (int)round((float)$response['responseTime']);
+
+	}//end latencyOf()
 
 	/**
 	 * The call log a settled call produced, or the failure it is.

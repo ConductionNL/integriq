@@ -1,0 +1,237 @@
+{
+  "$comment": "ADR-037 register fragment (environment-status-sources). Seeds the mappings stackiq's environment status flows apply and the dormant synchronizations those flows key their contracts on: the hourly inventory of operator-run Nextcloud instances (S2), the 5-minute workplace and certificate probe (S3) and the daily version pull from self-hosted clients. No source is seeded: one source per instance is created from the Store templates nextcloud-instance and nextcloud-public, and the app password lives in the credential broker. Every mapping declares field ownership: staff own name, kind, source and status, which are written only on create (a new environment is planned and has no client); client, package, subscription, support tier and hosting party are never mapped. The Argo platform (S1) is not here: its API waits on the platform team (stackiq design Q4). See openspec/changes/environment-status-sources/design.md and stackiq openspec/changes/environment-status-feed/design.md.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "environment-instance-inventory"
+        },
+        "name": "Nextcloud instance to stackiq environment",
+        "slug": "environment-instance-inventory",
+        "description": "Maps one inventory read of a Nextcloud instance the operator runs (source template nextcloud-instance) onto a stackiq environment. Input, assembled by stackiq's flow: _source.id and _source.location (the integriq source), status (the body of GET /status.php), apps (per enabled app the ocs.data of GET /ocs/v2.php/cloud/apps/{id}: id, name, version) and serverinfo (the ocs.data of GET /ocs/v2.php/apps/serverinfo/api/v1/info). The source id is the match key (sourceRef). Staff own name, kind, source and status: they are written only when the environment is created, as a planned instance named after its host. Client, client name, package, subscription, support tier and hosting party are never written. Storage in use is not mapped: serverinfo reports free space and file counts, not bytes used. Active users come from serverinfo activeUsers.last1month and are left out when the instance does not report it (stackiq design Q12).",
+        "mapping": {
+          "sourceRef": "{{ _source.id|default('') }}",
+          "host": "{{ _source.location|default('')|split('://')|last|split('/')|first|split(':')|first|lower }}",
+          "name": "{{ _source.location|default('')|split('://')|last|split('/')|first|split(':')|first|lower }}",
+          "kind": "instance",
+          "source": "instance",
+          "status": "planned",
+          "nextcloudVersion": "{{ status.versionstring|default(status.version|default('')) }}",
+          "nextcloudEdition": "{{ status.edition|default('') }}",
+          "apps": "{{ apps|default([])|filter(a => a.id is defined and a.id is not empty)|map(a => {'appId': a.id, 'name': a.name|default(a.id), 'installedVersion': a.version|default(''), 'enabled': true})|json_encode }}",
+          "usersTotal": "{{ serverinfo.nextcloud.storage.num_users|default('') }}",
+          "usersActive30d": "{{ serverinfo.activeUsers.last1month|default('') }}",
+          "lastReportedAt": "{{ 'now'|date('c') }}",
+          "reportSource": "instance"
+        },
+        "ownership": {
+          "sourceRef": "source",
+          "host": "source",
+          "name": "stackiq",
+          "kind": "stackiq",
+          "source": "stackiq",
+          "status": "stackiq",
+          "nextcloudVersion": "source",
+          "nextcloudEdition": "source",
+          "apps": "source",
+          "usersTotal": "source",
+          "usersActive30d": "source",
+          "lastReportedAt": "source",
+          "reportSource": "source"
+        },
+        "unset": [],
+        "cast": {
+          "apps": "jsonToArray",
+          "nextcloudEdition": "unsetIfValue==",
+          "usersTotal": "unsetIfValue==,integer",
+          "usersActive30d": "unsetIfValue==,integer"
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "environment-selfhosted-version"
+        },
+        "name": "Self-hosted Nextcloud version to stackiq environment",
+        "slug": "environment-selfhosted-version",
+        "description": "Maps the daily read of a Nextcloud instance a client runs itself (source template nextcloud-public, no sign-in, nothing installed on the client) onto a stackiq environment. Input, assembled by stackiq's flow: _source.id and _source.location, status (the body of GET /status.php) and capabilities (the ocs.data of GET /ocs/v2.php/cloud/capabilities). Only the version and edition are written: the public endpoints do not list apps, so the apps a self-hosted report sent stay as they are. The source id is the match key. Staff own name, kind, source and status: they are written only when the environment is created, as a planned self-hosted environment. The report source is status-pull, so stackiq judges freshness by the self-hosted limit.",
+        "mapping": {
+          "sourceRef": "{{ _source.id|default('') }}",
+          "host": "{{ _source.location|default('')|split('://')|last|split('/')|first|split(':')|first|lower }}",
+          "name": "{{ _source.location|default('')|split('://')|last|split('/')|first|split(':')|first|lower }}",
+          "kind": "self-hosted",
+          "source": "self-report",
+          "status": "planned",
+          "nextcloudVersion": "{{ capabilities.version.string|default(status.versionstring|default(status.version|default(''))) }}",
+          "nextcloudEdition": "{{ capabilities.version.edition|default(status.edition|default('')) }}",
+          "lastReportedAt": "{{ 'now'|date('c') }}",
+          "reportSource": "status-pull"
+        },
+        "ownership": {
+          "sourceRef": "source",
+          "host": "source",
+          "name": "stackiq",
+          "kind": "stackiq",
+          "source": "stackiq",
+          "status": "stackiq",
+          "nextcloudVersion": "source",
+          "nextcloudEdition": "source",
+          "lastReportedAt": "source",
+          "reportSource": "source"
+        },
+        "unset": [],
+        "cast": {
+          "nextcloudVersion": "unsetIfValue==",
+          "nextcloudEdition": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "environment-workplace-check"
+        },
+        "name": "Probe result to stackiq workplace check",
+        "slug": "environment-workplace-check",
+        "description": "Maps one result of the source-probe step on GET /status.php (source template nextcloud-public, every 5 minutes) onto the workplace check of a stackiq environment. Input: probe (the step output: up, status, latencyMs, error, checkedAt) and _environment.id (the stackiq environment, which stackiq's flow resolves). An instance that answers 2xx and is not in maintenance is ok; maintenance is a warning; any other status or no answer is failed. The text is the latency, the HTTP status or the call's error.",
+        "mapping": {
+          "environment": "{{ _environment.id|default('') }}",
+          "service": "workplace",
+          "state": "{% if probe.up|default(false) and probe.body.maintenance|default(false) %}warning{% elseif probe.up|default(false) %}ok{% else %}failed{% endif %}",
+          "text": "{% if probe.up|default(false) and probe.latencyMs is not empty %}{{ probe.latencyMs }} ms{% elseif probe.status is not empty %}HTTP {{ probe.status }}{% else %}{{ probe.error|default('')|slice(0, 200) }}{% endif %}",
+          "latencyMs": "{{ probe.latencyMs|default('') }}",
+          "checkedAt": "{{ probe.checkedAt|default('now'|date('c')) }}",
+          "expectedIntervalMinutes": "5"
+        },
+        "ownership": {
+          "environment": "source",
+          "service": "source",
+          "state": "source",
+          "text": "source",
+          "latencyMs": "source",
+          "checkedAt": "source",
+          "expectedIntervalMinutes": "source"
+        },
+        "unset": [],
+        "cast": {
+          "latencyMs": "unsetIfValue==,integer",
+          "expectedIntervalMinutes": "integer"
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "environment-certificate-check"
+        },
+        "name": "Certificate end to stackiq certificate check",
+        "slug": "environment-certificate-check",
+        "description": "Maps the certificate end the source-probe step read from the instance's host onto the certificate check of a stackiq environment. Input: probe.certificateValidUntil, probe.checkedAt and _environment.id. More than 14 days left is ok, 14 days or fewer is a warning (an automatic renewal starts 30 days ahead, so this means it failed), an expired certificate is failed, and no certificate read is unknown. The text is the end date.",
+        "mapping": {
+          "environment": "{{ _environment.id|default('') }}",
+          "service": "certificate",
+          "state": "{% set days = probe.certificateValidUntil is empty ? null : ((probe.certificateValidUntil|date('U')) - ('now'|date('U'))) / 86400 %}{% if days is null %}unknown{% elseif days < 0 %}failed{% elseif days <= 14 %}warning{% else %}ok{% endif %}",
+          "text": "{% if probe.certificateValidUntil is not empty %}{{ probe.certificateValidUntil|date('Y-m-d') }}{% endif %}",
+          "checkedAt": "{{ probe.checkedAt|default('now'|date('c')) }}",
+          "expectedIntervalMinutes": "5"
+        },
+        "ownership": {
+          "environment": "source",
+          "service": "source",
+          "state": "source",
+          "text": "source",
+          "checkedAt": "source",
+          "expectedIntervalMinutes": "source"
+        },
+        "unset": [],
+        "cast": {
+          "text": "unsetIfValue==",
+          "expectedIntervalMinutes": "integer"
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "mapping",
+          "slug": "environment-certificate"
+        },
+        "name": "Certificate end to stackiq environment",
+        "slug": "environment-certificate",
+        "description": "Writes the certificate end the source-probe step read onto the stackiq environment, as a date. Input: probe.certificateValidUntil and _environment.id. Nothing is written when no certificate was read, so a failed read keeps the last known date.",
+        "mapping": {
+          "id": "{{ _environment.id|default('') }}",
+          "certificateValidUntil": "{% if probe.certificateValidUntil is not empty %}{{ probe.certificateValidUntil|date('Y-m-d') }}{% endif %}"
+        },
+        "ownership": {
+          "id": "source",
+          "certificateValidUntil": "source"
+        },
+        "unset": [],
+        "cast": {
+          "certificateValidUntil": "unsetIfValue=="
+        },
+        "passThrough": false,
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "environment-instance-inventory"
+        },
+        "name": "Nextcloud instance inventory",
+        "slug": "environment-instance-inventory",
+        "description": "Holds the contracts of stackiq's hourly inventory flow for operator-run Nextcloud instances, keyed on the integriq source id, so a second run updates the environment instead of creating another. The flow names the source per instance; this synchronization has none of its own and nothing runs it on its own.",
+        "sourceType": "api",
+        "configurations": [
+          "environment-status",
+          "environment-instance-inventory"
+        ],
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "environment-probe"
+        },
+        "name": "Workplace and certificate probe",
+        "slug": "environment-probe",
+        "description": "Holds the contracts of stackiq's 5-minute probe flow, keyed on the environment and the service checked, so each environment keeps one workplace and one certificate check. The flow names the source per instance; nothing runs it on its own.",
+        "sourceType": "api",
+        "configurations": [
+          "environment-status",
+          "environment-workplace-check"
+        ],
+        "version": "1.0.0"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "synchronization",
+          "slug": "environment-selfhosted-pull"
+        },
+        "name": "Self-hosted version pull",
+        "slug": "environment-selfhosted-pull",
+        "description": "Holds the contracts of stackiq's daily pull of status.php and capabilities from self-hosted clients, keyed on the integriq source id. The flow names the source per client; nothing runs it on its own.",
+        "sourceType": "api",
+        "configurations": [
+          "environment-status",
+          "environment-selfhosted-version"
+        ],
+        "version": "1.0.0"
+      }
+    ]
+  }
+}
