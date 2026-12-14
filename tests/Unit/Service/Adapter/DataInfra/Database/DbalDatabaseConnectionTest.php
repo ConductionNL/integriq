@@ -241,7 +241,7 @@ final class DbalDatabaseConnectionTest extends TestCase {
 	public function testTablesAndViewsAreDescribed(): void {
 		$manager = $this->createMock(AbstractSchemaManager::class);
 		$manager->method('listTableNames')->willReturn(['zaken', 'besluiten']);
-		$manager->method('listViews')->willReturn([new View('information_schema.columns'), new View('public.v_open'), new View('v_kapot')]);
+		$manager->method('listViews')->willReturn([new View('information_schema.columns', 'SELECT 1'), new View('public.v_open', 'SELECT 1'), new View('v_kapot', 'SELECT 1')]);
 		$listed = [];
 		$manager->method('listTableColumns')->willReturnCallback(
 			static function (string $table) use (&$listed): array {
