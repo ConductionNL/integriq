@@ -288,15 +288,21 @@ test.describe('Rule detail page editor', () => {
 	test('configuration keys of other action types survive an edit', async ({ page }) => {
 		// @e2e rule-editor-ui::sibling-configuration-keys-survive-an-edit
 		const siblings = {
-			authentication: { type: 'apikey', keys: ['k-one', 'k-two'] },
+			// `authentication.keys` is left out on purpose: the rule lockdown
+			// overlay redacts it from every read, so the page never holds it and
+			// OpenRegister keeps the stored map on write. Only readable siblings
+			// can be asserted from the browser.
+			authentication: { type: 'apikey' },
 			error: { code: 418, name: 'Teapot', message: 'kept', includeJsonLogicResult: true },
 			synchronization: 'sync-kept',
 		}
 		const id = await seedRule('siblings', { configuration: { type: 'mapping', mapping: '', ...siblings } })
 		const main = await openRule(page, id)
 		await main.getByRole('textbox', { name: 'Description' }).fill('only the description changes')
+		const put = page.waitForRequest((r) => r.method() === 'PUT' && /\/objects\/integriq\/rule\//.test(r.url()))
 		await save(page, main)
 
+		expect((await put).postDataJSON().configuration).toMatchObject(siblings)
 		const stored = await find(api, 'rule', id)
 		expect(stored.description).toBe('only the description changes')
 		expect(stored.configuration).toMatchObject(siblings)
