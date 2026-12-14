@@ -80,6 +80,8 @@ class ScriptRunnerClient implements ScriptRunnerInterface {
 	 * Whether the runner is installed, enabled and answers its health check.
 	 *
 	 * @return bool Whether script rules can run.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
 	 */
 	public function isAvailable(): bool {
 		$cached = $this->cache?->get(self::HEALTH_KEY);
