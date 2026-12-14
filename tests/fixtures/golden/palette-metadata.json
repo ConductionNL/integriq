@@ -118,7 +118,7 @@
     },
     "OCA\\Integriq\\Flow\\ContractCommitNode": {
         "getId": "openconnector.contract-commit",
-        "getDisplayName": "t(Commit contracts)",
+        "getDisplayName": "t(Save contract)",
         "getDescription": "t(Upsert the page's synchronization contracts in one bulk call, after the objects are written.)",
         "getIcon": "integriq/flow-synchronization-run.svg",
         "configKeys": [
@@ -169,7 +169,7 @@
     },
     "OCA\\Integriq\\Flow\\ContractMatchNode": {
         "getId": "openconnector.contract",
-        "getDisplayName": "t(Match contracts)",
+        "getDisplayName": "t(Check contract)",
         "getDescription": "t(Look up the page's synchronization contracts in one query and stamp every item create, update or skip.)",
         "getIcon": "integriq/flow-synchronization-run.svg",
         "configKeys": [
@@ -243,7 +243,7 @@
     },
     "OCA\\Integriq\\Flow\\ContractSweepNode": {
         "getId": "openconnector.contract-sweep",
-        "getDisplayName": "t(Sweep stale objects)",
+        "getDisplayName": "t(Clean contracts)",
         "getDescription": "t(After a complete pass, remove objects the source no longer has \u2014 through the guarded deletion, never around it.)",
         "getIcon": "integriq/flow-synchronization-run.svg",
         "configKeys": [
@@ -835,6 +835,51 @@
                 "label": "t(Concurrent calls)",
                 "type": "number",
                 "help": "t(How many items are called at once, between 1 and 20. The default of 5 suits most sources; raising it multiplies load on the other side.)"
+            }
+        ],
+        "scope0": true,
+        "scope1": true,
+        "scope2": false,
+        "scope3": false
+    },
+    "OCA\\Integriq\\Flow\\SourceProbeNode": {
+        "getId": "openconnector.source-probe",
+        "getDisplayName": "t(Probe a source)",
+        "getDescription": "t(Check per item whether a source answers, how long it takes and when its certificate ends. A source that does not answer is recorded as down, and the run goes on.)",
+        "getIcon": "integriq/flow-source-probe.svg",
+        "configKeys": [
+            "source",
+            "endpoint",
+            "output",
+            "concurrency",
+            "certificate"
+        ],
+        "configForm": [
+            {
+                "key": "source",
+                "label": "t(Source)",
+                "type": "select",
+                "help": "t(The configured source this step checks. A template such as {{ json.source }} picks the source per item.)",
+                "required": true,
+                "optionsFrom": "/apps/openregister/api/objects/integriq/source"
+            },
+            {
+                "key": "endpoint",
+                "label": "t(Endpoint)",
+                "type": "text",
+                "help": "t(Path appended to the source's base URL, for example /status.php.)"
+            },
+            {
+                "key": "output",
+                "label": "t(Field to store the result in)",
+                "type": "text",
+                "help": "t(The result is added to the item under this field. Probe when empty.)"
+            },
+            {
+                "key": "certificate",
+                "label": "t(Read the certificate end date)",
+                "type": "boolean",
+                "help": "t(Read when the TLS certificate of the source's host ends. On unless switched off.)"
             }
         ],
         "scope0": true,

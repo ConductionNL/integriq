@@ -310,10 +310,21 @@ class InboundMessageTranslator {
 	 * @param string $identification The already-validated, non-empty identificatie.
 	 *
 	 * @return array<string, mixed> The normalised document fields — see design.md's inbound field table.
+	 *
+	 * @throws StufZknTranslationException When the document names no related zaak (isRelevantVoor/gerelateerde).
 	 */
 	private function extractDocumentFields(SimpleXMLElement $object, string $identification): array {
 		$isRelevantFor = $object->children(StufZknNamespaces::ZKN)->isRelevantVoor;
-		$gerelateerde = $isRelevantFor->children(StufZknNamespaces::ZKN)->gerelateerde;
+		$gerelateerde = null;
+		if (count($isRelevantFor) > 0) {
+			$gerelateerde = $isRelevantFor->children(StufZknNamespaces::ZKN)->gerelateerde;
+		}
+
+		if ($gerelateerde === null || count($gerelateerde) === 0) {
+			throw new StufZknTranslationException(
+				message: 'StUF-ZKN edcLk01 object is missing `isRelevantVoor/gerelateerde` (the related zaak).'
+			);
+		}
 
 		return [
 			'identificatie' => $identification,

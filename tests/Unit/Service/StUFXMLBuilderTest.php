@@ -351,27 +351,27 @@ class StUFXMLBuilderTest extends TestCase {
 	}//end testNpsLa01RendersTheVerblijfsadresUnlessScopedOut()
 
 	/**
-	 * Every message the builder makes is well-formed XML: no namespace
-	 * prefix is declared twice on one element.
+	 * Every message the builder writes is well-formed XML: the envelope
+	 * declares each prefix once (it used to write xmlns:StUF twice).
 	 *
 	 * @return void
 	 */
 	public function testEveryMessageIsWellFormedXml(): void {
-		$stuurgegevens = ['zender' => ['organisatie' => 'A'], 'ontvanger' => ['organisatie' => 'B']];
 		$messages = [
-			'Fo01' => $this->builder->buildFo01(code: 'StUF001', omschrijving: 'fout', stuurgegevens: $stuurgegevens),
-			'Fo02' => $this->builder->buildFo02(code: 'StUF002', omschrijving: 'fout', stuurgegevens: $stuurgegevens),
-			'NpsLa01' => $this->builder->buildNpsLa01(persons: [['bsn' => '999993653']], stuurgegevens: $stuurgegevens),
-			'AdrLa01' => $this->builder->buildAdrLa01(addresses: [['postcode' => '1234AB']], stuurgegevens: $stuurgegevens),
+			'npsLa01' => $this->builder->buildNpsLa01(persons: [['inp.bsn' => '999993653']], stuurgegevens: $this->stuurgegevens),
+			'adrLa01' => $this->builder->buildAdrLa01(addresses: [], stuurgegevens: $this->stuurgegevens),
+			'fo01' => $this->builder->buildFo01(code: 'StUF001', omschrijving: 'x', stuurgegevens: $this->stuurgegevens),
+			'fo02' => $this->builder->buildFo02(code: 'StUF001', omschrijving: 'x', stuurgegevens: $this->stuurgegevens),
+			'fo03' => $this->builder->buildFo03(code: 'StUF001', omschrijving: 'x', stuurgegevens: $this->stuurgegevens),
+			'zakLa01' => $this->builder->buildZakLa01(cases: [], stuurgegevens: $this->stuurgegevens),
+			'bv03' => $this->builder->buildBv03(caseIdentification: 'ZAAK-1', stuurgegevens: $this->stuurgegevens),
+			'npsLv01' => $this->builder->buildNpsLv01(criteria: ['bsn' => '999993653'], stuurgegevens: $this->stuurgegevens),
 		];
 
 		foreach ($messages as $name => $xml) {
-			$previous = libxml_use_internal_errors(true);
-			$loaded   = (new \DOMDocument())->loadXML($xml);
-			libxml_clear_errors();
-			libxml_use_internal_errors($previous);
-
-			$this->assertTrue(condition: $loaded, message: $name.' is not well-formed XML');
+			$doc = new \DOMDocument();
+			$this->assertTrue(@$doc->loadXML($xml), $name . ' must be well-formed XML.');
 		}
+
 	}//end testEveryMessageIsWellFormedXml()
 }//end class

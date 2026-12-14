@@ -186,11 +186,9 @@ class StUFZKNServiceEdgesTest extends TestCase {
 
 	/**
 	 * The referentienummer is echoed as crossRefnummer from the first
-	 * un-namespaced body child that carries StUF stuurgegevens with one.
+	 * body child that carries StUF stuurgegevens with one.
 	 *
-	 * Only an un-namespaced body child is searched (Body->children() with no
-	 * namespace), so a standard ZKN:zakLk01 with its stuurgegevens inside is
-	 * never echoed; that is reported as a suspected bug, not pinned here.
+	 * The first non-empty one wins, whatever the body child's namespace.
 	 *
 	 * @return void
 	 */
@@ -216,6 +214,31 @@ class StUFZKNServiceEdgesTest extends TestCase {
 		);
 		$this->service->handleZakLv01(soapXml: $open . $preamble . '<ZKN:zakLv01/>' . $close, stuurgegevens: self::STUURGEGEVENS);
 	}//end testAReferentienummerInAnUnnamespacedBodyChildIsEchoedAsCrossRefnummer()
+
+	/**
+	 * A standard zakLk01 carries its referentienummer in ZKN:stuurgegevens
+	 * inside the namespaced ZKN:zakLk01; it is echoed as crossRefnummer, also
+	 * when the ZKN namespace is declared before StUF (the 'stuf' hint then
+	 * resolves to the ZKN URI).
+	 *
+	 * @return void
+	 */
+	public function testAReferentienummerInAStandardZknMessageIsEchoedAsCrossRefnummer(): void {
+		$this->objects->method('findAll')->willReturn(['results' => []]);
+		$this->objects->method('saveObject')->willReturn($this->stored(['zaakidentificatie' => 'ZAAK-1']));
+		$this->builder->expects($this->once())->method('buildBv03')
+			->with(caseIdentification: 'ZAAK-1', stuurgegevens: self::STUURGEGEVENS + ['crossRefnummer' => 'REF-88'])
+			->willReturn('<Bv03/>');
+
+		$this->service->handleZakLk01(
+			soapXml: '<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"'
+				. ' xmlns:ZKN="http://www.egem.nl/StUF/sector/zkn/0310" xmlns:StUF="http://www.egem.nl/StUF/StUF0301"><SOAP-ENV:Body>'
+				. '<ZKN:zakLk01><ZKN:stuurgegevens><StUF:berichtcode>Lk01</StUF:berichtcode><StUF:referentienummer>REF-88</StUF:referentienummer></ZKN:stuurgegevens>'
+				. '<ZKN:object><ZKN:identificatie>ZAAK-1</ZKN:identificatie><ZKN:zaaktype>melding</ZKN:zaaktype></ZKN:object></ZKN:zakLk01>'
+				. '</SOAP-ENV:Body></SOAP-ENV:Envelope>',
+			stuurgegevens: self::STUURGEGEVENS
+		);
+	}//end testAReferentienummerInAStandardZknMessageIsEchoedAsCrossRefnummer()
 
 	/**
 	 * When the namespace the `soap` hint resolves to is not the envelope's

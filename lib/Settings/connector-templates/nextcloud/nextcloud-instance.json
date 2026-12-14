@@ -1,0 +1,25 @@
+{
+    "x-template": {
+        "slug": "nextcloud-instance",
+        "vendor": "Nextcloud GmbH",
+        "system": "Nextcloud Server, run by you",
+        "standard": "Nextcloud OCS API v2 (status.php, provisioning app list, serverinfo)",
+        "verifiedAgainst": "https://docs.nextcloud.com/server/latest/admin_manual/configuration_user/instruction_set_for_apps.html",
+        "tier": "curated",
+        "category": "Operations"
+    },
+    "source": {
+        "name": "Nextcloud instance (run by you)",
+        "description": "A Nextcloud instance you run yourself, read with an app password of a dedicated admin account. Integriq reads status.php for the version and maintenance mode, /ocs/v2.php/cloud/apps?filter=enabled and /ocs/v2.php/cloud/apps/{id} for the enabled apps and their versions, and /ocs/v2.php/apps/serverinfo/api/v1/info for storage and users. Replace the host in the base URL with the instance. Create the app password on the instance, hold it in the credential broker and name it by credentialRef; this template carries none.",
+        "type": "api",
+        "location": "https://cloud.example.nl",
+        "auth": "basic",
+        "configuration": {
+            "headers": {
+                "Accept": "application/json",
+                "OCS-APIRequest": "true"
+            }
+        },
+        "isEnabled": false
+    }
+}

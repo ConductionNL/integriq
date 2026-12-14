@@ -1,0 +1,10 @@
+{
+  "installed": true,
+  "maintenance": false,
+  "needsDbUpgrade": false,
+  "version": "31.0.4.1",
+  "versionstring": "31.0.4",
+  "edition": "",
+  "productname": "Nextcloud",
+  "extendedSupport": false
+}

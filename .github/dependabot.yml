@@ -79,3 +79,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      # init, analyze and upload-sarif must share one codeql-action release:
+      # bumped one PR at a time they drift apart and CodeQL Analyze fails.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"

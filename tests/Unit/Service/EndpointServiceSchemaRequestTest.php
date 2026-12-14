@@ -289,6 +289,18 @@ class EndpointServiceSchemaRequestTest extends TestCase {
 	}//end testAGetEchoesAcceptCrsAsContentCrs()
 
 	/**
+	 * The bag getHeaders() builds keys Accept-Crs as `accept_crs`; it is echoed too (integriq#2728).
+	 *
+	 * @return void
+	 */
+	public function testAGetEchoesAnUnderscoredAcceptCrs(): void {
+		$this->mapper->method('findAllPaginated')->willReturn(['results' => [], 'total' => 0, 'page' => 1, 'pages' => 1]);
+
+		$response = $this->handle([], ['method' => 'GET', 'headers' => ['accept_crs' => 'EPSG:28992']]);
+		$this->assertSame('EPSG:28992', $this->headers($response)['Content-Crs']);
+	}//end testAGetEchoesAnUnderscoredAcceptCrs()
+
+	/**
 	 * The input mapping rewrites the parameters, and the path id wins over a mapped id.
 	 *
 	 * @return void

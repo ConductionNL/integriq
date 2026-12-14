@@ -1,0 +1,9 @@
+{
+  "nextcloud": {
+    "system": {"version": "31.0.4.1", "freespace": 48472571904, "apps": {"num_installed": 61, "num_updates_available": 1}},
+    "storage": {"num_users": 212, "num_files": 184233, "num_storages": 214, "num_storages_local": 2, "num_storages_home": 212, "num_storages_other": 0},
+    "shares": {"num_shares": 940}
+  },
+  "server": {"webserver": "Apache", "database": {"type": "pgsql", "version": "16.4", "size": 1846018048}},
+  "activeUsers": {"last5minutes": 9, "last1hour": 31, "last24hours": 118, "last7days": 164, "last1month": 187, "last3months": 199}
+}
