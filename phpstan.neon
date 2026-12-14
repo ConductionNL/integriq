@@ -102,6 +102,13 @@ parameters:
         - lib/Flow/SelfUrlHalNode.php
         # The source probe node implements the same peer-app node interfaces.
         - lib/Flow/SourceProbeNode.php
+        # The DSO advice-request, iBabs agenda-item and resolve-references
+        # nodes implement the same runtime-only ICallFlowNode /
+        # IFlowNodeConfigKeys / IFlowNodeConfigForm interfaces and share the
+        # excluded FlowNodePaletteDefaults trait: same limitation, same remedy.
+        - lib/Flow/DsoAdviesverzoekNode.php
+        - lib/Flow/IBabsAgendaItemNode.php
+        - lib/Flow/ResolveReferencesNode.php
         # SynchronizationLogActions is the run-log helper the flow nodes above
         # share. Every one of its users is excluded, so PHPStan sees a trait
         # that is "used zero times and is not analysed" — which it refuses to
