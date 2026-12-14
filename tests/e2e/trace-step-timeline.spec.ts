@@ -5,7 +5,8 @@
  * Spec coverage: openspec/specs/execution-trace/spec.md
  * (REQ-007, an operator inspects a failed trace's ordered step timeline: each
  * step's type, duration and status, and expanding a step reveals its redacted
- * input/output).
+ * input/output; Replay runs a dry-run preview first and a forced replay needs a
+ * separate, explicit confirmation).
  *
  * One failed execution_trace with three steps is seeded through OpenRegister's
  * object API as admin; its traceId is unique to the run.
@@ -82,5 +83,37 @@ test.describe('execution-trace: the trace detail timeline', () => {
 		await rows.nth(0).click()
 		await expect(timeline.getByTestId('step-detail')).toHaveCount(2)
 		await expect(timeline.getByTestId('step-detail').first()).toContainText('***REDACTED***')
+	})
+
+	// @e2e execution-trace::replay-defaults-to-dry-run-with-a-confirmation-step-for-force
+	test('Replay previews as a dry run first; a forced replay needs its own confirmation', async ({ page }) => {
+		// The replay endpoint is stubbed: this scenario is about what the page sends and
+		// when, not about the engine re-running a seeded trace.
+		const replays: Array<{ force?: boolean }> = []
+		await page.route(/\/apps\/integriq\/api\/execution-traces\/[^/]+\/replay/, async (route) => {
+			replays.push(route.request().postDataJSON())
+			await route.fulfill({ json: { status: 'success', steps: [{ order: 1, type: 'rule', name: `e2e-preview-${RUN}`, status: 'success', durationMs: 1 }] } })
+		})
+
+		await page.goto(`${APP_BASE}/traces/${objectId}`)
+		await expect(page.getByTestId('trace-timeline')).toBeVisible({ timeout: 30_000 })
+		expect(replays).toEqual([])
+
+		await page.getByRole('button', { name: 'Replay (dry-run preview)' }).click()
+		await expect(page.getByTestId('replay-preview-notice')).toBeVisible()
+		await expect(page.getByText(`e2e-preview-${RUN}`)).toBeVisible()
+		expect(replays).toEqual([{ force: false }])
+
+		// Asking for a forced replay only asks; Cancel backs out without a request.
+		await page.getByRole('button', { name: 'Force replay (real write)' }).click()
+		await expect(page.getByTestId('force-confirm-notice')).toBeVisible()
+		await page.getByRole('button', { name: 'Cancel' }).click()
+		await expect(page.getByTestId('force-confirm-notice')).toHaveCount(0)
+		expect(replays).toEqual([{ force: false }])
+
+		await page.getByRole('button', { name: 'Force replay (real write)' }).click()
+		await page.getByTestId('confirm-force-replay').click()
+		await expect.poll(() => replays.length).toBe(2)
+		expect(replays[1]).toEqual({ force: true })
 	})
 })
