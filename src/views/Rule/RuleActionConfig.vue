@@ -262,9 +262,14 @@ export default {
 
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
 		selectedTypeOption() {
+			if (!this.actionType) return null
+			// A rule carrying a type the backend accepts but the picker does not
+			// offer (`audit_trail`, `flow`, …) gets a synthetic option, so the
+			// select shows what is stored instead of reading as unset. Same
+			// behaviour as the new-rule modal's Type select.
 			return (
 				this.typeOptions.find((option) => option.id === this.actionType)
-				|| null
+				|| { id: this.actionType, label: this.actionType }
 			)
 		},
 
