@@ -55,7 +55,9 @@ test.describe('REQ-RULE-UI-001: Rule detail page of an existing rule', () => {
 
 	test.afterAll(async ({ request }) => {
 		if (ruleId) {
-			await request.delete(`${OR_RULES}/${ruleId}`, { failOnStatusCode: false })
+			await request.delete(`${OR_RULES}/${ruleId}`, {
+				failOnStatusCode: false,
+			})
 		}
 	})
 
@@ -63,12 +65,16 @@ test.describe('REQ-RULE-UI-001: Rule detail page of an existing rule', () => {
 	test('Rule detail shows the stored rule name and order, not an error', async ({
 		page,
 	}) => {
-		await page.goto(`${APP_BASE}/rules/${ruleId}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${APP_BASE}/rules/${ruleId}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await expect(page.getByLabel(/^Name/).first()).toHaveValue(`${RUN} rule`, {
 			timeout: 30_000,
 		})
 		await expect(page.getByLabel(/^Order/).first()).toHaveValue('7')
-		await expect(page.getByText(/not found|something went wrong/i)).toHaveCount(0)
+		await expect(page.getByText(/not found|something went wrong/i)).toHaveCount(
+			0,
+		)
 	})
 })
 

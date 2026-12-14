@@ -143,11 +143,11 @@ const CONNECTOR_REQUIRED_FIELDS = [
 // failure says which adapter to fix (data-infra-connectors REQ-DIC-002).
 function connectorErrors(manifest, schema) {
 	const declared =
-		schema &&
-		schema.properties &&
-		schema.properties.connectors &&
-		schema.properties.connectors.items &&
-		schema.properties.connectors.items.required
+		schema
+		&& schema.properties
+		&& schema.properties.connectors
+		&& schema.properties.connectors.items
+		&& schema.properties.connectors.items.required
 	const required = Array.isArray(declared) ? declared : CONNECTOR_REQUIRED_FIELDS
 	const errors = []
 	const entries = Array.isArray(manifest.connectors) ? manifest.connectors : []
@@ -156,7 +156,10 @@ function connectorErrors(manifest, schema) {
 			errors.push(`connectors[${index}]: must be an object`)
 			return
 		}
-		const name = typeof entry.id === 'string' && entry.id !== '' ? entry.id : String(index)
+		const name =
+			typeof entry.id === 'string' && entry.id !== ''
+				? entry.id
+				: String(index)
 		for (const field of required) {
 			if (!(field in entry)) {
 				errors.push(`connectors[${name}]: missing required field "${field}"`)

@@ -84,12 +84,7 @@ import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { getLanguage, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcNoteCard,
-	NcSelect,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import { rowId } from '../handlers/rowId.js'
 import closableDialog from '../mixins/closableDialog.js'
 import { countryOptions } from '../views/EgressDestinations/residency.js'

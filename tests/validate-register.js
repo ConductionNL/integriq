@@ -334,7 +334,8 @@ function validateSchemasListed(file, errors) {
 	const fragDir = path.join(path.dirname(file), 'register.d')
 	const docs = [file]
 	if (fs.existsSync(fragDir)) {
-		for (const f of fs.readdirSync(fragDir).sort()) if (f.endsWith('.json')) docs.push(path.join(fragDir, f))
+		for (const f of fs.readdirSync(fragDir).sort())
+			if (f.endsWith('.json')) docs.push(path.join(fragDir, f))
 	}
 	const declared = new Map()
 	const listed = new Set()
@@ -346,12 +347,16 @@ function validateSchemasListed(file, errors) {
 			continue
 		}
 		const c = (json && json.components) || {}
-		for (const slug of Object.keys(c.schemas || {})) if (!declared.has(slug)) declared.set(slug, doc)
-		for (const reg of Object.values(c.registers || {})) for (const slug of (reg && reg.schemas) || []) listed.add(slug)
+		for (const slug of Object.keys(c.schemas || {}))
+			if (!declared.has(slug)) declared.set(slug, doc)
+		for (const reg of Object.values(c.registers || {}))
+			for (const slug of (reg && reg.schemas) || []) listed.add(slug)
 	}
 	for (const [slug, doc] of declared) {
 		if (!listed.has(slug)) {
-			errors.push(`${path.relative(REPO_ROOT, doc)}: schema '${slug}' is in no register's schemas list (OpenRegister answers 404 on its routes)`)
+			errors.push(
+				`${path.relative(REPO_ROOT, doc)}: schema '${slug}' is in no register's schemas list (OpenRegister answers 404 on its routes)`,
+			)
 		}
 	}
 }
@@ -367,7 +372,9 @@ async function main() {
 	const errors = []
 	const warnings = []
 	for (const file of files) validateRegister(file, errors, warnings)
-	for (const file of files) if (path.basename(file) === 'integriq_register.json') validateSchemasListed(file, errors)
+	for (const file of files)
+		if (path.basename(file) === 'integriq_register.json')
+			validateSchemasListed(file, errors)
 	await deepValidate(files, errors)
 
 	for (const w of warnings) console.warn(`[validate-register] WARN  ${w}`)

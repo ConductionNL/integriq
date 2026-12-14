@@ -137,11 +137,14 @@ describe('run/test handlers — open the shared run modal instead of posting', (
 })
 
 describe('the Flows table "Force run" row action', () => {
-	it('is registered under the name nextcloud-vue\'s flows source asks for', () => {
+	it("is registered under the name nextcloud-vue's flows source asks for", () => {
 		// CnIndexPage hides a source action whose handler name the app has not
 		// registered, so without this entry the action never shows. Read as
 		// source: importing registry.js pulls in every lazy component.
-		const registry = readFileSync(join(__dirname, '..', '..', 'src/registry.js'), 'utf8')
+		const registry = readFileSync(
+			join(__dirname, '..', '..', 'src/registry.js'),
+			'utf8',
+		)
 		const exported = registry.slice(registry.indexOf('export default {'))
 		expect(exported).toMatch(/^\trunFlowHandler,$/m)
 	})

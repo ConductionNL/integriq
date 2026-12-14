@@ -15,11 +15,18 @@
  * again; no sync is run.
  */
 
+import type { ApiClient } from './workflows/_fixture.ts'
+
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
-import { createObject, deleteObject, find, idOf, makeApiClient, makeRunId } from './workflows/_fixture.ts'
-
-import type { ApiClient } from './workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	find,
+	idOf,
+	makeApiClient,
+	makeRunId,
+} from './workflows/_fixture.ts'
 
 const RUN = makeRunId()
 const NAME = `e2e-sync-edit-${RUN}`
@@ -53,11 +60,15 @@ test.afterAll(async () => {
 test.describe('sync-editor-ui: the detail page edit state', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto(`${APP_BASE}/synchronizations/${syncId}`)
-		await expect(page.getByLabel('Name', { exact: true })).toHaveValue(NAME, { timeout: 30_000 })
+		await expect(page.getByLabel('Name', { exact: true })).toHaveValue(NAME, {
+			timeout: 30_000,
+		})
 	})
 
 	// @e2e sync-editor-ui::editing-marks-the-page-dirty
-	test('changing a field offers Save changes and Discard, and only then', async ({ page }) => {
+	test('changing a field offers Save changes and Discard, and only then', async ({
+		page,
+	}) => {
 		const save = page.getByRole('button', { name: 'Save changes' })
 		const discard = page.getByRole('button', { name: 'Discard' })
 		await expect(save).toHaveCount(0)
@@ -74,7 +85,9 @@ test.describe('sync-editor-ui: the detail page edit state', () => {
 	})
 
 	// @e2e sync-editor-ui::save-guarded-and-reset
-	test('a blank name blocks Save and Discard restores the stored state', async ({ page }) => {
+	test('a blank name blocks Save and Discard restores the stored state', async ({
+		page,
+	}) => {
 		const name = page.getByLabel('Name', { exact: true })
 		const save = page.getByRole('button', { name: 'Save changes' })
 
@@ -97,7 +110,9 @@ test.describe('sync-editor-ui: the detail page edit state', () => {
 
 		await expect(page.getByLabel('Name', { exact: true })).toHaveValue(NAME)
 		await page.reload()
-		await expect(page.getByLabel('Name', { exact: true })).toHaveValue(NAME, { timeout: 30_000 })
+		await expect(page.getByLabel('Name', { exact: true })).toHaveValue(NAME, {
+			timeout: 30_000,
+		})
 
 		const stored = await find(api, 'synchronization', syncId)
 		expect(stored.name).toBe(NAME)

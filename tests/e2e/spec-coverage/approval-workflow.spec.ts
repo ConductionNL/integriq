@@ -276,5 +276,4 @@ test.describe("approval-workflow: the rule editor's approval action", () => {
 			}
 		}
 	})
-
 })

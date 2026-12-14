@@ -35,9 +35,16 @@ export const SELECTION_KINDS = ['collection', 'language', 'text']
  * @return {Array<object>} The declared fields with a known kind and a path, form order.
  */
 export function selectionFieldsOf(sourceConfig) {
-	const declared = Array.isArray(sourceConfig?.selectionFields) ? sourceConfig.selectionFields : []
-	const usable = declared.filter((field) => SELECTION_KINDS.includes(field?.kind) && pathsOf(field).length > 0)
-	return SELECTION_KINDS.flatMap((kind) => usable.filter((field) => field.kind === kind).slice(0, 1))
+	const declared = Array.isArray(sourceConfig?.selectionFields)
+		? sourceConfig.selectionFields
+		: []
+	const usable = declared.filter(
+		(field) =>
+			SELECTION_KINDS.includes(field?.kind) && pathsOf(field).length > 0,
+	)
+	return SELECTION_KINDS.flatMap((kind) =>
+		usable.filter((field) => field.kind === kind).slice(0, 1),
+	)
 }
 
 /**
@@ -48,7 +55,9 @@ export function selectionFieldsOf(sourceConfig) {
  */
 function pathsOf(field) {
 	const paths = field?.kind === 'text' ? field.paths : [field?.path]
-	return (Array.isArray(paths) ? paths : []).filter((path) => typeof path === 'string' && path !== '')
+	return (Array.isArray(paths) ? paths : []).filter(
+		(path) => typeof path === 'string' && path !== '',
+	)
 }
 
 /**
@@ -63,7 +72,10 @@ export function valuesOf(kind, entry) {
 	const text = typeof entry === 'string' ? entry.trim() : ''
 	if (text === '') return []
 	if (kind === 'text') return [text]
-	const parts = text.split(',').map((part) => part.trim()).filter((part) => part !== '')
+	const parts = text
+		.split(',')
+		.map((part) => part.trim())
+		.filter((part) => part !== '')
 	return kind === 'language' ? parts.map((part) => part.toLowerCase()) : parts
 }
 
@@ -82,7 +94,14 @@ function testsFor(field, value) {
 		return pathsOf(field).map((path) => ({ in: [value, { var: [path, ''] }] }))
 	}
 	if (typeof field.itemPath === 'string' && field.itemPath !== '') {
-		return [{ some: [{ var: [field.path, []] }, { '==': [{ var: field.itemPath }, value] }] }]
+		return [
+			{
+				some: [
+					{ var: [field.path, []] },
+					{ '==': [{ var: field.itemPath }, value] },
+				],
+			},
+		]
 	}
 	return [{ in: [value, { var: [field.path, []] }] }]
 }
@@ -95,7 +114,9 @@ function testsFor(field, value) {
  * @return {object|null} The entry, null when the field is empty.
  */
 function clauseFor(field, entry) {
-	const tests = valuesOf(field.kind, entry).flatMap((value) => testsFor(field, value))
+	const tests = valuesOf(field.kind, entry).flatMap((value) =>
+		testsFor(field, value),
+	)
 	if (tests.length === 0) return null
 	return tests.length === 1 ? tests[0] : { or: tests }
 }
@@ -130,7 +151,12 @@ function entriesOf(raw) {
 		}
 	}
 	if (Array.isArray(raw)) return raw
-	if (typeof raw === 'object' && Object.keys(raw).length === 1 && Array.isArray(raw.and)) return raw.and
+	if (
+		typeof raw === 'object'
+		&& Object.keys(raw).length === 1
+		&& Array.isArray(raw.and)
+	)
+		return raw.and
 	return [raw]
 }
 
@@ -143,7 +169,13 @@ function entriesOf(raw) {
  * @return {string|null} The form text, null when it is not this field's.
  */
 function entryOf(field, entry) {
-	const tests = entry && typeof entry === 'object' && Object.keys(entry).length === 1 && Array.isArray(entry.or) ? entry.or : [entry]
+	const tests =
+		entry
+		&& typeof entry === 'object'
+		&& Object.keys(entry).length === 1
+		&& Array.isArray(entry.or)
+			? entry.or
+			: [entry]
 	const perValue = field.kind === 'text' ? pathsOf(field).length : 1
 	if (tests.length === 0 || tests.length % perValue !== 0) return null
 	const values = []
@@ -154,7 +186,9 @@ function entryOf(field, entry) {
 	}
 	const text = field.kind === 'text' ? values[0] : values.join(', ')
 	if (field.kind === 'text' && values.length !== 1) return null
-	return same(compileSelection([field], { [field.kind]: text }), [entry]) ? text : null
+	return same(compileSelection([field], { [field.kind]: text }), [entry])
+		? text
+		: null
 }
 
 /**
@@ -169,7 +203,11 @@ function valueIn(field, test) {
 	let value
 	if (field.kind === 'language') {
 		value = test['==']?.[1]
-	} else if (field.kind === 'collection' && typeof field.itemPath === 'string' && field.itemPath !== '') {
+	} else if (
+		field.kind === 'collection'
+		&& typeof field.itemPath === 'string'
+		&& field.itemPath !== ''
+	) {
 		value = test.some?.[1]?.['==']?.[1]
 	} else {
 		value = test.in?.[0]
