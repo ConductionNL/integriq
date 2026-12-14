@@ -3,12 +3,17 @@
 ## 1. Ground truth
 
 - [ ] 1.1 Check that OpenRegister's credential broker can overwrite a non-OAuth2 credential in place, the way `OAuth2ConnectionWriter` does. If it cannot, open the OpenRegister change for it first and link it here. Verify: a PHPUnit against the broker that writes a pair and reads it back under the same id.
+  - Checked 13 Dec 2026: it cannot. `CredentialBrokerInterface` has no write to an existing credential; `OAuth2RefreshService::persist()` covers token sets only, and `PUT /api/credentials/{id}` needs the owner's session. OpenRegister change `broker-rewrites-an-injectable-secret-in-place` opened in ConductionNL/openregister#15609 (in-process `rewriteInjectable()` behind the resolve guards and the per-credential lock). Its task 1.2 PHPUnit is this task's check; tick this task when it merges. Tasks 3.1 waits on it; 1.2, 2.1 and 2.2 do not.
 - [ ] 1.2 Record a Passwork token-expired answer and a refresh answer from a test account. Verify: fixtures under `tests/fixtures/passwork/` with no real token.
 
 ## 2. Declarations and calls
 
-- [ ] 2.1 `withholdBodies` and `passHeaders` in `connections.schema.json`, `ConnectionDeclarationValidator` and the connection row. Add the matching hydra D2 contract PR. Verify: validator PHPUnit, including the refused `Authorization`.
-- [ ] 2.2 `headers` on `ConnectionCallRequestedEvent`, filtering in the listener, and a forced `withholdBodies` in both the listener and the health probe. Verify: listener PHPUnit for both REQ-CONN-010 scenarios.
+- [x] 2.1 `withholdBodies` and `passHeaders` in `connections.schema.json`, `ConnectionDeclarationValidator` and the connection row. Verify: validator PHPUnit, including the refused `Authorization`.
+  - The connection row needs no change: the sync stores the whole entry as `declaration` (`ConnectionRegistryService`), so both fields reach the row as declared. Header names are RFC 9110 tokens; `Authorization`, `Proxy-Authorization`, `Cookie` and `Host` are refused in any letter case.
+- [x] 2.1b The matching hydra D2 contract PR (split out of 2.1: the hydra connection-registry design names the declaration fields). ConductionNL/hydra#837.
+- [ ] 2.1c After this change's PR merges: copy `lib/Settings/connections.schema.json` into ConductionNL/.github `hydra-gates/scripts/schemas/connections.schema.json` with the merge commit in its `$comment` and in `SOURCE_COMMIT` of `check_connections_declaration.js`; until then the connections-declaration gate refuses a file that uses `withholdBodies` or `passHeaders`.
+- [x] 2.2 `headers` on `ConnectionCallRequestedEvent`, filtering in the listener, and a forced `withholdBodies` in both the listener and the health probe. Verify: listener PHPUnit for both REQ-CONN-010 scenarios.
+  - Filtering and the forced option sit in `ConnectionCallService::call()` (the listener's service), with `PassHeaderRules::passed()`; `tests/Unit/Service/ConnectionCallDeclarationTest.php`. The health probe needed no change: it runs through `SourceTestService` with `persistLog: false`, so it writes no call log for any connection.
 
 ## 3. Passwork session
 

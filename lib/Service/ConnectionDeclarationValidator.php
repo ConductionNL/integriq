@@ -71,7 +71,10 @@ class ConnectionDeclarationValidator {
 		'sourceTemplate' => [false, 'nonEmptyString'],
 		'reportedOnly' => [false, 'boolean'],
 		'residency' => [false, 'object'],
+		'withholdBodies' => [false, 'boolean'],
+		'passHeaders' => [false, 'headerList'],
 	];
+
 
 	/**
 	 * Adapter object fields: name => [required, type].
@@ -137,7 +140,20 @@ class ConnectionDeclarationValidator {
 		'dotPath' => 'must match ^[^.]+(\\.[^.]+)*$',
 		'object' => 'must be an object',
 		'country' => 'must be an ISO 3166-1 alpha-2 country code in upper case',
+		'headerList' => 'must be an array of HTTP header names',
 	];
+
+	/**
+	 * Constructor.
+	 *
+	 * @param PassHeaderRules $passHeaders The rules for `passHeaders`.
+	 *
+	 * @return void
+	 */
+	public function __construct(
+		private readonly PassHeaderRules $passHeaders=new PassHeaderRules(),
+	) {
+	}//end __construct()
 
 	/**
 	 * Validate a decoded declaration file.
@@ -222,7 +238,7 @@ class ConnectionDeclarationValidator {
 			}
 		}
 
-		return $errors;
+		return array_merge($errors, $this->passHeaders->errors(value: $entry['passHeaders'] ?? null, path: $path . '/passHeaders'));
 	}//end validateEntry()
 
 	/**
@@ -345,6 +361,7 @@ class ConnectionDeclarationValidator {
 	private function matchesStructuredPattern(string $type, mixed $value): ?bool {
 		return match ($type) {
 			'anyStringList' => $this->isStringList(value: $value),
+			'headerList' => $this->passHeaders->isHeaderList(value: $value),
 			'requiredList' => $this->isRequiredList(value: $value),
 			'country' => ResidencyZones::isCountry(country: $value),
 			default => null,
