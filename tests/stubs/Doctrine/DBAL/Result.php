@@ -21,7 +21,8 @@ declare(strict_types=1);
 namespace Doctrine\DBAL;
 
 /**
- * Minimal stub for Doctrine\DBAL\Result; tests mock it.
+ * Minimal stub for Doctrine\DBAL\Result; tests mock it. Like the DBAL 3 that
+ * Nextcloud bundles, it has no getColumnName().
  */
 class Result {
 
@@ -34,8 +35,9 @@ class Result {
 		return 0;
 	}
 
-	public function getColumnName(int $index): string {
-		return '';
+	/** @return list<array<string,mixed>> */
+	public function fetchAllAssociative(): array {
+		return [];
 	}
 
 	public function free(): void {
