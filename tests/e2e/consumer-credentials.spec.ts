@@ -162,6 +162,7 @@ test.describe('consumer credentials', () => {
 		)
 	})
 
+	// @e2e consumer-management::a-partner-moves-to-a-new-key
 	test('a partner moves to a new key', async ({ page }) => {
 		await page.goto(`${APP_BASE}/consumers/${consumerId}`, {
 			waitUntil: 'domcontentloaded',
