@@ -297,7 +297,9 @@ class StufZdsMessageBuilder {
 		$omschrijving = self::text(value: $status['omschrijving'] ?? null);
 		$setAt        = self::text(value: $status['datumStatusGezet'] ?? null);
 		if (($volgnummer === '' && $code === '' && $omschrijving === '') || $setAt === '') {
-			throw new StufZknTranslationException(message: 'actualiseerZaakstatus needs a statustype (volgnummer, code or omschrijving) and a datumStatusGezet.');
+			throw new StufZknTranslationException(
+				message: 'actualiseerZaakstatus needs a statustype (volgnummer, code or omschrijving) and a datumStatusGezet.'
+			);
 		}
 
 		$statusType = '';

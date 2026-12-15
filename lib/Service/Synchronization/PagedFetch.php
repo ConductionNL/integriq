@@ -145,6 +145,12 @@ class PagedFetch {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 */
 	public function result(): array {
-		return ['objects' => $this->objects, 'complete' => $this->complete, 'failureReason' => $this->failureReason, 'failureStatus' => $this->failureStatus, 'pagesFetched' => $this->pageCount];
+		return [
+			'objects'       => $this->objects,
+			'complete'      => $this->complete,
+			'failureReason' => $this->failureReason,
+			'failureStatus' => $this->failureStatus,
+			'pagesFetched'  => $this->pageCount,
+		];
 	}//end result()
 }//end class
