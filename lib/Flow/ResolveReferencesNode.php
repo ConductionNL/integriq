@@ -74,14 +74,14 @@ class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationServiceInterface $synchronizationService The legacy rewrite, reused.
+	 * @param SynchronizationServiceInterface $syncService The legacy rewrite, reused.
 	 * @param FlowOwner $flowOwner Fail-closed run-owner resolution.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 */
 	public function __construct(
-		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly SynchronizationServiceInterface $syncService,
 		private readonly FlowOwner $flowOwner,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
@@ -243,7 +243,7 @@ class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 
 			if (is_array($object) === true) {
 				try {
-					$rewritten = $this->synchronizationService->replaceRelatedOriginIds(
+					$rewritten = $this->syncService->replaceRelatedOriginIds(
 						object: $object,
 						config: $references,
 						replaceIdWithTargetId: $replaceId

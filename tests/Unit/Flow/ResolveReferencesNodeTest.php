@@ -72,7 +72,7 @@ class ResolveReferencesNodeTest extends TestCase {
 		$userManager->method('get')->willReturn($owner);
 
 		$this->node = new ResolveReferencesNode(
-			synchronizationService: $this->service,
+			syncService: $this->service,
 			flowOwner: new FlowOwner(userManager: $userManager, userSession: $this->createMock(IUserSession::class), l10n: $l10n),
 			l10n: $l10n,
 			urlGenerator: $this->createMock(IURLGenerator::class),
