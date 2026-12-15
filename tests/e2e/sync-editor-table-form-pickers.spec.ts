@@ -124,6 +124,34 @@ test.describe('Synchronization editor: Table and Form pickers', () => {
 		expect(stored.targetConfig.tableId).toBe(11)
 	})
 
+	// @e2e sync-editor-ui::saved-mapping-is-stored-by-column-title
+	test('a column mapped in the helper is saved under the column title, not its id', async ({ page }) => {
+		await page.route(`${BRIDGE}/tables-bridge/tables?*`, (route) =>
+			route.fulfill({ json: { results: [{ id: 11, title: 'Invoices' }] } }))
+		await page.route(`${BRIDGE}/tables-bridge/tables/11/columns?*`, (route) =>
+			route.fulfill({
+				json: {
+					results: [
+						{ id: 41, title: 'Amount', type: 'number', constraints: { numberDecimals: 2 } },
+						{ id: 42, title: 'Note', type: 'text' },
+					],
+				},
+			}))
+		const id = await seedSync('api', 'nextcloud-table')
+		const main = await open(page, id)
+		await pickSource(page, main)
+		await main.getByRole('combobox', { name: 'Table' }).click()
+		await page.getByRole('option', { name: 'Invoices' }).click()
+
+		await main.getByRole('textbox', { name: 'Value for Amount' }).fill('{{ total }}')
+		await main.getByRole('button', { name: 'Save changes' }).click()
+		await expect(main.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
+
+		const mapping = (await find(api, 'synchronization', id)).targetConfig.columnMapping
+		expect(mapping).toEqual([{ column: 'Amount', value: '{{ total }}' }])
+		expect(JSON.stringify(mapping)).not.toContain('41')
+	})
+
 	// @e2e sync-editor-ui::picking-a-source-populates-the-form-list
 	// @e2e sync-editor-ui::field-reference-list-shows-question-text-id-and-type
 	// @e2e sync-editor-ui::an-ambiguous-question-text-is-flagged-in-the-helper-not-just-at-run-time
