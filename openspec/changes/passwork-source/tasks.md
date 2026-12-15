@@ -6,6 +6,7 @@
   - Checked 13 Dec 2026: it cannot. `CredentialBrokerInterface` has no write to an existing credential; `OAuth2RefreshService::persist()` covers token sets only, and `PUT /api/credentials/{id}` needs the owner's session. OpenRegister change `broker-rewrites-an-injectable-secret-in-place` opened in ConductionNL/openregister#15609 (in-process `rewriteInjectable()` behind the resolve guards and the per-credential lock). Its task 1.2 PHPUnit is this task's check; tick this task when it merges. Tasks 3.1 waits on it; 1.2, 2.1 and 2.2 do not.
   - openregister#15609 merged (14 Dec 2026), so this is ticked.
 - [ ] 1.2 Record a Passwork token-expired answer and a refresh answer from a test account. Verify: fixtures under `tests/fixtures/passwork/` with no real token.
+  - Blocked (external, 15 Dec 2026): needs a Passwork test account to record real answers; no agent holds one. Row in BLOCKED-EXTERNAL.md.
 
 ## 2. Declarations and calls
 
@@ -13,6 +14,7 @@
   - The connection row needs no change: the sync stores the whole entry as `declaration` (`ConnectionRegistryService`), so both fields reach the row as declared. Header names are RFC 9110 tokens; `Authorization`, `Proxy-Authorization`, `Cookie` and `Host` are refused in any letter case.
 - [x] 2.1b The matching hydra D2 contract PR (split out of 2.1: the hydra connection-registry design names the declaration fields). ConductionNL/hydra#837.
 - [ ] 2.1c After this change's PR merges: copy `lib/Settings/connections.schema.json` into ConductionNL/.github `hydra-gates/scripts/schemas/connections.schema.json` with the merge commit in its `$comment` and in `SOURCE_COMMIT` of `check_connections_declaration.js`; until then the connections-declaration gate refuses a file that uses `withholdBodies` or `passHeaders`.
+  - Open as ConductionNL/.github#1058 (15 Dec 2026: its vendored schema equals main's `lib/Settings/connections.schema.json` apart from `$comment`, checks green, waiting on the merge).
 - [x] 2.2 `headers` on `ConnectionCallRequestedEvent`, filtering in the listener, and a forced `withholdBodies` in both the listener and the health probe. Verify: listener PHPUnit for both REQ-CONN-010 scenarios.
   - Filtering and the forced option sit in `ConnectionCallService::call()` (the listener's service), with `PassHeaderRules::passed()`; `tests/Unit/Service/ConnectionCallDeclarationTest.php`. The health probe needed no change: it runs through `SourceTestService` with `persistLog: false`, so it writes no call log for any connection.
 
@@ -27,5 +29,7 @@
 
 ## 4. Close out
 
-- [ ] 4.1 Strings in every shipped locale. Verify: the l10n check.
+- [x] 4.1 Strings in every shipped locale. Verify: the l10n check.
+  - Checked 15 Dec 2026: the change adds no user-visible string. No `t()`/`n()` call in `src/` and no `$l->t()` in `lib/` names Passwork; the seeded `passwork` source's name and description are object data, not schema strings. `npm run test:l10n`, `check:schema-l10n` (0 uncovered), `check:backend-l10n` and `check:l10n-js` are green on main.
 - [ ] 4.2 Archive the change. Verify: `openspec validate passwork-source --strict`.
+  - Waits on 1.2 (external) and 2.1c (.github#1058); never archived with open tasks.
