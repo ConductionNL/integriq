@@ -248,7 +248,7 @@ final class DbalDatabaseConnectionTest extends TestCase {
 				$listed[] = $table;
 
 				return match ($table) {
-					'besluiten' => [new Column('id', self::wholeNumber(), true), new Column('vlak', new GeometryType(), false)],
+					'besluiten' => [new Column('id', self::wholeNumber(), ['notnull' => true]), new Column('vlak', new GeometryType(), ['notnull' => false])],
 					default => [],
 				};
 			}
