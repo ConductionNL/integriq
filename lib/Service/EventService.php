@@ -28,6 +28,7 @@ use JWadhams\JsonLogic;
 use OCA\Integriq\BackgroundJob\EventFanOutSchedulerInterface;
 use OCA\Integriq\Service\Broker\BrokerCredentialResolver;
 use OCA\Integriq\Broker\BrokerPublication;
+use OCA\Integriq\Broker\BrokerResult;
 use OCA\Integriq\Broker\BrokerTransportRegistryInterface;
 use OCA\Integriq\Broker\CloudEventHttpBindingInterface;
 use OCA\Integriq\Event\DeliveryConcludedEvent;
@@ -2264,13 +2265,13 @@ class EventService implements EventServiceInterface {
 	/**
 	 * The trace status of a broker publication.
 	 *
-	 * @param object $result The publication result (has isPublished()).
+	 * @param BrokerResult $result The publication result.
 	 *
 	 * @return string `success` when published, otherwise `error`.
 	 *
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-broker-dispatch-leaves-a-redacted-trace-step-req-ebsc-005
 	 */
-	private function publishTraceStatus(object $result): string {
+	private function publishTraceStatus(BrokerResult $result): string {
 		if ($result->isPublished() === true) {
 			return 'success';
 		}
