@@ -15,7 +15,7 @@ name: Spec Validation
 
 on:
   push:
-    branches: [main, 'stable*', 'feature/**', 'bugfix/**', 'hotfix/**', 'chore/**', 'fix/**', 'spec/**']
+    branches: [main, 'stable*']
   pull_request:
     branches: [main, 'stable*']
   workflow_dispatch:
