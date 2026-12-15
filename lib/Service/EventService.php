@@ -2228,16 +2228,11 @@ class EventService implements EventServiceInterface {
 			return $this->failActionRun(delivery: $delivery, exception: $exception);
 		}
 
-		$publishStatus = 'error';
-		if ($result->isPublished() === true) {
-			$publishStatus = 'success';
-		}
-
 		$this->traceBrokerPublish(
 			delivery: $delivery,
 			brokerId: $brokerId,
 			publication: $publication,
-			status: $publishStatus,
+			status: $this->publishTraceStatus(result: $result),
 			output: [
 				'status' => $result->getStatus(),
 				'statusCode' => $result->getStatusCode(),
@@ -2265,6 +2260,23 @@ class EventService implements EventServiceInterface {
 		return false;
 
 	}//end dispatchBrokerAction()
+
+	/**
+	 * The trace status of a broker publication.
+	 *
+	 * @param object $result The publication result (has isPublished()).
+	 *
+	 * @return string `success` when published, otherwise `error`.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-broker-dispatch-leaves-a-redacted-trace-step-req-ebsc-005
+	 */
+	private function publishTraceStatus(object $result): string {
+		if ($result->isPublished() === true) {
+			return 'success';
+		}
+
+		return 'error';
+	}//end publishTraceStatus()
 
 	/**
 	 * Records a broker publish as a redacted `call` step on the delivery's trace, if it has one.
