@@ -124,6 +124,14 @@ class CallService implements CallServiceInterface {
 	private ?EgressGuardInterface $egressGuard = null;
 
 	/**
+	 * Whether the guard was settled (resolved, or set directly), so that a null guard
+	 * means "none" and not "not resolved yet". A test that wants no guard sets it.
+	 *
+	 * @var boolean
+	 */
+	private bool $egressGuardSettled = false;
+
+	/**
 	 * Sends the calls of a `passwork-session` source (passwork-source REQ-PWK-001).
 	 *
 	 * Built on first use ({@see self::passworkCall()}) from the injected session
@@ -1590,9 +1598,11 @@ class CallService implements CallServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) `\OCP\Server::get()` is the public container accessor.
 	 */
 	private function egressGuard(): ?EgressGuardInterface {
-		if ($this->egressGuard === null && class_exists(\OC::class, false) === true) {
+		if ($this->egressGuard === null && $this->egressGuardSettled === false && class_exists(\OC::class, false) === true) {
 			try {
+				// phpcs:ignore CustomSniffs.Nextcloud.NoServiceLocator.GlobalContainerLookup -- lazy, only inside a booted Nextcloud (guarded by class_exists above); constructor injection would change the ten-parameter signature the tests build positionally.
 				$this->egressGuard = \OCP\Server::get(EgressGuardInterface::class);
+				$this->egressGuardSettled = true;
 			} catch (\Throwable) {
 				$this->egressGuard = null;
 			}

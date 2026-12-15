@@ -298,7 +298,9 @@
 						:value="draft.sourceTargetMapping"
 						:hashValue="draft.sourceHashMapping"
 						@update:value="updateDraft('sourceTargetMapping', $event)"
-						@update:hashValue="updateDraft('sourceHashMapping', $event)" />
+						@update:hashValue="
+							updateDraft('sourceHashMapping', $event)
+						" />
 				</section>
 
 				<section class="sync-detail__card sync-detail__actions">
@@ -465,7 +467,11 @@ import { subjectIdOf } from '../../components/regression/regressionCases.js'
 import liveObjectSubscription from '../../mixins/liveObjectSubscription.js'
 import syncKindOptions from '../../mixins/syncKindOptions.js'
 import { useObjectStore } from '../../store/objectStore.js'
-import { compileSelection, extractSelection, selectionFieldsOf } from './selectionConditions.js'
+import {
+	compileSelection,
+	extractSelection,
+	selectionFieldsOf,
+} from './selectionConditions.js'
 // Shared with modals/v2/SynchronizationEditorModal.vue — see syncDraft.js.
 import {
 	CURSOR_COMPARATOR_OPTIONS,
@@ -947,7 +953,9 @@ export default {
 					// JsonLogic coercer so the visual builder sees a group node.
 					out[key] =
 						key === 'conditions'
-							? normaliseConditions(fields.length > 0 ? rest : obj[key])
+							? normaliseConditions(
+									fields.length > 0 ? rest : obj[key],
+								)
 							: copyLike(base[key], obj[key])
 				}
 			}
@@ -1198,7 +1206,10 @@ export default {
 				...draft,
 				conditions: [
 					...serializeConditions(this.draft.conditions),
-					...compileSelection(selectionFieldsOf(draft.sourceConfig), selection),
+					...compileSelection(
+						selectionFieldsOf(draft.sourceConfig),
+						selection,
+					),
 				],
 			}
 		},

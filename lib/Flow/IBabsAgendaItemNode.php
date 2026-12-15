@@ -227,7 +227,10 @@ class IBabsAgendaItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 					);
 				}
 
-				$this->logger->warning('IBabsAgendaItemNode: item failed, carried as error state (onError: continue)', ['stepId' => $stepId, 'exception' => $error]);
+				$this->logger->warning(
+					'IBabsAgendaItemNode: item failed, carried as error state (onError: continue)',
+					['stepId' => $stepId, 'exception' => $error]
+				);
 				$json[FlowNodeSupport::ERROR_KEY] = ['failed' => true, 'stepId' => $stepId, 'message' => $error->getMessage()];
 			}
 

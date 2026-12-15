@@ -49,7 +49,10 @@ const OR = '/index.php/apps/openregister/api'
 
 /** The selections the form writes, as the engine tests run them. */
 const SELECTIONS = JSON.parse(
-	readFileSync(join(__dirname, '..', 'fixtures', 'course-marketplace', 'selections.json'), 'utf8'),
+	readFileSync(
+		join(__dirname, '..', 'fixtures', 'course-marketplace', 'selections.json'),
+		'utf8',
+	),
 )
 
 /** The three providers, by the slug their set shares. */
@@ -184,10 +187,15 @@ test.describe('Course marketplace connectors', () => {
 		const synchronization = (await bySlug(request, 'synchronization'))[
 			'course-marketplace-go1-course'
 		]
-		expect(synchronization, 'the Go1 course synchronization is imported').toBeTruthy()
+		expect(
+			synchronization,
+			'the Go1 course synchronization is imported',
+		).toBeTruthy()
 		const syncId = idOf(synchronization)
 		const original = synchronization.conditions ?? []
-		const dutchAvg = SELECTIONS.cases.find((c: any) => c.name === 'Dutch courses on AVG')
+		const dutchAvg = SELECTIONS.cases.find(
+			(c: any) => c.name === 'Dutch courses on AVG',
+		)
 		const headers = {
 			...(await withRequestToken(request)),
 			'Content-Type': 'application/json',
@@ -200,7 +208,11 @@ test.describe('Course marketplace connectors', () => {
 				app: 'openconnector',
 				enabled: false,
 				nodes: [
-					{ id: 'trigger', type: 'openregister.trigger-manual', config: {} },
+					{
+						id: 'trigger',
+						type: 'openregister.trigger-manual',
+						config: {},
+					},
 					{
 						id: 'step-10',
 						type: 'openconnector.synchronization-run',
@@ -218,7 +230,8 @@ test.describe('Course marketplace connectors', () => {
 			await page.addInitScript(() => {
 				const original = Storage.prototype.getItem
 				Storage.prototype.getItem = function patched(key: string) {
-					return typeof key === 'string' && key.startsWith('cn-support-dialog-shown:')
+					return typeof key === 'string'
+						&& key.startsWith('cn-support-dialog-shown:')
 						? '1'
 						: original.call(this, key)
 				}
@@ -227,16 +240,26 @@ test.describe('Course marketplace connectors', () => {
 			await gotoAppRoute(page, `/flows/${flowId}`)
 			// The flow sidebar may lie over the canvas; the step's own
 			// double-click handler opens its editor.
-			const step = page.locator('.cn-flow-detail__node--openconnector-synchronization-run').first()
-			await expect(step, 'the flow draws the synchronization step').toBeVisible({ timeout: 30_000 })
+			const step = page
+				.locator('.cn-flow-detail__node--openconnector-synchronization-run')
+				.first()
+			await expect(
+				step,
+				'the flow draws the synchronization step',
+			).toBeVisible({ timeout: 30_000 })
 			await step.dispatchEvent('dblclick')
 
 			const selection = page.getByTestId('sync-selection')
-			await expect(selection, 'the Conditions tab offers the selection').toBeVisible({
+			await expect(
+				selection,
+				'the Conditions tab offers the selection',
+			).toBeVisible({
 				timeout: 30_000,
 			})
 			for (const label of ['Collections', 'Languages', 'Text filter']) {
-				await expect(selection.getByLabel(label, { exact: true })).toBeVisible()
+				await expect(
+					selection.getByLabel(label, { exact: true }),
+				).toBeVisible()
 			}
 			await selection.getByLabel('Languages', { exact: true }).fill('nl')
 			await selection.getByLabel('Text filter', { exact: true }).fill('AVG')
@@ -249,9 +272,14 @@ test.describe('Course marketplace connectors', () => {
 			await expect
 				.poll(
 					async () =>
-						(await bySlug(request, 'synchronization'))['course-marketplace-go1-course']
-							?.conditions,
-					{ message: 'the synchronization stores the selection as its conditions', timeout: 30_000 },
+						(await bySlug(request, 'synchronization'))[
+							'course-marketplace-go1-course'
+						]?.conditions,
+					{
+						message:
+							'the synchronization stores the selection as its conditions',
+						timeout: 30_000,
+					},
 				)
 				.toEqual(dutchAvg.conditions.go1)
 		} finally {

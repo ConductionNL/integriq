@@ -43,13 +43,19 @@ function makeApp(translations) {
 	dirs.push(dir)
 	fs.mkdirSync(path.join(dir, 'src'))
 	fs.mkdirSync(path.join(dir, 'l10n'))
-	fs.writeFileSync(path.join(dir, 'src', 'Picker.js'),
-		`export const label = (c) => n('integriq', '${SINGULAR}', '${PLURAL}', c)\n`)
+	fs.writeFileSync(
+		path.join(dir, 'src', 'Picker.js'),
+		`export const label = (c) => n('integriq', '${SINGULAR}', '${PLURAL}', c)\n`,
+	)
 	const pluralForm = 'nplurals=2; plural=(n != 1);'
-	fs.writeFileSync(path.join(dir, 'l10n', 'en.js'),
-		serializeJs({ app: 'integriq', translations, pluralForm }))
-	fs.writeFileSync(path.join(dir, 'l10n', 'en.json'),
-		JSON.stringify({ translations, pluralForm }, null, 4) + '\n')
+	fs.writeFileSync(
+		path.join(dir, 'l10n', 'en.js'),
+		serializeJs({ app: 'integriq', translations, pluralForm }),
+	)
+	fs.writeFileSync(
+		path.join(dir, 'l10n', 'en.json'),
+		JSON.stringify({ translations, pluralForm }, null, 4) + '\n',
+	)
 	return dir
 }
 
@@ -62,7 +68,10 @@ function makeApp(translations) {
  * @return {import('node:child_process').SpawnSyncReturns<string>} the run
  */
 function run(script, dir, args = []) {
-	return spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: 'utf8' })
+	return spawnSync(process.execPath, [script, ...args], {
+		cwd: dir,
+		encoding: 'utf8',
+	})
 }
 
 afterEach(() => {
@@ -86,7 +95,9 @@ describe('test:l10n gate and n() lookup keys', () => {
 	it('--write emits the lookup key with the forms array', () => {
 		const dir = makeApp({})
 		expect(run(GATE, dir, ['--write']).status).toBe(0)
-		const written = JSON.parse(fs.readFileSync(path.join(dir, 'l10n', 'en.json'), 'utf8')).translations
+		const written = JSON.parse(
+			fs.readFileSync(path.join(dir, 'l10n', 'en.json'), 'utf8'),
+		).translations
 		expect(written[LOOKUP]).toEqual(FORMS)
 		expect(written[SINGULAR]).toEqual(FORMS)
 		expect(Object.hasOwn(written, PLURAL)).toBe(false)

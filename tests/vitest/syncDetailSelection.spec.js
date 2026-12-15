@@ -48,7 +48,6 @@ globalThis.t = translate
 const page = (await import('@/views/Synchronization/SynchronizationDetailPage.vue'))
 	.default
 
-
 /**
  * A plain context with the page's data, computed getters and methods.
  *
@@ -78,7 +77,6 @@ function context(store, id = 'sync-1') {
 	return ctx
 }
 
-
 /**
  * A store that answers fetch and save as scripted.
  *
@@ -102,25 +100,44 @@ function store(script) {
 }
 
 const root = join(__dirname, '..', '..')
-const fragment = JSON.parse(readFileSync(join(root, 'lib/Settings/register.d/course-marketplace-connectors.json'), 'utf8'))
-const udemyCourse = fragment.components.objects.find(
-	(o) => o['@self'].schema === 'synchronization' && o['@self'].slug === 'course-marketplace-udemy-business-course',
+const fragment = JSON.parse(
+	readFileSync(
+		join(root, 'lib/Settings/register.d/course-marketplace-connectors.json'),
+		'utf8',
+	),
 )
-const selections = JSON.parse(readFileSync(join(root, 'tests/fixtures/course-marketplace/selections.json'), 'utf8'))
+const udemyCourse = fragment.components.objects.find(
+	(o) =>
+		o['@self'].schema === 'synchronization'
+		&& o['@self'].slug === 'course-marketplace-udemy-business-course',
+)
+const selections = JSON.parse(
+	readFileSync(
+		join(root, 'tests/fixtures/course-marketplace/selections.json'),
+		'utf8',
+	),
+)
 const dutchAvg = selections.cases.find((c) => c.name === 'Dutch courses on AVG')
 
 describe('the selection on the synchronization detail page', () => {
 	it('reads a stored selection out of the conditions and leaves the builder the rest', () => {
 		const ctx = context(store({}))
 		const own = { '==': [{ var: 'id' }, 1] }
-		const draft = ctx.normalizeForDiff({ ...udemyCourse, conditions: [own, ...dutchAvg.conditions['udemy-business']] })
+		const draft = ctx.normalizeForDiff({
+			...udemyCourse,
+			conditions: [own, ...dutchAvg.conditions['udemy-business']],
+		})
 		ctx.draft = draft
 		expect(draft.selection).toEqual({ language: 'nl', text: 'AVG' })
 		expect(draft.conditions).toEqual({ and: [own] })
-		expect(ctx.selectionFields.map((f) => f.kind)).toEqual(['collection', 'language', 'text'])
+		expect(ctx.selectionFields.map((f) => f.kind)).toEqual([
+			'collection',
+			'language',
+			'text',
+		])
 	})
 
-	it('saves the selection as conditions next to the builder\'s own, without a selection key', () => {
+	it("saves the selection as conditions next to the builder's own, without a selection key", () => {
 		const ctx = context(store({}))
 		ctx.original = ctx.normalizeForDiff({ ...udemyCourse, conditions: [] })
 		ctx.draft = ctx.normalizeForDiff({ ...udemyCourse, conditions: [] })
@@ -132,10 +149,16 @@ describe('the selection on the synchronization detail page', () => {
 
 	it('keeps a synchronization without declared fields exactly as before', () => {
 		const ctx = context(store({}))
-		const stored = { name: 'Plain', sourceConfig: {}, conditions: [{ '==': [{ var: 'a' }, 1] }] }
+		const stored = {
+			name: 'Plain',
+			sourceConfig: {},
+			conditions: [{ '==': [{ var: 'a' }, 1] }],
+		}
 		ctx.original = ctx.normalizeForDiff(stored)
 		ctx.draft = ctx.normalizeForDiff(stored)
 		expect(ctx.selectionFields).toEqual([])
-		expect(ctx.savePayload().conditions).toEqual([{ and: [{ '==': [{ var: 'a' }, 1] }] }])
+		expect(ctx.savePayload().conditions).toEqual([
+			{ and: [{ '==': [{ var: 'a' }, 1] }] },
+		])
 	})
 })

@@ -184,7 +184,8 @@ class RedactStoredCallLogHeaders implements IRepairStep {
 				);
 				$redacted++;
 			}
-		} while (count($rows) === self::PAGE_SIZE);
+			$fullPage = (count($rows) === self::PAGE_SIZE);
+		} while ($fullPage === true);
 
 		return $redacted;
 	}//end redactTable()

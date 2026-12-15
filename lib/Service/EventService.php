@@ -28,6 +28,7 @@ use JWadhams\JsonLogic;
 use OCA\Integriq\BackgroundJob\EventFanOutSchedulerInterface;
 use OCA\Integriq\Service\Broker\BrokerCredentialResolver;
 use OCA\Integriq\Broker\BrokerPublication;
+use OCA\Integriq\Broker\BrokerResult;
 use OCA\Integriq\Broker\BrokerTransportRegistryInterface;
 use OCA\Integriq\Broker\CloudEventHttpBindingInterface;
 use OCA\Integriq\Event\DeliveryConcludedEvent;
@@ -1825,7 +1826,12 @@ class EventService implements EventServiceInterface {
 		}
 
 		try {
-			$callLog = $this->callService->call(source: $target['source'], endpoint: '', method: 'POST', config: ActionDelivery::callConfig(message: $delivery->message, config: ['json' => $target['body']]));
+			$callLog = $this->callService->call(
+				source: $target['source'],
+				endpoint: '',
+				method: 'POST',
+				config: ActionDelivery::callConfig(message: $delivery->message, config: ['json' => $target['body']])
+			);
 		} catch (\Throwable $e) {
 			return $this->failActionRun(delivery: $delivery, exception: $e);
 		}
@@ -2227,7 +2233,7 @@ class EventService implements EventServiceInterface {
 			delivery: $delivery,
 			brokerId: $brokerId,
 			publication: $publication,
-			status: $result->isPublished() === true ? 'success' : 'error',
+			status: $this->publishTraceStatus(result: $result),
 			output: [
 				'status' => $result->getStatus(),
 				'statusCode' => $result->getStatusCode(),
@@ -2255,6 +2261,23 @@ class EventService implements EventServiceInterface {
 		return false;
 
 	}//end dispatchBrokerAction()
+
+	/**
+	 * The trace status of a broker publication.
+	 *
+	 * @param BrokerResult $result The publication result.
+	 *
+	 * @return string `success` when published, otherwise `error`.
+	 *
+	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-broker-dispatch-leaves-a-redacted-trace-step-req-ebsc-005
+	 */
+	private function publishTraceStatus(BrokerResult $result): string {
+		if ($result->isPublished() === true) {
+			return 'success';
+		}
+
+		return 'error';
+	}//end publishTraceStatus()
 
 	/**
 	 * Records a broker publish as a redacted `call` step on the delivery's trace, if it has one.

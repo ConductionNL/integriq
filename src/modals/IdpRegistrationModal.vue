@@ -21,7 +21,11 @@
 <template>
 	<CnDialog
 		v-if="open"
-		:name="draft.id ? t('integriq', 'Edit registration') : t('integriq', 'Add registration')"
+		:name="
+			draft.id
+				? t('integriq', 'Edit registration')
+				: t('integriq', 'Add registration')
+		"
 		size="large"
 		data-testid="idp-registration-modal"
 		@closing="$emit('close')">

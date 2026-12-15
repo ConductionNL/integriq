@@ -19,7 +19,11 @@
 <template>
 	<CnDialog
 		v-if="open"
-		:name="isEdit ? t('integriq', 'Edit abonnement') : t('integriq', 'Add abonnement')"
+		:name="
+			isEdit
+				? t('integriq', 'Edit abonnement')
+				: t('integriq', 'Add abonnement')
+		"
 		size="normal"
 		data-testid="notificaties-abonnement-form-modal"
 		@closing="$emit('close')">

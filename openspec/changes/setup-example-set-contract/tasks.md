@@ -1,0 +1,4 @@
+- [x] Answer `load-example-set` and `skip-example-set` in SetupController
+- [x] Serialise loads with an exclusive lock, release on failure
+- [x] Unit tests for the new ids, the refused second load and the release
+- [ ] Offer the Conduction example set once the OpenRegister example-set service has an HTTP path

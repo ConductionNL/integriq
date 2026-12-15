@@ -14,15 +14,26 @@
   @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-an-administrator-sees-and-rotates-the-issuer-key-from-the-settings-page
 -->
 <template>
-	<section class="integriq-admin__section" data-testid="admin-eudi-issuer-key-section">
+	<section
+		class="integriq-admin__section"
+		data-testid="admin-eudi-issuer-key-section">
 		<p class="integriq-admin__hint">
-			{{ t('integriq', 'Wallet credentials are signed with this key. Rotate it when it may have leaked; credentials signed earlier keep verifying.') }}
+			{{
+				t(
+					'integriq',
+					'Wallet credentials are signed with this key. Rotate it when it may have leaked; credentials signed earlier keep verifying.',
+				)
+			}}
 		</p>
 
 		<div v-if="error" class="integriq-admin__action-error" role="alert">
 			{{ error }}
 		</div>
-		<p v-if="rotated" class="integriq-admin__hint" role="status" data-testid="admin-eudi-issuer-key-rotated">
+		<p
+			v-if="rotated"
+			class="integriq-admin__hint"
+			role="status"
+			data-testid="admin-eudi-issuer-key-rotated">
 			{{ t('integriq', 'The issuer key was rotated.') }}
 		</p>
 
@@ -32,7 +43,9 @@
 		<template v-else-if="kid">
 			<dl class="eudi-issuer-key__facts">
 				<dt>{{ t('integriq', 'Fingerprint') }}</dt>
-				<dd><code data-testid="admin-eudi-issuer-key-kid">{{ kid }}</code></dd>
+				<dd>
+					<code data-testid="admin-eudi-issuer-key-kid">{{ kid }}</code>
+				</dd>
 				<dt>{{ t('integriq', 'Algorithm') }}</dt>
 				<dd>{{ algorithm }}</dd>
 			</dl>
@@ -44,8 +57,18 @@
 				@click="confirming = true">
 				{{ t('integriq', 'Rotate key') }}
 			</NcButton>
-			<div v-else class="eudi-issuer-key__confirm" data-testid="admin-eudi-issuer-key-confirm">
-				<p>{{ t('integriq', 'New credentials will be signed with a new key. Rotate now?') }}</p>
+			<div
+				v-else
+				class="eudi-issuer-key__confirm"
+				data-testid="admin-eudi-issuer-key-confirm">
+				<p>
+					{{
+						t(
+							'integriq',
+							'New credentials will be signed with a new key. Rotate now?',
+						)
+					}}
+				</p>
 				<NcButton
 					variant="primary"
 					data-testid="admin-eudi-issuer-key-rotate-now"
@@ -143,7 +166,8 @@ export default {
 .eudi-issuer-key__facts {
 	display: grid;
 	grid-template-columns: max-content 1fr;
-	gap: calc(var(--default-grid-baseline) * 1) calc(var(--default-grid-baseline) * 3);
+	gap: calc(var(--default-grid-baseline) * 1)
+		calc(var(--default-grid-baseline) * 3);
 	margin-block: calc(var(--default-grid-baseline) * 2);
 }
 

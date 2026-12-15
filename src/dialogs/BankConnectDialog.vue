@@ -53,7 +53,10 @@
 					data-testid="bank-connect-institution"
 					:label="t('integriq', 'Bank identifier')"
 					:helperText="
-						t('integriq', 'The code of the bank at your bank data provider.')
+						t(
+							'integriq',
+							'The code of the bank at your bank data provider.',
+						)
 					" />
 			</template>
 
@@ -68,7 +71,9 @@
 					<li
 						v-for="account in accounts"
 						:key="account.aggregatorAccountId || account.iban">
-						<strong>{{ account.iban || account.aggregatorAccountId }}</strong>
+						<strong>{{
+							account.iban || account.aggregatorAccountId
+						}}</strong>
 						<span v-if="account.currency" class="bank-connect__muted">
 							{{ account.currency }}
 						</span>
@@ -115,14 +120,14 @@ import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcNoteCard,
-	NcSelect,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import closableDialog from '../mixins/closableDialog.js'
-import { errorText, markPending, psd2SourceOptions, returnUrl } from './bankConnect.js'
+import {
+	errorText,
+	markPending,
+	psd2SourceOptions,
+	returnUrl,
+} from './bankConnect.js'
 
 export default {
 	name: 'BankConnectDialog',
