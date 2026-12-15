@@ -1168,7 +1168,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return array The config, with certificate verification forced back on when the override is refused.
 	 *
-	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
+	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md
 	 */
 	private function guardInsecureTls(array $config, array $sourceData): array {
 		// #1011: a source can disable TLS certificate verification by setting
@@ -1218,7 +1218,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return array The normalised config with TLS and secret guards applied.
 	 *
-	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
+	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md
 	 */
 	private function normaliseRequestConfig(array $config, array $sourceData, array $callData = []): array {
 		$callerInput = ($config[self::CALLER_INPUT] ?? []);
