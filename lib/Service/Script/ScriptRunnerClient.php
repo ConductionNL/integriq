@@ -80,6 +80,8 @@ class ScriptRunnerClient implements ScriptRunnerInterface {
 	 * Whether the runner is installed, enabled and answers its health check.
 	 *
 	 * @return bool Whether script rules can run.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
 	 */
 	public function isAvailable(): bool {
 		$cached = $this->cache?->get(self::HEALTH_KEY);
@@ -89,7 +91,12 @@ class ScriptRunnerClient implements ScriptRunnerInterface {
 
 		$response = $this->request(route: '/health', method: 'GET', params: []);
 		$healthy = $response !== null && $response->getStatusCode() >= 200 && $response->getStatusCode() < 300;
-		$this->cache?->set(self::HEALTH_KEY, $healthy === true ? '1' : '0', self::HEALTH_TTL);
+		$flag = '0';
+		if ($healthy === true) {
+			$flag = '1';
+		}
+
+		$this->cache?->set(self::HEALTH_KEY, $flag, self::HEALTH_TTL);
 
 		return $healthy;
 
@@ -118,7 +125,11 @@ class ScriptRunnerClient implements ScriptRunnerInterface {
 
 		$status = $response->getStatusCode();
 		$body = $response->getBody();
-		$data = is_string($body) === true ? json_decode($body, true) : null;
+		$data = null;
+		if (is_string($body) === true) {
+			$data = json_decode($body, true);
+		}
+
 		if (is_array($data) === false) {
 			throw new ScriptRunFailedException(sprintf('The script runner answered HTTP %d without a readable body.', $status));
 		}
