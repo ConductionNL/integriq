@@ -46,9 +46,9 @@ class ContractDoubles {
 	/**
 	 * The contract to use for one origin id.
 	 *
-	 * In this order: a contract of the synchronization itself, a contract whose
-	 * object is written, a contract that only has a target uuid, the contract under
-	 * $reference, the first one.
+	 * In this order: a contract of the synchronization itself, a contract that is
+	 * not of a sub-object, a contract whose object is written, a contract that only
+	 * has a target uuid, the contract under $reference, the first one.
 	 *
 	 * @param array<int, array> $contracts      The contract payloads of one origin id.
 	 * @param string|null       $reference      The synchronization reference to prefer, if any.
@@ -59,24 +59,40 @@ class ContractDoubles {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public static function preferred(array $contracts, ?string $reference = null, array $ownIdentifiers = []): ?array {
-		$preferred = null;
-		$preferredScore = [];
-		foreach ($contracts as $contract) {
-			$storedUnder = (string)($contract['synchronizationId'] ?? '');
-			$score = [
-				(int)in_array($storedUnder, $ownIdentifiers, true),
+		return self::highest(
+			contracts: $contracts,
+			score: static fn (array $contract): array => [
+				(int)in_array((string)($contract['synchronizationId'] ?? ''), $ownIdentifiers, true),
+				(int)(self::isSubObject(contract: $contract) === false),
 				self::targetRank(contract: $contract),
-				(int)($storedUnder === $reference),
-			];
-			// PHP compares lists of equal length from the first value to the last.
-			if ($preferred === null || $score > $preferredScore) {
-				$preferred = $contract;
-				$preferredScore = $score;
-			}
-		}
-
-		return $preferred;
+				(int)((string)($contract['synchronizationId'] ?? '') === $reference),
+			]
+		);
 	}//end preferred()
+
+	/**
+	 * The contract to use for a sub-object inside a source object.
+	 *
+	 * A sub-object can have the same origin id as a source object, so its own
+	 * contract goes before that of the source object.
+	 *
+	 * @param array<int, array> $contracts      The contract payloads of one origin id.
+	 * @param string[]          $ownIdentifiers Every identifier of the synchronization.
+	 *
+	 * @return array|null The contract to use, or null when there is none.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	public static function preferredForSubObject(array $contracts, array $ownIdentifiers): ?array {
+		return self::highest(
+			contracts: $contracts,
+			score: static fn (array $contract): array => [
+				(int)in_array((string)($contract['synchronizationId'] ?? ''), $ownIdentifiers, true),
+				(int)self::isSubObject(contract: $contract),
+				self::targetRank(contract: $contract),
+			]
+		);
+	}//end preferredForSubObject()
 
 	/**
 	 * What a deletion pass does with every target that was not kept.
@@ -87,23 +103,26 @@ class ContractDoubles {
 	 * when {@see self::isDuplicate()} says so at the moment it would be retired.
 	 *
 	 * The numbers count source objects, so a source object with several contracts
-	 * weighs the same as one with a single contract.
+	 * weighs the same as one with a single contract. The contract of a sub-object is
+	 * no duplicate of a source object with the same origin id: it counts on its own,
+	 * and as disappeared, because a run does not report the sub-objects it wrote.
 	 *
-	 * @param array<int, array> $contracts     The synchronization's contracts; only `targetId` and `originId` are read.
+	 * @param array<int, array> $contracts     The synchronization's contracts.
 	 * @param array             $keptTargetIds The target ids the run kept.
 	 * @param array             $seenOriginIds The origin ids the run saw in the source.
 	 *
 	 * @return array{retire: string[], doubles: array<array-key, array<int, string[]>>, candidates: int, total: int} The targets to retire, the
-	 *         targets to check first with, per source object they belong to, its kept targets, and the number of source objects that
-	 *         disappeared and that have a target.
+	 *         targets to check first with, per source object they belong to, its kept targets, and the number of source objects and
+	 *         sub-objects that count as disappeared and of those that have a target.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
 	 */
 	public static function deletionPlan(array $contracts, array $keptTargetIds, array $seenOriginIds): array {
 		$origins = self::targetsByOrigin(contracts: $contracts, keptTargetIds: $keptTargetIds);
-		$isSeen = array_fill_keys(array_map('strval', $seenOriginIds), true);
+		$keptOrigins = array_filter($origins, static fn (array $origin): bool => $origin['kept'] !== []);
+		$isThere = array_fill_keys(array_map('strval', [...$seenOriginIds, ...array_column($keptOrigins, 'originId')]), true);
 		// An empty id names no source object, so it says nothing about contracts without an origin id.
-		unset($isSeen['']);
+		unset($isThere['']);
 
 		$retire = [];
 		$doubles = [];
@@ -113,8 +132,9 @@ class ContractDoubles {
 				continue;
 			}
 
-			if ($origin['kept'] === [] && isset($isSeen[$origin['originId']]) === false) {
-				$candidates++;
+			$isGone = (isset($isThere[$origin['originId']]) === false);
+			$candidates += (int)($isGone === true || $origin['isSubObject'] === true);
+			if ($isGone === true) {
 				$retire[] = $origin['missing'];
 				continue;
 			}
@@ -134,16 +154,21 @@ class ContractDoubles {
 	}//end deletionPlan()
 
 	/**
-	 * Whether a target may go: every source object it belongs to has another, kept target that exists.
+	 * Whether a target may go: it exists, and every source object it belongs to has another, kept target that exists.
 	 *
+	 * @param string                 $targetId      The target.
 	 * @param array<int, string[]>   $keptPerOrigin Per source object the target belongs to, its kept target ids.
-	 * @param callable(string): bool $targetExists  Whether a target really exists.
+	 * @param callable(string): bool $targetExists  Whether a target really exists in the target register and schema.
 	 *
 	 * @return bool
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
 	 */
-	public static function isDuplicate(array $keptPerOrigin, callable $targetExists): bool {
+	public static function isDuplicate(string $targetId, array $keptPerOrigin, callable $targetExists): bool {
+		if ($targetExists($targetId) === false) {
+			return false;
+		}
+
 		foreach ($keptPerOrigin as $keptTargetIds) {
 			if (self::anyExists(targetIds: $keptTargetIds, targetExists: $targetExists) === false) {
 				return false;
@@ -156,12 +181,12 @@ class ContractDoubles {
 	/**
 	 * Group the targets of a synchronization's contracts by source object, kept and missing apart.
 	 *
-	 * A contract without an origin id cannot be matched to another one and stands alone.
+	 * A contract without an origin id cannot be matched to another one and stands alone, and so does that of a sub-object.
 	 *
 	 * @param array<int, array> $contracts     The contract payloads.
 	 * @param array             $keptTargetIds The target ids the run kept.
 	 *
-	 * @return array<string, array{originId: string, kept: string[], missing: string[]}> The targets.
+	 * @return array<string, array{originId: string, isSubObject: bool, kept: string[], missing: string[]}> The targets.
 	 */
 	private static function targetsByOrigin(array $contracts, array $keptTargetIds): array {
 		$isKept = array_fill_keys(array_map('strval', $keptTargetIds), true);
@@ -173,11 +198,13 @@ class ContractDoubles {
 			}
 
 			$originId = (string)($contract['originId'] ?? '');
-			$key = match ($originId) {
-				'' => 'target|' . $targetId,
-				default => 'origin|' . $originId,
-			};
-			$origins[$key] ??= ['originId' => $originId, 'kept' => [], 'missing' => []];
+			$isSubObject = self::isSubObject(contract: $contract);
+			$key = 'origin|' . $originId;
+			if ($originId === '' || $isSubObject === true) {
+				$key = 'target|' . $targetId;
+			}
+
+			$origins[$key] ??= ['originId' => $originId, 'isSubObject' => $isSubObject, 'kept' => [], 'missing' => []];
 			$side = match (isset($isKept[$targetId])) {
 				true => 'kept',
 				false => 'missing',
@@ -205,6 +232,42 @@ class ContractDoubles {
 
 		return false;
 	}//end anyExists()
+
+	/**
+	 * The contract with the highest score, the first one on a tie.
+	 *
+	 * @param array<int, array>           $contracts The contract payloads.
+	 * @param callable(array): array<int> $score     The score of a contract, a list compared from the first value to the last.
+	 *
+	 * @return array|null The contract, or null when there is none.
+	 */
+	private static function highest(array $contracts, callable $score): ?array {
+		$highest = null;
+		$highestScore = [];
+		foreach ($contracts as $contract) {
+			$contractScore = $score($contract);
+			if ($highest === null || $contractScore > $highestScore) {
+				$highest = $contract;
+				$highestScore = $contractScore;
+			}
+		}
+
+		return $highest;
+	}//end highest()
+
+	/**
+	 * Whether a contract belongs to a sub-object (`sourceConfig.subObjects`) and not to a source object.
+	 *
+	 * The contract of a source object has an `originHash` from its first write on, and
+	 * is `claimed` before that. That of a sub-object never gets an `originHash`.
+	 *
+	 * @param array $contract The contract payload.
+	 *
+	 * @return bool
+	 */
+	private static function isSubObject(array $contract): bool {
+		return (string)($contract['originHash'] ?? '') === '' && ($contract['targetLastAction'] ?? null) !== 'claimed';
+	}//end isSubObject()
 
 	/**
 	 * How sure a contract is of its target object: 2 written, 1 only a uuid, 0 none.

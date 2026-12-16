@@ -126,6 +126,13 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	private bool $synchronizationFilterIgnored = false;
 
 	/**
+	 * Whether writing item N also writes a sub-object that has origin id N + 1.
+	 *
+	 * @var bool
+	 */
+	private bool $withSubObjects = false;
+
+	/**
 	 * Where a write fails: `claim`, `target` or nowhere. The slug contracts are found again after it.
 	 *
 	 * @var string
@@ -161,6 +168,8 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			fn (string $id) => match ($id) {
 				SynchronizationContractService::class => $this->contracts,
 				ILockingProvider::class => $this->createMock(ILockingProvider::class),
+				'OCA\\OpenRegister\\Db\\SchemaMapper' => $this->slugMapper(['2' => 'item', '9' => 'line']),
+				'OCA\\OpenRegister\\Db\\RegisterMapper' => $this->slugMapper(['1' => 'shop']),
 				default => null,
 			}
 		);
@@ -206,11 +215,67 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 
 				$this->failWhenAsked('target');
 				$this->writeTarget((string)$synchronizationContract['targetId']);
+				if ($this->withSubObjects === true) {
+					$this->storeSubObjectOf((int)$synchronizationContract['originId']);
+				}
 
 				return array_merge($synchronizationContract, ['targetLastAction' => 'create']);
 			}
 		);
 	}//end setUp()
+
+	/**
+	 * An OpenRegister mapper that only knows the slugs of these ids.
+	 *
+	 * @param array<array-key, string> $slugs The slug per id.
+	 *
+	 * @return object
+	 */
+	private function slugMapper(array $slugs): object {
+		return new class($slugs) {
+
+			/**
+			 * Constructor.
+			 *
+			 * @param array<array-key, string> $slugs The slug per id.
+			 */
+			public function __construct(private readonly array $slugs) {
+			}//end __construct()
+
+			/**
+			 * Read the register or schema with this id.
+			 *
+			 * @param string|int $id            The id.
+			 * @param bool       $_rbac         Not used.
+			 * @param bool       $_multitenancy Not used.
+			 *
+			 * @return object
+			 */
+			public function find(string|int $id, bool $_rbac = true, bool $_multitenancy = true): object {
+				$slug = ($this->slugs[$id] ?? throw new DoesNotExistException('not found'));
+
+				return new class($slug) {
+
+					/**
+					 * Constructor.
+					 *
+					 * @param string $slug The slug.
+					 */
+					public function __construct(private readonly string $slug) {
+					}//end __construct()
+
+					/**
+					 * The slug.
+					 *
+					 * @return string
+					 */
+					public function getSlug(): string {
+						return $this->slug;
+					}//end getSlug()
+				};
+			}//end find()
+		};
+	}//end slugMapper()
 
 	/**
 	 * An OpenRegister object service over the in-memory contracts and targets.
@@ -238,7 +303,7 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 				$payload = match ($schema) {
 					'synchronization_contract' => ($this->contractStore[(string)$id] ?? null),
 					'synchronization' => $this->synchronization(),
-					'2' => in_array((string)$id, $this->targets, true) ? ['name' => 'target'] : null,
+					'2', 'item' => in_array((string)$id, $this->targets, true) ? ['name' => 'target'] : null,
 					default => ['location' => 'https://example.test', 'enabled' => true],
 				};
 				if (in_array($id, $this->unreadableTargets, true) === true) {
@@ -250,9 +315,8 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 				}
 
 				$entity = ObjectServiceMockBuilder::objectEntity($this, $payload, $schema === 'synchronization' ? self::SYNC_ID : (string)$id);
-				if (isset($this->targetSchemas[(string)$id]) === true) {
-					$entity->setSchema($this->targetSchemas[(string)$id]);
-				}
+				$entity->setRegister('1');
+				$entity->setSchema($this->targetSchemas[(string)$id] ?? '2');
 
 				return $entity;
 			}
@@ -336,6 +400,54 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		];
 		$this->writeTarget($targetId);
 	}//end storeContract()
+
+	/**
+	 * Write the sub-object of an item and store its contract as the engine does.
+	 *
+	 * Its object is in another schema than the item, and its origin id is that of the next item.
+	 *
+	 * @param int $item The number of the item.
+	 *
+	 * @return void
+	 */
+	private function storeSubObjectOf(int $item): void {
+		$originId = (string)($item + 1);
+		$this->writeSubObject($originId);
+		$this->callEngine('processSyncContract', self::SYNC_ID, ['id' => 'sub-' . $originId, 'originId' => $originId]);
+	}//end storeSubObjectOf()
+
+	/**
+	 * Store a contract of a sub-object, and the object in its own schema.
+	 *
+	 * @param string $originId The origin id.
+	 *
+	 * @return array The contract.
+	 */
+	private function storeSubObjectContract(string $originId): array {
+		$uuid = 'contract-of-sub-' . $originId;
+		$this->contractStore[$uuid] = [
+			'uuid' => $uuid,
+			'synchronizationId' => self::SYNC_ID,
+			'originId' => $originId,
+			'targetId' => 'sub-' . $originId,
+			'targetHash' => 'hash',
+		];
+		$this->writeSubObject($originId);
+
+		return $this->contractStore[$uuid];
+	}//end storeSubObjectContract()
+
+	/**
+	 * Write a sub-object in another schema than the items.
+	 *
+	 * @param string $originId The origin id.
+	 *
+	 * @return void
+	 */
+	private function writeSubObject(string $originId): void {
+		$this->writeTarget('sub-' . $originId);
+		$this->targetSchemas['sub-' . $originId] = '9';
+	}//end writeSubObject()
 
 	/**
 	 * Record that a target object exists.
@@ -1080,4 +1192,154 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$this->assertSame(2, $deleted);
 		$this->assertSame(['target-engine-2', 'target-flow-2'], $this->targets);
 	}//end testARestrictedDeleteRemovesBothObjectsOfItsOriginId()
+
+	/**
+	 * Items whose sub-object has the next item's origin id keep it, run after run.
+	 *
+	 * @return void
+	 */
+	public function testSubObjectsWithTheOriginIdOfAnItemAreKept(): void {
+		$this->withSubObjects = true;
+		$objects = [];
+		$subObjects = [];
+		for ($number = 1; $number <= 12; $number++) {
+			$objects[] = ['id' => (string)$number, 'name' => 'Order ' . $number];
+			$subObjects[] = 'sub-' . ($number + 1);
+		}
+
+		$this->serveObjects($objects);
+		$this->runEngine();
+		$items = array_values(array_diff($this->targets, $subObjects));
+		$this->runEngine(['deletionRatioThreshold' => 0.9]);
+
+		$this->assertCount(12, $items);
+		// Item 13 does not exist, so the run cannot know that `sub-13` is still there.
+		$this->assertSame(['sub-13'], array_values(array_diff([...$items, ...$subObjects], $this->targets)));
+
+		$itemContracts = array_filter($this->contractStore, static fn (array $contract): bool => isset($contract['originHash']));
+		$this->assertEqualsCanonicalizing($items, array_column($itemContracts, 'targetId'), 'each item keeps its own object');
+	}//end testSubObjectsWithTheOriginIdOfAnItemAreKept()
+
+	/**
+	 * The target the synchronization names, and the schema its second object is in.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: string, 3: bool}>
+	 */
+	public static function duplicateScopes(): array {
+		return [
+			'ids, second object in the schema' => ['1/2', '2', '2', true],
+			'ids, second object in another schema' => ['1/2', '2', '9', false],
+			'ids, kept object in another schema' => ['1/2', '9', '2', false],
+			'ids, another register' => ['7/2', '2', '2', false],
+			'slugs, second object in the schema' => ['shop/item', '2', '2', true],
+			'slugs, second object in another schema' => ['shop/item', '2', '9', false],
+			'slugs, kept object in another schema' => ['shop/item', '9', '2', false],
+			'slugs, another register' => ['archive/item', '2', '2', false],
+			'slugs, second object in a schema that cannot be read' => ['shop/item', '2', '404', false],
+			'ids, second object without a schema' => ['1/2', '2', '', false],
+		];
+	}//end duplicateScopes()
+
+	/**
+	 * A duplicate is deleted only when it and the kept object are both confirmed to be in the target register and schema.
+	 *
+	 * @param string $targetId     The synchronization's target.
+	 * @param string $keptSchema   The schema of the kept object.
+	 * @param string $doubleSchema The schema of the second object.
+	 * @param bool   $isDeleted    Whether the second object must be deleted.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('duplicateScopes')]
+	public function testADuplicateIsDeletedOnlyInTheTargetSchema(string $targetId, string $keptSchema, string $doubleSchema, bool $isDeleted): void {
+		$kept = $this->storeDoubles(1);
+		$this->targetSchemas = [$kept[0] => $keptSchema, 'target-flow-1' => $doubleSchema];
+
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: array_merge($this->synchronization(), ['targetId' => $targetId]),
+			synchronizedTargetIds: $kept,
+			forceDeletion: true
+		);
+
+		$this->assertSame((int)$isDeleted, $deleted);
+		$this->assertSame($isDeleted === false, in_array('target-flow-1', $this->targets, true));
+		$this->assertContains($kept[0], $this->targets);
+	}//end testADuplicateIsDeletedOnlyInTheTargetSchema()
+
+	/**
+	 * Sub-objects do not hide items that really disappeared: the guard trips as it does when each contract counts.
+	 *
+	 * @return void
+	 */
+	public function testSubObjectsDoNotHideAMassDisappearance(): void {
+		$kept = [];
+		for ($number = 1; $number <= 40; $number++) {
+			$this->storeContract(self::SYNC_ID, (string)$number, 'item-' . $number);
+			if ($number > 3) {
+				$kept[] = 'item-' . $number;
+			}
+		}
+
+		// 3 of 40 items is under 10%; with the two sub-objects it is 5 of 42.
+		$this->storeSubObjectContract('10');
+		$this->storeSubObjectContract('20');
+		$before = $this->targets;
+
+		$guardInfo = null;
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: $this->synchronization(),
+			synchronizedTargetIds: $kept,
+			guardInfo: $guardInfo
+		);
+
+		$this->assertSame(0, $deleted);
+		$this->assertSame([5, 42], [$guardInfo['candidateCount'], $guardInfo['totalContracts']]);
+		$this->assertSame($before, $this->targets);
+	}//end testSubObjectsDoNotHideAMassDisappearance()
+
+	/**
+	 * An item whose object was deleted gets a new one and does not take over the sub-object with its origin id.
+	 *
+	 * @return void
+	 */
+	public function testAnItemDoesNotTakeOverASubObjectWithItsOriginId(): void {
+		$this->storeContract(self::SYNC_ID, '2', 'item-2');
+		$this->contractStore['contract-of-item-2'] = array_merge(
+			$this->contractStore['contract-of-item-2'],
+			['targetId' => null, 'targetLastAction' => 'delete']
+		);
+		$this->targets = [];
+		$subContract = $this->storeSubObjectContract('2');
+		$this->serveObjects([['id' => '2', 'name' => 'Order 2']]);
+
+		$this->runEngine();
+
+		$this->assertSame($subContract, $this->contractStore['contract-of-sub-2']);
+		$this->assertNotContains($this->contractStore['contract-of-item-2']['targetId'], [null, 'sub-2']);
+	}//end testAnItemDoesNotTakeOverASubObjectWithItsOriginId()
+
+	/**
+	 * A sub-object and an item with the same origin id each keep their own contract and object when they are written.
+	 *
+	 * @return void
+	 */
+	public function testASubObjectAndAnItemWithTheSameOriginIdKeepTheirOwnObject(): void {
+		$this->storeContract(self::SYNC_ID, '2', 'item-2');
+		$itemContract = $this->contractStore['contract-of-item-2'];
+		$this->storeSubObjectContract('2');
+
+		$this->callEngine('processSyncContract', self::SYNC_ID, ['id' => 'sub-2', 'originId' => '2']);
+		$targetObject = $this->callEngine(
+			'targetObjectWithIds',
+			$itemContract,
+			$this->synchronization(),
+			['subObjects' => ['line' => []]],
+			['originId' => '2', 'line' => ['originId' => '2']]
+		);
+
+		$this->assertSame($itemContract, $this->contractStore['contract-of-item-2']);
+		$this->assertSame('sub-2', $this->contractStore['contract-of-sub-2']['targetId']);
+		$this->assertSame('sub-2', $targetObject['line']['id']);
+		$this->assertSame('item-2', $targetObject['id']);
+	}//end testASubObjectAndAnItemWithTheSameOriginIdKeepTheirOwnObject()
 }//end class

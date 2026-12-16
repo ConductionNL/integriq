@@ -592,9 +592,9 @@ parameter (which bypasses unchanged-hash skipping and is already applied
 automatically by event-driven re-syncs) so that automatic re-syncs can never
 silently bypass this guard.
 
-A source object SHALL count once in this ratio, however many contracts it has (REQ-027).
+A source object SHALL count once in this ratio, however many contracts it has (REQ-027). The contract of a sub-object (`sourceConfig.subObjects`) is not a duplicate of a source object with the same origin id: it SHALL count on its own, and as disappeared, because a run does not report which sub-objects it wrote.
 
-A source object is still there when the run saw its origin id in the source or kept a target of one of its contracts. An item the synchronization's conditions reject does not count as seen, nor does an empty origin id. The system SHALL retire another target of a source object that is still there only when a kept target of that same source object really exists in the target register and schema; a lookup that fails counts as "does not exist". It SHALL check this just before it retires that target, not once for the whole pass. Otherwise the system SHALL leave the target alone, with or without `forceDeletion`, and SHALL log a warning. For a `nextcloud-table` target, where this existence is not checked, such a row SHALL always be left alone.
+A source object is still there when the run saw its origin id in the source or kept a target of one of its contracts. An item the synchronization's conditions reject does not count as seen, nor does an empty origin id. The system SHALL retire another target of a source object that is still there only when that target and a kept target of that same source object are both confirmed to exist in the target register and schema. A lookup that fails, an object in another register or schema, and a register or schema that cannot be compared all count as "not confirmed". It SHALL check this just before it retires that target, not once for the whole pass. Otherwise the system SHALL leave the target alone, with or without `forceDeletion`, and SHALL log a warning. For a `nextcloud-table` target, where this existence is not checked, such a row SHALL always be left alone.
 
 @e2e exclude backend deletion-guard internals — covered by PHPUnit, not browser UI
 
@@ -672,6 +672,18 @@ A source object is still there when the run saw its origin id in the source or k
 - GIVEN a source object with a kept target and a second target, and another target whose deletion also deletes the kept one
 - WHEN the pass retires that other target first
 - THEN the second target of the source object is not deleted
+
+#### Scenario: sub-objects are not retired as duplicates
+
+- GIVEN 12 source objects that each contain a sub-object with the origin id of the next source object, written to another schema under the same synchronization
+- WHEN a complete run keeps the targets of all 12 source objects
+- THEN no sub-object of a source object that is still there is deleted, also when another run retires other targets
+
+#### Scenario: sub-objects do not hide a mass disappearance
+
+- GIVEN a synchronization with 40 source objects and 2 sub-objects that have the origin id of a source object
+- WHEN a complete run no longer finds 3 of the source objects
+- THEN the ratio is 5 of 42, above the 10% default, and no objects are deleted
 
 #### Scenario: an object the run saw but failed to write stays
 
@@ -1755,7 +1767,8 @@ uuid. Each kind of lookup missed the other's contracts:
 - a synchronization run by both paths got two contracts, and so two objects, for
   one source object.
 
-When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract whose target object was written, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Only between contracts that are equal in this, the step SHALL use the one stored under its own reference, and the engine the first one the lookup returns. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
+When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract of the source object itself before one of a sub-object with the same origin id, a contract whose target object was written, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Only between contracts that are equal in this, the step SHALL use the one stored under its own reference, and the engine the first one the lookup returns. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
+For a sub-object the engine SHALL use the contract of a sub-object before one of a source object with the same origin id.
 A reference that resolves to no synchronization is looked up under itself only.
 
 When OpenRegister finds no synchronization for the reference or fails to read it, the lookup SHALL use the reference alone for at most 60 seconds before it asks again, and SHALL log a warning for every failure OpenRegister does not report as "not found". An identifier other than the reference and the uuid SHALL count only when looking it up returns this same synchronization; otherwise the lookup SHALL log a warning and leave it out for at most 60 seconds before it checks again. Contracts stored under a slug that several synchronizations have cannot be told apart, so every flow that names that slug shares them, and so does the synchronization OpenRegister returns for that slug, if it returns one.

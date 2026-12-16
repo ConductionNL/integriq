@@ -33,7 +33,8 @@ class ContractDoublesTest extends TestCase {
 	 */
 	public static function preferredContracts(): array {
 		$contract = static fn (string $uuid, ?string $action, ?string $targetId = 'target'): array
-			=> ['uuid' => $uuid, 'synchronizationId' => $uuid, 'targetId' => $targetId, 'targetLastAction' => $action];
+			=> ['uuid' => $uuid, 'synchronizationId' => $uuid, 'originHash' => $action === 'claimed' ? null : 'hash', 'targetId' => $targetId, 'targetLastAction' => $action];
+		$subObject = ['uuid' => 'sub', 'synchronizationId' => 'engine', 'targetId' => 'sub-target'];
 		$engine = $contract('engine', 'update');
 		$flow = $contract('flow', 'updated');
 		$other = $contract('other', 'update');
@@ -57,12 +58,14 @@ class ContractDoublesTest extends TestCase {
 			'written within the own contracts' => [
 				[$other, $contract('engine', 'claimed'), $flow], null, ['engine', 'flow'], 'flow',
 			],
+			'a source object without a target before a sub-object' => [[$subObject, $contract('engine', 'delete', null)], null, ['engine'], 'engine'],
+			'a claimed source object before a sub-object' => [[$subObject, $contract('engine', 'claimed')], null, [], 'engine'],
 			'another one when there is no own contract' => [[$other], null, ['engine', 'flow'], 'other'],
 		];
 	}//end preferredContracts()
 
 	/**
-	 * Own contracts first, then a written object, then a claimed uuid, then the reference, then the first one.
+	 * Own contracts first, then one that is not of a sub-object, then a written object, then a claimed uuid, then the reference, then the first one.
 	 *
 	 * @param array<int, array> $contracts      The contracts.
 	 * @param string|null       $reference      The reference to prefer.
@@ -77,7 +80,22 @@ class ContractDoublesTest extends TestCase {
 	}//end testPreferred()
 
 	/**
-	 * Contracts as `[target id, origin id]`, what the run kept and saw, and the plan.
+	 * A sub-object uses its own contract before that of a source object with the same origin id, and an own one before another's.
+	 *
+	 * @return void
+	 */
+	public function testPreferredForSubObject(): void {
+		$item = ['uuid' => 'item', 'synchronizationId' => 'engine', 'originHash' => 'hash', 'targetId' => 'item-target', 'targetLastAction' => 'update'];
+		$subObject = ['uuid' => 'sub', 'synchronizationId' => 'engine', 'targetId' => 'sub-target'];
+		$other = array_merge($subObject, ['uuid' => 'other', 'synchronizationId' => 'other']);
+
+		$this->assertSame('sub', ContractDoubles::preferredForSubObject([$other, $item, $subObject], ['engine'])['uuid']);
+		$this->assertSame('item', ContractDoubles::preferredForSubObject([$other, $item], ['engine'])['uuid']);
+		$this->assertNull(ContractDoubles::preferredForSubObject([], ['engine']));
+	}//end testPreferredForSubObject()
+
+	/**
+	 * Contracts as `[target id, origin id, whether it is of a sub-object]`, what the run kept and saw, and the plan.
 	 *
 	 * @return array<string, array{0: array, 1: array, 2: array, 3: array}>
 	 */
@@ -100,6 +118,11 @@ class ContractDoublesTest extends TestCase {
 			'a shared target of two source objects' => [
 				[['shared', 'a'], ['shared', 'b'], ['b1', 'b'], ['shared', 'c']], ['b1'], ['a'], $plan([], ['shared' => [[], ['b1']]], 1, 3),
 			],
+			'a sub-object next to a source object with its origin id' => [
+				[['a1', 'a'], ['sub', 'a', true]], ['a1'], [], $plan([], ['sub' => [[]]], 1, 2),
+			],
+			'a sub-object with an origin id of its own' => [[['a1', 'a'], ['sub', 'b', true]], ['a1'], ['a'], $plan(['sub'], [], 1, 2)],
+			'a sub-object and its source object both gone' => [[['a1', 'a'], ['sub', 'a', true]], [], [], $plan(['a1', 'sub'], [], 2, 2)],
 			'a contract without a target does not count' => [[['', 'a'], [null, 'b'], ['c1', 'c']], [null], [], $plan(['c1'], [], 1, 1)],
 		];
 	}//end deletionPlans()
@@ -116,15 +139,19 @@ class ContractDoublesTest extends TestCase {
 	 */
 	#[DataProvider('deletionPlans')]
 	public function testDeletionPlan(array $contracts, array $kept, array $seen, array $expected): void {
-		$contracts = array_map(static fn (array $contract): array => ['targetId' => $contract[0], 'originId' => $contract[1]], $contracts);
+		$contracts = array_map(
+			static fn (array $contract): array
+				=> ['targetId' => $contract[0], 'originId' => $contract[1], 'originHash' => isset($contract[2]) === true ? null : 'hash'],
+			$contracts
+		);
 
 		$this->assertSame($expected, ContractDoubles::deletionPlan($contracts, $kept, $seen));
 	}//end testDeletionPlan()
 
 	/**
-	 * The kept targets per source object, and whether the target is a duplicate when only `live` exists.
+	 * The kept targets per source object, and whether the target is a duplicate when only `live` and `double` exist.
 	 *
-	 * @return array<string, array{0: array, 1: bool}>
+	 * @return array<string, array{0: array, 1: bool, 2?: string}>
 	 */
 	public static function duplicates(): array {
 		return [
@@ -133,20 +160,23 @@ class ContractDoublesTest extends TestCase {
 			'one of two kept targets exists' => [[['gone', 'live']], true],
 			'no kept target' => [[[]], false],
 			'one of its two source objects has no other target' => [[['live'], ['gone']], false],
-			'it belongs to no source object that is still there' => [[], true],
+			'the target itself is gone' => [[['live']], false, 'gone'],
 		];
 	}//end duplicates()
 
 	/**
-	 * A target is a duplicate only when every source object it belongs to has a kept target that exists.
+	 * A target is a duplicate only when it exists and every source object it belongs to has a kept target that exists.
 	 *
-	 * @param array $keptPerOrigin The kept targets per source object.
-	 * @param bool  $expected      Whether it is a duplicate.
+	 * @param array  $keptPerOrigin The kept targets per source object.
+	 * @param bool   $expected      Whether it is a duplicate.
+	 * @param string $targetId      The target.
 	 *
 	 * @return void
 	 */
 	#[DataProvider('duplicates')]
-	public function testIsDuplicate(array $keptPerOrigin, bool $expected): void {
-		$this->assertSame($expected, ContractDoubles::isDuplicate($keptPerOrigin, static fn (string $targetId): bool => $targetId === 'live'));
+	public function testIsDuplicate(array $keptPerOrigin, bool $expected, string $targetId = 'double'): void {
+		$exists = static fn (string $id): bool => in_array($id, ['live', 'double'], true);
+
+		$this->assertSame($expected, ContractDoubles::isDuplicate($targetId, $keptPerOrigin, $exists));
 	}//end testIsDuplicate()
 }//end class

@@ -4971,8 +4971,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * A target of a source object that is still there (it has a kept contract, or
 	 * is in `$seenOriginIds`) is deleted only as a duplicate: when another target
-	 * of that source object was kept and really exists. `$forceDeletion` does NOT
-	 * bypass this.
+	 * of that source object was kept, and both are confirmed to exist in the target
+	 * register and schema. `$forceDeletion` does NOT bypass this.
 	 *
 	 * @param array $synchronization The synchronization entity to process.
 	 * @param array|null $synchronizedTargetIds An array of target IDs that are still valid in the source.
@@ -5189,12 +5189,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		// A target this run wrote must be in the database before its existence is checked.
 		$this->flushWriteBuffers();
-		$exists = fn (string $targetId): bool => $this->targetExistsInScope(run: $run, targetId: $targetId);
 		$deletedObjectsCount = 0;
 		$sparedTargetIds = [];
 		foreach ($targetIdsToDelete as $targetIdToDelete) {
 			// Asked here and not up front: an earlier deletion in this pass can take the kept object with it.
-			if (ContractDoubles::isDuplicate(keptPerOrigin: ($plan['doubles'][$targetIdToDelete] ?? []), targetExists: $exists) === false) {
+			if ($this->mayRetireTarget(run: $run, doubles: $plan['doubles'], targetId: $targetIdToDelete) === false) {
 				$sparedTargetIds[] = (string)$targetIdToDelete;
 				continue;
 			}
@@ -5397,13 +5396,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end findTargetInScope()
 
 	/**
-	 * Whether a target object really exists in the pass's register and schema.
+	 * Whether a target of the deletion plan may be retired now.
 	 *
-	 * OpenRegister can answer a uuid from another schema of the same register, so the
-	 * schema of the object it returns is compared too. A failed lookup counts as "no".
+	 * A target of a source object that is still there may go only as a confirmed
+	 * duplicate. A target of one that disappeared may always go.
 	 *
 	 * @param DeletionRun $run      The deletion pass.
-	 * @param string      $targetId The target object id.
+	 * @param array       $doubles  The `doubles` of {@see ContractDoubles::deletionPlan()}.
+	 * @param string|int  $targetId The target.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
+	 */
+	private function mayRetireTarget(DeletionRun $run, array $doubles, string|int $targetId): bool {
+		if (isset($doubles[$targetId]) === false) {
+			return true;
+		}
+
+		return ContractDoubles::isDuplicate(
+			targetId: (string)$targetId,
+			keptPerOrigin: $doubles[$targetId],
+			targetExists: fn (string $id): bool => $this->targetExistsInScope(run: $run, targetId: $id)
+		);
+	}//end mayRetireTarget()
+
+	/**
+	 * Whether a target is confirmed to exist in the pass's own register and schema.
+	 *
+	 * OpenRegister also returns an object of another schema in the same register,
+	 * so the object itself is compared. What cannot be compared is not confirmed.
+	 *
+	 * @param DeletionRun $run      The deletion pass.
+	 * @param string      $targetId The target.
 	 *
 	 * @return bool
 	 *
@@ -5415,13 +5440,43 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return false;
 		}
 
-		$schemaId = (string)$target->getSchema();
-
-		return $schemaId === '' || is_numeric($run->schemaId) === false || $schemaId === $run->schemaId;
+		return $this->isNamedBy(mapper: 'OCA\\OpenRegister\\Db\\SchemaMapper', id: (string)$target->getSchema(), reference: $run->schemaId)
+			&& $this->isNamedBy(mapper: 'OCA\\OpenRegister\\Db\\RegisterMapper', id: (string)$target->getRegister(), reference: $run->registerId);
 	}//end targetExistsInScope()
 
 	/**
-	 * Report the targets a deletion pass left alone because no other target of their source object exists.
+	 * Whether a reference, an id or a slug, names the register or schema with this id.
+	 *
+	 * @param string $mapper    The OpenRegister mapper that reads the register or schema.
+	 * @param string $id        The id an object carries.
+	 * @param string $reference The id or slug the synchronization names.
+	 *
+	 * @return bool False also when the slug cannot be read.
+	 */
+	private function isNamedBy(string $mapper, string $id, string $reference): bool {
+		if ($id === $reference) {
+			return $id !== '';
+		}
+
+		if ($id === '' || is_numeric($reference) === true) {
+			return false;
+		}
+
+		try {
+			$slug = (string)$this->containerInterface->get($mapper)->find($id, _rbac: false, _multitenancy: false)->getSlug();
+		} catch (\Throwable $throwable) {
+			$this->logger->warning(
+				'deleteInvalidObjects: could not read the slug of a register or schema, so its object is not confirmed',
+				['mapper' => $mapper, 'id' => $id, 'reference' => $reference, 'error' => $throwable->getMessage()]
+			);
+			return false;
+		}
+
+		return $slug !== '' && strcasecmp($slug, $reference) === 0;
+	}//end isNamedBy()
+
+	/**
+	 * Report the targets a deletion pass left alone: their source objects are still there and they are no confirmed duplicates.
 	 *
 	 * @param mixed    $synchronizationId The synchronization.
 	 * @param string[] $targetIds         The target ids.
@@ -5436,7 +5491,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$this->logger->warning(
-			'deleteInvalidObjects: kept targets this run did not write, their source objects are still there and have no other existing target',
+			'deleteInvalidObjects: kept targets this run did not write, their source objects are still there and they are no confirmed duplicates',
 			['synchronizationId' => $synchronizationId, 'count' => count($targetIds), 'targetIds' => array_slice($targetIds, 0, 20)]
 		);
 	}//end warnSparedTargets()
@@ -6179,18 +6234,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$hadTargetId = (($synchronizationContract['targetId'] ?? null) !== null
 			&& ($synchronizationContract['targetLastAction'] ?? null) !== self::TARGET_CLAIMED);
 
-		// If we already have an id, we need to get the object and update it.
-		if (isset($synchronizationContract['targetId']) === true) {
-			$targetObject['id'] = $synchronizationContract['targetId'];
-		}
-
-		if (isset($sourceConfig['subObjects']) === true) {
-			$targetObject = $this->updateIdsOnSubObjects(
-				subObjectsConfig: $sourceConfig['subObjects'],
-				synchronizationId: ($synchronization['id'] ?? null),
-				targetObject: $targetObject
-			);
-		}
+		$targetObject = $this->targetObjectWithIds(
+			contract: $synchronizationContract,
+			synchronization: $synchronization,
+			sourceConfig: $sourceConfig,
+			targetObject: $targetObject
+		);
 
 		// The targetId names the target as {registerId}/{schemaId}, for example 1/1.
 		$targetId = ($synchronization['targetId'] ?? null);
@@ -6215,6 +6264,41 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $synchronizationContract;
 	}//end updateTargetOpenRegister()
+
+	/**
+	 * Give a target object and its sub-objects the ids their contracts name, so the write updates them.
+	 *
+	 * @param array $contract        The contract of the target object.
+	 * @param array $synchronization The synchronization.
+	 * @param array $sourceConfig    Its dot-expanded source config.
+	 * @param array $targetObject    The target object.
+	 *
+	 * @return array The target object with its ids.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	private function targetObjectWithIds(array $contract, array $synchronization, array $sourceConfig, array $targetObject): array {
+		// If we already have an id, we need to get the object and update it.
+		if (isset($contract['targetId']) === true) {
+			$targetObject['id'] = $contract['targetId'];
+		}
+
+		if (isset($sourceConfig['subObjects']) === false) {
+			return $targetObject;
+		}
+
+		$targetObject = $this->updateIdsOnSubObjects(
+			subObjectsConfig: $sourceConfig['subObjects'],
+			synchronizationId: ($synchronization['id'] ?? null),
+			targetObject: $targetObject
+		);
+		// The source object itself can carry an `originId` too, and a sub-object can have the same one.
+		if (isset($targetObject['id'], $contract['targetId']) === true) {
+			$targetObject['id'] = $contract['targetId'];
+		}
+
+		return $targetObject;
+	}//end targetObjectWithIds()
 
 	/**
 	 * Save the target object of one write, or queue it for the run's bulk write.
@@ -7173,7 +7257,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$idLevel2 = ($subObjectData['id']['id'] ?? $subObjectData['id']);
 		$idLevel3 = ($subObjectData['id']['id']['id'] ?? $idLevel2);
 		$id = ($subObjectData['id']['id']['id']['id'] ?? $idLevel3);
-		$subContract = $this->findContractByOriginId(originId: $subObjectData['originId'], synchronizationId: $synchronizationId);
+		$subContract = $this->findSubObjectContract(
+			synchronizationId: $synchronizationId,
+			filters: ['originId' => $subObjectData['originId']]
+		);
 
 		if (empty($subContract) === true) {
 			$subContract = [
@@ -7277,6 +7364,23 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end updateIdsOnSubObjects()
 
 	/**
+	 * The contract of a sub-object: {@see ContractDoubles::preferredForSubObject()}.
+	 *
+	 * @param string $synchronizationId The synchronization whose own contracts go first.
+	 * @param array  $filters           The contract lookup.
+	 *
+	 * @return array|null The contract to use, or null when there is none.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	private function findSubObjectContract(string $synchronizationId, array $filters): ?array {
+		return ContractDoubles::preferredForSubObject(
+			contracts: array_map(static fn ($match): array => $match->jsonSerialize(), $this->findAllContractObjects(filters: $filters)),
+			ownIdentifiers: $this->contractIdentifiers(synchronizationId: $synchronizationId)
+		);
+	}//end findSubObjectContract()
+
+	/**
 	 * Updates the ID of a single subObject based on its synchronization contract so OpenRegister can
 	 * update the object.
 	 *
@@ -7290,9 +7394,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function updateIdOnSubObject(string $synchronizationId, array $subObject): array {
 		if (isset($subObject['originId']) === true) {
-			$subObjectContract = $this->findContractBySyncAndOrigin(
+			$subObjectContract = $this->findSubObjectContract(
 				synchronizationId: $synchronizationId,
-				originId: $subObject['originId']
+				filters: ['synchronizationId' => $synchronizationId, 'originId' => $subObject['originId']]
 			);
 
 			if ($subObjectContract !== null) {
