@@ -20,8 +20,7 @@
 		@update:open="onOpenChanged">
 		<div class="waive-finding-dialog">
 			<p v-if="finding">
-				<strong>{{ finding.ruleId }}</strong
-				>: {{ finding.message }}
+				<strong>{{ finding.ruleId }}</strong>: {{ finding.message }}
 			</p>
 			<p>
 				{{

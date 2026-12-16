@@ -344,7 +344,7 @@ class SynchronizationBatchGuardsCoverageTest extends TestCase {
 	}//end testFailedAnswerWithNonStringBody()
 
 	/**
-	 * An extend_input_fetch_object value that is neither truthy nor zero does not fetch the object.
+	 * An extend_input_fetch_object value that does not read as boolean true does not fetch the object.
 	 *
 	 * @return void
 	 */

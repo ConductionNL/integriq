@@ -154,7 +154,6 @@ function loadOffice(src) {
  * The pane: its state and what it renders.
  */
 export class Pane {
-
 	/**
 	 * @param {HTMLElement} root The pane element from the template.
 	 * @param {object} deps The world the pane talks to (overridable in tests).
@@ -252,14 +251,21 @@ export class Pane {
 			this.offer([])
 			return
 		}
-		if (!this.office.context.requirements.isSetSupported('Mailbox', EML_REQUIREMENT)) {
+		if (
+			!this.office.context.requirements.isSetSupported(
+				'Mailbox',
+				EML_REQUIREMENT,
+			)
+		) {
 			this.say(this.strings.notSupported)
 			this.offer([])
 			return
 		}
 		if (this.credential() === null) {
 			this.say('')
-			this.offer([{ label: this.strings.signIn, onClick: () => this.signIn() }])
+			this.offer([
+				{ label: this.strings.signIn, onClick: () => this.signIn() },
+			])
 			return
 		}
 		this.offer([
@@ -276,13 +282,17 @@ export class Pane {
 	async signIn() {
 		this.say(this.strings.signingIn)
 		try {
-			const start = await this.fetch(routeUrl('/login/v2', this.here), { method: 'POST' })
+			const start = await this.fetch(routeUrl('/login/v2', this.here), {
+				method: 'POST',
+			})
 			const flow = await start.json()
-			const dialog = await officeAsync((done) => this.office.context.ui.displayDialogAsync(
-				flow.login,
-				{ height: 70, width: 40, promptBeforeOpen: false },
-				done,
-			))
+			const dialog = await officeAsync((done) =>
+				this.office.context.ui.displayDialogAsync(
+					flow.login,
+					{ height: 70, width: 40, promptBeforeOpen: false },
+					done,
+				),
+			)
 			const credential = await this.poll(flow.poll)
 			dialog.close()
 			await this.storeCredential(credential)
@@ -361,12 +371,17 @@ export class Pane {
 				await this.signOut()
 				return
 			}
-			if (options.status === 403 || (options.ok && (await options.json()).allowed === false)) {
+			if (
+				options.status === 403
+				|| (options.ok && (await options.json()).allowed === false)
+			) {
 				this.say(this.strings.notAllowed)
 				return
 			}
 
-			const file = await officeAsync((done) => this.office.context.mailbox.item.getAsFileAsync(done))
+			const file = await officeAsync((done) =>
+				this.office.context.mailbox.item.getAsFileAsync(done),
+			)
 			const form = new FormData()
 			form.append('file', emlBlob(file), 'message.eml')
 			form.append('sourceId', this.sourceId)
@@ -407,7 +422,6 @@ export class Pane {
 		}
 		this.offer(buttons)
 	}
-
 }
 
 /**
@@ -420,7 +434,11 @@ async function start() {
 	if (!root) {
 		return
 	}
-	const pane = new Pane(root, { fetch: window.fetch.bind(window), office: null, here: window.location.href })
+	const pane = new Pane(root, {
+		fetch: window.fetch.bind(window),
+		office: null,
+		here: window.location.href,
+	})
 	try {
 		await loadOffice(root.dataset.officeJs)
 		await new Promise((resolve) => window.Office.onReady(resolve))

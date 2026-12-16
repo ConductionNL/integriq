@@ -36,9 +36,7 @@
 		<div v-else class="outlook-addin__row">
 			<label class="outlook-addin__field">
 				<span>{{ t('integriq', 'Mailbox for mail from Outlook') }}</span>
-				<select
-					v-model="sourceId"
-					data-testid="admin-outlook-intake-source">
+				<select v-model="sourceId" data-testid="admin-outlook-intake-source">
 					<option value="">
 						{{ t('integriq', 'No mailbox (the add-in does not send)') }}
 					</option>
@@ -137,7 +135,10 @@ export default {
 		 * @return {Array<{id: string, name: string}>}
 		 */
 		mailboxOptions() {
-			if (this.sourceId === '' || this.mailboxes.some((mailbox) => mailbox.id === this.sourceId)) {
+			if (
+				this.sourceId === ''
+				|| this.mailboxes.some((mailbox) => mailbox.id === this.sourceId)
+			) {
 				return this.mailboxes
 			}
 			return [...this.mailboxes, { id: this.sourceId, name: this.sourceId }]

@@ -21,17 +21,37 @@ import {
 } from '../../src/views/Synchronization/selectionConditions.js'
 
 const root = resolve(__dirname, '../..')
-const fragment = JSON.parse(readFileSync(resolve(root, 'lib/Settings/register.d/course-marketplace-connectors.json'), 'utf8'))
-const selections = JSON.parse(readFileSync(resolve(root, 'tests/fixtures/course-marketplace/selections.json'), 'utf8'))
+const fragment = JSON.parse(
+	readFileSync(
+		resolve(root, 'lib/Settings/register.d/course-marketplace-connectors.json'),
+		'utf8',
+	),
+)
+const selections = JSON.parse(
+	readFileSync(
+		resolve(root, 'tests/fixtures/course-marketplace/selections.json'),
+		'utf8',
+	),
+)
 
-const synchronizations = fragment.components.objects.filter((o) => o['@self'].schema === 'synchronization')
-const courseSync = (provider) => synchronizations.find((o) => o['@self'].slug === `course-marketplace-${provider}-course`)
+const synchronizations = fragment.components.objects.filter(
+	(o) => o['@self'].schema === 'synchronization',
+)
+function courseSync(provider) {
+	return synchronizations.find(
+		(o) => o['@self'].slug === `course-marketplace-${provider}-course`,
+	)
+}
 
 describe('selection fields', () => {
 	it('every course marketplace synchronization declares collection, language and text', () => {
 		expect(synchronizations).toHaveLength(9)
 		for (const sync of synchronizations) {
-			expect(selectionFieldsOf(sync.sourceConfig).map((f) => f.kind)).toEqual(['collection', 'language', 'text'])
+			expect(selectionFieldsOf(sync.sourceConfig).map((f) => f.kind)).toEqual([
+				'collection',
+				'language',
+				'text',
+			])
 		}
 	})
 
@@ -54,14 +74,20 @@ describe('selection fields', () => {
 				{ kind: 'text', paths: ['title'] },
 			],
 		})
-		expect(fields).toEqual([{ kind: 'language', path: 'lang' }, { kind: 'text', paths: ['title'] }])
+		expect(fields).toEqual([
+			{ kind: 'language', path: 'lang' },
+			{ kind: 'text', paths: ['title'] },
+		])
 		expect(selectionFieldsOf(null)).toEqual([])
 		expect(selectionFieldsOf({ selectionFields: 'x' })).toEqual([])
 	})
 
 	it('splits lists on commas, lowercases language codes and keeps text whole', () => {
 		expect(valuesOf('language', ' NL, en ,')).toEqual(['nl', 'en'])
-		expect(valuesOf('collection', 'Privacy, IT & Software')).toEqual(['Privacy', 'IT & Software'])
+		expect(valuesOf('collection', 'Privacy, IT & Software')).toEqual([
+			'Privacy',
+			'IT & Software',
+		])
 		expect(valuesOf('text', ' AVG, BIO ')).toEqual(['AVG, BIO'])
 		expect(valuesOf('text', '   ')).toEqual([])
 	})
@@ -72,7 +98,9 @@ describe('selection to conditions', () => {
 		it(`writes the fixture conditions for "${testCase.name}"`, () => {
 			for (const provider of Object.keys(testCase.conditions)) {
 				const fields = selectionFieldsOf(courseSync(provider).sourceConfig)
-				expect(compileSelection(fields, testCase.values)).toEqual(testCase.conditions[provider])
+				expect(compileSelection(fields, testCase.values)).toEqual(
+					testCase.conditions[provider],
+				)
 			}
 		})
 
@@ -93,10 +121,13 @@ describe('selection to conditions', () => {
 		expect(compileSelection(fields, { language: '', text: ' ' })).toEqual([])
 	})
 
-	it('leaves the builder\'s own conditions to the builder', () => {
+	it("leaves the builder's own conditions to the builder", () => {
 		const fields = selectionFieldsOf(courseSync('go1').sourceConfig)
 		const own = { and: [{ '==': [{ var: 'type' }, 'course'] }] }
-		const stored = [own, ...compileSelection(fields, { language: 'nl', text: 'AVG' })]
+		const stored = [
+			own,
+			...compileSelection(fields, { language: 'nl', text: 'AVG' }),
+		]
 		const { values, rest } = extractSelection(fields, stored)
 		expect(values).toEqual({ language: 'nl', text: 'AVG' })
 		expect(rest).toEqual([own])
@@ -105,9 +136,16 @@ describe('selection to conditions', () => {
 	it('reads a selection out of a stored and-group and out of JSON text', () => {
 		const fields = selectionFieldsOf(courseSync('udemy-business').sourceConfig)
 		const written = compileSelection(fields, { collection: 'Business' })
-		expect(extractSelection(fields, { and: written }).values).toEqual({ collection: 'Business' })
-		expect(extractSelection(fields, JSON.stringify(written)).values).toEqual({ collection: 'Business' })
-		expect(extractSelection(fields, 'not json')).toEqual({ values: {}, rest: [] })
+		expect(extractSelection(fields, { and: written }).values).toEqual({
+			collection: 'Business',
+		})
+		expect(extractSelection(fields, JSON.stringify(written)).values).toEqual({
+			collection: 'Business',
+		})
+		expect(extractSelection(fields, 'not json')).toEqual({
+			values: {},
+			rest: [],
+		})
 	})
 
 	it('does not take a hand-written condition that only looks like a selection', () => {

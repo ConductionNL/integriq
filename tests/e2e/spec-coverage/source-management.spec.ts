@@ -37,9 +37,32 @@ test.describe('REQ-SRC-UI-001: Sources list page mounts', () => {
 	// @e2e source-management::sources-list-page-mounts-and-shows-content
 	test('Sources index page renders inside main content area', async ({ page }) => {
 		await page.goto(`${APP_BASE}/sources`, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-		const html = await page.locator('main').first().innerHTML()
-		expect(html.length).toBeGreaterThan(100)
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The page is the Sources index, not the dashboard the router falls
+		// back to: its heading and the manifest's column headers are on screen.
+		await expect(
+			main.getByRole('heading', { name: 'Sources', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const column of [
+			'Name',
+			'Version',
+			'Location',
+			'Documentation URL',
+			'Last Call',
+			'Circuit Breaker State',
+		]) {
+			await expect(
+				main
+					.getByRole('columnheader')
+					.filter({ has: page.getByText(column, { exact: true }) })
+					.first(),
+				`column "${column}" must render`,
+			).toBeVisible({ timeout: 15_000 })
+		}
+		// Content is visible: at least one source row, and the page's own count line.
+		await expect(main.getByRole('row').nth(1)).toBeVisible({ timeout: 15_000 })
+		await expect(main.getByText(/Showing \d+ of \d+/)).toBeVisible()
 	})
 })
 
@@ -76,7 +99,25 @@ test.describe('REQ-SRC-UI-001: Source logs sub-page', () => {
 		await page.goto(`${APP_BASE}/sources/logs`, {
 			waitUntil: 'domcontentloaded',
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The logs page itself, not a fallback: its heading, its two actions
+		// and its filter controls render.
+		await expect(
+			main.getByRole('heading', { name: 'Source logs', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			main.getByRole('button', { name: /Replay failed calls/i }),
+		).toBeVisible()
+		await expect(
+			main.getByRole('button', { name: /Fire a call by hand/i }),
+		).toBeVisible()
+		for (const filter of ['Status', 'Source', 'Direction']) {
+			await expect(
+				main.getByText(filter, { exact: true }).first(),
+				`filter "${filter}" must render`,
+			).toBeVisible()
+		}
 	})
 })
 

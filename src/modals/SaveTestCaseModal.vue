@@ -73,7 +73,6 @@
 			<NcNoteCard v-if="errorMessage" type="error">
 				{{ errorMessage }}
 			</NcNoteCard>
-
 		</div>
 		<template #actions>
 			<NcButton @click="onClose">

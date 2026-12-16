@@ -43,8 +43,7 @@
             " -------- -------- ---------- --------- ------------ ---- ------- ",
             "",
             "",
-            " [WARNING] One or more entities reported skips or errors — storage_migrated was NOT flipped. Re-run with                ",
-            "           --entity=<slug> to retry the affected entity."
+            " [WARNING] One or more entities reported skips or errors — storage_migrated was NOT flipped. Re-run with --entity=<slug> to retry the affected entity."
         ]
     },
     "empty results": {
@@ -146,9 +145,7 @@
         "asked": [],
         "output": [
             "",
-            " [ERROR] Unknown entity \"nope\". Valid slugs: source, consumer, endpoint, event, event_subscription, job, mapping, rule, ",
-            "         synchronization, synchronization_contract, event_message, call_log, job_log, synchronization_log,              ",
-            "         synchronization_contract_log"
+            " [ERROR] Unknown entity \"nope\". Valid slugs: source, consumer, endpoint, event, event_subscription, job, mapping, rule, synchronization, synchronization_contract, event_message, call_log, job_log, synchronization_log, synchronization_contract_log"
         ]
     },
     "batch size not a number": {
@@ -347,9 +344,7 @@
         "asked": [],
         "output": [
             "",
-            " [ERROR] Unknown entity \"nope\". Valid slugs: source, consumer, endpoint, event, event_subscription, job, mapping, rule, ",
-            "         synchronization, synchronization_contract, event_message, call_log, job_log, synchronization_log,              ",
-            "         synchronization_contract_log"
+            " [ERROR] Unknown entity \"nope\". Valid slugs: source, consumer, endpoint, event, event_subscription, job, mapping, rule, synchronization, synchronization_contract, event_message, call_log, job_log, synchronization_log, synchronization_contract_log"
         ]
     }
 }

@@ -39,7 +39,11 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 				return h('div', this.$slots.default?.())
 			},
 		})
-	return { CnDialog: (await import('@nextcloud/vue')).CnDialog, CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
+	return {
+		CnDialog: (await import('@nextcloud/vue')).CnDialog,
+		CnTab: stub('CnTab'),
+		CnTabs: stub('CnTabs'),
+	}
 })
 // The editor's children import more of @nextcloud/vue than it does; any name
 // not listed resolves to a plain stub so the import graph loads.

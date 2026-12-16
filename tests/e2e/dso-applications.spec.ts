@@ -76,7 +76,11 @@ test.describe('DSO applications page', () => {
 		})
 		const joined = await request.post(
 			`/ocs/v2.php/cloud/users/${HANDLER}/groups?format=json`,
-			{ failOnStatusCode: false, headers: OCS, form: { groupid: HANDLER_GROUP } },
+			{
+				failOnStatusCode: false,
+				headers: OCS,
+				form: { groupid: HANDLER_GROUP },
+			},
 		)
 		expect(joined.ok(), 'the handler joins dso-behandelaars').toBeTruthy()
 
@@ -91,36 +95,57 @@ test.describe('DSO applications page', () => {
 					verzoekId,
 					status,
 					bronorganisatie: '00000001234567890000',
-					receivedAt: new Date(now - (status === 'mapped' ? 60_000 : 0)).toISOString(),
+					receivedAt: new Date(
+						now - (status === 'mapped' ? 60_000 : 0),
+					).toISOString(),
 					...extra,
 				},
 			})
-			expect(resp.ok(), `seeding ${verzoekId}: ${resp.status()} ${await resp.text()}`).toBeTruthy()
+			expect(
+				resp.ok(),
+				`seeding ${verzoekId}: ${resp.status()} ${await resp.text()}`,
+			).toBeTruthy()
 		}
 
 		const context = await browserAs(browser, HANDLER)
 		try {
 			const page = await context.newPage()
-			await page.goto(`${APP_BASE}/messages/dso`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${APP_BASE}/messages/dso`, {
+				waitUntil: 'domcontentloaded',
+			})
 
-			const failedRow = page.getByRole('row').filter({ hasText: failedId }).first()
+			const failedRow = page
+				.getByRole('row')
+				.filter({ hasText: failedId })
+				.first()
 			await expect(failedRow).toBeVisible({ timeout: 30_000 })
-			await expect(failedRow, 'the error detail is on the row').toContainText(error)
+			await expect(failedRow, 'the error detail is on the row').toContainText(
+				error,
+			)
 			const badge = failedRow.getByText('failed', { exact: true })
 			await expect(badge).toBeVisible()
 			// Red: the badge takes the error variant, and the mapped row's badge does not.
 			const failedColor = await badge.evaluate((el) => {
 				const host = el.closest('[class*="badge"]') ?? el
-				return { cls: host.className, bg: getComputedStyle(host).backgroundColor }
+				return {
+					cls: host.className,
+					bg: getComputedStyle(host).backgroundColor,
+				}
 			})
 			expect(failedColor.cls).toMatch(/error/)
 
-			const mappedRow = page.getByRole('row').filter({ hasText: mappedId }).first()
+			const mappedRow = page
+				.getByRole('row')
+				.filter({ hasText: mappedId })
+				.first()
 			await expect(mappedRow).toBeVisible()
 			const mappedBadge = mappedRow.getByText('mapped', { exact: true })
 			const mappedColor = await mappedBadge.evaluate((el) => {
 				const host = el.closest('[class*="badge"]') ?? el
-				return { cls: host.className, bg: getComputedStyle(host).backgroundColor }
+				return {
+					cls: host.className,
+					bg: getComputedStyle(host).backgroundColor,
+				}
 			})
 			expect(mappedColor.cls).not.toMatch(/error/)
 			expect(mappedColor.bg).not.toBe(failedColor.bg)

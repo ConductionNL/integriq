@@ -200,11 +200,7 @@
 import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcCheckboxRadioSwitch,
-	NcNoteCard,
-} from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
 import PreviewBucket from '../components/PreviewBucket.vue'
 import { withDetail } from '../errorDetail.js'
 import { getRouter } from '../handlers/routerRef.js'

@@ -378,4 +378,36 @@ class SetupControllerTest extends TestCase {
 
 		$this->assertSame(500, $response->getStatus());
 	}
+
+	public function testTheAdr042ActionIdsAreAnswered(): void {
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->method('install')
+			->willReturn(['objects' => 7, 'registers' => 1, 'schemas' => 2]);
+
+		$load = $this->controller->runAction('load-example-set')->getData();
+		$this->assertTrue($load['success']);
+		$this->assertStringContainsString('7', $load['message']);
+
+		$this->assertTrue($this->controller->runAction('skip-example-set')->getData()['success']);
+	}
+
+	public function testALoadAlreadyRunningIsRefusedAndImportsNothing(): void {
+		$lock = $this->createMock(\OCP\Lock\ILockingProvider::class);
+		$lock->method('acquireLock')->willThrowException(new \OCP\Lock\LockedException('x'));
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->expects($this->never())->method('install');
+		$controller = new SetupController($this->createMock(IRequest::class), $this->appConfig, $this->logger, $this->demoData, $lock);
+
+		$this->assertSame(409, $controller->runAction('load-example-set')->getStatus());
+	}
+
+	public function testTheLockIsReleasedWhenTheImportFails(): void {
+		$lock = $this->createMock(\OCP\Lock\ILockingProvider::class);
+		$lock->expects($this->once())->method('releaseLock');
+		$this->appConfig->method('getValueString')->willReturn('demo');
+		$this->demoData->method('install')->willThrowException(new \RuntimeException('boom'));
+		$controller = new SetupController($this->createMock(IRequest::class), $this->appConfig, $this->logger, $this->demoData, $lock);
+
+		$this->assertSame(500, $controller->runAction('load-example-set')->getStatus());
+	}
 }

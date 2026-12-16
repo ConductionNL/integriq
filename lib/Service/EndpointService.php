@@ -200,7 +200,6 @@ class EndpointService implements EndpointServiceInterface {
 	 *                                   (`ORObjectService`), so a string lookup hid a dependency that was
 	 *                                   never optional in the first place.
 	 * @param ORFileService $orFileService OpenRegister file service, injected for the same reason.
-	 * @param ScriptRule|null $scriptRule Runs a `script` rule in the flow-code-runner ExApp (REQ-GTP-004).
 	 * @param ExecutionTraceService|null $executionTraceService Assembles/persists the per-execution trace
 	 *                                                          (execution-trace REQ-001/REQ-004).
 	 *                                                          Nullable + defaulted so pre-existing
@@ -229,6 +228,7 @@ class EndpointService implements EndpointServiceInterface {
 	 *                                                         without it the 401 carries no challenge.
 	 * @param ConnectAccountPrompt|null $connectPrompt The connect prompt; built from the URL generator when not injected.
 	 * @param VngQuery|null             $vngQuery      VNG filter translation and expand; built from the OpenRegister object service when not injected.
+	 * @param ScriptRule|null $scriptRule Runs a `script` rule in the flow-code-runner ExApp (REQ-GTP-004).
 	 *
 	 * @return void
 	 */
@@ -2170,7 +2170,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param array $serializedObject The serialized object (if the object is not available).
 	 * @param array $extend Optional extend spec controlling which refs are inlined.
 	 *
-	 * @return array|null The serialized object including substituted pointers.
+	 * @return array The serialized object including substituted pointers.
 	 *
 	 * @throws ContainerExceptionInterface
 	 * @throws NotFoundExceptionInterface

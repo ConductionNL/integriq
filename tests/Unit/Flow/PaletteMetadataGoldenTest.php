@@ -44,6 +44,7 @@ use OCA\Integriq\Flow\ReferenceNumberNode;
 use OCA\Integriq\Flow\ResolveReferencesNode;
 use OCA\Integriq\Flow\SelfUrlHalNode;
 use OCA\Integriq\Flow\SourceCallNode;
+use OCA\Integriq\Flow\SourceProbeNode;
 use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Flow\SynchronizationRunNode;
 use OCA\Integriq\WorkflowEngine\CallEndpointOperation;
@@ -60,6 +61,7 @@ use ReflectionNamedType;
  *
  * @covers \OCA\Integriq\Flow\ApplyMappingNode
  * @covers \OCA\Integriq\Flow\ResolveReferencesNode
+ * @covers \OCA\Integriq\Flow\SourceProbeNode
  * @covers \OCA\Integriq\Flow\ApprovalRequestNode
  * @covers \OCA\Integriq\Flow\ContractCommitNode
  * @covers \OCA\Integriq\Flow\ContractMatchNode
@@ -107,6 +109,7 @@ class PaletteMetadataGoldenTest extends TestCase {
 		ResolveReferencesNode::class,
 		SelfUrlHalNode::class,
 		SourceCallNode::class,
+		SourceProbeNode::class,
 		SourcePaginateNode::class,
 		SynchronizationRunNode::class,
 		CallEndpointOperation::class,

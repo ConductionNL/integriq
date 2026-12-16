@@ -67,6 +67,8 @@ use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
+use OCA\Integriq\Service\Passwork\PassworkSession;
+use OCA\Integriq\Service\Passwork\PassworkSourceCall;
 use OCA\Integriq\Service\Residency\EgressResidencyPolicy;
 use OCA\Integriq\Service\Security\EgressGuardInterface;
 use OCA\Integriq\Service\Security\SensitiveFieldRegistry;
@@ -120,6 +122,24 @@ class CallService implements CallServiceInterface {
 	 * @var EgressGuardInterface|null
 	 */
 	private ?EgressGuardInterface $egressGuard = null;
+
+	/**
+	 * Whether the guard was settled (resolved, or set directly), so that a null guard
+	 * means "none" and not "not resolved yet". A test that wants no guard sets it.
+	 *
+	 * @var boolean
+	 */
+	private bool $egressGuardSettled = false;
+
+	/**
+	 * Sends the calls of a `passwork-session` source (passwork-source REQ-PWK-001).
+	 *
+	 * Built on first use ({@see self::passworkCall()}) from the injected session
+	 * and this service's own client, which a test replaces after construction.
+	 *
+	 * @var PassworkSourceCall|null
+	 */
+	private ?PassworkSourceCall $passworkSourceCall = null;
 
 	// Retention defaults moved to job_log / call_log x-openregister-archival annotations (adr-004).
 
@@ -262,6 +282,7 @@ class CallService implements CallServiceInterface {
 	 * @param BodyCapturePolicyInterface $bodyCapturePolicy Decides whether call bodies are stored (outbound-call-log-investigation-window).
 	 * @param CaseSystemOperations|null $caseSystemOperations Answers case-system sources in-process (case-system-operations-for-decidiq).
 	 * @param SourcePacer|null $pacer Spaces calls to a paced source (sources-outbound-rate-limit-pacing); no pacing when null.
+	 * @param PassworkSession|null $passworkSession The `passwork-session` login (passwork-source REQ-PWK-001); such a source is refused when null.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
@@ -276,6 +297,7 @@ class CallService implements CallServiceInterface {
 		private readonly BodyCapturePolicyInterface $bodyCapturePolicy,
 		private readonly ?CaseSystemOperations $caseSystemOperations = null,
 		private readonly ?SourcePacer $pacer = null,
+		private readonly ?PassworkSession $passworkSession = null,
 	) {
 		$this->client = new Client([]);
 		// NO AUTOESCAPE: this environment renders headers/query/body values for
@@ -1146,7 +1168,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return array The config, with certificate verification forced back on when the override is refused.
 	 *
-	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
+	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md
 	 */
 	private function guardInsecureTls(array $config, array $sourceData): array {
 		// #1011: a source can disable TLS certificate verification by setting
@@ -1196,7 +1218,7 @@ class CallService implements CallServiceInterface {
 	 *
 	 * @return array The normalised config with TLS and secret guards applied.
 	 *
-	 * @spec openspec/changes/retrofit-2026-05-25-synchronization-engine/tasks.md
+	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md
 	 */
 	private function normaliseRequestConfig(array $config, array $sourceData, array $callData = []): array {
 		$callerInput = ($config[self::CALLER_INPUT] ?? []);
@@ -1399,6 +1421,7 @@ class CallService implements CallServiceInterface {
 
 		// A soap or case-system source is answered in-process; every other
 		// source goes out over HTTP below.
+		$passwork = null;
 		$response = $this->dispatchInProcess(source: $source, endpoint: $endpoint, config: $config, asynchronous: $asynchronous);
 
 		if ($response === null) {
@@ -1407,13 +1430,20 @@ class CallService implements CallServiceInterface {
 			// options handed to Guzzle — never to $config, which is logged/redacted/
 			// persisted and cannot carry a resource.
 			$requestOptions = $this->buildRequestOptions(config: $config, sink: $sink, onHeaders: $onHeaders);
+			// A passwork-session source may refresh and repeat its call, so it is
+			// always sent synchronously; an asynchronous caller gets it settled.
+			$passwork = $this->passworkCall(source: $source);
 
 			try {
-				if ($asynchronous === false) {
+				if ($passwork !== null) {
+					$response = $passwork->send(sourceData: $source->getObject(), method: $method, url: $url, requestOptions: $requestOptions);
+				}
+
+				if ($passwork === null && $asynchronous === false) {
 					$response = $this->client->request($method, $url, $requestOptions);
 				}
 
-				if ($asynchronous === true) {
+				if ($passwork === null && $asynchronous === true) {
 					return $this->requestAsyncWithCleanup(
 						method: $method,
 						url: $url,
@@ -1448,8 +1478,33 @@ class CallService implements CallServiceInterface {
 
 		$this->removeFiles(config: $config);
 
+		if ($asynchronous === true && $passwork !== null) {
+			return new FulfilledPromise($response);
+		}
+
 		return $response;
 	}//end dispatchRequest()
+
+	/**
+	 * The Passwork session sender when the source logs in with `passwork-session`, else null.
+	 *
+	 * @param ObjectEntity $source The source being called.
+	 *
+	 * @return PassworkSourceCall|null
+	 *
+	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-a-source-can-log-in-with-a-passwork-session-req-pwk-001
+	 */
+	private function passworkCall(ObjectEntity $source): ?PassworkSourceCall {
+		if (PassworkSourceCall::applies(sourceData: $source->getObject()) === false) {
+			return null;
+		}
+
+		if ($this->passworkSourceCall === null) {
+			$this->passworkSourceCall = new PassworkSourceCall(session: $this->passworkSession, client: $this->client);
+		}
+
+		return $this->passworkSourceCall;
+	}//end passworkCall()
 
 	/**
 	 * Send a request asynchronously and remove its temporary certificate files once it settles.
@@ -1543,9 +1598,11 @@ class CallService implements CallServiceInterface {
 	 * @SuppressWarnings(PHPMD.StaticAccess) `\OCP\Server::get()` is the public container accessor.
 	 */
 	private function egressGuard(): ?EgressGuardInterface {
-		if ($this->egressGuard === null && class_exists(\OC::class, false) === true) {
+		if ($this->egressGuard === null && $this->egressGuardSettled === false && class_exists(\OC::class, false) === true) {
 			try {
+				// phpcs:ignore CustomSniffs.Nextcloud.NoServiceLocator.GlobalContainerLookup -- lazy, only inside a booted Nextcloud (guarded by class_exists above); constructor injection would change the ten-parameter signature the tests build positionally.
 				$this->egressGuard = \OCP\Server::get(EgressGuardInterface::class);
+				$this->egressGuardSettled = true;
 			} catch (\Throwable) {
 				$this->egressGuard = null;
 			}

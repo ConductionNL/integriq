@@ -1,0 +1,25 @@
+{
+    "x-template": {
+        "slug": "nextcloud-public",
+        "vendor": "Nextcloud GmbH",
+        "system": "Nextcloud Server, public endpoints",
+        "standard": "Nextcloud status.php and OCS capabilities, no sign-in",
+        "verifiedAgainst": "https://docs.nextcloud.com/server/latest/developer_manual/client_apis/OCS/ocs-api-overview.html",
+        "tier": "curated",
+        "category": "Operations"
+    },
+    "source": {
+        "name": "Nextcloud instance (public endpoints)",
+        "description": "A Nextcloud instance read without signing in. Integriq reads status.php for the version and maintenance mode, /ocs/v2.php/cloud/capabilities for the version the instance announces, and the end date of the TLS certificate of the host. Use it to check that an instance answers, and to follow the version of an instance a client runs itself without installing anything there. Replace the host in the base URL with the instance.",
+        "type": "api",
+        "location": "https://cloud.example.nl",
+        "auth": "none",
+        "configuration": {
+            "headers": {
+                "Accept": "application/json",
+                "OCS-APIRequest": "true"
+            }
+        },
+        "isEnabled": false
+    }
+}

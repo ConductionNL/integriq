@@ -22,7 +22,9 @@ const { post, showError, showSuccess } = vi.hoisted(() => ({
 }))
 vi.mock('@nextcloud/axios', () => ({ default: { post } }))
 vi.mock('@nextcloud/dialogs', () => ({ showError, showSuccess }))
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('@nextcloud/vue')).CnDialog,
+}))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, tag = 'div') =>
@@ -34,7 +36,9 @@ vi.mock('@nextcloud/vue', async () => {
 				return h(
 					tag,
 					{ class: name, disabled: this.disabled },
-					this.$slots.actions ? [this.$slots.default?.(), this.$slots.actions()] : this.$slots.default?.(),
+					this.$slots.actions
+						? [this.$slots.default?.(), this.$slots.actions()]
+						: this.$slots.default?.(),
 				)
 			},
 		})

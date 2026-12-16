@@ -48,6 +48,8 @@ use OCA\Integriq\Service\AgentTools\DeadLetterProjection;
 use OCA\Integriq\Service\AgentTools\DeadLetterProjectionInterface;
 use OCA\Integriq\Service\AgentTools\HermiqVerdictClient;
 use OCA\Integriq\Service\AgentTools\HttpHermiqVerdictClient;
+use OCA\Integriq\Service\Passwork\BrokerPassworkCredentialStore;
+use OCA\Integriq\Service\Passwork\PassworkCredentialStore;
 use OCA\Integriq\Service\ApiVersionNegotiationInterface;
 use OCA\Integriq\Service\ApprovalDecisionService;
 use OCA\Integriq\Service\ApprovalDecisionServiceInterface;
@@ -564,6 +566,7 @@ class ServiceRegistrarTest extends TestCase {
 		LookupAllowlistInterface::class => LookupAllowlist::class,
 		XmlEncoderInterface::class => ArrayToXml::class,
 		HermiqVerdictClient::class => HttpHermiqVerdictClient::class,
+		PassworkCredentialStore::class => BrokerPassworkCredentialStore::class,
 	];
 
 	/**
@@ -590,6 +593,7 @@ class ServiceRegistrarTest extends TestCase {
 		'OCA\\Integriq\\Service\\Tables\\TablesClientInterface',
 		'OCA\\Integriq\\Service\\Forms\\FormsClientInterface',
 		'OCA\\Integriq\\Service\\Adapter\\Saas\\Microsoft365AdapterInterface',
+		'OCA\\Integriq\\Service\\Passwork\\PassworkSession',
 	];
 
 	/**

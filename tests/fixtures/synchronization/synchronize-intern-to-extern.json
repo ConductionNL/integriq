@@ -917,11 +917,10 @@
         },
         "object": {
             "id": "o-9",
-            "uuid": "found",
-            "found": [
-                "o-9",
-                null
-            ],
+            "zaak": {
+                "uuid": "found",
+                "found": null
+            },
             "touchedByContract": true
         },
         "log": [
@@ -930,11 +929,8 @@
                 []
             ],
             [
-                "openRegisters.find",
-                [
-                    "o-9",
-                    null
-                ]
+                "mapper.find",
+                null
             ],
             [
                 "contracts.findAllObjects",
@@ -960,11 +956,10 @@
                 "sync-1",
                 {
                     "id": "o-9",
-                    "uuid": "found",
-                    "found": [
-                        "o-9",
-                        null
-                    ]
+                    "zaak": {
+                        "uuid": "found",
+                        "found": null
+                    }
                 },
                 false,
                 false,
@@ -1121,11 +1116,10 @@
         },
         "object": {
             "id": "o-9",
-            "uuid": "found",
-            "found": [
-                "o-9",
-                null
-            ],
+            "zaak": {
+                "uuid": "found",
+                "found": null
+            },
             "touchedByContract": true
         },
         "log": [
@@ -1134,11 +1128,8 @@
                 []
             ],
             [
-                "openRegisters.find",
-                [
-                    "o-9",
-                    null
-                ]
+                "mapper.find",
+                null
             ],
             [
                 "contracts.findAllObjects",
@@ -1164,11 +1155,10 @@
                 "sync-1",
                 {
                     "id": "o-9",
-                    "uuid": "found",
-                    "found": [
-                        "o-9",
-                        null
-                    ]
+                    "zaak": {
+                        "uuid": "found",
+                        "found": null
+                    }
                 },
                 false,
                 false,
@@ -1189,12 +1179,10 @@
         },
         "object": {
             "id": "o-9",
-            "zaak": "z",
-            "uuid": "found",
-            "found": [
-                "o-9",
-                null
-            ],
+            "zaak": {
+                "uuid": "found",
+                "found": "z"
+            },
             "touchedByContract": true
         },
         "log": [
@@ -1203,11 +1191,8 @@
                 []
             ],
             [
-                "openRegisters.find",
-                [
-                    "o-9",
-                    null
-                ]
+                "mapper.find",
+                "z"
             ],
             [
                 "contracts.findAllObjects",
@@ -1233,12 +1218,10 @@
                 "sync-1",
                 {
                     "id": "o-9",
-                    "zaak": "z",
-                    "uuid": "found",
-                    "found": [
-                        "o-9",
-                        null
-                    ]
+                    "zaak": {
+                        "uuid": "found",
+                        "found": "z"
+                    }
                 },
                 false,
                 false,
@@ -1259,12 +1242,10 @@
         },
         "object": {
             "id": "o-9",
-            "zaak": "z",
-            "uuid": "found",
-            "found": [
-                "o-9",
-                null
-            ],
+            "zaak": {
+                "uuid": "found",
+                "found": "z"
+            },
             "touchedByContract": true
         },
         "log": [
@@ -1273,11 +1254,8 @@
                 []
             ],
             [
-                "openRegisters.find",
-                [
-                    "o-9",
-                    null
-                ]
+                "mapper.find",
+                "z"
             ],
             [
                 "contracts.findAllObjects",
@@ -1303,12 +1281,10 @@
                 "sync-1",
                 {
                     "id": "o-9",
-                    "zaak": "z",
-                    "uuid": "found",
-                    "found": [
-                        "o-9",
-                        null
-                    ]
+                    "zaak": {
+                        "uuid": "found",
+                        "found": "z"
+                    }
                 },
                 false,
                 false,

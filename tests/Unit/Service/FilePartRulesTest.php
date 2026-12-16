@@ -151,7 +151,8 @@ class FilePartRulesTest extends TestCase {
 		self::assertSame('p-2', $this->saved[1][1]->uuid);
 		// The record itself is saved with the part ids, not the presented parts.
 		self::assertSame(['meta' => ['size' => 2048], 'filename' => 'report.pdf', 'fileParts' => ['p-1', 'p-2']], $this->saved[2][0]);
-		self::assertSame(['reg-1', 'part-schema', null], [$this->saved[2][1]->target->register, $this->saved[2][1]->target->schema, $this->saved[2][1]->uuid]);
+		// ... and updates the record in its own (super) schema, not a new part-schema object.
+		self::assertSame(['reg-1', 'super-1', 'obj-1'], [$this->saved[2][1]->target->register, $this->saved[2][1]->target->schema, $this->saved[2][1]->uuid]);
 	}//end testPartsAreCreatedStoredAndReturnedWithTheRecord()
 
 	public function testAMappingShapesEachPartAndCustomLocationsAreUsed(): void {
@@ -176,6 +177,7 @@ class FilePartRulesTest extends TestCase {
 		self::assertSame(['id' => 'mapped-1', 'kind' => 'part'], $this->saved[0][0]);
 		self::assertSame('mapped-1', $this->saved[0][1]->uuid);
 		self::assertSame(['size' => 10, 'name' => 'a.bin', 'parts' => ['mapped-1']], $this->saved[1][0]);
+		self::assertSame(['super-1', 'obj-1'], [$this->saved[1][1]->target->schema, $this->saved[1][1]->uuid]);
 	}//end testAMappingShapesEachPartAndCustomLocationsAreUsed()
 
 	public function testTheFirstRefusedPartIsAnsweredAndTheRecordIsNotSaved(): void {
@@ -264,7 +266,8 @@ class FilePartRulesTest extends TestCase {
 
 		$result = $this->rules()->uploadPart([], ['order' => 3, 'id' => 'p-3', 'data' => 'Y29udGVudA=='], 'p-3');
 
-		$stored = ['order' => 3, 'id' => 'p-3', 'data' => 'Y29udGVudA==', 'successful' => true];
+		// The raw chunk is written to storage, not kept on the part object or in the answer.
+		$stored = ['order' => 3, 'id' => 'p-3', 'successful' => true];
 		self::assertSame(['order' => 3, 'id' => 'p-3', 'body' => $stored], $result);
 		self::assertSame(['p-3'], $mapper->found);
 		self::assertSame([$part], $mapper->updated);

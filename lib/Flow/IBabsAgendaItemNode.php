@@ -22,7 +22,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-3
  */
 
 declare(strict_types=1);
@@ -51,7 +51,7 @@ use UnexpectedValueException;
 /**
  * Places each item's iBabs document on a meeting agenda.
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-3
  */
 class IBabsAgendaItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;
@@ -227,7 +227,10 @@ class IBabsAgendaItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 					);
 				}
 
-				$this->logger->warning('IBabsAgendaItemNode: item failed, carried as error state (onError: continue)', ['stepId' => $stepId, 'exception' => $error]);
+				$this->logger->warning(
+					'IBabsAgendaItemNode: item failed, carried as error state (onError: continue)',
+					['stepId' => $stepId, 'exception' => $error]
+				);
 				$json[FlowNodeSupport::ERROR_KEY] = ['failed' => true, 'stepId' => $stepId, 'message' => $error->getMessage()];
 			}
 

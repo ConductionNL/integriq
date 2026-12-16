@@ -102,8 +102,9 @@ test.describe('Store page — manifest conformance (ADR-080) (openconnector-app-
  * @return The titles, in grid order.
  */
 async function cardTitles(page) {
-	return (await page.getByTestId('catalog-item-card').locator('h3').allInnerTexts())
-		.map((title) => title.trim())
+	return (
+		await page.getByTestId('catalog-item-card').locator('h3').allInnerTexts()
+	).map((title) => title.trim())
 }
 
 /**
@@ -131,9 +132,13 @@ async function findCardAcrossPages(page, text, exact = false) {
 	await expect(cards.first()).toBeVisible({ timeout: 15_000 })
 	const escaped = text.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')
 	const match = exact
-		? cards.filter({
-			has: page.locator('h3', { hasText: new RegExp('^\\s*' + escaped + '\\s*$') }),
-		}).first()
+		? cards
+				.filter({
+					has: page.locator('h3', {
+						hasText: new RegExp('^\\s*' + escaped + '\\s*$'),
+					}),
+				})
+				.first()
 		: cards.filter({ hasText: text }).first()
 	for (let attempt = 0; attempt < 10; attempt++) {
 		if ((await match.count()) > 0) {
@@ -156,7 +161,9 @@ async function findCardAcrossPages(page, text, exact = false) {
 			next.click(),
 		])
 		await expect
-			.poll(async () => (await cardTitles(page)).join('|'), { timeout: 10_000 })
+			.poll(async () => (await cardTitles(page)).join('|'), {
+				timeout: 10_000,
+			})
 			.not.toBe(titlesBefore)
 	}
 	throw new Error(`no catalog card matching ${JSON.stringify(text)} on any page`)
@@ -294,15 +301,16 @@ test.describe('Catalog page — browse, filter, badges (REQ-001)', () => {
 		await expect(cards.first()).toBeVisible({ timeout: 15_000 })
 		const before = await shownTotal(page)
 
-		await page.getByRole('button', { name: 'Search and columns', exact: true }).click()
+		await page
+			.getByRole('button', { name: 'Search and columns', exact: true })
+			.click()
 		await page.getByPlaceholder('Type to search…').fill('brp')
 		await expect
 			.poll(async () => await shownTotal(page), { timeout: 10_000 })
 			.toBeLessThan(before)
 		expect(await shownTotal(page)).toBeGreaterThan(0)
 		// Only matching items remain: every card left names BRP in its title or description.
-		for (const text of await cards.allInnerTexts())
-			expect(text).toMatch(/brp/i)
+		for (const text of await cards.allInnerTexts()) expect(text).toMatch(/brp/i)
 	})
 })
 
@@ -319,10 +327,18 @@ test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => 
 		// PDOK is flag-gated (flagKey pdok.feature_flag) and dormant while the
 		// flag is unset. Enable writes the flag as integriq app config.
 		const flag = `${OCS_APP_CONFIG}/integriq/pdok.feature_flag`
-		const before = await page.request.get(`${flag}?format=json`, { headers: OCS_HEADERS })
-		const flagWasSet = before.ok()
-			&& /^(1|true)$/i.test(String((await before.json())?.ocs?.data?.data ?? ''))
-		test.skip(flagWasSet, 'pdok.feature_flag is already on for this instance, so PDOK is not dormant.')
+		const before = await page.request.get(`${flag}?format=json`, {
+			headers: OCS_HEADERS,
+		})
+		const flagWasSet =
+			before.ok()
+			&& /^(1|true)$/i.test(
+				String((await before.json())?.ocs?.data?.data ?? ''),
+			)
+		test.skip(
+			flagWasSet,
+			'pdok.feature_flag is already on for this instance, so PDOK is not dormant.',
+		)
 
 		let itemId: string | null = null
 		try {
@@ -333,12 +349,14 @@ test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => 
 			await expect(action).toHaveText(/Enable/i, { timeout: 10_000 })
 			const [response] = await Promise.all([
 				page.waitForResponse(
-					(r) => /\/api\/catalog\/items\/[^/]+\/instantiate$/.test(r.url())
+					(r) =>
+						/\/api\/catalog\/items\/[^/]+\/instantiate$/.test(r.url())
 						&& r.request().method() === 'POST',
 				),
 				action.click(),
 			])
-			itemId = response.url().match(/\/items\/([^/]+)\/instantiate$/)?.[1] ?? null
+			itemId =
+				response.url().match(/\/items\/([^/]+)\/instantiate$/)?.[1] ?? null
 
 			await expect(page.getByText(/Feature enabled/i).first()).toBeVisible({
 				timeout: 10_000,
@@ -352,7 +370,9 @@ test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => 
 			// The live re-check writes the card's status back, so PDOK reads
 			// dormant again for the next test.
 			if (itemId)
-				await page.request.get(`${APP_BASE}/api/catalog/items/${itemId}/status`)
+				await page.request.get(
+					`${APP_BASE}/api/catalog/items/${itemId}/status`,
+				)
 		}
 	})
 
@@ -361,7 +381,7 @@ test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => 
 		page,
 	}) => {
 		// xWiki seeds with isEnabled:false → dormant → Instantiate offered.
-		let instantiated: { created?: boolean, id?: string } | null = null
+		let instantiated: { created?: boolean; id?: string } | null = null
 		try {
 			await openCardDialog(page, 'xWiki')
 
@@ -369,27 +389,40 @@ test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => 
 			await expect(action).toHaveText(/Instantiate/i, { timeout: 10_000 })
 			const [response] = await Promise.all([
 				page.waitForResponse(
-					(r) => /\/api\/catalog\/items\/[^/]+\/instantiate$/.test(r.url())
+					(r) =>
+						/\/api\/catalog\/items\/[^/]+\/instantiate$/.test(r.url())
 						&& r.request().method() === 'POST',
 				),
 				action.click(),
 			])
 			instantiated = await response.json().catch(() => null)
-			await expect(page.getByText(/Source instantiated/i).first()).toBeVisible({
-				timeout: 10_000,
-			})
+			await expect(page.getByText(/Source instantiated/i).first()).toBeVisible(
+				{
+					timeout: 10_000,
+				},
+			)
 
 			// The Source exists and is switched on. The seed already holds a
 			// switched-off xWiki Source, so Instantiate may enable that one
 			// instead of creating a new one; either way it is the Source in the
 			// response. Open it directly: the Sources index pages at 20, so a
 			// page-1 text search does not find it.
-			expect(instantiated?.id, 'the instantiate response names the Source').toBeTruthy()
-			const stored = await page.request.get(`${OR_OBJECTS}/source/${instantiated?.id}`, { headers: OCS_HEADERS })
+			expect(
+				instantiated?.id,
+				'the instantiate response names the Source',
+			).toBeTruthy()
+			const stored = await page.request.get(
+				`${OR_OBJECTS}/source/${instantiated?.id}`,
+				{ headers: OCS_HEADERS },
+			)
 			expect(stored.ok()).toBe(true)
 			expect((await stored.json()).isEnabled).toBe(true)
-			await page.goto(`${APP_BASE}/sources/${instantiated?.id}`, { waitUntil: 'domcontentloaded' })
-			await expect(page.getByText('xWiki', { exact: false }).first()).toBeVisible({
+			await page.goto(`${APP_BASE}/sources/${instantiated?.id}`, {
+				waitUntil: 'domcontentloaded',
+			})
+			await expect(
+				page.getByText('xWiki', { exact: false }).first(),
+			).toBeVisible({
 				timeout: 15_000,
 			})
 		} finally {
@@ -400,7 +433,10 @@ test.describe('Catalog detail dialog — Enable / Instantiate (REQ-002)', () => 
 					await page.request.delete(source, { headers: OCS_HEADERS })
 				} else {
 					await page.request.patch(source, {
-						headers: { ...OCS_HEADERS, 'Content-Type': 'application/json' },
+						headers: {
+							...OCS_HEADERS,
+							'Content-Type': 'application/json',
+						},
 						data: { isEnabled: false },
 					})
 				}

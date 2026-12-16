@@ -262,16 +262,27 @@ export default {
 
 		/** @spec openspec/specs/rule-editor-ui/spec.md */
 		selectedTypeOption() {
+			if (!this.actionType) return null
+			// A rule carrying a type the backend accepts but the picker does not
+			// offer (`audit_trail`, `flow`, …) gets a synthetic option, so the
+			// select shows what is stored instead of reading as unset. Same
+			// behaviour as the new-rule modal's Type select.
 			return (
-				this.typeOptions.find((option) => option.id === this.actionType)
-				|| null
+				this.typeOptions.find((option) => option.id === this.actionType) || {
+					id: this.actionType,
+					label: this.actionType,
+				}
 			)
 		},
 
 		/** @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-rule-runs-in-the-isolated-runner-req-gtp-004 */
 		scriptValue() {
 			const { source, timeoutMs, memoryMb } = this.configuration || {}
-			return Object.fromEntries(Object.entries({ source, timeoutMs, memoryMb }).filter(([, v]) => v !== undefined))
+			return Object.fromEntries(
+				Object.entries({ source, timeoutMs, memoryMb }).filter(
+					([, v]) => v !== undefined,
+				),
+			)
 		},
 
 		/** @spec openspec/specs/rule-editor-ui/spec.md */

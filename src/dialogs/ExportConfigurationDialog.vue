@@ -28,7 +28,10 @@
 		data-testid="export-configuration-dialog"
 		@update:open="onOpenChanged">
 		<div class="oc-export-dialog">
-			<div class="oc-export-dialog__scope" role="radiogroup" :aria-label="t('integriq', 'What to export')">
+			<div
+				class="oc-export-dialog__scope"
+				role="radiogroup"
+				:aria-label="t('integriq', 'What to export')">
 				<NcCheckboxRadioSwitch
 					:modelValue="scope"
 					value="configuration"
@@ -88,7 +91,9 @@
 				data-testid="export-configuration-select"
 				@update:modelValue="onSelect" />
 
-			<NcNoteCard v-if="scope === 'configuration' && options.length === 0 && !loading" type="info">
+			<NcNoteCard
+				v-if="scope === 'configuration' && options.length === 0 && !loading"
+				type="info">
 				{{
 					t(
 						'integriq',
@@ -122,7 +127,12 @@ import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
-import { NcButton, NcCheckboxRadioSwitch, NcNoteCard, NcSelect } from '@nextcloud/vue'
+import {
+	NcButton,
+	NcCheckboxRadioSwitch,
+	NcNoteCard,
+	NcSelect,
+} from '@nextcloud/vue'
 import closableDialog from '../mixins/closableDialog.js'
 import { downloadJson } from './downloadJson.js'
 
@@ -289,14 +299,19 @@ export default {
 		async fetchRegisters() {
 			this.loadingRegisters = true
 			try {
-				const { data } = await axios.get(generateUrl('/apps/openregister/api/registers'), { params: { _limit: 500 } })
+				const { data } = await axios.get(
+					generateUrl('/apps/openregister/api/registers'),
+					{ params: { _limit: 500 } },
+				)
 				this.registerOptions = (data?.results || []).map((row) => ({
 					id: row.slug || row.uuid || String(row.id),
 					label: row.title || row.slug || row.uuid || String(row.id),
 				}))
 			} catch (err) {
 				const detail = err?.response?.data?.error || err?.message || ''
-				this.errorMessage = t('integriq', 'Could not load registers') + (detail ? `: ${detail}` : '')
+				this.errorMessage =
+					t('integriq', 'Could not load registers')
+					+ (detail ? `: ${detail}` : '')
 			} finally {
 				this.loadingRegisters = false
 			}
@@ -328,13 +343,16 @@ export default {
 			this.errorMessage = ''
 			try {
 				const id = encodeURIComponent(this.selectedRegister.id)
-				const { data } = await axios.get(generateUrl(`/apps/integriq/api/registers/${id}/export`))
+				const { data } = await axios.get(
+					generateUrl(`/apps/integriq/api/registers/${id}/export`),
+				)
 				downloadJson(`register-${this.selectedRegister.id}.json`, data)
 				showSuccess(t('integriq', 'Register exported'))
 				this.close()
 			} catch (err) {
 				const detail = err?.response?.data?.error || err?.message || ''
-				this.errorMessage = t('integriq', 'Export failed') + (detail ? `: ${detail}` : '')
+				this.errorMessage =
+					t('integriq', 'Export failed') + (detail ? `: ${detail}` : '')
 			} finally {
 				this.exporting = false
 			}

@@ -48,10 +48,13 @@ import {
 const RUN = makeRunId()
 
 /** Where the server reaches itself; CI's container serves on port 80. */
-const INTERNAL_BASE = (process.env.E2E_INTERNAL_BASE_URL ?? 'http://localhost').replace(/\/$/, '')
+const INTERNAL_BASE = (
+	process.env.E2E_INTERNAL_BASE_URL ?? 'http://localhost'
+).replace(/\/$/, '')
 const ADMIN_USER = process.env.NC_ADMIN_USER ?? 'admin'
 const ADMIN_PASS = process.env.NC_ADMIN_PASS ?? 'admin'
-const EGRESS_KEY = '/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/egress_allowed_hosts'
+const EGRESS_KEY =
+	'/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/integriq/egress_allowed_hosts'
 
 /** The egress allow-list as it was before this run, put back in afterAll. */
 let egressBefore: string | null = null
@@ -188,10 +191,17 @@ async function buildPipeline(api: ApiClient): Promise<SyncFixture> {
  * @param api The admin API client.
  */
 async function allowInternalHost(api: ApiClient): Promise<void> {
-	const read = await api.request.get(`${EGRESS_KEY}?format=json`, { failOnStatusCode: false })
-	egressBefore = read.ok() ? String((await read.json())?.ocs?.data?.data ?? '') : ''
+	const read = await api.request.get(`${EGRESS_KEY}?format=json`, {
+		failOnStatusCode: false,
+	})
+	egressBefore = read.ok()
+		? String((await read.json())?.ocs?.data?.data ?? '')
+		: ''
 	const host = new URL(INTERNAL_BASE).hostname
-	const hosts = egressBefore.split(',').map((h) => h.trim()).filter((h) => h !== '')
+	const hosts = egressBefore
+		.split(',')
+		.map((h) => h.trim())
+		.filter((h) => h !== '')
 	if (hosts.includes(host) === false) {
 		hosts.push(host)
 	}

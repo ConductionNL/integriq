@@ -44,7 +44,7 @@ via `OCP\Security\ICrypto` (never a plaintext fallback), and route
 - WHEN an outbound status/besluit dispatch is attempted
 - THEN the sandbox `log` provider is used, no network call is made, and a
   synthetic `MOCK-DSO-<n>` reference is returned
-- @e2e exclude backend provider seam — covered by PHPUnit
+- @e2e exclude outbound provider wire behaviour: whether a request leaves for the DSO host, and with which header and path, shows on no page; covered by PHPUnit
 
 #### Scenario: The REST provider sends the expected Bearer auth header
 
@@ -53,7 +53,7 @@ via `OCP\Security\ICrypto` (never a plaintext fallback), and route
 - WHEN an outbound status dispatch is attempted
 - THEN the request carries `Authorization: Bearer <decrypted token>` and is
   POSTed to `{baseUrl}/statussen`
-- @e2e exclude backend HTTP client — covered by PHPUnit (MockHandler)
+- @e2e exclude outbound provider wire behaviour: whether a request leaves for the DSO host, and with which header and path, shows on no page; covered by PHPUnit (MockHandler)
 
 #### Scenario: A missing credential fails before any request is dispatched
 
@@ -61,7 +61,7 @@ via `OCP\Security\ICrypto` (never a plaintext fallback), and route
   `authentication.encryptedToken`
 - WHEN an outbound dispatch is attempted
 - THEN `DsoProviderException` is thrown and no HTTP request is made
-- @e2e exclude backend provider seam — covered by PHPUnit
+- @e2e exclude outbound provider wire behaviour: whether a request leaves for the DSO host, and with which header and path, shows on no page; covered by PHPUnit
 
 ### Requirement: Inbound Verzoek translation with a literal-leak guard (REQ-002)
 
@@ -85,7 +85,7 @@ caller MUST NEVER fabricate or guess a `verzoekId`.
   includes every activiteit label plus the projectbeschrijving,
   `mappedChannel` is `omgevingsloket`, `mappedPriority` is `hoog`, and
   `requester.bsn` is populated
-- @e2e exclude backend translation — covered by PHPUnit
+- @e2e exclude a function over a parsed Verzoek (DsoRequestTranslator), which no page calls; the stored result shows on the DSO applications page, see REQ-003; covered by PHPUnit
 
 #### Scenario: A partial melding Verzoek still translates with fallbacks
 
@@ -95,7 +95,7 @@ caller MUST NEVER fabricate or guess a `verzoekId`.
 - THEN `mappedTitle`/`mappedSummary` fall back to the activiteit code,
   `mappedPriority` is `normaal`, and `requester.bsn` is `null` — translation
   succeeds, it is not a failure for merely-thin (but valid) data
-- @e2e exclude backend translation — covered by PHPUnit
+- @e2e exclude a function over a parsed Verzoek (DsoRequestTranslator), which no page calls; the stored result shows on the DSO applications page, see REQ-003; covered by PHPUnit
 
 #### Scenario: A Verzoek with no verzoekId is refused, not fabricated
 
@@ -104,7 +104,7 @@ caller MUST NEVER fabricate or guess a `verzoekId`.
 - THEN `DsoTranslationException` is raised naming the missing `verzoekId`,
   and no normalised mapping is returned — the correlation reference is
   never guessed
-- @e2e exclude backend literal-leak guard — covered by PHPUnit
+- @e2e exclude a function over a parsed Verzoek (DsoRequestTranslator), which no page calls; the stored result shows on the DSO applications page, see REQ-003; covered by PHPUnit
 
 ### Requirement: `dso_verzoek` lifecycle with per-verzoek isolation (REQ-003)
 
@@ -126,7 +126,6 @@ still read `handed_off`.
 - THEN a `dso_verzoek` record is persisted with `status=mapped` and the
   normalised `mappedTitle`/`mappedSummary`/`mappedChannel`/`mappedPriority`
   fields populated
-- @e2e exclude backend persistence — covered by PHPUnit
 
 #### Scenario: A translation failure isolates to one verzoek
 
@@ -136,7 +135,6 @@ still read `handed_off`.
 - THEN the first `dso_verzoek` record has `status=failed` with
   `errorDetail` set, the second has `status=mapped`, and the two records
   have distinct uuids — the failure of the first never affects the second
-- @e2e exclude backend isolation — covered by PHPUnit
 
 #### Scenario: A translation failure is still acknowledged with 202
 
@@ -146,7 +144,7 @@ still read `handed_off`.
 - THEN the `dso_verzoek` is stored with `status=failed` and the endpoint
   answers HTTP 202 Accepted; a verzoek that was not stored at all is
   answered 503 per `dso-omgevingsloket` REQ-DSO-001
-- @e2e exclude backend webhook contract — covered by PHPUnit
+- @e2e exclude HTTP contract: the 202/503 answer goes to the DSO STAM koppelvlak, not to a page; covered by PHPUnit
 
 ### Requirement: REST surface to list and complete mapped Verzoeken (REQ-004)
 
@@ -162,14 +160,14 @@ unauthenticated caller.
   `status=failed`
 - WHEN an authenticated caller requests `GET /api/dso/verzoeken?status=mapped`
 - THEN only the `mapped` record is returned
-- @e2e exclude backend REST surface — covered by PHPUnit
+- @e2e exclude HTTP contract: the ?status= filter of GET /api/dso/verzoeken, which no page calls (the DSO applications page reads the register); covered by PHPUnit
 
 #### Scenario: Unauthenticated access is rejected
 
 - GIVEN no active NC user session
 - WHEN `GET /api/dso/verzoeken` or `GET /api/dso/verzoeken/{id}` is called
 - THEN the endpoint returns HTTP 401 with no data disclosed
-- @e2e exclude backend auth gate — covered by PHPUnit
+- @e2e exclude HTTP contract: the 401 of GET /api/dso/verzoeken for a caller without a session, which no page can be; covered by PHPUnit
 
 ### Requirement: Outbound status/besluit post with per-message audit (REQ-006)
 
@@ -190,14 +188,14 @@ source configured MUST return HTTP 503 without attempting a dispatch.
 - THEN the response reports `status=sent` with a synthetic `MOCK-DSO-<n>`
   ref, and a `dso_message` record is persisted with `type=status`,
   `status=sent`, and the correlated `verzoekUuid`
-- @e2e exclude backend outbound dispatch — covered by PHPUnit
+- @e2e exclude HTTP contract: POST /api/dso/verzoeken/{id}/status has no button on any page (the DSO applications page is read-only); covered by PHPUnit
 
 #### Scenario: No active DSO source fails closed with 503
 
 - GIVEN no enabled `type=dso` source exists
 - WHEN an authenticated caller posts an outbound status/besluit update
 - THEN the endpoint returns HTTP 503 and no `dso_message` record is created
-- @e2e exclude backend not-configured path — covered by PHPUnit
+- @e2e exclude HTTP contract: the 503 of POST /api/dso/verzoeken/{id}/status, which no page calls; covered by PHPUnit
 
 #### Scenario: A provider failure persists a failed dso_message and surfaces an error
 
@@ -207,4 +205,4 @@ source configured MUST return HTTP 503 without attempting a dispatch.
 - THEN a `dso_message` record is persisted with `status=failed` and the
   `error` detail set BEFORE the exception is rethrown, and the endpoint
   returns HTTP 502
-- @e2e exclude backend failure audit — covered by PHPUnit
+- @e2e exclude HTTP contract: the 502 and failed dso_message of POST /api/dso/verzoeken/{id}/status, which no page calls; covered by PHPUnit

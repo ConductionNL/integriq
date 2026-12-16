@@ -120,7 +120,11 @@ import RunActionModal from './RunActionModal.vue'
 import TestMappingModal from './TestMappingModal.vue'
 import TestServiceFetchModal from './TestServiceFetchModal.vue'
 import TestSourceModal from './TestSourceModal.vue'
-import { bankReturnTarget, consentReturn, returnUrl } from '../../dialogs/bankConnect.js'
+import {
+	bankReturnTarget,
+	consentReturn,
+	returnUrl,
+} from '../../dialogs/bankConnect.js'
 import {
 	EVENT_OPEN_ADD_ENDPOINT_RULE,
 	EVENT_OPEN_BANK_CONNECT,
@@ -485,7 +489,11 @@ export default {
 			// The router's first navigation would put the parameters back, so
 			// drop them through the router once it is ready.
 			if (typeof this.$router?.isReady !== 'function') {
-				window.history.replaceState(window.history.state, '', returnUrl(window.location.href))
+				window.history.replaceState(
+					window.history.state,
+					'',
+					returnUrl(window.location.href),
+				)
 				return
 			}
 			this.$router.isReady().then(() => {

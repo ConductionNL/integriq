@@ -27,6 +27,7 @@ namespace OCA\Integriq\Service;
 
 use OCP\Http\Client\IClientService;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * Service for DSO-SWF samenwerking: adviesverzoeken and incoming adviezen.
@@ -129,7 +130,7 @@ class DSOSamenwerkingService {
 			return $this->sendAdviesverzoek(case: $case, partnerOin: $partnerOin, term: $term, dsoSwfUrl: $dsoSwfUrl, certPath: $certPath);
 		} finally {
 			if ($certPath !== null && file_exists($certPath) === true) {
-				@unlink($certPath);
+				unlink($certPath);
 			}
 		}
 
@@ -149,12 +150,11 @@ class DSOSamenwerkingService {
 	private function writeCertificate(string $certificate): string {
 		$path = tempnam(sys_get_temp_dir(), 'oc_dso_cert_');
 		if ($path === false) {
-			throw new \RuntimeException('Could not create a temporary file for the DSO-SWF client certificate');
+			throw new RuntimeException('Could not create a temporary file for the DSO-SWF client certificate');
 		}
 
-		@chmod($path, 0600);
+		chmod($path, 0600);
 		file_put_contents($path, str_replace('\\n', "\n", $certificate));
-		@chmod($path, 0600);
 
 		return $path;
 

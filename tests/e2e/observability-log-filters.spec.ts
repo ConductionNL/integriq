@@ -411,6 +411,7 @@ test.describe('log filters', () => {
 
 	test.describe('job logs', () => {
 		let jobName = ''
+		let scopedJobId = ''
 
 		test.beforeAll(async ({ request }) => {
 			jobName = `${RUN} nightly import`
@@ -419,6 +420,7 @@ test.describe('log filters', () => {
 				jobClass: 'OCA\\Integriq\\Service\\Job\\PingAction',
 				isEnabled: false,
 			})
+			scopedJobId = jobId
 			const now = new Date().toISOString()
 			const rows = [
 				{ level: 'ERROR', message: `${RUN} job failed`, jobId },
@@ -432,6 +434,32 @@ test.describe('log filters', () => {
 			for (const row of rows) {
 				await seed(request, 'job_log', { ...row, created: now })
 			}
+		})
+
+		// @e2e app-shell-and-logs-ui::the-logs-page-lands-scoped-to-one-job
+		test('opening the job logs with a jobId in the address lists only that job', async ({
+			page,
+		}) => {
+			const scoped = page.waitForRequest(
+				(request) => {
+					// The list is read through OpenRegister's batched reads endpoint.
+					const body = request.postData() ?? ''
+					return (
+						request.url().includes('/objects/reads')
+						&& body.includes('"schema":"job_log"')
+						&& body.includes(`jobId=${scopedJobId}`)
+					)
+				},
+				{ timeout: 30_000 },
+			)
+			const logs = await openLogs(page, `/jobs/logs?jobId=${scopedJobId}`)
+			await scoped
+
+			await expect(logs.getByText(`${RUN} job failed`)).toBeVisible({
+				timeout: 30_000,
+			})
+			await expect(logs.getByText(`${RUN} job ran`)).toBeVisible()
+			await expect(logs.getByText(`${RUN} other job failed`)).toHaveCount(0)
 		})
 
 		// @e2e app-shell-and-logs-ui::a-colleague-opens-the-same-view

@@ -34,9 +34,35 @@ test.describe('REQ-EP-UI-001: Endpoints list page mounts', () => {
 		page,
 	}) => {
 		await page.goto(`${APP_BASE}/endpoints`, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-		const html = await page.locator('main').first().innerHTML()
-		expect(html.length).toBeGreaterThan(100)
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The navigation item is on screen, and the Endpoints index itself
+		// (not a fallback page) shows its heading, manifest columns and rows.
+		await expect(
+			page
+				.getByRole('navigation')
+				.getByRole('link', { name: 'Endpoints', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			main.getByRole('heading', { name: 'Endpoints', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const column of [
+			'Name',
+			'HTTP Method',
+			'Endpoint Path',
+			'Target Type',
+			'Updated At',
+		]) {
+			await expect(
+				main
+					.getByRole('columnheader')
+					.filter({ has: page.getByText(column, { exact: true }) })
+					.first(),
+				`column "${column}" must render`,
+			).toBeVisible({ timeout: 15_000 })
+		}
+		await expect(main.getByRole('row').nth(1)).toBeVisible({ timeout: 15_000 })
+		await expect(main.getByText(/Showing \d+ of \d+/)).toBeVisible()
 	})
 })
 
@@ -69,21 +95,45 @@ test.describe('REQ-EP-UI-001: Add Endpoint modal', () => {
 
 test.describe('REQ-EP-UI-001: Endpoint detail page', () => {
 	// @e2e endpoint-runtime::endpoint-detail-page-renders-for-an-existing-endpoint
-	test('Endpoint detail URL renders app-content without crashing', async ({
+	test('clicking an endpoint row opens its detail view', async ({
 		page,
+		request,
 	}) => {
-		// Navigate directly to a detail-style URL; SPA gracefully handles nonexistent IDs.
-		// Like the mapping-detail surface (see mapping-and-search.spec.ts), the
-		// endpoint-detail surface keeps polling an OR fetch for the nonexistent id,
-		// so `networkidle` never settles and the goto burns the whole test timeout.
-		// Wait for the DOM and assert on the rendered content instead — the
-		// assertions below are unchanged and remain the real signal.
-		await page.goto(`${APP_BASE}/endpoints/__nonexistent__`, {
-			waitUntil: 'domcontentloaded',
+		const OR = '/index.php/apps/openregister/api/objects/integriq/endpoint'
+		const name = `E2E detail endpoint ${Date.now().toString(36)}`
+		const resp = await request.post(OR, {
+			headers: { 'OCS-APIRequest': 'true' },
+			failOnStatusCode: false,
+			data: { name, endpoint: '/e2e/detail-probe', method: 'GET' },
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-		const html = await page.locator('main').first().innerHTML()
-		expect(html.length).toBeGreaterThan(50)
+		expect(resp.status(), 'seeding the endpoint must succeed').toBeLessThan(300)
+		const body = await resp.json()
+		const id = String(body.id ?? body.uuid ?? body['@self']?.id)
+		try {
+			await page.goto(`${APP_BASE}/endpoints`, {
+				waitUntil: 'domcontentloaded',
+			})
+			const main = page.locator('main').first()
+			const row = main.getByRole('row').filter({ hasText: name })
+			await expect(row).toBeVisible({ timeout: 20_000 })
+			await row.click()
+			// The detail view for THAT endpoint: its own route, its name and the
+			// route-and-mapping panel the Endpoint detail manifest declares.
+			await expect(page).toHaveURL(new RegExp(`/endpoints/${id}`), {
+				timeout: 15_000,
+			})
+			await expect(main.getByText(name).first()).toBeVisible({
+				timeout: 15_000,
+			})
+			await expect(
+				main.getByText('Route & mapping', { exact: true }).first(),
+			).toBeVisible({ timeout: 15_000 })
+		} finally {
+			await request.delete(`${OR}/${id}`, {
+				headers: { 'OCS-APIRequest': 'true' },
+				failOnStatusCode: false,
+			})
+		}
 	})
 })
 
@@ -95,7 +145,18 @@ test.describe('REQ-EP-UI-001: Endpoint logs sub-page', () => {
 		await page.goto(`${APP_BASE}/endpoints/logs`, {
 			waitUntil: 'domcontentloaded',
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The logs page itself, not a fallback: its heading and filters render.
+		await expect(
+			main.getByRole('heading', { name: 'Endpoint Logs', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const filter of ['Status', 'Endpoint', 'Direction', 'Time']) {
+			await expect(
+				main.getByText(filter, { exact: true }).first(),
+				`filter "${filter}" must render`,
+			).toBeVisible()
+		}
 	})
 })
 
