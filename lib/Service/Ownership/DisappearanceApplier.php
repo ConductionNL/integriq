@@ -144,6 +144,9 @@ class DisappearanceApplier {
 		if ($policy === DisappearancePolicy::MARK_ENDED || $policy === DisappearancePolicy::KEEP_AND_FLAG) {
 			$contract['absentAtSource'] = true;
 			$contract['sourceAbsentSince'] = $runAt;
+			// The contract schema has no field for the absence, so OpenRegister only stores this one.
+			// Every later write of the object replaces it.
+			$contract['targetLastAction'] = $policy;
 		}
 
 		return $contract;

@@ -1767,7 +1767,7 @@ uuid. Each kind of lookup missed the other's contracts:
 - a synchronization run by both paths got two contracts, and so two objects, for
   one source object.
 
-When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract of the source object itself before one of a sub-object with the same origin id, a contract whose target object was written, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Only between contracts that are equal in this, the step SHALL use the one stored under its own reference, and the engine the first one the lookup returns. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
+When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract of the source object itself before one of a sub-object with the same origin id, a contract whose target object was written, a contract whose object `markEnded` or `keepAndFlag` marked as gone from the source, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Only between contracts that are equal in this, the step SHALL use the one stored under its own reference, and the engine the first one the lookup returns. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
 For a sub-object the engine SHALL use the contract of a sub-object before one of a source object with the same origin id.
 A reference that resolves to no synchronization is looked up under itself only.
 
@@ -1807,6 +1807,13 @@ When OpenRegister finds no synchronization for the reference or fails to read it
 - **WHEN** the source reports that record as destroyed
 - **THEN** the object of that contract is handled as the synchronization's destruction or disappearance policy says
 - **AND** a contract of another synchronization is never used
+
+#### Scenario: the engine and the flow do not mark each other's object as gone
+
+- **GIVEN** a synchronization with the disappearance policy `keepAndFlag` or `markEnded`, and contracts for one origin id under both the slug and the uuid, each with its own target object
+- **WHEN** the flow with its sweep and the engine run in turn
+- **THEN** every run uses the same object, and that object is never marked as gone from the source
+- **AND** when a marked contract is the only one for an origin id that returns, the run uses its object again
 
 #### Scenario: a claimed contract does not replace a written object
 

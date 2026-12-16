@@ -126,11 +126,25 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	private bool $synchronizationFilterIgnored = false;
 
 	/**
+	 * The target uuids that were marked as gone from the source, in order.
+	 *
+	 * @var string[]
+	 */
+	private array $absentTargets = [];
+
+	/**
 	 * Whether writing item N also writes a sub-object that has origin id N + 1.
 	 *
 	 * @var bool
 	 */
 	private bool $withSubObjects = false;
+
+	/**
+	 * Source configuration the synchronization has for every run.
+	 *
+	 * @var array
+	 */
+	private array $extraSourceConfig = [];
 
 	/**
 	 * Where a write fails: `claim`, `target` or nowhere. The slug contracts are found again after it.
@@ -291,7 +305,13 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 				if ($schema === 'synchronization_contract') {
 					$this->failWhenAsked('claim');
 					$object['uuid'] = $key;
+					// OpenRegister stores only what the contract schema declares.
+					unset($object['absentAtSource'], $object['sourceAbsentSince'], $object['endedAt'], $object['sourceLastSeen']);
 					$this->contractStore[$key] = $object;
+				}
+
+				if ($schema === '2' && ($object['absentAtSource'] ?? false) === true) {
+					$this->absentTargets[] = $key;
 				}
 
 				return ObjectServiceMockBuilder::objectEntity($this, is_array($object) ? $object : [], $key);
@@ -374,7 +394,7 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			'sourceType' => 'api',
 			'targetType' => 'register/schema',
 			'targetId' => '1/2',
-			'sourceConfig' => ['endpoint' => '/items', 'resultsPosition' => 'items', 'usesPagination' => true],
+			'sourceConfig' => ['endpoint' => '/items', 'resultsPosition' => 'items', 'usesPagination' => true] + $this->extraSourceConfig,
 		];
 	}//end synchronization()
 
@@ -1342,4 +1362,63 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$this->assertSame('sub-2', $targetObject['line']['id']);
 		$this->assertSame('item-2', $targetObject['id']);
 	}//end testASubObjectAndAnItemWithTheSameOriginIdKeepTheirOwnObject()
+
+	/**
+	 * The policies that keep an object, each with the kind of run that goes first.
+	 *
+	 * @return array<string, array{0: string, 1: string[]}>
+	 */
+	public static function keepingPolicies(): array {
+		return [
+			'keepAndFlag, engine first' => ['keepAndFlag', ['engine', 'flow']],
+			'keepAndFlag, flow first' => ['keepAndFlag', ['flow', 'engine']],
+			'markEnded, engine first' => ['markEnded', ['engine', 'flow']],
+			'markEnded, flow first' => ['markEnded', ['flow', 'engine']],
+		];
+	}//end keepingPolicies()
+
+	/**
+	 * Six alternating runs use one object and never mark it as gone from the source.
+	 *
+	 * @param string   $policy The disappearance policy.
+	 * @param string[] $kinds  The kinds of run, in turn.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('keepingPolicies')]
+	public function testFlowAndEngineDoNotMarkEachOthersObjectAsGone(string $policy, array $kinds): void {
+		$this->extraSourceConfig = ['disappearancePolicy' => $policy];
+		$this->storeContract(self::SYNC_ID, 'o-1', 'target-engine');
+		$this->storeContract(self::SLUG, 'o-1', 'target-flow');
+		$objects = [['id' => 'o-1', 'name' => 'Double']];
+		$this->serveObjects($objects);
+
+		foreach ([...$kinds, ...$kinds, ...$kinds] as $kind) {
+			$kind === 'flow' ? $this->runFlowWithSweep($objects) : $this->runEngine();
+		}
+
+		$used = 'target-' . $kinds[0];
+		$this->assertCount(6, $this->absentTargets, 'every run had a cleanup pass');
+		$this->assertNotContains($used, $this->absentTargets);
+		$this->assertContains($this->contractStore['contract-of-' . $used]['targetLastAction'], ['create', 'update', 'updated']);
+	}//end testFlowAndEngineDoNotMarkEachOthersObjectAsGone()
+
+	/**
+	 * A source object that returns gets its marked object back, and the mark is gone from the contract.
+	 *
+	 * @return void
+	 */
+	public function testAReturningSourceObjectUsesItsMarkedObjectAgain(): void {
+		$this->extraSourceConfig = ['disappearancePolicy' => 'keepAndFlag'];
+		$this->storeContract(self::SYNC_ID, 'o-1', 'target-1');
+		$this->service->deleteInvalidObjects(synchronization: $this->synchronization(), synchronizedTargetIds: [], forceDeletion: true);
+		$this->assertSame('keepAndFlag', $this->contractStore['contract-of-target-1']['targetLastAction']);
+
+		$this->serveObjects([['id' => 'o-1', 'name' => 'Back']]);
+		$this->runEngine();
+
+		$this->assertSame(['target-1'], $this->targets);
+		$this->assertSame('target-1', $this->contractStore['contract-of-target-1']['targetId']);
+		$this->assertSame('create', $this->contractStore['contract-of-target-1']['targetLastAction']);
+	}//end testAReturningSourceObjectUsesItsMarkedObjectAgain()
 }//end class

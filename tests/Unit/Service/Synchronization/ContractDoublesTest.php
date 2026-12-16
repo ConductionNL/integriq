@@ -60,6 +60,11 @@ class ContractDoublesTest extends TestCase {
 			],
 			'a source object without a target before a sub-object' => [[$subObject, $contract('engine', 'delete', null)], null, ['engine'], 'engine'],
 			'a claimed source object before a sub-object' => [[$subObject, $contract('engine', 'claimed')], null, [], 'engine'],
+			'written before kept and flagged' => [[$contract('engine', 'keepAndFlag'), $flow], 'engine', [], 'flow'],
+			'written before ended' => [[$contract('engine', 'markEnded'), $flow], 'engine', [], 'flow'],
+			'written before absent' => [[array_merge($engine, ['absentAtSource' => true]), $flow], 'engine', [], 'flow'],
+			'flagged before claimed' => [[$contract('engine', 'claimed'), $contract('flow', 'keepAndFlag')], 'engine', [], 'flow'],
+			'flagged when there is no other' => [[$contract('engine', 'markEnded')], null, [], 'engine'],
 			'another one when there is no own contract' => [[$other], null, ['engine', 'flow'], 'other'],
 		];
 	}//end preferredContracts()

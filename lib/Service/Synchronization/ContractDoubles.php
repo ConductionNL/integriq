@@ -44,11 +44,19 @@ class ContractDoubles {
 	private const UNWRITTEN_ACTIONS = ['claimed', DisappearancePolicy::DELETE, DisappearancePolicy::PURGE];
 
 	/**
+	 * The `targetLastAction` values of a contract whose object is kept, but marked as gone from the source.
+	 *
+	 * @var string[]
+	 */
+	private const ABSENT_ACTIONS = [DisappearancePolicy::MARK_ENDED, DisappearancePolicy::KEEP_AND_FLAG];
+
+	/**
 	 * The contract to use for one origin id.
 	 *
 	 * In this order: a contract of the synchronization itself, a contract that is
-	 * not of a sub-object, a contract whose object is written, a contract that only
-	 * has a target uuid, the contract under $reference, the first one.
+	 * not of a sub-object, a contract whose object is written, one whose object is
+	 * marked as gone from the source, a contract that only has a target uuid, the
+	 * contract under $reference, the first one.
 	 *
 	 * @param array<int, array> $contracts      The contract payloads of one origin id.
 	 * @param string|null       $reference      The synchronization reference to prefer, if any.
@@ -270,7 +278,7 @@ class ContractDoubles {
 	}//end isSubObject()
 
 	/**
-	 * How sure a contract is of its target object: 2 written, 1 only a uuid, 0 none.
+	 * How sure a contract is of its target object: 3 written, 2 marked as gone from the source, 1 only a uuid, 0 none.
 	 *
 	 * @param array $contract The contract payload.
 	 *
@@ -285,6 +293,10 @@ class ContractDoubles {
 			return 1;
 		}
 
-		return 2;
+		if (in_array(($contract['targetLastAction'] ?? null), self::ABSENT_ACTIONS, true) === true || empty($contract['absentAtSource']) === false) {
+			return 2;
+		}
+
+		return 3;
 	}//end targetRank()
 }//end class
