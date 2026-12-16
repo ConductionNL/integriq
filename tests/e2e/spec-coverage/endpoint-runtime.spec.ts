@@ -34,9 +34,27 @@ test.describe('REQ-EP-UI-001: Endpoints list page mounts', () => {
 		page,
 	}) => {
 		await page.goto(`${APP_BASE}/endpoints`, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-		const html = await page.locator('main').first().innerHTML()
-		expect(html.length).toBeGreaterThan(100)
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The navigation item is on screen, and the Endpoints index itself
+		// (not a fallback page) shows its heading, manifest columns and rows.
+		await expect(
+			page.getByRole('navigation').getByRole('link', { name: 'Endpoints', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			main.getByRole('heading', { name: 'Endpoints', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const column of ['Name', 'HTTP Method', 'Endpoint Path', 'Target Type', 'Updated At']) {
+			await expect(
+				main
+					.getByRole('columnheader')
+					.filter({ has: page.getByText(column, { exact: true }) })
+					.first(),
+				`column "${column}" must render`,
+			).toBeVisible({ timeout: 15_000 })
+		}
+		await expect(main.getByRole('row').nth(1)).toBeVisible({ timeout: 15_000 })
+		await expect(main.getByText(/Showing \d+ of \d+/)).toBeVisible()
 	})
 })
 
