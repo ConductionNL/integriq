@@ -121,7 +121,6 @@ test.describe('admin webhook connections: account', () => {
 			),
 			row.getByRole('button', { name: 'Save' }).click(),
 		])
-		const answer = await response.text()
 		expect(response.status()).toBeLessThan(300)
 
 		const after = await (await request.get(LIST_URL, { headers: OCS })).json()

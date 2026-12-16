@@ -14,7 +14,7 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
-import { createObject, deleteObject, findAll, makeApiClient } from './workflows/_fixture.ts'
+import { deleteObject, findAll, makeApiClient } from './workflows/_fixture.ts'
 
 const runId = `epmodal-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 

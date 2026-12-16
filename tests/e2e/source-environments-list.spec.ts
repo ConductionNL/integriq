@@ -15,7 +15,7 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
-import { OR_BASE, createObject, deleteObject, idOf, makeApiClient, makeRunId } from './workflows/_fixture.ts'
+import { createObject, deleteObject, idOf, makeApiClient, makeRunId, OR_BASE } from './workflows/_fixture.ts'
 
 const RUN = makeRunId()
 const NAME = `e2e-env-source-${RUN}`
