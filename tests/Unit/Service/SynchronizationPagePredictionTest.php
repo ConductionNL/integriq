@@ -95,7 +95,11 @@ class SynchronizationPagePredictionTest extends TestCase {
 
 		$keys = $this->createMock(SynchronizationContractKeys::class);
 		$keys->method('widen')->willReturnCallback(
-			static fn (array $filters): array => array_merge($filters, ['synchronizationId' => [self::UUID, self::SLUG]])
+			function (array $filters): array {
+				// The synchronization's own id is what gets widened.
+				$this->assertSame(self::UUID, $filters['synchronizationId']);
+				return array_merge($filters, ['synchronizationId' => [self::UUID, self::SLUG]]);
+			}
 		);
 
 		$container = $this->createMock(ContainerInterface::class);

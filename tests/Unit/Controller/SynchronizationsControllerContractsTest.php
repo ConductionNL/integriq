@@ -73,7 +73,11 @@ class SynchronizationsControllerContractsTest extends TestCase {
 
 		$contractKeys = $this->createMock(SynchronizationContractKeys::class);
 		$contractKeys->method('widen')->willReturnCallback(
-			static fn (array $filters): array => array_merge($filters, ['synchronizationId' => $identifiers])
+			function (array $filters) use ($identifiers): array {
+				// The route's id is what gets widened.
+				$this->assertSame(self::UUID, $filters['synchronizationId']);
+				return array_merge($filters, ['synchronizationId' => $identifiers]);
+			}
 		);
 
 		$l = $this->createMock(IL10N::class);
