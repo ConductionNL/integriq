@@ -638,7 +638,7 @@ class LtiPlatformLaunchTest extends TestCase {
 		);
 
 		return new LtiCustomParameterReader(
-			new SynchronizationContractService($objectService, new SynchronizationContractKeys($objectService)),
+			new SynchronizationContractService($objectService, new SynchronizationContractKeys($objectService, new NullLogger(), $this->createMock(ITimeFactory::class))),
 			$objectService,
 			new NullLogger()
 		);

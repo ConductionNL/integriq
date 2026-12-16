@@ -1723,6 +1723,8 @@ When one origin id has a contract under more than one identifier, the
 `openconnector.contract` step SHALL use the one stored under its own reference.
 A reference that resolves to no synchronization is looked up under itself only.
 
+When OpenRegister finds no synchronization for the reference or fails to read it, the lookup SHALL use the reference alone for at most 60 seconds before it asks again, and SHALL log a warning for every failure OpenRegister does not report as "not found".
+
 @e2e exclude backend contract lookup internals — covered by PHPUnit, not browser UI
 
 #### Scenario: the sweep finds the contracts a flow stored under the slug
