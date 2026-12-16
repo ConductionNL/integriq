@@ -648,6 +648,26 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	}//end ownIdentifiers()
 
 	/**
+	 * The sweep for the uuid deletes the object of a contract the flow stored under the slug.
+	 *
+	 * @return void
+	 */
+	public function testSweepDeletesTheMissingObjectOfAContractStoredUnderTheSlug(): void {
+		$this->storeContract(self::SLUG, 'o-present', 'target-present');
+		$this->storeContract(self::SLUG, 'o-missing', 'target-missing');
+
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: $this->synchronization(),
+			synchronizedTargetIds: ['target-present']
+		);
+
+		$this->assertSame(1, $deleted);
+		$this->assertSame(['target-present'], $this->targets);
+		$this->assertNull($this->contractStore['contract-of-target-missing']['targetId']);
+		$this->assertSame('target-present', $this->contractStore['contract-of-target-present']['targetId']);
+	}//end testSweepDeletesTheMissingObjectOfAContractStoredUnderTheSlug()
+
+	/**
 	 * Store one contract per identifier for each of a number of source objects.
 	 *
 	 * @param int $count The number of source objects.
