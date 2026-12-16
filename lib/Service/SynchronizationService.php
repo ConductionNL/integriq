@@ -1272,14 +1272,28 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function preferredContract(array $contracts, ?string $synchronizationId = null): ?array {
 		$ownIdentifiers = [];
 		if ($synchronizationId !== null && count($contracts) > 1) {
-			$ownIdentifiers = [$synchronizationId];
-			if ($this->synchronizationContractService !== null) {
-				$ownIdentifiers = $this->synchronizationContractService->identifiersOf(reference: $synchronizationId);
-			}
+			$ownIdentifiers = $this->contractIdentifiers(synchronizationId: $synchronizationId);
 		}
 
 		return ContractDoubles::preferred(contracts: $contracts, ownIdentifiers: $ownIdentifiers);
 	}//end preferredContract()
+
+	/**
+	 * Every identifier a synchronization's contracts are stored under.
+	 *
+	 * @param string $synchronizationId The synchronization.
+	 *
+	 * @return string[]
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	private function contractIdentifiers(string $synchronizationId): array {
+		if ($this->synchronizationContractService === null) {
+			return [$synchronizationId];
+		}
+
+		return $this->synchronizationContractService->identifiersOf(reference: $synchronizationId);
+	}//end contractIdentifiers()
 
 	/**
 	 * Read-only diagnostic: surface duplicate contracts for one (synchronizationId, originId) pair.
@@ -6516,14 +6530,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param list<string> $originIds         The candidates, in order.
 	 *
 	 * @return array|null
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	private function findDestroyedContract(string $synchronizationId, array $originIds): ?array {
+		$identifiers = $this->contractIdentifiers(synchronizationId: $synchronizationId);
 		foreach ($originIds as $originId) {
 			$matches = [];
 			$this->findContractBySyncAndOrigin(synchronizationId: $synchronizationId, originId: (string)$originId, allMatches: $matches);
 			$own = array_filter(
 				$matches,
-				static fn (array $match): bool => (string)($match['synchronizationId'] ?? '') === $synchronizationId
+				static fn (array $match): bool => in_array((string)($match['synchronizationId'] ?? ''), $identifiers, true)
 					&& (string)($match['originId'] ?? '') === (string)$originId
 			);
 			if ($own !== []) {

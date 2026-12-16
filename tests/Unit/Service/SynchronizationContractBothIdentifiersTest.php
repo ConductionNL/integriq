@@ -119,6 +119,13 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	private bool $slugContractsHidden = false;
 
 	/**
+	 * Whether contract lookups return the contracts of every synchronization.
+	 *
+	 * @var bool
+	 */
+	private bool $synchronizationFilterIgnored = false;
+
+	/**
 	 * Where a write fails: `claim`, `target` or nowhere. The slug contracts are found again after it.
 	 *
 	 * @var string
@@ -260,6 +267,10 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 
 				if (($filters['schema'] ?? null) !== 'synchronization_contract') {
 					return ['results' => [], 'total' => 0];
+				}
+
+				if ($this->synchronizationFilterIgnored === true) {
+					unset($filters['synchronizationId']);
 				}
 
 				$matches = [];
@@ -537,6 +548,36 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$this->assertSame('target-live', $outcome['targetId']);
 		$this->assertNotContains('target-live', $this->targets);
 	}//end testDestructionNoticePrefersAContractWithATarget()
+
+	/**
+	 * A destruction notice reaches the object of a contract a flow stored under the slug.
+	 *
+	 * @return void
+	 */
+	public function testDestructionNoticeFindsAContractStoredUnderTheSlug(): void {
+		$this->storeContract(self::SLUG, 'o-1', 'target-flow');
+		$this->storeContract(self::SLUG, 'o-2', 'target-other-record');
+
+		$outcome = $this->service->applySourceDestruction($this->synchronization(), ['o-1'], null);
+
+		$this->assertSame('target-flow', $outcome['targetId']);
+		$this->assertSame(['target-other-record'], $this->targets);
+	}//end testDestructionNoticeFindsAContractStoredUnderTheSlug()
+
+	/**
+	 * A destruction notice leaves another synchronization's object alone, even when the lookup returns its contract.
+	 *
+	 * @return void
+	 */
+	public function testDestructionNoticeIgnoresAnotherSynchronizationsContract(): void {
+		$this->storeContract('another-synchronization', 'o-1', 'target-other');
+		$this->synchronizationFilterIgnored = true;
+
+		$outcome = $this->service->applySourceDestruction($this->synchronization(), ['o-1'], null);
+
+		$this->assertSame(SynchronizationService::DESTRUCTION_NO_CONTRACT, $outcome['outcome']);
+		$this->assertSame(['target-other'], $this->targets);
+	}//end testDestructionNoticeIgnoresAnotherSynchronizationsContract()
 
 	/**
 	 * Every state the engine's contract can be in that must not win from a written flow object.

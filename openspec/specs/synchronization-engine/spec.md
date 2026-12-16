@@ -1788,6 +1788,13 @@ When OpenRegister finds no synchronization for the reference or fails to read it
 - **THEN** one target object is left, and it keeps the same uuid in every later run
 - **AND** no run takes the contract whose object was deleted to create a new object
 
+#### Scenario: a destruction notice finds the contract a flow stored under the slug
+
+- **GIVEN** a contract for an origin id stored only under the synchronization's slug
+- **WHEN** the source reports that record as destroyed
+- **THEN** the object of that contract is handled as the synchronization's destruction or disappearance policy says
+- **AND** a contract of another synchronization is never used
+
 #### Scenario: a claimed contract does not replace a written object
 
 - **GIVEN** an engine contract that was claimed but whose object was never written, and a flow contract whose object exists, for one origin id
