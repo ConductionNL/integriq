@@ -113,8 +113,9 @@ class ContractDoubles {
 	 *
 	 * The numbers count source objects, so a source object with several contracts
 	 * weighs the same as one with a single contract. The contract of a sub-object is
-	 * no duplicate of a source object with the same origin id: it counts on its own,
-	 * and as disappeared, because a run does not report the sub-objects it wrote.
+	 * no duplicate of a source object with the same origin id: it counts on its own.
+	 * Only what the pass retires counts as disappeared, so a sub-object whose origin
+	 * id is still there (it is spared) does not push the ratio guard over its limit.
 	 *
 	 * @param array<int, array> $contracts     The synchronization's contracts.
 	 * @param array             $keptTargetIds The target ids the run kept.
@@ -122,7 +123,7 @@ class ContractDoubles {
 	 *
 	 * @return array{retire: string[], doubles: array<array-key, array<int, string[]>>, candidates: int, total: int} The targets to retire, the
 	 *         targets to check first with, per source object they belong to, its kept targets, and the number of source objects and
-	 *         sub-objects that count as disappeared and of those that have a target.
+	 *         sub-objects the pass retires and of those that have a target.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
 	 */
@@ -142,7 +143,7 @@ class ContractDoubles {
 			}
 
 			$isGone = (isset($isThere[$origin['originId']]) === false);
-			$candidates += (int)($isGone === true || $origin['isSubObject'] === true);
+			$candidates += (int)$isGone;
 			if ($isGone === true) {
 				$retire[] = $origin['missing'];
 				continue;

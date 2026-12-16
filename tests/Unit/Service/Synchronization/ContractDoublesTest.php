@@ -141,7 +141,7 @@ class ContractDoublesTest extends TestCase {
 				[['shared', 'a'], ['shared', 'b'], ['b1', 'b'], ['shared', 'c']], ['b1'], ['a'], $plan([], ['shared' => [[], ['b1']]], 1, 3),
 			],
 			'a sub-object next to a source object with its origin id' => [
-				[['a1', 'a'], ['sub', 'a', true]], ['a1'], [], $plan([], ['sub' => [[]]], 1, 2),
+				[['a1', 'a'], ['sub', 'a', true]], ['a1'], [], $plan([], ['sub' => [[]]], 0, 2),
 			],
 			'a sub-object with an origin id of its own' => [[['a1', 'a'], ['sub', 'b', true]], ['a1'], ['a'], $plan(['sub'], [], 1, 2)],
 			'a sub-object and its source object both gone' => [[['a1', 'a'], ['sub', 'a', true]], [], [], $plan(['a1', 'sub'], [], 2, 2)],

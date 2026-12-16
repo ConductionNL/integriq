@@ -592,7 +592,7 @@ parameter (which bypasses unchanged-hash skipping and is already applied
 automatically by event-driven re-syncs) so that automatic re-syncs can never
 silently bypass this guard.
 
-A source object SHALL count once in this ratio, however many contracts it has (REQ-027). The contract of a sub-object (`sourceConfig.subObjects`) is not a duplicate of a source object with the same origin id: it SHALL count on its own, and as disappeared, because a run does not report which sub-objects it wrote.
+A source object SHALL count once in this ratio, however many contracts it has (REQ-027). The contract of a sub-object (`sourceConfig.subObjects`) is not a duplicate of a source object with the same origin id: it SHALL count on its own. Only a target the deletion pass would retire SHALL count as disappeared, so a sub-object whose origin id is still in the source, and which therefore stays, SHALL NOT push the ratio over the threshold.
 
 A source object is still there when the run saw its origin id in the source or kept a target of one of its contracts. An item the synchronization's conditions reject does not count as seen, nor does an empty origin id. The system SHALL retire another target of a source object that is still there only when that target and a kept target of that same source object are both confirmed to exist in the target register and schema. A lookup that fails, an object in another register or schema, and a register or schema that cannot be compared all count as "not confirmed". It SHALL check this just before it retires that target, not once for the whole pass. Otherwise the system SHALL leave the target alone, with or without `forceDeletion`, and SHALL log a warning. When the system deletes or purges a target, it SHALL empty the `targetId` of every contract of the synchronization that names it, and a policy that keeps the target SHALL mark every such contract. When OpenRegister reports that it did not delete the target and the target can still exist, the system SHALL leave every such contract as it was, log a warning and not count the target as deleted. For a `nextcloud-table` target, where this existence is not checked, such a row SHALL always be left alone.
 
@@ -693,11 +693,11 @@ A source object is still there when the run saw its origin id in the source or k
 - WHEN a complete run keeps the targets of all 12 source objects
 - THEN no sub-object of a source object that is still there is deleted, also when another run retires other targets
 
-#### Scenario: sub-objects do not hide a mass disappearance
+#### Scenario: spared sub-objects do not trip the guard
 
 - GIVEN a synchronization with 40 source objects and 2 sub-objects that have the origin id of a source object
 - WHEN a complete run no longer finds 3 of the source objects
-- THEN the ratio is 5 of 42, above the 10% default, and no objects are deleted
+- THEN the ratio is 3 of 42, under the 10% default, the 3 objects are deleted, and both sub-objects stay
 
 #### Scenario: an object the run saw but failed to write stays
 

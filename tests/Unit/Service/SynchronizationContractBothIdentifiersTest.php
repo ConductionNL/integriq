@@ -1295,7 +1295,7 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$this->serveObjects($objects);
 		$this->runEngine();
 		$items = array_values(array_diff($this->targets, $subObjects));
-		$this->runEngine(['deletionRatioThreshold' => 0.9]);
+		$this->runEngine();
 
 		$this->assertCount(12, $items);
 		// Item 13 does not exist, so the run cannot know that `sub-13` is still there.
@@ -1352,11 +1352,11 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	}//end testADuplicateIsDeletedOnlyInTheTargetSchema()
 
 	/**
-	 * Sub-objects do not hide items that really disappeared: the guard trips as it does when each contract counts.
+	 * Spared sub-objects do not count as disappeared, so they do not make the guard block the items that really disappeared.
 	 *
 	 * @return void
 	 */
-	public function testSubObjectsDoNotHideAMassDisappearance(): void {
+	public function testSparedSubObjectsDoNotTripTheGuard(): void {
 		$kept = [];
 		for ($number = 1; $number <= 40; $number++) {
 			$this->storeContract(self::SYNC_ID, (string)$number, 'item-' . $number);
@@ -1365,10 +1365,9 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			}
 		}
 
-		// 3 of 40 items is under 10%; with the two sub-objects it is 5 of 42.
+		// 3 of 42 is under 10%: the two sub-objects have the origin ids of kept items, so they stay and do not count.
 		$this->storeSubObjectContract('10');
 		$this->storeSubObjectContract('20');
-		$before = $this->targets;
 
 		$guardInfo = null;
 		$deleted = $this->service->deleteInvalidObjects(
@@ -1377,10 +1376,12 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			guardInfo: $guardInfo
 		);
 
-		$this->assertSame(0, $deleted);
-		$this->assertSame([5, 42], [$guardInfo['candidateCount'], $guardInfo['totalContracts']]);
-		$this->assertSame($before, $this->targets);
-	}//end testSubObjectsDoNotHideAMassDisappearance()
+		$this->assertSame(3, $deleted);
+		$this->assertFalse($guardInfo['guarded'], 'the guard did not trip');
+		$this->assertSame(3 / 42, $guardInfo['ratio']);
+		$this->assertSame([], array_intersect(['item-1', 'item-2', 'item-3'], $this->targets), 'the disappeared items are gone');
+		$this->assertCount(39, $this->targets, 'the 37 kept items and both sub-objects stay');
+	}//end testSparedSubObjectsDoNotTripTheGuard()
 
 	/**
 	 * An item whose object was deleted gets a new one and does not take over the sub-object with its origin id.
