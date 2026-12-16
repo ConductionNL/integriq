@@ -3,8 +3,28 @@ name: l10n
 on:
   push:
     branches: [main, 'stable*']
+    paths:
+      - 'l10n/**'
+      - 'src/**'
+      - 'lib/**'
+      - 'templates/**'
+      - 'appinfo/**'
+      - 'tests/l10n/**'
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/l10n.yml'
   pull_request:
     branches: [main, 'stable*']
+    paths:
+      - 'l10n/**'
+      - 'src/**'
+      - 'lib/**'
+      - 'templates/**'
+      - 'appinfo/**'
+      - 'tests/l10n/**'
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/l10n.yml'
 
 permissions:
   contents: read
