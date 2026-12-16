@@ -1,3 +1,5 @@
+import type { APIRequestContext } from '@playwright/test'
+
 /*
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -19,13 +21,13 @@ const DSO_URL = '/index.php/settings/admin/integriq#government'
 test.describe('intake handler group warning', () => {
 	test.describe.configure({ mode: 'serial' })
 
-	async function members(request: import('@playwright/test').APIRequestContext, group: string): Promise<string[]> {
+	async function members(request: APIRequestContext, group: string): Promise<string[]> {
 		const res = await request.get(`/ocs/v2.php/cloud/groups/${group}?format=json`, { headers: HEADERS, failOnStatusCode: false })
 		expect(res.status(), `group ${group} must exist`).toBe(200)
 		return (await res.json()).ocs.data.users as string[]
 	}
 
-	async function setMember(request: import('@playwright/test').APIRequestContext, group: string, on: boolean): Promise<void> {
+	async function setMember(request: APIRequestContext, group: string, on: boolean): Promise<void> {
 		const url = '/ocs/v2.php/cloud/users/admin/groups?format=json'
 		const res = on
 			? await request.post(url, { headers: HEADERS, form: { groupid: group }, failOnStatusCode: false })
