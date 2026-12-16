@@ -23,8 +23,17 @@ MUST include the duplicate targets REQ-010 would retire in that run. Removals
 MUST only be listed when REQ-010 would allow a deletion in that run, so none
 when its deletion-ratio guard would stop the run. The run that an accept
 starts does not carry `forceDeletion`, so the request of a paused run MUST
-list what that run removes without it. A run
+list what that run removes without it. The change set MUST read the source
+as the run does: an object the conditions reject is not seen; an object
+whose extra data or mapping fails is seen and keeps its target; an object
+without an origin id means no removals are listed. A run
 MUST NOT write any target object while it builds the change set.
+
+#### Scenario: an object that fails to map keeps its target in the change set
+- GIVEN a gated synchronization whose mapping fails for one source object that has a target
+- WHEN the run pauses at the gate
+- THEN the change set does not list that target as removed and it does not count towards the deletion-ratio guard
+- AND the run that an accept starts keeps that target too
 
 #### Scenario: an administrator sees what a case type re-import would change
 - GIVEN a gated case type synchronization and a source where one case type gained a status type and one was withdrawn

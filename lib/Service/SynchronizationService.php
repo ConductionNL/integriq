@@ -3743,10 +3743,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * against the target its contract points at, plus the targets the
 	 * source no longer carries and the duplicates of those it does.
 	 *
-	 * Reads only. The preview runs the extra-data fetch and the mapping, not
-	 * the `before` rules: a rule may call out or write, and nothing may be
-	 * written before the accept (design D3). An object that cannot be read or
-	 * mapped is left out; the write loop dead-letters it as it always has.
+	 * Reads only. The preview runs the extra-data fetch, the conditions and the
+	 * mapping, not the `before` rules: a rule may call out or write, and nothing
+	 * may be written before the accept (design D3). It reads the source as the run
+	 * does: an object the conditions reject is not seen, so its target can go; an
+	 * object that cannot be read or mapped is left out of the entries (the write
+	 * loop dead-letters it) but is seen and keeps its target; and an object
+	 * without an origin id makes the run delete nothing. Conditions that read the
+	 * run's `flowToken` cannot be evaluated here, because a preview has none.
 	 *
 	 * @param array $synchronization The gated synchronization.
 	 * @param array $objectList The fetched source objects.
@@ -3782,6 +3786,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$entries = [];
 		$seen = [];
+		$failedTargets = [];
+		$unattributed = 0;
+		$extraDataFirst = in_array(($sourceConfig[$this::EXTRA_DATA_BEFORE_CONDITIONS_LOCATION] ?? false), [true, 'true'], true);
 		foreach ($objectList as $object) {
 			if (is_array($object) === false) {
 				$object = ['value' => $object];
@@ -3789,14 +3796,36 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 			try {
 				$originId = $this->getOriginId(synchronization: $synchronization, object: $object);
-				$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
+			} catch (\Throwable) {
+				// The run cannot tell which target such an item keeps, so it deletes nothing.
+				$unattributed++;
+				continue;
+			}
+
+			try {
+				if ($extraDataFirst === true) {
+					$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
+				}
+
+				// The run skips an item its conditions reject without seeing it.
+				if ($this->previewMeetsConditions(synchronization: $synchronization, object: $object) === false) {
+					continue;
+				}
+
+				if ($extraDataFirst === false) {
+					$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
+				}
+
 				$mapped = $object;
 				if ($mapping !== null) {
 					$mapped = $this->mappingService->executeMapping(mapping: $mapping, input: $object);
 				}
 			} catch (\Throwable $exception) {
+				// The run keeps the target of an item that fails (keepTargetOfFailedItem()).
+				$seen[$originId] = true;
+				$failedTargets = [...$failedTargets, ...array_column(($contractIndex[$originId] ?? []), 'targetId')];
 				continue;
-			}
+			}//end try
 
 			$seen[$originId] = true;
 			$targetId = ($this->preferredContract(contracts: ($contractIndex[$originId] ?? []), synchronizationId: $synchronizationId)['targetId'] ?? null);
@@ -3809,12 +3838,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}//end foreach
 
 		$removed = [];
-		if ($removalsAllowed === true) {
+		if ($removalsAllowed === true && $unattributed === 0) {
 			$run = new DeletionRun();
 			$run->synchronization = $synchronization;
 			$run->synchronizationId = $synchronizationId;
 			$run->sourceConfig = $sourceConfig;
-			$run->keptTargetIds = array_filter(array_column($entries, 'targetId'));
+			$run->keptTargetIds = array_values(array_filter([...array_column($entries, 'targetId'), ...$failedTargets]));
 			$run->seenOriginIds = array_keys($seen);
 			$run->deleteRestriction = (bool)($sourceConfig['restrictDeletion'] ?? false);
 			$run->forceDeletion = $forceDeletion;
@@ -3825,6 +3854,28 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return (new ChangeSetBuilder())->build(entries: $entries, removed: $removed, removalsAllowed: $removalsAllowed);
 	}//end buildGateChangeSet()
+
+	/**
+	 * Whether a source item meets the synchronization's conditions, as the run decides it, without a flow token.
+	 *
+	 * @param array $synchronization The synchronization.
+	 * @param array $object          The source item.
+	 *
+	 * @return bool True when there are no conditions or they hold.
+	 *
+	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 */
+	private function previewMeetsConditions(array $synchronization, array $object): bool {
+		$conditions = ($synchronization['conditions'] ?? []);
+		if ($conditions === [] || $conditions === null) {
+			return true;
+		}
+
+		return self::conditionsHold(
+			conditions: $conditions,
+			data: $this->encodeArrayKeys(array: $object, toReplace: '.', replacement: '&#46;')
+		);
+	}//end previewMeetsConditions()
 
 	/**
 	 * The targets a gated run would remove: those of source objects the fetch no

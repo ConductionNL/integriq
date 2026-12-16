@@ -135,6 +135,20 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	private array $absentTargets = [];
 
 	/**
+	 * The mapping service; it maps an item to itself unless its id is in $unmappable.
+	 *
+	 * @var MappingService&MockObject
+	 */
+	private $mappingService;
+
+	/**
+	 * The source ids whose mapping throws.
+	 *
+	 * @var string[]
+	 */
+	private array $unmappable = [];
+
+	/**
 	 * Every report that the ratio guard tripped: `log` or `event`.
 	 *
 	 * @var string[]
@@ -224,11 +238,22 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			fn ($object, ...$rest) => ObjectServiceMockBuilder::objectEntity($this, $object, 'run-log')
 		);
 
+		$this->mappingService = $this->createMock(MappingService::class);
+		$this->mappingService->method('executeMapping')->willReturnCallback(
+			function ($mapping, array $input): array {
+				if (in_array(($input['id'] ?? null), $this->unmappable, true) === true) {
+					throw new RuntimeException('the mapping failed');
+				}
+
+				return $input;
+			}
+		);
+
 		$this->service = $this->getMockBuilder(SynchronizationService::class)
 			->setConstructorArgs(
 				[
 					$this->callService,
-					$this->createMock(MappingService::class),
+					$this->mappingService,
 					$container,
 					$orObjectService,
 					$this->createMock(ObjectService::class),
@@ -1593,6 +1618,77 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$uuid = 'second-contract-of-' . $targetId;
 		$this->contractStore[$uuid] = array_merge($this->contractStore['contract-of-' . $targetId], ['uuid' => $uuid]);
 	}//end storeSecondContractOf()
+
+	/**
+	 * An item whose mapping fails is seen in the preview, as in the run: its target is not listed and does not trip the guard.
+	 *
+	 * @return void
+	 */
+	public function testTheChangeSetKeepsTheTargetOfAnItemThatFailsToMap(): void {
+		$objects = [['id' => 'broken']];
+		$this->storeContract(self::SYNC_ID, 'broken', 'target-broken');
+		for ($number = 1; $number <= 9; $number++) {
+			$objects[] = ['id' => 'other-' . $number];
+			$this->storeContract(self::SYNC_ID, 'other-' . $number, 'target-other-' . $number);
+		}
+
+		// 1 of 11 disappeared is under 10%; counted as gone, the broken item would make it 2 of 11.
+		$this->storeContract(self::SYNC_ID, 'gone', 'target-gone');
+		$this->unmappable = ['broken'];
+		$synchronization = $this->synchronization() + ['sourceTargetMapping' => 'mapping-1'];
+		$before = $this->targets;
+
+		$changeSet = $this->callEngine('buildGateChangeSet', $synchronization, $objects, true);
+		$this->serveObjects($objects);
+		$this->service->synchronize(synchronization: $synchronization);
+
+		$this->assertSame([['originId' => 'gone', 'targetId' => 'target-gone']], $changeSet['removed']);
+		$this->assertSame(['target-gone'], array_values(array_diff($before, $this->targets)), 'the run removes the same');
+	}//end testTheChangeSetKeepsTheTargetOfAnItemThatFailsToMap()
+
+	/**
+	 * An item the conditions reject is not seen in the preview, as in the run: its target is listed as removed.
+	 *
+	 * @return void
+	 */
+	public function testTheChangeSetListsTheTargetOfAnItemTheConditionsReject(): void {
+		$objects = [['id' => 'rejected']];
+		$this->storeContract(self::SYNC_ID, 'rejected', 'target-rejected');
+		for ($number = 1; $number <= 20; $number++) {
+			$objects[] = ['id' => 'other-' . $number];
+			$this->storeContract(self::SYNC_ID, 'other-' . $number, 'target-other-' . $number);
+		}
+
+		$conditions = ['!=' => [['var' => 'id'], 'rejected']];
+		$before = $this->targets;
+
+		$changeSet = $this->callEngine('buildGateChangeSet', array_merge($this->synchronization(), ['conditions' => $conditions]), $objects, true);
+		$this->serveObjects($objects);
+		$this->runEngine([], $conditions);
+
+		$this->assertSame([['originId' => 'rejected', 'targetId' => 'target-rejected']], $changeSet['removed']);
+		$this->assertSame(['target-rejected'], array_values(array_diff($before, $this->targets)), 'the run removes the same');
+	}//end testTheChangeSetListsTheTargetOfAnItemTheConditionsReject()
+
+	/**
+	 * An item without an origin id lists no removals, because the run then deletes nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheChangeSetListsNoRemovalsWhenAnItemHasNoOriginId(): void {
+		$objects = [['name' => 'no id']];
+		for ($number = 1; $number <= 20; $number++) {
+			$objects[] = ['id' => 'other-' . $number];
+			$this->storeContract(self::SYNC_ID, 'other-' . $number, 'target-other-' . $number);
+		}
+
+		// Without the item that has no origin id, `gone` (1 of 21) would be listed.
+		$this->storeContract(self::SYNC_ID, 'gone', 'target-gone');
+
+		$changeSet = $this->callEngine('buildGateChangeSet', $this->synchronization(), $objects, true);
+
+		$this->assertSame([], $changeSet['removed']);
+	}//end testTheChangeSetListsNoRemovalsWhenAnItemHasNoOriginId()
 
 	/**
 	 * The change set of a gated run lists exactly the targets the run then removes.
