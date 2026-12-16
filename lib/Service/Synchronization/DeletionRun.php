@@ -152,9 +152,9 @@ class DeletionRun {
 	public array $purgeInfo = ['purgedCount' => 0, 'purgeRefusals' => []];
 
 	/**
-	 * The contracts being retired, by target id.
+	 * The contracts being retired: per target id, every contract that names it.
 	 *
-	 * @var array
+	 * @var array<array-key, array<int, array>>
 	 */
 	public array $contractsByTargetId = [];
 }//end class

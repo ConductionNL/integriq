@@ -5219,7 +5219,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $contractObjects The contract objects.
 	 * @param array $targetIds       The target ids to read.
 	 *
-	 * @return array{0: array, 1: array} The origin ids and the contracts, both keyed by target id.
+	 * @return array{0: array, 1: array} The origin id and the list of contracts, both keyed by target id.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
 	 */
@@ -5235,7 +5235,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			$sourceIds[$targetId] = ($contract['originId'] ?? null);
-			$contractsByTargetId[$targetId] = $contract;
+			$contractsByTargetId[$targetId][] = $contract;
 		}
 
 		return [$sourceIds, $contractsByTargetId];
@@ -5310,6 +5310,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * `purge` removes the object and its files for good (REQ-SDP-001), `markEnded` and
 	 * `keepAndFlag` keep it and record the absence (REQ-SOR-003), and `delete` deletes it.
+	 * Every contract of the synchronization that names the target follows.
 	 *
 	 * @param DeletionRun $run      The deletion pass, with the contracts to retire by target id.
 	 * @param string|int  $targetId The target object id.
@@ -5319,20 +5320,25 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
 	 */
 	private function retireDisappearedTarget(DeletionRun $run, string|int $targetId): int {
-		$contract = ($run->contractsByTargetId[$targetId] ?? null);
+		$contracts = ($run->contractsByTargetId[$targetId] ?? []);
+		$contract = array_pop($contracts);
 		$targetObject = $this->findTargetInScope(run: $run, targetId: $targetId);
 		if ($targetObject === null || $contract === null) {
 			return 0;
 		}
 
 		if ($run->policy === DisappearancePolicy::PURGE) {
-			$this->purgeTarget(
+			$purged = $this->purgeTarget(
 				synchronization: $run->synchronization,
 				contract: $contract,
 				trigger: self::PURGE_TRIGGER_FULL_RUN,
 				reference: null,
 				purgeInfo: $run->purgeInfo
 			);
+			if ($purged === true) {
+				$this->persistContracts(contracts: $contracts, changes: ['targetId' => null, 'targetLastAction' => DisappearancePolicy::PURGE]);
+			}
+
 			return 0;
 		}
 
@@ -5341,7 +5347,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				policy: $run->policy,
 				applier: $run->applier,
 				targetObject: $targetObject,
-				contract: $contract,
+				contracts: [$contract, ...$contracts],
 				registerId: $run->registerId,
 				schemaId: $run->schemaId,
 				runAt: $run->runAt,
@@ -5353,9 +5359,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$contract = $this->updateTarget(synchronizationContract: $contract, action: 'delete');
 		$this->persistContract(contract: $contract);
+		$this->persistContracts(contracts: $contracts, changes: ['targetId' => null, 'targetLastAction' => DisappearancePolicy::DELETE]);
 
 		return 1;
 	}//end retireDisappearedTarget()
+
+	/**
+	 * Save the same change in several contracts.
+	 *
+	 * Every contract that names a retired target is emptied, so no later run
+	 * creates that target again.
+	 *
+	 * @param array<int, array> $contracts The contracts.
+	 * @param array             $changes   The fields to change.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	private function persistContracts(array $contracts, array $changes): void {
+		foreach ($contracts as $contract) {
+			$this->persistContract(contract: array_merge($contract, $changes));
+		}
+	}//end persistContracts()
 
 	/**
 	 * Find a target object only when it lives in the pass's register and schema.
@@ -5507,7 +5533,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param string $policy The declared policy.
 	 * @param DisappearanceApplier $applier The applier.
 	 * @param ObjectEntity $targetObject The object the source stopped carrying.
-	 * @param array<string,mixed> $contract The contract that maintains it.
+	 * @param array<int,array<string,mixed>> $contracts The contracts that name it.
 	 * @param string $registerId The target register.
 	 * @param string $schemaId The target schema.
 	 * @param string $runAt ISO timestamp of this run.
@@ -5523,7 +5549,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		string $policy,
 		DisappearanceApplier $applier,
 		ObjectEntity $targetObject,
-		array $contract,
+		array $contracts,
 		string $registerId,
 		string $schemaId,
 		string $runAt,
@@ -5545,9 +5571,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				uuid: (string)$targetObject->getUuid()
 			);
 
-			$this->persistContract(
-				contract: $applier->applyToContract(policy: $policy, contract: $contract, runAt: $runAt)
-			);
+			foreach ($contracts as $contract) {
+				$this->persistContract(
+					contract: $applier->applyToContract(policy: $policy, contract: $contract, runAt: $runAt)
+				);
+			}
 		} catch (\Throwable $throwable) {
 			$this->logger->warning(
 				'deleteInvalidObjects: disappearance policy could not be applied',
@@ -5608,7 +5636,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$contractTargetId = ($contract['targetId'] ?? null);
 			if ($contractTargetId !== null) {
 				$allContractSourceIds[$contractTargetId] = ($contract['originId'] ?? null);
-				$contractsByTargetId[$contractTargetId] = $contract;
+				$contractsByTargetId[$contractTargetId][] = $contract;
 			}
 		}
 
@@ -5635,7 +5663,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		foreach ($targetIdsToDelete as $targetIdToDelete) {
-			$synchronizationContract = ($contractsByTargetId[$targetIdToDelete] ?? null);
+			$sameTarget = ($contractsByTargetId[$targetIdToDelete] ?? []);
+			$synchronizationContract = array_pop($sameTarget);
 			if ($synchronizationContract === null) {
 				continue;
 			}
@@ -5643,6 +5672,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			// The updateTarget() call returns an array, so no is_array() guard.
 			$synchronizationContract = $this->updateTarget(synchronizationContract: $synchronizationContract, action: 'delete');
 			$this->persistContract(contract: $synchronizationContract);
+			$this->persistContracts(contracts: $sameTarget, changes: ['targetId' => null, 'targetHash' => null]);
 
 			$deletedCount++;
 		}//end foreach
@@ -6688,7 +6718,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			policy: $action,
 			applier: $applier,
 			targetObject: $targetObject,
-			contract: $contract,
+			contracts: [$contract],
 			registerId: $registerId,
 			schemaId: $schemaId,
 			runAt: gmdate('c'),

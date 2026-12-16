@@ -216,11 +216,12 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$this->service->method('updateTarget')->willReturnCallback(
 			function (array $synchronizationContract, ...$rest) {
 				// PHPUnit hands the arguments over by position: $rest[1] is $action.
-				if (($rest[1] ?? 'save') === 'delete') {
+				$action = ($rest[1] ?? 'save');
+				if ($action === 'delete' || $action === 'purge') {
 					$deleted = $synchronizationContract['targetId'];
 					$this->targets = array_values(array_diff($this->targets, [$deleted, ($this->cascades[$deleted] ?? null)]));
 
-					return array_merge($synchronizationContract, ['targetId' => null, 'targetLastAction' => 'delete']);
+					return array_merge($synchronizationContract, ['targetId' => null, 'targetLastAction' => $action]);
 				}
 
 				if (empty($synchronizationContract['targetId']) === true) {
@@ -1421,4 +1422,75 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$this->assertSame('target-1', $this->contractStore['contract-of-target-1']['targetId']);
 		$this->assertSame('create', $this->contractStore['contract-of-target-1']['targetLastAction']);
 	}//end testAReturningSourceObjectUsesItsMarkedObjectAgain()
+
+	/**
+	 * Two contracts on one target do not bring it back after the sweep deleted it.
+	 *
+	 * @return void
+	 */
+	public function testADeletedTargetDoesNotComeBackThroughASecondContract(): void {
+		$this->storeContract(self::SYNC_ID, 'o-1', 'target-engine');
+		$this->storeSecondContractOf('target-engine');
+		$this->storeContract(self::SLUG, 'o-1', 'target-flow');
+		$objects = [['id' => 'o-1', 'name' => 'Double']];
+		$this->serveObjects($objects);
+
+		foreach (['flow', 'engine', 'flow', 'engine'] as $run => $kind) {
+			$kind === 'flow' ? $this->runFlowWithSweep($objects) : $this->runEngine();
+			$this->assertSame(['target-flow'], $this->targets, 'after run ' . $run);
+		}
+	}//end testADeletedTargetDoesNotComeBackThroughASecondContract()
+
+	/**
+	 * How a target is retired, and what its contracts then say.
+	 *
+	 * @return array<string, array{0: array, 1: string|null, 2: string}>
+	 */
+	public static function retirements(): array {
+		$policy = static fn (string $name): array => ['sourceConfig' => ['disappearancePolicy' => $name]];
+
+		return [
+			'delete' => [$policy('delete'), null, 'delete'],
+			'purge' => [$policy('purge'), null, 'purge'],
+			'keepAndFlag' => [$policy('keepAndFlag'), 'target-gone', 'keepAndFlag'],
+			'markEnded' => [$policy('markEnded'), 'target-gone', 'markEnded'],
+			'a table row' => [['targetType' => 'nextcloud-table'], null, 'create'],
+		];
+	}//end retirements()
+
+	/**
+	 * Every contract that names a retired target follows it.
+	 *
+	 * @param array       $changes  What the synchronization says.
+	 * @param string|null $targetId The target id the contracts must have.
+	 * @param string      $action   The last action the second contract must have.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('retirements')]
+	public function testEveryContractOfARetiredTargetFollows(array $changes, ?string $targetId, string $action): void {
+		$this->storeContract(self::SYNC_ID, 'gone', 'target-gone');
+		$this->storeSecondContractOf('target-gone');
+
+		$this->service->deleteInvalidObjects(
+			synchronization: array_merge($this->synchronization(), $changes),
+			synchronizedTargetIds: [],
+			forceDeletion: true
+		);
+
+		$this->assertSame([$targetId, $targetId], array_values(array_column($this->contractStore, 'targetId')));
+		$this->assertSame($action, $this->contractStore['contract-of-target-gone']['targetLastAction']);
+	}//end testEveryContractOfARetiredTargetFollows()
+
+	/**
+	 * Store a second contract that names the target of an existing one.
+	 *
+	 * @param string $targetId The target.
+	 *
+	 * @return void
+	 */
+	private function storeSecondContractOf(string $targetId): void {
+		$uuid = 'second-contract-of-' . $targetId;
+		$this->contractStore[$uuid] = array_merge($this->contractStore['contract-of-' . $targetId], ['uuid' => $uuid]);
+	}//end storeSecondContractOf()
 }//end class
