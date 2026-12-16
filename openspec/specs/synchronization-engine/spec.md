@@ -1781,7 +1781,7 @@ uuid. Each kind of lookup missed the other's contracts:
 - a synchronization run by both paths got two contracts, and so two objects, for
   one source object.
 
-When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract of the source object itself before one of a sub-object with the same origin id, a contract whose target object was written, a contract whose object `markEnded` or `keepAndFlag` marked as gone from the source, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Only between contracts that are equal in this, the step SHALL use the one stored under its own reference, and the engine the first one the lookup returns. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
+When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract of the source object itself before one of a sub-object with the same origin id, a contract whose target object was written, a contract whose object `markEnded` or `keepAndFlag` marked as gone from the source, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Between contracts that are equal in this, both SHALL use the oldest contract (by its creation time; one without a creation time goes last), and then the one with the smallest uuid, so the choice never depends on the order the lookup returns contracts in and the engine and the step pick the same contract without a deletion pass. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
 For a sub-object the engine SHALL use the contract of a sub-object before one of a source object with the same origin id.
 A reference that resolves to no synchronization is looked up under itself only.
 
@@ -1802,11 +1802,12 @@ When OpenRegister finds no synchronization for the reference or fails to read it
 - **WHEN** a flow naming the synchronization by its slug decides that origin id
 - **THEN** it takes that contract's target and writes no second object
 
-#### Scenario: the flow's own contract wins over the engine's
+#### Scenario: the engine and the flow pick the same contract without a deletion pass
 
-- **GIVEN** contracts for one origin id under both the slug and the uuid, both with a target object
-- **WHEN** the flow naming the slug decides that origin id
-- **THEN** it uses the contract stored under the slug
+- **GIVEN** contracts for one origin id under both the slug and the uuid, both with a written target object
+- **WHEN** the flow naming the slug and the engine each decide that origin id, whatever order the lookup returns the contracts in
+- **THEN** both use the older contract, or the one with the smaller uuid when they are equally old
+- **AND** neither writes to the other target object, also in a run that has no deletion pass
 
 #### Scenario: the engine and the flow settle on one object
 

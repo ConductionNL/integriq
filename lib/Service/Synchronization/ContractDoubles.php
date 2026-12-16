@@ -26,7 +26,8 @@ use OCA\Integriq\Service\Ownership\DisappearancePolicy;
  * Decides which of several contracts for one origin id to use, and which of their targets a deletion pass may retire.
  *
  * Pure: it reads only what it is given. The choice is shared by the synchronization
- * engine and the flow contract step, so both settle on the same object.
+ * engine and the flow contract step, and it does not depend on the order the lookup
+ * returns contracts in, so both settle on the same object without a deletion pass.
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
  */
@@ -55,25 +56,25 @@ class ContractDoubles {
 	 *
 	 * In this order: a contract of the synchronization itself, a contract that is
 	 * not of a sub-object, a contract whose object is written, one whose object is
-	 * marked as gone from the source, a contract that only has a target uuid, the
-	 * contract under $reference, the first one.
+	 * marked as gone from the source, a contract that only has a target uuid; then
+	 * the oldest contract, and the smallest uuid. The last two make the choice the
+	 * same whatever order the contracts come in, so the engine and a flow step that
+	 * see the same contracts pick the same one.
 	 *
 	 * @param array<int, array> $contracts      The contract payloads of one origin id.
-	 * @param string|null       $reference      The synchronization reference to prefer, if any.
 	 * @param string[]          $ownIdentifiers Every identifier of the synchronization; only needed when $contracts can hold another one's.
 	 *
 	 * @return array|null The contract to use, or null when there is none.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
-	public static function preferred(array $contracts, ?string $reference = null, array $ownIdentifiers = []): ?array {
+	public static function preferred(array $contracts, array $ownIdentifiers = []): ?array {
 		return self::highest(
 			contracts: $contracts,
 			score: static fn (array $contract): array => [
 				(int)in_array((string)($contract['synchronizationId'] ?? ''), $ownIdentifiers, true),
 				(int)(self::isSubObject(contract: $contract) === false),
 				self::targetRank(contract: $contract),
-				(int)((string)($contract['synchronizationId'] ?? '') === $reference),
 			]
 		);
 	}//end preferred()
@@ -255,7 +256,9 @@ class ContractDoubles {
 		$highestScore = [];
 		foreach ($contracts as $contract) {
 			$contractScore = $score($contract);
-			if ($highest === null || $contractScore > $highestScore) {
+			if ($highest === null || $contractScore > $highestScore
+				|| ($contractScore === $highestScore && self::isOlder(contract: $contract, than: $highest) === true)
+			) {
 				$highest = $contract;
 				$highestScore = $contractScore;
 			}
@@ -263,6 +266,34 @@ class ContractDoubles {
 
 		return $highest;
 	}//end highest()
+
+	/**
+	 * Whether a contract goes before another one with the same score: the oldest, then the smallest uuid.
+	 *
+	 * A contract without a creation time goes after one with it. The uuid makes the
+	 * order total, so the choice never depends on the order of the lookup.
+	 *
+	 * @param array $contract The contract.
+	 * @param array $than     The contract it is compared with.
+	 *
+	 * @return bool True when $contract goes first.
+	 */
+	private static function isOlder(array $contract, array $than): bool {
+		return self::tieKey(contract: $contract) < self::tieKey(contract: $than);
+	}//end isOlder()
+
+	/**
+	 * The tie-break key of a contract: whether it lacks a creation time, its creation time, its uuid.
+	 *
+	 * @param array $contract The contract.
+	 *
+	 * @return array{0: int, 1: string, 2: string} The key; the smallest goes first.
+	 */
+	private static function tieKey(array $contract): array {
+		$created = (string)($contract['created'] ?? ($contract['@self']['created'] ?? ''));
+
+		return [(int)($created === ''), $created, (string)($contract['uuid'] ?? ($contract['@self']['id'] ?? ''))];
+	}//end tieKey()
 
 	/**
 	 * Whether a contract belongs to a sub-object (`sourceConfig.subObjects`) and not to a source object.

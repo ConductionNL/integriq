@@ -497,7 +497,7 @@ class ContractMatchNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 		// The lookup also finds contracts the engine stored under the
 		// synchronization's uuid, so one origin id can have more than one.
 		return array_map(
-			static fn (array $contracts): ?array => ContractDoubles::preferred(contracts: $contracts, reference: $reference),
+			static fn (array $contracts): ?array => ContractDoubles::preferred(contracts: $contracts),
 			$byOrigin
 		);
 	}//end lookupContracts()

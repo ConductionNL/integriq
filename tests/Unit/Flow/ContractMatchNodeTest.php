@@ -277,11 +277,11 @@ class ContractMatchNodeTest extends TestCase {
 	}//end testFirstContractPerOriginWinsAndIdlessOnesAreDropped()
 
 	/**
-	 * A contract under the flow's own reference wins over one the engine stored under the uuid.
+	 * Of two written contracts the flow takes the oldest, as the engine does, not the one under its own reference.
 	 *
 	 * @return void
 	 */
-	public function testTheFlowsOwnContractWinsOverTheEnginesOne(): void {
+	public function testTheFlowTakesTheOldestOfTwoWrittenContracts(): void {
 		$this->givenOwner();
 
 		$this->contractService->method('findAllObjects')->willReturn(
@@ -295,6 +295,7 @@ class ContractMatchNodeTest extends TestCase {
 						'originHash' => 'stale-hash',
 						'targetId' => 't-engine',
 						'targetHash' => 'th-engine',
+						'created' => '2026-12-01T10:00:00+00:00',
 					]
 				),
 				$this->contractObject(
@@ -306,6 +307,7 @@ class ContractMatchNodeTest extends TestCase {
 						'originHash' => 'stale-hash',
 						'targetId' => 't-flow',
 						'targetHash' => 'th-flow',
+						'created' => '2026-12-02T10:00:00+00:00',
 					]
 				),
 			]
@@ -317,10 +319,10 @@ class ContractMatchNodeTest extends TestCase {
 			$this->context()
 		);
 
-		$this->assertSame('c-flow', $out[0]['json']['contract']['contractUuid']);
-		$this->assertSame('t-flow', $out[0]['json']['contract']['targetId']);
+		$this->assertSame('c-engine', $out[0]['json']['contract']['contractUuid']);
+		$this->assertSame('t-engine', $out[0]['json']['contract']['targetId']);
 
-	}//end testTheFlowsOwnContractWinsOverTheEnginesOne()
+	}//end testTheFlowTakesTheOldestOfTwoWrittenContracts()
 
 	/**
 	 * A contract only the engine stored, under the uuid, is followed: no second object.

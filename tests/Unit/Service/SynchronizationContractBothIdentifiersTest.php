@@ -446,6 +446,8 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			'targetHash' => 'old',
 			'targetId' => $targetId,
 			'targetLastAction' => 'create',
+			// Contracts stored first are older: the tie-break between two written contracts.
+			'created' => sprintf('2026-12-01T00:%02d:00+00:00', count($this->contractStore)),
 		];
 		$this->writeTarget($targetId);
 	}//end storeContract()
@@ -577,10 +579,11 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	 * Run the flow: match the page, write and commit it, then sweep.
 	 *
 	 * @param array<int, array> $objects The source objects.
+	 * @param bool              $sweep   Whether the flow ends with a sweep step.
 	 *
-	 * @return void
+	 * @return string[] The target uuids the flow wrote.
 	 */
-	private function runFlowWithSweep(array $objects): void {
+	private function runFlowWithSweep(array $objects, bool $sweep = true): array {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
 		$users = $this->createMock(IUserManager::class);
@@ -617,7 +620,11 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			);
 		}
 
-		$this->service->deleteInvalidObjects(synchronization: $this->synchronization(), synchronizedTargetIds: $kept);
+		if ($sweep === true) {
+			$this->service->deleteInvalidObjects(synchronization: $this->synchronization(), synchronizedTargetIds: $kept);
+		}
+
+		return $kept;
 	}//end runFlowWithSweep()
 
 	/**
@@ -672,12 +679,41 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		}
 
 		$this->assertSame(4, $this->fetchedPages, 'both engine runs fetched the source');
-		$this->assertSame(['target-flow'], $left[1], 'the sweep left the object the flow uses');
-		$this->assertSame(['target-flow'], $left[2], 'the engine went on with that object');
+		// Both sides keep the older contract's object, whichever runs first.
+		$older = ($engineOlder === true ? 'target-engine' : 'target-flow');
+		$this->assertSame([$older], $left[1], 'the sweep left the object of the older contract');
+		$this->assertSame([$older], $left[2], 'the engine went on with that object');
 		$this->assertSame($left[2], $left[3]);
 		$this->assertSame($left[2], $left[4]);
 		$this->assertSame([], array_diff($otherTargets, $this->targets), 'no other object was deleted');
 	}//end testFlowAndEngineSettleOnOneObject()
+
+	/**
+	 * Without a deletion pass (incremental engine, flow without a sweep) both sides still write the same object of a double.
+	 *
+	 * @return void
+	 */
+	public function testFlowAndEngineWriteTheSameObjectWithoutADeletionPass(): void {
+
+		// The engine's contract is older, so the flow uses it too instead of the one under its own slug.
+		$this->storeContract(self::SYNC_ID, 'o-1', 'target-engine');
+		$this->storeContract(self::SLUG, 'o-1', 'target-flow');
+		$objects = [['id' => 'o-1', 'name' => 'Double']];
+		$this->serveObjects($objects);
+		$incremental = array_merge($this->synchronization(), ['syncMode' => 'incremental']);
+
+		$flowWrites = [];
+		foreach ([1, 2] as $round) {
+			$flowWrites = [...$flowWrites, ...$this->runFlowWithSweep($objects, sweep: false)];
+			$this->service->synchronize(synchronization: $incremental, force: true);
+			unset($round);
+		}
+
+		$this->assertSame(['target-engine', 'target-engine'], $flowWrites, 'the flow wrote the older contract\'s object');
+		$this->assertArrayHasKey('targetLastSynced', $this->contractStore['contract-of-target-engine'], 'the engine synchronized through the same contract');
+		$this->assertArrayNotHasKey('targetLastSynced', $this->contractStore['contract-of-target-flow'], 'the engine left the other contract alone');
+		$this->assertContains('target-flow', $this->targets, 'no run deleted anything');
+	}//end testFlowAndEngineWriteTheSameObjectWithoutADeletionPass()
 
 	/**
 	 * Every single-contract lookup of the contract service skips a contract whose object was deleted.
@@ -1426,7 +1462,8 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			$kind === 'flow' ? $this->runFlowWithSweep($objects) : $this->runEngine();
 		}
 
-		$used = 'target-' . $kinds[0];
+		// Both sides use the older contract (the engine's, stored first), whichever runs first.
+		$used = 'target-engine';
 		$this->assertCount(6, $this->absentTargets, 'every run had a cleanup pass');
 		$this->assertNotContains($used, $this->absentTargets);
 		$this->assertContains($this->contractStore['contract-of-' . $used]['targetLastAction'], ['create', 'update', 'updated']);
@@ -1457,9 +1494,10 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	 * @return void
 	 */
 	public function testADeletedTargetDoesNotComeBackThroughASecondContract(): void {
+		// The flow's contract is the older one, so the sweep retires the target with two contracts.
+		$this->storeContract(self::SLUG, 'o-1', 'target-flow');
 		$this->storeContract(self::SYNC_ID, 'o-1', 'target-engine');
 		$this->storeSecondContractOf('target-engine');
-		$this->storeContract(self::SLUG, 'o-1', 'target-flow');
 		$objects = [['id' => 'o-1', 'name' => 'Double']];
 		$this->serveObjects($objects);
 

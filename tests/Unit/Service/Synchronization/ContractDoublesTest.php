@@ -29,7 +29,7 @@ class ContractDoublesTest extends TestCase {
 	/**
 	 * Contracts of one origin id, and the uuid of the one to use.
 	 *
-	 * @return array<string, array{0: array<int, array>, 1: string|null, 2: string[], 3: string|null}>
+	 * @return array<string, array{0: array<int, array>, 1: string[], 2: string|null}>
 	 */
 	public static function preferredContracts(): array {
 		$contract = static fn (string $uuid, ?string $action, ?string $targetId = 'target'): array
@@ -40,49 +40,66 @@ class ContractDoublesTest extends TestCase {
 		$other = $contract('other', 'update');
 
 		return [
-			'none' => [[], 'flow', [], null],
-			'first without a reference' => [[$engine, $flow], null, [], 'engine'],
-			'own reference between two written' => [[$engine, $flow], 'flow', [], 'flow'],
-			'written before own reference' => [[$engine, $contract('flow', 'claimed')], 'flow', [], 'engine'],
-			'written before claimed' => [[$contract('engine', 'claimed'), $flow], null, [], 'flow'],
-			'a new uuid after a delete is not written' => [[$contract('engine', 'delete'), $flow], null, [], 'flow'],
-			'a new uuid after a purge is not written' => [[$contract('engine', 'purge'), $flow], null, [], 'flow'],
-			'without a last action counts as written' => [[$contract('engine', 'claimed'), $contract('flow', null)], null, [], 'flow'],
-			'claimed before emptied' => [[$contract('engine', 'delete', null), $contract('flow', 'claimed')], 'engine', [], 'flow'],
-			'an empty string is no target' => [[$contract('engine', 'update', ''), $contract('flow', 'claimed')], null, [], 'flow'],
-			'own reference between two emptied' => [[$contract('engine', 'delete', null), $contract('flow', 'delete', null)], 'flow', [], 'flow'],
+			'none' => [[], [], null],
+			'two written: the oldest first' => [[$engine + ['created' => '2026-12-02T00:00:00+00:00'], $flow + ['created' => '2026-12-01T00:00:00+00:00']], [], 'flow'],
+			'the creation time in @self counts too' => [[$engine + ['@self' => ['created' => '2026-12-02']], $flow + ['@self' => ['created' => '2026-12-01']]], [], 'flow'],
+			'one with a creation time before one without' => [[$engine, $flow + ['created' => '2026-12-01']], [], 'flow'],
+			'two written: the smallest uuid' => [[$flow, $engine], [], 'engine'],
+			'written before a claimed one' => [[$engine, $contract('flow', 'claimed')], [], 'engine'],
+			'written before claimed' => [[$contract('engine', 'claimed'), $flow], [], 'flow'],
+			'a new uuid after a delete is not written' => [[$contract('engine', 'delete'), $flow], [], 'flow'],
+			'a new uuid after a purge is not written' => [[$contract('engine', 'purge'), $flow], [], 'flow'],
+			'without a last action counts as written' => [[$contract('engine', 'claimed'), $contract('flow', null)], [], 'flow'],
+			'claimed before emptied' => [[$contract('engine', 'delete', null), $contract('flow', 'claimed')], [], 'flow'],
+			'an empty string is no target' => [[$contract('engine', 'update', ''), $contract('flow', 'claimed')], [], 'flow'],
+			'two emptied: the smallest uuid' => [[$contract('flow', 'delete', null), $contract('engine', 'delete', null)], [], 'engine'],
 			'emptied, claimed and written' => [
-				[$contract('engine', 'delete', null), $contract('third', 'claimed'), $flow], 'engine', [], 'flow',
+				[$contract('engine', 'delete', null), $contract('third', 'claimed'), $flow], [], 'flow',
 			],
-			'own and emptied before another one written' => [[$other, $contract('engine', 'delete', null)], null, ['engine', 'flow'], 'engine'],
+			'own and emptied before another one written' => [[$other, $contract('engine', 'delete', null)], ['engine', 'flow'], 'engine'],
 			'written within the own contracts' => [
-				[$other, $contract('engine', 'claimed'), $flow], null, ['engine', 'flow'], 'flow',
+				[$other, $contract('engine', 'claimed'), $flow], ['engine', 'flow'], 'flow',
 			],
-			'a source object without a target before a sub-object' => [[$subObject, $contract('engine', 'delete', null)], null, ['engine'], 'engine'],
-			'a claimed source object before a sub-object' => [[$subObject, $contract('engine', 'claimed')], null, [], 'engine'],
-			'written before kept and flagged' => [[$contract('engine', 'keepAndFlag'), $flow], 'engine', [], 'flow'],
-			'written before ended' => [[$contract('engine', 'markEnded'), $flow], 'engine', [], 'flow'],
-			'written before absent' => [[array_merge($engine, ['absentAtSource' => true]), $flow], 'engine', [], 'flow'],
-			'flagged before claimed' => [[$contract('engine', 'claimed'), $contract('flow', 'keepAndFlag')], 'engine', [], 'flow'],
-			'flagged when there is no other' => [[$contract('engine', 'markEnded')], null, [], 'engine'],
-			'another one when there is no own contract' => [[$other], null, ['engine', 'flow'], 'other'],
+			'a source object without a target before a sub-object' => [[$subObject, $contract('engine', 'delete', null)], ['engine'], 'engine'],
+			'a claimed source object before a sub-object' => [[$subObject, $contract('engine', 'claimed')], [], 'engine'],
+			'written before kept and flagged' => [[$contract('engine', 'keepAndFlag'), $flow], [], 'flow'],
+			'written before ended' => [[$contract('engine', 'markEnded'), $flow], [], 'flow'],
+			'written before absent' => [[array_merge($engine, ['absentAtSource' => true]), $flow], [], 'flow'],
+			'flagged before claimed' => [[$contract('engine', 'claimed'), $contract('flow', 'keepAndFlag')], [], 'flow'],
+			'flagged when there is no other' => [[$contract('engine', 'markEnded')], [], 'engine'],
+			'another one when there is no own contract' => [[$other], ['engine', 'flow'], 'other'],
 		];
 	}//end preferredContracts()
 
 	/**
-	 * Own contracts first, then one that is not of a sub-object, then a written object, then a claimed uuid, then the reference, then the first one.
+	 * Own contracts first, then one that is not of a sub-object, then a written object, then a claimed uuid, then the oldest, then the smallest uuid.
 	 *
 	 * @param array<int, array> $contracts      The contracts.
-	 * @param string|null       $reference      The reference to prefer.
 	 * @param string[]          $ownIdentifiers The synchronization's identifiers.
 	 * @param string|null       $expected       The uuid of the contract to use.
 	 *
 	 * @return void
 	 */
 	#[DataProvider('preferredContracts')]
-	public function testPreferred(array $contracts, ?string $reference, array $ownIdentifiers, ?string $expected): void {
-		$this->assertSame($expected, (ContractDoubles::preferred($contracts, $reference, $ownIdentifiers)['uuid'] ?? null));
+	public function testPreferred(array $contracts, array $ownIdentifiers, ?string $expected): void {
+		$this->assertSame($expected, (ContractDoubles::preferred($contracts, $ownIdentifiers)['uuid'] ?? null));
+		// The order the lookup returns them in never changes the choice.
+		$this->assertSame($expected, (ContractDoubles::preferred(array_reverse($contracts), $ownIdentifiers)['uuid'] ?? null));
 	}//end testPreferred()
+
+	/**
+	 * The engine (with its identifiers) and a flow step (without) pick the same one of two written contracts, in either order.
+	 *
+	 * @return void
+	 */
+	public function testTheEngineAndAFlowPickTheSameContract(): void {
+		$uuidContract = ['uuid' => 'c-2', 'synchronizationId' => 'sync-uuid', 'originHash' => 'h', 'targetId' => 'A', 'targetLastAction' => 'update'];
+		$slugContract = ['uuid' => 'c-1', 'synchronizationId' => 'sync-slug', 'originHash' => 'h', 'targetId' => 'B', 'targetLastAction' => 'created'];
+		foreach ([[$uuidContract, $slugContract], [$slugContract, $uuidContract]] as $contracts) {
+			$this->assertSame('B', ContractDoubles::preferred($contracts, ['sync-uuid', 'sync-slug'])['targetId']);
+			$this->assertSame('B', ContractDoubles::preferred($contracts)['targetId']);
+		}
+	}//end testTheEngineAndAFlowPickTheSameContract()
 
 	/**
 	 * A sub-object uses its own contract before that of a source object with the same origin id, and an own one before another's.
