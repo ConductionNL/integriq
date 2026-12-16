@@ -150,19 +150,39 @@ class SynchronizationContractKeysTest extends TestCase {
 	}//end unconfirmedAnswers()
 
 	/**
-	 * A resolved reference is read once, however much later it is used again.
+	 * A resolved reference is read once per five minutes.
 	 *
 	 * @return void
 	 */
-	public function testAResolvedSlugReferenceIsReadOnce(): void {
+	public function testAResolvedSlugReferenceIsReadAgainAfterFiveMinutes(): void {
 		$this->answers[self::SLUG] = $this->synchronization();
 
 		$this->keys->forReference(self::SLUG);
-		$this->now += 86400;
+		$this->now += 299;
 		$this->keys->forReference(self::SLUG);
-
 		$this->assertSame([self::SLUG], $this->lookups);
-	}//end testAResolvedSlugReferenceIsReadOnce()
+
+		$this->now += 1;
+		$this->keys->forReference(self::SLUG);
+		$this->assertSame([self::SLUG, self::SLUG], $this->lookups);
+	}//end testAResolvedSlugReferenceIsReadAgainAfterFiveMinutes()
+
+	/**
+	 * A slug that is renamed, and then taken by another synchronization, is picked up once the five minutes have passed.
+	 *
+	 * @return void
+	 */
+	public function testARenamedSlugIsPickedUpAfterFiveMinutes(): void {
+		$this->answers = [self::UUID => $this->synchronization(), self::SLUG => $this->synchronization()];
+		$this->assertSame([self::UUID, self::SLUG], $this->keys->forReference(self::UUID));
+
+		// Renamed to `new-slug`; another synchronization now has the old one.
+		$renamed = $this->synchronization(body: ['slug' => 'new-slug'], slug: 'new-slug');
+		$this->answers = [self::UUID => $renamed, 'new-slug' => $renamed, self::SLUG => $this->synchronization(uuid: self::OTHER_UUID)];
+		$this->now += 300;
+
+		$this->assertSame([self::UUID, 'new-slug'], $this->keys->forReference(self::UUID));
+	}//end testARenamedSlugIsPickedUpAfterFiveMinutes()
 
 	/**
 	 * A uuid reference gains the slug after one extra read that confirms it.
@@ -173,7 +193,7 @@ class SynchronizationContractKeysTest extends TestCase {
 		$this->answers = [self::UUID => $this->synchronization(), self::SLUG => $this->synchronization()];
 
 		$this->assertSame([self::UUID, self::SLUG], $this->keys->forReference(self::UUID));
-		$this->now += 86400;
+		$this->now += 299;
 		$this->assertSame([self::UUID, self::SLUG], $this->keys->forReference(self::UUID));
 		$this->assertSame([self::UUID, self::SLUG], $this->lookups);
 		$this->assertSame([], $this->warnings);
@@ -210,9 +230,15 @@ class SynchronizationContractKeysTest extends TestCase {
 		}
 
 		$this->assertSame([self::UUID], $this->keys->forReference(self::UUID));
+		// Another synchronization's uuid, or several, is final and kept for five minutes; not found is asked again after one.
+		$this->now += 60;
 		$this->assertSame([self::UUID], $this->keys->forReference(self::UUID));
-		$this->assertSame([self::UUID, 'shared'], $this->lookups);
-		$this->assertCount(1, $this->warnings);
+		$expected = match ($answer) {
+			'none' => [self::UUID, 'shared', self::UUID, 'shared'],
+			default => [self::UUID, 'shared'],
+		};
+		$this->assertSame($expected, $this->lookups);
+		$this->assertCount(count($expected) / 2, $this->warnings);
 		$this->assertSame('shared', $this->warnings[0]['identifier']);
 		$this->assertSame(self::UUID, $this->warnings[0]['synchronization']);
 	}//end testAnIdentifierOfAnotherSynchronizationIsLeftOut()

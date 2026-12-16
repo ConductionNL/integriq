@@ -80,6 +80,8 @@ A **SynchronizationContract** tracks the state of a single synchronized object:
 | `sourceLastChecked` | Timestamp of the last check against the source |
 | `targetLastChecked` | Timestamp of the last write to the target |
 
+The engine stores a contract under the synchronization's uuid; a flow step stores it under the reference it names, usually the slug. Every lookup searches under both. A slug only counts when OpenRegister returns this synchronization for it, and the answer is read again every five minutes, so a renamed slug is picked up. When two synchronizations share a slug, it leads to neither: the contracts a flow stored under that slug are then not found by the engine or a sweep, and a warning is logged. Give every synchronization its own slug.
+
 ## Sub-Object Support
 
 Related or nested objects inside a parent can be synchronized with their own contracts. Configure `subObjects` in the source configuration with the path to each sub-object and its own synchronization reference. The engine finds and updates existing contracts for sub-objects rather than duplicating them.

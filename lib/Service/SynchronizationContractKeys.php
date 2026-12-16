@@ -21,6 +21,7 @@ namespace OCA\Integriq\Service;
 
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -58,6 +59,16 @@ class SynchronizationContractKeys {
 	 * @var int
 	 */
 	private const UNCONFIRMED_TTL = 60;
+
+	/**
+	 * How long, in seconds, a confirmed answer is used before OpenRegister is asked again.
+	 *
+	 * Bounded, so a slug that is renamed (or then taken by another synchronization)
+	 * is picked up in a long-running process such as a background-job worker.
+	 *
+	 * @var int
+	 */
+	private const CONFIRMED_TTL = 300;
 
 	/**
 	 * Per reference, its identifiers and the time up to which they are used.
@@ -115,8 +126,10 @@ class SynchronizationContractKeys {
 	 * OpenRegister finds no synchronization for, or fails to read, keeps only itself.
 	 *
 	 * Some OpenRegister versions report a failed query as "not found", so an answer
-	 * with a missing synchronization or a left-out slug is never final: it is used for
-	 * UNCONFIRMED_TTL seconds and then asked again. A complete answer is remembered.
+	 * with a missing synchronization, or a slug left out because it was not found or
+	 * could not be read, is never final: it is used for UNCONFIRMED_TTL seconds and
+	 * then asked again. Any other answer, including a slug that leads to another
+	 * synchronization or to several, is used for CONFIRMED_TTL seconds.
 	 *
 	 * @param string $reference A synchronization reference: uuid, slug or the value a flow names.
 	 *
@@ -161,23 +174,34 @@ class SynchronizationContractKeys {
 		$others = $this->distinct(identifiers: [($payload['uuid'] ?? ''), ($payload['slug'] ?? ''), ($payload['@self']['slug'] ?? '')]);
 		foreach (array_diff($others, $keys) as $identifier) {
 			$error = 'OpenRegister does not return this synchronization for the identifier.';
+			// Another synchronization's uuid, or several, is a final answer; not found or an error is not.
+			$isFinal = false;
 			try {
-				if ($this->uuidOf(payload: $this->read(reference: $identifier)) === $uuid) {
+				$found = $this->uuidOf(payload: $this->read(reference: $identifier));
+				if ($found === $uuid) {
 					$keys[] = $identifier;
 					continue;
 				}
+
+				$isFinal = ($found !== '');
+			} catch (MultipleObjectsReturnedException $exception) {
+				$error = $exception->getMessage();
+				$isFinal = true;
 			} catch (Throwable $exception) {
 				$error = $exception->getMessage();
 			}
 
-			$isConfirmed = false;
+			if ($isFinal === false) {
+				$isConfirmed = false;
+			}
+
 			$this->logger->warning(
 				'Left an identifier of a synchronization out of its contract lookup; contracts stored under it are not found.',
 				['reference' => $reference, 'synchronization' => $uuid, 'identifier' => $identifier, 'error' => $error]
 			);
 		}//end foreach
 
-		$until = PHP_INT_MAX;
+		$until = ($this->timeFactory->getTime() + self::CONFIRMED_TTL);
 		if ($isConfirmed === false) {
 			$until = ($this->timeFactory->getTime() + self::UNCONFIRMED_TTL);
 		}
