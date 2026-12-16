@@ -326,9 +326,39 @@ class MigrateToOpenRegisterTest extends TestCase {
 
 			$tester = new CommandTester(new MigrateToOpenRegister($migrator));
 			$exit = $tester->execute($options);
-			$actual[$name] = ['exit' => $exit, 'asked' => $asked, 'output' => preg_split('/\R/', rtrim($tester->getDisplay()))];
+			$actual[$name] = ['exit' => $exit, 'asked' => $asked, 'output' => $this->unwrapBlocks(lines: preg_split('/\R/', rtrim($tester->getDisplay())))];
 		}
 
 		return $actual;
 	}//end recordRuns()
+
+	/**
+	 * Join each `[WARNING]`/`[OK]`/`[ERROR]` block's wrapped lines into one line.
+	 *
+	 * Where a block wraps depends on the Symfony console in use: the server's copy measures the em dash as one
+	 * character, the vendored one as three bytes, so the same text breaks at a different word.
+	 *
+	 * @param array<int,string> $lines The display, one entry per line.
+	 *
+	 * @return array<int,string> The display with every block on one line, without its trailing padding.
+	 */
+	private function unwrapBlocks(array $lines): array {
+		$joined = [];
+		$inBlock = false;
+		foreach ($lines as $line) {
+			if ($inBlock === true && preg_match('/^ {5,}\S/', $line) === 1) {
+				$joined[count($joined) - 1] .= ' ' . trim($line);
+				continue;
+			}
+
+			$inBlock = (preg_match('/^ \[[A-Z]+\] /', $line) === 1);
+			if ($inBlock === true) {
+				$line = rtrim($line);
+			}
+
+			$joined[] = $line;
+		}
+
+		return $joined;
+	}//end unwrapBlocks()
 }//end class
