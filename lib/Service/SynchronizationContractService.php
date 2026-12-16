@@ -41,11 +41,12 @@ use Symfony\Component\Uid\Uuid;
  *
  * @SuppressWarnings(PHPMD.StaticAccess)
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The store composes the identifier lookup and the rule for doubles, which it shares with the engine.
- * @SuppressWarnings(PHPMD.TooManyPublicMethods) 11 against a threshold of 10, and the
- *   eleventh is not a design smell: this class is the contract's CRUD surface, so its
- *   public methods are one-per-lifecycle-operation rather than a grab bag. Splitting it
- *   to satisfy the count would put half the lifecycle behind a second collaborator that
- *   every caller of the first also needs, which is a worse shape than the number.
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) 15 against a threshold of 10. Thirteen are
+ *   the contract's CRUD surface, one per lifecycle operation rather than a grab bag;
+ *   `identifiersOf()` and `countObjects()` expose the identifier lookup and a count
+ *   under the same widened filter, so callers that already hold this store do not need
+ *   the lookup as a second collaborator. Splitting it to satisfy the count would put
+ *   half the lifecycle behind a collaborator that every caller of the first also needs.
  */
 class SynchronizationContractService implements SynchronizationContractServiceInterface {
 
