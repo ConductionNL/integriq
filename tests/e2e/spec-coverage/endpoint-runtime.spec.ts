@@ -39,12 +39,20 @@ test.describe('REQ-EP-UI-001: Endpoints list page mounts', () => {
 		// The navigation item is on screen, and the Endpoints index itself
 		// (not a fallback page) shows its heading, manifest columns and rows.
 		await expect(
-			page.getByRole('navigation').getByRole('link', { name: 'Endpoints', exact: true }),
+			page
+				.getByRole('navigation')
+				.getByRole('link', { name: 'Endpoints', exact: true }),
 		).toBeVisible({ timeout: 15_000 })
 		await expect(
 			main.getByRole('heading', { name: 'Endpoints', exact: true }),
 		).toBeVisible({ timeout: 15_000 })
-		for (const column of ['Name', 'HTTP Method', 'Endpoint Path', 'Target Type', 'Updated At']) {
+		for (const column of [
+			'Name',
+			'HTTP Method',
+			'Endpoint Path',
+			'Target Type',
+			'Updated At',
+		]) {
 			await expect(
 				main
 					.getByRole('columnheader')
@@ -102,7 +110,9 @@ test.describe('REQ-EP-UI-001: Endpoint detail page', () => {
 		const body = await resp.json()
 		const id = String(body.id ?? body.uuid ?? body['@self']?.id)
 		try {
-			await page.goto(`${APP_BASE}/endpoints`, { waitUntil: 'domcontentloaded' })
+			await page.goto(`${APP_BASE}/endpoints`, {
+				waitUntil: 'domcontentloaded',
+			})
 			const main = page.locator('main').first()
 			const row = main.getByRole('row').filter({ hasText: name })
 			await expect(row).toBeVisible({ timeout: 20_000 })

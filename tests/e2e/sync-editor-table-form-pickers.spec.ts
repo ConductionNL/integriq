@@ -18,7 +18,12 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
-import { createObject, deleteObject, find, makeApiClient } from './workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	find,
+	makeApiClient,
+} from './workflows/_fixture.ts'
 
 const runId = `pickers-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 const BRIDGE = '**/api/synchronizations'
@@ -28,7 +33,10 @@ test.describe('Synchronization editor: Table and Form pickers', () => {
 	let sourceId = ''
 	const syncIds: string[] = []
 
-	async function seedSync(sourceType: string, targetType: string): Promise<string> {
+	async function seedSync(
+		sourceType: string,
+		targetType: string,
+	): Promise<string> {
 		const obj = await createObject(api, 'synchronization', {
 			name: `${runId} ${sourceType} to ${targetType}`,
 			sourceType,
@@ -43,9 +51,13 @@ test.describe('Synchronization editor: Table and Form pickers', () => {
 
 	async function open(page: Page, id: string): Promise<Locator> {
 		const root = await resolveAppRoot(page)
-		await page.goto(`${root}/synchronizations/${id}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/synchronizations/${id}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const main = page.getByRole('main')
-		await expect(main.getByRole('heading', { name: 'Conditions', exact: true })).toBeVisible({
+		await expect(
+			main.getByRole('heading', { name: 'Conditions', exact: true }),
+		).toBeVisible({
 			timeout: 30_000,
 		})
 		return main
@@ -53,8 +65,13 @@ test.describe('Synchronization editor: Table and Form pickers', () => {
 
 	/** Pick the seeded source in the "Source (Nextcloud instance)" selector. */
 	async function pickSource(page: Page, main: Locator): Promise<void> {
-		await main.getByRole('combobox', { name: 'Source (Nextcloud instance)' }).click()
-		await page.getByRole('option').filter({ hasText: `${runId} nextcloud` }).click()
+		await main
+			.getByRole('combobox', { name: 'Source (Nextcloud instance)' })
+			.click()
+		await page
+			.getByRole('option')
+			.filter({ hasText: `${runId} nextcloud` })
+			.click()
 	}
 
 	test.beforeAll(async ({ browser, baseURL }) => {
@@ -86,18 +103,37 @@ test.describe('Synchronization editor: Table and Form pickers', () => {
 		await page.route(`${BRIDGE}/tables-bridge/tables?*`, (route) => {
 			asked.push(route.request().url())
 			return route.fulfill({
-				json: { results: [{ id: 11, title: 'Invoices' }, { id: 12, title: 'Customers' }] },
+				json: {
+					results: [
+						{ id: 11, title: 'Invoices' },
+						{ id: 12, title: 'Customers' },
+					],
+				},
 			})
 		})
 		await page.route(`${BRIDGE}/tables-bridge/tables/11/columns?*`, (route) =>
 			route.fulfill({
 				json: {
 					results: [
-						{ id: 1, title: 'Amount', type: 'number', mandatory: true, constraints: { numberDecimals: 2 } },
-						{ id: 2, title: 'Status', type: 'selection', constraints: { selectionOptions: ['open', 'paid', 'overdue'] } },
+						{
+							id: 1,
+							title: 'Amount',
+							type: 'number',
+							mandatory: true,
+							constraints: { numberDecimals: 2 },
+						},
+						{
+							id: 2,
+							title: 'Status',
+							type: 'selection',
+							constraints: {
+								selectionOptions: ['open', 'paid', 'overdue'],
+							},
+						},
 					],
 				},
-			}))
+			}),
+		)
 		const id = await seedSync('api', 'nextcloud-table')
 		const main = await open(page, id)
 
@@ -112,42 +148,66 @@ test.describe('Synchronization editor: Table and Form pickers', () => {
 		await page.getByRole('option', { name: 'Invoices' }).click()
 
 		const helper = main.locator('.tables-column-mapping')
-		const amount = helper.locator('.tables-column-mapping__row', { hasText: 'Amount' })
-		const status = helper.locator('.tables-column-mapping__row', { hasText: 'Status' })
-		await expect(amount.locator('.tables-column-mapping__col-type')).toHaveText('number (2 decimals)')
-		await expect(status.locator('.tables-column-mapping__col-type')).toHaveText('selection: open, paid, overdue')
+		const amount = helper.locator('.tables-column-mapping__row', {
+			hasText: 'Amount',
+		})
+		const status = helper.locator('.tables-column-mapping__row', {
+			hasText: 'Status',
+		})
+		await expect(amount.locator('.tables-column-mapping__col-type')).toHaveText(
+			'number (2 decimals)',
+		)
+		await expect(status.locator('.tables-column-mapping__col-type')).toHaveText(
+			'selection: open, paid, overdue',
+		)
 
 		// The table choice is what is stored, as a number, beside the source.
 		await main.getByRole('button', { name: 'Save changes' }).click()
-		await expect(main.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
+		await expect(main.getByRole('button', { name: 'Save changes' })).toHaveCount(
+			0,
+		)
 		const stored = await find(api, 'synchronization', id)
 		expect(stored.targetConfig.tableId).toBe(11)
 	})
 
 	// @e2e sync-editor-ui::saved-mapping-is-stored-by-column-title
-	test('a column mapped in the helper is saved under the column title, not its id', async ({ page }) => {
+	test('a column mapped in the helper is saved under the column title, not its id', async ({
+		page,
+	}) => {
 		await page.route(`${BRIDGE}/tables-bridge/tables?*`, (route) =>
-			route.fulfill({ json: { results: [{ id: 11, title: 'Invoices' }] } }))
+			route.fulfill({ json: { results: [{ id: 11, title: 'Invoices' }] } }),
+		)
 		await page.route(`${BRIDGE}/tables-bridge/tables/11/columns?*`, (route) =>
 			route.fulfill({
 				json: {
 					results: [
-						{ id: 41, title: 'Amount', type: 'number', constraints: { numberDecimals: 2 } },
+						{
+							id: 41,
+							title: 'Amount',
+							type: 'number',
+							constraints: { numberDecimals: 2 },
+						},
 						{ id: 42, title: 'Note', type: 'text' },
 					],
 				},
-			}))
+			}),
+		)
 		const id = await seedSync('api', 'nextcloud-table')
 		const main = await open(page, id)
 		await pickSource(page, main)
 		await main.getByRole('combobox', { name: 'Table' }).click()
 		await page.getByRole('option', { name: 'Invoices' }).click()
 
-		await main.getByRole('textbox', { name: 'Value for Amount' }).fill('{{ total }}')
+		await main
+			.getByRole('textbox', { name: 'Value for Amount' })
+			.fill('{{ total }}')
 		await main.getByRole('button', { name: 'Save changes' }).click()
-		await expect(main.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
+		await expect(main.getByRole('button', { name: 'Save changes' })).toHaveCount(
+			0,
+		)
 
-		const mapping = (await find(api, 'synchronization', id)).targetConfig.columnMapping
+		const mapping = (await find(api, 'synchronization', id)).targetConfig
+			.columnMapping
 		expect(mapping).toEqual([{ column: 'Amount', value: '{{ total }}' }])
 		expect(JSON.stringify(mapping)).not.toContain('41')
 	})
@@ -159,18 +219,37 @@ test.describe('Synchronization editor: Table and Form pickers', () => {
 		page,
 	}) => {
 		await page.route(`${BRIDGE}/forms-bridge/forms?*`, (route) =>
-			route.fulfill({ json: { results: [{ id: 5, title: 'Intake' }, { id: 6, title: 'Survey' }] } }))
+			route.fulfill({
+				json: {
+					results: [
+						{ id: 5, title: 'Intake' },
+						{ id: 6, title: 'Survey' },
+					],
+				},
+			}),
+		)
 		await page.route(`${BRIDGE}/forms-bridge/forms/5/questions?*`, (route) =>
 			route.fulfill({
 				json: {
 					results: [
-						{ id: 7, text: 'Company name', name: 'company', type: 'short' },
-						{ id: 12, text: 'Interested in', name: 'interest', type: 'multiple' },
+						{
+							id: 7,
+							text: 'Company name',
+							name: 'company',
+							type: 'short',
+						},
+						{
+							id: 12,
+							text: 'Interested in',
+							name: 'interest',
+							type: 'multiple',
+						},
 						{ id: 20, text: 'Comments', name: 'c1', type: 'long' },
 						{ id: 21, text: 'Comments', name: 'c2', type: 'long' },
 					],
 				},
-			}))
+			}),
+		)
 		const id = await seedSync('nextcloud-form', 'register/schema')
 		const main = await open(page, id)
 
@@ -180,23 +259,34 @@ test.describe('Synchronization editor: Table and Form pickers', () => {
 		await expect(page.getByRole('option', { name: 'Survey' })).toBeVisible()
 		await page.getByRole('option', { name: 'Intake' }).click()
 
-		const row = (text: string) => main.locator('.forms-field-mapping__row', { hasText: text })
+		const row = (text: string) =>
+			main.locator('.forms-field-mapping__row', { hasText: text })
 		await expect(row('Company name')).toContainText('#7')
 		await expect(row('Company name')).toContainText('short')
 		await expect(row('Interested in')).toContainText('#12')
 		await expect(row('Interested in')).toContainText('multiple')
 		// Only the multiple-choice question is flagged as array-valued.
-		await expect(row('Interested in').locator('.forms-field-mapping__badge--array')).toBeVisible()
-		await expect(row('Company name').locator('.forms-field-mapping__badge--array')).toHaveCount(0)
+		await expect(
+			row('Interested in').locator('.forms-field-mapping__badge--array'),
+		).toBeVisible()
+		await expect(
+			row('Company name').locator('.forms-field-mapping__badge--array'),
+		).toHaveCount(0)
 		// Two questions share the text "Comments": both carry their own id and the warning.
-		const comments = main.locator('.forms-field-mapping__row', { hasText: 'Comments' })
+		const comments = main.locator('.forms-field-mapping__row', {
+			hasText: 'Comments',
+		})
 		await expect(comments).toHaveCount(2)
 		await expect(comments.nth(0)).toContainText('#20')
 		await expect(comments.nth(1)).toContainText('#21')
-		await expect(main.locator('.forms-field-mapping__badge--ambiguous')).toHaveCount(2)
+		await expect(
+			main.locator('.forms-field-mapping__badge--ambiguous'),
+		).toHaveCount(2)
 
 		await main.getByRole('button', { name: 'Save changes' }).click()
-		await expect(main.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
+		await expect(main.getByRole('button', { name: 'Save changes' })).toHaveCount(
+			0,
+		)
 		expect((await find(api, 'synchronization', id)).sourceConfig.formId).toBe(5)
 	})
 })
