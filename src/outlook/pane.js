@@ -128,6 +128,9 @@ function officeAsync(call) {
 	})
 }
 
+/** The host Office.js is served from (the pane's policy allows this host only). */
+const OFFICE_JS_HOST = 'https://appsforoffice.microsoft.com'
+
 /**
  * Load Office.js once.
  *
@@ -140,6 +143,10 @@ function officeAsync(call) {
 function loadOffice(src) {
 	if (window.Office) {
 		return Promise.resolve()
+	}
+	// Only Microsoft's hosted Office.js may be loaded, whatever the config says.
+	if (!String(src).startsWith(OFFICE_JS_HOST + '/')) {
+		return Promise.reject(new Error('Office.js host not allowed'))
 	}
 	return new Promise((resolve, reject) => {
 		const script = document.createElement('script')
