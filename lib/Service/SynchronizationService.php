@@ -3015,10 +3015,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			&& ($run->fetchInfo['complete'] ?? true) === true
 			&& (string)($run->synchronization['syncMode'] ?? 'full') !== 'incremental'
 		);
-		// An approved request carries the override it previewed, so the run removes what was shown.
-		$request = $run->gatedApprovalRequest;
-		$requestForces = ($request !== null && ($request->getObject()['forceDeletion'] ?? false) === true);
-		$writeForces = ($run->forceDeletion === true || $requestForces);
+		[$writeForces, $askForces] = $this->gateOverrides(run: $run);
 		$changeSet = $this->buildGateChangeSet(
 			synchronization: $run->synchronization,
 			objectList: $run->objectList,
@@ -3026,16 +3023,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			forceDeletion: $writeForces
 		);
 
-		$superseded = $this->isApprovalSuperseded(approvalRequest: $request, fingerprint: $changeSet['fingerprint']);
-		if ($request !== null && $superseded === false) {
+		$superseded = $this->isApprovalSuperseded(approvalRequest: $run->gatedApprovalRequest, fingerprint: $changeSet['fingerprint']);
+		if ($run->gatedApprovalRequest !== null && $superseded === false) {
 			$run->forceDeletion = $writeForces;
 			return true;
 		}
 
-		// A new request asks for the override when this run does, or when it resumes the forced request
-		// whose source changed; a scheduled run does not take the override over from an approval.
-		$resumesForcedRequest = ($requestForces === true && $run->approvalRequestId !== null && $run->approvalRequestId === (string)$request->getUuid());
-		$askForces = ($run->forceDeletion === true || $resumesForcedRequest === true);
 		if ($askForces !== $writeForces) {
 			$changeSet = $this->buildGateChangeSet(
 				synchronization: $run->synchronization,
@@ -3049,6 +3042,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return false;
 	}//end passesApprovalGate()
+
+	/**
+	 * Whether a gated run overrides the deletion-ratio guard: when it writes, and when it asks.
+	 *
+	 * An approved request carries the override it previewed, so a run that passes
+	 * with it removes what was shown. A new request asks for the override when the
+	 * run does, or when the run resumes the forced request whose source changed; a
+	 * scheduled run does not take the override over from an approval.
+	 *
+	 * @param ExternSyncRun $run The run, with its resolved approval request.
+	 *
+	 * @return array{0: bool, 1: bool} Whether it overrides when it writes, and when it asks.
+	 *
+	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 */
+	private function gateOverrides(ExternSyncRun $run): array {
+		$request = $run->gatedApprovalRequest;
+		$requestForces = ($request !== null && ($request->getObject()['forceDeletion'] ?? false) === true);
+		$resumesIt = ($requestForces === true && $run->approvalRequestId === (string)$request->getUuid());
+		$runForces = ($run->forceDeletion === true);
+
+		return [($runForces || $requestForces), ($runForces || $resumesIt)];
+	}//end gateOverrides()
 
 	/**
 	 * Checks whether an approval was given for a different change set than this run's.
@@ -3088,7 +3104,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
-	private function pauseGatedRun(ExternSyncRun $run, string $synchronizationId, array $changeSet, bool $superseded, bool $forceDeletion = false): void {
+	private function pauseGatedRun(
+		ExternSyncRun $run,
+		string $synchronizationId,
+		array $changeSet,
+		bool $superseded,
+		bool $forceDeletion = false
+	): void {
 		$newRequest = $this->suspendGatedRun(
 			synchronization: $run->synchronization,
 			synchronizationId: $synchronizationId,
@@ -3776,16 +3798,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function buildGateChangeSet(array $synchronization, array $objectList, bool $removalsAllowed, bool $forceDeletion = false): array {
 		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
 		$sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
-
-		$mapping = null;
-		if (empty($synchronization['sourceTargetMapping']) === false) {
-			$mapping = $this->orObjectService->find(
-				id: (string)$synchronization['sourceTargetMapping'],
-				register: 'integriq',
-				schema: 'mapping',
-				_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
-			);
-		}
+		$mapping = $this->gateMapping(synchronization: $synchronization);
 
 		$contractIndex = $this->indexContractsByOrigin(
 			synchronizationId: $synchronizationId,
@@ -3800,46 +3813,28 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$seen = [];
 		$failedTargets = [];
 		$unattributed = 0;
-		$extraDataFirst = in_array(($sourceConfig[$this::EXTRA_DATA_BEFORE_CONDITIONS_LOCATION] ?? false), [true, 'true'], true);
 		foreach ($objectList as $object) {
 			if (is_array($object) === false) {
 				$object = ['value' => $object];
 			}
 
-			try {
-				$originId = $this->getOriginId(synchronization: $synchronization, object: $object);
-			} catch (\Throwable) {
-				// The run cannot tell which target such an item keeps, so it deletes nothing.
-				$unattributed++;
+			$preview = $this->previewGateObject(synchronization: $synchronization, sourceConfig: $sourceConfig, mapping: $mapping, object: $object);
+			// The run cannot tell which target an item without origin id keeps, so it deletes nothing.
+			$unattributed += (int)($preview['outcome'] === 'unattributed');
+			// The run skips an item its conditions reject without seeing it.
+			if ($preview['outcome'] === 'unattributed' || $preview['outcome'] === 'rejected') {
 				continue;
 			}
 
-			try {
-				if ($extraDataFirst === true) {
-					$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
-				}
-
-				// The run skips an item its conditions reject without seeing it.
-				if ($this->previewMeetsConditions(synchronization: $synchronization, object: $object) === false) {
-					continue;
-				}
-
-				if ($extraDataFirst === false) {
-					$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
-				}
-
-				$mapped = $object;
-				if ($mapping !== null) {
-					$mapped = $this->mappingService->executeMapping(mapping: $mapping, input: $object);
-				}
-			} catch (\Throwable $exception) {
+			$originId = $preview['originId'];
+			$seen[$originId] = true;
+			if ($preview['outcome'] === 'failed') {
 				// The run keeps the target of an item that fails (keepTargetOfFailedItem()).
-				$seen[$originId] = true;
 				$failedTargets = [...$failedTargets, ...array_column(($contractIndex[$originId] ?? []), 'targetId')];
 				continue;
-			}//end try
+			}
 
-			$seen[$originId] = true;
+			$mapped = $preview['mapped'];
 			$targetId = ($this->preferredContract(contracts: ($contractIndex[$originId] ?? []), synchronizationId: $synchronizationId)['targetId'] ?? null);
 			$entries[] = [
 				'originId' => $originId,
@@ -3868,6 +3863,74 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end buildGateChangeSet()
 
 	/**
+	 * The source-to-target mapping of a gated synchronization, if it has one.
+	 *
+	 * @param array $synchronization The gated synchronization.
+	 *
+	 * @return ObjectEntity|null The mapping.
+	 *
+	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 */
+	private function gateMapping(array $synchronization): ?ObjectEntity {
+		if (empty($synchronization['sourceTargetMapping']) === true) {
+			return null;
+		}
+
+		return $this->orObjectService->find(
+			id: (string)$synchronization['sourceTargetMapping'],
+			register: 'integriq',
+			schema: 'mapping',
+			_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
+		);
+	}//end gateMapping()
+
+	/**
+	 * Read and map one source object for the change set, in the run's order.
+	 *
+	 * @param array             $synchronization The gated synchronization.
+	 * @param array             $sourceConfig    Its source configuration.
+	 * @param ObjectEntity|null $mapping         The source-to-target mapping, if any.
+	 * @param array             $object          The source object.
+	 *
+	 * @return array{outcome: string, originId?: string, mapped?: array} `unattributed` (no origin id),
+	 *                                                                   `rejected` (by the conditions), `failed`
+	 *                                                                   (extra data or mapping threw) or `mapped`.
+	 *
+	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 */
+	private function previewGateObject(array $synchronization, array $sourceConfig, ?ObjectEntity $mapping, array $object): array {
+		try {
+			$originId = (string)$this->getOriginId(synchronization: $synchronization, object: $object);
+		} catch (\Throwable) {
+			return ['outcome' => 'unattributed'];
+		}
+
+		$extraDataFirst = in_array(($sourceConfig[$this::EXTRA_DATA_BEFORE_CONDITIONS_LOCATION] ?? false), [true, 'true'], true);
+		try {
+			if ($extraDataFirst === true) {
+				$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
+			}
+
+			if ($this->previewMeetsConditions(synchronization: $synchronization, object: $object) === false) {
+				return ['outcome' => 'rejected', 'originId' => $originId];
+			}
+
+			if ($extraDataFirst === false) {
+				$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
+			}
+
+			$mapped = $object;
+			if ($mapping !== null) {
+				$mapped = $this->mappingService->executeMapping(mapping: $mapping, input: $object);
+			}
+		} catch (\Throwable) {
+			return ['outcome' => 'failed', 'originId' => $originId];
+		}//end try
+
+		return ['outcome' => 'mapped', 'originId' => $originId, 'mapped' => $mapped];
+	}//end previewGateObject()
+
+	/**
 	 * Whether a source item meets the synchronization's conditions, as the run decides it, without a flow token.
 	 *
 	 * @param array $synchronization The synchronization.
@@ -3879,7 +3942,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function previewMeetsConditions(array $synchronization, array $object): bool {
 		$conditions = ($synchronization['conditions'] ?? []);
-		if ($conditions === [] || $conditions === null) {
+		if ($conditions === []) {
 			return true;
 		}
 
@@ -6750,8 +6813,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param list<string>       $originIds       Candidate origin ids of the destroyed record.
 	 * @param string|null        $reference       The notice's reference, written to the contract log.
 	 *
-	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string, otherTargets?: array<string, array{outcome: string, reason?: string}>}
-	 *         The outcome for the object of the preferred contract; `otherTargets` holds that of every other object the record's contracts name.
+	 * @return array The outcome for the object of the preferred contract: `outcome`,
+	 *               `synchronizationId`, `originId`, `targetId` and maybe `reason`;
+	 *               `otherTargets` holds the outcome of every other object the
+	 *               record's contracts name, keyed by target id.
 	 *
 	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
@@ -6785,7 +6850,41 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$action = DisappearancePolicy::PURGE;
 		}
 
-		// Every object the record's contracts name, the preferred contract's first.
+		$results = $this->retireDestroyedTargets(
+			contracts: $contracts,
+			action: $action,
+			synchronization: $synchronization,
+			sourceConfig: $sourceConfig,
+			reference: $reference
+		);
+
+		$primary = $results[(string)$outcome['targetId']];
+		unset($results[(string)$outcome['targetId']]);
+		if ($results !== []) {
+			$primary['otherTargets'] = $results;
+		}
+
+		return $primary + $outcome;
+	}//end applySourceDestruction()
+
+	/**
+	 * Retire every object a destroyed record's contracts name, once each (REQ-SDP-002).
+	 *
+	 * The first contract of each object takes the action; the others that name
+	 * the same object are emptied or marked with it. One object that fails does
+	 * not stop the others.
+	 *
+	 * @param array       $contracts       The record's contracts, the preferred one first.
+	 * @param string      $action          The disappearance action.
+	 * @param array       $synchronization The synchronization.
+	 * @param array       $sourceConfig    Its source configuration.
+	 * @param string|null $reference       The notice's reference, written to the contract log.
+	 *
+	 * @return array<string, array> The outcome per target id, the preferred contract's first.
+	 *
+	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
+	 */
+	private function retireDestroyedTargets(array $contracts, string $action, array $synchronization, array $sourceConfig, ?string $reference): array {
 		$byTarget = [];
 		foreach ($contracts as $candidate) {
 			$targetId = (string)($candidate['targetId'] ?? '');
@@ -6808,20 +6907,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			} catch (\Throwable $throwable) {
 				$this->logger->warning(
 					'SynchronizationService: a destruction notice could not be applied',
-					['synchronizationId' => $synchronizationId, 'originId' => $outcome['originId'], 'targetId' => $targetId, 'error' => $throwable->getMessage()]
+					[
+						'synchronizationId' => (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? '')),
+						'originId' => (string)($contracts[0]['originId'] ?? ''),
+						'targetId' => $targetId,
+						'error' => $throwable->getMessage(),
+					]
 				);
 				$results[$targetId] = ['outcome' => 'failed', 'reason' => $throwable->getMessage()];
-			}
-		}
+			}//end try
+		}//end foreach
 
-		$primary = $results[(string)$outcome['targetId']];
-		unset($results[(string)$outcome['targetId']]);
-		if ($results !== []) {
-			$primary['otherTargets'] = $results;
-		}
-
-		return $primary + $outcome;
-	}//end applySourceDestruction()
+		return $results;
+	}//end retireDestroyedTargets()
 
 	/**
 	 * Every contract of one synchronization for the first candidate origin id that has any, the preferred one first.

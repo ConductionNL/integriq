@@ -115,6 +115,8 @@ class SynchronizationApprovalGate {
 	 *
 	 * @return ObjectEntity The created, `pending` approval_request.
 	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $forceDeletion is stored as data on the request, not a branch in this method's behaviour.
+	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */

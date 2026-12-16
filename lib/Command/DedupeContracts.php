@@ -160,17 +160,7 @@ class DedupeContracts extends Command {
 				continue;
 			}
 
-			// A sub-object's contract has a target but no origin hash. A claimed one has
-			// no hash yet, and one whose first write failed has no target either.
-			$isSubObject = ((string)($contract['originHash'] ?? '') === ''
-				&& ($contract['targetLastAction'] ?? null) !== 'claimed'
-				&& (string)($contract['targetId'] ?? '') !== '');
-			$group = $origin;
-			if ($isSubObject === true) {
-				$group = $origin . ' (sub-object)';
-			}
-
-			$byOrigin[$group][] = [
+			$byOrigin[self::groupOf(contract: $contract, origin: $origin)][] = [
 				'uuid' => $uuid,
 				'checked' => (string)(($contract['sourceLastChecked'] ?? '')),
 				'target' => (string)(($contract['targetId'] ?? '')),
@@ -201,6 +191,28 @@ class DedupeContracts extends Command {
 
 		return ['keep' => $keep, 'delete' => $delete, 'otherTarget' => $otherTarget];
 	}//end planDeletions()
+
+	/**
+	 * The group a contract is deduplicated in: its origin id, apart for a sub-object.
+	 *
+	 * A sub-object's contract has a target but no origin hash. A claimed one has
+	 * no hash yet, and one whose first write failed has no target either.
+	 *
+	 * @param array  $contract The contract payload.
+	 * @param string $origin   Its origin id.
+	 *
+	 * @return string The origin id, or "originId (sub-object)".
+	 */
+	private static function groupOf(array $contract, string $origin): string {
+		$isSubObject = ((string)($contract['originHash'] ?? '') === ''
+			&& ($contract['targetLastAction'] ?? null) !== 'claimed'
+			&& (string)($contract['targetId'] ?? '') !== '');
+		if ($isSubObject === true) {
+			return $origin . ' (sub-object)';
+		}
+
+		return $origin;
+	}//end groupOf()
 
 	/**
 	 * Order two contracts of one origin, the one to keep first.
