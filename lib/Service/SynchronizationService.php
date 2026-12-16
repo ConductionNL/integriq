@@ -11357,6 +11357,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws SyntaxError
 	 * @throws \OCP\DB\Exception
 	 * @throws GuzzleException
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-target-write-deduplication-and-file-handling-req-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public function synchronizeToTarget(
 		ObjectEntity $object,

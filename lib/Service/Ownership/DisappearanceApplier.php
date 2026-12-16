@@ -135,6 +135,8 @@ class DisappearanceApplier {
 	 * @param string $runAt ISO timestamp of the run that did not see it.
 	 *
 	 * @return array<string,mixed> The contract after the policy ran.
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#requirement-an-ended-record-keeps-its-history-and-says-when-the-source-dropped-it-req-sor-003
 	 */
 	public function applyToContract(string $policy, array $contract, string $runAt): array {
 		if ($policy === DisappearancePolicy::MARK_ENDED) {
