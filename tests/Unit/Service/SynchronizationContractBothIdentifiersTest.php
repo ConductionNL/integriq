@@ -747,6 +747,39 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	}//end testDestructionNoticePrefersAContractWithATarget()
 
 	/**
+	 * A destruction notice retires the object of every own contract of the record, not only the preferred one.
+	 *
+	 * @return void
+	 */
+	public function testDestructionNoticeRetiresTheObjectOfEveryContract(): void {
+		$this->storeContract(self::SYNC_ID, 'o-1', 'target-engine');
+		$this->storeContract(self::SLUG, 'o-1', 'target-flow');
+
+		$outcome = $this->service->applySourceDestruction($this->synchronization(), ['o-1'], null);
+
+		$this->assertSame('deleted', $outcome['outcome']);
+		$this->assertSame('target-engine', $outcome['targetId'], 'the older contract is the preferred one');
+		$this->assertSame(['target-flow' => ['outcome' => 'deleted']], $outcome['otherTargets']);
+		$this->assertSame([], array_intersect(['target-engine', 'target-flow'], $this->targets), 'both objects are gone');
+	}//end testDestructionNoticeRetiresTheObjectOfEveryContract()
+
+	/**
+	 * After a notice no contract of the record still names the object it retired.
+	 *
+	 * @return void
+	 */
+	public function testDestructionNoticeEmptiesEveryContractOfTheRetiredObject(): void {
+		$this->storeContract(self::SYNC_ID, 'o-1', 'target-engine');
+		$this->storeSecondContractOf('target-engine');
+
+		$outcome = $this->service->applySourceDestruction($this->synchronization(), ['o-1'], null);
+
+		$this->assertSame('deleted', $outcome['outcome']);
+		$this->assertArrayNotHasKey('otherTargets', $outcome);
+		$this->assertSame([], array_values(array_filter(array_column($this->contractStore, 'targetId'))), 'no contract names the deleted object');
+	}//end testDestructionNoticeEmptiesEveryContractOfTheRetiredObject()
+
+	/**
 	 * A destruction notice reaches the object of a contract a flow stored under the slug.
 	 *
 	 * @return void

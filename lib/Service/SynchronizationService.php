@@ -6674,17 +6674,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Apply a source's destruction notice to the one object a contract maintains (REQ-SDP-002).
 	 *
-	 * Resolves the contract of this synchronization whose `originId` is one of
-	 * the candidates, tried in order. With `sourceConfig.onSourceDestroyed:
-	 * purge` that object is purged at once; otherwise the synchronization's
-	 * disappearance policy is applied to it alone. No full run, no garbage
-	 * collection, and a record without a contract leaves everything untouched.
+	 * Resolves the contracts of this synchronization whose `originId` is the first
+	 * of the candidates that has any, tried in order. With
+	 * `sourceConfig.onSourceDestroyed: purge` their objects are purged at once;
+	 * otherwise the synchronization's disappearance policy is applied to them. When
+	 * the record has more than one contract (the engine's and a flow's), every
+	 * object they name is retired once, and every contract that names it is emptied
+	 * or marked, as a full run does. No full run, no garbage collection, and a
+	 * record without a contract leaves everything untouched.
 	 *
 	 * @param array|ObjectEntity $synchronization The synchronization.
 	 * @param list<string>       $originIds       Candidate origin ids of the destroyed record.
 	 * @param string|null        $reference       The notice's reference, written to the contract log.
 	 *
-	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string}
+	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string, otherTargets?: array<string, array{outcome: string, reason?: string}>}
+	 *         The outcome for the object of the preferred contract; `otherTargets` holds that of every other object the record's contracts name.
 	 *
 	 * @spec openspec/changes/synchronisation-source-destruction-purge/specs/synchronization-engine/spec.md#requirement-a-destruction-notice-purges-one-object-without-a-full-run-req-sdp-002
 	 */
@@ -6693,10 +6697,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
 		$outcome = ['outcome' => self::DESTRUCTION_NO_CONTRACT, 'synchronizationId' => $synchronizationId, 'originId' => null, 'targetId' => null];
 
-		$contract = $this->findDestroyedContract(synchronizationId: $synchronizationId, originIds: $originIds);
-		if ($contract === null) {
+		$contracts = $this->findDestroyedContracts(synchronizationId: $synchronizationId, originIds: $originIds);
+		if ($contracts === []) {
 			return $outcome;
 		}
+
+		$contract = $contracts[0];
 
 		$outcome['originId'] = (string)$contract['originId'];
 		$outcome['targetId'] = $contract['targetId'] ?? null;
@@ -6716,25 +6722,46 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$action = DisappearancePolicy::PURGE;
 		}
 
-		try {
-			return $this->applyDestructionAction(
-				action: $action,
-				synchronization: $synchronization,
-				contract: $contract,
-				sourceConfig: $sourceConfig,
-				reference: $reference
-			) + $outcome;
-		} catch (\Throwable $throwable) {
-			$this->logger->warning(
-				'SynchronizationService: a destruction notice could not be applied',
-				['synchronizationId' => $synchronizationId, 'originId' => $outcome['originId'], 'error' => $throwable->getMessage()]
-			);
-			return ['outcome' => 'failed', 'reason' => $throwable->getMessage()] + $outcome;
+		// Every object the record's contracts name, the preferred contract's first.
+		$byTarget = [];
+		foreach ($contracts as $candidate) {
+			$targetId = (string)($candidate['targetId'] ?? '');
+			if ($targetId !== '') {
+				$byTarget[$targetId][] = $candidate;
+			}
 		}
+
+		$results = [];
+		foreach ($byTarget as $targetId => $sameTarget) {
+			try {
+				$results[$targetId] = $this->applyDestructionAction(
+					action: $action,
+					synchronization: $synchronization,
+					contract: array_shift($sameTarget),
+					sourceConfig: $sourceConfig,
+					reference: $reference,
+					sameTarget: $sameTarget
+				);
+			} catch (\Throwable $throwable) {
+				$this->logger->warning(
+					'SynchronizationService: a destruction notice could not be applied',
+					['synchronizationId' => $synchronizationId, 'originId' => $outcome['originId'], 'targetId' => $targetId, 'error' => $throwable->getMessage()]
+				);
+				$results[$targetId] = ['outcome' => 'failed', 'reason' => $throwable->getMessage()];
+			}
+		}
+
+		$primary = $results[(string)$outcome['targetId']];
+		unset($results[(string)$outcome['targetId']]);
+		if ($results !== []) {
+			$primary['otherTargets'] = $results;
+		}
+
+		return $primary + $outcome;
 	}//end applySourceDestruction()
 
 	/**
-	 * The contract of one synchronization whose originId is one of the candidates.
+	 * Every contract of one synchronization for the first candidate origin id that has any, the preferred one first.
 	 *
 	 * Both fields are checked on the row as well: a lookup that ignored a
 	 * filter must not hand back another synchronization's contract.
@@ -6742,11 +6769,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param string       $synchronizationId The synchronization.
 	 * @param list<string> $originIds         The candidates, in order.
 	 *
-	 * @return array|null
+	 * @return list<array> The contracts; empty when no candidate has one.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
-	private function findDestroyedContract(string $synchronizationId, array $originIds): ?array {
+	private function findDestroyedContracts(string $synchronizationId, array $originIds): array {
 		$identifiers = $this->contractIdentifiers(synchronizationId: $synchronizationId);
 		foreach ($originIds as $originId) {
 			$matches = [];
@@ -6757,25 +6784,39 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					&& (string)($match['originId'] ?? '') === (string)$originId
 			);
 			if ($own !== []) {
-				return $this->preferredContract(contracts: $own);
+				$preferred = $this->preferredContract(contracts: $own);
+				$others = array_filter($own, static fn (array $match): bool => $match !== $preferred);
+
+				return [$preferred, ...array_values($others)];
 			}
 		}
 
-		return null;
-	}//end findDestroyedContract()
+		return [];
+	}//end findDestroyedContracts()
 
 	/**
-	 * Purge, delete, end or flag the one object a destruction notice names.
+	 * Purge, delete, end or flag one object a destruction notice names.
+	 *
+	 * The other contracts that name the same object are emptied once it is purged
+	 * or deleted, and marked with it otherwise, as a full run does.
 	 *
 	 * @param string      $action          The resolved action: a disappearance policy.
 	 * @param array       $synchronization The synchronization (register/schema target).
 	 * @param array       $contract        The contract that maintains the object.
 	 * @param array       $sourceConfig    The synchronization's sourceConfig.
 	 * @param string|null $reference       The notice's reference.
+	 * @param list<array> $sameTarget      The other contracts of the record that name the same object.
 	 *
 	 * @return array{outcome: string, reason?: string}
 	 */
-	private function applyDestructionAction(string $action, array $synchronization, array $contract, array $sourceConfig, ?string $reference): array {
+	private function applyDestructionAction(
+		string $action,
+		array $synchronization,
+		array $contract,
+		array $sourceConfig,
+		?string $reference,
+		array $sameTarget = [],
+	): array {
 		if ($action === DisappearancePolicy::PURGE) {
 			$purgeInfo = ['purgedCount' => 0, 'purgeRefusals' => []];
 			$purged = $this->purgeTarget(
@@ -6786,6 +6827,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				purgeInfo: $purgeInfo
 			);
 			if ($purged === true) {
+				$this->persistContracts(contracts: $sameTarget, changes: ['targetId' => null, 'targetLastAction' => DisappearancePolicy::PURGE]);
 				return ['outcome' => 'purged'];
 			}
 
@@ -6796,6 +6838,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->persistContract(
 				contract: $this->updateTarget(synchronizationContract: $contract, action: 'delete', synchronization: $synchronization)
 			);
+			$this->persistContracts(contracts: $sameTarget, changes: ['targetId' => null, 'targetLastAction' => DisappearancePolicy::DELETE]);
 			return ['outcome' => 'deleted'];
 		}
 
@@ -6817,7 +6860,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			policy: $action,
 			applier: $applier,
 			targetObject: $targetObject,
-			contracts: [$contract],
+			contracts: [$contract, ...$sameTarget],
 			registerId: $registerId,
 			schemaId: $schemaId,
 			runAt: gmdate('c'),

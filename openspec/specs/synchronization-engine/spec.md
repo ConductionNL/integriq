@@ -1823,6 +1823,13 @@ When OpenRegister finds no synchronization for the reference or fails to read it
 - **THEN** the object of that contract is handled as the synchronization's destruction or disappearance policy says
 - **AND** a contract of another synchronization is never used
 
+#### Scenario: a destruction notice retires the object of every contract of the record
+
+- **GIVEN** a contract of the engine under the uuid and one of a flow under the slug for the same origin id, each with its own target object
+- **WHEN** the source reports that record as destroyed
+- **THEN** both objects are handled as the synchronization's destruction or disappearance policy says
+- **AND** no contract of the record still names an object that was deleted or purged
+
 #### Scenario: the engine and the flow do not mark each other's object as gone
 
 - **GIVEN** a synchronization with the disappearance policy `keepAndFlag` or `markEnded`, and contracts for one origin id under both the slug and the uuid, each with its own target object
