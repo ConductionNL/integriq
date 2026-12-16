@@ -27,6 +27,11 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import {
+	createObject,
+	deleteObject,
+	makeApiClient,
+} from '../workflows/_fixture.ts'
 
 const APP_BASE = '/index.php/apps/integriq'
 
@@ -42,25 +47,34 @@ async function openPage(page: Page, route: string): Promise<void> {
 
 test.describe('api-product-gateway — operator surfaces', () => {
 	// @e2e api-product-gateway::api-products-list-page-mounts-and-shows-content
-	test('API Products list page mounts and shows content', async ({ page }) => {
-		await openPage(page, '/products')
-
-		const content = page.locator('#app-content, .app-content').first()
-		const html = await content.innerHTML()
-		expect(
-			html.length,
-			'API Products rendered nothing inside app-content',
-		).toBeGreaterThan(100)
-
-		// Either the product list or its empty state — both are valid on a
-		// cold instance. What must NOT be true is the dashboard rendering in
-		// its place, which is what a missing `#` produces.
-		const body = (await content.innerText()).toLowerCase()
-		expect(
-			body.includes('product')
-				|| body.includes('geen')
-				|| body.includes('no '),
-			`API Products showed neither a product surface nor an empty state: ${body.slice(0, 200)}`,
-		).toBe(true)
+	test('API Products list page shows a seeded product in its own row', async ({
+		page,
+		browser,
+		baseURL,
+	}) => {
+		const api = await makeApiClient(browser, baseURL!)
+		const name = `E2E product ${Date.now().toString(36)}`
+		const slug = `e2e-product-${Date.now().toString(36)}`
+		const product = await createObject(api, 'api_product', {
+			name,
+			productSlug: slug,
+			version: '1.0.0',
+			status: 'draft',
+		})
+		try {
+			await openPage(page, '/products')
+			const main = page.locator('main').first()
+			// The API Products index, not the dashboard a wrong route falls back to.
+			await expect(
+				main.getByRole('heading', { name: 'API Products', level: 1 }),
+			).toBeVisible({ timeout: 20_000 })
+			const row = main.getByRole('row').filter({ hasText: name })
+			await expect(row).toBeVisible({ timeout: 20_000 })
+			await expect(row).toContainText(slug)
+			await expect(row).toContainText('1.0.0')
+		} finally {
+			await deleteObject(api, 'api_product', product.id)
+			await api.dispose()
+		}
 	})
 })
