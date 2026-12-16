@@ -594,7 +594,7 @@ silently bypass this guard.
 
 A source object SHALL count once in this ratio, however many contracts it has (REQ-027). The contract of a sub-object (`sourceConfig.subObjects`) is not a duplicate of a source object with the same origin id: it SHALL count on its own, and as disappeared, because a run does not report which sub-objects it wrote.
 
-A source object is still there when the run saw its origin id in the source or kept a target of one of its contracts. An item the synchronization's conditions reject does not count as seen, nor does an empty origin id. The system SHALL retire another target of a source object that is still there only when that target and a kept target of that same source object are both confirmed to exist in the target register and schema. A lookup that fails, an object in another register or schema, and a register or schema that cannot be compared all count as "not confirmed". It SHALL check this just before it retires that target, not once for the whole pass. Otherwise the system SHALL leave the target alone, with or without `forceDeletion`, and SHALL log a warning. When the system deletes or purges a target, it SHALL empty the `targetId` of every contract of the synchronization that names it, and a policy that keeps the target SHALL mark every such contract. For a `nextcloud-table` target, where this existence is not checked, such a row SHALL always be left alone.
+A source object is still there when the run saw its origin id in the source or kept a target of one of its contracts. An item the synchronization's conditions reject does not count as seen, nor does an empty origin id. The system SHALL retire another target of a source object that is still there only when that target and a kept target of that same source object are both confirmed to exist in the target register and schema. A lookup that fails, an object in another register or schema, and a register or schema that cannot be compared all count as "not confirmed". It SHALL check this just before it retires that target, not once for the whole pass. Otherwise the system SHALL leave the target alone, with or without `forceDeletion`, and SHALL log a warning. When the system deletes or purges a target, it SHALL empty the `targetId` of every contract of the synchronization that names it, and a policy that keeps the target SHALL mark every such contract. When OpenRegister reports that it did not delete the target and the target can still exist, the system SHALL leave every such contract as it was, log a warning and not count the target as deleted. For a `nextcloud-table` target, where this existence is not checked, such a row SHALL always be left alone.
 
 @e2e exclude backend deletion-guard internals — covered by PHPUnit, not browser UI
 
@@ -673,6 +673,13 @@ A source object is still there when the run saw its origin id in the source or k
 - WHEN a run keeps the target of the third contract and retires the other one
 - THEN neither of the first two contracts has a target any more
 - AND the next engine run uses the target of the third contract
+
+#### Scenario: a failed delete leaves the contracts alone
+
+- GIVEN two contracts that name the same target of a source object that disappeared
+- WHEN OpenRegister answers that it did not delete the target, and the target is still there
+- THEN both contracts keep their `targetId`, a warning is logged and 0 objects are counted as deleted
+- AND when the target turns out to be gone already, both contracts lose their `targetId`
 
 #### Scenario: a kept object that goes during the pass protects its double
 

@@ -42,6 +42,7 @@ use OCA\Integriq\Exception\FormsFeatureDisabledException;
 use OCA\Integriq\Exception\MessageValidationRefusedException;
 use OCA\Integriq\Exception\ResponseDecodeException;
 use OCA\Integriq\Exception\TablesFeatureDisabledException;
+use OCA\Integriq\Exception\TargetNotDeletedException;
 use OCA\Integriq\Exception\TargetWriteRefusedException;
 use OCA\Integriq\Service\CaseSystem\CaseSystemRefusal;
 use OCA\Integriq\Service\CaseSystem\ZgwDocumentDelivery;
@@ -5377,7 +5378,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return 0;
 		}
 
-		$contract = $this->updateTarget(synchronizationContract: $contract, action: 'delete');
+		try {
+			$contract = $this->updateTarget(synchronizationContract: $contract, action: 'delete', synchronization: $run->synchronization);
+		} catch (TargetNotDeletedException $exception) {
+			$this->logger->warning(
+				'deleteInvalidObjects: a target object was not deleted, its contracts are left as they were',
+				['synchronizationId' => $run->synchronizationId, 'targetId' => $targetId, 'error' => $exception->getMessage()]
+			);
+			return 0;
+		}
+
 		$this->persistContract(contract: $contract);
 		$this->persistContracts(contracts: $contracts, changes: ['targetId' => null, 'targetLastAction' => DisappearancePolicy::DELETE]);
 
@@ -6495,12 +6505,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * The source removing its record is the owner acting, so the source-owned
 	 * delete guard lets this delete through. A purge (REQ-SDP-001) takes the
 	 * object's files with it; a refusal (another object restricts it)
-	 * propagates unchanged, with no fallback to a soft delete.
+	 * propagates unchanged, with no fallback to a soft delete. A delete that leaves
+	 * the object in place throws, so no contract loses a target that still exists.
 	 *
 	 * @param OpenRegisterTargetWrite $write  The write.
 	 * @param string      $action `delete` or `purge`.
 	 *
 	 * @return array The contract, pointing at no target, with `targetLastAction` set to the action.
+	 *
+	 * @throws TargetNotDeletedException When OpenRegister did not delete the object.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
@@ -6509,9 +6522,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$objectService = $this->orObjectService;
 			$targetId = (string)$write->contract['targetId'];
 			$permanent = ($action === DisappearancePolicy::PURGE);
-			SourceOwnedDeleteGuardListener::whileTheEngineDeletes(
+			$deleted = SourceOwnedDeleteGuardListener::whileTheEngineDeletes(
 				delete: static fn () => $objectService->deleteObject(uuid: $targetId, permanent: $permanent)
 			);
+			// OpenRegister answers false for a delete that failed, also when the object is already gone.
+			if ($deleted === false && $this->targetMayStillExist(write: $write, targetId: $targetId) === true) {
+				throw new TargetNotDeletedException(message: 'OpenRegister did not delete the target object ' . $targetId . '.');
+			}
 		}
 
 		$write->contract['targetId'] = null;
@@ -6519,6 +6536,30 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $write->contract;
 	}//end deleteTargetObject()
+
+	/**
+	 * Whether a target can still be there after a delete that did not succeed.
+	 *
+	 * @param OpenRegisterTargetWrite $write    The write, with the target register and schema.
+	 * @param string                  $targetId The target object id.
+	 *
+	 * @return bool False only when OpenRegister does not find the object; true when the lookup fails.
+	 */
+	private function targetMayStillExist(OpenRegisterTargetWrite $write, string $targetId): bool {
+		try {
+			return $this->orObjectService->find(
+				id: $targetId,
+				register: $write->register,
+				schema: $write->schema,
+				_rbac: false, // RBAC bypass: engine checks its own target, also for anonymous/webcron callers (99-engine-config-lockdown).
+				_multitenancy: false
+			) !== null;
+		} catch (DoesNotExistException) {
+			return false;
+		} catch (\Throwable) {
+			return true;
+		}
+	}//end targetMayStillExist()
 
 	/**
 	 * Purge the object one contract points at, and record it (REQ-SDP-001, REQ-SDP-003).
