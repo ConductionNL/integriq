@@ -1719,8 +1719,7 @@ uuid. Each kind of lookup missed the other's contracts:
 - a synchronization run by both paths got two contracts, and so two objects, for
   one source object.
 
-When one origin id has a contract under more than one identifier, the
-`openconnector.contract` step SHALL use the one stored under its own reference.
+When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract whose target object was written, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Only between contracts that are equal in this, the step SHALL use the one stored under its own reference, and the engine the first one the lookup returns. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
 A reference that resolves to no synchronization is looked up under itself only.
 
 @e2e exclude backend contract lookup internals — covered by PHPUnit, not browser UI
@@ -1740,6 +1739,25 @@ A reference that resolves to no synchronization is looked up under itself only.
 
 #### Scenario: the flow's own contract wins over the engine's
 
-- **GIVEN** contracts for one origin id under both the slug and the uuid
+- **GIVEN** contracts for one origin id under both the slug and the uuid, both with a target object
 - **WHEN** the flow naming the slug decides that origin id
 - **THEN** it uses the contract stored under the slug
+
+#### Scenario: the engine and the flow settle on one object
+
+- **GIVEN** contracts for one origin id under both the slug and the uuid, each with its own target object
+- **WHEN** the flow with its sweep and the engine run in turn
+- **THEN** one target object is left, and it keeps the same uuid in every later run
+- **AND** no run takes the contract whose object was deleted to create a new object
+
+#### Scenario: a claimed contract does not replace a written object
+
+- **GIVEN** an engine contract that was claimed but whose object was never written, and a flow contract whose object exists, for one origin id
+- **WHEN** the engine runs
+- **THEN** it updates the flow contract's object and creates no second one
+
+#### Scenario: another synchronization's contract is left alone
+
+- **GIVEN** a synchronization with `findContractByOriginIdOnly` whose own contract has no target, and another synchronization's contract with a live object for the same origin id
+- **WHEN** the synchronization runs
+- **THEN** it uses its own contract, and the other synchronization's contract and object do not change

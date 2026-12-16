@@ -28,6 +28,7 @@
 namespace OCA\Integriq\Service;
 
 use InvalidArgumentException;
+use OCA\Integriq\Service\Synchronization\ContractDoubles;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -39,6 +40,7 @@ use Symfony\Component\Uid\Uuid;
  * Read/write lifecycle for synchronization contracts.
  *
  * @SuppressWarnings(PHPMD.StaticAccess)
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The store composes the identifier lookup and the rule for doubles, which it shares with the engine.
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) 11 against a threshold of 10, and the
  *   eleventh is not a design smell: this class is the contract's CRUD surface, so its
  *   public methods are one-per-lifecycle-operation rather than a grab bag. Splitting it
@@ -159,6 +161,19 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	}//end findAllObjects()
 
 	/**
+	 * Every identifier the contracts of one synchronization are stored under.
+	 *
+	 * @param string $reference A synchronization reference: uuid, slug or the value a flow names.
+	 *
+	 * @return array<int, string> The identifiers.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	public function identifiersOf(string $reference): array {
+		return $this->keys->forReference(reference: $reference);
+	}//end identifiersOf()
+
+	/**
 	 * Find a single contract by id/uuid and return its payload array.
 	 *
 	 * Replaces the legacy `SynchronizationContractMapper::find($id)`.
@@ -191,6 +206,8 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @param bool|null $justByOriginId When true, match on origin id only.
 	 *
 	 * @return array|null The contract payload array or null when not found.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public function findBySyncAndOrigin(
 		string $synchronizationId,
@@ -207,11 +224,11 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		}
 
 		$matches = $this->findAllObjects(filters: $filters);
-		if (empty($matches) === true) {
-			return null;
-		}
 
-		return $matches[0]->jsonSerialize();
+		return ContractDoubles::preferred(
+			contracts: array_map(static fn (object $match): array => $match->jsonSerialize(), $matches),
+			ownIdentifiers: $this->identifiersOf(reference: $synchronizationId)
+		);
 	}//end findBySyncAndOrigin()
 
 	/**
@@ -222,14 +239,13 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @param string $originId The origin id.
 	 *
 	 * @return array|null The contract payload array or null when not found.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public function findByOriginId(string $originId): ?array {
 		$matches = $this->findAllObjects(filters: ['originId' => $originId]);
-		if (empty($matches) === true) {
-			return null;
-		}
 
-		return $matches[0]->jsonSerialize();
+		return ContractDoubles::preferred(contracts: array_map(static fn (object $match): array => $match->jsonSerialize(), $matches));
 	}//end findByOriginId()
 
 	/**

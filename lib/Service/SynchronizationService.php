@@ -48,6 +48,7 @@ use OCA\Integriq\Service\CaseSystem\ZgwDocumentDelivery;
 use OCA\Integriq\Service\StufZkn\StufZdsDocumentDelivery;
 use OCA\Integriq\Service\Synchronization\ApiFetch;
 use OCA\Integriq\Service\Synchronization\ChangeSetBuilder;
+use OCA\Integriq\Service\Synchronization\ContractDoubles;
 use OCA\Integriq\Service\Synchronization\ContractRun;
 use OCA\Integriq\Service\Synchronization\ExternSyncRun;
 use OCA\Integriq\Service\Synchronization\ExtraDataFetch;
@@ -1234,6 +1235,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *                                     when there is no match.
 	 *
 	 * @return array|null The found contract payload array or null when not found.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	private function findContractBySyncAndOrigin(
 		string $synchronizationId,
@@ -1252,12 +1255,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			static fn ($match): array => $match->jsonSerialize(),
 			array_values($matches)
 		);
-		if (empty($matches) === true) {
-			return null;
+
+		return $this->preferredContract(contracts: $allMatches, synchronizationId: $synchronizationId);
+	}//end findContractBySyncAndOrigin()
+
+	/**
+	 * Which of several contracts for one origin id to use: {@see ContractDoubles::preferred()}.
+	 *
+	 * @param array       $contracts         The contract payloads of one origin id.
+	 * @param string|null $synchronizationId The synchronization whose own contracts go first, if any.
+	 *
+	 * @return array|null The contract to use, or null when there is none.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	private function preferredContract(array $contracts, ?string $synchronizationId = null): ?array {
+		$ownIdentifiers = [];
+		if ($synchronizationId !== null && count($contracts) > 1) {
+			$ownIdentifiers = [$synchronizationId];
+			if ($this->synchronizationContractService !== null) {
+				$ownIdentifiers = $this->synchronizationContractService->identifiersOf(reference: $synchronizationId);
+			}
 		}
 
-		return $matches[0]->jsonSerialize();
-	}//end findContractBySyncAndOrigin()
+		return ContractDoubles::preferred(contracts: $contracts, ownIdentifiers: $ownIdentifiers);
+	}//end preferredContract()
 
 	/**
 	 * Read-only diagnostic: surface duplicate contracts for one (synchronizationId, originId) pair.
@@ -1324,17 +1346,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * Replaces the legacy `SynchronizationContractMapper::findByOriginId()`.
 	 *
-	 * @param string $originId The origin id.
+	 * @param string      $originId          The origin id.
+	 * @param string|null $synchronizationId The synchronization whose own contracts go first, if any.
 	 *
 	 * @return array|null The found contract payload array or null when not found.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
-	private function findContractByOriginId(string $originId): ?array {
+	private function findContractByOriginId(string $originId, ?string $synchronizationId = null): ?array {
 		$matches = $this->findAllContractObjects(filters: ['originId' => $originId]);
-		if (empty($matches) === true) {
-			return null;
-		}
 
-		return $matches[0]->jsonSerialize();
+		return $this->preferredContract(
+			contracts: array_map(static fn ($match): array => $match->jsonSerialize(), $matches),
+			synchronizationId: $synchronizationId
+		);
 	}//end findContractByOriginId()
 
 	/**
@@ -3739,7 +3764,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 
 			$seen[$originId] = true;
-			$targetId = ($contractIndex[$originId][0]['targetId'] ?? null);
+			$targetId = ($this->preferredContract(contracts: ($contractIndex[$originId] ?? []), synchronizationId: $synchronizationId)['targetId'] ?? null);
 			$entries[] = [
 				'originId' => $originId,
 				'targetId' => $targetId,
@@ -6437,10 +6462,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		foreach ($originIds as $originId) {
 			$matches = [];
 			$this->findContractBySyncAndOrigin(synchronizationId: $synchronizationId, originId: (string)$originId, allMatches: $matches);
-			foreach ($matches as $match) {
-				if ((string)($match['synchronizationId'] ?? '') === $synchronizationId && (string)($match['originId'] ?? '') === (string)$originId) {
-					return $match;
-				}
+			$own = array_filter(
+				$matches,
+				static fn (array $match): bool => (string)($match['synchronizationId'] ?? '') === $synchronizationId
+					&& (string)($match['originId'] ?? '') === (string)$originId
+			);
+			if ($own !== []) {
+				return $this->preferredContract(contracts: $own);
 			}
 		}
 
@@ -7069,7 +7097,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$idLevel2 = ($subObjectData['id']['id'] ?? $subObjectData['id']);
 		$idLevel3 = ($subObjectData['id']['id']['id'] ?? $idLevel2);
 		$id = ($subObjectData['id']['id']['id']['id'] ?? $idLevel3);
-		$subContract = $this->findContractByOriginId(originId: $subObjectData['originId']);
+		$subContract = $this->findContractByOriginId(originId: $subObjectData['originId'], synchronizationId: $synchronizationId);
 
 		if (empty($subContract) === true) {
 			$subContract = [
@@ -11105,10 +11133,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	): array {
 		$objectId = $object->getUuid();
 
-		if ($synchronizationContract === null) {
-			$synchronizationContract = $this->findContractByOriginId(originId: $objectId);
-		}
-
 		$synchronizations = $this->findAllSynchronizations(
 			filters: [
 				'sourceType' => 'register/schema',
@@ -11120,6 +11144,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$synchronization = $synchronizations[0];
+
+		if ($synchronizationContract === null) {
+			$synchronizationContract = $this->findContractByOriginId(
+				originId: $objectId,
+				synchronizationId: (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''))
+			);
+		}
 
 		if (is_array($synchronizationContract) === false) {
 			$synchronizationContract = $this->createContractFromArray(
@@ -13762,16 +13793,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param ItemRun $item     The item run.
 	 * @param mixed   $originId The origin id of the item.
 	 *
-	 * @return mixed The first matching contract, or null.
+	 * @return mixed The contract to use ({@see ContractDoubles::preferred()}), or null.
 	 *
 	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	private function findItemContract(ItemRun $item, mixed $originId): mixed {
 		$synchronizationId = (string)($item->synchronization['id'] ?? '');
 		$contractMatches = null;
 		if ($item->contractIndex !== null) {
 			$contractMatches = ($item->contractIndex[$originId] ?? []);
-			$contract = ($contractMatches[0] ?? null);
+			$contract = $this->preferredContract(contracts: $contractMatches, synchronizationId: $synchronizationId);
 		} else {
 			$contract = $this->findContractBySyncAndOrigin(
 				synchronizationId: $synchronizationId,
