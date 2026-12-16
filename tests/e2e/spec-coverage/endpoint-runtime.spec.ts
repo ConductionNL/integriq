@@ -113,7 +113,18 @@ test.describe('REQ-EP-UI-001: Endpoint logs sub-page', () => {
 		await page.goto(`${APP_BASE}/endpoints/logs`, {
 			waitUntil: 'domcontentloaded',
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The logs page itself, not a fallback: its heading and filters render.
+		await expect(
+			main.getByRole('heading', { name: 'Endpoint Logs', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const filter of ['Status', 'Endpoint', 'Direction', 'Time']) {
+			await expect(
+				main.getByText(filter, { exact: true }).first(),
+				`filter "${filter}" must render`,
+			).toBeVisible()
+		}
 	})
 })
 

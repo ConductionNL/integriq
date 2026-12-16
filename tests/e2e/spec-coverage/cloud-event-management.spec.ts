@@ -40,9 +40,19 @@ test.describe('REQ-CE-UI-001: Cloud Events list page mounts', () => {
 		await page.goto(`${APP_BASE}/cloud-events/events`, {
 			waitUntil: 'domcontentloaded',
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
-		const html = await page.locator('main').first().innerHTML()
-		expect(html.length).toBeGreaterThan(100)
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The Cloud events index itself: heading, create action, and either
+		// its rows or the list's empty state (a fresh stack has no events).
+		await expect(
+			main.getByRole('heading', { name: 'Cloud events', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			main.getByRole('button', { name: 'Add Event', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		await expect(
+			main.getByText('No items found').or(main.getByRole('row').nth(1)),
+		).toBeVisible({ timeout: 15_000 })
 	})
 })
 
@@ -87,7 +97,18 @@ test.describe('REQ-CE-UI-001: Cloud Event logs sub-page', () => {
 		await page.goto(`${APP_BASE}/cloud-events/logs`, {
 			waitUntil: 'domcontentloaded',
 		})
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The logs page itself, not a fallback: its heading and filters render.
+		await expect(
+			main.getByRole('heading', { name: 'Cloud event logs', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const filter of ['Status', 'Direction', 'Time']) {
+			await expect(
+				main.getByText(filter, { exact: true }).first(),
+				`filter "${filter}" must render`,
+			).toBeVisible()
+		}
 	})
 })
 
