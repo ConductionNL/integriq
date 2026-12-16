@@ -799,6 +799,8 @@ export default {
 		 *
 		 * @param {object} row The mapping row.
 		 * @return {boolean} True when the case type picker applies.
+		 *
+		 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-administrator-writes-a-routing-rule-on-the-intake-routing-page-req-ire-001
 		 */
 		isDossiqCaseTypeRow(row) {
 			return (
