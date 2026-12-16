@@ -27,7 +27,9 @@ use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
+use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 /**
  * Contract upsert identity.
@@ -53,7 +55,7 @@ class SynchronizationContractIdentityTest extends TestCase {
 		parent::setUp();
 
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
-		$this->service = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService));
+		$this->service = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService, new NullLogger(), $this->createMock(ITimeFactory::class)));
 	}//end setUp()
 
 	/**

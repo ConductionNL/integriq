@@ -31,6 +31,7 @@ use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\ISession;
@@ -143,7 +144,10 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$this->orObjectService = $orObjectService;
 		$this->callService = $this->createMock(CallService::class);
 		$this->callService->method('applyConfigDot')->willReturnArgument(0);
-		$this->contracts = new SynchronizationContractService($orObjectService, new SynchronizationContractKeys($orObjectService));
+		$this->contracts = new SynchronizationContractService(
+			$orObjectService,
+			new SynchronizationContractKeys($orObjectService, $this->createMock(LoggerInterface::class), $this->createMock(ITimeFactory::class))
+		);
 
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(

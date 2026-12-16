@@ -20,6 +20,9 @@
 namespace OCA\Integriq\Service;
 
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -50,9 +53,16 @@ class SynchronizationContractKeys {
 	private const SCHEMA = 'synchronization';
 
 	/**
-	 * Per reference, the identifiers already resolved.
+	 * How long, in seconds, an answer that is not confirmed is used before OpenRegister is asked again.
 	 *
-	 * @var array<string, array<int, string>>
+	 * @var int
+	 */
+	private const UNCONFIRMED_TTL = 60;
+
+	/**
+	 * Per reference, its identifiers and the time up to which they are used.
+	 *
+	 * @var array<string, array{keys: array<int, string>, until: int}>
 	 */
 	private array $resolved = [];
 
@@ -60,9 +70,13 @@ class SynchronizationContractKeys {
 	 * Constructor.
 	 *
 	 * @param OrObjectService $orObjectService The OpenRegister object service.
+	 * @param LoggerInterface $logger          Logger for a synchronization that could not be read and an identifier that is left out.
+	 * @param ITimeFactory    $timeFactory     Clock for how long an unconfirmed answer is used.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
+		private readonly LoggerInterface $logger,
+		private readonly ITimeFactory $timeFactory,
 	) {
 
 	}//end __construct()
@@ -95,9 +109,14 @@ class SynchronizationContractKeys {
 	/**
 	 * Every identifier the synchronization a reference names stores contracts under.
 	 *
-	 * That is the reference itself plus the synchronization's uuid and slug. A
-	 * reference that resolves to no synchronization, or fails to, keeps only itself:
-	 * the lookup contracts had before.
+	 * That is the reference itself plus the synchronization's uuid and slug. A slug
+	 * that does not lead back to this synchronization is left out: another one can
+	 * have the same slug, and its contracts are not this one's. A reference
+	 * OpenRegister finds no synchronization for, or fails to read, keeps only itself.
+	 *
+	 * Some OpenRegister versions report a failed query as "not found", so an answer
+	 * with a missing synchronization or a left-out slug is never final: it is used for
+	 * UNCONFIRMED_TTL seconds and then asked again. A complete answer is remembered.
 	 *
 	 * @param string $reference A synchronization reference: uuid, slug or the value a flow names.
 	 *
@@ -106,21 +125,96 @@ class SynchronizationContractKeys {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public function forReference(string $reference): array {
-		if (array_key_exists($reference, $this->resolved) === false) {
-			$this->resolved[$reference] = $this->resolve(reference: $reference);
+		$known = ($this->resolved[$reference] ?? null);
+		if ($known === null || $this->timeFactory->getTime() >= $known['until']) {
+			$known = $this->resolve(reference: $reference);
+			$this->resolved[$reference] = $known;
 		}
 
-		return $this->resolved[$reference];
+		return $known['keys'];
 	}//end forReference()
 
 	/**
-	 * Read the synchronization a reference names and list its identifiers.
+	 * List a reference's identifiers and how long that list can be used.
 	 *
 	 * @param string $reference A synchronization reference.
 	 *
-	 * @return array<int, string> The non-empty identifiers, the reference first.
+	 * @return array{keys: array<int, string>, until: int} The non-empty identifiers, the reference first, and the time up to which they are used.
 	 */
 	private function resolve(string $reference): array {
+		try {
+			$payload = $this->read(reference: $reference);
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'Could not read a synchronization to find its contracts; only contracts stored under the reference itself are looked up.',
+				['reference' => $reference, 'error' => $exception->getMessage()]
+			);
+			$payload = [];
+		}
+
+		// The engine stores the uuid, a flow usually the slug.
+		$uuid = $this->uuidOf(payload: $payload);
+		$keys = $this->distinct(identifiers: [$reference, $uuid]);
+		$isConfirmed = ($payload !== []);
+
+		// OpenRegister looks objects up by `@self.slug`; the `slug` and `uuid` properties are plain data that can differ from it.
+		$others = $this->distinct(identifiers: [($payload['uuid'] ?? ''), ($payload['slug'] ?? ''), ($payload['@self']['slug'] ?? '')]);
+		foreach (array_diff($others, $keys) as $identifier) {
+			$error = 'OpenRegister does not return this synchronization for the identifier.';
+			try {
+				if ($this->uuidOf(payload: $this->read(reference: $identifier)) === $uuid) {
+					$keys[] = $identifier;
+					continue;
+				}
+			} catch (Throwable $exception) {
+				$error = $exception->getMessage();
+			}
+
+			$isConfirmed = false;
+			$this->logger->warning(
+				'Left an identifier of a synchronization out of its contract lookup; contracts stored under it are not found.',
+				['reference' => $reference, 'synchronization' => $uuid, 'identifier' => $identifier, 'error' => $error]
+			);
+		}//end foreach
+
+		$until = PHP_INT_MAX;
+		if ($isConfirmed === false) {
+			$until = ($this->timeFactory->getTime() + self::UNCONFIRMED_TTL);
+		}
+
+		return ['keys' => $keys, 'until' => $until];
+	}//end resolve()
+
+	/**
+	 * The uuid of a synchronization as OpenRegister returns it.
+	 *
+	 * @param array $payload The synchronization's payload.
+	 *
+	 * @return string The uuid, empty when the payload has none.
+	 */
+	private function uuidOf(array $payload): string {
+		return (string)($payload['id'] ?? $payload['@self']['id'] ?? $payload['uuid'] ?? '');
+	}//end uuidOf()
+
+	/**
+	 * Trim identifiers and drop the empty and repeated ones.
+	 *
+	 * @param array $identifiers The identifiers.
+	 *
+	 * @return array<int, string> The identifiers left, in order.
+	 */
+	private function distinct(array $identifiers): array {
+		return array_values(array_unique(array_filter(array_map('trim', array_map('strval', $identifiers)))));
+	}//end distinct()
+
+	/**
+	 * Read the synchronization OpenRegister finds for a reference.
+	 *
+	 * @param string $reference A synchronization reference.
+	 *
+	 * @return array The synchronization's payload, empty when OpenRegister finds none.
+	 */
+	private function read(string $reference): array {
 		try {
 			$synchronization = $this->orObjectService->find(
 				id: $reference,
@@ -130,19 +224,10 @@ class SynchronizationContractKeys {
 				_rbac: false, // RBAC bypass: engine reads its own admin-owned config, also for anonymous/webcron callers (99-engine-config-lockdown).
 				_multitenancy: false,
 			);
-			$payload = (array)$synchronization?->jsonSerialize();
-		} catch (Throwable) {
-			// An unresolvable reference keeps the lookup it always had: itself.
-			$payload = [];
+		} catch (DoesNotExistException) {
+			return [];
 		}
 
-		// The engine stores `id` (the uuid), a flow usually the slug.
-		$keys = [$reference];
-		foreach (['id', 'uuid', 'slug'] as $field) {
-			$keys[] = ($payload[$field] ?? '');
-			$keys[] = ($payload['@self'][$field] ?? '');
-		}
-
-		return array_values(array_unique(array_filter(array_map('trim', array_map('strval', $keys)))));
-	}//end resolve()
+		return (array)$synchronization?->jsonSerialize();
+	}//end read()
 }//end class

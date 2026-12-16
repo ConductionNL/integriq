@@ -37,6 +37,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Exception\ObjectExistsException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
@@ -240,7 +241,7 @@ class SynchronizationContractFirstTest extends TestCase {
 		$logger->method('error')->willReturnCallback($capture);
 
 		$this->lockingProvider = $this->createMock(ILockingProvider::class);
-		$contractService = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService));
+		$contractService = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService, $logger, $this->createMock(ITimeFactory::class)));
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id) => match ($id) {

@@ -1758,6 +1758,8 @@ uuid. Each kind of lookup missed the other's contracts:
 When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract whose target object was written, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Only between contracts that are equal in this, the step SHALL use the one stored under its own reference, and the engine the first one the lookup returns. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
 A reference that resolves to no synchronization is looked up under itself only.
 
+When OpenRegister finds no synchronization for the reference or fails to read it, the lookup SHALL use the reference alone for at most 60 seconds before it asks again, and SHALL log a warning for every failure OpenRegister does not report as "not found". An identifier other than the reference and the uuid SHALL count only when looking it up returns this same synchronization; otherwise the lookup SHALL log a warning and leave it out for at most 60 seconds before it checks again, so synchronizations with the same slug never follow each other's contracts.
+
 @e2e exclude backend contract lookup internals — covered by PHPUnit, not browser UI
 
 #### Scenario: the sweep finds the contracts a flow stored under the slug

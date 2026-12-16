@@ -21,7 +21,9 @@ use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 /**
  * Tests for the OpenRegister-backed contract lifecycle service.
@@ -47,7 +49,7 @@ class SynchronizationContractServiceTest extends TestCase {
 		parent::setUp();
 
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
-		$this->service = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService));
+		$this->service = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService, new NullLogger(), $this->createMock(ITimeFactory::class)));
 	}//end setUp()
 
 	/**

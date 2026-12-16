@@ -22,6 +22,7 @@ use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -93,7 +94,7 @@ class LtiCustomParameterReaderTest extends TestCase {
 	 * @return LtiCustomParameterReader
 	 */
 	private function reader(ObjectService $objectService): LtiCustomParameterReader {
-		return new LtiCustomParameterReader(new SynchronizationContractService($objectService, new SynchronizationContractKeys($objectService)), $objectService, new NullLogger());
+		return new LtiCustomParameterReader(new SynchronizationContractService($objectService, new SynchronizationContractKeys($objectService, new NullLogger(), $this->createMock(ITimeFactory::class))), $objectService, new NullLogger());
 
 	}//end reader()
 
