@@ -61,6 +61,13 @@ class DeletionRun {
 	public ?array $keptTargetIds = [];
 
 	/**
+	 * The origin ids the run saw in the source, empty when the caller does not know them.
+	 *
+	 * @var string[]
+	 */
+	public array $seenOriginIds = [];
+
+	/**
 	 * Whether deletion is restricted to the identifiers in $data.
 	 *
 	 * @var boolean

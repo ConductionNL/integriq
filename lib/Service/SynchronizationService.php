@@ -3205,6 +3205,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$run->targetIds[] = $processResult['targetId'];
 		}
 
+		// An item the conditions reject has no origin id here: its object is meant to go.
+		if (isset($processResult['originId']) === true) {
+			$run->seenOriginIds[] = (string)$processResult['originId'];
+		}
+
 		// Bound peak memory: the loop covers the run's whole object list.
 		if ($this->countBufferedTargetRows() >= self::WRITE_BUFFER_FLUSH_SIZE) {
 			$this->flushWriteBuffers();
@@ -3300,6 +3305,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}
 
+		$run->seenOriginIds[] = (string)$originId;
 		foreach (($contractIndex[$originId] ?? []) as $contract) {
 			$targetId = ($contract['targetId'] ?? null);
 			if (is_string($targetId) === true && $targetId !== '') {
@@ -3525,7 +3531,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			data: ($run->data ?? []),
 			fetchComplete: $fetchComplete,
 			forceDeletion: ($run->forceDeletion ?? false),
-			guardInfo: $guardInfo
+			guardInfo: $guardInfo,
+			seenOriginIds: $run->seenOriginIds
 		);
 	}//end deleteMissingObjects()
 
@@ -4940,12 +4947,18 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * - `$fetchComplete === false` unconditionally skips deletion — a known
 	 *   incomplete fetch is never a safe basis for a diff-based cleanup.
 	 *   `$forceDeletion` does NOT bypass this check.
-	 * - A deletion-ratio guard aborts the pass when the number of candidate
-	 *   deletions exceeds `sourceConfig.deletionRatioThreshold` (default
+	 * - A deletion-ratio guard aborts the pass when the number of disappeared
+	 *   source objects exceeds `sourceConfig.deletionRatioThreshold` (default
 	 *   `self::DEFAULT_DELETION_RATIO_THRESHOLD`) of the synchronization's
-	 *   total existing contracts, unless `$forceDeletion === true`. Below
-	 *   `self::MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD` total contracts the
-	 *   ratio guard is skipped (see that constant's docblock).
+	 *   source objects, unless `$forceDeletion === true`. Below
+	 *   `self::MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD` source objects the
+	 *   ratio guard is skipped (see that constant's docblock). A source object
+	 *   counts once, however many contracts it has.
+	 *
+	 * A target of a source object that is still there (it has a kept contract, or
+	 * is in `$seenOriginIds`) is deleted only as a duplicate: when another target
+	 * of that source object was kept and really exists. `$forceDeletion` does NOT
+	 * bypass this.
 	 *
 	 * @param array $synchronization The synchronization entity to process.
 	 * @param array|null $synchronizedTargetIds An array of target IDs that are still valid in the source.
@@ -4964,6 +4977,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *                              guard outcome details (`guarded`, `reason`,
 	 *                              `ratio`, `threshold`, `candidateCount`,
 	 *                              `totalContracts`) when applicable.
+	 * @param array|null $seenOriginIds The origin ids this run saw in the source; null
+	 *                                  when the caller does not know them.
 	 *
 	 * @return int The count of objects that were deleted.
 	 *
@@ -4987,6 +5002,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		bool $fetchComplete = true,
 		bool $forceDeletion = false,
 		?array &$guardInfo = null,
+		?array $seenOriginIds = null,
 	): int {
 		$run = new DeletionRun();
 		$run->synchronization = $this->toSynchronization(synchronization: $synchronization);
@@ -4997,6 +5013,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$run->data = $data;
 		$run->forceDeletion = $forceDeletion;
 		$run->guardInfo = $guardInfo;
+		$run->seenOriginIds = ($seenOriginIds ?? []);
 		$run->applier = new DisappearanceApplier();
 
 		$refusal = $this->deletionRefusal(run: $run, fetchComplete: $fetchComplete);
@@ -5015,7 +5032,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					synchronization: $run->synchronization,
 					synchronizedTargetIds: $synchronizedTargetIds,
 					deleteRestriction: $deleteRestriction,
-					data: $data
+					data: $data,
+					seenOriginIds: $run->seenOriginIds
 				);
 				break;
 		}
@@ -5135,14 +5153,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		[$run->registerId, $run->schemaId] = $targetIdParts;
 
 		$contractObjects = $this->findAllContractObjects(filters: ['synchronizationId' => $run->synchronizationId]);
-		$allContractTargetIds = $this->contractTargetIds(contractObjects: $contractObjects);
-		$targetIdsToDelete = array_diff($allContractTargetIds, ($run->keptTargetIds ?? []));
-
-		$counts = ['candidates' => count($targetIdsToDelete), 'total' => count($allContractTargetIds)];
-		if ($this->deletionRatioGuardTrips(run: $run, counts: $counts) === true) {
+		$plan = ContractDoubles::deletionPlan(
+			contracts: array_map(static fn (ObjectEntity $contractObject): array => $contractObject->getObject(), $contractObjects),
+			keptTargetIds: ($run->keptTargetIds ?? []),
+			seenOriginIds: $run->seenOriginIds
+		);
+		if ($this->deletionRatioGuardTrips(run: $run, counts: $plan) === true) {
 			return 0;
 		}
 
+		$targetIdsToDelete = array_merge($plan['retire'], array_keys($plan['doubles']));
 		[$sourceIds, $run->contractsByTargetId] = $this->contractsForTargets(contractObjects: $contractObjects, targetIds: $targetIdsToDelete);
 
 		if ($run->deleteRestriction === true) {
@@ -5153,10 +5173,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 		}
 
+		// A target this run wrote must be in the database before its existence is checked.
+		$this->flushWriteBuffers();
+		$exists = fn (string $targetId): bool => $this->targetExistsInScope(run: $run, targetId: $targetId);
 		$deletedObjectsCount = 0;
+		$sparedTargetIds = [];
 		foreach ($targetIdsToDelete as $targetIdToDelete) {
+			// Asked here and not up front: an earlier deletion in this pass can take the kept object with it.
+			if (ContractDoubles::isDuplicate(keptPerOrigin: ($plan['doubles'][$targetIdToDelete] ?? []), targetExists: $exists) === false) {
+				$sparedTargetIds[] = (string)$targetIdToDelete;
+				continue;
+			}
+
 			$deletedObjectsCount += $this->retireDisappearedTarget(run: $run, targetId: $targetIdToDelete);
 		}
+
+		$this->warnSparedTargets(synchronizationId: $run->synchronizationId, targetIds: $sparedTargetIds);
 
 		// REQ-SOR-003: the run reports how many records the source stopped carrying.
 		$run->guardInfo['endedCount'] = $run->policyCounts['ended'];
@@ -5167,27 +5199,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $deletedObjectsCount;
 	}//end deleteInvalidRegisterObjects()
-
-	/**
-	 * The target ids of a synchronization's contracts.
-	 *
-	 * @param array $contractObjects The contract objects.
-	 *
-	 * @return array The target ids, skipping contracts without one.
-	 *
-	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
-	 */
-	private function contractTargetIds(array $contractObjects): array {
-		$targetIds = [];
-		foreach ($contractObjects as $contractObject) {
-			$targetId = ($contractObject->getObject()['targetId'] ?? null);
-			if ($targetId !== null) {
-				$targetIds[] = $targetId;
-			}
-		}
-
-		return $targetIds;
-	}//end contractTargetIds()
 
 	/**
 	 * The origin ids and full contracts of the contracts with the given target ids.
@@ -5226,7 +5237,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * go; forced deletion overrides it.
 	 *
 	 * @param DeletionRun $run    The deletion pass; its guard outcome is updated.
-	 * @param array       $counts `candidates`, the number of targets to delete, and `total`, the contracts with a target.
+	 * @param array       $counts `candidates`, the source objects that disappeared, and `total`, all source objects with a target.
 	 *
 	 * @return bool True when the guard tripped and nothing may be deleted.
 	 *
@@ -5372,6 +5383,51 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end findTargetInScope()
 
 	/**
+	 * Whether a target object really exists in the pass's register and schema.
+	 *
+	 * OpenRegister can answer a uuid from another schema of the same register, so the
+	 * schema of the object it returns is compared too. A failed lookup counts as "no".
+	 *
+	 * @param DeletionRun $run      The deletion pass.
+	 * @param string      $targetId The target object id.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
+	 */
+	private function targetExistsInScope(DeletionRun $run, string $targetId): bool {
+		$target = $this->findTargetInScope(run: $run, targetId: $targetId);
+		if ($target instanceof ObjectEntity === false) {
+			return false;
+		}
+
+		$schemaId = (string)$target->getSchema();
+
+		return $schemaId === '' || is_numeric($run->schemaId) === false || $schemaId === $run->schemaId;
+	}//end targetExistsInScope()
+
+	/**
+	 * Report the targets a deletion pass left alone because no other target of their source object exists.
+	 *
+	 * @param mixed    $synchronizationId The synchronization.
+	 * @param string[] $targetIds         The target ids.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
+	 */
+	private function warnSparedTargets(mixed $synchronizationId, array $targetIds): void {
+		if ($targetIds === []) {
+			return;
+		}
+
+		$this->logger->warning(
+			'deleteInvalidObjects: kept targets this run did not write, their source objects are still there and have no other existing target',
+			['synchronizationId' => $synchronizationId, 'count' => count($targetIds), 'targetIds' => array_slice($targetIds, 0, 20)]
+		);
+	}//end warnSparedTargets()
+
+	/**
 	 * Apply a non-deleting disappearance policy to one record.
 	 *
 	 * The record stays where it is. Under `markEnded` it gains an end date
@@ -5456,6 +5512,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array|null $synchronizedTargetIds Target ids that are still valid in the source.
 	 * @param bool $deleteRestriction Sets if deletion should be restricted to identifiers in $data.
 	 * @param array $data The data to be checked when $deleteRestriction is true.
+	 * @param array $seenOriginIds The origin ids this run saw in the source.
 	 *
 	 * @return int The count of rows that were deleted.
 	 *
@@ -5466,6 +5523,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		?array $synchronizedTargetIds,
 		bool $deleteRestriction,
 		array $data,
+		array $seenOriginIds,
 	): int {
 		$deletedCount = 0;
 
@@ -5474,27 +5532,28 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$synchronizationId = (($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? null));
 
 		$contractObjects = $this->findAllContractObjects(filters: ['synchronizationId' => $synchronizationId]);
-		$allContractTargetIds = [];
 		$allContractSourceIds = [];
 		$contractsByTargetId = [];
-		foreach ($contractObjects as $contractObject) {
-			$contract = $contractObject->jsonSerialize();
+		$contracts = array_map(static fn ($contractObject): array => $contractObject->jsonSerialize(), $contractObjects);
+		foreach ($contracts as $contract) {
 			$contractTargetId = ($contract['targetId'] ?? null);
 			if ($contractTargetId !== null) {
-				$allContractTargetIds[] = $contractTargetId;
 				$allContractSourceIds[$contractTargetId] = ($contract['originId'] ?? null);
 				$contractsByTargetId[$contractTargetId] = $contract;
 			}
 		}
 
-		// Initialize $synchronizedTargetIds as empty array if null.
-		if ($synchronizedTargetIds === null) {
-			$synchronizedTargetIds = [];
-		}
+		// Rows whose source object disappeared are deleted. A second row of a
+		// source object that is still there is left alone: whether its other row
+		// exists is not checked here.
+		$plan = ContractDoubles::deletionPlan(
+			contracts: $contracts,
+			keptTargetIds: ($synchronizedTargetIds ?? []),
+			seenOriginIds: $seenOriginIds
+		);
+		$this->warnSparedTargets(synchronizationId: $synchronizationId, targetIds: array_map('strval', array_keys($plan['doubles'])));
 
-		// Rows whose contracts no longer appear among this run's
-		// synchronized target ids are candidates for deletion.
-		$targetIdsToDelete = array_diff($allContractTargetIds, $synchronizedTargetIds);
+		$targetIdsToDelete = $plan['retire'];
 		if ($deleteRestriction === true) {
 			$encodedData = json_encode($data);
 			$targetIdsToDelete = array_filter(
@@ -5530,8 +5589,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param string $reason `fetch_incomplete` or `ratio_threshold_exceeded`.
 	 * @param float|null $ratio The computed deletion ratio, when applicable.
 	 * @param float|null $threshold The configured/default threshold, when applicable.
-	 * @param integer|null $candidateCount The number of contracts that would have been deleted.
-	 * @param integer|null $totalContracts The total number of existing contracts.
+	 * @param integer|null $candidateCount The number of source objects that disappeared.
+	 * @param integer|null $totalContracts The total number of source objects with a contract.
 	 *
 	 * @return void
 	 *
@@ -13499,7 +13558,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$status = match ($item->resultAction) { null => 'skipped', default => 'success' };
 		$this->addItemStep(item: $item, step: ['status' => $status, 'input' => $object, 'output' => $contract]);
 
-		return ['result' => $item->result, 'targetId' => ($contract['targetId'] ?? null)];
+		return ['result' => $item->result, 'targetId' => ($contract['targetId'] ?? null), 'originId' => $originId];
 	}//end processSynchronizationObject()
 
 	/**
@@ -13647,6 +13706,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		return [
 			'result' => $item->result,
 			'targetId' => $targetId,
+			'originId' => $originId,
 		];
 	}//end skipConcurrentlyClaimedItem()
 

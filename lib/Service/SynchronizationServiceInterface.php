@@ -45,7 +45,7 @@ use Twig\Error\SyntaxError;
  */
 interface SynchronizationServiceInterface {
 	/**
-	 * Default share (0.0-1.0) of a synchronization's existing contracts that
+	 * Default share (0.0-1.0) of a synchronization's source objects whose targets
 	 * `deleteInvalidObjects()` may garbage-collect in a single run before the
 	 * deletion-ratio guard aborts the pass. Overridable per-synchronization via
 	 * `sourceConfig.deletionRatioThreshold`.
@@ -63,7 +63,7 @@ interface SynchronizationServiceInterface {
 	public const DESTRUCTION_NO_CONTRACT = 'no_contract';
 
 	/**
-	 * Minimum number of existing contracts a synchronization must have before
+	 * Minimum number of source objects a synchronization must have contracts for before
 	 * the deletion-ratio guard is evaluated at all.
 	 *
 	 * A percentage computed from a handful of contracts is not a meaningful
@@ -289,12 +289,18 @@ interface SynchronizationServiceInterface {
 	 * - `$fetchComplete === false` unconditionally skips deletion — a known
 	 *   incomplete fetch is never a safe basis for a diff-based cleanup.
 	 *   `$forceDeletion` does NOT bypass this check.
-	 * - A deletion-ratio guard aborts the pass when the number of candidate
-	 *   deletions exceeds `sourceConfig.deletionRatioThreshold` (default
+	 * - A deletion-ratio guard aborts the pass when the number of disappeared
+	 *   source objects exceeds `sourceConfig.deletionRatioThreshold` (default
 	 *   `self::DEFAULT_DELETION_RATIO_THRESHOLD`) of the synchronization's
-	 *   total existing contracts, unless `$forceDeletion === true`. Below
-	 *   `self::MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD` total contracts the
-	 *   ratio guard is skipped (see that constant's docblock).
+	 *   source objects, unless `$forceDeletion === true`. Below
+	 *   `self::MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD` source objects the
+	 *   ratio guard is skipped (see that constant's docblock). A source object
+	 *   counts once, however many contracts it has.
+	 *
+	 * A target of a source object that is still there (it has a kept contract, or
+	 * is in `$seenOriginIds`) is deleted only as a duplicate: when another target
+	 * of that source object was kept and really exists. `$forceDeletion` does NOT
+	 * bypass this.
 	 *
 	 * @param array $synchronization The synchronization entity to process.
 	 * @param array|null $synchronizedTargetIds An array of target IDs that are still valid in the source.
@@ -313,6 +319,8 @@ interface SynchronizationServiceInterface {
 	 *                              guard outcome details (`guarded`, `reason`,
 	 *                              `ratio`, `threshold`, `candidateCount`,
 	 *                              `totalContracts`) when applicable.
+	 * @param array|null $seenOriginIds The origin ids this run saw in the source; null
+	 *                                  when the caller does not know them.
 	 *
 	 * @return int The count of objects that were deleted.
 	 *
@@ -336,6 +344,7 @@ interface SynchronizationServiceInterface {
 		bool $fetchComplete = true,
 		bool $forceDeletion = false,
 		?array &$guardInfo = null,
+		?array $seenOriginIds = null,
 	): int;
 
 	/**

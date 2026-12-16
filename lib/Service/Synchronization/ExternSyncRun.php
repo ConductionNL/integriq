@@ -166,6 +166,15 @@ class ExternSyncRun {
 	public array $targetIds = [];
 
 	/**
+	 * The origin ids of the items this run accepted, whether or not writing them succeeded.
+	 *
+	 * An item the synchronization's conditions reject is not in it.
+	 *
+	 * @var string[]
+	 */
+	public array $seenOriginIds = [];
+
+	/**
 	 * The processing time of each object, in milliseconds.
 	 *
 	 * @var float[]

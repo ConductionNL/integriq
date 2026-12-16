@@ -577,9 +577,9 @@ incomplete fetch by the caller catching it.
 
 The system SHALL NOT run `deleteInvalidObjects()`'s garbage-collection pass
 when the preceding fetch for that run was incomplete (REQ-009). When the
-fetch was complete, the system SHALL compare the number of contracts that
-would be deleted (contracts whose target id was not seen in the current run)
-against the total number of existing contracts for that synchronization; when
+fetch was complete, the system SHALL compare the number of source objects that
+disappeared (origin ids with a contract, that the current run neither saw nor kept a target for)
+against the total number of source objects with a contract for that synchronization; when
 this ratio exceeds a configurable per-synchronization threshold
 (`sourceConfig.deletionRatioThreshold`, default `0.10`), the system SHALL
 abort the deletion pass, log a warning-level message, and dispatch a
@@ -591,6 +591,10 @@ override SHALL be a distinct parameter from the pre-existing `force`
 parameter (which bypasses unchanged-hash skipping and is already applied
 automatically by event-driven re-syncs) so that automatic re-syncs can never
 silently bypass this guard.
+
+A source object SHALL count once in this ratio, however many contracts it has (REQ-027).
+
+A source object is still there when the run saw its origin id in the source or kept a target of one of its contracts. An item the synchronization's conditions reject does not count as seen, nor does an empty origin id. The system SHALL retire another target of a source object that is still there only when a kept target of that same source object really exists in the target register and schema; a lookup that fails counts as "does not exist". It SHALL check this just before it retires that target, not once for the whole pass. Otherwise the system SHALL leave the target alone, with or without `forceDeletion`, and SHALL log a warning. For a `nextcloud-table` target, where this existence is not checked, such a row SHALL always be left alone.
 
 @e2e exclude backend deletion-guard internals — covered by PHPUnit, not browser UI
 
@@ -642,6 +646,38 @@ silently bypass this guard.
   `$data`
 - THEN the single matching object is deleted regardless of what percentage
   of the synchronization's total contracts it represents
+
+#### Scenario: duplicates do not trip the ratio guard
+
+- GIVEN a synchronization with 5 source objects that each have two contracts with their own target object
+- WHEN a complete run keeps one target per source object
+- THEN the ratio is 0 of 5 and the guard does not trip
+- AND the 5 duplicate target objects are retired, because the 5 kept ones exist
+
+#### Scenario: duplicates do not hide a mass disappearance
+
+- GIVEN a synchronization with 10 source objects that each have two contracts, and 2 objects with one contract that the source no longer returns
+- WHEN a complete run keeps one target for each of the 10 source objects
+- THEN the ratio is 2 of 12, above the 10% default, and no objects are deleted
+- AND the ratio is the same when the run keeps both targets of the 10 source objects
+
+#### Scenario: the only live object of a source object is never retired
+
+- GIVEN source objects that each have a kept contract whose object does not exist (deleted by hand, or claimed and never written) and a second contract whose object does
+- WHEN `deleteInvalidObjects()` runs, with or without `forceDeletion`
+- THEN no existing object is deleted and a warning names the targets that were left alone
+
+#### Scenario: a kept object that goes during the pass protects its double
+
+- GIVEN a source object with a kept target and a second target, and another target whose deletion also deletes the kept one
+- WHEN the pass retires that other target first
+- THEN the second target of the source object is not deleted
+
+#### Scenario: an object the run saw but failed to write stays
+
+- GIVEN a source object whose existing contract the run did not find at its lookup, and whose write failed
+- WHEN the deletion pass of that run does find the contract
+- THEN the object is not deleted, because the run saw its origin id and no other object for it exists
 
 ### Requirement: Test runs make no writes (REQ-011)
 

@@ -45,6 +45,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
+use RuntimeException;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -67,6 +68,11 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	 */
 	private $callService;
 
+	/**
+	 * @var ORObjectService&MockObject
+	 */
+	private $orObjectService;
+
 	private SynchronizationContractService $contracts;
 
 	/**
@@ -84,6 +90,41 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	private array $targets = [];
 
 	/**
+	 * The schema an existing target is in when it is not the synchronization's own.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $targetSchemas = [];
+
+	/**
+	 * The target OpenRegister deletes along with another one: deleted uuid => uuid that goes with it.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $cascades = [];
+
+	/**
+	 * Target uuids whose lookup fails.
+	 *
+	 * @var string[]
+	 */
+	private array $unreadableTargets = [];
+
+	/**
+	 * Whether contract lookups miss the contracts stored under the slug.
+	 *
+	 * @var bool
+	 */
+	private bool $slugContractsHidden = false;
+
+	/**
+	 * Where a write fails: `claim`, `target` or nowhere. The slug contracts are found again after it.
+	 *
+	 * @var string
+	 */
+	private string $failAt = '';
+
+	/**
 	 * How many source pages the engine fetched.
 	 *
 	 * @var int
@@ -99,6 +140,7 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		parent::setUp();
 
 		$orObjectService = $this->storeBackedObjectService();
+		$this->orObjectService = $orObjectService;
 		$this->callService = $this->createMock(CallService::class);
 		$this->callService->method('applyConfigDot')->willReturnArgument(0);
 		$this->contracts = new SynchronizationContractService($orObjectService, new SynchronizationContractKeys($orObjectService));
@@ -141,7 +183,8 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			function (array $synchronizationContract, ...$rest) {
 				// PHPUnit hands the arguments over by position: $rest[1] is $action.
 				if (($rest[1] ?? 'save') === 'delete') {
-					$this->targets = array_values(array_diff($this->targets, [$synchronizationContract['targetId']]));
+					$deleted = $synchronizationContract['targetId'];
+					$this->targets = array_values(array_diff($this->targets, [$deleted, ($this->cascades[$deleted] ?? null)]));
 
 					return array_merge($synchronizationContract, ['targetId' => null, 'targetLastAction' => 'delete']);
 				}
@@ -150,6 +193,7 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 					$synchronizationContract['targetId'] = (string)Uuid::v4();
 				}
 
+				$this->failWhenAsked('target');
 				$this->writeTarget((string)$synchronizationContract['targetId']);
 
 				return array_merge($synchronizationContract, ['targetLastAction' => 'create']);
@@ -169,6 +213,7 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			function ($object, ?string $register = null, ?string $schema = null, ?string $uuid = null, ...$rest) {
 				$key = (string)($uuid ?? ($object['uuid'] ?? 'saved'));
 				if ($schema === 'synchronization_contract') {
+					$this->failWhenAsked('claim');
 					$object['uuid'] = $key;
 					$this->contractStore[$key] = $object;
 				}
@@ -185,11 +230,20 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 					'2' => in_array((string)$id, $this->targets, true) ? ['name' => 'target'] : null,
 					default => ['location' => 'https://example.test', 'enabled' => true],
 				};
+				if (in_array($id, $this->unreadableTargets, true) === true) {
+					throw new RuntimeException('database went away');
+				}
+
 				if ($payload === null) {
 					throw new DoesNotExistException('not found');
 				}
 
-				return ObjectServiceMockBuilder::objectEntity($this, $payload, $schema === 'synchronization' ? self::SYNC_ID : (string)$id);
+				$entity = ObjectServiceMockBuilder::objectEntity($this, $payload, $schema === 'synchronization' ? self::SYNC_ID : (string)$id);
+				if (isset($this->targetSchemas[(string)$id]) === true) {
+					$entity->setSchema($this->targetSchemas[(string)$id]);
+				}
+
+				return $entity;
 			}
 		);
 
@@ -206,6 +260,10 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 
 				$matches = [];
 				foreach ($this->contractStore as $uuid => $payload) {
+					if ($this->slugContractsHidden === true && $payload['synchronizationId'] === self::SLUG) {
+						continue;
+					}
+
 					foreach (['originId', 'synchronizationId'] as $field) {
 						// A list is an IN filter, as OpenRegister reads it.
 						if (isset($filters[$field]) === true && in_array($payload[$field], (array)$filters[$field], true) === false) {
@@ -300,14 +358,29 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	}//end serveObjects()
 
 	/**
-	 * Run the engine over the source objects.
+	 * Fail a write when the test asks for it, and let the slug contracts be found again.
 	 *
-	 * @param array $sourceConfig Extra source configuration.
+	 * @param string $step `claim` or `target`.
 	 *
 	 * @return void
 	 */
-	private function runEngine(array $sourceConfig = []): void {
-		$synchronization = $this->synchronization();
+	private function failWhenAsked(string $step): void {
+		if ($this->failAt === $step) {
+			$this->slugContractsHidden = false;
+			throw new RuntimeException('the ' . $step . ' write failed');
+		}
+	}//end failWhenAsked()
+
+	/**
+	 * Run the engine over the source objects.
+	 *
+	 * @param array $sourceConfig Extra source configuration.
+	 * @param array $conditions   The synchronization's conditions.
+	 *
+	 * @return void
+	 */
+	private function runEngine(array $sourceConfig = [], array $conditions = []): void {
+		$synchronization = array_merge($this->synchronization(), ['conditions' => $conditions]);
 		$synchronization['sourceConfig'] = array_merge($synchronization['sourceConfig'], $sourceConfig);
 		$this->service->synchronize(synchronization: $synchronization);
 	}//end runEngine()
@@ -573,4 +646,373 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	public static function ownIdentifiers(): array {
 		return ['uuid' => [self::SYNC_ID], 'slug' => [self::SLUG]];
 	}//end ownIdentifiers()
+
+	/**
+	 * Store one contract per identifier for each of a number of source objects.
+	 *
+	 * @param int $count The number of source objects.
+	 *
+	 * @return string[] The engine's target uuids.
+	 */
+	private function storeDoubles(int $count): array {
+		$engineTargets = [];
+		for ($number = 1; $number <= $count; $number++) {
+			$engineTargets[] = 'target-engine-' . $number;
+			$this->storeContract(self::SYNC_ID, 'double-' . $number, 'target-engine-' . $number);
+			$this->storeContract(self::SLUG, 'double-' . $number, 'target-flow-' . $number);
+		}
+
+		return $engineTargets;
+	}//end storeDoubles()
+
+	/**
+	 * Many duplicates do not trip the ratio guard, and are all deleted.
+	 *
+	 * @return void
+	 */
+	public function testDuplicatesAreDeletedWithoutTrippingTheRatioGuard(): void {
+		$kept = $this->storeDoubles(5);
+
+		$guardInfo = null;
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: $this->synchronization(),
+			synchronizedTargetIds: $kept,
+			guardInfo: $guardInfo
+		);
+
+		$this->assertSame(5, $deleted);
+		$this->assertSame($kept, $this->targets);
+		$this->assertFalse($guardInfo['guarded']);
+		$this->assertEquals(0, $guardInfo['ratio']);
+	}//end testDuplicatesAreDeletedWithoutTrippingTheRatioGuard()
+
+	/**
+	 * Source objects that disappeared next to 10 doubles, and the ratio they must give.
+	 *
+	 * @return array<string, array{0: int, 1: bool, 2: int, 3: int, 4?: bool}>
+	 */
+	public static function disappearances(): array {
+		return [
+			// 2 of 22 contracts is under 10%, but 2 of 12 source objects is not.
+			'two objects with one contract' => [2, false, 2, 12],
+			'four objects with both contracts' => [4, true, 4, 14],
+			'two objects, both targets of the doubles kept' => [2, false, 2, 12, true],
+		];
+	}//end disappearances()
+
+	/**
+	 * Duplicates do not hide source objects that really disappeared: the guard trips and nothing is deleted.
+	 *
+	 * @param int  $gone       The number of source objects that disappeared.
+	 * @param bool $doubled    Whether they have both contracts.
+	 * @param int  $candidates The expected candidate count.
+	 * @param int  $total      The expected total.
+	 * @param bool $bothKept   Whether the run kept both targets of every double.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('disappearances')]
+	public function testDuplicatesDoNotHideAMassDisappearance(int $gone, bool $doubled, int $candidates, int $total, bool $bothKept = false): void {
+		$kept = $this->storeDoubles(10);
+		if ($bothKept === true) {
+			$kept = $this->targets;
+		}
+
+		for ($number = 1; $number <= $gone; $number++) {
+			$this->storeContract(self::SYNC_ID, 'gone-' . $number, 'target-gone-' . $number);
+			if ($doubled === true) {
+				$this->storeContract(self::SLUG, 'gone-' . $number, 'target-gone-flow-' . $number);
+			}
+		}
+
+		$before = $this->targets;
+		$guardInfo = null;
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: $this->synchronization(),
+			synchronizedTargetIds: $kept,
+			guardInfo: $guardInfo
+		);
+
+		$this->assertSame(0, $deleted);
+		$this->assertSame($before, $this->targets);
+		$this->assertSame('ratio_threshold_exceeded', $guardInfo['reason']);
+		$this->assertSame($candidates, $guardInfo['candidateCount']);
+		$this->assertSame($total, $guardInfo['totalContracts']);
+	}//end testDuplicatesDoNotHideAMassDisappearance()
+
+	/**
+	 * Why the kept contract of a double names no existing object.
+	 *
+	 * @return array<string, array{0: string, 1: bool}>
+	 */
+	public static function missingKeptObjects(): array {
+		$cases = [];
+		foreach (['deleted by hand', 'claimed', 'in another schema', 'unreadable'] as $why) {
+			$cases[$why] = [$why, false];
+			$cases[$why . ', forced deletion'] = [$why, true];
+		}
+
+		return $cases;
+	}//end missingKeptObjects()
+
+	/**
+	 * The only live object of a source object is never deleted as a duplicate, nor is a third one next to it.
+	 *
+	 * @param string $why   Why the kept contract names no existing object.
+	 * @param bool   $force Whether the deletion is forced.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('missingKeptObjects')]
+	public function testTheOnlyLiveObjectIsNotDeletedAsADuplicate(string $why, bool $force): void {
+		$kept = $this->storeDoubles(10);
+		$this->storeContract(self::SLUG, 'double-1', 'target-third');
+		foreach ($kept as $targetId) {
+			match ($why) {
+				'claimed' => $this->contractStore['contract-of-' . $targetId]['targetLastAction'] = 'claimed',
+				'in another schema' => $this->targetSchemas[$targetId] = '9',
+				'unreadable' => $this->unreadableTargets[] = $targetId,
+				default => null,
+			};
+		}
+
+		if (in_array($why, ['deleted by hand', 'claimed'], true) === true) {
+			$this->targets = array_values(array_diff($this->targets, $kept));
+		}
+
+		$before = $this->targets;
+		$guardInfo = null;
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: $this->synchronization(),
+			synchronizedTargetIds: $kept,
+			forceDeletion: $force,
+			guardInfo: $guardInfo
+		);
+
+		$this->assertSame(0, $deleted);
+		$this->assertSame($before, $this->targets);
+		$this->assertFalse($guardInfo['guarded']);
+		$this->assertEquals(0, $guardInfo['ratio']);
+	}//end testTheOnlyLiveObjectIsNotDeletedAsADuplicate()
+
+	/**
+	 * The engine goes on with a finished contract whose object was deleted by hand; the flow's live object stays.
+	 *
+	 * @return void
+	 */
+	public function testEngineRunKeepsTheLiveObjectNextToAContractWithoutOne(): void {
+		$objects = [];
+		for ($number = 1; $number <= 10; $number++) {
+			$objects[] = ['id' => 'o-' . $number, 'name' => 'Object ' . $number];
+			$this->storeContract(self::SYNC_ID, 'o-' . $number, 'target-engine-' . $number);
+		}
+
+		$this->serveObjects($objects);
+		$this->runEngine();
+		$this->targets = [];
+		foreach (array_keys($objects) as $index) {
+			$this->storeContract(self::SLUG, 'o-' . ($index + 1), 'target-flow-' . ($index + 1));
+		}
+
+		$live = $this->targets;
+		$this->runEngine();
+		$this->runEngine();
+
+		$this->assertSame([], array_diff($live, $this->targets));
+	}//end testEngineRunKeepsTheLiveObjectNextToAContractWithoutOne()
+
+	/**
+	 * Every duplicate of a kept object that exists is deleted, also when there are two.
+	 *
+	 * @return void
+	 */
+	public function testBothDuplicatesOfAKeptObjectAreDeleted(): void {
+		$kept = $this->storeDoubles(1);
+		$this->storeContract(self::SLUG, 'double-1', 'target-third');
+
+		$this->assertSame(2, $this->service->deleteInvalidObjects(synchronization: $this->synchronization(), synchronizedTargetIds: $kept));
+		$this->assertSame($kept, $this->targets);
+	}//end testBothDuplicatesOfAKeptObjectAreDeleted()
+
+	/**
+	 * Which deletion takes the kept object with it: that of a disappeared object, or of an earlier duplicate.
+	 *
+	 * @return array<string, array{0: string, 1: string[]}>
+	 */
+	public static function cascadingDeletions(): array {
+		return [
+			'a disappeared object' => ['target-gone', ['target-flow-1', 'target-third']],
+			'an earlier duplicate' => ['target-flow-1', ['target-third']],
+		];
+	}//end cascadingDeletions()
+
+	/**
+	 * A double is not deleted any more once an earlier deletion in the same pass took the kept object with it.
+	 *
+	 * @param string   $deleted The target whose deletion takes the kept object with it.
+	 * @param string[] $left    The targets that must be left.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('cascadingDeletions')]
+	public function testADoubleStaysWhenTheKeptObjectGoesDuringThePass(string $deleted, array $left): void {
+		$kept = $this->storeDoubles(1);
+		$this->storeContract(self::SLUG, 'double-1', 'target-third');
+		$this->storeContract(self::SYNC_ID, 'gone', 'target-gone');
+		$this->cascades = [$deleted => $kept[0]];
+
+		$this->service->deleteInvalidObjects(synchronization: $this->synchronization(), synchronizedTargetIds: $kept);
+
+		$this->assertSame($left, $this->targets);
+	}//end testADoubleStaysWhenTheKeptObjectGoesDuringThePass()
+
+	/**
+	 * An item with an empty id in the source does not protect the targets of contracts without an origin id.
+	 *
+	 * @return void
+	 */
+	public function testAnEmptySeenOriginIdProtectsNothing(): void {
+		$this->storeContract(self::SYNC_ID, '', 'target-without-origin');
+		$this->storeContract(self::SYNC_ID, 'o-1', 'target-1');
+
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: $this->synchronization(),
+			synchronizedTargetIds: ['target-1'],
+			seenOriginIds: ['', 'o-1']
+		);
+
+		$this->assertSame(1, $deleted);
+		$this->assertSame(['target-1'], $this->targets);
+	}//end testAnEmptySeenOriginIdProtectsNothing()
+
+	/**
+	 * A kept object that is still in the write buffer is written before its existence is checked.
+	 *
+	 * @return void
+	 */
+	public function testABufferedWriteIsFlushedBeforeTheExistenceCheck(): void {
+		$kept = $this->storeDoubles(1);
+		$this->targets = ['target-flow-1'];
+		$this->orObjectService->method('saveObjects')->willReturnCallback(
+			function () use ($kept) {
+				$this->writeTarget($kept[0]);
+
+				return [];
+			}
+		);
+		$this->callEngine('bufferTargetWrite', '1', '2', $kept[0], ['id' => $kept[0]], []);
+
+		$this->service->deleteInvalidObjects(synchronization: $this->synchronization(), synchronizedTargetIds: $kept);
+
+		$this->assertSame($kept, $this->targets);
+	}//end testABufferedWriteIsFlushedBeforeTheExistenceCheck()
+
+	/**
+	 * The steps at which writing the item can fail.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function failingWrites(): array {
+		return ['the new contract is claimed, the object is not written' => ['target'], 'the new contract is not saved' => ['claim']];
+	}//end failingWrites()
+
+	/**
+	 * A source object the run saw keeps its object when the lookup missed its contract and the write failed.
+	 *
+	 * @param string $failAt The write that fails.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('failingWrites')]
+	public function testAnObjectTheRunSawButFailedToWriteStays(string $failAt): void {
+		$objects = [['id' => 'o-1', 'name' => 'Missed']];
+		for ($number = 1; $number <= 20; $number++) {
+			$objects[] = ['id' => 'other-' . $number, 'name' => 'Other'];
+			$this->storeContract(self::SYNC_ID, 'other-' . $number, 'target-other-' . $number);
+		}
+
+		$this->storeContract(self::SLUG, 'o-1', 'target-flow');
+		$this->serveObjects($objects);
+		$before = $this->targets;
+		$this->slugContractsHidden = true;
+		$this->failAt = $failAt;
+
+		$this->runEngine();
+
+		$this->assertFalse($this->slugContractsHidden, 'the write was tried and failed');
+		$this->assertSame($before, $this->targets);
+	}//end testAnObjectTheRunSawButFailedToWriteStays()
+
+	/**
+	 * The object of an item the conditions reject is still deleted.
+	 *
+	 * @return void
+	 */
+	public function testTheObjectOfARejectedItemIsDeleted(): void {
+		$objects = [];
+		for ($number = 1; $number <= 20; $number++) {
+			$objects[] = ['id' => 'o-' . $number, 'name' => ($number === 1) ? 'Rejected' : 'Accepted'];
+			$this->storeContract(self::SYNC_ID, 'o-' . $number, 'target-' . $number);
+		}
+
+		$this->serveObjects($objects);
+		$this->runEngine([], ['==' => [['var' => 'name'], 'Accepted']]);
+
+		$this->assertCount(19, $this->targets);
+		$this->assertNotContains('target-1', $this->targets);
+	}//end testTheObjectOfARejectedItemIsDeleted()
+
+	/**
+	 * A table row goes when its source object disappeared, and stays when its source object is kept or seen.
+	 *
+	 * @return void
+	 */
+	public function testOnlyRowsOfDisappearedSourceObjectsAreDeleted(): void {
+		$kept = $this->storeDoubles(1);
+		$this->storeContract(self::SYNC_ID, 'seen', 'row-seen');
+		$this->storeContract(self::SYNC_ID, 'gone', 'row-gone');
+
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: array_merge($this->synchronization(), ['targetType' => 'nextcloud-table']),
+			synchronizedTargetIds: $kept,
+			seenOriginIds: ['seen']
+		);
+
+		$this->assertSame(1, $deleted);
+		$this->assertSame(['target-engine-1', 'target-flow-1', 'row-seen'], $this->targets);
+	}//end testOnlyRowsOfDisappearedSourceObjectsAreDeleted()
+
+	/**
+	 * A small synchronization with a duplicate still does not lose every object at once.
+	 *
+	 * @return void
+	 */
+	public function testASmallSynchronizationStillKeepsItsLastObjects(): void {
+		$this->storeDoubles(1);
+
+		$guardInfo = null;
+		$deleted = $this->service->deleteInvalidObjects(synchronization: $this->synchronization(), synchronizedTargetIds: [], guardInfo: $guardInfo);
+
+		$this->assertSame(0, $deleted);
+		$this->assertTrue($guardInfo['guarded']);
+	}//end testASmallSynchronizationStillKeepsItsLastObjects()
+
+	/**
+	 * A delete restricted to one object is not stopped by duplicates and removes both its objects.
+	 *
+	 * @return void
+	 */
+	public function testARestrictedDeleteRemovesBothObjectsOfItsOriginId(): void {
+		$this->storeDoubles(2);
+
+		$deleted = $this->service->deleteInvalidObjects(
+			synchronization: $this->synchronization(),
+			synchronizedTargetIds: [],
+			deleteRestriction: true,
+			data: ['id' => 'double-1']
+		);
+
+		$this->assertSame(2, $deleted);
+		$this->assertSame(['target-engine-2', 'target-flow-2'], $this->targets);
+	}//end testARestrictedDeleteRemovesBothObjectsOfItsOriginId()
 }//end class

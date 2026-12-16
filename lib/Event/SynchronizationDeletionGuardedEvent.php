@@ -38,14 +38,14 @@ class SynchronizationDeletionGuardedEvent extends Event {
 	 *                                  cleanup pass was guarded.
 	 * @param string $reason Why the pass was guarded: `fetch_incomplete` or
 	 *                       `ratio_threshold_exceeded`.
-	 * @param float|null $ratio The computed deletion ratio (candidates ÷
-	 *                          total contracts). Null for `fetch_incomplete`,
+	 * @param float|null $ratio The computed deletion ratio (source objects that
+	 *                          disappeared ÷ source objects with a contract). Null for `fetch_incomplete`,
 	 *                          where no ratio was computed.
 	 * @param float|null $threshold The configured/default deletion-ratio threshold that
 	 *                              was exceeded. Null for `fetch_incomplete`.
-	 * @param integer|null $candidateCount The number of contracts that would have been deleted.
-	 *                                     Null for `fetch_incomplete`.
-	 * @param integer|null $totalContracts The total number of existing contracts for the
+	 * @param integer|null $candidateCount The number of source objects that disappeared, whose
+	 *                                     targets would have been deleted. Null for `fetch_incomplete`.
+	 * @param integer|null $totalContracts The total number of source objects with a contract for the
 	 *                                     synchronization. Null for `fetch_incomplete`.
 	 */
 	public function __construct(
@@ -105,7 +105,7 @@ class SynchronizationDeletionGuardedEvent extends Event {
 	}//end getThreshold()
 
 	/**
-	 * Get the number of contracts that would have been deleted, when applicable.
+	 * Get the number of source objects that disappeared, when applicable.
 	 *
 	 * @return integer|null
 	 *
@@ -116,7 +116,7 @@ class SynchronizationDeletionGuardedEvent extends Event {
 	}//end getCandidateCount()
 
 	/**
-	 * Get the total number of existing contracts for the synchronization, when applicable.
+	 * Get the total number of source objects with a contract for the synchronization, when applicable.
 	 *
 	 * @return integer|null
 	 *
