@@ -48,7 +48,7 @@ on:
     # it the suite runs once at PR-open and every later commit merges unchecked
     # under the first run's green tick. Cost is bounded by the `concurrency`
     # block below, which cancels the in-flight run for the same head ref.
-    types: [opened, reopened, synchronize]
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
   workflow_dispatch:
 
@@ -140,9 +140,7 @@ permissions:
 jobs:
   quality:
     # Skip the duplicate run a branch-creation push fires alongside the PR event.
-    if: >-
-      (github.event_name != 'push' || github.event.created != true)
-      && (github.event_name != 'pull_request' || github.head_ref != 'development')
+    if: (github.event_name != 'pull_request' || github.event.pull_request.draft == false) && ((github.event_name != 'push' || github.event.created != true) && (github.event_name != 'pull_request' || github.head_ref != 'development'))
     # Permission CEILING for the called quality pipeline. GitHub statically
     # validates the called workflow's declared job permissions against this
     # grant, even for jobs that are disabled, so capping any of these at

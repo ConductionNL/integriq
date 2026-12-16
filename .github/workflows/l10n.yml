@@ -14,6 +14,7 @@ on:
       - 'package.json'
       - '.github/workflows/l10n.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, 'stable*']
     paths:
       - 'l10n/**'
@@ -31,6 +32,7 @@ permissions:
 
 jobs:
   l10n:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     # Names the FRONTEND catalogue deliberately: test:l10n asserts every t()/n()
     # literal in src/ against l10n/en.js, the file OC.L10N.register loads. It used
     # to check en.json — the backend PHP catalogue, which no frontend code path
