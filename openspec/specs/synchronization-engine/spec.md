@@ -1700,3 +1700,46 @@ Integriq SHALL support distributing base data from one central store: a synchron
 - **WHEN** the next synchronization run writes a changed value from the source
 - **THEN** both subscriptions receive one CloudEvent for that object's update
 - @e2e exclude event delivery to outside subscribers has no page; covered by the events-cloudevents fan-out tests
+
+### Requirement: Contracts are found under every identifier of their synchronization (REQ-027)
+
+A lookup of a synchronization's contracts SHALL find the contracts stored under
+any identifier of that synchronization: the reference a flow names, its uuid and
+its slug.
+
+The flow nodes (`openconnector.contract`, `openconnector.contract-commit`) store a
+contract under the reference the flow authors (usually the slug, e.g.
+`xxllnc-convenanten`); the engine and the sweep read under the synchronization's
+uuid. Each kind of lookup missed the other's contracts:
+
+- `openconnector.contract-sweep` found **zero** contracts for every flow-run
+  synchronization and deleted nothing, so an object whose source object moved to
+  another synchronization (a Woo case whose category changed) stayed behind in its
+  old schema;
+- a synchronization run by both paths got two contracts, and so two objects, for
+  one source object.
+
+When one origin id has a contract under more than one identifier, the
+`openconnector.contract` step SHALL use the one stored under its own reference.
+A reference that resolves to no synchronization is looked up under itself only.
+
+@e2e exclude backend contract lookup internals — covered by PHPUnit, not browser UI
+
+#### Scenario: the sweep finds the contracts a flow stored under the slug
+
+- **GIVEN** a flow that stored its contracts under the synchronization's slug
+- **WHEN** `openconnector.contract-sweep` runs after a complete fetch that no longer returns one of their source objects
+- **THEN** the lookup under the synchronization's uuid also returns the slug's contracts
+- **AND** the object of the missing source object is retired
+
+#### Scenario: the flow follows a contract the engine stored under the uuid
+
+- **GIVEN** a contract for an origin id stored under the synchronization's uuid
+- **WHEN** a flow naming the synchronization by its slug decides that origin id
+- **THEN** it takes that contract's target and writes no second object
+
+#### Scenario: the flow's own contract wins over the engine's
+
+- **GIVEN** contracts for one origin id under both the slug and the uuid
+- **WHEN** the flow naming the slug decides that origin id
+- **THEN** it uses the contract stored under the slug

@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
@@ -52,7 +53,7 @@ class SynchronizationContractIdentityTest extends TestCase {
 		parent::setUp();
 
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
-		$this->service = new SynchronizationContractService($this->orObjectService);
+		$this->service = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService));
 	}//end setUp()
 
 	/**

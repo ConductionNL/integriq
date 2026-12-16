@@ -245,7 +245,7 @@ class EndoflifeDateLiveSyncTest extends TestCase {
 						}
 
 						if (isset($filters['synchronizationId']) === true
-							&& ($payload['synchronizationId'] ?? null) !== $filters['synchronizationId']
+							&& in_array(($payload['synchronizationId'] ?? null), (array)$filters['synchronizationId'], true) === false
 						) {
 							continue;
 						}

@@ -187,7 +187,7 @@ class ZgwSetPullFixtureTest extends TestCase {
 						continue;
 					}
 
-					if (isset($filters['synchronizationId']) === true && ($contract['synchronizationId'] ?? null) !== $filters['synchronizationId']) {
+					if (isset($filters['synchronizationId']) === true && in_array(($contract['synchronizationId'] ?? null), (array)$filters['synchronizationId'], true) === false) {
 						continue;
 					}
 

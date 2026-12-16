@@ -437,8 +437,9 @@ class ContractMatchNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *
 	 * The `originId` filter carries the page's ids as an array — the IN-style
 	 * filter `SynchronizationService::indexContractsByOrigin()` already relies
-	 * on. The first contract per origin id wins; the page decision does not
-	 * need the duplicate-detection the engine's own indexer feeds.
+	 * on. Per origin id the contract under this reference wins, else the first;
+	 * the page decision does not need the duplicate-detection the engine's own
+	 * indexer feeds.
 	 *
 	 * @param string $reference The authored synchronization reference.
 	 * @param array<int, string> $originIds The page's origin ids, deduplicated.
@@ -451,6 +452,7 @@ class ContractMatchNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 *                           on rows that have contracts.
 	 *
 	 * @spec openspec/changes/flow-native-synchronization/design.md
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	private function lookupContracts(string $reference, array $originIds, string $stepId): array {
 		if ($originIds === []) {
@@ -482,9 +484,18 @@ class ContractMatchNode implements IFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			);
 		}//end try
 
+		// The lookup also finds contracts the engine stored under the
+		// synchronization's uuid. Those under this flow's own reference go first
+		// (usort is stable), so the first one per origin id below is its own.
+		$payloads = array_map(static fn (object $match): array => $match->jsonSerialize(), $matches);
+		usort(
+			$payloads,
+			static fn (array $one, array $two): int => (($two['synchronizationId'] ?? '') === $reference)
+				<=> (($one['synchronizationId'] ?? '') === $reference)
+		);
+
 		$index = [];
-		foreach ($matches as $match) {
-			$payload = $match->jsonSerialize();
+		foreach ($payloads as $payload) {
 			$key = (string)($payload['originId'] ?? '');
 			if ($key === '' || array_key_exists($key, $index) === true) {
 				continue;

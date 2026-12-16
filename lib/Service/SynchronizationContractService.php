@@ -80,13 +80,16 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 */
 	private ?bool $supportsFailIfExists = null;
 
+
 	/**
 	 * Constructor.
 	 *
-	 * @param OrObjectService $orObjectService The OpenRegister object service.
+	 * @param OrObjectService             $orObjectService The OpenRegister object service.
+	 * @param SynchronizationContractKeys $keys            Resolves a synchronization reference to every identifier its contracts are stored under.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
+		private readonly SynchronizationContractKeys $keys,
 	) {
 
 	}//end __construct()
@@ -126,8 +129,13 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-duplicate-synchronization-contracts-are-surfaced-never-silently-removed-req-013
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public function findAllObjects(array $filters = []): array {
+		// A synchronization's contracts are stored under more than one identifier
+		// (the slug a flow names, the engine's uuid); look under all of them.
+		$filters = $this->keys->widen(filters: $filters);
+
 		$config = [
 			'filters' => array_merge(
 				['register' => self::REGISTER, 'schema' => self::SCHEMA],

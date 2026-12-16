@@ -32,6 +32,7 @@ use OCA\Integriq\Service\Lti\LtiLaunchService;
 use OCA\Integriq\Service\Lti\LtiPlatformHint;
 use OCA\Integriq\Service\Lti\LtiPlatformLoginService;
 use OCA\Integriq\Service\Lti\LtiRegistrationResolverService;
+use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Tests\Helpers\ArrayCache;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -637,7 +638,7 @@ class LtiPlatformLaunchTest extends TestCase {
 		);
 
 		return new LtiCustomParameterReader(
-			new SynchronizationContractService($objectService),
+			new SynchronizationContractService($objectService, new SynchronizationContractKeys($objectService)),
 			$objectService,
 			new NullLogger()
 		);
