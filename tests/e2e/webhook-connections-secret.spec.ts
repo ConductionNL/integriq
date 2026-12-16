@@ -112,7 +112,10 @@ test.describe('admin webhook connections: account', () => {
 		await row
 			.getByRole('combobox', { name: 'Account the webhook acts as' })
 			.fill(ACCOUNT)
-		await page.getByRole('option', { name: new RegExp(ACCOUNT) }).first().click()
+		await page
+			.getByRole('option', { name: new RegExp(ACCOUNT) })
+			.first()
+			.click()
 		const [response] = await Promise.all([
 			page.waitForResponse(
 				(r) =>

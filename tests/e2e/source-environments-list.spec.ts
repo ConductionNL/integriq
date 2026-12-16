@@ -15,7 +15,14 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
-import { createObject, deleteObject, idOf, makeApiClient, makeRunId, OR_BASE } from './workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	idOf,
+	makeApiClient,
+	makeRunId,
+	OR_BASE,
+} from './workflows/_fixture.ts'
 
 const RUN = makeRunId()
 const NAME = `e2e-env-source-${RUN}`
@@ -35,7 +42,10 @@ test.beforeAll(async ({ browser, baseURL }) => {
 
 test.afterAll(async () => {
 	if (sourceId) {
-		const envs = await api.request.get(`${OR_BASE}/environment?sourceRef=${sourceId}`, { failOnStatusCode: false })
+		const envs = await api.request.get(
+			`${OR_BASE}/environment?sourceRef=${sourceId}`,
+			{ failOnStatusCode: false },
+		)
 		for (const e of envs.ok() ? ((await envs.json()).results ?? []) : []) {
 			await deleteObject(api, 'environment', idOf(e)).catch(() => undefined)
 		}
@@ -48,12 +58,16 @@ async function openSource(page: Page): Promise<void> {
 	await page.goto(`${APP_BASE}/sources/${sourceId}`)
 	const group = page.getByRole('group', { name: 'src-environments' })
 	await group.scrollIntoViewIfNeeded()
-	await expect(group.getByText('This source is not used as a promotion environment.')).toBeVisible({ timeout: 30_000 })
+	await expect(
+		group.getByText('This source is not used as a promotion environment.'),
+	).toBeVisible({ timeout: 30_000 })
 }
 
 test.describe('environments-and-promotion: environments on a source page', () => {
 	// @e2e environments-and-promotion::an-environment-created-from-the-source-page-is-checked-like-one-created-through-the-api
-	test('adding an environment posts to the environments endpoint without asking for a sourceRef', async ({ page }) => {
+	test('adding an environment posts to the environments endpoint without asking for a sourceRef', async ({
+		page,
+	}) => {
 		await openSource(page)
 		const group = page.getByRole('group', { name: 'src-environments' })
 		await group.getByRole('button', { name: 'Add' }).click()
@@ -64,14 +78,22 @@ test.describe('environments-and-promotion: environments on a source page', () =>
 		const slug = `e2e-env-${RUN}`
 		await dlg.getByRole('textbox', { name: /^Name/ }).fill(`Env ${RUN}`)
 		await dlg.getByRole('textbox', { name: /^Slug/ }).fill(slug)
-		const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/apps/integriq/api/environments'))
+		const posted = page.waitForRequest(
+			(r) =>
+				r.method() === 'POST'
+				&& r.url().includes('/apps/integriq/api/environments'),
+		)
 		await dlg.getByRole('button', { name: 'Create' }).click()
 		const req = await posted
 		// The create goes through the environments endpoint, never the generic object route,
 		// and the source whose page this is supplies the sourceRef.
 		expect(req.url()).not.toContain('/apps/openregister/')
 		expect(req.postDataJSON()).toMatchObject({ slug, sourceRef: sourceId })
-		await expect(group.getByRole('cell', { name: slug })).toBeVisible({ timeout: 30_000 })
-		await expect(group.getByText('This source is not used as a promotion environment.')).toHaveCount(0)
+		await expect(group.getByRole('cell', { name: slug })).toBeVisible({
+			timeout: 30_000,
+		})
+		await expect(
+			group.getByText('This source is not used as a promotion environment.'),
+		).toHaveCount(0)
 	})
 })
