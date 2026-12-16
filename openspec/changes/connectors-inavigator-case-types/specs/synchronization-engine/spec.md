@@ -20,7 +20,10 @@ the `approval_request` a change set listing, per object, whether it would be
 created, changed with the fields that differ before and after, or removed,
 plus a count of unchanged objects and a fingerprint of the set. Removals
 MUST include the duplicate targets REQ-010 would retire in that run. Removals
-MUST only be listed when REQ-010 would allow a deletion in that run. A run
+MUST only be listed when REQ-010 would allow a deletion in that run, so none
+when its deletion-ratio guard would stop the run. The run that an accept
+starts does not carry `forceDeletion`, so the request of a paused run MUST
+list what that run removes without it. A run
 MUST NOT write any target object while it builds the change set.
 
 #### Scenario: an administrator sees what a case type re-import would change
@@ -33,6 +36,13 @@ MUST NOT write any target object while it builds the change set.
 - GIVEN a gated run and a source object with two existing targets, of which the run keeps one
 - WHEN the change set is built
 - THEN it lists the other target as removed, and lists no target that the deletion pass would leave alone
+- @e2e exclude an engine branch with no screen of its own; covered by PHPUnit on SynchronizationService
+
+#### Scenario: a run the ratio guard would stop lists no removals
+- GIVEN a gated run, with or without `forceDeletion`, and a source that no longer returns 5 of 10 objects
+- WHEN the change set is built
+- THEN it lists no removed objects, and no guarded deletion is logged or dispatched, because the run has not reached its deletion pass
+- AND a run with `forceDeletion` that uses that approval asks again instead of removing objects the approver did not see
 - @e2e exclude an engine branch with no screen of its own; covered by PHPUnit on SynchronizationService
 
 #### Scenario: an incomplete fetch lists no removals

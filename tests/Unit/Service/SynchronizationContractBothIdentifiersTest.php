@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\Event\SynchronizationDeletionGuardedEvent;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Service\CallService;
@@ -32,6 +33,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\ISession;
@@ -133,6 +135,13 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	private array $absentTargets = [];
 
 	/**
+	 * Every report that the ratio guard tripped: `log` or `event`.
+	 *
+	 * @var string[]
+	 */
+	private array $guardReports = [];
+
+	/**
 	 * Whether writing item N also writes a sub-object that has origin id N + 1.
 	 *
 	 * @var bool
@@ -177,14 +186,33 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 			new SynchronizationContractKeys($orObjectService, $this->createMock(LoggerInterface::class), $this->createMock(ITimeFactory::class))
 		);
 
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->method('dispatchTyped')->willReturnCallback(
+			function (object $event): void {
+				if ($event instanceof SynchronizationDeletionGuardedEvent === true) {
+					$this->guardReports[] = 'event';
+				}
+			}
+		);
+
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id) => match ($id) {
 				SynchronizationContractService::class => $this->contracts,
 				ILockingProvider::class => $this->createMock(ILockingProvider::class),
+				IEventDispatcher::class => $dispatcher,
 				'OCA\\OpenRegister\\Db\\SchemaMapper' => $this->slugMapper(['2' => 'item', '9' => 'line']),
 				'OCA\\OpenRegister\\Db\\RegisterMapper' => $this->slugMapper(['1' => 'shop']),
 				default => null,
+			}
+		);
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string|\Stringable $message): void {
+				if (str_contains((string)$message, 'guard tripped') === true) {
+					$this->guardReports[] = 'log';
+				}
 			}
 		);
 
@@ -204,7 +232,7 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 					$container,
 					$orObjectService,
 					$this->createMock(ObjectService::class),
-					$this->createMock(LoggerInterface::class),
+					$logger,
 					new SynchronizationLogService($logStore, $this->createMock(IUserSession::class), $this->createMock(ISession::class)),
 					$appConfig,
 					$this->createMock(SynchronizationApprovalGate::class),
@@ -1543,4 +1571,64 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 
 		$this->assertSame([], $changeSet['removed']);
 	}//end testTheChangeSetListsNoDuplicateTableRows()
+
+	/**
+	 * Source objects that are gone and new, the configuration, whether deletion is forced, and whether removals must be listed.
+	 *
+	 * @return array<string, array{0: int, 1: int, 2: array, 3: bool, 4: bool}>
+	 */
+	public static function guardedChangeSets(): array {
+		return [
+			'5 of 10 gone' => [5, 0, [], false, false],
+			'5 of 10 gone, forced' => [5, 0, [], true, true],
+			'5 of 10 gone, higher threshold' => [5, 0, ['deletionRatioThreshold' => 0.5], false, true],
+			'5 of 10 gone, restricted deletion' => [5, 0, ['restrictDeletion' => true], false, true],
+			'1 of 10 gone' => [1, 0, [], false, true],
+			'2 of 10 gone' => [2, 0, [], false, false],
+			'2 of 10 gone, 10 new ones' => [2, 10, [], false, true],
+		];
+	}//end guardedChangeSets()
+
+	/**
+	 * The change set lists removals only when the ratio guard lets the run do them, and reports no guarded deletion itself.
+	 *
+	 * @param int   $gone         The number of source objects that are gone.
+	 * @param int   $new          The number of source objects without a contract.
+	 * @param array $sourceConfig Extra source configuration.
+	 * @param bool  $force        Whether deletion is forced.
+	 * @param bool  $isListed     Whether the removals must be listed.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('guardedChangeSets')]
+	public function testTheChangeSetFollowsTheRatioGuard(int $gone, int $new, array $sourceConfig, bool $force, bool $isListed): void {
+		$this->extraSourceConfig = $sourceConfig;
+		$objects = [];
+		for ($number = 1; $number <= 10; $number++) {
+			$this->storeContract(self::SYNC_ID, 'o-' . $number, 'target-' . $number);
+			if ($number > $gone) {
+				$objects[] = ['id' => 'o-' . $number];
+			}
+		}
+
+		for ($number = 1; $number <= $new; $number++) {
+			$objects[] = ['id' => 'new-' . $number];
+		}
+
+		$this->storeContract(self::SLUG, 'o-10', 'target-double');
+		$before = $this->targets;
+
+		$changeSet = $this->callEngine('buildGateChangeSet', $this->synchronization(), $objects, true, $force);
+		$this->assertSame($isListed === true ? ($gone + 1) : 0, $changeSet['counts']['removed']);
+		$this->assertSame([], $this->guardReports);
+
+		if (isset($sourceConfig['restrictDeletion']) === true) {
+			return;
+		}
+
+		$this->serveObjects($objects);
+		$this->service->synchronize(synchronization: $this->synchronization(), forceDeletion: $force);
+		$this->assertCount($changeSet['counts']['removed'], array_diff($before, $this->targets), 'the run removes as many');
+		$this->assertCount($isListed === true ? 0 : 2, $this->guardReports, 'the run itself logs and dispatches the guard');
+	}//end testTheChangeSetFollowsTheRatioGuard()
 }//end class

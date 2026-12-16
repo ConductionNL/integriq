@@ -3010,19 +3010,31 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		// What this run would create, change and remove (REQ-INAV-003); removals
 		// only where REQ-010 and REQ-018 would allow a deletion in this run.
+		$removalsAllowed = (
+			$run->rateLimitException === null
+			&& ($run->fetchInfo['complete'] ?? true) === true
+			&& (string)($run->synchronization['syncMode'] ?? 'full') !== 'incremental'
+		);
+		$isForcedWrite = ($run->gatedApprovalRequest !== null && $run->forceDeletion === true);
 		$changeSet = $this->buildGateChangeSet(
 			synchronization: $run->synchronization,
 			objectList: $run->objectList,
-			removalsAllowed: (
-				$run->rateLimitException === null
-				&& ($run->fetchInfo['complete'] ?? true) === true
-				&& (string)($run->synchronization['syncMode'] ?? 'full') !== 'incremental'
-			)
+			removalsAllowed: $removalsAllowed,
+			forceDeletion: $isForcedWrite
 		);
 
 		$superseded = $this->isApprovalSuperseded(approvalRequest: $run->gatedApprovalRequest, fingerprint: $changeSet['fingerprint']);
 		if ($run->gatedApprovalRequest !== null && $superseded === false) {
 			return true;
+		}
+
+		// The run that an accept starts does not force deletion, so the request previews that run.
+		if ($isForcedWrite === true) {
+			$changeSet = $this->buildGateChangeSet(
+				synchronization: $run->synchronization,
+				objectList: $run->objectList,
+				removalsAllowed: $removalsAllowed
+			);
 		}
 
 		$this->pauseGatedRun(run: $run, synchronizationId: $synchronizationId, changeSet: $changeSet, superseded: $superseded);
@@ -3739,12 +3751,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $synchronization The gated synchronization.
 	 * @param array $objectList The fetched source objects.
 	 * @param bool $removalsAllowed Whether this run may delete at all.
+	 * @param bool $forceDeletion Whether this run overrides the deletion-ratio guard.
 	 *
 	 * @return array The change set (ChangeSetBuilder::build()).
 	 *
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
-	private function buildGateChangeSet(array $synchronization, array $objectList, bool $removalsAllowed): array {
+	private function buildGateChangeSet(array $synchronization, array $objectList, bool $removalsAllowed, bool $forceDeletion = false): array {
 		$synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
 		$sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
 
@@ -3797,11 +3810,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$removed = [];
 		if ($removalsAllowed === true) {
-			$removed = $this->gateRemovals(
-				synchronization: $synchronization,
-				keptTargetIds: array_filter(array_column($entries, 'targetId')),
-				seenOriginIds: array_keys($seen)
-			);
+			$run = new DeletionRun();
+			$run->synchronization = $synchronization;
+			$run->synchronizationId = $synchronizationId;
+			$run->sourceConfig = $sourceConfig;
+			$run->keptTargetIds = array_filter(array_column($entries, 'targetId'));
+			$run->seenOriginIds = array_keys($seen);
+			$run->deleteRestriction = (bool)($sourceConfig['restrictDeletion'] ?? false);
+			$run->forceDeletion = $forceDeletion;
+			// The run gives these a target before its deletion pass, so the pass counts them too.
+			$newOrigins = array_filter($entries, static fn (array $entry): bool => empty($entry['targetId']) === true);
+			$removed = $this->gateRemovals(run: $run, newOrigins: count(array_unique(array_column($newOrigins, 'originId'))));
 		}
 
 		return (new ChangeSetBuilder())->build(entries: $entries, removed: $removed, removalsAllowed: $removalsAllowed);
@@ -3810,31 +3829,35 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * The targets a gated run would remove: those of source objects the fetch no
 	 * longer carried, and the duplicates of those it did. Same plan and same
-	 * checks as the deletion pass, so the preview lists what the pass removes.
+	 * checks as the deletion pass, so the preview lists what the pass removes:
+	 * nothing when the deletion-ratio guard would stop the pass. With
+	 * `restrictDeletion` it can list more, because the preview has no run data.
 	 *
-	 * @param array $synchronization The synchronization.
-	 * @param array $keptTargetIds   The targets the run would write.
-	 * @param array $seenOriginIds   The origin ids the fetch carried.
+	 * @param DeletionRun $run        The deletion pass the gated run would do.
+	 * @param int         $newOrigins The number of source objects the run would give their first target.
 	 *
 	 * @return array<int, array{originId: string, targetId: string}>
 	 *
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
-	private function gateRemovals(array $synchronization, array $keptTargetIds, array $seenOriginIds): array {
-		$run = new DeletionRun();
-		$run->synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
-		[$run->registerId, $run->schemaId] = array_pad(explode(separator: '/', string: (string)($synchronization['targetId'] ?? '')), 2, '');
+	private function gateRemovals(DeletionRun $run, int $newOrigins): array {
+		[$run->registerId, $run->schemaId] = array_pad(explode(separator: '/', string: (string)($run->synchronization['targetId'] ?? '')), 2, '');
 
 		$contractObjects = $this->findAllContractObjects(filters: ['synchronizationId' => $run->synchronizationId]);
 		$plan = ContractDoubles::deletionPlan(
 			contracts: array_map(static fn (ObjectEntity $contractObject): array => $contractObject->jsonSerialize(), $contractObjects),
-			keptTargetIds: $keptTargetIds,
-			seenOriginIds: $seenOriginIds
+			keptTargetIds: ($run->keptTargetIds ?? []),
+			seenOriginIds: $run->seenOriginIds
 		);
+		$plan['total'] += $newOrigins;
 
 		$targetIds = $plan['retire'];
-		// The pass checks duplicates only in OpenRegister and leaves them alone elsewhere.
-		if (($synchronization['targetType'] ?? null) === 'register/schema') {
+		// The pass has the ratio guard and checks duplicates only in OpenRegister; elsewhere it leaves duplicates alone.
+		if (($run->synchronization['targetType'] ?? null) === 'register/schema') {
+			if ($this->deletionGuardInfo(run: $run, counts: $plan)['guarded'] === true) {
+				return [];
+			}
+
 			$targetIds = array_merge($targetIds, array_keys($plan['doubles']));
 		}
 
@@ -5263,12 +5286,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end contractsForTargets()
 
 	/**
-	 * Apply the deletion-ratio guard to a bulk deletion pass.
-	 *
-	 * The guard is skipped for a restricted (single-object) delete. It trips when
-	 * the share of candidates exceeds the threshold or, below
-	 * MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD contracts, when every target would
-	 * go; forced deletion overrides it.
+	 * Apply the deletion-ratio guard to a bulk deletion pass, and report it when it trips.
 	 *
 	 * @param DeletionRun $run    The deletion pass; its guard outcome is updated.
 	 * @param array       $counts `candidates`, the source objects that disappeared, and `total`, all source objects with a target.
@@ -5278,53 +5296,73 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
 	 */
 	private function deletionRatioGuardTrips(DeletionRun $run, array $counts): bool {
-		$candidateCount = $counts['candidates'];
-		$totalContracts = $counts['total'];
-		$run->guardInfo = ['guarded' => false, 'reason' => null, 'ratio' => null, 'threshold' => null];
-		if ($run->deleteRestriction === true || $totalContracts === 0) {
+		$run->guardInfo = $this->deletionGuardInfo(run: $run, counts: $counts);
+		if ($run->guardInfo['guarded'] === false) {
 			return false;
 		}
 
-		$ratio = ($candidateCount / $totalContracts);
-		$threshold = ($run->sourceConfig['deletionRatioThreshold'] ?? self::DEFAULT_DELETION_RATIO_THRESHOLD);
+		$this->logger->warning(
+			'deleteInvalidObjects: deletion ratio guard tripped',
+			$run->guardInfo + ['synchronizationId' => $run->synchronizationId]
+		);
+		$this->dispatchDeletionGuardedEvent(
+			synchronizationId: (string)$run->synchronizationId,
+			reason: $run->guardInfo['reason'],
+			ratio: $run->guardInfo['ratio'],
+			threshold: $run->guardInfo['threshold'],
+			candidateCount: $run->guardInfo['candidateCount'],
+			totalContracts: $run->guardInfo['totalContracts']
+		);
+
+		return true;
+	}//end deletionRatioGuardTrips()
+
+	/**
+	 * What the deletion-ratio guard says about a deletion pass. Reads only.
+	 *
+	 * The guard is skipped for a restricted (single-object) delete. It trips when
+	 * the share of candidates exceeds the threshold or, below
+	 * MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD contracts, when every target would
+	 * go; forced deletion overrides it.
+	 *
+	 * @param DeletionRun $run    The deletion pass.
+	 * @param array       $counts `candidates`, the source objects that disappeared, and `total`, all source objects with a target.
+	 *
+	 * @return array The guard outcome: `guarded`, `reason`, `ratio` and `threshold`, and the two counts when it trips.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
+	 */
+	private function deletionGuardInfo(DeletionRun $run, array $counts): array {
+		$guardInfo = ['guarded' => false, 'reason' => null, 'ratio' => null, 'threshold' => null];
+		if ($run->deleteRestriction === true || $counts['total'] === 0) {
+			return $guardInfo;
+		}
+
+		$guardInfo['ratio'] = ($counts['candidates'] / $counts['total']);
+		$guardInfo['threshold'] = ($run->sourceConfig['deletionRatioThreshold'] ?? self::DEFAULT_DELETION_RATIO_THRESHOLD);
 		// Below MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD one deletion is already a
 		// large share, so the ratio itself cannot be the test there; the guard
 		// still refuses to remove every target of a small synchronization in one
 		// pass without forceDeletion (iq-b-f4).
-		$tripped = ($ratio > $threshold);
-		if ($totalContracts < self::MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD) {
-			$tripped = ($candidateCount >= $totalContracts);
+		$tripped = ($guardInfo['ratio'] > $guardInfo['threshold']);
+		if ($counts['total'] < self::MIN_CONTRACTS_FOR_DELETION_RATIO_GUARD) {
+			$tripped = ($counts['candidates'] >= $counts['total']);
 		}
 
-		if ($tripped === true && $run->forceDeletion === false) {
-			$run->guardInfo = [
+		if ($tripped === false || $run->forceDeletion === true) {
+			return $guardInfo;
+		}
+
+		return array_merge(
+			$guardInfo,
+			[
 				'guarded' => true,
 				'reason' => 'ratio_threshold_exceeded',
-				'ratio' => $ratio,
-				'threshold' => $threshold,
-				'candidateCount' => $candidateCount,
-				'totalContracts' => $totalContracts,
-			];
-			$this->logger->warning(
-				'deleteInvalidObjects: deletion ratio guard tripped',
-				$run->guardInfo + ['synchronizationId' => $run->synchronizationId]
-			);
-			$this->dispatchDeletionGuardedEvent(
-				synchronizationId: (string)$run->synchronizationId,
-				reason: 'ratio_threshold_exceeded',
-				ratio: $ratio,
-				threshold: $threshold,
-				candidateCount: $candidateCount,
-				totalContracts: $totalContracts
-			);
-			return true;
-		}//end if
-
-		$run->guardInfo['ratio'] = $ratio;
-		$run->guardInfo['threshold'] = $threshold;
-
-		return false;
-	}//end deletionRatioGuardTrips()
+				'candidateCount' => $counts['candidates'],
+				'totalContracts' => $counts['total'],
+			]
+		);
+	}//end deletionGuardInfo()
 
 	/**
 	 * Retire one target object the source no longer carries, under the declared policy.

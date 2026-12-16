@@ -368,7 +368,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 		$this->service->expects($this->never())->method('updateTarget');
 
 		$result = $this->service->synchronize(
-			synchronization: $this->makeSyncPayload(['requiresApproval' => true])
+			synchronization: $this->makeSyncPayload(['requiresApproval' => true, 'deletionRatioThreshold' => 0.5])
 		);
 
 		$this->assertSame('pending_approval', $result['message']);
@@ -484,4 +484,44 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 		$this->assertNotSame('approval_superseded', $result['message']);
 		$this->assertNotSame('pending_approval', $result['message']);
 	}//end testAnAcceptOfAnUnchangedSourceWrites()
+
+	/**
+	 * REQ-INAV-003: one of three source objects is gone, which the ratio guard
+	 * stops. The request of a forced run lists no removal either, because the
+	 * accept resumes without the force, and that accept then writes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 */
+	public function testAForcedRunPreviewsWhatItsAcceptRemoves(): void {
+		$this->stubACaseTypeResync();
+		$this->approvalService->method('findApprovedUnconsumedForSynchronization')->willReturn(null);
+		$stored = [];
+		$this->approvalService->method('suspendForSynchronization')->willReturnCallback(
+			function (...$args) use (&$stored) {
+				$stored[] = $args[5];
+				return ObjectServiceMockBuilder::objectEntity($this, ['status' => 'pending'], 'approval-created');
+			}
+		);
+		$payload = $this->makeSyncPayload(['requiresApproval' => true]);
+		$this->service->synchronize(synchronization: $payload, forceDeletion: true);
+		$this->assertSame([], $stored[0]['removed']);
+
+		$this->approvals->method('find')->willReturn(
+			ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['status' => 'approved', 'synchronizationId' => self::SYNC_ID, 'fingerprint' => $stored[0]['fingerprint']],
+				'approval-previewed'
+			)
+		);
+
+		$forced = $this->service->synchronize(synchronization: $payload, approvalRequestId: 'approval-previewed', forceDeletion: true);
+		$this->assertSame('approval_superseded', $forced['message'], 'a removal the approver did not see is not made');
+		$this->assertSame($stored[0]['fingerprint'], $stored[1]['fingerprint'], 'the new request can be accepted');
+
+		$accepted = $this->service->synchronize(synchronization: $payload, force: true, approvalRequestId: 'approval-previewed');
+		$this->assertNotSame('approval_superseded', $accepted['message']);
+		$this->assertCount(2, $stored);
+	}//end testAForcedRunPreviewsWhatItsAcceptRemoves()
 }//end class
