@@ -6,8 +6,9 @@
  *
  * The guard (spec REQ-010, change sync-safety-guardrails) aborts a bulk
  * source-diff cleanup pass when it would delete more than
- * `sourceConfig.deletionRatioThreshold` (default 10%) of a synchronization's
- * existing contracts, unless the caller supplied the explicit `forceDeletion`
+ * `sourceConfig.deletionRatioThreshold` (default 10%) of the source objects a
+ * synchronization has contracts for (each counted once, however many contracts
+ * it has), unless the caller supplied the explicit `forceDeletion`
  * override. The `deleteRestriction` single-object path is exempt, and the
  * fetch-completeness gate is unconditional (forceDeletion never bypasses it).
  *

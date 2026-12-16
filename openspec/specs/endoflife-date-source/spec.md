@@ -212,7 +212,7 @@ default 10% guard and block correct cleanup.
 
 - GIVEN a product's synchronization has 4 existing `eol_cycle` contracts
   and the source's next complete fetch no longer reports 1 of them (25%
-  of the existing contracts)
+  of the source objects it has contracts for)
 - WHEN the synchronization runs
 - THEN the now-absent cycle's `eol_cycle` object is deleted (25% is within
   the raised `0.5` threshold, so the deletion-ratio guard does not block

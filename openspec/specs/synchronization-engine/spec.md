@@ -618,8 +618,9 @@ A source object is still there when the run saw its origin id in the source or k
 
 #### Scenario: deleting more than the default threshold aborts and is logged
 
-- GIVEN a synchronization with 100 existing contracts and a complete fetch
-  that would delete 15 of them (15%, above the 10% default)
+- GIVEN a synchronization with contracts for 100 source objects and a
+  complete fetch that would delete the targets of 15 of them (15%, above
+  the 10% default)
 - WHEN `deleteInvalidObjects()` runs
 - THEN no objects are deleted
 - AND a warning-level log entry and a `SynchronizationDeletionGuardedEvent`
@@ -627,7 +628,7 @@ A source object is still there when the run saw its origin id in the source or k
 
 #### Scenario: an explicit `forceDeletion` override proceeds past the ratio guard
 
-- GIVEN the same 100-contract/15%-deletion scenario above
+- GIVEN the same 100-source-object/15%-deletion scenario above
 - WHEN the run is invoked with `forceDeletion: true`
 - THEN the 15 objects are deleted as they would have been before this change
 
@@ -635,7 +636,8 @@ A source object is still there when the run saw its origin id in the source or k
 
 - GIVEN a synchronization with `sourceConfig.deletionRatioThreshold` set to
   `0.5`
-- WHEN a complete fetch would delete 30% of existing contracts
+- WHEN a complete fetch would delete the targets of 30% of the source objects
+  the synchronization has contracts for
 - THEN the deletion proceeds without requiring `forceDeletion` (30% < 50%)
 
 #### Scenario: the deleteRestriction single-object delete path is not ratio-guarded
