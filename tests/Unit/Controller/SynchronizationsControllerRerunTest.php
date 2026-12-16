@@ -19,6 +19,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\SynchronizationsController;
 use OCA\Integriq\Service\ActionAuthService;
+use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationRunProgressService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
@@ -72,6 +73,7 @@ final class SynchronizationsControllerRerunTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$session,
 			$this->createMock(ActionAuthService::class),
+			$this->createMock(SynchronizationContractKeys::class),
 			$progress
 		);
 	}//end makeController()

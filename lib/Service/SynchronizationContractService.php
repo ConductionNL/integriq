@@ -174,6 +174,26 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	}//end identifiersOf()
 
 	/**
+	 * Count the contract objects matching the supplied filters, over the same identifiers as findAllObjects().
+	 *
+	 * @param array $filters Additional `filters` payload (register+schema injected).
+	 *
+	 * @return int The number of contracts, only as exact as OpenRegister's count().
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	public function countObjects(array $filters = []): int {
+		return $this->orObjectService->count(
+			config: [
+				'filters' => array_merge(
+					['register' => self::REGISTER, 'schema' => self::SCHEMA],
+					$this->keys->widen(filters: $filters)
+				),
+			]
+		);
+	}//end countObjects()
+
+	/**
 	 * Find a single contract by id/uuid and return its payload array.
 	 *
 	 * Replaces the legacy `SynchronizationContractMapper::find($id)`.
