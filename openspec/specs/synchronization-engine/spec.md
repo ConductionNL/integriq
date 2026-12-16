@@ -1723,7 +1723,7 @@ When one origin id has a contract under more than one identifier, the
 `openconnector.contract` step SHALL use the one stored under its own reference.
 A reference that resolves to no synchronization is looked up under itself only.
 
-When OpenRegister finds no synchronization for the reference or fails to read it, the lookup SHALL use the reference alone for at most 60 seconds before it asks again, and SHALL log a warning for every failure OpenRegister does not report as "not found".
+When OpenRegister finds no synchronization for the reference or fails to read it, the lookup SHALL use the reference alone for at most 60 seconds before it asks again, and SHALL log a warning for every failure OpenRegister does not report as "not found". An identifier other than the reference and the uuid SHALL count only when looking it up returns this same synchronization; otherwise the lookup SHALL log a warning and leave it out for at most 60 seconds before it checks again, so synchronizations with the same slug never follow each other's contracts.
 
 @e2e exclude backend contract lookup internals — covered by PHPUnit, not browser UI
 

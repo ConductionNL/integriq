@@ -36,6 +36,8 @@ class SynchronizationContractKeysTest extends TestCase {
 
 	private const UUID = '4f696e6a-50d9-4e2f-a92b-20060f602ef3';
 
+	private const OTHER_UUID = '9b2d7c11-0c57-4d0e-8f4e-5a1f7f0f2c33';
+
 	private const SLUG = 'xxllnc-convenanten';
 
 	/**
@@ -161,6 +163,123 @@ class SynchronizationContractKeysTest extends TestCase {
 
 		$this->assertSame([self::SLUG], $this->lookups);
 	}//end testAResolvedSlugReferenceIsReadOnce()
+
+	/**
+	 * A uuid reference gains the slug after one extra read that confirms it.
+	 *
+	 * @return void
+	 */
+	public function testAUuidReferenceGainsItsConfirmedSlug(): void {
+		$this->answers = [self::UUID => $this->synchronization(), self::SLUG => $this->synchronization()];
+
+		$this->assertSame([self::UUID, self::SLUG], $this->keys->forReference(self::UUID));
+		$this->now += 86400;
+		$this->assertSame([self::UUID, self::SLUG], $this->keys->forReference(self::UUID));
+		$this->assertSame([self::UUID, self::SLUG], $this->lookups);
+		$this->assertSame([], $this->warnings);
+	}//end testAUuidReferenceGainsItsConfirmedSlug()
+
+	/**
+	 * A synchronization without a slug needs no extra read.
+	 *
+	 * @return void
+	 */
+	public function testASynchronizationWithoutASlugIsReadOnce(): void {
+		$this->answers[self::UUID] = $this->synchronization(body: [], slug: null);
+
+		$this->assertSame([self::UUID], $this->keys->forReference(self::UUID));
+		$this->assertSame([self::UUID], $this->lookups);
+	}//end testASynchronizationWithoutASlugIsReadOnce()
+
+	/**
+	 * An identifier that does not lead back to this synchronization is left out with one warning.
+	 *
+	 * @param string $property The data property holding the identifier.
+	 * @param string $answer What OpenRegister answers for it: `other`, `ambiguous` or `none`.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider foreignIdentifiers
+	 */
+	public function testAnIdentifierOfAnotherSynchronizationIsLeftOut(string $property, string $answer): void {
+		$this->answers[self::UUID] = $this->synchronization(body: [$property => 'shared'], slug: null);
+		if ($answer === 'other') {
+			$this->answers['shared'] = $this->synchronization(uuid: self::OTHER_UUID);
+		} else if ($answer === 'ambiguous') {
+			$this->answers['shared'] = new MultipleObjectsReturnedException('more than one object');
+		}
+
+		$this->assertSame([self::UUID], $this->keys->forReference(self::UUID));
+		$this->assertSame([self::UUID], $this->keys->forReference(self::UUID));
+		$this->assertSame([self::UUID, 'shared'], $this->lookups);
+		$this->assertCount(1, $this->warnings);
+		$this->assertSame('shared', $this->warnings[0]['identifier']);
+		$this->assertSame(self::UUID, $this->warnings[0]['synchronization']);
+	}//end testAnIdentifierOfAnotherSynchronizationIsLeftOut()
+
+	/**
+	 * Identifiers that do not lead back to the synchronization that carries them.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public static function foreignIdentifiers(): array {
+		return [
+			'slug of another synchronization' => ['slug', 'other'],
+			'slug of several synchronizations' => ['slug', 'ambiguous'],
+			'slug OpenRegister does not know' => ['slug', 'none'],
+			'uuid property of another synchronization' => ['uuid', 'other'],
+		];
+	}//end foreignIdentifiers()
+
+	/**
+	 * The slug OpenRegister knows stays in the list when the `slug` property differs from it.
+	 *
+	 * @return void
+	 */
+	public function testTheKnownSlugStaysWhenTheSlugPropertyDiffers(): void {
+		$synchronization = $this->synchronization(body: ['slug' => 'renamed']);
+		$this->answers = [self::UUID => $synchronization, self::SLUG => $synchronization];
+
+		$this->assertSame([self::UUID, self::SLUG], $this->keys->forReference(self::UUID));
+		$this->assertSame([self::SLUG, self::UUID], $this->keys->forReference(self::SLUG));
+		$this->assertSame(['renamed', 'renamed'], array_column($this->warnings, 'identifier'));
+	}//end testTheKnownSlugStaysWhenTheSlugPropertyDiffers()
+
+	/**
+	 * A slug whose check fails is left out for a minute and checked again after it.
+	 *
+	 * @param Throwable $failure How the failed check surfaces.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider failedSlugChecks
+	 */
+	public function testAFailedSlugCheckIsRetriedAfterAMinute(Throwable $failure): void {
+		$this->answers = [self::UUID => $this->synchronization(), self::SLUG => $failure];
+
+		$this->assertSame([self::UUID], $this->keys->forReference(self::UUID));
+
+		$this->answers[self::SLUG] = $this->synchronization();
+		$this->now += 59;
+		$this->assertSame([self::UUID], $this->keys->forReference(self::UUID));
+		$this->assertSame([self::UUID, self::SLUG], $this->lookups);
+
+		$this->now += 1;
+		$this->assertSame([self::UUID, self::SLUG], $this->keys->forReference(self::UUID));
+		$this->assertSame([self::SLUG], array_column($this->warnings, 'identifier'));
+	}//end testAFailedSlugCheckIsRetriedAfterAMinute()
+
+	/**
+	 * A failed query surfaces as itself, or as "not found" on OpenRegister versions that convert it.
+	 *
+	 * @return array<string, array{0: Throwable}>
+	 */
+	public static function failedSlugChecks(): array {
+		return [
+			'database error' => [new RuntimeException('database gone')],
+			'database error reported as not found' => [new DoesNotExistException('database gone')],
+		];
+	}//end failedSlugChecks()
 
 	/**
 	 * A synchronization as OpenRegister returns it: its uuid as `id`, its metadata under `@self`.

@@ -70,7 +70,7 @@ class SynchronizationContractKeys {
 	 * Constructor.
 	 *
 	 * @param OrObjectService $orObjectService The OpenRegister object service.
-	 * @param LoggerInterface $logger          Logger for a synchronization that could not be read.
+	 * @param LoggerInterface $logger          Logger for a synchronization that could not be read and an identifier that is left out.
 	 * @param ITimeFactory    $timeFactory     Clock for how long an unconfirmed answer is used.
 	 */
 	public function __construct(
@@ -109,11 +109,14 @@ class SynchronizationContractKeys {
 	/**
 	 * Every identifier the synchronization a reference names stores contracts under.
 	 *
-	 * That is the reference itself plus the synchronization's uuid and slug. A
-	 * reference OpenRegister finds no synchronization for, or fails to read, keeps
-	 * only itself. Some OpenRegister versions report a failed query as "not found",
-	 * so that answer is never final: it is used for UNCONFIRMED_TTL seconds and then
-	 * asked again. A found synchronization is remembered.
+	 * That is the reference itself plus the synchronization's uuid and slug. A slug
+	 * that does not lead back to this synchronization is left out: another one can
+	 * have the same slug, and its contracts are not this one's. A reference
+	 * OpenRegister finds no synchronization for, or fails to read, keeps only itself.
+	 *
+	 * Some OpenRegister versions report a failed query as "not found", so an answer
+	 * with a missing synchronization or a left-out slug is never final: it is used for
+	 * UNCONFIRMED_TTL seconds and then asked again. A complete answer is remembered.
 	 *
 	 * @param string $reference A synchronization reference: uuid, slug or the value a flow names.
 	 *
@@ -149,23 +152,60 @@ class SynchronizationContractKeys {
 			$payload = [];
 		}
 
-		// The engine stores `id` (the uuid), a flow usually the slug.
-		$keys = [$reference];
-		foreach (['id', 'uuid', 'slug'] as $field) {
-			$keys[] = ($payload[$field] ?? '');
-			$keys[] = ($payload['@self'][$field] ?? '');
-		}
+		// The engine stores the uuid, a flow usually the slug.
+		$uuid = $this->uuidOf(payload: $payload);
+		$keys = $this->distinct(identifiers: [$reference, $uuid]);
+		$isConfirmed = ($payload !== []);
+
+		// OpenRegister looks objects up by `@self.slug`; the `slug` and `uuid` properties are plain data that can differ from it.
+		$others = $this->distinct(identifiers: [($payload['uuid'] ?? ''), ($payload['slug'] ?? ''), ($payload['@self']['slug'] ?? '')]);
+		foreach (array_diff($others, $keys) as $identifier) {
+			$error = 'OpenRegister does not return this synchronization for the identifier.';
+			try {
+				if ($this->uuidOf(payload: $this->read(reference: $identifier)) === $uuid) {
+					$keys[] = $identifier;
+					continue;
+				}
+			} catch (Throwable $exception) {
+				$error = $exception->getMessage();
+			}
+
+			$isConfirmed = false;
+			$this->logger->warning(
+				'Left an identifier of a synchronization out of its contract lookup; contracts stored under it are not found.',
+				['reference' => $reference, 'synchronization' => $uuid, 'identifier' => $identifier, 'error' => $error]
+			);
+		}//end foreach
 
 		$until = PHP_INT_MAX;
-		if ($payload === []) {
+		if ($isConfirmed === false) {
 			$until = ($this->timeFactory->getTime() + self::UNCONFIRMED_TTL);
 		}
 
-		return [
-			'keys' => array_values(array_unique(array_filter(array_map('trim', array_map('strval', $keys))))),
-			'until' => $until,
-		];
+		return ['keys' => $keys, 'until' => $until];
 	}//end resolve()
+
+	/**
+	 * The uuid of a synchronization as OpenRegister returns it.
+	 *
+	 * @param array $payload The synchronization's payload.
+	 *
+	 * @return string The uuid, empty when the payload has none.
+	 */
+	private function uuidOf(array $payload): string {
+		return (string)($payload['id'] ?? $payload['@self']['id'] ?? $payload['uuid'] ?? '');
+	}//end uuidOf()
+
+	/**
+	 * Trim identifiers and drop the empty and repeated ones.
+	 *
+	 * @param array $identifiers The identifiers.
+	 *
+	 * @return array<int, string> The identifiers left, in order.
+	 */
+	private function distinct(array $identifiers): array {
+		return array_values(array_unique(array_filter(array_map('trim', array_map('strval', $identifiers)))));
+	}//end distinct()
 
 	/**
 	 * Read the synchronization OpenRegister finds for a reference.
