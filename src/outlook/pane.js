@@ -151,6 +151,21 @@ function loadOffice(src) {
 }
 
 /**
+ * The pane's configuration: the JSON block the template renders inside the root.
+ *
+ * @param {HTMLElement} root The pane element.
+ * @return {{sourceId?: string, officeJs?: string, strings?: object}}
+ */
+function readConfig(root) {
+	const block = root.querySelector('script[type="application/json"]')
+	try {
+		return JSON.parse(block?.textContent || '{}')
+	} catch {
+		return {}
+	}
+}
+
+/**
  * The pane: its state and what it renders.
  */
 export class Pane {
@@ -166,8 +181,9 @@ export class Pane {
 		this.fetch = deps.fetch
 		this.office = deps.office
 		this.here = deps.here
-		this.sourceId = root.dataset.sourceId || ''
-		this.strings = JSON.parse(root.dataset.strings || '{}')
+		this.config = readConfig(root)
+		this.sourceId = this.config.sourceId || ''
+		this.strings = this.config.strings || {}
 		this.status = root.querySelector('.integriq-outlook-pane__status')
 		this.actions = root.querySelector('.integriq-outlook-pane__actions')
 	}
@@ -440,7 +456,7 @@ async function start() {
 		here: window.location.href,
 	})
 	try {
-		await loadOffice(root.dataset.officeJs)
+		await loadOffice(pane.config.officeJs)
 		await new Promise((resolve) => window.Office.onReady(resolve))
 		pane.office = window.Office
 		pane.render()
