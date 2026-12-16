@@ -3728,7 +3728,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Build the change set of a gated run: each fetched object mapped, set
 	 * against the target its contract points at, plus the targets the
-	 * source no longer carries.
+	 * source no longer carries and the duplicates of those it does.
 	 *
 	 * Reads only. The preview runs the extra-data fetch and the mapping, not
 	 * the `before` rules: a rule may call out or write, and nothing may be
@@ -3796,33 +3796,53 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$removed = [];
 		if ($removalsAllowed === true) {
-			$removed = $this->gateRemovals(synchronizationId: $synchronizationId, seen: $seen);
+			$removed = $this->gateRemovals(
+				synchronization: $synchronization,
+				keptTargetIds: array_filter(array_column($entries, 'targetId')),
+				seenOriginIds: array_keys($seen)
+			);
 		}
 
 		return (new ChangeSetBuilder())->build(entries: $entries, removed: $removed, removalsAllowed: $removalsAllowed);
 	}//end buildGateChangeSet()
 
 	/**
-	 * The targets a gated run would remove: contracts of this synchronization
-	 * whose origin the fetch no longer carried.
+	 * The targets a gated run would remove: those of source objects the fetch no
+	 * longer carried, and the duplicates of those it did. Same plan and same
+	 * checks as the deletion pass, so the preview lists what the pass removes.
 	 *
-	 * @param string $synchronizationId The synchronization.
-	 * @param array<string, bool> $seen The origin ids the fetch carried.
+	 * @param array $synchronization The synchronization.
+	 * @param array $keptTargetIds   The targets the run would write.
+	 * @param array $seenOriginIds   The origin ids the fetch carried.
 	 *
 	 * @return array<int, array{originId: string, targetId: string}>
 	 *
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
-	private function gateRemovals(string $synchronizationId, array $seen): array {
-		$removed = [];
-		foreach ($this->findAllContractObjects(filters: ['synchronizationId' => $synchronizationId]) as $contract) {
-			$payload = $contract->jsonSerialize();
-			$originId = (string)($payload['originId'] ?? '');
-			if ($originId === '' || isset($seen[$originId]) === true || empty($payload['targetId']) === true) {
-				continue;
-			}
+	private function gateRemovals(array $synchronization, array $keptTargetIds, array $seenOriginIds): array {
+		$run = new DeletionRun();
+		$run->synchronizationId = (string)(($synchronization['id'] ?? null) ?? ($synchronization['uuid'] ?? ''));
+		[$run->registerId, $run->schemaId] = array_pad(explode(separator: '/', string: (string)($synchronization['targetId'] ?? '')), 2, '');
 
-			$removed[] = ['originId' => $originId, 'targetId' => (string)$payload['targetId']];
+		$contractObjects = $this->findAllContractObjects(filters: ['synchronizationId' => $run->synchronizationId]);
+		$plan = ContractDoubles::deletionPlan(
+			contracts: array_map(static fn (ObjectEntity $contractObject): array => $contractObject->jsonSerialize(), $contractObjects),
+			keptTargetIds: $keptTargetIds,
+			seenOriginIds: $seenOriginIds
+		);
+
+		$targetIds = $plan['retire'];
+		// The pass checks duplicates only in OpenRegister and leaves them alone elsewhere.
+		if (($synchronization['targetType'] ?? null) === 'register/schema') {
+			$targetIds = array_merge($targetIds, array_keys($plan['doubles']));
+		}
+
+		[$originIds] = $this->contractsForTargets(contractObjects: $contractObjects, targetIds: $targetIds);
+		$removed = [];
+		foreach ($targetIds as $targetId) {
+			if ($this->mayRetireTarget(run: $run, doubles: $plan['doubles'], targetId: $targetId) === true) {
+				$removed[] = ['originId' => (string)$originIds[$targetId], 'targetId' => (string)$targetId];
+			}
 		}
 
 		return $removed;

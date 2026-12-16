@@ -19,6 +19,7 @@ When a run pauses at the approval gate of REQ-015, the engine MUST store on
 the `approval_request` a change set listing, per object, whether it would be
 created, changed with the fields that differ before and after, or removed,
 plus a count of unchanged objects and a fingerprint of the set. Removals
+MUST include the duplicate targets REQ-010 would retire in that run. Removals
 MUST only be listed when REQ-010 would allow a deletion in that run. A run
 MUST NOT write any target object while it builds the change set.
 
@@ -27,6 +28,12 @@ MUST NOT write any target object while it builds the change set.
 - WHEN the run pauses for approval
 - THEN the approval screen lists one changed case type with the added status type, one removed case type, and the number unchanged
 - e2e: `tests/e2e/inavigator-case-types.spec.ts`
+
+#### Scenario: a duplicate that the run deletes is listed
+- GIVEN a gated run and a source object with two existing targets, of which the run keeps one
+- WHEN the change set is built
+- THEN it lists the other target as removed, and lists no target that the deletion pass would leave alone
+- @e2e exclude an engine branch with no screen of its own; covered by PHPUnit on SynchronizationService
 
 #### Scenario: an incomplete fetch lists no removals
 - GIVEN a gated run whose fetch was incomplete

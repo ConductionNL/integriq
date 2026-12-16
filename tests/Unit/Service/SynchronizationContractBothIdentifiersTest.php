@@ -1493,4 +1493,54 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 		$uuid = 'second-contract-of-' . $targetId;
 		$this->contractStore[$uuid] = array_merge($this->contractStore['contract-of-' . $targetId], ['uuid' => $uuid]);
 	}//end storeSecondContractOf()
+
+	/**
+	 * The change set of a gated run lists exactly the targets the run then removes.
+	 *
+	 * @return void
+	 */
+	public function testTheChangeSetListsTheTargetsTheRunRemoves(): void {
+		$this->storeDoubles(2);
+		// The second target of `double-2` is in another schema, so the run leaves it alone.
+		$this->targetSchemas['target-flow-2'] = '9';
+		$this->storeSubObjectContract('double-1');
+		$objects = [['id' => 'double-1'], ['id' => 'double-2']];
+		for ($number = 1; $number <= 20; $number++) {
+			$objects[] = ['id' => 'other-' . $number];
+			$this->storeContract(self::SYNC_ID, 'other-' . $number, 'target-other-' . $number);
+		}
+
+		$this->storeContract(self::SYNC_ID, 'gone', 'target-gone');
+		$before = $this->targets;
+
+		$changeSet = $this->callEngine('buildGateChangeSet', $this->synchronization(), $objects, true);
+		$this->assertSame($before, $this->targets, 'building the change set removes nothing');
+
+		$this->serveObjects($objects);
+		$this->runEngine();
+
+		$this->assertSame(
+			[['originId' => 'double-1', 'targetId' => 'target-flow-1'], ['originId' => 'gone', 'targetId' => 'target-gone']],
+			$changeSet['removed']
+		);
+		$this->assertEqualsCanonicalizing(array_column($changeSet['removed'], 'targetId'), array_values(array_diff($before, $this->targets)));
+	}//end testTheChangeSetListsTheTargetsTheRunRemoves()
+
+	/**
+	 * The change set lists no duplicate rows of a table, because the run leaves those alone.
+	 *
+	 * @return void
+	 */
+	public function testTheChangeSetListsNoDuplicateTableRows(): void {
+		$this->storeDoubles(1);
+
+		$changeSet = $this->callEngine(
+			'buildGateChangeSet',
+			array_merge($this->synchronization(), ['targetType' => 'nextcloud-table']),
+			[['id' => 'double-1']],
+			true
+		);
+
+		$this->assertSame([], $changeSet['removed']);
+	}//end testTheChangeSetListsNoDuplicateTableRows()
 }//end class
