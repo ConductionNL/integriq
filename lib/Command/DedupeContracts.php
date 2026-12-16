@@ -23,10 +23,21 @@
  * lets the skip test hold on the next run. Ties break on uuid so the choice is
  * deterministic and a dry run predicts exactly what an apply does.
  *
+ * This differs from {@see \OCA\Integriq\Service\Synchronization\ContractDoubles::preferred()},
+ * on purpose and without consequence: the rows it deletes point to the
+ * survivor's target or to none, so whichever of them the engine would have
+ * used, the object that stays is the same.
+ *
+ * SUB-OBJECTS. The contract of a sub-object (a target, no `originHash`, not `claimed`) can
+ * share its origin id with a source object. It is grouped on its own, so it never
+ * competes with, or replaces, the source object's contract.
+ *
  * WHICH ROW IS LEFT ALONE. One that points to another target object than the
  * survivor. Without its contract no sweep can find that object any more, so the
- * command only reports the row. A complete full sweep normally retires the extra
- * object, but not for an incremental synchronization or a policy that keeps objects.
+ * command only reports the row: one per other object, the rest of the rows that
+ * point to that same object are plain duplicates and go. A complete full sweep
+ * normally retires the extra object, but not for an incremental synchronization
+ * or a policy that keeps objects.
  *
  * Usage:
  *   occ integriq:contracts:dedupe                        # dry run, every synchronization
@@ -124,12 +135,14 @@ class DedupeContracts extends Command {
 	 * Pure, so the keep-rule is testable without a database: the caller supplies
 	 * the contract payloads and gets back the uuids that should go.
 	 *
-	 * A contract whose non-empty `targetId` differs from the survivor's is never
-	 * deleted: it is the only thing that still points to its object.
+	 * Of the contracts whose non-empty `targetId` differs from the survivor's, one
+	 * per target is kept: it is the only thing that still points to its object.
+	 * Sub-object contracts are grouped apart from the source object's.
 	 *
 	 * @param array $contracts Contract payload arrays for a single synchronization.
 	 *
-	 * @return array{keep: array<string, string>, delete: string[], otherTarget: string[]} Survivors keyed by "originId", the uuids to remove,
+	 * @return array{keep: array<string, string>, delete: string[], otherTarget: string[]} Survivors keyed by "originId" (a sub-object's
+	 *                                                                                    as "originId (sub-object)"), the uuids to remove,
 	 *                                                                                    and the uuids left alone for their other target.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
@@ -147,7 +160,17 @@ class DedupeContracts extends Command {
 				continue;
 			}
 
-			$byOrigin[$origin][] = [
+			// A sub-object's contract has a target but no origin hash. A claimed one has
+			// no hash yet, and one whose first write failed has no target either.
+			$isSubObject = ((string)($contract['originHash'] ?? '') === ''
+				&& ($contract['targetLastAction'] ?? null) !== 'claimed'
+				&& (string)($contract['targetId'] ?? '') !== '');
+			$group = $origin;
+			if ($isSubObject === true) {
+				$group = $origin . ' (sub-object)';
+			}
+
+			$byOrigin[$group][] = [
 				'uuid' => $uuid,
 				'checked' => (string)(($contract['sourceLastChecked'] ?? '')),
 				'target' => (string)(($contract['targetId'] ?? '')),
@@ -163,8 +186,11 @@ class DedupeContracts extends Command {
 
 			$keep[$origin] = $rows[0]['uuid'];
 
+			$leftAlone = [];
 			foreach (array_slice($rows, 1) as $row) {
-				if ($row['target'] !== '' && $row['target'] !== $rows[0]['target']) {
+				// The first row for another object is left alone; the rows after it are its duplicates.
+				if ($row['target'] !== '' && $row['target'] !== $rows[0]['target'] && isset($leftAlone[$row['target']]) === false) {
+					$leftAlone[$row['target']] = true;
 					$otherTarget[] = $row['uuid'];
 					continue;
 				}

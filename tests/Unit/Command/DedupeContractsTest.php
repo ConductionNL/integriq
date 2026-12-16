@@ -47,7 +47,7 @@ class DedupeContractsTest extends TestCase {
 	 * @return array The payload.
 	 */
 	private function contract(string $uuid, string $origin, string $checked): array {
-		return ['uuid' => $uuid, 'originId' => $origin, 'sourceLastChecked' => $checked];
+		return ['uuid' => $uuid, 'originId' => $origin, 'sourceLastChecked' => $checked, 'originHash' => 'hash'];
 	}//end contract()
 
 	/**
@@ -230,6 +230,53 @@ class DedupeContractsTest extends TestCase {
 			);
 		}
 	}//end testAContractWithAnotherTargetIsLeftAlone()
+
+	/**
+	 * A sub-object's contract never replaces the contract of the source object with its origin id.
+	 *
+	 * @return void
+	 */
+	public function testASubObjectContractIsGroupedApart(): void {
+		$source = $this->contract('source', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => null, 'targetLastAction' => 'delete'];
+		$subObject = ['uuid' => 'sub', 'originId' => 'origin-1', 'targetId' => 'sub-object-1'];
+
+		$this->assertSame(
+			['keep' => ['origin-1' => 'source', 'origin-1 (sub-object)' => 'sub'], 'delete' => [], 'otherTarget' => []],
+			DedupeContracts::planDeletions(contracts: [$source, $subObject])
+		);
+	}//end testASubObjectContractIsGroupedApart()
+
+	/**
+	 * A claimed contract has no origin hash yet, but it is a source object's.
+	 *
+	 * @return void
+	 */
+	public function testAClaimedContractIsNoSubObject(): void {
+		$claimed = ['uuid' => 'claimed', 'originId' => 'origin-1', 'targetId' => 'object-1', 'targetLastAction' => 'claimed'];
+		$written = $this->contract('written', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-1'];
+
+		$this->assertSame(
+			['keep' => ['origin-1' => 'written'], 'delete' => ['claimed'], 'otherTarget' => []],
+			DedupeContracts::planDeletions(contracts: [$claimed, $written])
+		);
+	}//end testAClaimedContractIsNoSubObject()
+
+	/**
+	 * Of several contracts that point to the same other object, one is left alone and the rest are duplicates.
+	 *
+	 * @return void
+	 */
+	public function testOneContractPerOtherObjectIsLeftAlone(): void {
+		$plan = DedupeContracts::planDeletions(
+			contracts: [
+				$this->contract('survivor', 'origin-1', '2026-08-20T03:00:00+00:00') + ['targetId' => 'object-x'],
+				$this->contract('y-new', 'origin-1', '2026-08-20T02:00:00+00:00') + ['targetId' => 'object-y'],
+				$this->contract('y-old', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-y'],
+			]
+		);
+
+		$this->assertSame(['keep' => ['origin-1' => 'survivor'], 'delete' => ['y-old'], 'otherTarget' => ['y-new']], $plan);
+	}//end testOneContractPerOtherObjectIsLeftAlone()
 
 	/**
 	 * A contract that points to the survivor's own target object is a plain duplicate.
