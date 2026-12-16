@@ -4644,7 +4644,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}
 
-		$path = LockPath::of(prefix: 'integriq/synchronization-run/', id: $synchronizationId);
+		$path = (new LockPath())->forId(prefix: 'integriq/synchronization-run/', id: $synchronizationId);
 		$this->lockingProvider->acquireLock(
 			$path,
 			ILockingProvider::LOCK_EXCLUSIVE,
