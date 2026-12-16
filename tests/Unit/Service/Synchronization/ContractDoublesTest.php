@@ -184,4 +184,24 @@ class ContractDoublesTest extends TestCase {
 
 		$this->assertSame($expected, ContractDoubles::isDuplicate($targetId, $keptPerOrigin, $exists));
 	}//end testIsDuplicate()
+
+	/**
+	 * A target without another kept target is not looked up, and neither is any other one.
+	 *
+	 * @return void
+	 */
+	public function testNothingIsLookedUpWithoutAKeptTarget(): void {
+		$lookups = [];
+		$exists = static function (string $id) use (&$lookups): bool {
+			$lookups[] = $id;
+			return true;
+		};
+
+		$this->assertFalse(ContractDoubles::isDuplicate('sub', [[]], $exists));
+		$this->assertFalse(ContractDoubles::isDuplicate('shared', [['live'], []], $exists));
+		$this->assertSame([], $lookups);
+
+		$this->assertTrue(ContractDoubles::isDuplicate('double', [['live']], $exists));
+		$this->assertSame(['double', 'live'], $lookups);
+	}//end testNothingIsLookedUpWithoutAKeptTarget()
 }//end class

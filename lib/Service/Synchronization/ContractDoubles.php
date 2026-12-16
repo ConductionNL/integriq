@@ -173,7 +173,8 @@ class ContractDoubles {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-deletion-is-gated-on-fetch-completeness-and-a-configurable-deletion-ratio-guard-req-010
 	 */
 	public static function isDuplicate(string $targetId, array $keptPerOrigin, callable $targetExists): bool {
-		if ($targetExists($targetId) === false) {
+		// Without another kept target it can never go, so nothing needs to be looked up.
+		if (in_array([], $keptPerOrigin, true) === true || $targetExists($targetId) === false) {
 			return false;
 		}
 
