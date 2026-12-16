@@ -5,6 +5,24 @@ on:
     branches:
       - main
       - 'stable*'
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - '**.js'
+      - '**.mjs'
+      - '**.cjs'
+      - '**.ts'
+      - '**.vue'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.eslintrc*'
+      - 'eslint.config.*'
+      - '.prettierrc*'
+      - 'prettier.config.*'
+      - '.stylelintrc*'
+      - 'stylelint.config.*'
+      - '.github/workflows/pull-request-lint-check.yaml'
 
 permissions:
   contents: read
