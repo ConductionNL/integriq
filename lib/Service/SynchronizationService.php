@@ -8437,6 +8437,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * empty. Neither can truncate the run, because none of the stop conditions
 	 * consult this number.
 	 *
+	 * The count is only as exact as OpenRegister's count(), and a source object with two contracts counts twice; it only steers how far ahead
+	 * pages are fetched.
+	 *
 	 * Returns null when there is no prior run, when the page size cannot be
 	 * determined, or when the synchronization does not paginate — all of which
 	 * leave the previous "fetch page one, then fan out" behaviour untouched.
@@ -8445,6 +8448,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $sourceConfig The dot-expanded source config.
 	 *
 	 * @return int|null The expected last page, or null when it cannot be predicted.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	private function predictLastPage(array $synchronization, array $sourceConfig): ?int {
 		$pageSize = $this->resolvePageSize(sourceConfig: $sourceConfig);
@@ -8458,15 +8463,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		try {
-			$knownObjects = $this->orObjectService->count(
-				config: [
-					'filters' => [
-						'register' => 'integriq',
-						'schema' => 'synchronization_contract',
-						'synchronizationId' => $synchronizationId,
-					],
-				]
-			);
+			$filters = ['synchronizationId' => $synchronizationId];
+			if ($this->synchronizationContractService !== null) {
+				$knownObjects = $this->synchronizationContractService->countObjects(filters: $filters);
+			} else {
+				$knownObjects = $this->orObjectService->count(
+					config: ['filters' => array_merge(['register' => 'integriq', 'schema' => 'synchronization_contract'], $filters)]
+				);
+			}
 		} catch (\Throwable $e) {
 			// A prediction is an optimisation; failing to make one must never
 			// fail the run that would have gone ahead without it.
