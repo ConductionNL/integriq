@@ -9,9 +9,15 @@ name: Documentation
 on:
   push:
     branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/documentation.yml'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/documentation.yml'
   workflow_dispatch:
 
 permissions:

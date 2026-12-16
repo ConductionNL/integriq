@@ -158,10 +158,10 @@ jobs:
     uses: ConductionNL/.github/.github/workflows/quality.yml@main
     with:
       app-name: integriq
-      # composer.json `config.platform.php` is pinned to 8.3, so phpcs/phpmd/etc
+      # composer.json `config.platform.php` is pinned to 8.4, so phpcs/phpmd/etc
       # need the matching runtime or `vendor/composer/platform_check.php` aborts
-      # with `Composer dependencies require a PHP version ">= 8.3.0"`.
-      php-version: "8.3"
+      # with `Composer dependencies require a PHP version ">= 8.4.0"`.
+      php-version: "8.4"
       # One install-only leg on MariaDB (#3826): a real MariaDB server, a
       # Nextcloud install and our migrations through `occ app:enable`, no test
       # suite. openregister#4909 broke installs with a column named after a
