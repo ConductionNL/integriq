@@ -128,8 +128,8 @@ function officeAsync(call) {
 	})
 }
 
-/** The host Office.js is served from (the pane's policy allows this host only). */
-const OFFICE_JS_HOST = 'https://appsforoffice.microsoft.com'
+/** Where Office.js is served from (the pane's policy allows this host only); a constant, never read from the page. */
+const OFFICE_JS_URL = 'https://appsforoffice.microsoft.com/lib/1/hosted/office.js'
 
 /**
  * Load Office.js once.
@@ -137,20 +137,15 @@ const OFFICE_JS_HOST = 'https://appsforoffice.microsoft.com'
  * Loaded from the bundle rather than the template so it runs under this
  * script's nonce whether or not the policy uses strict-dynamic.
  *
- * @param {string} src Where Office.js lives.
  * @return {Promise<void>}
  */
-function loadOffice(src) {
+function loadOffice() {
 	if (window.Office) {
 		return Promise.resolve()
 	}
-	// Only Microsoft's hosted Office.js may be loaded, whatever the config says.
-	if (!String(src).startsWith(OFFICE_JS_HOST + '/')) {
-		return Promise.reject(new Error('Office.js host not allowed'))
-	}
 	return new Promise((resolve, reject) => {
 		const script = document.createElement('script')
-		script.src = src
+		script.src = OFFICE_JS_URL
 		script.onload = () => resolve()
 		script.onerror = () => reject(new Error('Office.js did not load'))
 		document.head.appendChild(script)
@@ -463,7 +458,7 @@ async function start() {
 		here: window.location.href,
 	})
 	try {
-		await loadOffice(pane.config.officeJs)
+		await loadOffice()
 		await new Promise((resolve) => window.Office.onReady(resolve))
 		pane.office = window.Office
 		pane.render()
