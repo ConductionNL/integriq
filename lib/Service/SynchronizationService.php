@@ -3015,29 +3015,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			&& ($run->fetchInfo['complete'] ?? true) === true
 			&& (string)($run->synchronization['syncMode'] ?? 'full') !== 'incremental'
 		);
-		$isForcedWrite = ($run->gatedApprovalRequest !== null && $run->forceDeletion === true);
+		// An approved request carries the override it previewed, so the run removes what was shown.
+		$request = $run->gatedApprovalRequest;
+		$requestForces = ($request !== null && ($request->getObject()['forceDeletion'] ?? false) === true);
+		$writeForces = ($run->forceDeletion === true || $requestForces);
 		$changeSet = $this->buildGateChangeSet(
 			synchronization: $run->synchronization,
 			objectList: $run->objectList,
 			removalsAllowed: $removalsAllowed,
-			forceDeletion: $isForcedWrite
+			forceDeletion: $writeForces
 		);
 
-		$superseded = $this->isApprovalSuperseded(approvalRequest: $run->gatedApprovalRequest, fingerprint: $changeSet['fingerprint']);
-		if ($run->gatedApprovalRequest !== null && $superseded === false) {
+		$superseded = $this->isApprovalSuperseded(approvalRequest: $request, fingerprint: $changeSet['fingerprint']);
+		if ($request !== null && $superseded === false) {
+			$run->forceDeletion = $writeForces;
 			return true;
 		}
 
-		// The run that an accept starts does not force deletion, so the request previews that run.
-		if ($isForcedWrite === true) {
+		// A new request asks for the override when this run does, or when it resumes the forced request
+		// whose source changed; a scheduled run does not take the override over from an approval.
+		$resumesForcedRequest = ($requestForces === true && $run->approvalRequestId !== null && $run->approvalRequestId === (string)$request->getUuid());
+		$askForces = ($run->forceDeletion === true || $resumesForcedRequest === true);
+		if ($askForces !== $writeForces) {
 			$changeSet = $this->buildGateChangeSet(
 				synchronization: $run->synchronization,
 				objectList: $run->objectList,
-				removalsAllowed: $removalsAllowed
+				removalsAllowed: $removalsAllowed,
+				forceDeletion: $askForces
 			);
 		}
 
-		$this->pauseGatedRun(run: $run, synchronizationId: $synchronizationId, changeSet: $changeSet, superseded: $superseded);
+		$this->pauseGatedRun(run: $run, synchronizationId: $synchronizationId, changeSet: $changeSet, superseded: $superseded, forceDeletion: $askForces);
 
 		return false;
 	}//end passesApprovalGate()
@@ -3074,16 +3082,18 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param string $synchronizationId The synchronization id.
 	 * @param array $changeSet The run's change set.
 	 * @param bool $superseded Whether an earlier approval was superseded.
+	 * @param bool $forceDeletion Whether the request asks for the deletion-ratio override.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
-	private function pauseGatedRun(ExternSyncRun $run, string $synchronizationId, array $changeSet, bool $superseded): void {
+	private function pauseGatedRun(ExternSyncRun $run, string $synchronizationId, array $changeSet, bool $superseded, bool $forceDeletion = false): void {
 		$newRequest = $this->suspendGatedRun(
 			synchronization: $run->synchronization,
 			synchronizationId: $synchronizationId,
-			changeSet: $changeSet
+			changeSet: $changeSet,
+			forceDeletion: $forceDeletion
 		);
 
 		$message = 'pending_approval';
@@ -3720,12 +3730,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array $synchronization The gated synchronization.
 	 * @param string $synchronizationId Its id.
 	 * @param array $changeSet What the run would write (ChangeSetBuilder::build()).
+	 * @param bool $forceDeletion Whether the change set and the approve override the deletion-ratio guard.
 	 *
 	 * @return ObjectEntity The pending request.
 	 *
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
-	private function suspendGatedRun(array $synchronization, string $synchronizationId, array $changeSet): ObjectEntity {
+	private function suspendGatedRun(array $synchronization, string $synchronizationId, array $changeSet, bool $forceDeletion = false): ObjectEntity {
 		$approvalConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig']['approval'] ?? []));
 
 		return $this->approvalGate->suspendForSynchronization(
@@ -3734,7 +3745,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			onReject: (string)($approvalConfig['onReject'] ?? 'error'),
 			onTimeout: (string)($approvalConfig['onTimeout'] ?? 'error'),
 			ttlSeconds: (int)($approvalConfig['ttlSeconds'] ?? ApprovalService::DEFAULT_TTL_SECONDS),
-			changeSet: $changeSet
+			changeSet: $changeSet,
+			forceDeletion: $forceDeletion
 		);
 	}//end suspendGatedRun()
 

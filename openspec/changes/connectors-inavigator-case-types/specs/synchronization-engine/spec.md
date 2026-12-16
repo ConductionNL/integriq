@@ -21,13 +21,20 @@ created, changed with the fields that differ before and after, or removed,
 plus a count of unchanged objects and a fingerprint of the set. Removals
 MUST include the duplicate targets REQ-010 would retire in that run. Removals
 MUST only be listed when REQ-010 would allow a deletion in that run, so none
-when its deletion-ratio guard would stop the run. The run that an accept
-starts does not carry `forceDeletion`, so the request of a paused run MUST
-list what that run removes without it. The change set MUST read the source
+when its deletion-ratio guard would stop the run. A run with `forceDeletion`
+MUST list the removals the override allows and store `forceDeletion` on the
+request; the run an accept starts MUST then run with the override, and an
+approval stored without it MUST NOT cover a forced run. The change set MUST read the source
 as the run does: an object the conditions reject is not seen; an object
 whose extra data or mapping fails is seen and keeps its target; an object
 without an origin id means no removals are listed. A run
 MUST NOT write any target object while it builds the change set.
+
+#### Scenario: a forced run shows what its accept removes
+- GIVEN a gated synchronization whose source dropped more objects than the deletion-ratio guard allows
+- WHEN a run with `forceDeletion` pauses at the gate
+- THEN its approval request lists those removals and records `forceDeletion`
+- AND the run that the accept starts removes them
 
 #### Scenario: an object that fails to map keeps its target in the change set
 - GIVEN a gated synchronization whose mapping fails for one source object that has a target
