@@ -666,7 +666,8 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		string $written,
 		array $synchronization,
 	): array {
-		$contractConfig = $this->contractConfigFor(reference: $reference, idPosition: $idPosition) + $this->contractOptions(synchronization: $synchronization, mapped: $mapping !== null);
+		$contractConfig = $this->contractConfigFor(reference: $reference, idPosition: $idPosition)
+			+ $this->contractOptions(synchronization: $synchronization, mapped: $mapping !== null);
 
 		return [
 			[
