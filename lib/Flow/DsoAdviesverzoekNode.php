@@ -224,24 +224,17 @@ class DsoAdviesverzoekNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowN
 		}
 
 		$this->validateConfig(config: $call->config);
-		$stepId = FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: self::NODE_ID);
-		$onError = FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context);
-		$output = trim((string)($call->config['output'] ?? ''));
-		if ($output === '') {
-			$output = self::DEFAULT_OUTPUT;
-		}
-
 		[$location, $certificate] = $this->endpoint(source: $this->loadSource(sourceId: (string)$call->config['source']));
 		$dso = $this->container->get(DSOSamenwerkingService::class);
 
-		$run = new FlowItemRun(
-			step: [
-				'stepId' => $stepId,
-				'onError' => $onError,
-				'output' => $output,
+		$run = FlowItemRun::of(
+			call: $call,
+			node: [
+				'name' => 'DsoAdviesverzoekNode',
+				'id' => self::NODE_ID,
+				'output' => self::DEFAULT_OUTPUT,
 				'logger' => $this->logger,
-				'node' => 'DsoAdviesverzoekNode',
-				'failure' => fn (Throwable $error): FlowNodeException => new FlowNodeException(
+				'failure' => fn (string $stepId, Throwable $error): FlowNodeException => new FlowNodeException(
 					message: $this->l10n->t('Step "%1$s" could not send the advice request: %2$s', [$stepId, $error->getMessage()]),
 					details: ['stepId' => $stepId],
 					previous: $error
