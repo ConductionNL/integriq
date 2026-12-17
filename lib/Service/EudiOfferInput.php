@@ -47,6 +47,8 @@ class EudiOfferInput {
 	 * @return array{format: string, subjectId: string, storedPayload: string} The validated values.
 	 *
 	 * @throws EudiIssuanceException When a field is missing or the format is not supported.
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md
 	 */
 	public function validate(array $data): array {
 		$format = ($data['format'] ?? '');
@@ -86,6 +88,8 @@ class EudiOfferInput {
 	 * @param string $format `jwt_vc_json` or `dc+sd-jwt`.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md
 	 */
 	public function defaultConfigurationId(string $format): string {
 		if ($format === 'dc+sd-jwt') {
