@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use Adbar\Dot;
 use Exception;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\FileService as ORFileService;
@@ -43,13 +42,23 @@ use OCP\Files\File;
 class DownloadRuleFile {
 
 	/**
+	 * The file-name picker.
+	 *
+	 * @var DownloadRuleFileName
+	 */
+	private readonly DownloadRuleFileName $names;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param ORFileService $files OpenRegister's file service.
+	 * @param ORFileService            $files OpenRegister's file service.
+	 * @param DownloadRuleFileName|null $names Picks the file name (defaults to a new picker).
 	 */
 	public function __construct(
 		private readonly ORFileService $files,
+		?DownloadRuleFileName $names = null,
 	) {
+		$this->names = ($names ?? new DownloadRuleFileName());
 
 	}//end __construct()
 
@@ -71,12 +80,12 @@ class DownloadRuleFile {
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	public function find(ObjectEntity $object, array $config, array $parameters): File {
-		$filename = $this->requestedName(object: $object, lookup: $this->lookupFor(config: $config, parameters: $parameters));
+		$filename = $this->names->requested(object: $object, lookup: $this->names->lookupFor(config: $config, parameters: $parameters));
 
 		// Listed up front, as the endpoint always did (the rule-processor golden records the call order).
 		$found = $this->files->getFiles(object: $object, sharedFilesOnly: false);
 
-		$filename ??= $this->onlyFileName(object: $object, found: $found);
+		$filename ??= $this->names->onlyFileName(object: $object, found: $found);
 
 		if (is_string($filename) === false || $filename === '') {
 			throw new Exception('File could not be determined');
@@ -92,66 +101,4 @@ class DownloadRuleFile {
 		return $file;
 
 	}//end find()
-
-	/**
-	 * The file name the rule or the request asks for: the configured object path wins over `filename`.
-	 *
-	 * @param ObjectEntity                            $object The object holding the file.
-	 * @param array{position: mixed, filename: mixed} $lookup As lookupFor() returns it.
-	 *
-	 * @return mixed The requested name, or null when neither names one.
-	 *
-	 * @spec openspec/specs/rule-pipeline/spec.md
-	 */
-	private function requestedName(ObjectEntity $object, array $lookup): mixed {
-		if ($lookup['position'] !== null) {
-			return (new Dot($object->jsonSerialize()))->get($lookup['position']);
-		}
-
-		return $lookup['filename'];
-
-	}//end requestedName()
-
-	/**
-	 * Where the rule or the request says the file name comes from.
-	 *
-	 * @param array $config     The rule's configuration.
-	 * @param array $parameters The request parameters (`filename`).
-	 *
-	 * @return array{position: mixed, filename: mixed} The configured object path (null when unset) and the `filename` parameter.
-	 *
-	 * @spec openspec/specs/rule-pipeline/spec.md
-	 */
-	private function lookupFor(array $config, array $parameters): array {
-		return [
-			'position' => $config['filenamePosition'] ?? null,
-			'filename' => $parameters['filename'] ?? null,
-		];
-
-	}//end lookupFor()
-
-	/**
-	 * The name of the object's only file, from its file list first and the stored files second.
-	 *
-	 * @param ObjectEntity $object The object holding the file.
-	 * @param array        $found  The files stored for the object.
-	 *
-	 * @return mixed The name, or null when the object has no single file.
-	 *
-	 * @spec openspec/specs/rule-pipeline/spec.md
-	 */
-	private function onlyFileName(ObjectEntity $object, array $found): mixed {
-		$objectFiles = (array)($object->getFiles() ?? []);
-		$filename    = null;
-		if (count($objectFiles) === 1) {
-			$filename = $objectFiles[0]['title'] ?? null;
-		}
-
-		if ($filename === null && count($found) === 1) {
-			$filename = $found[0]->getName();
-		}
-
-		return $filename;
-
-	}//end onlyFileName()
 }//end class
