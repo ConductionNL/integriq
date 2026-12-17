@@ -227,7 +227,7 @@ class DsoAdviesverzoekNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowN
 		[$location, $certificate] = $this->endpoint(source: $this->loadSource(sourceId: (string)$call->config['source']));
 		$dso = $this->container->get(DSOSamenwerkingService::class);
 
-		$run = FlowItemRun::of(
+		$run = FlowNodeSupport::itemRun(
 			call: $call,
 			node: [
 				'name' => 'DsoAdviesverzoekNode',

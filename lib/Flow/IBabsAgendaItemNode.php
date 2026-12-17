@@ -214,7 +214,7 @@ class IBabsAgendaItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 		$source = $this->loadSource(sourceId: (string)$call->config['source']);
 		$ibabs = $this->container->get(IBabsConnectorServiceInterface::class);
 
-		$run = FlowItemRun::of(
+		$run = FlowNodeSupport::itemRun(
 			call: $call,
 			node: [
 				'name' => 'IBabsAgendaItemNode',

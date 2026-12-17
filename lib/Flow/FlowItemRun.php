@@ -30,7 +30,6 @@ namespace OCA\Integriq\Flow;
 
 use Closure;
 use OCA\OpenRegister\Service\Flow\FlowItems;
-use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -53,33 +52,6 @@ final class FlowItemRun {
 	 */
 	public function __construct(private readonly array $step) {
 	}//end __construct()
-
-	/**
-	 * The run of one node's step: the step id, policy and output key read from the call.
-	 *
-	 * `$node` names the node: `id` (its node id), `name` (its class name, for the
-	 * log line), `output` (its default output key), `logger`, and `failure`,
-	 * fn (string $stepId, Throwable $error): FlowNodeException.
-	 *
-	 * @param FlowNodeCall                                                                               $call The call.
-	 * @param array{id: string, name: string, output: string, logger: LoggerInterface, failure: Closure} $node The node.
-	 *
-	 * @return self The run.
-	 */
-	public static function of(FlowNodeCall $call, array $node): self {
-		$stepId = FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: $node['id']);
-		$output = trim((string)($call->config['output'] ?? ''));
-		return new self(
-			step: [
-				'stepId' => $stepId,
-				'onError' => FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context),
-				'output' => ($output === '') ? $node['output'] : $output,
-				'node' => $node['name'],
-				'logger' => $node['logger'],
-				'failure' => fn (Throwable $error): Throwable => ($node['failure'])($stepId, $error),
-			]
-		);
-	}//end of()
 
 	/**
 	 * Call $perItem for every item and write its result under the output key.
