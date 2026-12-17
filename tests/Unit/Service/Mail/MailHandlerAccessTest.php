@@ -116,6 +116,18 @@ class MailHandlerAccessTest extends TestCase {
 	}//end testIsMailboxSource()
 
 	/**
+	 * A caller holding the service gets the same answer as the static check.
+	 *
+	 * @return void
+	 */
+	public function testConcernsMailbox(): void {
+		$service = $this->service(mapper: null, objects: null);
+
+		$this->assertTrue($service->concernsMailbox(object: ['type' => 'mailbox']));
+		$this->assertFalse($service->concernsMailbox(object: ['type' => 'api']));
+	}//end testConcernsMailbox()
+
+	/**
 	 * Build a service whose container serves the given schema mapper and object service.
 	 *
 	 * @param object|null $mapper  The schema mapper (or null to throw on lookup).
