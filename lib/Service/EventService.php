@@ -1144,6 +1144,11 @@ class EventService implements EventServiceInterface {
 
 		// Transport exceptions (no statusCode) record the error on the attempt;
 		// HTTP-level failures record only the statusCode.
+		$attemptError = null;
+		if ($statusCode === null) {
+			$attemptError = $error;
+		}
+
 		$messageData['retryCount'] = $retryCount;
 		$messageData['lastAttempt'] = $nowIso;
 		$messageData['error'] = $error;
@@ -1151,7 +1156,7 @@ class EventService implements EventServiceInterface {
 			attempts: $priorAttempts,
 			at: $nowIso,
 			statusCode: $statusCode,
-			error: ($statusCode === null) ? $error : null,
+			error: $attemptError,
 			signed: $signed
 		);
 		$messageData = array_merge($messageData, $this->failureSchedule(
