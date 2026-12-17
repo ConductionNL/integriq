@@ -1715,58 +1715,9 @@ class EndpointService implements EndpointServiceInterface {
 
 		$product = $this->resolveProductForEndpoint(endpoint: $endpoint);
 		if ($product !== null) {
-			if ($this->productPolicy()->isRetired(product: $product) === true) {
-				// REQ-DEVP-004: a retired product is gone for its subscribers.
-				return new JSONResponse(
-					[
-						'error' => 'product_retired',
-						'message' => 'This API product is retired: ' . (string)($product->getObject()['name'] ?? $product->getUuid()),
-					],
-					Http::STATUS_GONE
-				);
-			}
-
-			$subscription = $this->productPolicy()->resolveActiveSubscription(
-				consumerUuid: $consumerKey,
-				productUuid: (string)$product->getUuid()
-			);
-
-			if ($subscription === null) {
-				// REQ-APG-004 / design.md Decision 2: pending/rejected/revoked
-				// (or entirely absent) subscription blocks access outright.
-				return new JSONResponse(
-					[
-						'error' => 'subscription_required',
-						'message' => 'No active subscription to this API product',
-					],
-					Http::STATUS_FORBIDDEN
-				);
-			}
-
-			$endedOn = $this->productPolicy()->expiredOn(subscription: $subscription);
-			if ($endedOn !== null) {
-				// REQ-DEVP-005: refused from the end date on, before the daily
-				// job has marked it expired, naming the date.
-				return new JSONResponse(
-					[
-						'error' => 'subscription_expired',
-						'message' => 'Your subscription to this API product ended on ' . $endedOn,
-						'expiresAt' => $endedOn,
-					],
-					Http::STATUS_FORBIDDEN
-				);
-			}
-
-			$tierPolicy = $this->productPolicy()->resolveTierPolicy(product: $product, subscription: $subscription);
-			if ($tierPolicy !== null) {
-				$key = $this->productPolicy()->counterKey(product: $product, consumerUuid: $consumerKey);
-
-				return $this->applyRateLimitDecision(
-					key: $key,
-					rateLimit: $tierPolicy['rateLimit'],
-					quota: $tierPolicy['quota'],
-					consumer: $consumer
-				);
+			$decision = $this->enforceProductRateLimit(product: $product, consumer: $consumer, consumerKey: $consumerKey);
+			if ($decision !== null) {
+				return $decision['response'];
 			}
 		}//end if
 
@@ -1789,6 +1740,103 @@ class EndpointService implements EndpointServiceInterface {
 		);
 
 	}//end enforceInboundRateLimit()
+
+	/**
+	 * Refuse access to a retired product or an absent or ended subscription.
+	 *
+	 * @param ObjectEntity $product The api_product the endpoint belongs to.
+	 * @param string $consumerKey The consumer identity key.
+	 *
+	 * @return array{refusal: JSONResponse|null, subscription: mixed} The refusal, or the active subscription.
+	 */
+	private function resolveProductAccess(ObjectEntity $product, string $consumerKey): array {
+		if ($this->productPolicy()->isRetired(product: $product) === true) {
+			// REQ-DEVP-004: a retired product is gone for its subscribers.
+			return $this->productRefusal(response: new JSONResponse(
+				[
+					'error' => 'product_retired',
+					'message' => 'This API product is retired: ' . (string)($product->getObject()['name'] ?? $product->getUuid()),
+				],
+				Http::STATUS_GONE
+			));
+		}
+
+		$subscription = $this->productPolicy()->resolveActiveSubscription(
+			consumerUuid: $consumerKey,
+			productUuid: (string)$product->getUuid()
+		);
+
+		if ($subscription === null) {
+			// REQ-APG-004 / design.md Decision 2: pending/rejected/revoked
+			// (or entirely absent) subscription blocks access outright.
+			return $this->productRefusal(response: new JSONResponse(
+				[
+					'error' => 'subscription_required',
+					'message' => 'No active subscription to this API product',
+				],
+				Http::STATUS_FORBIDDEN
+			));
+		}
+
+		$endedOn = $this->productPolicy()->expiredOn(subscription: $subscription);
+		if ($endedOn !== null) {
+			// REQ-DEVP-005: refused from the end date on, before the daily
+			// job has marked it expired, naming the date.
+			return $this->productRefusal(response: new JSONResponse(
+				[
+					'error' => 'subscription_expired',
+					'message' => 'Your subscription to this API product ended on ' . $endedOn,
+					'expiresAt' => $endedOn,
+				],
+				Http::STATUS_FORBIDDEN
+			));
+		}
+
+		return ['refusal' => null, 'subscription' => $subscription];
+	}//end resolveProductAccess()
+
+	/**
+	 * Wrap a refusal response in the product access result shape.
+	 *
+	 * @param JSONResponse $response The refusal.
+	 *
+	 * @return array{refusal: JSONResponse, subscription: null} The result.
+	 */
+	private function productRefusal(JSONResponse $response): array {
+		return ['refusal' => $response, 'subscription' => null];
+	}//end productRefusal()
+
+	/**
+	 * Enforce the product policy on a consumer's request.
+	 *
+	 * @param ObjectEntity $product The api_product the endpoint belongs to.
+	 * @param ObjectEntity $consumer The resolved consumer.
+	 * @param string $consumerKey The consumer identity key.
+	 *
+	 * @return array{response: JSONResponse|null}|null The decision, or null to fall back to the consumer-level limit.
+	 */
+	private function enforceProductRateLimit(ObjectEntity $product, ObjectEntity $consumer, string $consumerKey): ?array {
+		$access = $this->resolveProductAccess(product: $product, consumerKey: $consumerKey);
+		if ($access['refusal'] !== null) {
+			return ['response' => $access['refusal']];
+		}
+
+		$tierPolicy = $this->productPolicy()->resolveTierPolicy(product: $product, subscription: $access['subscription']);
+		if ($tierPolicy === null) {
+			return null;
+		}
+
+		$key = $this->productPolicy()->counterKey(product: $product, consumerUuid: $consumerKey);
+
+		return [
+			'response' => $this->applyRateLimitDecision(
+				key: $key,
+				rateLimit: $tierPolicy['rateLimit'],
+				quota: $tierPolicy['quota'],
+				consumer: $consumer
+			),
+		];
+	}//end enforceProductRateLimit()
 
 	/**
 	 * Apply an endpoint's `anonymousRateLimit` to a caller no consumer identifies.
