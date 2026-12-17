@@ -357,6 +357,21 @@ class ErrorSinkSettings {
 			throw new InvalidArgumentException($this->l->t('The error service endpoint may not carry a query or a password; give the login as a credential.'));
 		}
 
+		$this->assertEndpointLogin(endpoint: $endpoint, kind: $kind);
+
+	}//end assertEndpoint()
+
+	/**
+	 * Check the login part of the address: a Sentry DSN needs a key and a project id, any other kind carries none.
+	 *
+	 * @param string $endpoint The DSN or the collector base URL.
+	 * @param string $kind The sink kind.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the login does not fit the kind.
+	 */
+	private function assertEndpointLogin(string $endpoint, string $kind): void {
 		$user = parse_url($endpoint, PHP_URL_USER);
 		if ($kind === self::KIND_SENTRY) {
 			if ($user === null || $user === '' || preg_match('#/\d+$#', (string)parse_url($endpoint, PHP_URL_PATH)) !== 1) {
@@ -370,5 +385,5 @@ class ErrorSinkSettings {
 			throw new InvalidArgumentException($this->l->t('The error service endpoint may not carry a login; give the login as a credential.'));
 		}
 
-	}//end assertEndpoint()
+	}//end assertEndpointLogin()
 }//end class
