@@ -367,29 +367,55 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			acrossSynchronizations: (($config['matchByOriginIdOnly'] ?? false) === true)
 		);
 
+		$decided = $this->decideItems(
+			indexed: $indexed,
+			originIds: $originIds,
+			contracts: $contracts,
+			settings: [
+				'reference' => $reference,
+				'stepId' => $stepId,
+				'hashPosition' => $hashPosition,
+				'hashMapping' => $hashMapping,
+				'targetMapping' => $targetMapping,
+				'outputKey' => $outputKey,
+			]
+		);
+
+		FlowNodeSupport::report(
+			context: $context,
+			key: 'contract',
+			report: array_map(static fn (int $count): array => ['count' => $count], $decided['outcomeCounts'])
+		);
+
+		return $decided['outputList'];
+	}//end matchPage()
+
+	/**
+	 * PASS 2 of a page match: decide per item, in input order, and secure every target.
+	 *
+	 * @param array $indexed The page's items, re-indexed.
+	 * @param array $originIds The origin id per item index.
+	 * @param array $contracts The existing contracts by origin id.
+	 * @param array $settings The page settings: reference, stepId, hashPosition, hashMapping, targetMapping, outputKey.
+	 *
+	 * @return array{outputList: array, outcomeCounts: array} The output items and the outcome tally.
+	 */
+	private function decideItems(array $indexed, array $originIds, array $contracts, array $settings): array {
 		// PASS 2: decide per item, in input order, and secure every target
 		// BEFORE anything downstream writes it (contract-first, REQ-021).
 		$outputList = [];
 		$outcomeCounts = ['create' => 0, 'update' => 0, 'skip' => 0, 'invalid' => 0];
-		$this->targets->startPage(reference: $reference, stepId: $stepId);
+		$this->targets->startPage(reference: $settings['reference'], stepId: $settings['stepId']);
 		foreach ($indexed as $index => $item) {
 			$json = (array)($item['json'] ?? []);
 			$originId = $originIds[$index];
 
-			// An item without an origin id is decided `invalid` outright.
-			$decision = ['outcome' => 'invalid'];
 			$contract = null;
 			if ($originId !== '') {
 				$contract = ($contracts[$originId] ?? null);
-				$decision = $this->decisionFor(
-					json: $json,
-					originId: $originId,
-					contract: $contract,
-					hashPosition: $hashPosition,
-					hashMapping: $hashMapping,
-					targetMapping: $targetMapping
-				);
 			}
+
+			$decision = $this->decideItem(json: $json, originId: $originId, contract: $contract, settings: $settings);
 
 			// An item whose target could not be recorded in a contract never
 			// reaches the write: written without one, it would become a new
@@ -409,20 +435,40 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			}
 
 			$outputList[] = FlowItems::item(
-				json: FlowTemplate::write(json: $json, path: $outputKey, value: $secured),
+				json: FlowTemplate::write(json: $json, path: $settings['outputKey'], value: $secured),
 				binary: (array)($item['binary'] ?? []),
 				fromItemIndex: $index
 			);
 		}
 
-		FlowNodeSupport::report(
-			context: $context,
-			key: 'contract',
-			report: array_map(static fn (int $count): array => ['count' => $count], $outcomeCounts)
-		);
+		return ['outputList' => $outputList, 'outcomeCounts' => $outcomeCounts];
+	}//end decideItems()
 
-		return $outputList;
-	}//end matchPage()
+	/**
+	 * Decide one item: `invalid` without an origin id, else by its contract and hash.
+	 *
+	 * @param array $json The item's json.
+	 * @param string $originId The item's origin id.
+	 * @param array|null $contract The existing contract, or null.
+	 * @param array $settings The page settings.
+	 *
+	 * @return array The decision.
+	 */
+	private function decideItem(array $json, string $originId, ?array $contract, array $settings): array {
+		// An item without an origin id is decided `invalid` outright.
+		if ($originId === '') {
+			return ['outcome' => 'invalid'];
+		}
+
+		return $this->decisionFor(
+			json: $json,
+			originId: $originId,
+			contract: $contract,
+			hashPosition: $settings['hashPosition'],
+			hashMapping: $settings['hashMapping'],
+			targetMapping: $settings['targetMapping']
+		);
+	}//end decideItem()
 
 	/**
 	 * Read one item's origin id, as a trimmed string.
