@@ -74,10 +74,10 @@ class EudiOfferInput {
 			);
 		}
 
-		$storedPayload = (string)$credentialPayload;
-		if (is_array($credentialPayload) === true) {
-			$storedPayload = json_encode($credentialPayload, JSON_UNESCAPED_SLASHES);
-		}
+		$storedPayload = match (is_array($credentialPayload)) {
+			true => json_encode($credentialPayload, JSON_UNESCAPED_SLASHES),
+			default => (string)$credentialPayload,
+		};
 
 		return ['format' => $format, 'subjectId' => $subjectId, 'storedPayload' => $storedPayload];
 	}//end validate()
