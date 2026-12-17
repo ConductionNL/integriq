@@ -2165,8 +2165,37 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$objectArray = $object->jsonSerialize();
-		$processedSynchronizationIds = [];
 
+		$processedSynchronizationIds = $this->pushDirectSynchronizations(
+			object: $object,
+			objectArray: $objectArray,
+			register: $register,
+			schema: $schema,
+			eventMutationType: $eventMutationType
+		);
+
+		$this->runRelatedObjectTriggers(
+			objectArray: $objectArray,
+			register: $register,
+			schema: $schema,
+			eventMutationType: $eventMutationType,
+			processedSynchronizationIds: $processedSynchronizationIds
+		);
+	}//end doHandleObjectEventSynchronization()
+
+	/**
+	 * Run the synchronizations whose source is the changed object's register and schema.
+	 *
+	 * @param ObjectEntity $object The changed object.
+	 * @param array $objectArray The changed object as an array.
+	 * @param mixed $register The register of the object.
+	 * @param mixed $schema The schema of the object.
+	 * @param string $eventMutationType The mutation type of the event.
+	 *
+	 * @return array The ids of the synchronizations that ran.
+	 */
+	private function pushDirectSynchronizations(ObjectEntity $object, array $objectArray, mixed $register, mixed $schema, string $eventMutationType): array {
+		$processedSynchronizationIds = [];
 		$directSynchronizations = $this->findAllBySourceId(register: $register, schema: $schema);
 		foreach ($directSynchronizations as $synchronizationObject) {
 			$synchronization = $this->toSynchronization(synchronization: $synchronizationObject);
@@ -2203,6 +2232,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}//end try
 		}//end foreach
 
+		return $processedSynchronizationIds;
+	}//end pushDirectSynchronizations()
+
+	/**
+	 * Run the synchronizations triggered by a change to a related object, resolving the parent object per synchronization.
+	 *
+	 * @param array $objectArray The changed object as an array.
+	 * @param mixed $register The register of the object.
+	 * @param mixed $schema The schema of the object.
+	 * @param string $eventMutationType The mutation type of the event.
+	 * @param array $processedSynchronizationIds The ids that already ran as a direct synchronization.
+	 *
+	 * @return void
+	 */
+	private function runRelatedObjectTriggers(array $objectArray, mixed $register, mixed $schema, string $eventMutationType, array $processedSynchronizationIds): void {
 		$triggeredSynchronizations = $this->findAllByRelatedObjectTrigger(
 			register: $register,
 			schema: $schema,
@@ -2248,7 +2292,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				);
 			}//end try
 		}//end foreach
-	}//end doHandleObjectEventSynchronization()
+	}//end runRelatedObjectTriggers()
 
 	/**
 	 * Push a created or updated object, and clear a recorded conflict once the target accepts it.

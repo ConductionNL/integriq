@@ -2395,8 +2395,56 @@ class CallService implements CallServiceInterface {
 		// Update Rate Limit info for the source with the rate limit headers if present or if configured in the source.
 		$data['response']['headers'] = $this->sourceRateLimit(source: $source, sourceData: $sourceData, headers: $data['response']['headers']);
 
+		$callLogData = $this->buildCallLogRecord(
+			source: $source,
+			sourceData: $sourceData,
+			data: $data,
+			logBody: $logBody,
+			expires: [$successExpires, $errorExpires],
+			trace: $trace,
+			withholdBodies: $withholdBodies,
+			logFields: $logFields
+		);
+
+		// Buffered: hand back the same in-memory CallLog the interactive path
+		// returns, and write the batch later. The row is still written, in full —
+		// it just is not written between two pages of a fetch.
+		if ($this->bufferCallLogs === true) {
+			$this->callLogBuffer[] = $callLogData;
+
+			return $this->buildTransientCallLog(source: $source, data: $data, trace: $trace);
+		}
+
+		return $this->saveCallLog(callLogData: $callLogData, response: $data['response']);
+	}//end buildAndPersistCallLog()
+
+	/**
+	 * Compose the call log record of one call: status, redacted request and response, the body policy, masking, expiry and trace id.
+	 *
+	 * @param ObjectEntity $source The source called.
+	 * @param array $sourceData The source as an array.
+	 * @param array $data The request and response of the call.
+	 * @param bool $logBody Whether the caller asked for the bodies to be logged.
+	 * @param array $expires The expiry of a success (index 0) and of an error (index 1), each a DateTime or null.
+	 * @param ExecutionTraceContext|null $trace The active trace, if any.
+	 * @param bool $withholdBodies Whether the record carries no bodies.
+	 * @param array $logFields Extra fields written with the record.
+	 *
+	 * @return array The call log record.
+	 */
+	private function buildCallLogRecord(
+		ObjectEntity $source,
+		array $sourceData,
+		array $data,
+		bool $logBody,
+		array $expires,
+		?ExecutionTraceContext $trace,
+		bool $withholdBodies,
+		array $logFields
+	): array {
 		$statusCode = $data['response']['statusCode'];
 
+		[$successExpires, $errorExpires] = $expires;
 		if ($statusCode < 400) {
 			$expiresChosen = $successExpires;
 		} else {
@@ -2455,15 +2503,18 @@ class CallService implements CallServiceInterface {
 			$callLogData['sessionId'] = $trace->getTraceId();
 		}
 
-		// Buffered: hand back the same in-memory CallLog the interactive path
-		// returns, and write the batch later. The row is still written, in full —
-		// it just is not written between two pages of a fetch.
-		if ($this->bufferCallLogs === true) {
-			$this->callLogBuffer[] = $callLogData;
+		return $callLogData;
+	}//end buildCallLogRecord()
 
-			return $this->buildTransientCallLog(source: $source, data: $data, trace: $trace);
-		}
-
+	/**
+	 * Save a call log record as a system write and give the returned entity the full response.
+	 *
+	 * @param array $callLogData The call log record.
+	 * @param array $response The full response, with its body.
+	 *
+	 * @return ObjectEntity The saved call log.
+	 */
+	private function saveCallLog(array $callLogData, array $response): ObjectEntity {
 		// System write, unscoped: the log carries the source's organisation, not the caller's, and a run may have no user.
 		$callLog = $this->objectService->saveObject(
 			object: $callLogData,
@@ -2477,11 +2528,11 @@ class CallService implements CallServiceInterface {
 
 		// Set full response (with body) on the returned entity for processing.
 		$callLogFullData = $callLog->getObject();
-		$callLogFullData['response'] = $data['response'];
+		$callLogFullData['response'] = $response;
 		$callLog->setObject($callLogFullData);
 
 		return $callLog;
-	}//end buildAndPersistCallLog()
+	}//end saveCallLog()
 
 	/**
 	 * Builds a transient (unsaved) CallLog for the interactive test path.
