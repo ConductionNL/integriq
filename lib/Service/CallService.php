@@ -663,34 +663,18 @@ class CallService implements CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md
 	 */
 	private function decideMethod(string $default, array $configuration, bool $read = false): string {
-		switch ($default) {
-			case 'POST':
-				if (isset($configuration['createMethod']) === true) {
-					return $configuration['createMethod'];
-				}
-				return $default;
-			case 'PUT':
-			case 'PATCH':
-				if (isset($configuration['updateMethod']) === true) {
-					return $configuration['updateMethod'];
-				}
-				return $default;
-			case 'DELETE':
-				if (isset($configuration['destroyMethod']) === true) {
-					return $configuration['destroyMethod'];
-				}
-				return $default;
-			case 'GET':
-			default:
-				if (isset($configuration['listMethod']) === true && $read === false) {
-					return $configuration['listMethod'];
-				}
+		$overrideKey = match ($default) {
+			'POST' => 'createMethod',
+			'PUT', 'PATCH' => 'updateMethod',
+			'DELETE' => 'destroyMethod',
+			default => ($read === true) ? 'readMethod' : 'listMethod',
+		};
 
-				if (isset($configuration['readMethod']) === true && $read === true) {
-					return $configuration['readMethod'];
-				}
-				return $default;
-		}//end switch
+		if (isset($configuration[$overrideKey]) === true) {
+			return $configuration[$overrideKey];
+		}
+
+		return $default;
 
 	}//end decideMethod()
 
@@ -2036,27 +2020,8 @@ class CallService implements CallServiceInterface {
 	private function redactSecretsFromConfig(array $config): array {
 		$placeholder = '***REDACTED***';
 
-		// Header names that always carry credentials (matched case-insensitively).
-		$secretHeaderNames = [
-			'authorization',
-			'proxy-authorization',
-			'cookie',
-			'set-cookie',
-		];
-
 		if (isset($config['headers']) === true && is_array($config['headers']) === true) {
-			foreach (array_keys($config['headers']) as $headerName) {
-				if (in_array(strtolower((string)$headerName), $secretHeaderNames, true) === true) {
-					$config['headers'][$headerName] = $placeholder;
-					continue;
-				}
-
-				// Also redact any header whose name matches the secret-key pattern
-				// (covers X-Api-Key, X-Auth-Token, Api-Key, etc.) or names a session.
-				if ($this->sensitiveFieldRegistry->isSensitiveHeaderName(name: (string)$headerName) === true) {
-					$config['headers'][$headerName] = $placeholder;
-				}
-			}
+			$config['headers'] = $this->redactSecretHeaders(headers: $config['headers'], placeholder: $placeholder);
 		}
 
 		// Basic-auth array: [user, pass] or [user, pass, type].
@@ -2084,6 +2049,36 @@ class CallService implements CallServiceInterface {
 
 		return $config;
 	}//end redactSecretsFromConfig()
+
+	/**
+	 * Masks the headers that carry credentials: the fixed credential headers, and any
+	 * header whose name matches the secret-key pattern (X-Api-Key, X-Auth-Token) or names a session.
+	 *
+	 * @param array $headers The request headers.
+	 * @param string $placeholder The replacement value.
+	 *
+	 * @return array The headers with the secret ones masked.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-req-006-calllog-request-response-redaction-before-persistence
+	 */
+	private function redactSecretHeaders(array $headers, string $placeholder): array {
+		$secretHeaderNames = [
+			'authorization',
+			'proxy-authorization',
+			'cookie',
+			'set-cookie',
+		];
+
+		foreach (array_keys($headers) as $headerName) {
+			$isSecret = in_array(strtolower((string)$headerName), $secretHeaderNames, true) === true
+				|| $this->sensitiveFieldRegistry->isSensitiveHeaderName(name: (string)$headerName) === true;
+			if ($isSecret === true) {
+				$headers[$headerName] = $placeholder;
+			}
+		}
+
+		return $headers;
+	}//end redactSecretHeaders()
 
 	/**
 	 * Masks the secret-bearing headers of a response (Set-Cookie, Authorization,
@@ -2199,13 +2194,7 @@ class CallService implements CallServiceInterface {
 
 		// Secret-bearing headers.
 		if (isset($config['headers']) === true && is_array($config['headers']) === true) {
-			$secretHeaderNames = ['authorization', 'proxy-authorization', 'cookie', 'set-cookie'];
-			foreach ($config['headers'] as $headerName => $headerValue) {
-				$lower = strtolower((string)$headerName);
-				if (in_array($lower, $secretHeaderNames, true) === true || $this->isSecretKeyName(name: (string)$headerName) === true) {
-					$values = array_merge($values, $this->flattenSecretValue(value: $headerValue));
-				}
-			}
+			$values = $this->secretHeaderValues(headers: $config['headers']);
 		}
 
 		// Basic-auth credentials: the password only. The user name is not a
@@ -2225,11 +2214,7 @@ class CallService implements CallServiceInterface {
 		// Secret query / form parameters from the config.
 		foreach (['query', 'form_params'] as $bag) {
 			if (isset($config[$bag]) === true && is_array($config[$bag]) === true) {
-				foreach ($config[$bag] as $paramName => $paramValue) {
-					if ($this->isSecretKeyName(name: (string)$paramName) === true) {
-						$values = array_merge($values, $this->flattenSecretValue(value: $paramValue));
-					}
-				}
+				$values = array_merge($values, $this->secretParamValues(params: $config[$bag]));
 			}
 		}
 
@@ -2237,11 +2222,7 @@ class CallService implements CallServiceInterface {
 		$queryStart = strpos($url, '?');
 		if ($queryStart !== false) {
 			parse_str(substr($url, ($queryStart + 1)), $urlParams);
-			foreach ($urlParams as $paramName => $paramValue) {
-				if ($this->isSecretKeyName(name: (string)$paramName) === true) {
-					$values = array_merge($values, $this->flattenSecretValue(value: $paramValue));
-				}
-			}
+			$values = array_merge($values, $this->secretParamValues(params: $urlParams));
 		}
 
 		// Only keep non-trivial unique string values worth scrubbing.
@@ -2254,6 +2235,44 @@ class CallService implements CallServiceInterface {
 
 		return array_values($values);
 	}//end collectSecretValues()
+
+	/**
+	 * The values of the secret-bearing headers: the fixed credential headers and any secret-named one.
+	 *
+	 * @param array $headers The request headers.
+	 *
+	 * @return array<int, string> The flattened secret values.
+	 */
+	private function secretHeaderValues(array $headers): array {
+		$secretHeaderNames = ['authorization', 'proxy-authorization', 'cookie', 'set-cookie'];
+		$values = [];
+		foreach ($headers as $headerName => $headerValue) {
+			$lower = strtolower((string)$headerName);
+			if (in_array($lower, $secretHeaderNames, true) === true || $this->isSecretKeyName(name: (string)$headerName) === true) {
+				$values = array_merge($values, $this->flattenSecretValue(value: $headerValue));
+			}
+		}
+
+		return $values;
+	}//end secretHeaderValues()
+
+	/**
+	 * The values of the parameters whose name looks like a secret.
+	 *
+	 * @param array $params The query or form parameters.
+	 *
+	 * @return array<int, string> The flattened secret values.
+	 */
+	private function secretParamValues(array $params): array {
+		$values = [];
+		foreach ($params as $paramName => $paramValue) {
+			if ($this->isSecretKeyName(name: (string)$paramName) === true) {
+				$values = array_merge($values, $this->flattenSecretValue(value: $paramValue));
+			}
+		}
+
+		return $values;
+	}//end secretParamValues()
 
 	/**
 	 * Flattens a header/auth/param value (string or array) into a list of strings.
