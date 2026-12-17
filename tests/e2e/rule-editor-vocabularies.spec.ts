@@ -19,7 +19,12 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
-import { createObject, deleteObject, findAll, makeApiClient } from './workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	findAll,
+	makeApiClient,
+} from './workflows/_fixture.ts'
 
 const runId = `ruleeditor-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
@@ -31,17 +36,28 @@ test.describe('New-rule editor closed vocabularies', () => {
 	let api: ApiClient
 	const created: Array<[string, string]> = []
 
-	async function seedEndpoint(label: string): Promise<{ id: string, name: string }> {
+	async function seedEndpoint(
+		label: string,
+	): Promise<{ id: string; name: string }> {
 		const name = `${runId} ${label}`
-		const object = await createObject(api, 'endpoint', { name, endpoint: `/${runId}-${label}`, method: 'POST' })
+		const object = await createObject(api, 'endpoint', {
+			name,
+			endpoint: `/${runId}-${label}`,
+			method: 'POST',
+		})
 		created.push(['endpoint', object.id])
 		return { id: object.id, name }
 	}
 
-	async function openEditor(page: Page, endpointName: string): Promise<{ add: Locator, editor: Locator }> {
+	async function openEditor(
+		page: Page,
+		endpointName: string,
+	): Promise<{ add: Locator; editor: Locator }> {
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/endpoints`, { waitUntil: 'domcontentloaded' })
-		const row = page.getByTestId('cn-object-row').filter({ hasText: endpointName })
+		const row = page
+			.getByTestId('cn-object-row')
+			.filter({ hasText: endpointName })
 		await expect(row).toBeVisible({ timeout: 30_000 })
 		await row.getByRole('button', { name: 'Actions' }).click()
 		await page.getByRole('menuitem', { name: 'Add rule' }).click()
@@ -68,7 +84,15 @@ test.describe('New-rule editor closed vocabularies', () => {
 		for (let attempt = 0; attempt < 5; attempt++) {
 			await combobox.focus()
 			await page.keyboard.press('ArrowDown')
-			const labels = await page.evaluate((id) => Array.from(document.querySelectorAll(`#${id} [role="option"]`)).map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()), listboxId)
+			const labels = await page.evaluate(
+				(id) =>
+					Array.from(
+						document.querySelectorAll(`#${id} [role="option"]`),
+					).map((el) =>
+						(el.textContent || '').replace(/\s+/g, ' ').trim(),
+					),
+				listboxId,
+			)
 			if (labels.length > 0) {
 				return labels
 			}
@@ -87,12 +111,24 @@ test.describe('New-rule editor closed vocabularies', () => {
 	 *
 	 * @param options the select's labels in order
 	 */
-	async function pick(page: Page, combobox: Locator, options: string[], label: string): Promise<void> {
-		const selected = combobox.locator('xpath=ancestor::div[contains(@class, "v-select")][1]').locator('.vs__selected')
+	async function pick(
+		page: Page,
+		combobox: Locator,
+		options: string[],
+		label: string,
+	): Promise<void> {
+		const selected = combobox
+			.locator('xpath=ancestor::div[contains(@class, "v-select")][1]')
+			.locator('.vs__selected')
 		const target = options.indexOf(label)
 		for (let attempt = 0; attempt < 4; attempt++) {
-			await expect(combobox).toHaveAttribute('aria-expanded', 'false', { timeout: 5_000 })
-			const shown = (await selected.allInnerTexts()).join('').replace(/\s+/g, ' ').trim()
+			await expect(combobox).toHaveAttribute('aria-expanded', 'false', {
+				timeout: 5_000,
+			})
+			const shown = (await selected.allInnerTexts())
+				.join('')
+				.replace(/\s+/g, ' ')
+				.trim()
 			if (shown === label && attempt >= 0) {
 				return
 			}
@@ -116,14 +152,18 @@ test.describe('New-rule editor closed vocabularies', () => {
 		for (const [schema, id] of created.reverse()) {
 			await deleteObject(api, schema, id)
 		}
-		const leftovers = (await findAll(api, 'rule')).filter((rule: Record<string, any>) => String(rule.name).startsWith(runId))
+		const leftovers = (await findAll(api, 'rule')).filter(
+			(rule: Record<string, any>) => String(rule.name).startsWith(runId),
+		)
 		for (const rule of leftovers) {
 			await deleteObject(api, 'rule', rule.id)
 		}
 		await api?.dispose()
 	})
 
-	test('Timing, Action and Type are selects with closed option lists', async ({ page }) => {
+	test('Timing, Action and Type are selects with closed option lists', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::closed-vocabularies-are-offered-as-selects
 		const endpoint = await seedEndpoint('vocab')
 		const { editor } = await openEditor(page, endpoint.name)
@@ -140,7 +180,14 @@ test.describe('New-rule editor closed vocabularies', () => {
 		expect(await optionsOf(page, action)).toEqual(ACTIONS)
 
 		const types = await optionsOf(page, type)
-		for (const label of ['Error', 'Mapping', 'Synchronization', 'Authentication', 'Save object', 'Flow']) {
+		for (const label of [
+			'Error',
+			'Mapping',
+			'Synchronization',
+			'Authentication',
+			'Save object',
+			'Flow',
+		]) {
 			expect(types).toContain(label)
 		}
 		expect(types.length).toBeGreaterThanOrEqual(17)
@@ -154,20 +201,42 @@ test.describe('New-rule editor closed vocabularies', () => {
 		const type = editor.getByRole('combobox', { name: 'Type' })
 
 		// A fresh editor starts on `error`, with the four fields pre-filled.
-		await expect(editor.getByRole('heading', { name: 'Error response' })).toBeVisible()
-		await expect(editor.getByRole('spinbutton', { name: 'Error Code' })).toHaveValue('500')
-		await expect(editor.getByRole('textbox', { name: 'Error Title' })).toHaveValue('Something went wrong')
-		await expect(editor.getByRole('textbox', { name: 'Error Message' })).toHaveValue('We encountered an unexpected problem')
-		await expect(editor.getByRole('checkbox', { name: 'Include JSON Logic results in errors array' })).not.toBeChecked()
+		await expect(
+			editor.getByRole('heading', { name: 'Error response' }),
+		).toBeVisible()
+		await expect(
+			editor.getByRole('spinbutton', { name: 'Error Code' }),
+		).toHaveValue('500')
+		await expect(
+			editor.getByRole('textbox', { name: 'Error Title' }),
+		).toHaveValue('Something went wrong')
+		await expect(
+			editor.getByRole('textbox', { name: 'Error Message' }),
+		).toHaveValue('We encountered an unexpected problem')
+		await expect(
+			editor.getByRole('checkbox', {
+				name: 'Include JSON Logic results in errors array',
+			}),
+		).not.toBeChecked()
 
 		await pick(page, type, TYPES, 'Mapping')
 		await expect(editor).toBeVisible()
-		await expect(editor.getByRole('heading', { name: 'Error response' })).toHaveCount(0)
-		await expect(editor.getByRole('spinbutton', { name: 'Error Code' })).toHaveCount(0)
-		await expect(editor.getByRole('textbox', { name: 'Error Title' })).toHaveCount(0)
+		await expect(
+			editor.getByRole('heading', { name: 'Error response' }),
+		).toHaveCount(0)
+		await expect(
+			editor.getByRole('spinbutton', { name: 'Error Code' }),
+		).toHaveCount(0)
+		await expect(
+			editor.getByRole('textbox', { name: 'Error Title' }),
+		).toHaveCount(0)
 
 		await pick(page, type, TYPES, 'Error')
-		await expect(editor.getByRole('heading', { name: 'Error response' })).toBeVisible()
-		await expect(editor.getByRole('spinbutton', { name: 'Error Code' })).toHaveValue('500')
+		await expect(
+			editor.getByRole('heading', { name: 'Error response' }),
+		).toBeVisible()
+		await expect(
+			editor.getByRole('spinbutton', { name: 'Error Code' }),
+		).toHaveValue('500')
 	})
 })

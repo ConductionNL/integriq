@@ -14,22 +14,38 @@ import { resolveAppRoot } from './support/appRoot.ts'
 
 test.describe('Notificaties abonnementen page', () => {
 	// @e2e notificaties-api-connector::abonnementen-list-page-mounts-and-shows-content
-	test('the Abonnementen index shows its heading, the add action and the empty state', async ({ page }) => {
+	test('the Abonnementen index shows its heading, the add action and the empty state', async ({
+		page,
+	}) => {
 		const root = await resolveAppRoot(page)
-		await page.goto(`${root}/notificaties/abonnementen`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/notificaties/abonnementen`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const main = page.getByRole('main')
-		await expect(main.getByRole('heading', { name: 'Abonnementen', exact: true })).toBeVisible({ timeout: 30_000 })
+		await expect(
+			main.getByRole('heading', { name: 'Abonnementen', exact: true }),
+		).toBeVisible({ timeout: 30_000 })
 		await expect(main.getByRole('button', { name: 'Add Item' })).toBeVisible()
-		await expect(main.getByText(/Manage this app's subscriber registrations/)).toBeVisible()
-		await expect(main.getByRole('note', { name: 'No abonnementen yet' })).toBeVisible({ timeout: 30_000 })
+		await expect(
+			main.getByText(/Manage this app's subscriber registrations/),
+		).toBeVisible()
+		await expect(
+			main.getByRole('note', { name: 'No abonnementen yet' }),
+		).toBeVisible({ timeout: 30_000 })
 	})
 
 	// @e2e notificaties-api-connector::add-abonnement-button-opens-the-creation-modal-with-a-labeled-kanalen-select
-	test('Add Item opens the abonnement form, and the kanalen select carries a label', async ({ page }) => {
+	test('Add Item opens the abonnement form, and the kanalen select carries a label', async ({
+		page,
+	}) => {
 		const root = await resolveAppRoot(page)
-		await page.goto(`${root}/notificaties/abonnementen`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/notificaties/abonnementen`, {
+			waitUntil: 'domcontentloaded',
+		})
 		const main = page.getByRole('main')
-		await expect(main.getByRole('heading', { name: 'Abonnementen', exact: true })).toBeVisible({ timeout: 30_000 })
+		await expect(
+			main.getByRole('heading', { name: 'Abonnementen', exact: true }),
+		).toBeVisible({ timeout: 30_000 })
 		await expect(page.getByRole('dialog')).toHaveCount(0)
 		await main.getByRole('button', { name: 'Add Item' }).click()
 		const dialog = page.getByRole('dialog', { name: 'Add abonnement' })

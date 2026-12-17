@@ -72,7 +72,8 @@ test.describe('Mapping detail page: drafts and live output', () => {
 			if (
 				/\/objects\/integriq\/mapping\//.test(r.url())
 				&& ['PUT', 'PATCH', 'POST'].includes(r.method())
-			) writes.push(r.url())
+			)
+				writes.push(r.url())
 		})
 
 		await main.getByRole('button', { name: 'Add mapping rule' }).click()
@@ -99,9 +100,9 @@ test.describe('Mapping detail page: drafts and live output', () => {
 		const id = await seedMapping('live')
 		const main = await openMapping(page, id)
 
-		await page.getByLabel('Sample input (JSON)').fill(
-			JSON.stringify({ name: 'Ada', address: { zip: '3511AB' } }),
-		)
+		await page
+			.getByLabel('Sample input (JSON)')
+			.fill(JSON.stringify({ name: 'Ada', address: { zip: '3511AB' } }))
 		const output = main.locator('pre.cn-mapping-result__pre')
 		await expect(output).toContainText('Ada')
 		await expect(output).not.toContainText('3511AB')

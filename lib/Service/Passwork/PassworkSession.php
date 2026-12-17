@@ -123,7 +123,7 @@ final class PassworkSession {
 	 * @throws PassworkSessionException When the refresh fails or the write is refused.
 	 */
 	private function renew(string $credentialId, string $baseUrl, string $masterKeyHash, string $expiredAccessToken): array {
-		$path = LockPath::of(prefix: self::LOCK_PREFIX, id: $credentialId);
+		$path = (new LockPath())->forId(prefix: self::LOCK_PREFIX, id: $credentialId);
 		$this->lockingProvider?->acquireLock($path, ILockingProvider::LOCK_EXCLUSIVE);
 		try {
 			// Re-read inside the lock: a call that held it before us may have refreshed already.

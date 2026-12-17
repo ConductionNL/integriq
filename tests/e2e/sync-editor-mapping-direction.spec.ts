@@ -28,7 +28,11 @@ test.describe('Synchronization editor: mapping direction', () => {
 		const obj = await createObject(api, 'synchronization', {
 			name: `${runId} one direction`,
 			sourceType: 'api',
-			sourceConfig: { endpoint: '/people', idPosition: 'id', resultsPosition: 'results' },
+			sourceConfig: {
+				endpoint: '/people',
+				idPosition: 'id',
+				resultsPosition: 'results',
+			},
 			targetType: 'register/schema',
 			targetConfig: {},
 			conditions: [],
@@ -60,11 +64,15 @@ test.describe('Synchronization editor: mapping direction', () => {
 		await expect(
 			card.getByRole('combobox', { name: 'Source → Target mapping' }),
 		).toBeVisible()
-		await expect(card.getByRole('combobox', { name: 'Hash mapping' })).toBeVisible()
+		await expect(
+			card.getByRole('combobox', { name: 'Hash mapping' }),
+		).toBeVisible()
 
 		// Exactly those two pickers, and nothing that names the reverse direction.
 		await expect(card.getByRole('combobox')).toHaveCount(2)
 		await expect(card.getByText(/target\s*(→|->|to)\s*source/i)).toHaveCount(0)
-		await expect(main.getByRole('combobox', { name: /Target\s*→\s*Source/i })).toHaveCount(0)
+		await expect(
+			main.getByRole('combobox', { name: /Target\s*→\s*Source/i }),
+		).toHaveCount(0)
 	})
 })

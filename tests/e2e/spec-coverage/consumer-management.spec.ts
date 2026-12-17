@@ -48,7 +48,12 @@ test.describe('REQ-CON-UI-001: Consumers list page mounts', () => {
 		await expect(
 			main.getByRole('heading', { name: 'Consumers', exact: true }),
 		).toBeVisible({ timeout: 15_000 })
-		for (const column of ['Name', 'Authorization Type', 'Allowed Domains', 'Updated At']) {
+		for (const column of [
+			'Name',
+			'Authorization Type',
+			'Allowed Domains',
+			'Updated At',
+		]) {
 			await expect(
 				main
 					.getByRole('columnheader')

@@ -31,7 +31,11 @@ test.describe('Synchronization editor: source and target kinds follow the bridge
 		const obj = await createObject(api, 'synchronization', {
 			name: `${runId} kinds`,
 			sourceType: 'api',
-			sourceConfig: { endpoint: '/people', idPosition: 'id', resultsPosition: 'results' },
+			sourceConfig: {
+				endpoint: '/people',
+				idPosition: 'id',
+				resultsPosition: 'results',
+			},
 			targetType: 'register/schema',
 			targetConfig: {},
 			conditions: [],
@@ -49,32 +53,46 @@ test.describe('Synchronization editor: source and target kinds follow the bridge
 	/** Answer the two bridge status probes, then open the page and return a reader for a selector's options. */
 	async function open(page: Page, tables: boolean, forms: boolean) {
 		await page.route('**/api/synchronizations/tables-bridge/status', (route) =>
-			route.fulfill({ json: { enabled: tables } }))
+			route.fulfill({ json: { enabled: tables } }),
+		)
 		await page.route('**/api/synchronizations/forms-bridge/status', (route) =>
-			route.fulfill({ json: { enabled: forms } }))
+			route.fulfill({ json: { enabled: forms } }),
+		)
 		const root = await resolveAppRoot(page)
 		const statuses = Promise.all([
 			page.waitForResponse('**/api/synchronizations/tables-bridge/status'),
 			page.waitForResponse('**/api/synchronizations/forms-bridge/status'),
 		])
-		await page.goto(`${root}/synchronizations/${syncId}`, { waitUntil: 'domcontentloaded' })
+		await page.goto(`${root}/synchronizations/${syncId}`, {
+			waitUntil: 'domcontentloaded',
+		})
 		await statuses
 		const main = page.getByRole('main')
-		await expect(main.getByRole('heading', { name: 'Conditions', exact: true })).toBeVisible({
+		await expect(
+			main.getByRole('heading', { name: 'Conditions', exact: true }),
+		).toBeVisible({
 			timeout: 30_000,
 		})
-		return async (selector: 'Source type' | 'Target type'): Promise<string[]> => {
+		return async (
+			selector: 'Source type' | 'Target type',
+		): Promise<string[]> => {
 			await main.getByRole('combobox', { name: selector }).click()
 			const options = await page
 				.getByRole('option')
-				.evaluateAll((els) => els.map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim()))
+				.evaluateAll((els) =>
+					els.map((el) =>
+						(el.textContent ?? '').replace(/\s+/g, ' ').trim(),
+					),
+				)
 			await page.keyboard.press('Escape')
 			return options
 		}
 	}
 
 	// @e2e sync-editor-ui::nextcloud-table-kind-is-hidden-when-tables-is-unavailable
-	test('Nextcloud Table is not offered while the backend says Tables is unavailable', async ({ page }) => {
+	test('Nextcloud Table is not offered while the backend says Tables is unavailable', async ({
+		page,
+	}) => {
 		const offered = await open(page, false, false)
 		const source = await offered('Source type')
 		const target = await offered('Target type')
@@ -85,7 +103,9 @@ test.describe('Synchronization editor: source and target kinds follow the bridge
 	})
 
 	// @e2e sync-editor-ui::nextcloud-form-kind-is-hidden-when-forms-is-unavailable
-	test('Nextcloud Form is not offered as a source while the backend says Forms is unavailable', async ({ page }) => {
+	test('Nextcloud Form is not offered as a source while the backend says Forms is unavailable', async ({
+		page,
+	}) => {
 		const offered = await open(page, true, false)
 		const source = await offered('Source type')
 		// Tables is reported available, so the options really did come from the answered probes.
@@ -94,7 +114,9 @@ test.describe('Synchronization editor: source and target kinds follow the bridge
 	})
 
 	// @e2e sync-editor-ui::nextcloud-form-is-never-offered-as-a-target-kind
-	test('Nextcloud Form is offered as a source but never as a target when Forms is available', async ({ page }) => {
+	test('Nextcloud Form is offered as a source but never as a target when Forms is available', async ({
+		page,
+	}) => {
 		const offered = await open(page, true, true)
 		expect(await offered('Source type')).toContain('Nextcloud Form')
 		const target = await offered('Target type')

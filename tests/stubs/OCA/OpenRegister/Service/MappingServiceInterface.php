@@ -6,7 +6,8 @@
  * Copied verbatim (body below the namespace) from openregister main a1be8ae2
  * lib/Service/MappingServiceInterface.php, so psalm reads the real contract
  * Integriq's MappingService injects as its mapping engine instead of reporting
- * it as an UndefinedClass.
+ * it as an UndefinedClass. Its @spec targets name OpenRegister specs, so the
+ * methods carry an exclude here instead.
  *
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
@@ -36,7 +37,7 @@ interface MappingServiceInterface {
 	 *
 	 * @throws Exception When mapping fails
 	 *
-	 * @spec openspec/specs/webhook-payload-mapping/spec.md
+	 * @spec exclude Stub of an OpenRegister interface method; the behaviour and its spec live in OpenRegister.
 	 */
 	public function executeMapping(Mapping $mapping, array $input): array;
 
@@ -50,7 +51,7 @@ interface MappingServiceInterface {
 	 *
 	 * @throws Exception When mapping an item fails
 	 *
-	 * @spec openspec/specs/webhook-payload-mapping/spec.md
+	 * @spec exclude Stub of an OpenRegister interface method; the behaviour and its spec live in OpenRegister.
 	 */
 	public function executeListMapping(Mapping $mapping, array $input): array;
 
@@ -66,7 +67,7 @@ interface MappingServiceInterface {
 	 *
 	 * @throws \Twig\Error\Error When the template does not parse or render
 	 *
-	 * @spec openspec/specs/flow-mapping/spec.md#requirement-one-mapping-engine
+	 * @spec exclude Stub of an OpenRegister interface method; the behaviour and its spec live in OpenRegister.
 	 */
 	public function renderTemplateString(string $template, array $context = []): string;
 }//end interface

@@ -8,16 +8,19 @@ name: CodeQL
 
 on:
   push:
-    branches: [main, 'stable*']
+    branches: [beta, 'stable*']
   pull_request:
-    branches: [main, 'stable*']
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [beta, 'stable*']
   schedule:
     - cron: '17 3 * * 2'
+  workflow_dispatch:
 
 permissions: read-all
 
 jobs:
   analyze:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:

@@ -780,6 +780,8 @@ class BankfeedSyncService implements BankfeedSyncServiceInterface {
 	 * is installed next to this app, as it is in CI.
 	 *
 	 * @return bool True when the credential store resolver class exists.
+	 *
+	 * @spec openspec/specs/psd2-ais-bank-feed-connector/spec.md#requirement-consent-tokens-and-aggregator-credentials-brokered-never-plaintext-req-006
 	 */
 	protected function credentialBrokerInstalled(): bool {
 		return class_exists(self::CREDENTIAL_STORE_RESOLVER_CLASS);

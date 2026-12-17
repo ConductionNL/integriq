@@ -32,7 +32,13 @@ test.describe('Synchronization dialog: the dry run is honest', () => {
 				enabled: true,
 				trigger: 'manual',
 				nodes: [
-					{ id: 'start', name: 'Start by hand', type: 'openregister.trigger-manual', config: [], position: { x: 80, y: 160 } },
+					{
+						id: 'start',
+						name: 'Start by hand',
+						type: 'openregister.trigger-manual',
+						config: [],
+						position: { x: 80, y: 160 },
+					},
 					{
 						id: 'sync',
 						name: 'Run the sync',
@@ -45,7 +51,10 @@ test.describe('Synchronization dialog: the dry run is honest', () => {
 			},
 			failOnStatusCode: false,
 		})
-		expect(resp.ok(), `create flow: ${resp.status()} ${await resp.text()}`).toBeTruthy()
+		expect(
+			resp.ok(),
+			`create flow: ${resp.status()} ${await resp.text()}`,
+		).toBeTruthy()
 		const flow = await resp.json()
 		const id = flow.id ?? flow.uuid
 		flows.push(id)
@@ -71,7 +80,9 @@ test.describe('Synchronization dialog: the dry run is honest', () => {
 
 	test.afterAll(async () => {
 		for (const id of flows) {
-			await api.request.delete(`${FLOWS_API}/${id}`, { failOnStatusCode: false })
+			await api.request.delete(`${FLOWS_API}/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 		for (const id of syncs.reverse()) {
 			await deleteObject(api, 'synchronization', id)
@@ -79,12 +90,18 @@ test.describe('Synchronization dialog: the dry run is honest', () => {
 		await api?.dispose()
 	})
 
-	test('create mode has no Test button; edit mode disables it while dirty', async ({ page }) => {
+	test('create mode has no Test button; edit mode disables it while dirty', async ({
+		page,
+	}) => {
 		// @e2e sync-editor-ui::the-dry-run-is-only-offered-where-it-can-be-honest
 		const obj = await createObject(api, 'synchronization', {
 			name: `${runId} saved`,
 			sourceType: 'api',
-			sourceConfig: { endpoint: '/people', idPosition: 'id', resultsPosition: 'results' },
+			sourceConfig: {
+				endpoint: '/people',
+				idPosition: 'id',
+				resultsPosition: 'results',
+			},
 			targetType: 'register/schema',
 			targetConfig: {},
 			conditions: [],
@@ -94,8 +111,12 @@ test.describe('Synchronization dialog: the dry run is honest', () => {
 		// Create mode: the step references no synchronization yet.
 		await openNode(page, await seedFlow(null))
 		const dialog = page.getByRole('dialog')
-		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible({ timeout: 30_000 })
-		await expect(dialog.getByRole('button', { name: 'Test', exact: true })).toHaveCount(0)
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible({
+			timeout: 30_000,
+		})
+		await expect(
+			dialog.getByRole('button', { name: 'Test', exact: true }),
+		).toHaveCount(0)
 
 		// Edit mode: Test is there and enabled, then disabled once the draft is dirty.
 		await openNode(page, await seedFlow(obj.id))
@@ -103,7 +124,9 @@ test.describe('Synchronization dialog: the dry run is honest', () => {
 		const test_ = edit.getByRole('button', { name: 'Test', exact: true })
 		await expect(test_).toBeVisible({ timeout: 30_000 })
 		await expect(test_).toBeEnabled()
-		await edit.getByRole('textbox', { name: 'Description', exact: true }).fill(`${runId} edited`)
+		await edit
+			.getByRole('textbox', { name: 'Description', exact: true })
+			.fill(`${runId} edited`)
 		await expect(test_).toBeDisabled()
 		await expect(test_).toHaveAttribute('title', /Save first/)
 	})

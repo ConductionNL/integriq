@@ -22,16 +22,34 @@ const runId = `flowdraft-${Date.now().toString(36)}-${Math.random().toString(36)
 
 function flowBody(name: string, extraStep?: string): Record<string, unknown> {
 	const nodes: Array<Record<string, unknown>> = [
-		{ id: 'start', name: 'Start by hand', type: 'openregister.trigger-manual', config: [], position: { x: 80, y: 160 } },
+		{
+			id: 'start',
+			name: 'Start by hand',
+			type: 'openregister.trigger-manual',
+			config: [],
+			position: { x: 80, y: 160 },
+		},
 	]
 	const edges: Array<Record<string, unknown>> = []
 	let last = 'start'
 	if (extraStep) {
-		nodes.push({ id: 'extra', name: extraStep, type: 'openregister.end', config: [], position: { x: 320, y: 160 } })
+		nodes.push({
+			id: 'extra',
+			name: extraStep,
+			type: 'openregister.end',
+			config: [],
+			position: { x: 320, y: 160 },
+		})
 		edges.push({ id: 'e0', from: 'start', to: 'extra', title: 'start' })
 		last = 'extra'
 	}
-	nodes.push({ id: 'end', name: 'Finish', type: 'openregister.end', config: [], position: { x: 560, y: 160 } })
+	nodes.push({
+		id: 'end',
+		name: 'Finish',
+		type: 'openregister.end',
+		config: [],
+		position: { x: 560, y: 160 },
+	})
 	edges.push({ id: 'e1', from: last, to: 'end', title: 'start' })
 	return {
 		name,
@@ -49,8 +67,14 @@ test.describe('Flow detail: drafts stay on their own flow', () => {
 	const created: string[] = []
 
 	async function createFlow(name: string, extraStep?: string): Promise<string> {
-		const resp = await api.request.post(FLOWS_API, { data: flowBody(name, extraStep), failOnStatusCode: false })
-		expect(resp.ok(), `create flow: ${resp.status()} ${await resp.text()}`).toBeTruthy()
+		const resp = await api.request.post(FLOWS_API, {
+			data: flowBody(name, extraStep),
+			failOnStatusCode: false,
+		})
+		expect(
+			resp.ok(),
+			`create flow: ${resp.status()} ${await resp.text()}`,
+		).toBeTruthy()
 		const flow = await resp.json()
 		const id = flow.id ?? flow.uuid
 		created.push(id)
@@ -58,7 +82,9 @@ test.describe('Flow detail: drafts stay on their own flow', () => {
 	}
 
 	async function storedNodeCount(id: string): Promise<number> {
-		const resp = await api.request.get(`${FLOWS_API}/${id}`, { failOnStatusCode: false })
+		const resp = await api.request.get(`${FLOWS_API}/${id}`, {
+			failOnStatusCode: false,
+		})
 		expect(resp.ok()).toBeTruthy()
 		const flow = await resp.json()
 		return (flow.nodes ?? []).length
@@ -68,7 +94,11 @@ test.describe('Flow detail: drafts stay on their own flow', () => {
 		await page.getByTestId('flow-add-step').click()
 		const picker = page.getByRole('dialog', { name: 'Add a step' })
 		await expect(picker).toBeVisible({ timeout: 15_000 })
-		await picker.getByTestId('flow-step-picker-item').filter({ hasText: label }).first().click()
+		await picker
+			.getByTestId('flow-step-picker-item')
+			.filter({ hasText: label })
+			.first()
+			.click()
 	}
 
 	test.beforeAll(async ({ browser, baseURL }) => {
@@ -77,13 +107,17 @@ test.describe('Flow detail: drafts stay on their own flow', () => {
 
 	test.afterAll(async () => {
 		for (const id of created) {
-			await api.request.delete(`${FLOWS_API}/${id}`, { failOnStatusCode: false })
+			await api.request.delete(`${FLOWS_API}/${id}`, {
+				failOnStatusCode: false,
+			})
 		}
 		await api?.dispose()
 	})
 
 	// @e2e flow-orchestration::switching-flows-does-not-carry-the-draft-across
-	test('an unsaved step on flow A does not follow the user to flow B, and a save writes B only', async ({ page }) => {
+	test('an unsaved step on flow A does not follow the user to flow B, and a save writes B only', async ({
+		page,
+	}) => {
 		const nameA = `${runId} A`
 		const nameB = `${runId} B`
 		const idA = await createFlow(nameA)
@@ -93,12 +127,16 @@ test.describe('Flow detail: drafts stay on their own flow', () => {
 
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/flows/${idA}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByRole('heading', { name: nameA })).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('heading', { name: nameA })).toBeVisible({
+			timeout: 30_000,
+		})
 		await expect(page.getByText('Only in flow B')).toHaveCount(0)
 
 		// An unsaved edit on A: one more step on the canvas.
 		await addStep(page, 'Wait for an answer')
-		await expect(page.getByText('This flow has unsaved changes.').first()).toBeVisible({ timeout: 15_000 })
+		await expect(
+			page.getByText('This flow has unsaved changes.').first(),
+		).toBeVisible({ timeout: 15_000 })
 		await expect(page.getByText('Wait for an answer').first()).toBeVisible()
 
 		// Change the route to B inside the app: the router moves from /flows/A to /flows/B
@@ -106,12 +144,18 @@ test.describe('Flow detail: drafts stay on their own flow', () => {
 		// entry replayed through popstate is the same navigation a Back/Forward does).
 		await page.evaluate((target) => {
 			window.history.pushState({}, '', target)
-			window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+			window.dispatchEvent(
+				new PopStateEvent('popstate', { state: window.history.state }),
+			)
 		}, `${root}/flows/${idB}`)
-		await expect(page.getByRole('heading', { name: nameB })).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('heading', { name: nameB })).toBeVisible({
+			timeout: 30_000,
+		})
 
 		// B shows its own steps, loaded from the server, with nothing of A's draft in them.
-		await expect(page.getByText('Only in flow B').first()).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByText('Only in flow B').first()).toBeVisible({
+			timeout: 20_000,
+		})
 		await expect(page.getByText('This flow has unsaved changes.')).toHaveCount(0)
 		await expect(page.getByText('Wait for an answer')).toHaveCount(0)
 
