@@ -3235,29 +3235,10 @@ class EndpointService implements EndpointServiceInterface {
 		// the braces literally. CallService owns both the rendering and the
 		// post-substitution SSRF containment check; a refusal is a 400 here and
 		// never a dispatched request.
-		try {
-			$upstreamPath = $this->callService->renderEndpointPath(
-				endpoint: (new UpstreamPathTemplate())->forEndpoint(endpointData: $endpointData),
-				context: $this->buildUpstreamPathContext(
-					endpointData: $endpointData,
-					request: $request,
-					path: $path,
-					rawBody: $rawBody
-				)
-			);
-		} catch (UnexpectedValueException $exception) {
-			// The message names the offending rendered path, which is built
-			// from caller-supplied values — log it, do not return it.
-			$this->logger->warning(
-				'integriq: refused upstream endpoint path for endpoint '
-				. ($endpointData['name'] ?? $endpoint->getUuid()) . ': ' . $exception->getMessage()
-			);
-
-			return new JSONResponse(
-				['error' => 'The upstream path for this endpoint could not be resolved to a contained path'],
-				Http::STATUS_BAD_REQUEST
-			);
-		}//end try
+		$upstreamPath = $this->renderUpstreamPath(endpoint: $endpoint, request: $request, path: $path, rawBody: $rawBody);
+		if ($upstreamPath instanceof JSONResponse === true) {
+			return $upstreamPath;
+		}
 
 		// A cached answer is served without reaching the source
 		// (REQ-RCPE-001). The authentication and rate limit rules ran before
@@ -3298,6 +3279,85 @@ class EndpointService implements EndpointServiceInterface {
 			return $callLog;
 		}
 
+		return $this->answerProxiedCall(
+			endpoint: $endpoint,
+			source: $source,
+			request: $request,
+			path: $path,
+			callLog: $callLog,
+			graphql: $graphql,
+			cache: $cache,
+			validationFindings: $validationFindings
+		);
+	}//end handleSourceRequest()
+
+	/**
+	 * Render the upstream path of an endpoint from the inbound request, or refuse it with a 400.
+	 *
+	 * @param ObjectEntity $endpoint The endpoint.
+	 * @param IRequest     $request  The incoming request.
+	 * @param string       $path     The inbound sub-path.
+	 * @param string       $rawBody  The raw request body.
+	 *
+	 * @return string|JSONResponse The rendered path, or the refusal.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function renderUpstreamPath(ObjectEntity $endpoint, IRequest $request, string $path, string $rawBody): string|JSONResponse {
+		$endpointData = $endpoint->getObject();
+		try {
+			return $this->callService->renderEndpointPath(
+				endpoint: (new UpstreamPathTemplate())->forEndpoint(endpointData: $endpointData),
+				context: $this->buildUpstreamPathContext(
+					endpointData: $endpointData,
+					request: $request,
+					path: $path,
+					rawBody: $rawBody
+				)
+			);
+		} catch (UnexpectedValueException $exception) {
+			// The message names the offending rendered path, which is built
+			// from caller-supplied values — log it, do not return it.
+			$this->logger->warning(
+				'integriq: refused upstream endpoint path for endpoint '
+				. ($endpointData['name'] ?? $endpoint->getUuid()) . ': ' . $exception->getMessage()
+			);
+
+			return new JSONResponse(
+				['error' => 'The upstream path for this endpoint could not be resolved to a contained path'],
+				Http::STATUS_BAD_REQUEST
+			);
+		}//end try
+
+	}//end renderUpstreamPath()
+
+	/**
+	 * Turn the call log of a proxied call into the answer: pacing refusal, answer validation, the cache store and the headers.
+	 *
+	 * @param ObjectEntity $endpoint           The endpoint.
+	 * @param ObjectEntity $source             The source called.
+	 * @param IRequest     $request            The incoming request.
+	 * @param string       $path               The inbound sub-path.
+	 * @param ObjectEntity $callLog            The call log of the proxied call.
+	 * @param mixed        $graphql            The governed graphql operation, if any.
+	 * @param array|null   $cache              The cache settings and request, or null when not cached.
+	 * @param array        $validationFindings The findings of the request validation.
+	 *
+	 * @return JSONResponse The answer for the caller.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function answerProxiedCall(
+		ObjectEntity $endpoint,
+		ObjectEntity $source,
+		IRequest $request,
+		string $path,
+		ObjectEntity $callLog,
+		mixed $graphql,
+		?array $cache,
+		array $validationFindings
+	): JSONResponse {
+		$endpointData = $endpoint->getObject();
 		$callLogData = $callLog->getObject();
 		$this->recordGraphqlOperation(callLog: $callLog, operation: $graphql);
 
@@ -3347,7 +3407,7 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		return $response;
-	}//end handleSourceRequest()
+	}//end answerProxiedCall()
 
 	/**
 	 * The endpoint's cache settings and the request as the cache keys it, or
