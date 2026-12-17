@@ -273,7 +273,7 @@ class FlowToken {
 	 * @spec openspec/specs/flow-token-helper/spec.md
 	 */
 	private function readUpload(mixed $file): string|false {
-		$tmpName = is_array($file) === true ? ($file['tmp_name'] ?? null) : null;
+		$tmpName = $file['tmp_name'] ?? null;
 		if (is_string($tmpName) === false || $tmpName === '' || ($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
 			return false;
 		}
@@ -297,20 +297,28 @@ class FlowToken {
 	}//end isXmlContent()
 
 	/**
-	 * Decode an XML body into an array, or null when it does not parse.
+	 * Decode an XML body into an array, or null when the body is not XML or does not parse.
 	 *
+	 * @param string $contentType The request Content-Type header.
 	 * @param string $content The raw request body.
 	 *
 	 * @return array|null The decoded structure, or null on a parse failure.
 	 *
 	 * @spec openspec/specs/flow-token-helper/spec.md
 	 */
-	private function decodeXml(string $content): ?array {
+	private function decodeXml(string $contentType, string $content): ?array {
+		if ($this->isXmlContent(contentType: $contentType, content: $content) === false) {
+			return null;
+		}
+
 		libxml_use_internal_errors(true);
 		$xml = SafeXmlParser::parse($content);
 		libxml_clear_errors();
 
-		return $xml === false ? null : json_decode(json_encode($xml), true);
+		return match ($xml) {
+			false => null,
+			default => json_decode(json_encode($xml), true),
+		};
 	}//end decodeXml()
 
 	/**
@@ -340,7 +348,7 @@ class FlowToken {
 
 		// Try XML decode if content type suggests XML or content looks like XML,
 		// else return the request parameters as fallback.
-		$xml = $this->isXmlContent(contentType: $contentType, content: $content) === true ? $this->decodeXml(content: $content) : null;
+		$xml = $this->decodeXml(contentType: $contentType, content: $content);
 
 		return $xml ?? $request->getParams();
 	}//end parseContent()
