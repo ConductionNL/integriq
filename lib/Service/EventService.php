@@ -1144,12 +1144,6 @@ class EventService implements EventServiceInterface {
 
 		// Transport exceptions (no statusCode) record the error on the attempt;
 		// HTTP-level failures record only the statusCode.
-		if ($statusCode === null) {
-			$attemptError = $error;
-		} else {
-			$attemptError = null;
-		}
-
 		$messageData['retryCount'] = $retryCount;
 		$messageData['lastAttempt'] = $nowIso;
 		$messageData['error'] = $error;
@@ -1157,23 +1151,16 @@ class EventService implements EventServiceInterface {
 			attempts: $priorAttempts,
 			at: $nowIso,
 			statusCode: $statusCode,
-			error: $attemptError,
+			error: ($statusCode === null) ? $error : null,
 			signed: $signed
 		);
-
-		if ($retryCount >= $maxRetries) {
-			// Terminal: no further attempts will be scheduled.
-			$messageData['status'] = 'abandoned';
-			$messageData['nextAttempt'] = null;
-		} else {
-			$messageData['status'] = 'failed';
-			$messageData['nextAttempt'] = $this->computeNextAttempt(
-				base: $now,
-				retryCount: $retryCount,
-				retryAfter: $retryAfter,
-				retryPolicy: $retryPolicy
-			);
-		}
+		$messageData = array_merge($messageData, $this->failureSchedule(
+			now: $now,
+			retryCount: $retryCount,
+			maxRetries: $maxRetries,
+			retryAfter: $retryAfter,
+			retryPolicy: $retryPolicy
+		));
 
 		$this->objectService->saveObject(
 			object: $messageData,
@@ -1192,6 +1179,35 @@ class EventService implements EventServiceInterface {
 		}
 
 	}//end recordFailure()
+
+	/**
+	 * The status and next attempt a failed delivery ends up with.
+	 *
+	 * Terminal once the retries are used up: no further attempt is scheduled.
+	 *
+	 * @param DateTime $now         The attempt timestamp.
+	 * @param int      $retryCount  The retries used, this one included.
+	 * @param int      $maxRetries  The retries allowed.
+	 * @param int|null $retryAfter  The Retry-After hint in seconds, if any.
+	 * @param array    $retryPolicy The resolved retry policy.
+	 *
+	 * @return array `status` and `nextAttempt`.
+	 */
+	private function failureSchedule(DateTime $now, int $retryCount, int $maxRetries, ?int $retryAfter, array $retryPolicy): array {
+		if ($retryCount >= $maxRetries) {
+			return ['status' => 'abandoned', 'nextAttempt' => null];
+		}
+
+		return [
+			'status' => 'failed',
+			'nextAttempt' => $this->computeNextAttempt(
+				base: $now,
+				retryCount: $retryCount,
+				retryAfter: $retryAfter,
+				retryPolicy: $retryPolicy
+			),
+		];
+	}//end failureSchedule()
 
 	/**
 	 * Compute the next-attempt timestamp from the exponential backoff schedule,
