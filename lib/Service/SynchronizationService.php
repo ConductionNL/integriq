@@ -2508,21 +2508,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		$triggerSourceId = "$triggerRegister/$triggerSchema";
-		$relationKey = $this->relatedObjectRelationKey(synchronization: $synchronization, triggerSourceId: $triggerSourceId);
-		if ($relationKey === null) {
+		$reference = $this->relatedParentReference(
+			synchronization: $synchronization,
+			triggerObject: $triggerObject,
+			triggerSourceId: $triggerSourceId
+		);
+		if ($reference === null) {
 			return null;
 		}
 
-		$relationReference = (new Dot($triggerObject))->get($relationKey);
-		if (is_string($relationReference) === false || trim($relationReference) === '') {
-			return null;
-		}
-
-		$relationReference = trim($relationReference);
-		$parentObjectId = $this->parentObjectIdFromReference(reference: $relationReference);
-		if ($parentObjectId === null) {
-			return null;
-		}
+		['relationKey' => $relationKey, 'relationReference' => $relationReference, 'parentObjectId' => $parentObjectId] = $reference;
 
 		[$parentRegister, $parentSchema] = explode('/', $sourceId, 2);
 		$openRegisters = $this->objectService->getOpenRegisters();
@@ -2554,6 +2549,35 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return null;
 		}//end try
 	}//end resolveParentObjectForRelatedObjectTrigger()
+
+	/**
+	 * The relation key, reference and parent id a related object points its parent at.
+	 *
+	 * @param array  $synchronization The synchronization that should run.
+	 * @param array  $triggerObject   The related object that changed.
+	 * @param string $triggerSourceId The related object's source, as `<register>/<schema>`.
+	 *
+	 * @return array|null `relationKey`, `relationReference` and `parentObjectId`, or null when it names no parent.
+	 */
+	private function relatedParentReference(array $synchronization, array $triggerObject, string $triggerSourceId): ?array {
+		$relationKey = $this->relatedObjectRelationKey(synchronization: $synchronization, triggerSourceId: $triggerSourceId);
+		if ($relationKey === null) {
+			return null;
+		}
+
+		$relationReference = (new Dot($triggerObject))->get($relationKey);
+		if (is_string($relationReference) === false || trim($relationReference) === '') {
+			return null;
+		}
+
+		$relationReference = trim($relationReference);
+		$parentObjectId = $this->parentObjectIdFromReference(reference: $relationReference);
+		if ($parentObjectId === null) {
+			return null;
+		}
+
+		return ['relationKey' => $relationKey, 'relationReference' => $relationReference, 'parentObjectId' => $parentObjectId];
+	}//end relatedParentReference()
 
 	/**
 	 * The relation key a synchronization configures for objects of a related source.
