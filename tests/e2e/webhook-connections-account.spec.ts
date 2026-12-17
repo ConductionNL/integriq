@@ -6,7 +6,7 @@
  * deliveries as
  * (openspec/specs/consumer-management/spec.md, REQ-CM-021).
  */
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
 
@@ -20,16 +20,19 @@ const WRITER_USER = `e2ehookw${Date.now().toString(36)}`
 // The picker filters on the display name, so that is what the test types.
 const WRITER_NAME = `E2E Hook Writer ${WRITER_USER.slice(8)}`
 
-async function connection(
-	request: import('@playwright/test').APIRequestContext,
-	type: string,
-) {
+async function connection(request: APIRequestContext, type: string) {
 	const listed = await (await request.get(LIST_URL, { headers: OCS })).json()
-	return listed.connections.find((c: { authorizationType: string }) => c.authorizationType === type)
+	return listed.connections.find(
+		(c: { authorizationType: string }) => c.authorizationType === type,
+	)
 }
 
 /** Picks an account in a webhook row's account picker. */
-async function pickAccount(page: Page, row: ReturnType<Page['getByTestId']>, user: string) {
+async function pickAccount(
+	page: Page,
+	row: ReturnType<Page['getByTestId']>,
+	user: string,
+) {
 	const picker = row.getByRole('combobox', { name: 'Account the webhook acts as' })
 	await picker.click()
 	await picker.pressSequentially(user, { delay: 60 })
@@ -62,13 +65,21 @@ test.describe('admin webhook connections: the account', () => {
 			await request.put(`${LIST_URL}/${type}`, {
 				headers: OCS,
 				failOnStatusCode: false,
-				data: { userId: '', scheme: 'openconnector', secret: '', header: 'X-OpenConnector-Signature' },
+				data: {
+					userId: '',
+					scheme: 'openconnector',
+					secret: '',
+					header: 'X-OpenConnector-Signature',
+				},
 			})
 		}
 	})
 
 	// @e2e consumer-management::an-administrator-chooses-a-webhooks-account
-	test('the chosen account is stored and the saved secret is kept', async ({ page, request }) => {
+	test('the chosen account is stored and the saved secret is kept', async ({
+		page,
+		request,
+	}) => {
 		await page.goto(ADMIN_SETTINGS_URL, { waitUntil: 'domcontentloaded' })
 		const row = page.getByTestId('admin-webhook-notifynl-webhook')
 		await expect(row).toBeVisible({ timeout: 20_000 })
@@ -76,12 +87,21 @@ test.describe('admin webhook connections: the account', () => {
 		// First save: a secret only.
 		await row.getByLabel('Shared secret').fill(SECRET)
 		await row.getByRole('button', { name: 'Save' }).click()
-		await expect.poll(async () => (await connection(request, 'notifynl-webhook')).secretConfigured).toBe(true)
+		await expect
+			.poll(
+				async () =>
+					(await connection(request, 'notifynl-webhook')).secretConfigured,
+			)
+			.toBe(true)
 
 		// Second save: choose an account, leave the secret blank.
 		await pickAccount(page, row, WRITER_NAME)
 		const [response] = await Promise.all([
-			page.waitForResponse((r) => r.url().includes('/api/admin/webhook-connections') && r.request().method() === 'PUT'),
+			page.waitForResponse(
+				(r) =>
+					r.url().includes('/api/admin/webhook-connections')
+					&& r.request().method() === 'PUT',
+			),
 			row.getByRole('button', { name: 'Save' }).click(),
 		])
 		expect(response.status()).toBeLessThan(300)
@@ -89,6 +109,8 @@ test.describe('admin webhook connections: the account', () => {
 		const after = await connection(request, 'notifynl-webhook')
 		expect(after.userId).toBe(WRITER_USER)
 		expect(after.secretConfigured).toBe(true)
-		await expect(page.getByTestId('admin-webhook-state-notifynl-webhook')).toContainText('Deliveries are stored as')
+		await expect(
+			page.getByTestId('admin-webhook-state-notifynl-webhook'),
+		).toContainText('Deliveries are stored as')
 	})
 })

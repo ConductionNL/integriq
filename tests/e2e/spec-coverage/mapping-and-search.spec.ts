@@ -20,11 +20,7 @@
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from '../support/appRoot.ts'
-import {
-	createObject,
-	deleteObject,
-	makeApiClient,
-} from '../workflows/_fixture.ts'
+import { createObject, deleteObject, makeApiClient } from '../workflows/_fixture.ts'
 
 const OR_BASE = '/index.php/apps/openregister/api/objects/integriq'
 const API_BASE = '/index.php/apps/integriq/api'
@@ -63,7 +59,9 @@ test.describe('REQ-UI-001: Mapping detail page', () => {
 				main.getByRole('heading', { name: 'Transformation rules' }),
 			).toBeVisible({ timeout: 30_000 })
 			await expect(
-				main.locator('td.cn-rules-editor__cell-key', { hasText: 'fullName' }),
+				main.locator('td.cn-rules-editor__cell-key', {
+					hasText: 'fullName',
+				}),
 			).toBeVisible()
 		} finally {
 			await deleteObject(api, 'mapping', mapping.id)

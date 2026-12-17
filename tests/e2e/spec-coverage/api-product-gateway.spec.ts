@@ -27,11 +27,7 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import {
-	createObject,
-	deleteObject,
-	makeApiClient,
-} from '../workflows/_fixture.ts'
+import { createObject, deleteObject, makeApiClient } from '../workflows/_fixture.ts'
 
 const APP_BASE = '/index.php/apps/integriq'
 

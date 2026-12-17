@@ -147,7 +147,11 @@ test.describe('app-shell-and-logs-ui: the Job logs page', () => {
 				title: 'Synchronization logs',
 				filter: 'Test run',
 			},
-			{ path: 'cloud-events/logs', title: 'Cloud event logs', filter: 'Direction' },
+			{
+				path: 'cloud-events/logs',
+				title: 'Cloud event logs',
+				filter: 'Direction',
+			},
 		]
 		for (const route of routes) {
 			await page.goto(`${APP_BASE}/${route.path}`)
@@ -167,7 +171,9 @@ test.describe('app-shell-and-logs-ui: the Job logs page', () => {
 			// Only the source page declares an MCP method filter: the others do not
 			// inherit another log page's controls.
 			if (route.path !== 'sources/logs') {
-				await expect(logs.getByText('MCP method', { exact: true })).toHaveCount(0)
+				await expect(
+					logs.getByText('MCP method', { exact: true }),
+				).toHaveCount(0)
 			}
 		}
 	})
