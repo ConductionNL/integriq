@@ -43,21 +43,14 @@ final class FlowItemRun {
 	/**
 	 * Constructor.
 	 *
-	 * @param string          $stepId  The step id, named in the error state.
-	 * @param string          $onError The step's `onError` policy.
-	 * @param string          $output  The json key the result is written to.
-	 * @param LoggerInterface $logger  The logger for absorbed failures.
-	 * @param string          $node    The node's class name, for the log line.
-	 * @param Closure         $failure Builds the exception that stops the step: fn (Throwable): FlowNodeException.
+	 * The step is one array so the run stays a single value: `stepId` (named in
+	 * the error state), `onError` (the step's policy), `output` (the json key the
+	 * result goes to), `node` (the class name in the log line), `logger`, and
+	 * `failure`, which builds the exception that stops the step.
+	 *
+	 * @param array{stepId: string, onError: string, output: string, node: string, logger: LoggerInterface, failure: Closure} $step The step.
 	 */
-	public function __construct(
-		private readonly string $stepId,
-		private readonly string $onError,
-		private readonly string $output,
-		private readonly LoggerInterface $logger,
-		private readonly string $node,
-		private readonly Closure $failure
-	) {
+	public function __construct(private readonly array $step) {
 	}//end __construct()
 
 	/**
@@ -73,24 +66,38 @@ final class FlowItemRun {
 	public function run(array $items, Closure $perItem): array {
 		$out = [];
 		foreach ($items as $index => $item) {
-			$item = (array)$item;
-			$json = (array)($item[FlowItems::JSON] ?? []);
-			try {
-				$json[$this->output] = $perItem($json);
-			} catch (Throwable $error) {
-				$json[FlowNodeSupport::ERROR_KEY] = $this->absorb(error: $error);
-			}
-
-			$item[FlowItems::JSON] = $json;
+			$item = $this->one(item: (array)$item, perItem: $perItem);
 			if (array_key_exists(FlowItems::PAIRED_ITEM, $item) === false) {
 				$item[FlowItems::PAIRED_ITEM] = ['item' => $index];
 			}
 
 			$out[] = $item;
-		}//end foreach
+		}
 
 		return $out;
 	}//end run()
+
+	/**
+	 * One item with its result, or its error state under `continue`.
+	 *
+	 * @param array<string, mixed> $item    The item.
+	 * @param Closure              $perItem fn (array $json): mixed.
+	 *
+	 * @return array<string, mixed> The item with its json updated.
+	 *
+	 * @throws FlowNodeException When the item fails and onError is not `continue`.
+	 */
+	private function one(array $item, Closure $perItem): array {
+		$json = (array)($item[FlowItems::JSON] ?? []);
+		try {
+			$json[$this->step['output']] = $perItem($json);
+		} catch (Throwable $error) {
+			$json[FlowNodeSupport::ERROR_KEY] = $this->absorb(error: $error);
+		}
+
+		$item[FlowItems::JSON] = $json;
+		return $item;
+	}//end one()
 
 	/**
 	 * Raise a failure, or under `continue` log it and return it as error state.
@@ -102,14 +109,14 @@ final class FlowItemRun {
 	 * @throws FlowNodeException When the `onError` policy does not absorb the failure.
 	 */
 	private function absorb(Throwable $error): array {
-		if ($this->onError !== 'continue') {
-			throw ($this->failure)($error);
+		if ($this->step['onError'] !== 'continue') {
+			throw ($this->step['failure'])($error);
 		}
 
-		$this->logger->warning(
-			$this->node.': item failed, carried as error state (onError: continue)',
-			['stepId' => $this->stepId, 'exception' => $error]
+		$this->step['logger']->warning(
+			$this->step['node'].': item failed, carried as error state (onError: continue)',
+			['stepId' => $this->step['stepId'], 'exception' => $error]
 		);
-		return ['failed' => true, 'stepId' => $this->stepId, 'message' => $error->getMessage()];
+		return ['failed' => true, 'stepId' => $this->step['stepId'], 'message' => $error->getMessage()];
 	}//end absorb()
 }//end class

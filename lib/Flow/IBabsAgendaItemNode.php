@@ -222,16 +222,18 @@ class IBabsAgendaItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 		$ibabs = $this->container->get(IBabsConnectorServiceInterface::class);
 
 		$run = new FlowItemRun(
-			stepId: $stepId,
-			onError: $onError,
-			output: $output,
-			logger: $this->logger,
-			node: 'IBabsAgendaItemNode',
-			failure: fn (Throwable $error): FlowNodeException => new FlowNodeException(
-				message: $this->l10n->t('Step "%1$s" could not create the iBabs agenda item: %2$s', [$stepId, $error->getMessage()]),
-				details: ['stepId' => $stepId],
-				previous: $error
-			)
+			step: [
+				'stepId' => $stepId,
+				'onError' => $onError,
+				'output' => $output,
+				'logger' => $this->logger,
+				'node' => 'IBabsAgendaItemNode',
+				'failure' => fn (Throwable $error): FlowNodeException => new FlowNodeException(
+					message: $this->l10n->t('Step "%1$s" could not create the iBabs agenda item: %2$s', [$stepId, $error->getMessage()]),
+					details: ['stepId' => $stepId],
+					previous: $error
+				),
+			]
 		);
 
 		return $run->run(items: $call->items, perItem: fn (array $json): array => $this->createOne(

@@ -235,16 +235,18 @@ class DsoAdviesverzoekNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowN
 		$dso = $this->container->get(DSOSamenwerkingService::class);
 
 		$run = new FlowItemRun(
-			stepId: $stepId,
-			onError: $onError,
-			output: $output,
-			logger: $this->logger,
-			node: 'DsoAdviesverzoekNode',
-			failure: fn (Throwable $error): FlowNodeException => new FlowNodeException(
-				message: $this->l10n->t('Step "%1$s" could not send the advice request: %2$s', [$stepId, $error->getMessage()]),
-				details: ['stepId' => $stepId],
-				previous: $error
-			)
+			step: [
+				'stepId' => $stepId,
+				'onError' => $onError,
+				'output' => $output,
+				'logger' => $this->logger,
+				'node' => 'DsoAdviesverzoekNode',
+				'failure' => fn (Throwable $error): FlowNodeException => new FlowNodeException(
+					message: $this->l10n->t('Step "%1$s" could not send the advice request: %2$s', [$stepId, $error->getMessage()]),
+					details: ['stepId' => $stepId],
+					previous: $error
+				),
+			]
 		);
 
 		return $run->run(items: $call->items, perItem: fn (array $json): array => $this->sendOne(

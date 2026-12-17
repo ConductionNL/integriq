@@ -43,12 +43,14 @@ class FlowItemRunTest extends TestCase {
 	 */
 	private function runWith(string $onError, LoggerInterface $logger): FlowItemRun {
 		return new FlowItemRun(
-			stepId: 'step-1',
-			onError: $onError,
-			output: 'result',
-			logger: $logger,
-			node: 'TestNode',
-			failure: fn (Throwable $error): FlowNodeException => new FlowNodeException(message: 'stopped: '.$error->getMessage(), previous: $error)
+			step: [
+				'stepId' => 'step-1',
+				'onError' => $onError,
+				'output' => 'result',
+				'logger' => $logger,
+				'node' => 'TestNode',
+				'failure' => fn (Throwable $error): FlowNodeException => new FlowNodeException(message: 'stopped: '.$error->getMessage(), previous: $error),
+			]
 		);
 	}//end runWith()
 
