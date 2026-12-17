@@ -728,7 +728,13 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 				continue;
 			}
 
-			$body[$this->toCamelCase(snake: $col)] = $this->decodeJsonColumn(value: $value);
+			// JSON-typed columns are detected by attempted decode (legacy mappers used $this->addType($field, 'json')).
+			$decoded = null;
+			if (is_string($value) === true && in_array(substr($value, 0, 1), ['{', '['], true) === true) {
+				$decoded = json_decode($value, true);
+			}
+
+			$body[$this->toCamelCase(snake: $col)] = ($decoded ?? $value);
 		}
 
 		if ($hasSyncBranching === true) {
@@ -743,24 +749,6 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 
 		return $body;
 	}//end buildJsonBody()
-
-	/**
-	 * Decode a JSON-typed column (legacy mappers used $this->addType($field, 'json')) by attempted decode.
-	 *
-	 * @param mixed $value The raw column value.
-	 *
-	 * @return mixed The decoded array or object, else the value unchanged.
-	 */
-	private function decodeJsonColumn(mixed $value): mixed {
-		if (is_string($value) === true && $value !== '' && ($value[0] === '{' || $value[0] === '[')) {
-			$decoded = json_decode($value, true);
-			if (json_last_error() === JSON_ERROR_NONE) {
-				return $decoded;
-			}
-		}
-
-		return $value;
-	}//end decodeJsonColumn()
 
 	/**
 	 * Translate snake_case column names to camelCase JSON keys
