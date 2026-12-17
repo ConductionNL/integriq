@@ -157,6 +157,8 @@ class FilePartRules {
 	 * @param callable $present Presents a saved object.
 	 *
 	 * @return array The presented parts, or JSONResponse entries for failed ones.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared, pure save-options builder every write uses.
 	 */
 	private function saveFileParts(
 		array $fileParts,
