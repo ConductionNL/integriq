@@ -2211,6 +2211,84 @@ class EndpointService implements EndpointServiceInterface {
 	}//end getPathParameters()
 
 	/**
+	 * The names of the schema properties that hold a uri.
+	 *
+	 * @param array $properties The schema properties.
+	 *
+	 * @return array The property names.
+	 */
+	private function uriPropertyNames(array $properties): array {
+		$names = [];
+		foreach ($properties as $propertyName => $property) {
+			if (isset($property['objectConfiguration']['handling']) === true && $property['objectConfiguration']['handling'] === 'uri') {
+				$names[] = $propertyName;
+			}
+
+			if (isset($property['format']) === true && $property['format'] === 'uri') {
+				$names[] = $propertyName;
+			}
+		}
+
+		return $names;
+	}//end uriPropertyNames()
+
+	/**
+	 * The id an internal reference points at, or null when it points elsewhere.
+	 *
+	 * @param mixed $use The flattened property value.
+	 *
+	 * @return string|null The referenced id.
+	 */
+	private function referencedId(mixed $use): ?string {
+		if (Uuid::isValid(uuid: $use) === true) {
+			return $use;
+		}
+
+		if (str_contains(haystack: $use, needle: 'localhost') === true
+			|| str_contains(haystack: $use, needle: 'nextcloud.local') === true
+			|| str_contains(haystack: $use, needle: $this->urlGenerator->getBaseUrl()) === true
+		) {
+			$explodedUrl = explode(separator: '/', string: $use);
+			return end($explodedUrl);
+		}
+
+		return null;
+	}//end referencedId()
+
+	/**
+	 * Map the ids an object's uri properties refer to onto their endpoint urls.
+	 *
+	 * @param array $uses The flattened object.
+	 * @param array $validUriProperties The names of the uri properties.
+	 * @param ObjectEntity $object The object the references belong to.
+	 *
+	 * @return array The id to url map.
+	 */
+	private function referencedUrlMap(array $uses, array $validUriProperties, ObjectEntity $object): array {
+		$uuidToUrlMap = [];
+		foreach ($uses as $key => $use) {
+			$baseKey = explode('.', $key, 2)[0];
+			// Skip if the key (or its base form) is not in the valid URI properties.
+			if (in_array(needle: $baseKey, haystack: $validUriProperties) === false || empty($use) === true) {
+				continue;
+			}
+
+			$useId = $this->referencedId(use: $use);
+			if ($useId === null) {
+				continue;
+			}
+
+			try {
+				$uuidToUrlMap[$useId] = $this->generateEndpointUrl(id: $useId, parentIds: [$object->getUuid()], schemaMapper: $this->schemaMapper);
+			} catch (Exception $exception) {
+				continue;
+			}
+		}
+
+		return $uuidToUrlMap;
+	}//end referencedUrlMap()
+
+	/**
 	 * Replaces internal pointers with urls and ids by endpoint urls.
 	 *
 	 * @param QBMapper|ORObjectService|ObjectServiceMapperAdapter $mapper The mapper used to find objects.
@@ -2239,58 +2317,12 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		$uses = (new Dot($object->jsonSerialize()))->flatten();
-		// If(isset($serializedObject) === true && !empty($serializedObject['@self']['relations'])) {
-		// $uses = $serializedObject['@self']['relations'];
-		// }.
-		$useUrls = [];
-
-		$uuidToUrlMap = [];
 		$schema = $this->schemaMapper->find($object->getSchema());
-
-		// Find property names that are uris.
-		$validUriProperties = [];
-		foreach ($schema->getProperties() as $propertyName => $property) {
-			if (isset($property['objectConfiguration']['handling']) === true && $property['objectConfiguration']['handling'] === 'uri') {
-				$validUriProperties[] = $propertyName;
-			}
-
-			if (isset($property['format']) === true && $property['format'] === 'uri') {
-				$validUriProperties[] = $propertyName;
-			}
-		}
-
-		foreach ($uses as $key => $use) {
-			$baseKey = explode('.', $key, 2)[0];
-			// Skip if the key (or its base form) is not in the valid URI properties.
-			if (in_array(needle: $baseKey, haystack: $validUriProperties) === false) {
-				continue;
-			}
-
-			if (empty($use) === true) {
-				continue;
-			}
-
-			if (Uuid::isValid(uuid: $use) === true) {
-				$useId = $use;
-			} elseif (str_contains(haystack: $use, needle: 'localhost') === true
-				|| str_contains(haystack: $use, needle: 'nextcloud.local') === true
-				|| str_contains(haystack: $use, needle: $this->urlGenerator->getBaseUrl()) === true
-			) {
-				$explodedUrl = explode(separator: '/', string: $use);
-				$useId = end($explodedUrl);
-			} else {
-				unset($uses[$key]);
-				continue;
-			}
-
-			try {
-				$generatedUrl = $this->generateEndpointUrl(id: $useId, parentIds: [$object->getUuid()], schemaMapper: $this->schemaMapper);
-				$uuidToUrlMap[$useId] = $generatedUrl;
-				$useUrls[] = $generatedUrl;
-			} catch (Exception $exception) {
-				continue;
-			}
-		}//end foreach
+		$uuidToUrlMap = $this->referencedUrlMap(
+			uses: $uses,
+			validUriProperties: $this->uriPropertyNames(properties: (array)$schema->getProperties()),
+			object: $object
+		);
 
 		// @TODO: correct rewriting self url. This has to be fixed with issue CONNECTOR-314.
 		// Add self object URI mapping.
