@@ -155,8 +155,17 @@ class SynchronizationContractKeys {
 	 * @return array{keys: array<int, string>, until: int} The non-empty identifiers, the reference first, and the time up to which they are used.
 	 */
 	private function resolve(string $reference): array {
+		// A reference several synchronizations share is a final answer; not found or an error is not.
+		$isShared = false;
 		try {
 			$payload = $this->read(reference: $reference);
+		} catch (MultipleObjectsReturnedException $exception) {
+			$this->logger->warning(
+				'Several synchronizations share this reference; only contracts stored under the reference itself are looked up. Give every synchronization its own slug.',
+				['reference' => $reference, 'error' => $exception->getMessage()]
+			);
+			$payload = [];
+			$isShared = true;
 		} catch (Throwable $exception) {
 			$this->logger->warning(
 				'Could not read a synchronization to find its contracts; only contracts stored under the reference itself are looked up.',
@@ -168,7 +177,7 @@ class SynchronizationContractKeys {
 		// The engine stores the uuid, a flow usually the slug.
 		$uuid = $this->uuidOf(payload: $payload);
 		$keys = $this->distinct(identifiers: [$reference, $uuid]);
-		$isConfirmed = ($payload !== []);
+		$isConfirmed = ($payload !== [] || $isShared === true);
 
 		// OpenRegister looks objects up by `@self.slug`; the `slug` and `uuid` properties are plain data that can differ from it.
 		$others = $this->distinct(identifiers: [($payload['uuid'] ?? ''), ($payload['slug'] ?? ''), ($payload['@self']['slug'] ?? '')]);

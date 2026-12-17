@@ -144,10 +144,28 @@ class SynchronizationContractKeysTest extends TestCase {
 		return [
 			'not found' => [new DoesNotExistException('Object not found'), []],
 			'null' => [null, []],
-			'ambiguous' => [new MultipleObjectsReturnedException('more than one object'), ['more than one object']],
 			'database error' => [new RuntimeException('database gone'), ['database gone']],
 		];
 	}//end unconfirmedAnswers()
+
+	/**
+	 * A reference several synchronizations share is a final answer: looked up under itself only, logged once, and read again after five minutes.
+	 *
+	 * @return void
+	 */
+	public function testASharedSlugReferenceIsReadAgainAfterFiveMinutes(): void {
+		$this->answers[self::SLUG] = new MultipleObjectsReturnedException('more than one object');
+
+		$this->assertSame([self::SLUG], $this->keys->forReference(self::SLUG));
+		$this->now += 299;
+		$this->assertSame([self::SLUG], $this->keys->forReference(self::SLUG));
+		$this->assertSame([self::SLUG], $this->lookups);
+		$this->assertSame(['more than one object'], array_column($this->warnings, 'error'));
+
+		$this->now += 1;
+		$this->keys->forReference(self::SLUG);
+		$this->assertSame([self::SLUG, self::SLUG], $this->lookups);
+	}//end testASharedSlugReferenceIsReadAgainAfterFiveMinutes()
 
 	/**
 	 * A resolved reference is read once per five minutes.
