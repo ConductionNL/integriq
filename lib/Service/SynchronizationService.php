@@ -2194,7 +2194,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return array The ids of the synchronizations that ran.
 	 */
-	private function pushDirectSynchronizations(ObjectEntity $object, array $objectArray, mixed $register, mixed $schema, string $eventMutationType): array {
+	private function pushDirectSynchronizations(
+		ObjectEntity $object,
+		array $objectArray,
+		mixed $register,
+		mixed $schema,
+		string $eventMutationType
+	): array {
 		$processedSynchronizationIds = [];
 		$directSynchronizations = $this->findAllBySourceId(register: $register, schema: $schema);
 		foreach ($directSynchronizations as $synchronizationObject) {
@@ -2246,7 +2252,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @return void
 	 */
-	private function runRelatedObjectTriggers(array $objectArray, mixed $register, mixed $schema, string $eventMutationType, array $processedSynchronizationIds): void {
+	private function runRelatedObjectTriggers(
+		array $objectArray,
+		mixed $register,
+		mixed $schema,
+		string $eventMutationType,
+		array $processedSynchronizationIds
+	): void {
 		$triggeredSynchronizations = $this->findAllByRelatedObjectTrigger(
 			register: $register,
 			schema: $schema,
