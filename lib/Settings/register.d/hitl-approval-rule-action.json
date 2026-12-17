@@ -11,7 +11,7 @@
         "slug": "approval_request",
         "title": "Approval Request",
         "icon": "CheckboxMarkedCircleOutline",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "summary": "A suspended rule-pipeline or Synchronization run awaiting human approve/reject",
         "description": "Persists the resumable context of a suspended endpoint rule-pipeline run (via the `approval` rule action type) or a gated Synchronization batch (`sourceConfig.requiresApproval`). See openspec/specs/approval-workflow/spec.md.",
         "required": ["status", "approverGroup", "onReject", "onTimeout", "expiresAt"],
@@ -132,6 +132,11 @@
             "type": "string",
             "description": "A hash over the stored change set. An approve writes only when the run builds the same hash again.",
             "title": "Fingerprint"
+          },
+          "forceDeletion": {
+            "type": "boolean",
+            "description": "The run that asked overrides the deletion-ratio guard. The change set shows what that run removes, and an approve runs it with the same override.",
+            "title": "Force deletion"
           },
           "supersededBy": {
             "type": "string",

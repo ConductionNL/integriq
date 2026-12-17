@@ -65,7 +65,7 @@ the target object its contract points at and builds:
 - `changed`: existing targets whose mapped fields differ, with before and
   after per field.
 - `removed`: targets the deletion step of REQ-010 would remove, only when
-  fetch completeness allows a deletion at all.
+  fetch completeness and the deletion-ratio guard allow a deletion at all.
 - `unchanged`: a count.
 
 It stores that as the request's `snapshot`, which is `[]` today (:242), plus

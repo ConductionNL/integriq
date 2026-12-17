@@ -135,6 +135,8 @@ class DisappearanceApplier {
 	 * @param string $runAt ISO timestamp of the run that did not see it.
 	 *
 	 * @return array<string,mixed> The contract after the policy ran.
+	 *
+	 * @spec openspec/specs/source-owned-records/spec.md#requirement-an-ended-record-keeps-its-history-and-says-when-the-source-dropped-it-req-sor-003
 	 */
 	public function applyToContract(string $policy, array $contract, string $runAt): array {
 		if ($policy === DisappearancePolicy::MARK_ENDED) {
@@ -144,6 +146,9 @@ class DisappearanceApplier {
 		if ($policy === DisappearancePolicy::MARK_ENDED || $policy === DisappearancePolicy::KEEP_AND_FLAG) {
 			$contract['absentAtSource'] = true;
 			$contract['sourceAbsentSince'] = $runAt;
+			// The contract schema has no field for the absence, so OpenRegister only stores this one.
+			// Every later write of the object replaces it.
+			$contract['targetLastAction'] = $policy;
 		}
 
 		return $contract;

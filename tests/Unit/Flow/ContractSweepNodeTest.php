@@ -485,6 +485,7 @@ class ContractSweepNodeTest extends TestCase {
 			 * @param bool $fetchComplete Completeness verdict.
 			 * @param bool $forceDeletion Ratio-guard override.
 			 * @param array|null $guardInfo By-reference guard verdict.
+			 * @param array|null $seenOriginIds The origin ids the run saw.
 			 *
 			 * @return int The configured deletion count.
 			 *
@@ -498,6 +499,7 @@ class ContractSweepNodeTest extends TestCase {
 				bool $fetchComplete = true,
 				bool $forceDeletion = false,
 				?array &$guardInfo = null,
+				?array $seenOriginIds = null,
 			): int {
 				if ($this->throwOnDelete !== null) {
 					throw $this->throwOnDelete;

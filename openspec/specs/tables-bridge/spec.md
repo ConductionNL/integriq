@@ -177,7 +177,7 @@ fetch itself failed or returned a partial page set).
 
 #### Scenario: absent-from-source rows are deleted after a complete, successful fetch
 
-- **GIVEN** a `nextcloud-table` target with 10 existing contracts and a
+- **GIVEN** a `nextcloud-table` target with contracts for 10 source objects and a
   source fetch that completes successfully and returns 9 of the 10
   previously-known origin ids
 - **WHEN** `deleteInvalidObjects()` runs

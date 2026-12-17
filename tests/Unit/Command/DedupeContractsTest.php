@@ -8,8 +8,10 @@
  * to do this automatically for exactly that reason, so the rule this command
  * uses has to be pinned rather than assumed.
  *
- * Survivor = newest `sourceLastChecked`, ties broken on uuid so a dry run and an
- * apply always choose the same row.
+ * Survivor = a row with a `targetId` before one without, then the newest
+ * `sourceLastChecked`, ties broken on uuid so a dry run and an apply always
+ * choose the same row. A row that points to another target object than the
+ * survivor is reported, never deleted.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Command
@@ -24,7 +26,11 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Command;
 
 use OCA\Integriq\Command\DedupeContracts;
+use OCA\Integriq\Service\SynchronizationContractServiceInterface;
+use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Tests for the duplicate-contract keep-rule.
@@ -41,7 +47,7 @@ class DedupeContractsTest extends TestCase {
 	 * @return array The payload.
 	 */
 	private function contract(string $uuid, string $origin, string $checked): array {
-		return ['uuid' => $uuid, 'originId' => $origin, 'sourceLastChecked' => $checked];
+		return ['uuid' => $uuid, 'originId' => $origin, 'sourceLastChecked' => $checked, 'originHash' => 'hash'];
 	}//end contract()
 
 	/**
@@ -205,4 +211,207 @@ class DedupeContractsTest extends TestCase {
 		$this->assertSame('uuid-321', $plan['keep']['origin-1']);
 		$this->assertNotContains('uuid-321', $plan['delete']);
 	}//end testCollapsesALargeGroupingToOne()
+
+	/**
+	 * A contract that points to another target object than the survivor is left alone, in whatever order the rows come.
+	 *
+	 * @return void
+	 */
+	public function testAContractWithAnotherTargetIsLeftAlone(): void {
+		$contracts = [
+			$this->contract('engine', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-1'],
+			$this->contract('flow', 'origin-1', '2026-08-20T02:00:00+00:00') + ['targetId' => 'object-2'],
+		];
+
+		foreach ([$contracts, array_reverse($contracts)] as $rows) {
+			$this->assertSame(
+				['keep' => ['origin-1' => 'flow'], 'delete' => [], 'otherTarget' => ['engine']],
+				DedupeContracts::planDeletions(contracts: $rows)
+			);
+		}
+	}//end testAContractWithAnotherTargetIsLeftAlone()
+
+	/**
+	 * A sub-object's contract never replaces the contract of the source object with its origin id.
+	 *
+	 * @return void
+	 */
+	public function testASubObjectContractIsGroupedApart(): void {
+		$source = $this->contract('source', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => null, 'targetLastAction' => 'delete'];
+		$subObject = ['uuid' => 'sub', 'originId' => 'origin-1', 'targetId' => 'sub-object-1'];
+
+		$this->assertSame(
+			['keep' => ['origin-1' => 'source', 'origin-1 (sub-object)' => 'sub'], 'delete' => [], 'otherTarget' => []],
+			DedupeContracts::planDeletions(contracts: [$source, $subObject])
+		);
+	}//end testASubObjectContractIsGroupedApart()
+
+	/**
+	 * A claimed contract has no origin hash yet, but it is a source object's.
+	 *
+	 * @return void
+	 */
+	public function testAClaimedContractIsNoSubObject(): void {
+		$claimed = ['uuid' => 'claimed', 'originId' => 'origin-1', 'targetId' => 'object-1', 'targetLastAction' => 'claimed'];
+		$written = $this->contract('written', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-1'];
+
+		$this->assertSame(
+			['keep' => ['origin-1' => 'written'], 'delete' => ['claimed'], 'otherTarget' => []],
+			DedupeContracts::planDeletions(contracts: [$claimed, $written])
+		);
+	}//end testAClaimedContractIsNoSubObject()
+
+	/**
+	 * Of several contracts that point to the same other object, one is left alone and the rest are duplicates.
+	 *
+	 * @return void
+	 */
+	public function testOneContractPerOtherObjectIsLeftAlone(): void {
+		$plan = DedupeContracts::planDeletions(
+			contracts: [
+				$this->contract('survivor', 'origin-1', '2026-08-20T03:00:00+00:00') + ['targetId' => 'object-x'],
+				$this->contract('y-new', 'origin-1', '2026-08-20T02:00:00+00:00') + ['targetId' => 'object-y'],
+				$this->contract('y-old', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-y'],
+			]
+		);
+
+		$this->assertSame(['keep' => ['origin-1' => 'survivor'], 'delete' => ['y-old'], 'otherTarget' => ['y-new']], $plan);
+	}//end testOneContractPerOtherObjectIsLeftAlone()
+
+	/**
+	 * A contract that points to the survivor's own target object is a plain duplicate.
+	 *
+	 * @return void
+	 */
+	public function testAContractWithTheSameTargetIsDeleted(): void {
+		$plan = DedupeContracts::planDeletions(
+			contracts: [
+				$this->contract('old', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-1'],
+				$this->contract('new', 'origin-1', '2026-08-20T02:00:00+00:00') + ['targetId' => 'object-1'],
+			]
+		);
+
+		$this->assertSame(['keep' => ['origin-1' => 'new'], 'delete' => ['old'], 'otherTarget' => []], $plan);
+	}//end testAContractWithTheSameTargetIsDeleted()
+
+	/**
+	 * A contract without a target goes, even when it was checked last.
+	 *
+	 * @return void
+	 */
+	public function testAContractWithATargetBeatsANewerOneWithout(): void {
+		$plan = DedupeContracts::planDeletions(
+			contracts: [
+				$this->contract('mapped', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-1'],
+				$this->contract('emptied', 'origin-1', '2026-08-20T03:00:00+00:00') + ['targetId' => ''],
+				$this->contract('null', 'origin-1', '2026-08-20T02:00:00+00:00') + ['targetId' => null],
+			]
+		);
+
+		$this->assertSame(['origin-1' => 'mapped'], $plan['keep']);
+		$this->assertEqualsCanonicalizing(['emptied', 'null'], $plan['delete']);
+		$this->assertSame([], $plan['otherTarget']);
+	}//end testAContractWithATargetBeatsANewerOneWithout()
+
+	/**
+	 * Run the command on one synchronization with a same-target duplicate (optional) and a pair with different targets.
+	 *
+	 * @param bool $apply Whether to pass --apply.
+	 * @param bool $sameTarget Whether the same-target duplicate exists.
+	 * @param string[] $removed The uuids OpenRegister reports as deleted.
+	 *
+	 * @return array{0: CommandTester, 1: array<int, string[]>} The finished tester and the uuid lists handed to the bulk delete.
+	 */
+	private function runCommand(bool $apply, bool $sameTarget = true, array $removed = ['dup-old']): array {
+		$rows = [
+			$this->contract('engine', 'origin-1', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-1'],
+			$this->contract('flow', 'origin-1', '2026-08-20T02:00:00+00:00') + ['targetId' => 'object-2'],
+			$this->contract('dup-new', 'origin-2', '2026-08-20T02:00:00+00:00') + ['targetId' => 'object-3'],
+		];
+		if ($sameTarget === true) {
+			$rows[] = $this->contract('dup-old', 'origin-2', '2026-08-20T01:00:00+00:00') + ['targetId' => 'object-3'];
+		}
+
+		$contracts = $this->createMock(SynchronizationContractServiceInterface::class);
+		$contracts->method('findAllObjects')->willReturn(
+			array_map(fn (array $row) => ObjectServiceMockBuilder::objectEntity($this, $row, $row['uuid']), $rows)
+		);
+
+		$handed = [];
+		$objects = $this->createMock(OrObjectService::class);
+		$objects->method('deleteObjects')->willReturnCallback(
+			static function (array $uuids) use (&$handed, $removed): array {
+				$handed[] = $uuids;
+				return ['deleted_uuids' => $removed, 'skipped_uuids' => []];
+			}
+		);
+
+		$options = ['--synchronization' => 'sync-1'];
+		if ($apply === true) {
+			$options['--apply'] = true;
+		}
+
+		$tester = new CommandTester(new DedupeContracts($contracts, $objects));
+		$tester->execute($options);
+
+		return [$tester, $handed];
+	}//end runCommand()
+
+	/**
+	 * A dry run deletes nothing and names the contract it would leave alone, with what to do about it.
+	 *
+	 * @return void
+	 */
+	public function testADryRunReportsTheContractLeftAlone(): void {
+		[$tester, $handed] = $this->runCommand(apply: false);
+
+		$this->assertSame(0, $tester->getStatusCode());
+		$this->assertSame([], $handed);
+		$this->assertStringContainsString('points to another target object: engine', $tester->getDisplay());
+		$this->assertStringContainsString('Duplicates planned:   1', $tester->getDisplay());
+		$this->assertStringContainsString('Other target, left alone: 1', $tester->getDisplay());
+		$this->assertStringContainsString('A complete full sweep normally retires the extra object', $tester->getDisplay());
+		$this->assertStringContainsString('Check a pair that stays by hand', $tester->getDisplay());
+	}//end testADryRunReportsTheContractLeftAlone()
+
+	/**
+	 * An apply deletes the same-target duplicate only, and the contract left alone is no shortfall.
+	 *
+	 * @return void
+	 */
+	public function testAnApplyDeletesOnlyTheSameTargetDuplicate(): void {
+		[$tester, $handed] = $this->runCommand(apply: true);
+
+		$this->assertSame(0, $tester->getStatusCode());
+		$this->assertSame([['dup-old']], $handed);
+		$this->assertStringContainsString('Duplicates DELETED:   1', $tester->getDisplay());
+		$this->assertStringContainsString('Other target, left alone: 1', $tester->getDisplay());
+		$this->assertStringContainsString('A complete full sweep normally retires the extra object', $tester->getDisplay());
+		$this->assertStringContainsString('Check a pair that stays by hand', $tester->getDisplay());
+	}//end testAnApplyDeletesOnlyTheSameTargetDuplicate()
+
+	/**
+	 * With nothing but a pair of different targets an apply deletes nothing, reports the pair and succeeds.
+	 *
+	 * @return void
+	 */
+	public function testAnApplyWithOnlyDifferentTargetsDeletesNothing(): void {
+		[$tester, $handed] = $this->runCommand(apply: true, sameTarget: false);
+
+		$this->assertSame(0, $tester->getStatusCode());
+		$this->assertSame([], $handed);
+		$this->assertStringContainsString('points to another target object: engine', $tester->getDisplay());
+	}//end testAnApplyWithOnlyDifferentTargetsDeletesNothing()
+
+	/**
+	 * An apply that deletes fewer contracts than planned still fails.
+	 *
+	 * @return void
+	 */
+	public function testAShortfallStillFails(): void {
+		[$tester] = $this->runCommand(apply: true, removed: []);
+
+		$this->assertSame(1, $tester->getStatusCode());
+		$this->assertStringContainsString('Planned 1 deletions but OpenRegister removed 0', $tester->getDisplay());
+	}//end testAShortfallStillFails()
 }//end class

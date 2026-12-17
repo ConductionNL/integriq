@@ -28,6 +28,7 @@
 namespace OCA\Integriq\Service;
 
 use InvalidArgumentException;
+use OCA\Integriq\Service\Synchronization\ContractDoubles;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -39,11 +40,13 @@ use Symfony\Component\Uid\Uuid;
  * Read/write lifecycle for synchronization contracts.
  *
  * @SuppressWarnings(PHPMD.StaticAccess)
- * @SuppressWarnings(PHPMD.TooManyPublicMethods) 11 against a threshold of 10, and the
- *   eleventh is not a design smell: this class is the contract's CRUD surface, so its
- *   public methods are one-per-lifecycle-operation rather than a grab bag. Splitting it
- *   to satisfy the count would put half the lifecycle behind a second collaborator that
- *   every caller of the first also needs, which is a worse shape than the number.
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The store composes the identifier lookup and the rule for doubles, which it shares with the engine.
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods) 15 against a threshold of 10. Thirteen are
+ *   the contract's CRUD surface, one per lifecycle operation rather than a grab bag;
+ *   `identifiersOf()` and `countObjects()` expose the identifier lookup and a count
+ *   under the same widened filter, so callers that already hold this store do not need
+ *   the lookup as a second collaborator. Splitting it to satisfy the count would put
+ *   half the lifecycle behind a collaborator that every caller of the first also needs.
  */
 class SynchronizationContractService implements SynchronizationContractServiceInterface {
 
@@ -80,13 +83,16 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 */
 	private ?bool $supportsFailIfExists = null;
 
+
 	/**
 	 * Constructor.
 	 *
-	 * @param OrObjectService $orObjectService The OpenRegister object service.
+	 * @param OrObjectService             $orObjectService The OpenRegister object service.
+	 * @param SynchronizationContractKeys $keys            Resolves a synchronization reference to every identifier its contracts are stored under.
 	 */
 	public function __construct(
 		private readonly OrObjectService $orObjectService,
+		private readonly SynchronizationContractKeys $keys,
 	) {
 
 	}//end __construct()
@@ -126,8 +132,13 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-duplicate-synchronization-contracts-are-surfaced-never-silently-removed-req-013
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public function findAllObjects(array $filters = []): array {
+		// A synchronization's contracts are stored under more than one identifier
+		// (the slug a flow names, the engine's uuid); look under all of them.
+		$filters = $this->keys->widen(filters: $filters);
+
 		$config = [
 			'filters' => array_merge(
 				['register' => self::REGISTER, 'schema' => self::SCHEMA],
@@ -149,6 +160,39 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 
 		return array_values(($matches['results'] ?? $matches));
 	}//end findAllObjects()
+
+	/**
+	 * Every identifier the contracts of one synchronization are stored under.
+	 *
+	 * @param string $reference A synchronization reference: uuid, slug or the value a flow names.
+	 *
+	 * @return array<int, string> The identifiers.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	public function identifiersOf(string $reference): array {
+		return $this->keys->forReference(reference: $reference);
+	}//end identifiersOf()
+
+	/**
+	 * Count the contract objects matching the supplied filters, over the same identifiers as findAllObjects().
+	 *
+	 * @param array $filters Additional `filters` payload (register+schema injected).
+	 *
+	 * @return int The number of contracts, only as exact as OpenRegister's count().
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
+	 */
+	public function countObjects(array $filters = []): int {
+		return $this->orObjectService->count(
+			config: [
+				'filters' => array_merge(
+					['register' => self::REGISTER, 'schema' => self::SCHEMA],
+					$this->keys->widen(filters: $filters)
+				),
+			]
+		);
+	}//end countObjects()
 
 	/**
 	 * Find a single contract by id/uuid and return its payload array.
@@ -183,6 +227,8 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @param bool|null $justByOriginId When true, match on origin id only.
 	 *
 	 * @return array|null The contract payload array or null when not found.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public function findBySyncAndOrigin(
 		string $synchronizationId,
@@ -199,11 +245,11 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		}
 
 		$matches = $this->findAllObjects(filters: $filters);
-		if (empty($matches) === true) {
-			return null;
-		}
 
-		return $matches[0]->jsonSerialize();
+		return ContractDoubles::preferred(
+			contracts: array_map(static fn (object $match): array => $match->jsonSerialize(), $matches),
+			ownIdentifiers: $this->identifiersOf(reference: $synchronizationId)
+		);
 	}//end findBySyncAndOrigin()
 
 	/**
@@ -214,14 +260,13 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @param string $originId The origin id.
 	 *
 	 * @return array|null The contract payload array or null when not found.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	public function findByOriginId(string $originId): ?array {
 		$matches = $this->findAllObjects(filters: ['originId' => $originId]);
-		if (empty($matches) === true) {
-			return null;
-		}
 
-		return $matches[0]->jsonSerialize();
+		return ContractDoubles::preferred(contracts: array_map(static fn (object $match): array => $match->jsonSerialize(), $matches));
 	}//end findByOriginId()
 
 	/**

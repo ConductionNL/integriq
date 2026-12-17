@@ -24,6 +24,7 @@ use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\SearchServiceInterface;
+use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationRunProgressServiceInterface;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\Integriq\Settings\IntegriqAdmin;
@@ -70,7 +71,10 @@ class SynchronizationsController extends Controller {
 	 * @param LoggerInterface $logger The logger.
 	 * @param IUserSession $userSession The user session.
 	 * @param ActionAuthServiceInterface $actionAuth The action authorization service.
+	 * @param SynchronizationContractKeys $contractKeys Every identifier a synchronization's contracts are stored under.
 	 * @param SynchronizationRunProgressServiceInterface|null $runProgress The run progress service, for the id of the run just started.
+	 *
+	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Every argument is an injected service.
 	 */
 	public function __construct(
 		$appName,
@@ -81,6 +85,7 @@ class SynchronizationsController extends Controller {
 		private readonly LoggerInterface $logger,
 		private readonly IUserSession $userSession,
 		private readonly ActionAuthServiceInterface $actionAuth,
+		private readonly SynchronizationContractKeys $contractKeys,
 		private readonly ?SynchronizationRunProgressServiceInterface $runProgress = null,
 	) {
 		parent::__construct(appName: $appName, request: $request);
@@ -94,21 +99,26 @@ class SynchronizationsController extends Controller {
 	 * used to be typed `int`, which cast every UUID to a number that no
 	 * contract carries: the list was always empty.
 	 *
+	 * The list holds the contracts stored under any identifier of the synchronization, so also those a flow stored under its slug.
+	 *
 	 * @param string $id The synchronization's UUID.
 	 *
 	 * @return JSONResponse `{results: [...]}`, one row per contract.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-contracts-are-found-under-every-identifier-of-their-synchronization-req-027
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function contracts(string $id): JSONResponse {
 		$matches = $this->orObjectService->findAll(
 			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'synchronization_contract',
-					'synchronizationId' => $id,
-				],
+				'filters' => $this->contractKeys->widen(
+					filters: [
+						'register' => 'integriq',
+						'schema' => 'synchronization_contract',
+						'synchronizationId' => $id,
+					]
+				),
 			]
 		);
 		$contracts = ($matches['results'] ?? $matches);

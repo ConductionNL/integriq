@@ -40,9 +40,11 @@ use OCA\OpenRegister\Exception\ReferentialIntegrityException;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * The purge policy through the real deleteInvalidObjects() and updateTarget().
@@ -72,6 +74,21 @@ class SynchronizationServicePurgeTest extends TestCase {
 	private array $contractLogs = [];
 
 	/**
+	 * What OpenRegister does with a delete: `true` deletes, `false` fails, `gone` fails because the object
+	 * went in the meantime, `unknown` fails and the object cannot be read after it.
+	 *
+	 * @var string
+	 */
+	private string $deleteAnswer = 'true';
+
+	/**
+	 * The messages of the warnings the engine logged.
+	 *
+	 * @var list<string>
+	 */
+	private array $warnings = [];
+
+	/**
 	 * The service under test, built on the given contracts.
 	 *
 	 * @param list<string> $targetIds  One contract per target id; origin id `doc-<target id>`.
@@ -99,7 +116,16 @@ class SynchronizationServicePurgeTest extends TestCase {
 		$orObjectService = $this->getMockBuilder(OrObjectService::class)->disableOriginalConstructor()->getMock();
 		$orObjectService->method('findAll')->willReturn(['results' => $contracts, 'total' => count($contracts)]);
 		$objects['source-uuid-woo'] = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://dms.example.nl', 'enabled' => true], 'source-uuid-woo');
-		$orObjectService->method('find')->willReturnCallback(fn (...$args) => ($objects[(string)$args[0]] ?? null));
+		$orObjectService->method('find')->willReturnCallback(
+			function (...$args) use ($objects) {
+				$wasDeleted = in_array($args[0], array_column($this->deletes, 'uuid'), true);
+				if ($wasDeleted === true && $this->deleteAnswer === 'unknown') {
+					throw new RuntimeException('database went away');
+				}
+
+				return ($wasDeleted === true && $this->deleteAnswer === 'gone') ? null : ($objects[(string)$args[0]] ?? null);
+			}
+		);
 		$orObjectService->method('saveObject')->willReturnCallback(
 			function (...$args) {
 				// A mock callback receives its arguments by position; the
@@ -121,7 +147,7 @@ class SynchronizationServicePurgeTest extends TestCase {
 				}
 
 				$this->deletes[] = $args;
-				return true;
+				return $this->deleteAnswer === 'true';
 			}
 		);
 
@@ -156,13 +182,20 @@ class SynchronizationServicePurgeTest extends TestCase {
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('hasKey')->willReturn(false);
 
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string|\Stringable $message): void {
+				$this->warnings[] = (string)$message;
+			}
+		);
+
 		return new SynchronizationService(
 			$callService,
 			$this->createMock(MappingService::class),
 			$container,
 			$orObjectService,
 			$this->createMock(ObjectService::class),
-			$this->createMock(LoggerInterface::class),
+			$logger,
 			new SynchronizationLogService(ObjectServiceMockBuilder::make($this), $this->createMock(\OCP\IUserSession::class), $this->createMock(\OCP\ISession::class)),
 			$appConfig,
 			$this->createMock(\OCA\Integriq\Service\SynchronizationApprovalGate::class),
@@ -176,10 +209,11 @@ class SynchronizationServicePurgeTest extends TestCase {
 	 * @param list<string>           $stillThere The target ids the source still carries.
 	 * @param bool                   $complete   Whether the fetch was complete.
 	 * @param string                 $syncMode   full or incremental.
+	 * @param string                 $policy     The disappearance policy.
 	 *
 	 * @return array{deleted: int, guard: array|null}
 	 */
-	private function cleanUp(SynchronizationService $service, array $stillThere, bool $complete = true, string $syncMode = 'full'): array {
+	private function cleanUp(SynchronizationService $service, array $stillThere, bool $complete = true, string $syncMode = 'full', string $policy = 'purge'): array {
 		$guardInfo = null;
 		$deleted = $service->deleteInvalidObjects(
 			synchronization: [
@@ -188,7 +222,7 @@ class SynchronizationServicePurgeTest extends TestCase {
 				'targetType' => 'register/schema',
 				'targetId' => '1/2',
 				'syncMode' => $syncMode,
-				'sourceConfig' => ['disappearancePolicy' => 'purge'],
+				'sourceConfig' => ['disappearancePolicy' => $policy],
 			],
 			synchronizedTargetIds: $stillThere,
 			fetchComplete: $complete,
@@ -322,4 +356,43 @@ class SynchronizationServicePurgeTest extends TestCase {
 		$this->assertCount(1, $this->contractLogs, 'The refusal is on the contract log.');
 		$this->assertSame('purge_refused', $this->contractLogs[0]['targetResult']);
 	}//end testARefusedPurgeLeavesTheObjectAndIsListed()
+
+	/**
+	 * The policy, what OpenRegister does with the delete, and whether the contracts must be emptied.
+	 *
+	 * @return array<string, array{0: string, 1: string, 2: bool}>
+	 */
+	public static function deleteAnswers(): array {
+		return [
+			'deleted' => ['delete', 'true', true],
+			'not deleted, still there' => ['delete', 'false', false],
+			'not deleted, already gone' => ['delete', 'gone', true],
+			'not deleted, cannot be read' => ['delete', 'unknown', false],
+			'purged' => ['purge', 'true', true],
+			'not purged, still there' => ['purge', 'false', false],
+			'not purged, already gone' => ['purge', 'gone', true],
+		];
+	}//end deleteAnswers()
+
+	/**
+	 * Both contracts of a target are emptied only when the target is really gone.
+	 *
+	 * @param string $policy    The disappearance policy.
+	 * @param string $answer    What OpenRegister does with the delete.
+	 * @param bool   $isEmptied Whether the contracts must lose their target.
+	 *
+	 * @return void
+	 */
+	#[DataProvider('deleteAnswers')]
+	public function testContractsAreEmptiedOnlyWhenTheTargetIsGone(string $policy, string $answer, bool $isEmptied): void {
+		$this->deleteAnswer = $answer;
+
+		$result = $this->cleanUp($this->service(['pub-a', 'pub-b', 'pub-b']), ['pub-a'], policy: $policy);
+
+		$this->assertCount(1, $this->deletes);
+		$this->assertSame($isEmptied === true ? [null, null] : [], array_column($this->contracts, 'targetId'));
+		$counted = ($policy === 'purge') ? $result['guard']['purgedCount'] : $result['deleted'];
+		$this->assertSame((int)$isEmptied, $counted);
+		$this->assertCount($isEmptied === true ? 0 : 1, $this->warnings);
+	}//end testContractsAreEmptiedOnlyWhenTheTargetIsGone()
 }//end class

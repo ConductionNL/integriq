@@ -61,6 +61,13 @@ class DeletionRun {
 	public ?array $keptTargetIds = [];
 
 	/**
+	 * The origin ids the run saw in the source, empty when the caller does not know them.
+	 *
+	 * @var string[]
+	 */
+	public array $seenOriginIds = [];
+
+	/**
 	 * Whether deletion is restricted to the identifiers in $data.
 	 *
 	 * @var boolean
@@ -145,9 +152,9 @@ class DeletionRun {
 	public array $purgeInfo = ['purgedCount' => 0, 'purgeRefusals' => []];
 
 	/**
-	 * The contracts being retired, by target id.
+	 * The contracts being retired: per target id, every contract that names it.
 	 *
-	 * @var array
+	 * @var array<array-key, array<int, array>>
 	 */
 	public array $contractsByTargetId = [];
 }//end class

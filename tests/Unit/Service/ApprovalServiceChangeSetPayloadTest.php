@@ -127,6 +127,32 @@ class ApprovalServiceChangeSetPayloadTest extends TestCase {
 	}//end testThePausedRequestWithItsChangeSetIsAcceptedByTheRegister()
 
 	/**
+	 * A forced run's request carries the override, and the register accepts it;
+	 * a run without it stores no key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 */
+	public function testAForcedRequestCarriesTheOverride(): void {
+		foreach ([true, false] as $forceDeletion) {
+			$this->gate->suspendForSynchronization(
+				synchronizationId: self::SYNC_ID,
+				approverGroup: 'admin',
+				onReject: 'error',
+				onTimeout: 'error',
+				ttlSeconds: 3600,
+				changeSet: $this->changeSet(),
+				forceDeletion: $forceDeletion
+			);
+		}
+
+		$this->assertTrue($this->saved[0]['forceDeletion']);
+		$this->assertArrayNotHasKey('forceDeletion', $this->saved[1]);
+		$this->assertSame([], RegisterSchemaValidator::errors('approval_request', $this->saved[0]));
+	}//end testAForcedRequestCarriesTheOverride()
+
+	/**
 	 * A superseded request records `superseded` and the new request, and the
 	 * register accepts it.
 	 *

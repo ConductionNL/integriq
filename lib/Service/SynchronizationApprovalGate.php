@@ -110,8 +110,12 @@ class SynchronizationApprovalGate {
 	 * @param array $changeSet What the run would create, change and remove
 	 *                         (ChangeSetBuilder::build()); stored as
 	 *                         `snapshot.changeSet` with its `fingerprint`.
+	 * @param bool $forceDeletion Whether the run that asks overrides the deletion-ratio
+	 *                            guard; the approve then runs with the same override.
 	 *
 	 * @return ObjectEntity The created, `pending` approval_request.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $forceDeletion is stored as data on the request, not a branch in this method's behaviour.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
@@ -123,6 +127,7 @@ class SynchronizationApprovalGate {
 		string $onTimeout,
 		int $ttlSeconds,
 		array $changeSet = [],
+		bool $forceDeletion = false,
 	): ObjectEntity {
 		$now = new DateTime();
 		$expiresAt = (clone $now)->add(new DateInterval('PT' . max($ttlSeconds, 1) . 'S'));
@@ -148,6 +153,11 @@ class SynchronizationApprovalGate {
 		if ($changeSet !== []) {
 			$object['snapshot'] = ['changeSet' => $changeSet];
 			$object['fingerprint'] = (string)($changeSet['fingerprint'] ?? '');
+		}
+
+		// The approve runs with the same override, so it removes what the change set shows.
+		if ($forceDeletion === true) {
+			$object['forceDeletion'] = true;
 		}
 
 		$record = $this->objectService->saveObject(

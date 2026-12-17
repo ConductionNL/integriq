@@ -29,6 +29,7 @@ use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationApprovalGate;
+use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationLogService;
 use OCA\Integriq\Service\SynchronizationService;
@@ -36,6 +37,7 @@ use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Exception\ObjectExistsException;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
@@ -217,8 +219,9 @@ class SynchronizationContractFirstTest extends TestCase {
 						continue;
 					}
 
+					// A list is an IN filter, as OpenRegister reads it.
 					if (isset($filters['synchronizationId']) === true
-						&& ($payload['synchronizationId'] ?? null) !== $filters['synchronizationId']
+						&& in_array(($payload['synchronizationId'] ?? null), (array)$filters['synchronizationId'], true) === false
 					) {
 						continue;
 					}
@@ -238,7 +241,7 @@ class SynchronizationContractFirstTest extends TestCase {
 		$logger->method('error')->willReturnCallback($capture);
 
 		$this->lockingProvider = $this->createMock(ILockingProvider::class);
-		$contractService = new SynchronizationContractService($this->orObjectService);
+		$contractService = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService, $logger, $this->createMock(ITimeFactory::class)));
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id) => match ($id) {

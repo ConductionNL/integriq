@@ -16,11 +16,14 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as ORObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Utility\ITimeFactory;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 /**
  * Tests for the OpenRegister-backed contract lifecycle service.
@@ -46,7 +49,7 @@ class SynchronizationContractServiceTest extends TestCase {
 		parent::setUp();
 
 		$this->orObjectService = ObjectServiceMockBuilder::make($this);
-		$this->service = new SynchronizationContractService($this->orObjectService);
+		$this->service = new SynchronizationContractService($this->orObjectService, new SynchronizationContractKeys($this->orObjectService, new NullLogger(), $this->createMock(ITimeFactory::class)));
 	}//end setUp()
 
 	/**
@@ -107,6 +110,82 @@ class SynchronizationContractServiceTest extends TestCase {
 		$this->assertCount(1, $result);
 		$this->assertSame($entity, $result[0]);
 	}//end testFindAllObjectsUnwrapsResultsAndInjectsScopeFilters()
+
+	/**
+	 * A synchronization reference is widened to every identifier its contracts can be stored under.
+	 *
+	 * @return void
+	 */
+	public function testFindAllObjectsLooksUpUnderEveryIdentifierOfTheSynchronization(): void {
+		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'xxllnc-convenanten'], '4f696e6a-50d9-4e2f-a92b-20060f602ef3');
+
+		$this->orObjectService->expects($this->once())
+			->method('find')
+			->with(
+				$this->equalTo('xxllnc-convenanten'),
+				$this->equalTo('integriq'),
+				$this->equalTo('synchronization')
+			)
+			->willReturn($synchronization);
+		$this->orObjectService->expects($this->exactly(2))
+			->method('findAll')
+			->with($this->callback(function (array $config): bool {
+				return ($config['filters']['synchronizationId'] ?? null) === ['xxllnc-convenanten', '4f696e6a-50d9-4e2f-a92b-20060f602ef3'];
+			}))
+			->willReturn(['results' => [], 'total' => 0]);
+
+		$this->service->findAllObjects(['synchronizationId' => 'xxllnc-convenanten']);
+		// The second lookup reuses the resolved identifiers.
+		$this->service->findAllObjects(['synchronizationId' => 'xxllnc-convenanten']);
+	}//end testFindAllObjectsLooksUpUnderEveryIdentifierOfTheSynchronization()
+
+	/**
+	 * A uuid reference also finds the contracts a flow stored under the slug.
+	 *
+	 * @return void
+	 */
+	public function testFindAllObjectsAddsTheSlugToAUuidReference(): void {
+		$synchronization = ObjectServiceMockBuilder::objectEntity($this, ['slug' => 'xxllnc-convenanten'], '4f696e6a-50d9-4e2f-a92b-20060f602ef3');
+
+		$this->orObjectService->method('find')->willReturn($synchronization);
+		$this->orObjectService->expects($this->once())
+			->method('findAll')
+			->with($this->callback(function (array $config): bool {
+				return ($config['filters']['synchronizationId'] ?? null) === ['4f696e6a-50d9-4e2f-a92b-20060f602ef3', 'xxllnc-convenanten'];
+			}))
+			->willReturn(['results' => [], 'total' => 0]);
+
+		$this->service->findAllObjects(['synchronizationId' => '4f696e6a-50d9-4e2f-a92b-20060f602ef3']);
+	}//end testFindAllObjectsAddsTheSlugToAUuidReference()
+
+	/**
+	 * A reference that resolves to no synchronization, or fails to, is looked up under itself only.
+	 *
+	 * @return void
+	 */
+	public function testAnUnresolvableReferenceIsLookedUpUnderItselfOnly(): void {
+		$this->orObjectService->method('find')->willReturnCallback(
+			static function (string $id) {
+				if ($id === 'broken') {
+					throw new \RuntimeException('database gone');
+				}
+
+				return null;
+			}
+		);
+		$seen = [];
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			static function (array $config) use (&$seen): array {
+				$seen[] = ($config['filters']['synchronizationId'] ?? null);
+				return ['results' => [], 'total' => 0];
+			}
+		);
+
+		$this->service->findAllObjects(['synchronizationId' => 'unknown-sync']);
+		$this->service->findAllObjects(['synchronizationId' => 'broken']);
+
+		$this->assertSame(['unknown-sync', 'broken'], $seen);
+	}//end testAnUnresolvableReferenceIsLookedUpUnderItselfOnly()
 
 	/**
 	 * find() returns the serialised payload for a single contract.

@@ -80,6 +80,8 @@ A **SynchronizationContract** tracks the state of a single synchronized object:
 | `sourceLastChecked` | Timestamp of the last check against the source |
 | `targetLastChecked` | Timestamp of the last write to the target |
 
+The engine stores a contract under the synchronization's uuid; a flow step stores it under the reference it names, usually the slug. Every lookup searches under both. A slug only counts when OpenRegister returns this synchronization for it, and the answer is read again every five minutes, so a renamed slug is picked up. When two synchronizations share a slug, it leads to neither: the contracts a flow stored under that slug are then not found by the engine or a sweep, and a warning is logged. Give every synchronization its own slug.
+
 ## Sub-Object Support
 
 Related or nested objects inside a parent can be synchronized with their own contracts. Configure `subObjects` in the source configuration with the path to each sub-object and its own synchronization reference. The engine finds and updates existing contracts for sub-objects rather than duplicating them.
@@ -108,10 +110,11 @@ Sources returning XML are automatically parsed into JSON before mapping. Attribu
 
 ## Deletion Safety Guards
 
-The cleanup pass that garbage-collects target objects no longer present in the source is gated by two safety guards (spec REQ-009/REQ-010/REQ-011, change `sync-safety-guardrails`):
+The cleanup pass that garbage-collects target objects no longer present in the source is gated by these safety guards (spec REQ-009/REQ-010/REQ-011, change `sync-safety-guardrails`):
 
 - **Fetch completeness**: when a run's fetch did not complete (a page returned a non-2xx response, the source rate-limited with HTTP 429, or the pagination safety cap was reached while more pages remained), the deletion pass is skipped for that run. A warning is logged and a `SynchronizationDeletionGuardedEvent` is dispatched.
-- **Deletion ratio**: when a complete fetch would still delete more than `sourceConfig.deletionRatioThreshold` (float 0.0–1.0, default `0.10` = 10%) of the synchronization's existing contracts, the deletion pass aborts, logs a warning, and dispatches the same event. For sources that legitimately shrink a lot, either raise the per-synchronization threshold or re-run with the explicit `forceDeletion: true` request parameter on `POST .../synchronizations/{id}/run` — a deliberate, auditable one-off override. `forceDeletion` is distinct from `force` (which only bypasses unchanged-hash skipping and is set automatically by event-driven re-syncs); it never bypasses the fetch-completeness guard.
+- **Deletion ratio**: when a complete fetch would still delete more than `sourceConfig.deletionRatioThreshold` (float 0.0–1.0, default `0.10` = 10%) of the source objects the synchronization has contracts for, the deletion pass aborts, logs a warning, and dispatches the same event. A source object counts once, however many contracts it has. For sources that legitimately shrink a lot, either raise the per-synchronization threshold or re-run with the explicit `forceDeletion: true` request parameter on `POST .../synchronizations/{id}/run` — a deliberate, auditable one-off override. `forceDeletion` is distinct from `force` (which only bypasses unchanged-hash skipping and is set automatically by event-driven re-syncs); it never bypasses the fetch-completeness guard. On a synchronization that requires approval, a forced run pauses like any other: its approval request lists the removals the override allows and records `forceDeletion`, and an approve runs with the same override. Only the accept of that request applies it, and only when the request carries the fingerprint of its preview; a scheduled run never takes the override over from an approval. An approval given without the override does not let a forced run delete past the guard.
+- **Duplicates**: a source object that is still in the source can have two target objects, for example when both a flow and the engine wrote it. The second one is cleaned up only when both really exist in the target register and schema. A sub-object is never a duplicate. Otherwise it stays, `forceDeletion` or not, and a warning is logged.
 
 Additionally, an ad-hoc `source` location passed to the run endpoint that matches no configured Source now resolves to a transient, in-memory source for that call only — it is no longer silently persisted as a new, enabled Source object.
 

@@ -577,9 +577,9 @@ incomplete fetch by the caller catching it.
 
 The system SHALL NOT run `deleteInvalidObjects()`'s garbage-collection pass
 when the preceding fetch for that run was incomplete (REQ-009). When the
-fetch was complete, the system SHALL compare the number of contracts that
-would be deleted (contracts whose target id was not seen in the current run)
-against the total number of existing contracts for that synchronization; when
+fetch was complete, the system SHALL compare the number of source objects that
+disappeared (origin ids with a contract, that the current run neither saw nor kept a target for)
+against the total number of source objects with a contract for that synchronization; when
 this ratio exceeds a configurable per-synchronization threshold
 (`sourceConfig.deletionRatioThreshold`, default `0.10`), the system SHALL
 abort the deletion pass, log a warning-level message, and dispatch a
@@ -591,6 +591,10 @@ override SHALL be a distinct parameter from the pre-existing `force`
 parameter (which bypasses unchanged-hash skipping and is already applied
 automatically by event-driven re-syncs) so that automatic re-syncs can never
 silently bypass this guard.
+
+A source object SHALL count once in this ratio, however many contracts it has (REQ-027). The contract of a sub-object (`sourceConfig.subObjects`) is not a duplicate of a source object with the same origin id: it SHALL count on its own. Only a target the deletion pass would retire SHALL count as disappeared, so a sub-object whose origin id is still in the source, and which therefore stays, SHALL NOT push the ratio over the threshold.
+
+A source object is still there when the run saw its origin id in the source or kept a target of one of its contracts. An item the synchronization's conditions reject does not count as seen, nor does an empty origin id. The system SHALL retire another target of a source object that is still there only when that target and a kept target of that same source object are both confirmed to exist in the target register and schema. A lookup that fails, an object in another register or schema, and a register or schema that cannot be compared all count as "not confirmed". It SHALL check this just before it retires that target, not once for the whole pass. Otherwise the system SHALL leave the target alone, with or without `forceDeletion`, and SHALL log a warning. When the system deletes or purges a target, it SHALL empty the `targetId` of every contract of the synchronization that names it, and a policy that keeps the target SHALL mark every such contract. When OpenRegister reports that it did not delete the target and the target can still exist, the system SHALL leave every such contract as it was, log a warning and not count the target as deleted. For a `nextcloud-table` target, where this existence is not checked, such a row SHALL always be left alone.
 
 @e2e exclude backend deletion-guard internals — covered by PHPUnit, not browser UI
 
@@ -614,8 +618,9 @@ silently bypass this guard.
 
 #### Scenario: deleting more than the default threshold aborts and is logged
 
-- GIVEN a synchronization with 100 existing contracts and a complete fetch
-  that would delete 15 of them (15%, above the 10% default)
+- GIVEN a synchronization with contracts for 100 source objects and a
+  complete fetch that would delete the targets of 15 of them (15%, above
+  the 10% default)
 - WHEN `deleteInvalidObjects()` runs
 - THEN no objects are deleted
 - AND a warning-level log entry and a `SynchronizationDeletionGuardedEvent`
@@ -623,7 +628,7 @@ silently bypass this guard.
 
 #### Scenario: an explicit `forceDeletion` override proceeds past the ratio guard
 
-- GIVEN the same 100-contract/15%-deletion scenario above
+- GIVEN the same 100-source-object/15%-deletion scenario above
 - WHEN the run is invoked with `forceDeletion: true`
 - THEN the 15 objects are deleted as they would have been before this change
 
@@ -631,7 +636,8 @@ silently bypass this guard.
 
 - GIVEN a synchronization with `sourceConfig.deletionRatioThreshold` set to
   `0.5`
-- WHEN a complete fetch would delete 30% of existing contracts
+- WHEN a complete fetch would delete the targets of 30% of the source objects
+  the synchronization has contracts for
 - THEN the deletion proceeds without requiring `forceDeletion` (30% < 50%)
 
 #### Scenario: the deleteRestriction single-object delete path is not ratio-guarded
@@ -642,6 +648,64 @@ silently bypass this guard.
   `$data`
 - THEN the single matching object is deleted regardless of what percentage
   of the synchronization's total contracts it represents
+
+#### Scenario: duplicates do not trip the ratio guard
+
+- GIVEN a synchronization with 5 source objects that each have two contracts with their own target object
+- WHEN a complete run keeps one target per source object
+- THEN the ratio is 0 of 5 and the guard does not trip
+- AND the 5 duplicate target objects are retired, because the 5 kept ones exist
+
+#### Scenario: duplicates do not hide a mass disappearance
+
+- GIVEN a synchronization with 10 source objects that each have two contracts, and 2 objects with one contract that the source no longer returns
+- WHEN a complete run keeps one target for each of the 10 source objects
+- THEN the ratio is 2 of 12, above the 10% default, and no objects are deleted
+- AND the ratio is the same when the run keeps both targets of the 10 source objects
+
+#### Scenario: the only live object of a source object is never retired
+
+- GIVEN source objects that each have a kept contract whose object does not exist (deleted by hand, or claimed and never written) and a second contract whose object does
+- WHEN `deleteInvalidObjects()` runs, with or without `forceDeletion`
+- THEN no existing object is deleted and a warning names the targets that were left alone
+
+#### Scenario: no contract keeps naming a deleted target
+
+- GIVEN a source object with two contracts that name the same target and a third contract with its own target
+- WHEN a run keeps the target of the third contract and retires the other one
+- THEN neither of the first two contracts has a target any more
+- AND the next engine run uses the target of the third contract
+
+#### Scenario: a failed delete leaves the contracts alone
+
+- GIVEN two contracts that name the same target of a source object that disappeared
+- WHEN OpenRegister answers that it did not delete the target, and the target is still there
+- THEN both contracts keep their `targetId`, a warning is logged and 0 objects are counted as deleted
+- AND when the target turns out to be gone already, both contracts lose their `targetId`
+
+#### Scenario: a kept object that goes during the pass protects its double
+
+- GIVEN a source object with a kept target and a second target, and another target whose deletion also deletes the kept one
+- WHEN the pass retires that other target first
+- THEN the second target of the source object is not deleted
+
+#### Scenario: sub-objects are not retired as duplicates
+
+- GIVEN 12 source objects that each contain a sub-object with the origin id of the next source object, written to another schema under the same synchronization
+- WHEN a complete run keeps the targets of all 12 source objects
+- THEN no sub-object of a source object that is still there is deleted, also when another run retires other targets
+
+#### Scenario: spared sub-objects do not trip the guard
+
+- GIVEN a synchronization with 40 source objects and 2 sub-objects that have the origin id of a source object
+- WHEN a complete run no longer finds 3 of the source objects
+- THEN the ratio is 3 of 42, under the 10% default, the 3 objects are deleted, and both sub-objects stay
+
+#### Scenario: an object the run saw but failed to write stays
+
+- GIVEN a source object whose existing contract the run did not find at its lookup, and whose write failed
+- WHEN the deletion pass of that run does find the contract
+- THEN the object is not deleted, because the run saw its origin id and no other object for it exists
 
 ### Requirement: Test runs make no writes (REQ-011)
 
@@ -1700,3 +1764,89 @@ Integriq SHALL support distributing base data from one central store: a synchron
 - **WHEN** the next synchronization run writes a changed value from the source
 - **THEN** both subscriptions receive one CloudEvent for that object's update
 - @e2e exclude event delivery to outside subscribers has no page; covered by the events-cloudevents fan-out tests
+
+### Requirement: Contracts are found under every identifier of their synchronization (REQ-027)
+
+A lookup of a synchronization's contracts SHALL find the contracts stored under
+any identifier of that synchronization: the reference a flow names, its uuid and
+its slug.
+
+The flow nodes (`openconnector.contract`, `openconnector.contract-commit`) store a
+contract under the reference the flow authors (usually the slug, e.g.
+`xxllnc-convenanten`); the engine and the sweep read under the synchronization's
+uuid. Each kind of lookup missed the other's contracts:
+
+- `openconnector.contract-sweep` found **zero** contracts for every flow-run
+  synchronization and deleted nothing, so an object whose source object moved to
+  another synchronization (a Woo case whose category changed) stayed behind in its
+  old schema;
+- a synchronization run by both paths got two contracts, and so two objects, for
+  one source object.
+
+When one origin id has more than one contract, the engine and the `openconnector.contract` step SHALL both choose in this order: a contract of the source object itself before one of a sub-object with the same origin id, a contract whose target object was written, a contract whose object `markEnded` or `keepAndFlag` marked as gone from the source, a contract that only has a target uuid reserved for a write that did not finish (for example `targetLastAction: claimed`), a contract without a target. Between contracts that are equal in this, both SHALL use the oldest contract (by its creation time; one without a creation time goes last), and then the one with the smallest uuid, so the choice never depends on the order the lookup returns contracts in and the engine and the step pick the same contract without a deletion pass. A lookup by origin id alone (`sourceConfig.findContractByOriginIdOnly`) SHALL use a contract of the synchronization itself, under any of its identifiers, before one of another synchronization.
+For a sub-object the engine SHALL use the contract of a sub-object before one of a source object with the same origin id.
+A reference that resolves to no synchronization is looked up under itself only.
+
+When OpenRegister finds no synchronization for the reference or fails to read it, the lookup SHALL use the reference alone for at most 60 seconds before it asks again, and SHALL log a warning for every failure OpenRegister does not report as "not found". An identifier other than the reference and the uuid SHALL count only when looking it up returns this same synchronization; otherwise the lookup SHALL log a warning and leave it out for at most 60 seconds before it checks again. Contracts stored under a slug that several synchronizations have cannot be told apart, so every flow that names that slug shares them, and so does the synchronization OpenRegister returns for that slug, if it returns one.
+
+@e2e exclude backend contract lookup internals — covered by PHPUnit, not browser UI
+
+#### Scenario: the sweep finds the contracts a flow stored under the slug
+
+- **GIVEN** a flow that stored its contracts under the synchronization's slug
+- **WHEN** `openconnector.contract-sweep` runs after a complete fetch that no longer returns one of their source objects
+- **THEN** the lookup under the synchronization's uuid also returns the slug's contracts
+- **AND** the object of the missing source object is retired
+
+#### Scenario: the flow follows a contract the engine stored under the uuid
+
+- **GIVEN** a contract for an origin id stored under the synchronization's uuid
+- **WHEN** a flow naming the synchronization by its slug decides that origin id
+- **THEN** it takes that contract's target and writes no second object
+
+#### Scenario: the engine and the flow pick the same contract without a deletion pass
+
+- **GIVEN** contracts for one origin id under both the slug and the uuid, both with a written target object
+- **WHEN** the flow naming the slug and the engine each decide that origin id, whatever order the lookup returns the contracts in
+- **THEN** both use the older contract, or the one with the smaller uuid when they are equally old
+- **AND** neither writes to the other target object, also in a run that has no deletion pass
+
+#### Scenario: the engine and the flow settle on one object
+
+- **GIVEN** contracts for one origin id under both the slug and the uuid, each with its own target object
+- **WHEN** the flow with its sweep and the engine run in turn
+- **THEN** one target object is left, and it keeps the same uuid in every later run
+- **AND** no run takes the contract whose object was deleted to create a new object
+
+#### Scenario: a destruction notice finds the contract a flow stored under the slug
+
+- **GIVEN** a contract for an origin id stored only under the synchronization's slug
+- **WHEN** the source reports that record as destroyed
+- **THEN** the object of that contract is handled as the synchronization's destruction or disappearance policy says
+- **AND** a contract of another synchronization is never used
+
+#### Scenario: a destruction notice retires the object of every contract of the record
+
+- **GIVEN** a contract of the engine under the uuid and one of a flow under the slug for the same origin id, each with its own target object
+- **WHEN** the source reports that record as destroyed
+- **THEN** both objects are handled as the synchronization's destruction or disappearance policy says
+- **AND** no contract of the record still names an object that was deleted or purged
+
+#### Scenario: the engine and the flow do not mark each other's object as gone
+
+- **GIVEN** a synchronization with the disappearance policy `keepAndFlag` or `markEnded`, and contracts for one origin id under both the slug and the uuid, each with its own target object
+- **WHEN** the flow with its sweep and the engine run in turn
+- **THEN** every run uses the same object, and that object is never marked as gone from the source
+- **AND** when a marked contract is the only one for an origin id that returns, the run uses its object again
+
+#### Scenario: a claimed contract does not replace a written object
+
+- **GIVEN** an engine contract that was claimed but whose object was never written, and a flow contract whose object exists, for one origin id
+- **WHEN** the engine runs
+- **THEN** it updates the flow contract's object and creates no second one
+
+#### Scenario: another synchronization's contract is left alone
+
+- **GIVEN** a synchronization with `findContractByOriginIdOnly` whose own contract has no target, and another synchronization's contract with a live object for the same origin id
+- **WHEN** the synchronization runs
+- **THEN** it uses its own contract, and the other synchronization's contract and object do not change

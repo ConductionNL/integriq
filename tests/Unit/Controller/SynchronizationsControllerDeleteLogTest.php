@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 
 use OCA\Integriq\Controller\SynchronizationsController;
 use OCA\Integriq\Service\ActionAuthService;
+use OCA\Integriq\Service\SynchronizationContractKeys;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\OpenRegister\Service\ObjectService as OrObjectService;
@@ -92,7 +93,8 @@ class SynchronizationsControllerDeleteLogTest extends TestCase {
 			$l,
 			$this->createMock(\Psr\Log\LoggerInterface::class),
 			$this->userSession,
-			$this->actionAuth
+			$this->actionAuth,
+			$this->createMock(SynchronizationContractKeys::class)
 		);
 	}//end setUp()
 
@@ -168,7 +170,8 @@ class SynchronizationsControllerDeleteLogTest extends TestCase {
 			$l,
 			$this->createMock(\Psr\Log\LoggerInterface::class),
 			$userSession,
-			$actionAuth
+			$actionAuth,
+			$this->createMock(SynchronizationContractKeys::class)
 		);
 
 		$response = $controller->deleteLog(7);

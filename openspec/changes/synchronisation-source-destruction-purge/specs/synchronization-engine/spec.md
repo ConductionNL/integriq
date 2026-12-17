@@ -36,11 +36,15 @@ on an incomplete fetch, or past the deletion ratio.
 ### Requirement: A destruction notice purges one object without a full run (REQ-SDP-002)
 
 A ZGW notification with `actie` `destroy`, or a signed call to
-`POST /api/synchronizations/{id}/destroyed`, MUST resolve the one
-synchronization contract whose `originId` names the destroyed record and,
-when the synchronization's `onSourceDestroyed` is `purge`, purge that object
-at once. Otherwise it MUST apply the synchronization's disappearance policy
-to that object. It MUST NOT run a full synchronization and MUST NOT touch an
+`POST /api/synchronizations/{id}/destroyed`, MUST resolve the contracts of the
+synchronization whose `originId` names the destroyed record and, when the
+synchronization's `onSourceDestroyed` is `purge`, purge their object at once.
+Otherwise it MUST apply the synchronization's disappearance policy to it.
+When the record has more than one contract (one of the engine and one of a
+flow, REQ-027), it MUST do so for every object they name, once per object,
+and empty or mark every contract that names it, as a complete run does. The
+contract of a sub-object that shares the origin id is not the record's and
+MUST be left alone, unless the record has no other contract. It MUST NOT run a full synchronization and MUST NOT touch an
 object without a contract. An unsigned or wrongly signed call MUST be refused
 before its body is read.
 

@@ -17,10 +17,27 @@
  * This is a deliberate, human-invoked remediation with a dry run by default —
  * the escape hatch REQ-013 implies, not a hole in it.
  *
- * WHICH ROW SURVIVES. The one with the newest `sourceLastChecked`, because that
- * is the row carrying the freshest `originHash`/`targetHash` and therefore the
- * one that lets the skip test hold on the next run. Ties break on uuid so the
- * choice is deterministic and a dry run predicts exactly what an apply does.
+ * WHICH ROW SURVIVES. A row with a `targetId` goes before one without. Among
+ * those, the one with the newest `sourceLastChecked`, because that is the row
+ * carrying the freshest `originHash`/`targetHash` and therefore the one that
+ * lets the skip test hold on the next run. Ties break on uuid so the choice is
+ * deterministic and a dry run predicts exactly what an apply does.
+ *
+ * This differs from {@see \OCA\Integriq\Service\Synchronization\ContractDoubles::preferred()},
+ * on purpose and without consequence: the rows it deletes point to the
+ * survivor's target or to none, so whichever of them the engine would have
+ * used, the object that stays is the same.
+ *
+ * SUB-OBJECTS. The contract of a sub-object (a target, no `originHash`, not `claimed`) can
+ * share its origin id with a source object. It is grouped on its own, so it never
+ * competes with, or replaces, the source object's contract.
+ *
+ * WHICH ROW IS LEFT ALONE. One that points to another target object than the
+ * survivor. Without its contract no sweep can find that object any more, so the
+ * command only reports the row: one per other object, the rest of the rows that
+ * point to that same object are plain duplicates and go. A complete full sweep
+ * normally retires the extra object, but not for an incremental synchronization
+ * or a policy that keeps objects.
  *
  * Usage:
  *   occ integriq:contracts:dedupe                        # dry run, every synchronization
@@ -92,7 +109,8 @@ class DedupeContracts extends Command {
 		$this->setName(name: 'integriq:contracts:dedupe')
 			->setDescription(
 				'Collapse duplicate SynchronizationContract rows to one per '
-				. '(synchronization, origin), keeping the newest by sourceLastChecked. '
+				. '(synchronization, origin), keeping the newest by sourceLastChecked that has a target. '
+				. 'A duplicate that points to another target object is reported, not deleted. '
 				. 'Dry run unless --apply is given.'
 			)
 			->addOption(
@@ -117,10 +135,15 @@ class DedupeContracts extends Command {
 	 * Pure, so the keep-rule is testable without a database: the caller supplies
 	 * the contract payloads and gets back the uuids that should go.
 	 *
+	 * Of the contracts whose non-empty `targetId` differs from the survivor's, one
+	 * per target is kept: it is the only thing that still points to its object.
+	 * Sub-object contracts are grouped apart from the source object's.
+	 *
 	 * @param array $contracts Contract payload arrays for a single synchronization.
 	 *
-	 * @return array{keep: array<string, string>, delete: string[]} Survivors keyed by
-	 *                                                              "originId", and the uuids to remove.
+	 * @return array{keep: array<string, string>, delete: string[], otherTarget: string[]} Survivors keyed by "originId" (a sub-object's
+	 *                                                                                    as "originId (sub-object)"), the uuids to remove,
+	 *                                                                                    and the uuids left alone for their other target.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-a-contract-is-upserted-on-its-own-identity-req-025
 	 */
@@ -137,39 +160,84 @@ class DedupeContracts extends Command {
 				continue;
 			}
 
-			$byOrigin[$origin][] = [
+			$byOrigin[self::groupOf(contract: $contract, origin: $origin)][] = [
 				'uuid' => $uuid,
 				'checked' => (string)(($contract['sourceLastChecked'] ?? '')),
+				'target' => (string)(($contract['targetId'] ?? '')),
 			];
 		}
 
 		$keep = [];
 		$delete = [];
+		$otherTarget = [];
 
 		foreach ($byOrigin as $origin => $rows) {
-			// Newest sourceLastChecked wins; uuid breaks ties so a dry run and an
-			// apply always choose the same survivor.
-			usort(
-				$rows,
-				static function (array $a, array $b): int {
-					$byChecked = strcmp($b['checked'], $a['checked']);
-					if ($byChecked !== 0) {
-						return $byChecked;
-					}
-
-					return strcmp($b['uuid'], $a['uuid']);
-				}
-			);
+			usort($rows, self::compareRows(...));
 
 			$keep[$origin] = $rows[0]['uuid'];
 
+			$leftAlone = [];
 			foreach (array_slice($rows, 1) as $row) {
+				// The first row for another object is left alone; the rows after it are its duplicates.
+				if ($row['target'] !== '' && $row['target'] !== $rows[0]['target'] && isset($leftAlone[$row['target']]) === false) {
+					$leftAlone[$row['target']] = true;
+					$otherTarget[] = $row['uuid'];
+					continue;
+				}
+
 				$delete[] = $row['uuid'];
 			}
 		}
 
-		return ['keep' => $keep, 'delete' => $delete];
+		return ['keep' => $keep, 'delete' => $delete, 'otherTarget' => $otherTarget];
 	}//end planDeletions()
+
+	/**
+	 * The group a contract is deduplicated in: its origin id, apart for a sub-object.
+	 *
+	 * A sub-object's contract has a target but no origin hash. A claimed one has
+	 * no hash yet, and one whose first write failed has no target either.
+	 *
+	 * @param array  $contract The contract payload.
+	 * @param string $origin   Its origin id.
+	 *
+	 * @return string The origin id, or "originId (sub-object)".
+	 */
+	private static function groupOf(array $contract, string $origin): string {
+		$isSubObject = ((string)($contract['originHash'] ?? '') === ''
+			&& ($contract['targetLastAction'] ?? null) !== 'claimed'
+			&& (string)($contract['targetId'] ?? '') !== '');
+		if ($isSubObject === true) {
+			return $origin . ' (sub-object)';
+		}
+
+		return $origin;
+	}//end groupOf()
+
+	/**
+	 * Order two contracts of one origin, the one to keep first.
+	 *
+	 * A row with a target wins, then the newest sourceLastChecked; uuid breaks
+	 * ties so a dry run and an apply always choose the same survivor.
+	 *
+	 * @param array{uuid: string, checked: string, target: string} $a One contract.
+	 * @param array{uuid: string, checked: string, target: string} $b The other contract.
+	 *
+	 * @return int Negative when $a goes first, positive when $b does.
+	 */
+	private static function compareRows(array $a, array $b): int {
+		$byTarget = (($b['target'] !== '') <=> ($a['target'] !== ''));
+		if ($byTarget !== 0) {
+			return $byTarget;
+		}
+
+		$byChecked = strcmp($b['checked'], $a['checked']);
+		if ($byChecked !== 0) {
+			return $byChecked;
+		}
+
+		return strcmp($b['uuid'], $a['uuid']);
+	}//end compareRows()
 
 	/**
 	 * Execute the dedupe.
@@ -198,7 +266,7 @@ class DedupeContracts extends Command {
 
 		$output->writeln(sprintf('%s across %d synchronization(s).', $mode, count($synchronizationIds)));
 
-		$totals = ['scanned' => 0, 'planned' => 0, 'deleted' => 0, 'skipped' => 0, 'affected' => 0];
+		$totals = ['scanned' => 0, 'planned' => 0, 'deleted' => 0, 'skipped' => 0, 'affected' => 0, 'otherTarget' => 0];
 
 		foreach ($synchronizationIds as $synchronizationId) {
 			$this->dedupeOne(
@@ -239,24 +307,30 @@ class DedupeContracts extends Command {
 		$plan = self::planDeletions(contracts: $payloads);
 		$doomed = $plan['delete'];
 
-		if ($doomed === []) {
+		if ($doomed === [] && $plan['otherTarget'] === []) {
 			return;
 		}
 
 		$totals['affected']++;
 		$totals['planned'] += count($doomed);
+		$totals['otherTarget'] += count($plan['otherTarget']);
 
 		$output->writeln(
 			sprintf(
-				'  %s: %d contract(s), %d duplicate(s) to remove, %d origin(s) kept',
+				'  %s: %d contract(s), %d duplicate(s) to remove, %d with another target left alone, %d origin(s) kept',
 				$synchronizationId,
 				count($payloads),
 				count($doomed),
+				count($plan['otherTarget']),
 				count($plan['keep'])
 			)
 		);
 
-		if ($apply === false) {
+		foreach ($plan['otherTarget'] as $uuid) {
+			$output->writeln(sprintf('    left alone, points to another target object: %s', $uuid));
+		}
+
+		if ($apply === false || $doomed === []) {
 			return;
 		}
 
@@ -311,6 +385,16 @@ class DedupeContracts extends Command {
 		$output->writeln(sprintf('Contracts scanned:    %d', $totals['scanned']));
 		$output->writeln(sprintf('Synchronizations hit: %d', $totals['affected']));
 		$output->writeln(sprintf('Duplicates planned:   %d', $totals['planned']));
+		$output->writeln(sprintf('Other target, left alone: %d', $totals['otherTarget']));
+
+		if ($totals['otherTarget'] > 0) {
+			$output->writeln('');
+			$output->writeln(
+				'<comment>Contracts that point to another target object are left alone. A complete full sweep normally '
+				. 'retires the extra object; after that, run this command again. Check a pair that stays by hand: the '
+				. 'synchronization may be incremental, or its policy may keep objects.</comment>'
+			);
+		}
 
 		if ($apply === false) {
 			if ($totals['planned'] > 0) {

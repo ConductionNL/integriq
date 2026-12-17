@@ -542,7 +542,8 @@
 		<!-- Remediation for the contract-identity defect fixed in #1311: until then
 		     synchronizeContract() minted a fresh uuid every rerun, so each run created
 		     a contract instead of updating one. This collapses the leftovers to one per
-		     (synchronization, origin), keeping the newest by sourceLastChecked. It is a
+		     (synchronization, origin), keeping the newest by sourceLastChecked that has
+		     a target; one that points to another target object is reported, not deleted. It is a
 		     COMMAND and not engine behaviour on purpose: REQ-013 says duplicates are
 		     surfaced, never silently removed, so this is human-invoked and dry-run by
 		     default. -->

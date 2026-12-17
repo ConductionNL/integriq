@@ -277,6 +277,89 @@ class ContractMatchNodeTest extends TestCase {
 	}//end testFirstContractPerOriginWinsAndIdlessOnesAreDropped()
 
 	/**
+	 * Of two written contracts the flow takes the oldest, as the engine does, not the one under its own reference.
+	 *
+	 * @return void
+	 */
+	public function testTheFlowTakesTheOldestOfTwoWrittenContracts(): void {
+		$this->givenOwner();
+
+		$this->contractService->method('findAllObjects')->willReturn(
+			[
+				$this->contractObject(
+					uuid: 'c-engine',
+					payload: [
+						'uuid' => 'c-engine',
+						'synchronizationId' => '4f696e6a-50d9-4e2f-a92b-20060f602ef3',
+						'originId' => 'o-1',
+						'originHash' => 'stale-hash',
+						'targetId' => 't-engine',
+						'targetHash' => 'th-engine',
+						'created' => '2026-12-01T10:00:00+00:00',
+					]
+				),
+				$this->contractObject(
+					uuid: 'c-flow',
+					payload: [
+						'uuid' => 'c-flow',
+						'synchronizationId' => 'demo-sync',
+						'originId' => 'o-1',
+						'originHash' => 'stale-hash',
+						'targetId' => 't-flow',
+						'targetHash' => 'th-flow',
+						'created' => '2026-12-02T10:00:00+00:00',
+					]
+				),
+			]
+		);
+
+		$out = $this->node->execute(
+			[['json' => ['id' => 'o-1', 'value' => 'new']]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		);
+
+		$this->assertSame('c-engine', $out[0]['json']['contract']['contractUuid']);
+		$this->assertSame('t-engine', $out[0]['json']['contract']['targetId']);
+
+	}//end testTheFlowTakesTheOldestOfTwoWrittenContracts()
+
+	/**
+	 * A contract only the engine stored, under the uuid, is followed: no second object.
+	 *
+	 * @return void
+	 */
+	public function testAnEngineContractIsFollowedWhenTheFlowHasNone(): void {
+		$this->givenOwner();
+
+		$this->contractService->method('findAllObjects')->willReturn(
+			[
+				$this->contractObject(
+					uuid: 'c-engine',
+					payload: [
+						'uuid' => 'c-engine',
+						'synchronizationId' => '4f696e6a-50d9-4e2f-a92b-20060f602ef3',
+						'originId' => 'o-1',
+						'originHash' => 'stale-hash',
+						'targetId' => 't-engine',
+						'targetHash' => 'th-engine',
+					]
+				),
+			]
+		);
+
+		$out = $this->node->execute(
+			[['json' => ['id' => 'o-1', 'value' => 'new']]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		);
+
+		$this->assertSame('update', $out[0]['json']['contract']['outcome']);
+		$this->assertSame('t-engine', $out[0]['json']['contract']['targetId']);
+
+	}//end testAnEngineContractIsFollowedWhenTheFlowHasNone()
+
+	/**
 	 * ONE lookup for the page; create/update/skip/invalid decided per item.
 	 *
 	 * @return void
