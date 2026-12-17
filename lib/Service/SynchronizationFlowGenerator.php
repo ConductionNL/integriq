@@ -666,29 +666,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		string $written,
 		array $synchronization,
 	): array {
-		$contractConfig = [
-			'synchronization' => $reference,
-			'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
-			'hashPosition' => self::KEY_SOURCE,
-			'output' => self::KEY_CONTRACT,
-		];
-		// The legacy engine hashes the hash mapping's output; the step does the same.
-		$hashMapping = trim((string)($synchronization['sourceHashMapping'] ?? ''));
-		if ($hashMapping !== '') {
-			$contractConfig['hashMapping'] = $hashMapping;
-		}
-
-		// The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
-		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
-		if (filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true) {
-			$contractConfig['matchByOriginIdOnly'] = true;
-		}
-
-		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
-		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
-		if ($mapping !== null && $targetMapping !== '') {
-			$contractConfig['mapping'] = $targetMapping;
-		}
+		$contractConfig = $this->contractConfigFor(reference: $reference, idPosition: $idPosition, mapping: $mapping, synchronization: $synchronization);
 
 		return [
 			[
@@ -765,6 +743,47 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		];
 
 	}//end writeNodesFor()
+
+	/**
+	 * The contract-match step's configuration, carrying the legacy engine's hash and lookup options.
+	 *
+	 * @param string      $reference       The synchronization reference.
+	 * @param string      $idPosition      The source object's id path.
+	 * @param object|null $mapping         The resolved mapping, null when unmapped.
+	 * @param array       $synchronization The whole record, for its source options.
+	 *
+	 * @return array<string, mixed> The step configuration.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private function contractConfigFor(string $reference, string $idPosition, ?object $mapping, array $synchronization): array {
+		$contractConfig = [
+			'synchronization' => $reference,
+			'idPosition' => self::KEY_SOURCE . '.' . $idPosition,
+			'hashPosition' => self::KEY_SOURCE,
+			'output' => self::KEY_CONTRACT,
+		];
+		// The legacy engine hashes the hash mapping's output; the step does the same.
+		$hashMapping = trim((string)($synchronization['sourceHashMapping'] ?? ''));
+		if ($hashMapping !== '') {
+			$contractConfig['hashMapping'] = $hashMapping;
+		}
+
+		// The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
+		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
+		if (filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true) {
+			$contractConfig['matchByOriginIdOnly'] = true;
+		}
+
+		// An edited target mapping re-maps unchanged objects, as the legacy skip test does.
+		$targetMapping = trim((string)($synchronization['sourceTargetMapping'] ?? ''));
+		if ($mapping !== null && $targetMapping !== '') {
+			$contractConfig['mapping'] = $targetMapping;
+		}
+
+		return $contractConfig;
+
+	}//end contractConfigFor()
 
 	/**
 	 * The step that names the target id this pass REACHED, written or skipped.
