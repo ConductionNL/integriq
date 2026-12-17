@@ -51,9 +51,9 @@ function paneElement(sourceId = 'mailbox-1') {
 	const root = document.createElement('main')
 	const config = JSON.stringify({ sourceId, strings: STRINGS })
 	root.innerHTML =
-		'<script type="application/json">' +
-		config +
-		'</script><p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
+		'<script type="application/json">'
+		+ config
+		+ '</script><p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
 	return root
 }
 
