@@ -18,7 +18,7 @@ import {
 	emptyCaseType,
 	payloadFromDraft,
 	refusalMessage,
-} from '@/views/admin/dsoActivityMapping.js'
+} from '@/views/admin/activityMappingForm.js'
 
 const golden = goldenFile(
 	new URL('./golden/dsoActivityMapping.json', import.meta.url),
