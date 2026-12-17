@@ -337,7 +337,9 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		return [
 			'credential_issuer' => 'openconnector',
-			'credential_configuration_ids' => [($data['credentialConfigurationId'] ?? (new EudiOfferInput())->defaultConfigurationId(format: $data['format']))],
+			'credential_configuration_ids' => [
+				($data['credentialConfigurationId'] ?? (new EudiOfferInput())->defaultConfigurationId(format: $data['format'])),
+			],
 			'grants' => [
 				'urn:ietf:params:oauth:grant-type:pre-authorized_code' => $grant,
 			],

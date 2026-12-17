@@ -2666,7 +2666,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param int $status The HTTP status, set to 404 when the object is refused.
 	 * @param array $fixedFilters The endpoint's fixed filters.
 	 *
-	 * @return Entity|array The object, or the error body.
+	 * @return array The object, or the error body.
 	 */
 	private function getSingleObject(
 		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
@@ -2674,7 +2674,7 @@ class EndpointService implements EndpointServiceInterface {
 		array $pathParams,
 		int &$status,
 		array $fixedFilters,
-	): Entity|array {
+	): array {
 		try {
 			$serializedObject = $mapper->find(
 				$pathParams['id'],
