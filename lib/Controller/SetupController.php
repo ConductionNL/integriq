@@ -239,26 +239,9 @@ class SetupController extends Controller {
 	 * @spec openspec/changes/archive/2026-10-07-wizard-dataset-card-load/specs/first-time-setup/spec.md
 	 */
 	private function loadDataset(string $actionId): JSONResponse {
-		$picked = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
-
-		// The card's Load button names its dataset in the body. An older wizard
-		// posts nothing and relies on the choice stored a step earlier. Nothing
-		// is stored before the load succeeds: a failed load must leave the step
-		// open for an operator who asked for data and got none.
-		$posted = $this->request->getParam('dataset');
-		if ($posted !== null) {
-			$refusal = $this->refuseDataset(value: $posted);
-			if ($refusal !== null) {
-				return $refusal;
-			}
-
-			$picked = (string)$posted;
-		}
-
-		// The legacy id carries no answer, so it means the shipped dataset. A
-		// caller that posts it has said which one by posting it.
-		if ($actionId === 'install-demo-data' && $picked === '') {
-			$picked = DemoDataServiceInterface::DEMO_DATASET;
+		$picked = $this->pickedDataset(actionId: $actionId);
+		if ($picked instanceof JSONResponse) {
+			return $picked;
 		}
 
 		// 🔴 NO SILENT DEFAULT. Importing here because the operator clicked Run
@@ -318,6 +301,38 @@ class SetupController extends Controller {
 		);
 
 	}//end loadDataset()
+
+	/**
+	 * The dataset a load asks for: the posted one, else the stored choice, else for the legacy id the shipped one.
+	 *
+	 * The card's Load button names its dataset in the body. An older wizard
+	 * posts nothing and relies on the choice stored a step earlier. Nothing
+	 * is stored before the load succeeds: a failed load must leave the step
+	 * open for an operator who asked for data and got none.
+	 *
+	 * @param string $actionId The step action id.
+	 *
+	 * @return string|JSONResponse The dataset id ('' when none is chosen), or the refusal of a posted id.
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-wizard-dataset-card-load/specs/first-time-setup/spec.md
+	 */
+	private function pickedDataset(string $actionId): string|JSONResponse {
+		$posted = $this->request->getParam('dataset');
+		if ($posted !== null) {
+			return $this->refuseDataset(value: $posted) ?? (string)$posted;
+		}
+
+		$picked = $this->appConfig->getValueString(AppIdentity::APP_ID, self::DATASET_KEY, '');
+
+		// The legacy id carries no answer, so it means the shipped dataset. A
+		// caller that posts it has said which one by posting it.
+		if ($actionId === 'install-demo-data' && $picked === '') {
+			return DemoDataServiceInterface::DEMO_DATASET;
+		}
+
+		return $picked;
+
+	}//end pickedDataset()
 
 	/**
 	 * Refuse a dataset id no dataset answers to.
