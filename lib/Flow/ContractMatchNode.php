@@ -203,6 +203,19 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function configForm(): array {
+		return array_merge(
+			$this->identityFields(),
+			$this->mappingFields(),
+			[FlowNodeSupport::onErrorField(l10n: $this->l10n)]
+		);
+	}//end configForm()
+
+	/**
+	 * The synchronization and id path fields of the configuration form.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function identityFields(): array {
 		return [
 			[
 				'key' => 'synchronization',
@@ -226,6 +239,16 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 					'Dot-path to the value the change hash is computed over. Leave empty to hash the whole item.'
 				),
 			],
+		];
+	}//end identityFields()
+
+	/**
+	 * The hash, mapping and output fields of the configuration form.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function mappingFields(): array {
+		return [
 			[
 				'key' => 'hashMapping',
 				'label' => $this->l10n->t('Hash mapping'),
@@ -259,9 +282,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 				'type' => 'text',
 				'help' => $this->l10n->t('Item key the decision block is written under. Defaults to "contract".'),
 			],
-			FlowNodeSupport::onErrorField(l10n: $this->l10n),
 		];
-	}//end configForm()
+	}//end mappingFields()
 
 	/**
 	 * Reject a configuration the author cannot have meant, at flow-save time.

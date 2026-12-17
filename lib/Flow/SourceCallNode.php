@@ -285,8 +285,16 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function configForm(): array {
+		return array_merge([$this->sourceField()], $this->requestFields(), $this->responseFields());
+	}//end configForm()
+
+	/**
+	 * The endpoint and method fields of the configuration form.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function requestFields(): array {
 		return [
-			$this->sourceField(),
 			[
 				'key' => 'endpoint',
 				'label' => $this->l10n->t('Endpoint'),
@@ -299,6 +307,16 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 				'type' => 'text',
 				'help' => $this->l10n->t('The HTTP verb: GET, POST, PUT, PATCH or DELETE. GET when empty.'),
 			],
+		];
+	}//end requestFields()
+
+	/**
+	 * The output, decode, error and concurrency fields of the configuration form.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function responseFields(): array {
+		return [
 			[
 				'key' => 'output',
 				'label' => $this->l10n->t('Field to store the response in'),
@@ -337,7 +355,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 				),
 			],
 		];
-	}//end configForm()
+	}//end responseFields()
 
 	/**
 	 * The `source` field: a picker fed by the app's own sources listing, or a
