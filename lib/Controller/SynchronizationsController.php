@@ -280,6 +280,29 @@ class SynchronizationsController extends Controller {
 		$this->actionAuth->requireAction(user: $user, action: 'synchronization.run');
 
 		$parameters = $this->request->getParams();
+		$options = $this->runOptions(parameters: $parameters);
+
+		try {
+			$synchronization = $this->orObjectService->find(
+				id: $id,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
+				_rbac: false
+			);
+		} catch (DoesNotExistException $e) {
+			return new JSONResponse(data: ['error' => $this->l->t('Not Found')], statusCode: 404);
+		}
+
+		return $this->performRun(synchronization: $synchronization, options: $options);
+	}//end run()
+
+	/**
+	 * Read the run options from the request parameters.
+	 *
+	 * @param array $parameters The request parameters.
+	 *
+	 * @return array The options: test, force, source, data, forceDeletion, triggeredBy.
+	 */
+	private function runOptions(array $parameters): array {
 		$test = filter_var(($parameters['test'] ?? false), FILTER_VALIDATE_BOOLEAN);
 		$force = filter_var(($parameters['force'] ?? false), FILTER_VALIDATE_BOOLEAN);
 		$source = ($parameters['source'] ?? null);
@@ -298,26 +321,35 @@ class SynchronizationsController extends Controller {
 			$triggeredBy = SynchronizationRunProgressServiceInterface::TRIGGER_RERUN;
 		}
 
-		try {
-			$synchronization = $this->orObjectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'synchronization'),
-				_rbac: false
-			);
-		} catch (DoesNotExistException $e) {
-			return new JSONResponse(data: ['error' => $this->l->t('Not Found')], statusCode: 404);
-		}
+		return [
+			'test' => $test,
+			'force' => $force,
+			'source' => $source,
+			'data' => $data,
+			'forceDeletion' => $forceDeletion,
+			'triggeredBy' => $triggeredBy,
+		];
+	}//end runOptions()
 
+	/**
+	 * Run a synchronization and answer with its result or the error.
+	 *
+	 * @param mixed $synchronization The synchronization object.
+	 * @param array $options The run options.
+	 *
+	 * @return JSONResponse The run result or an error response.
+	 */
+	private function performRun(mixed $synchronization, array $options): JSONResponse {
 		// Try to synchronize.
 		try {
 			$logAndContractArray = $this->synchronizationService->synchronize(
 				synchronization: $synchronization,
-				isTest: $test,
-				force: $force,
-				source: $source,
-				data: $data,
-				forceDeletion: $forceDeletion,
-				triggeredBy: $triggeredBy
+				isTest: $options['test'],
+				force: $options['force'],
+				source: $options['source'],
+				data: $options['data'],
+				forceDeletion: $options['forceDeletion'],
+				triggeredBy: $options['triggeredBy']
 			);
 
 			// Run again links the run it started (connection-run-monitoring
@@ -352,8 +384,7 @@ class SynchronizationsController extends Controller {
 				headers: $headers
 			);
 		}//end try
-
-	}//end run()
+	}//end performRun()
 
 	/**
 	 * Clear a Synchronization's stored cursor watermark (REQ-019).
