@@ -667,8 +667,12 @@ class CallService implements CallServiceInterface {
 			'POST' => 'createMethod',
 			'PUT', 'PATCH' => 'updateMethod',
 			'DELETE' => 'destroyMethod',
-			default => ($read === true) ? 'readMethod' : 'listMethod',
+			default => 'listMethod',
 		};
+
+		if ($overrideKey === 'listMethod' && $read === true) {
+			$overrideKey = 'readMethod';
+		}
 
 		if (isset($configuration[$overrideKey]) === true) {
 			return $configuration[$overrideKey];

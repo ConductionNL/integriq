@@ -212,34 +212,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#requirement-credential-offer-creation-is-consumer-gated-and-app-facing-req-eudi-004
 	 */
 	public function createOffer(array $data, string $consumerId): array {
-		$format = ($data['format'] ?? '');
-		if (in_array(needle: $format, haystack: self::SUPPORTED_FORMATS, strict: true) === false) {
-			throw new EudiIssuanceException(
-				message: 'format must be one of: ' . implode(', ', self::SUPPORTED_FORMATS),
-				httpStatus: 400,
-				errorCode: 'invalid_request'
-			);
-		}
-
-		$subjectId = ($data['subjectId'] ?? '');
-		if (is_string($subjectId) === false || $subjectId === '') {
-			throw new EudiIssuanceException(message: 'subjectId is required', httpStatus: 400, errorCode: 'invalid_request');
-		}
-
-		$credentialPayload = ($data['credentialPayload'] ?? null);
-		if ($credentialPayload === null || $credentialPayload === '' || $credentialPayload === []) {
-			throw new EudiIssuanceException(
-				message: 'credentialPayload is required',
-				httpStatus: 400,
-				errorCode: 'invalid_request'
-			);
-		}
-
-		if (is_array($credentialPayload) === true) {
-			$storedPayload = json_encode($credentialPayload, JSON_UNESCAPED_SLASHES);
-		} else {
-			$storedPayload = (string)$credentialPayload;
-		}
+		['format' => $format, 'subjectId' => $subjectId, 'storedPayload' => $storedPayload] = $this->validateOfferInput(data: $data);
 
 		$organisationId = $this->resolveOrganisationId();
 
@@ -301,6 +274,47 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 
 		return ['uuid' => $uuid, 'offerCode' => $preAuthorizedCode];
 	}//end createOffer()
+
+	/**
+	 * Check the caller's offer data and return the format, subject and the payload as it is stored.
+	 *
+	 * @param array $data The offer data: format, subjectId, credentialPayload.
+	 *
+	 * @return array{format: string, subjectId: string, storedPayload: string} The validated values.
+	 *
+	 * @throws EudiIssuanceException When a field is missing or the format is not supported.
+	 */
+	private function validateOfferInput(array $data): array {
+		$format = ($data['format'] ?? '');
+		if (in_array(needle: $format, haystack: self::SUPPORTED_FORMATS, strict: true) === false) {
+			throw new EudiIssuanceException(
+				message: 'format must be one of: ' . implode(', ', self::SUPPORTED_FORMATS),
+				httpStatus: 400,
+				errorCode: 'invalid_request'
+			);
+		}
+
+		$subjectId = ($data['subjectId'] ?? '');
+		if (is_string($subjectId) === false || $subjectId === '') {
+			throw new EudiIssuanceException(message: 'subjectId is required', httpStatus: 400, errorCode: 'invalid_request');
+		}
+
+		$credentialPayload = ($data['credentialPayload'] ?? null);
+		if ($credentialPayload === null || $credentialPayload === '' || $credentialPayload === []) {
+			throw new EudiIssuanceException(
+				message: 'credentialPayload is required',
+				httpStatus: 400,
+				errorCode: 'invalid_request'
+			);
+		}
+
+		$storedPayload = (string)$credentialPayload;
+		if (is_array($credentialPayload) === true) {
+			$storedPayload = json_encode($credentialPayload, JSON_UNESCAPED_SLASHES);
+		}
+
+		return ['format' => $format, 'subjectId' => $subjectId, 'storedPayload' => $storedPayload];
+	}//end validateOfferInput()
 
 	/**
 	 * Default credential_configuration_id for a format when the caller does not supply one.
