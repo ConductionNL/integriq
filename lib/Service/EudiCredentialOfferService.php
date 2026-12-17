@@ -704,6 +704,49 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			throw new EudiIssuanceException(message: 'Missing Bearer access token', httpStatus: 401, errorCode: 'invalid_token');
 		}
 
+		$session = $this->findSessionByToken(bearerAccessToken: $bearerAccessToken);
+
+		$sessionData = $session->getObject();
+
+		$this->assertSessionUsable(sessionData: $sessionData);
+
+		$proofJwt = ($data['proof']['jwt'] ?? '');
+		if (is_string($proofJwt) === false || $proofJwt === '') {
+			throw new EudiIssuanceException(message: 'proof.jwt is required', httpStatus: 400, errorCode: 'invalid_proof');
+		}
+
+		$proof = $this->verifyProof(proofJwt: $proofJwt, expectedNonce: (string)($sessionData['cNonce'] ?? ''));
+
+		$offerEntity = $this->loadSessionOffer(sessionData: $sessionData);
+
+		$offerData = $offerEntity->getObject();
+		$format = ($sessionData['format'] ?? $offerData['format']);
+
+		$credential = $this->credentialFor(format: $format, offerData: $offerData, proof: $proof);
+
+		// Atomically mark the session consumed — a second presentation
+		// (replay) now finds `consumedAt` set above and is rejected.
+		$sessionData['consumedAt'] = (new DateTime())->format('c');
+		$this->saveUnscoped(
+			object: $sessionData,
+			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $session->getUuid())
+		);
+
+		$this->reportClaim(offerId: (string)$offerEntity->getUuid(), offerData: $offerData, format: (string)$format);
+
+		return ['format' => $format, 'credential' => $credential];
+	}//end issueCredential()
+
+	/**
+	 * Find the issuance session a wallet's bearer token belongs to.
+	 *
+	 * @param string $bearerAccessToken The bearer access token.
+	 *
+	 * @return ObjectEntity The session.
+	 *
+	 * @throws EudiIssuanceException When no session matches the token.
+	 */
+	private function findSessionByToken(string $bearerAccessToken): ObjectEntity {
 		$hash = self::hashSecret(value: $bearerAccessToken);
 		$matches = $this->orObjectService->findAll(
 			config: [
@@ -724,8 +767,19 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			throw new EudiIssuanceException(message: 'Invalid access token', httpStatus: 401, errorCode: 'invalid_token');
 		}
 
-		$sessionData = $session->getObject();
+		return $session;
+	}//end findSessionByToken()
 
+	/**
+	 * Refuse an expired or already consumed session.
+	 *
+	 * @param array $sessionData The session data.
+	 *
+	 * @return void
+	 *
+	 * @throws EudiIssuanceException When the session is expired or consumed.
+	 */
+	private function assertSessionUsable(array $sessionData): void {
 		$expiresAt = ($sessionData['expiresAt'] ?? null);
 		if (empty($expiresAt) === false && (new DateTime($expiresAt)) < (new DateTime())) {
 			throw new EudiIssuanceException(message: 'Session has expired', httpStatus: 401, errorCode: 'invalid_token');
@@ -734,14 +788,18 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 		if (empty($sessionData['consumedAt'] ?? null) === false) {
 			throw new EudiIssuanceException(message: 'This session has already issued its credential', httpStatus: 400, errorCode: 'invalid_proof');
 		}
+	}//end assertSessionUsable()
 
-		$proofJwt = ($data['proof']['jwt'] ?? '');
-		if (is_string($proofJwt) === false || $proofJwt === '') {
-			throw new EudiIssuanceException(message: 'proof.jwt is required', httpStatus: 400, errorCode: 'invalid_proof');
-		}
-
-		$proof = $this->verifyProof(proofJwt: $proofJwt, expectedNonce: (string)($sessionData['cNonce'] ?? ''));
-
+	/**
+	 * Load the credential offer a session was created for.
+	 *
+	 * @param array $sessionData The session data.
+	 *
+	 * @return ObjectEntity The offer.
+	 *
+	 * @throws EudiIssuanceException When the offer no longer exists.
+	 */
+	private function loadSessionOffer(array $sessionData): ObjectEntity {
 		$offerId = ($sessionData['offerId'] ?? '');
 		try {
 			$offerEntity = $this->orObjectService->find(
@@ -758,38 +816,36 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 			);
 		}
 
-		$offerData = $offerEntity->getObject();
-		$format = ($sessionData['format'] ?? $offerData['format']);
+		return $offerEntity;
+	}//end loadSessionOffer()
 
+	/**
+	 * Produce the credential for an offer in the session's format.
+	 *
+	 * @param mixed $format The credential format.
+	 * @param array $offerData The offer data.
+	 * @param array $proof The verified proof.
+	 *
+	 * @return mixed The credential.
+	 */
+	private function credentialFor(mixed $format, array $offerData, array $proof): mixed {
 		if ($format === 'jwt_vc_json') {
-			$credential = ($offerData['credentialPayload'] ?? '');
-		} else {
-			$claims = (json_decode((string)($offerData['credentialPayload'] ?? '{}'), true) ?? []);
-			if (is_array($claims) === false) {
-				$claims = [];
-			}
-
-			$credential = $this->buildSdJwtCredential(
-				claims: $claims,
-				organisationId: ($offerData['organisationId'] ?? null),
-				subjectId: (string)($offerData['subjectId'] ?? ''),
-				credentialConfigurationId: (string)($offerData['credentialConfigurationId'] ?? 'open-badges-3'),
-				holderJwk: ($proof['jwk'] ?? null)
-			);
+			return ($offerData['credentialPayload'] ?? '');
 		}
 
-		// Atomically mark the session consumed — a second presentation
-		// (replay) now finds `consumedAt` set above and is rejected.
-		$sessionData['consumedAt'] = (new DateTime())->format('c');
-		$this->saveUnscoped(
-			object: $sessionData,
-			options: RegisterSave::options(register: 'integriq', schema: 'eudi_issuance_session', uuid: $session->getUuid())
+		$claims = (json_decode((string)($offerData['credentialPayload'] ?? '{}'), true) ?? []);
+		if (is_array($claims) === false) {
+			$claims = [];
+		}
+
+		return $this->buildSdJwtCredential(
+			claims: $claims,
+			organisationId: ($offerData['organisationId'] ?? null),
+			subjectId: (string)($offerData['subjectId'] ?? ''),
+			credentialConfigurationId: (string)($offerData['credentialConfigurationId'] ?? 'open-badges-3'),
+			holderJwk: ($proof['jwk'] ?? null)
 		);
-
-		$this->reportClaim(offerId: (string)$offerEntity->getUuid(), offerData: $offerData, format: (string)$format);
-
-		return ['format' => $format, 'credential' => $credential];
-	}//end issueCredential()
+	}//end credentialFor()
 
 	/**
 	 * Tell the offering consumer that the wallet holder claimed the offer.
