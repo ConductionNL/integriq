@@ -91,6 +91,13 @@ class ScimController extends Controller {
 	private ?ObjectEntity $callingConsumer = null;
 
 	/**
+	 * The SCIM discovery documents (RFC 7644 §4).
+	 *
+	 * @var ScimDiscovery
+	 */
+	private readonly ScimDiscovery $discovery;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app id.
@@ -111,6 +118,7 @@ class ScimController extends Controller {
 		private readonly ConsumerPrivilegeGate $privilegeGate,
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->discovery = new ScimDiscovery();
 
 	}//end __construct()
 
@@ -330,7 +338,7 @@ class ScimController extends Controller {
 			return $rejected;
 		}
 
-		return new JSONResponse(ScimDiscovery::serviceProviderConfig(maxResults: ScimDiscovery::MAX_RESULTS));
+		return new JSONResponse($this->discovery->serviceProviderConfig(maxResults: ScimDiscovery::MAX_RESULTS));
 
 	}//end serviceProviderConfig()
 
@@ -350,7 +358,7 @@ class ScimController extends Controller {
 			return $rejected;
 		}
 
-		return $this->discoveryList(resources: ScimDiscovery::resourceTypes());
+		return $this->discoveryList(resources: $this->discovery->resourceTypes());
 
 	}//end resourceTypes()
 
@@ -370,7 +378,7 @@ class ScimController extends Controller {
 			return $rejected;
 		}
 
-		return $this->discoveryList(resources: ScimDiscovery::schemas());
+		return $this->discoveryList(resources: $this->discovery->schemas());
 
 	}//end schemas()
 

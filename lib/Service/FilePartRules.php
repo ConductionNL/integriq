@@ -74,6 +74,8 @@ class FilePartRules {
 	 * @return array|JSONResponse The record with its parts, or the validation answer of the first part refused.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared, pure save-options builder every write uses.
 	 */
 	public function createParts(
 		array $config,

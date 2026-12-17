@@ -151,6 +151,8 @@ final class PassworkSession {
 	 * @return array{accessToken: string, refreshToken: string} The new pair.
 	 *
 	 * @throws PassworkSessionException When Passwork refuses or answers without a pair.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerPassworkCredentialStore::decode() is the one shared, pure parser of the stored token pair.
 	 */
 	private function refresh(string $baseUrl, string $masterKeyHash, array $pair): array {
 		try {
