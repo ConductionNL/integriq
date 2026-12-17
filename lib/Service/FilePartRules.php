@@ -158,7 +158,14 @@ class FilePartRules {
 	 *
 	 * @return array The presented parts, or JSONResponse entries for failed ones.
 	 */
-	private function saveFileParts(array $fileParts, mixed $mapping, string $registerId, string $schemaId, mixed $openRegister, callable $present): array {
+	private function saveFileParts(
+		array $fileParts,
+		mixed $mapping,
+		string $registerId,
+		string $schemaId,
+		mixed $openRegister,
+		callable $present
+	): array {
 		return array_map(
 			function ($filePart) use ($mapping, $registerId, $schemaId, $openRegister, $present) {
 
