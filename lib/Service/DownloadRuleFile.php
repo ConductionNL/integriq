@@ -71,26 +71,12 @@ class DownloadRuleFile {
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	public function find(ObjectEntity $object, array $config, array $parameters): File {
-		$filename = null;
-		if (isset($parameters['filename']) === true) {
-			$filename = $parameters['filename'];
-		}
-
-		if (isset($config['filenamePosition']) === true) {
-			$filename = (new Dot($object->jsonSerialize()))->get($config['filenamePosition']);
-		}
+		$filename = $this->requestedName(object: $object, config: $config, parameters: $parameters);
 
 		// Listed up front, as the endpoint always did (the rule-processor golden records the call order).
 		$found = $this->files->getFiles(object: $object, sharedFilesOnly: false);
 
-		$objectFiles = (array)($object->getFiles() ?? []);
-		if ($filename === null && count($objectFiles) === 1) {
-			$filename = $objectFiles[0]['title'] ?? null;
-		}
-
-		if ($filename === null && count($found) === 1) {
-			$filename = $found[0]->getName();
-		}
+		$filename ??= $this->onlyFileName(object: $object, found: $found);
 
 		if (is_string($filename) === false || $filename === '') {
 			throw new Exception('File could not be determined');
@@ -106,4 +92,49 @@ class DownloadRuleFile {
 		return $file;
 
 	}//end find()
+
+	/**
+	 * The file name the rule or the request asks for: the configured object path wins over `filename`.
+	 *
+	 * @param ObjectEntity $object     The object holding the file.
+	 * @param array        $config     The rule's configuration.
+	 * @param array        $parameters The request parameters (`filename`).
+	 *
+	 * @return mixed The requested name, or null when neither names one.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function requestedName(ObjectEntity $object, array $config, array $parameters): mixed {
+		if (isset($config['filenamePosition']) === true) {
+			return (new Dot($object->jsonSerialize()))->get($config['filenamePosition']);
+		}
+
+		return $parameters['filename'] ?? null;
+
+	}//end requestedName()
+
+	/**
+	 * The name of the object's only file, from its file list first and the stored files second.
+	 *
+	 * @param ObjectEntity $object The object holding the file.
+	 * @param array        $found  The files stored for the object.
+	 *
+	 * @return mixed The name, or null when the object has no single file.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function onlyFileName(ObjectEntity $object, array $found): mixed {
+		$objectFiles = (array)($object->getFiles() ?? []);
+		$filename    = null;
+		if (count($objectFiles) === 1) {
+			$filename = $objectFiles[0]['title'] ?? null;
+		}
+
+		if ($filename === null && count($found) === 1) {
+			$filename = $found[0]->getName();
+		}
+
+		return $filename;
+
+	}//end onlyFileName()
 }//end class
