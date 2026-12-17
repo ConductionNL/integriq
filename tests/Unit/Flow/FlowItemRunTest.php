@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 use OCA\Integriq\Flow\FlowItemRun;
 use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowNodeSupport;
+use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -111,4 +112,31 @@ class FlowItemRunTest extends TestCase {
 			perItem: fn (array $json): never => throw new RuntimeException('boom')
 		);
 	}//end testStopRaisesTheNodeException()
+	/**
+	 * FlowNodeSupport::itemRun writes under the configured output key, else the node's default,
+	 * and hands the step id to the node's failure builder.
+	 *
+	 * @return void
+	 */
+	public function testItemRunReadsTheOutputKeyAndStepId(): void {
+		$node = [
+			'name' => 'TestNode',
+			'id' => 'test.node',
+			'output' => 'fallback',
+			'logger' => $this->createMock(LoggerInterface::class),
+			'failure' => fn (string $stepId, Throwable $error): FlowNodeException => new FlowNodeException(message: $stepId.': '.$error->getMessage()),
+		];
+		$items = [['json' => ['n' => 4]]];
+		$double = fn (array $json): int => $json['n'] * 2;
+
+		$custom = FlowNodeSupport::itemRun(call: new FlowNodeCall(items: $items, config: ['output' => ' doubled ', 'stepId' => 's-9'], context: []), node: $node);
+		$this->assertSame(8, $custom->run(items: $items, perItem: $double)[0]['json']['doubled']);
+
+		$default = FlowNodeSupport::itemRun(call: new FlowNodeCall(items: $items, config: ['output' => '  ', 'stepId' => 's-9'], context: []), node: $node);
+		$this->assertSame(8, $default->run(items: $items, perItem: $double)[0]['json']['fallback']);
+
+		$this->expectException(FlowNodeException::class);
+		$this->expectExceptionMessage('s-9: boom');
+		$custom->run(items: $items, perItem: fn (array $json): never => throw new \RuntimeException('boom'));
+	}//end testItemRunReadsTheOutputKeyAndStepId()
 }//end class
