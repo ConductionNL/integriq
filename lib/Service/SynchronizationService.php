@@ -14555,6 +14555,41 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end generatePlaceholderValues()
 
 	/**
+	 * Build the upload for one entry of a multi-file write_file rule.
+	 *
+	 * @param int|string $key    The entry key, used for the default file name.
+	 * @param mixed      $value  The entry: raw content, or an array with content, filename and label.
+	 * @param array      $config The write_file rule configuration (tags).
+	 *
+	 * @return FileUpload The upload, shared only when it carries tags.
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md
+	 */
+	private function ruleFileUpload(int|string $key, mixed $value, array $config): FileUpload {
+		$content = $value;
+		$fileName = "file_$key";
+		$tags = [];
+
+		if (is_array($value) === true) {
+			$content = $value['content'];
+			$fileName = ($value['filename'] ?? "file_$key");
+
+			// Handle tags from config and value labels.
+			if (isset($value['label']) === true && isset($config['tags']) === true
+				&& in_array(needle: $value['label'], haystack: $config['tags']) === true
+			) {
+				$tags = [$value['label']];
+			}
+		}
+
+		// Merge with configured tags.
+		$allTags = array_unique(array_merge(($config['tags'] ?? []), $tags));
+
+		// Share the file only when there are user-defined tags.
+		return new FileUpload(fileName: $fileName, content: $content, share: (empty($allTags) === false), tags: $allTags);
+	}//end ruleFileUpload()
+
+	/**
 	 * Process a rule to write files.
 	 *
 	 * @param array $rule The OpenRegister rule payload array.
@@ -14601,33 +14636,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
 			$result = [];
 			foreach ($files as $key => $value) {
-				$content = '';
-				$fileName = '';
-				$tags = [];
-
-				// Extract file data.
-				if (is_array($value) === true) {
-					$content = $value['content'];
-					$fileName = $value['filename'] ?? "file_$key";
-
-					// Handle tags from config and value labels.
-					if (isset($value['label']) === true && isset($config['tags']) === true
-						&& in_array(needle: $value['label'], haystack: $config['tags']) === true
-					) {
-						$tags = [$value['label']];
-					}
-				} else {
-					$content = $value;
-					$fileName = "file_$key";
-				}
-
-				// Merge with configured tags.
-				$allTags = array_unique(array_merge(($config['tags'] ?? []), $tags));
-
-				// Determine if we should share the file - only if there are user-defined tags.
-				$shouldShare = (empty($allTags) === false);
-
-				$upload = new FileUpload(fileName: $fileName, content: $content, share: $shouldShare, tags: $allTags);
+				$upload = $this->ruleFileUpload(key: $key, value: $value, config: $config);
 				$result[$key] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 			}//end foreach
 
