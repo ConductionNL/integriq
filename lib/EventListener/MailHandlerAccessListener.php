@@ -68,7 +68,7 @@ class MailHandlerAccessListener implements IEventListener {
 		};
 
 		foreach ($objects as $object) {
-			if ($object instanceof ObjectEntity && MailHandlerAccess::isMailboxSource(object: (array)$object->getObject()) === true) {
+			if ($object instanceof ObjectEntity && $this->access->concernsMailbox(object: (array)$object->getObject()) === true) {
 				$this->access->apply();
 				return;
 			}
