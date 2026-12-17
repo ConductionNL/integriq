@@ -639,7 +639,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			$decision['contractUuid'] = $contractUuid;
 		}
 
-		if (($contract['targetId'] ?? null) !== null && ($contract['targetId'] ?? null) !== '') {
+		if ((string)($contract['targetId'] ?? '') !== '') {
 			$decision['targetId'] = $contract['targetId'];
 		}
 
