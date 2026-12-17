@@ -4319,19 +4319,7 @@ class CallService implements CallServiceInterface {
 		?callable $onHeaders = null,
 		bool $persistLog = true,
 	): PromiseInterface {
-		// A resource sink is the exact defect stream-file-content shipped a fix
-		// for, and it is strictly worse here: with requestAsync() the response
-		// body stream is destructed at a point this caller does not control, so
-		// the handle would close under N concurrent fetches with no deterministic
-		// ordering. Reject it at the boundary rather than let it corrupt a save.
-		if (is_resource($sink) === true) {
-			throw new InvalidArgumentException(
-				'CallService::callAsync() requires a temp-file PATH as its sink, not a stream resource. '
-				. 'Guzzle closes a resource-typed sink when its PSR-7 wrapper is destructed, which under '
-				. 'asynchronous dispatch happens outside the caller\'s control; see '
-				. 'openspec/changes/archive/2026-09-29-parallel-file-fetch/design.md ("The sink is a PATH, never a handle").'
-			);
-		}
+		$this->assertPathSink(sink: $sink);
 
 		// A BROKERED source is dispatched SYNCHRONOUSLY and handed back as an
 		// already-settled promise.
@@ -4395,6 +4383,46 @@ class CallService implements CallServiceInterface {
 			return new FulfilledPromise($prepared['shortCircuit']);
 		}
 
+		return $this->dispatchPreparedAsync(prepared: $prepared, sink: $sink, trace: $trace, onHeaders: $onHeaders);
+
+	}//end callAsync()
+
+	/**
+	 * Refuse a stream-resource sink for an asynchronous call.
+	 *
+	 * @param mixed $sink The sink the caller passed.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the sink is a resource.
+	 */
+	private function assertPathSink(mixed $sink): void {
+		// A resource sink is the exact defect stream-file-content shipped a fix
+		// for, and it is strictly worse here: with requestAsync() the response
+		// body stream is destructed at a point this caller does not control, so
+		// the handle would close under N concurrent fetches with no deterministic
+		// ordering. Reject it at the boundary rather than let it corrupt a save.
+		if (is_resource($sink) === true) {
+			throw new InvalidArgumentException(
+				'CallService::callAsync() requires a temp-file PATH as its sink, not a stream resource. '
+				. 'Guzzle closes a resource-typed sink when its PSR-7 wrapper is destructed, which under '
+				. 'asynchronous dispatch happens outside the caller\'s control; see '
+				. 'openspec/changes/archive/2026-09-29-parallel-file-fetch/design.md ("The sink is a PATH, never a handle").'
+			);
+		}
+	}//end assertPathSink()
+
+	/**
+	 * Dispatch a prepared call asynchronously and chain the settle legs.
+	 *
+	 * @param array $prepared The prepared call.
+	 * @param mixed $sink The temp-file path sink, or null.
+	 * @param ExecutionTraceContext|null $trace The trace context.
+	 * @param callable|null $onHeaders Header callback.
+	 *
+	 * @return PromiseInterface Resolves with the CallLog entity.
+	 */
+	private function dispatchPreparedAsync(array $prepared, mixed $sink, ?ExecutionTraceContext $trace, ?callable $onHeaders): PromiseInterface {
 		$prepared = $this->withTraceParent(prepared: $prepared, trace: $trace);
 		$dispatchConfig = $prepared['config'];
 		$prepared['timeStart'] = microtime(true);
@@ -4426,8 +4454,7 @@ class CallService implements CallServiceInterface {
 			fn ($response) => $this->settleAsyncResponse(prepared: $prepared, response: $response),
 			fn ($reason) => $this->settleAsyncRejection(prepared: $prepared, reason: $reason)
 		);
-
-	}//end callAsync()
+	}//end dispatchPreparedAsync()
 
 	/**
 	 * Fulfilled leg of {@see callAsync()}: record the breaker outcome and run
