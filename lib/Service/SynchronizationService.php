@@ -3015,56 +3015,52 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			&& ($run->fetchInfo['complete'] ?? true) === true
 			&& (string)($run->synchronization['syncMode'] ?? 'full') !== 'incremental'
 		);
-		[$writeForces, $askForces] = $this->gateOverrides(run: $run);
+		$acceptForces = $this->acceptCarriesOverride(run: $run);
+		// Previewed with the override when the run asks for it or the accept carries it.
+		$previewForces = ($run->forceDeletion === true || $acceptForces === true);
 		$changeSet = $this->buildGateChangeSet(
 			synchronization: $run->synchronization,
 			objectList: $run->objectList,
 			removalsAllowed: $removalsAllowed,
-			forceDeletion: $writeForces
+			forceDeletion: $previewForces
 		);
 
 		$superseded = $this->isApprovalSuperseded(approvalRequest: $run->gatedApprovalRequest, fingerprint: $changeSet['fingerprint']);
 		if ($run->gatedApprovalRequest !== null && $superseded === false) {
-			$run->forceDeletion = $writeForces;
+			// Only an approval that allowed the override applies it.
+			$run->forceDeletion = $acceptForces;
 			return true;
 		}
 
-		if ($askForces !== $writeForces) {
-			$changeSet = $this->buildGateChangeSet(
-				synchronization: $run->synchronization,
-				objectList: $run->objectList,
-				removalsAllowed: $removalsAllowed,
-				forceDeletion: $askForces
-			);
-		}
-
-		$this->pauseGatedRun(run: $run, synchronizationId: $synchronizationId, changeSet: $changeSet, superseded: $superseded, forceDeletion: $askForces);
+		$this->pauseGatedRun(run: $run, synchronizationId: $synchronizationId, changeSet: $changeSet, superseded: $superseded, forceDeletion: $previewForces);
 
 		return false;
 	}//end passesApprovalGate()
 
 	/**
-	 * Whether a gated run overrides the deletion-ratio guard: when it writes, and when it asks.
+	 * Whether this run is the accept of an approved request that allowed the deletion-ratio override.
 	 *
-	 * An approved request carries the override it previewed, so a run that passes
-	 * with it removes what was shown. A new request asks for the override when the
-	 * run does, or when the run resumes the forced request whose source changed; a
-	 * scheduled run does not take the override over from an approval.
+	 * The override is honoured only on the accept path (the run names the request
+	 * it resumes) and only on a request that carries the fingerprint of a previewed
+	 * change set. A scheduled run never takes it over from an approval, so a forged
+	 * or left-over request cannot switch the guard off.
 	 *
 	 * @param ExternSyncRun $run The run, with its resolved approval request.
 	 *
-	 * @return array{0: bool, 1: bool} Whether it overrides when it writes, and when it asks.
+	 * @return bool True when the run may delete with the override.
 	 *
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
-	private function gateOverrides(ExternSyncRun $run): array {
+	private function acceptCarriesOverride(ExternSyncRun $run): bool {
 		$request = $run->gatedApprovalRequest;
-		$requestForces = ($request !== null && ($request->getObject()['forceDeletion'] ?? false) === true);
-		$resumesIt = ($requestForces === true && $run->approvalRequestId === (string)$request->getUuid());
-		$runForces = ($run->forceDeletion === true);
+		if ($request === null || $run->approvalRequestId !== (string)$request->getUuid()) {
+			return false;
+		}
 
-		return [($runForces || $requestForces), ($runForces || $resumesIt)];
-	}//end gateOverrides()
+		$stored = $request->getObject();
+
+		return ($stored['forceDeletion'] ?? false) === true && (string)($stored['fingerprint'] ?? '') !== '';
+	}//end acceptCarriesOverride()
 
 	/**
 	 * Checks whether an approval was given for a different change set than this run's.

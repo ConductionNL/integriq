@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service;
 
+use OCA\Integriq\Service\Synchronization\ExternSyncRun;
 use OCA\Integriq\Service\ApprovalService;
 use OCA\Integriq\Service\SynchronizationApprovalGate;
 use OCA\Integriq\Service\CallService;
@@ -528,6 +529,43 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 		$this->assertCount(1, $stored, 'no new request');
 		$this->assertSame(1, $accepted['result']['objects']['deleted'], 'the accept removes what was shown');
 	}//end testAForcedRunPreviewsWhatItsAcceptRemoves()
+
+	/**
+	 * Which approved requests let a run delete with the override.
+	 *
+	 * @return array<string, array{0: array, 1: string|null, 2: bool}>
+	 */
+	public static function overrideProvider(): array {
+		$forced = ['status' => 'approved', 'forceDeletion' => true, 'fingerprint' => 'fp'];
+		return [
+			'the accept of a previewed forced request' => [$forced, 'approval-1', true],
+			'a scheduled run, as anyone could store such a request' => [$forced, null, false],
+			'the accept of another request' => [$forced, 'approval-2', false],
+			'a request without the fingerprint of a preview' => [array_diff_key($forced, ['fingerprint' => true]), 'approval-1', false],
+			'a request without the override' => [array_diff_key($forced, ['forceDeletion' => true]), 'approval-1', false],
+		];
+	}//end overrideProvider()
+
+	/**
+	 * REQ-INAV-003: only the accept of a previewed request that carries the override applies it.
+	 *
+	 * @param array       $request           The approved request.
+	 * @param string|null $approvalRequestId The request the run resumes, if any.
+	 * @param bool        $expected          Whether the run deletes with the override.
+	 *
+	 * @return void
+	 *
+	 * @dataProvider overrideProvider
+	 *
+	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
+	 */
+	public function testOnlyAPreviewedAcceptCarriesTheOverride(array $request, ?string $approvalRequestId, bool $expected): void {
+		$run = new ExternSyncRun();
+		$run->gatedApprovalRequest = ObjectServiceMockBuilder::objectEntity($this, $request, 'approval-1');
+		$run->approvalRequestId = $approvalRequestId;
+
+		$this->assertSame($expected, (new \ReflectionMethod(SynchronizationService::class, 'acceptCarriesOverride'))->invoke($this->service, $run));
+	}//end testOnlyAPreviewedAcceptCarriesTheOverride()
 
 	/**
 	 * REQ-INAV-003: without the override the request lists no removal the
