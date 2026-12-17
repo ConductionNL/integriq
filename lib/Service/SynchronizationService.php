@@ -15228,6 +15228,45 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end appendXmlChild()
 
 	/**
+	 * Claim a contract for a source object that has none yet, before anything is mapped.
+	 *
+	 * CONTRACT FIRST (REQ-021): whatever fails after this point, the mapping
+	 * X -> A can no longer be lost. A test run writes nothing (REQ-011), so the
+	 * caller does not claim for one.
+	 *
+	 * @param ItemRun $item     The item being processed.
+	 * @param array   $contract The contract built for the object.
+	 * @param array   $object   The source object.
+	 * @param string  $originId The origin id.
+	 *
+	 * @return array ['contract' => array, 'skipped' => array|null]; skipped holds the item result when another run claimed it.
+	 */
+	private function claimContractFirst(ItemRun $item, array $contract, array $object, string $originId): array {
+		$heldTargetId = null;
+		$claimed = $this->claimNewContract(synchronization: $item->synchronization, contract: $contract, heldTargetId: $heldTargetId);
+		if ($claimed === null) {
+			return [
+				'contract' => $contract,
+				'skipped' => $this->skipConcurrentlyClaimedItem(item: $item, object: $object, originId: $originId, targetId: $heldTargetId),
+			];
+		}
+
+		// Merged OVER the contract we built, never instead of it: whatever
+		// the save hands back, this object's synchronizationId and originId
+		// stay on the contract, because a contract without them is a lost
+		// mapping all the same.
+		$contract = array_merge($contract, $claimed);
+		if (is_string($contract['targetId'] ?? null) === true && $contract['targetId'] !== '') {
+			$this->claimedTargetIds[$originId] = $contract['targetId'];
+		}
+
+		// A contract the index missed but an earlier run finished is not new.
+		$item->isNewContract = (($claimed['originHash'] ?? null) === null);
+
+		return ['contract' => $contract, 'skipped' => null];
+	}//end claimContractFirst()
+
+	/**
 	 * Process a single object during synchronization.
 	 *
 	 * @param SourceItemRequest $request The run options: synchronization, result so far, flags, run log,
@@ -15275,28 +15314,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$item->isNewContract = is_array($contract) === false;
 		if ($item->isNewContract === true) {
 			$contract = ['synchronizationId' => ($synchronization['id'] ?? null), 'originId' => $originId];
-
-			// CONTRACT FIRST (REQ-021): a source object that has no contract yet
-			// gets one BEFORE anything is mapped or written, so whatever fails after
-			// this point, the mapping X -> A can no longer be lost. A test run
-			// writes nothing (REQ-011), so it claims nothing either.
 			if ($request->isTest === false) {
-				$heldTargetId = null;
-				$claimed = $this->claimNewContract(synchronization: $synchronization, contract: $contract, heldTargetId: $heldTargetId);
-				if ($claimed === null) {
-					return $this->skipConcurrentlyClaimedItem(item: $item, object: $object, originId: (string)$originId, targetId: $heldTargetId);
+				$claim = $this->claimContractFirst(item: $item, contract: $contract, object: $object, originId: (string)$originId);
+				if ($claim['skipped'] !== null) {
+					return $claim['skipped'];
 				}
 
-				// Merged OVER the contract we built, never instead of it: whatever
-				// the save hands back, this object's synchronizationId and originId
-				// stay on the contract, because a contract without them is a lost
-				// mapping all the same.
-				$contract = array_merge($contract, $claimed);
-				if (is_string($contract['targetId'] ?? null) === true && $contract['targetId'] !== '') {
-					$this->claimedTargetIds[(string)$originId] = $contract['targetId'];
-				}
-				// A contract the index missed but an earlier run finished is not new.
-				$item->isNewContract = (($claimed['originHash'] ?? null) === null);
+				$contract = $claim['contract'];
 			}
 		}
 
