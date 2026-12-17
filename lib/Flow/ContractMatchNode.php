@@ -639,11 +639,10 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function isUnchanged(array $contract, string $originHash): bool {
-		return (($contract['originHash'] ?? null) === $originHash
-			&& ($contract['targetId'] ?? null) !== null
-			&& ($contract['targetId'] ?? null) !== ''
-			&& ($contract['targetHash'] ?? null) !== null
-			&& ($contract['targetHash'] ?? null) !== '');
+		$targetId = (string)($contract['targetId'] ?? '');
+		$targetHash = (string)($contract['targetHash'] ?? '');
+
+		return (($contract['originHash'] ?? null) === $originHash && $targetId !== '' && $targetHash !== '');
 	}//end isUnchanged()
 
 	/**
