@@ -789,6 +789,22 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	}//end testDestructionNoticeRetiresTheObjectOfEveryContract()
 
 	/**
+	 * A notice leaves the object of a sub-object that shares the record's origin id alone.
+	 *
+	 * @return void
+	 */
+	public function testDestructionNoticeLeavesASubObjectWithTheSameOriginIdAlone(): void {
+		$this->storeContract(self::SYNC_ID, 'o-1', 'target-engine');
+		$this->storeSubObjectContract('o-1');
+
+		$outcome = $this->service->applySourceDestruction($this->synchronization(), ['o-1'], null);
+
+		$this->assertSame('target-engine', $outcome['targetId']);
+		$this->assertArrayNotHasKey('otherTargets', $outcome);
+		$this->assertContains('sub-o-1', $this->targets, 'the sub-object stays');
+	}//end testDestructionNoticeLeavesASubObjectWithTheSameOriginIdAlone()
+
+	/**
 	 * After a notice no contract of the record still names the object it retired.
 	 *
 	 * @return void

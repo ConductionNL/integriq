@@ -6944,6 +6944,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				static fn (array $match): bool => in_array((string)($match['synchronizationId'] ?? ''), $identifiers, true)
 					&& (string)($match['originId'] ?? '') === (string)$originId
 			);
+			// A sub-object that shares the origin id is not this record (REQ-027), unless it is all there is.
+			$ofSourceObjects = array_filter($own, static fn (array $match): bool => ContractDoubles::isSubObject(contract: $match) === false);
+			if ($ofSourceObjects !== []) {
+				$own = $ofSourceObjects;
+			}
+
 			if ($own !== []) {
 				$preferred = $this->preferredContract(contracts: $own);
 				$others = array_filter($own, static fn (array $match): bool => $match !== $preferred);

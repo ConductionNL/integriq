@@ -306,7 +306,7 @@ class ContractDoubles {
 	 *
 	 * @return bool
 	 */
-	private static function isSubObject(array $contract): bool {
+	public static function isSubObject(array $contract): bool {
 		return (string)($contract['originHash'] ?? '') === '' && ($contract['targetLastAction'] ?? null) !== 'claimed';
 	}//end isSubObject()
 
