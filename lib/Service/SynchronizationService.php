@@ -12933,16 +12933,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}
 
 		try {
-			// Get all rules at once and sort by order.
-			$ruleEntities = array_filter(
-				array_map(
-					fn ($ruleId) => $this->getRuleById(id: $ruleId),
-					$rules
-				)
-			);
-
-			// Sort rules by order.
-			usort($ruleEntities, fn ($a, $b) => ((int)($a['order'] ?? 0)) - ((int)($b['order'] ?? 0)));
+			$ruleEntities = $this->orderedRuleEntities(rules: $rules);
 
 			// Process each rule in order.
 			foreach ($ruleEntities as $rule) {
@@ -12967,23 +12958,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
 				);
 
-				// Process rule based on type.
-				$result = match ($rule['type'] ?? null) {
-					'error' => $this->processErrorRule(rule: $rule),
-					'mapping' => $this->processMappingRule(rule: $rule, data: $data),
-					'synchronization' => $this->processSyncRule(rule: $rule, data: $data),
-					'save_object' => $this->processSaveObjectRule(rule: $rule, data: $data),
-					'fetch_file' => $this->processFetchFileRule(rule: $rule, data: $data, objectId: $objectId),
-					'write_file' => $this->processWriteFileRule(
-						rule: $rule,
-						data: $data,
-						objectId: $objectId,
-						registerId: $registerId,
-						schemaId: $schemaId
-					),
-					'extend_input' => $this->processExtendInputRule(config: ($rule['configuration'] ?? []), data: $data),
-					default => throw new Exception('Unsupported rule type: ' . ($rule['type'] ?? '')),
-				};
+				$result = $this->applyRule(rule: $rule, data: $data, objectId: $objectId, registerId: $registerId, schemaId: $schemaId);
 
 				// If result is JSONResponse, return error immediately.
 				if ($result instanceof JSONResponse) {
@@ -13008,6 +12983,60 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return new JSONResponse(['error' => 'Rule processing failed: ' . $e->getMessage()], 500);
 		}//end try
 	}//end processRules()
+
+	/**
+	 * Resolve the rule ids of a synchronization to rule entities, sorted by order.
+	 *
+	 * @param array $rules The rule ids.
+	 *
+	 * @return array The rule entities in order.
+	 */
+	private function orderedRuleEntities(array $rules): array {
+		// Get all rules at once and sort by order.
+		$ruleEntities = array_filter(
+			array_map(
+				fn ($ruleId) => $this->getRuleById(id: $ruleId),
+				$rules
+			)
+		);
+
+		// Sort rules by order.
+		usort($ruleEntities, fn ($a, $b) => ((int)($a['order'] ?? 0)) - ((int)($b['order'] ?? 0)));
+
+		return $ruleEntities;
+	}//end orderedRuleEntities()
+
+	/**
+	 * Apply one rule to the data, by its type.
+	 *
+	 * @param array $rule The rule.
+	 * @param array $data The data.
+	 * @param string|null $objectId The object id.
+	 * @param int|null $registerId The register id.
+	 * @param int|null $schemaId The schema id.
+	 *
+	 * @return array|JSONResponse The new data, or an error response.
+	 *
+	 * @throws Exception When the rule type is unsupported.
+	 */
+	private function applyRule(array $rule, array $data, ?string $objectId, ?int $registerId, ?int $schemaId): array|JSONResponse {
+		return match ($rule['type'] ?? null) {
+			'error' => $this->processErrorRule(rule: $rule),
+			'mapping' => $this->processMappingRule(rule: $rule, data: $data),
+			'synchronization' => $this->processSyncRule(rule: $rule, data: $data),
+			'save_object' => $this->processSaveObjectRule(rule: $rule, data: $data),
+			'fetch_file' => $this->processFetchFileRule(rule: $rule, data: $data, objectId: $objectId),
+			'write_file' => $this->processWriteFileRule(
+				rule: $rule,
+				data: $data,
+				objectId: $objectId,
+				registerId: $registerId,
+				schemaId: $schemaId
+			),
+			'extend_input' => $this->processExtendInputRule(config: ($rule['configuration'] ?? []), data: $data),
+			default => throw new Exception('Unsupported rule type: ' . ($rule['type'] ?? '')),
+		};
+	}//end applyRule()
 
 
 	/**
