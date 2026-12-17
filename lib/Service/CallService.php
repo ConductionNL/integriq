@@ -284,6 +284,11 @@ class CallService implements CallServiceInterface {
 	 * @param SourcePacer|null $pacer Spaces calls to a paced source (sources-outbound-rate-limit-pacing); no pacing when null.
 	 * @param PassworkSession|null $passworkSession The `passwork-session` login (passwork-source REQ-PWK-001); such a source is refused when null.
 	 *
+	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) One autowired collaborator per
+	 * concern the engine delegates (persistence, brokering, redaction, body capture,
+	 * and three optional source kinds); every call site names its arguments, so a
+	 * parameter object would only move the list.
+	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
 	public function __construct(

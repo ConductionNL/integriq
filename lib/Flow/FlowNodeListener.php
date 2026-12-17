@@ -54,6 +54,9 @@ use OCP\EventDispatcher\IEventListener;
  * per contributed node is the whole job of this class: it is the single
  * registration fan-in, and hiding the nodes behind a collection would trade
  * a visible list for an invisible one.
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The same fan-in: the class
+ * depends on one type per contributed node and does nothing else with them
+ * than hand each to the registry.
  *
  * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/tasks.md#task-1-flow-node-scaffolding-guarded-registration-shared-helpers
  */
