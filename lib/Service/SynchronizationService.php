@@ -16420,74 +16420,99 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}//end try
 
 		return $promise->then(
-			function ($callLog) use ($prepared, $item, $slot, $run) {
-				try {
-					// Runs on the single-threaded promise task queue, so this
-					// OpenRegister write is serialized against every sibling
-					// save even though the fetches overlapped.
-					$filename = $item['filename'];
-					$this->saveFetchedFile(
-						prepared: $prepared,
-						callLog: $callLog,
-						objectId: $item['objectId'],
-						tags: $item['tags'],
-						filename: $filename,
-						published: $item['published'],
-						registerId: $item['registerId']
-					);
-
-					// COUNTED HERE TOO. The concurrent path splits fetch from
-					// save and never goes through fetchFileSafely(), so a tally
-					// kept only there reported "saved: 0, failed: 0" for a run
-					// that had just written 6 files — a counter that is always
-					// zero is worse than none, because it reads as a finding.
-					$this->fileFetchSucceeded++;
-
-					$item['filename'] = $filename;
-					$this->trackFetchedFilename(item: $item, run: $run);
-				} catch (\Throwable $exception) {
-					// A failed SAVE is isolated exactly like a failed fetch: the
-					// remaining files and the object continue.
-					$this->fileFetchFailed++;
-					$this->logger->error(
-						'Failed to save file from endpoint ' . $item['endpoint'] . ': ' . $exception->getMessage(),
-						['exception' => $exception]
-					);
-
-					// The filename is still tracked: cleanup must not delete a
-					// file whose save merely failed this run.
-					$this->trackFetchedFilename(item: $item, run: $run);
-				} finally {
-					$this->releaseFetchSlot(run: $run, slot: $slot);
-				}//end try
-			},
-			function ($reason) use ($item, $slot, $run) {
-				$message = $reason;
-				$exception = null;
-				if ($reason instanceof \Throwable === true) {
-					$message = $reason->getMessage();
-					$exception = $reason;
-				}
-
-				// The REJECTION leg — a download that never arrived. Counted
-				// alongside failed saves so "failed" means "this file is not
-				// there", whichever half of the pipeline lost it.
-				$this->fileFetchFailed++;
-
-				$this->logger->error(
-					'Failed to fetch file from endpoint ' . $item['endpoint'] . ': ' . $message,
-					['exception' => $exception]
-				);
-
-				// Note: we still keep the filename in the tracking array even if
-				// the fetch fails. This prevents cleanup from deleting files that
-				// should exist.
-				$this->trackFetchedFilename(item: $item, run: $run);
-
-				$this->releaseFetchSlot(run: $run, slot: $slot);
-			}
+			fn ($callLog) => $this->settleFetchedFile(run: $run, item: $item, slot: $slot, prepared: $prepared, callLog: $callLog),
+			fn ($reason) => $this->settleFailedFetch(run: $run, item: $item, slot: $slot, reason: $reason)
 		);
 	}//end fetchFileAsync()
+
+	/**
+	 * Save one fetched file on the promise task queue and release its slot.
+	 *
+	 * @param FileFetchRun $run      The file fetch run.
+	 * @param array        $item     The queued file.
+	 * @param int          $slot     The released slot.
+	 * @param array        $prepared The prepared fetch.
+	 * @param mixed        $callLog  The call log of the fetch.
+	 *
+	 * @return void
+	 */
+	private function settleFetchedFile(FileFetchRun $run, array $item, int $slot, array $prepared, mixed $callLog): void {
+		try {
+			// Runs on the single-threaded promise task queue, so this
+			// OpenRegister write is serialized against every sibling
+			// save even though the fetches overlapped.
+			$filename = $item['filename'];
+			$this->saveFetchedFile(
+				prepared: $prepared,
+				callLog: $callLog,
+				objectId: $item['objectId'],
+				tags: $item['tags'],
+				filename: $filename,
+				published: $item['published'],
+				registerId: $item['registerId']
+			);
+
+			// COUNTED HERE TOO. The concurrent path splits fetch from
+			// save and never goes through fetchFileSafely(), so a tally
+			// kept only there reported "saved: 0, failed: 0" for a run
+			// that had just written 6 files — a counter that is always
+			// zero is worse than none, because it reads as a finding.
+			$this->fileFetchSucceeded++;
+
+			$item['filename'] = $filename;
+			$this->trackFetchedFilename(item: $item, run: $run);
+		} catch (\Throwable $exception) {
+			// A failed SAVE is isolated exactly like a failed fetch: the
+			// remaining files and the object continue.
+			$this->fileFetchFailed++;
+			$this->logger->error(
+				'Failed to save file from endpoint ' . $item['endpoint'] . ': ' . $exception->getMessage(),
+				['exception' => $exception]
+			);
+
+			// The filename is still tracked: cleanup must not delete a
+			// file whose save merely failed this run.
+			$this->trackFetchedFilename(item: $item, run: $run);
+		} finally {
+			$this->releaseFetchSlot(run: $run, slot: $slot);
+		}//end try
+	}//end settleFetchedFile()
+
+	/**
+	 * Count and log one rejected download, then release its slot.
+	 *
+	 * @param FileFetchRun $run    The file fetch run.
+	 * @param array        $item   The queued file.
+	 * @param int          $slot   The released slot.
+	 * @param mixed        $reason The rejection.
+	 *
+	 * @return void
+	 */
+	private function settleFailedFetch(FileFetchRun $run, array $item, int $slot, mixed $reason): void {
+		$message = $reason;
+		$exception = null;
+		if ($reason instanceof \Throwable === true) {
+			$message = $reason->getMessage();
+			$exception = $reason;
+		}
+
+		// The REJECTION leg — a download that never arrived. Counted
+		// alongside failed saves so "failed" means "this file is not
+		// there", whichever half of the pipeline lost it.
+		$this->fileFetchFailed++;
+
+		$this->logger->error(
+			'Failed to fetch file from endpoint ' . $item['endpoint'] . ': ' . $message,
+			['exception' => $exception]
+		);
+
+		// Note: we still keep the filename in the tracking array even if
+		// the fetch fails. This prevents cleanup from deleting files that
+		// should exist.
+		$this->trackFetchedFilename(item: $item, run: $run);
+
+		$this->releaseFetchSlot(run: $run, slot: $slot);
+	}//end settleFailedFetch()
 
 	/**
 	 * Build the `on_headers` callback that records one in-flight download's
