@@ -975,12 +975,7 @@ class EventService implements EventServiceInterface {
 			error: null,
 			signed: $delivery->signed
 		);
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $delivery->message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveMessage(messageData: $messageData, uuid: $delivery->message->getUuid());
 	}//end markPushDelivered()
 
 	/**
@@ -1061,12 +1056,7 @@ class EventService implements EventServiceInterface {
 		$messageData['error'] = $held['reason'];
 		$messageData['retryAfter'] = (int)$held['retryAfter'];
 		$messageData['nextAttempt'] = (new DateTime())->modify('+' . (int)$held['retryAfter'] . ' seconds')->format('c');
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
 	}//end deferForQuota()
 
 	/**
@@ -1167,12 +1157,7 @@ class EventService implements EventServiceInterface {
 			retryPolicy: $retryPolicy
 		));
 
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
 
 		if ($messageData['status'] === 'abandoned') {
 			$this->dispatchDeliveryConcluded(
@@ -2578,27 +2563,8 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function recordDeliverySuccess(ObjectEntity $message): void {
-		$messageData = $message->getObject();
 		$now = (new DateTime())->format('c');
-		$priorAttempts = (array)($messageData['attempts'] ?? []);
-
-		$messageData['status'] = 'delivered';
-		$messageData['deliveredAt'] = $now;
-		$messageData['lastAttempt'] = $now;
-		$messageData['nextAttempt'] = null;
-		$messageData['attempts'] = $this->appendAttempt(
-			attempts: $priorAttempts,
-			at: $now,
-			statusCode: null,
-			error: null
-		);
-
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$messageData = $this->concludeAttempt(message: $message, now: $now, fields: ['status' => 'delivered', 'deliveredAt' => $now], error: null);
 
 		$this->dispatchDeliveryConcluded(
 			message: $message,
@@ -2699,27 +2665,8 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function recordConfigurationError(ObjectEntity $message, string $error): void {
-		$messageData = $message->getObject();
 		$now = (new DateTime())->format('c');
-		$priorAttempts = (array)($messageData['attempts'] ?? []);
-
-		$messageData['status'] = 'failed';
-		$messageData['error'] = $error;
-		$messageData['lastAttempt'] = $now;
-		$messageData['nextAttempt'] = null;
-		$messageData['attempts'] = $this->appendAttempt(
-			attempts: $priorAttempts,
-			at: $now,
-			statusCode: null,
-			error: $error
-		);
-
-		$this->objectService->saveObject(
-			object: $messageData,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $message->getUuid()),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->concludeAttempt(message: $message, now: $now, fields: ['status' => 'failed', 'error' => $error], error: $error);
 
 	}//end recordConfigurationError()
 
@@ -3796,4 +3743,50 @@ class EventService implements EventServiceInterface {
 
 		return $this->queueFanOut(event: $event);
 	}//end handleObjectDeleted()
+
+	/**
+	 * Save an event message as the system, without RBAC or multitenancy.
+	 *
+	 * @param array<string, mixed> $messageData The message data.
+	 * @param string|null          $uuid        The message's uuid.
+	 *
+	 * @return void
+	 */
+	private function saveMessage(array $messageData, ?string $uuid): void {
+		$this->objectService->saveObject(
+			object: $messageData,
+			options: RegisterSave::options(register: 'integriq', schema: 'event_message', uuid: $uuid),
+			_rbac: false,
+			_multitenancy: false
+		);
+
+	}//end saveMessage()
+
+	/**
+	 * Record a final attempt without a status code on the message, with no
+	 * next attempt, and save it.
+	 *
+	 * @param ObjectEntity         $message The message.
+	 * @param string               $now     The attempt's time (ISO 8601).
+	 * @param array<string, mixed> $fields  The fields the outcome sets (status, deliveredAt or error).
+	 * @param string|null          $error   The attempt's error, or null.
+	 *
+	 * @return array<string, mixed> The saved message data.
+	 */
+	private function concludeAttempt(ObjectEntity $message, string $now, array $fields, ?string $error): array {
+		$messageData = array_merge($message->getObject(), $fields);
+		$messageData['lastAttempt'] = $now;
+		$messageData['nextAttempt'] = null;
+		$messageData['attempts'] = $this->appendAttempt(
+			attempts: (array)($messageData['attempts'] ?? []),
+			at: $now,
+			statusCode: null,
+			error: $error
+		);
+		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
+
+		return $messageData;
+
+	}//end concludeAttempt()
+
 }//end class
