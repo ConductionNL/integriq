@@ -7804,17 +7804,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			&& is_array($subConfig) === true
 		) {
 			// It's a list of associative objects.
-			foreach ($value as $i => $item) {
-				if (is_array($item) === true) {
-					$value[$i] = $this->replaceRelatedOriginIds(
-						object: $item,
-						config: $subConfig,
-						replaceIdWithTargetId: $replaceIdWithTargetId
-					);
-				}
-			}
-
-			return $value;
+			return $this->replaceRelatedOriginList(items: $value, config: $subConfig, replaceIdWithTargetId: $replaceIdWithTargetId);
 		}
 
 		if ($this->isAssociativeArray(array: $value) === true && is_array($subConfig) === true) {
@@ -7833,6 +7823,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $value;
 	}//end replaceRelatedOriginValue()
+
+	/**
+	 * Replace the origin ids in each nested object of a list; items that are not arrays stay as they are.
+	 *
+	 * @param array $items The list of nested objects.
+	 * @param array $config The config for the nested objects.
+	 * @param bool $replaceIdWithTargetId Whether to replace ids by target ids.
+	 *
+	 * @return array The list with its origin ids replaced.
+	 */
+	private function replaceRelatedOriginList(array $items, array $config, bool $replaceIdWithTargetId): array {
+		foreach ($items as $i => $item) {
+			if (is_array($item) === true) {
+				$items[$i] = $this->replaceRelatedOriginIds(
+					object: $item,
+					config: $config,
+					replaceIdWithTargetId: $replaceIdWithTargetId
+				);
+			}
+		}
+
+		return $items;
+	}//end replaceRelatedOriginList()
 
 	/**
 	 * Replaces a UUID within a string with a mapped target ID using the synchronization mapper.
@@ -13759,17 +13772,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return [];
 		}
 
-		// Resolve the OpenRegister object whose files we want.
-		$contractOriginId = ($contract['originId'] ?? null);
-		$objectId = ($fileUploadConfig['objectId'] ?? $contractOriginId);
-		if ($objectId !== null) {
-			$objectId = str_replace(
-				['{{ originId }}', '{{originId}}'],
-				(string)($contractOriginId ?? ''),
-				(string)$objectId
-			);
-		}
-
+		$objectId = $this->resolveUploadObjectId(fileUploadConfig: $fileUploadConfig, contract: $contract);
 		if (empty($objectId) === true) {
 			return [];
 		}
@@ -13800,6 +13803,29 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return [];
 	}//end resolveUploadFiles()
+
+	/**
+	 * The id of the OpenRegister object whose files are uploaded: the configured one, else the contract's origin id,
+	 * with the originId placeholders filled in.
+	 *
+	 * @param array $fileUploadConfig The fileUpload config of the target.
+	 * @param array $contract The synchronization contract.
+	 *
+	 * @return string|null The object id, null when there is none.
+	 */
+	private function resolveUploadObjectId(array $fileUploadConfig, array $contract): ?string {
+		$contractOriginId = ($contract['originId'] ?? null);
+		$objectId = ($fileUploadConfig['objectId'] ?? $contractOriginId);
+		if ($objectId === null) {
+			return null;
+		}
+
+		return str_replace(
+			['{{ originId }}', '{{originId}}'],
+			(string)($contractOriginId ?? ''),
+			(string)$objectId
+		);
+	}//end resolveUploadObjectId()
 
 	/**
 	 * Build the multipart parts: optionally the object's own fields, then each file.
