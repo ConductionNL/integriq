@@ -2611,33 +2611,7 @@ class EndpointService implements EndpointServiceInterface {
 		array $fixedFilters = [],
 	): Entity|array {
 		if (isset($pathParams['id']) === true && $pathParams['id'] === end($pathParams)) {
-			try {
-				$serializedObject = $mapper->find(
-					$pathParams['id'],
-					extend: ($parameters['extend'] ?? $parameters['_extend'] ?? null)
-				)->jsonSerialize();
-			} catch (DoesNotExistException $e) {
-				$status = 404;
-				return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
-			}
-
-			// REQ-EP-010: the collection path is narrowed by the filters the
-			// endpoint's inputMapping injects; the single-object path fetched by
-			// id with none, so /motions/{id} answered an amendment. An object
-			// that fails the endpoint's declared fixed filters gets the SAME 404
-			// as a missing one, so the answer says nothing about what it is.
-			if ($this->fixedFiltersRefuse(object: $serializedObject, fixedFilters: $fixedFilters) === true) {
-				$status = 404;
-				return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
-			}
-
-			$result = $this->replaceInternalReferences(
-				mapper: $mapper,
-				serializedObject: $serializedObject,
-				extend: $parameters['extend'] ?? $parameters['_extend'] ?? []
-			);
-
-			return $result;
+			return $this->getSingleObject(mapper: $mapper, parameters: $parameters, pathParams: $pathParams, status: $status, fixedFilters: $fixedFilters);
 		} elseif (isset($pathParams['id']) === true) {
 			return $this->getSubResource(mapper: $mapper, pathParams: $pathParams, status: $status, fixedFilters: $fixedFilters);
 		}//end if
@@ -2673,9 +2647,74 @@ class EndpointService implements EndpointServiceInterface {
 
 		$result['results'] = await(all($promises));
 
-		$returnArray = [
-			'count' => $result['total'],
-		];
+		$returnArray = array_merge(
+			['count' => $result['total']],
+			$this->paginationLinks(result: $result, parameters: $parameters, pathParams: $pathParams)
+		);
+
+		$returnArray['results'] = $result['results'];
+
+		return $returnArray;
+	}//end getObjects()
+
+	/**
+	 * Read one object of an endpoint by id, or answer 404.
+	 *
+	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
+	 * @param array $parameters The request parameters.
+	 * @param array $pathParams The path parameters.
+	 * @param int $status The HTTP status, set to 404 when the object is refused.
+	 * @param array $fixedFilters The endpoint's fixed filters.
+	 *
+	 * @return Entity|array The object, or the error body.
+	 */
+	private function getSingleObject(
+		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
+		array $parameters,
+		array $pathParams,
+		int &$status,
+		array $fixedFilters,
+	): Entity|array {
+		try {
+			$serializedObject = $mapper->find(
+				$pathParams['id'],
+				extend: ($parameters['extend'] ?? $parameters['_extend'] ?? null)
+			)->jsonSerialize();
+		} catch (DoesNotExistException $e) {
+			$status = 404;
+			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
+		}
+
+		// REQ-EP-010: the collection path is narrowed by the filters the
+		// endpoint's inputMapping injects; the single-object path fetched by
+		// id with none, so /motions/{id} answered an amendment. An object
+		// that fails the endpoint's declared fixed filters gets the SAME 404
+		// as a missing one, so the answer says nothing about what it is.
+		if ($this->fixedFiltersRefuse(object: $serializedObject, fixedFilters: $fixedFilters) === true) {
+			$status = 404;
+			return ['error' => 'not found', 'message' => "the object with id {$pathParams['id']} does not exist"];
+		}
+
+		$result = $this->replaceInternalReferences(
+			mapper: $mapper,
+			serializedObject: $serializedObject,
+			extend: $parameters['extend'] ?? $parameters['_extend'] ?? []
+		);
+
+		return $result;
+	}//end getSingleObject()
+
+	/**
+	 * Build the next and previous links of a paginated read.
+	 *
+	 * @param array $result The paginated result.
+	 * @param array $parameters The request parameters.
+	 * @param array $pathParams The path parameters.
+	 *
+	 * @return array The `next` and `previous` links that apply.
+	 */
+	private function paginationLinks(array $result, array $parameters, array $pathParams): array {
+		$links = [];
 
 		// OpenRegister pages on `_page`; a plain `page` is read as a property
 		// filter, so a link carrying it answered an empty page (integriq#1075).
@@ -2685,7 +2724,7 @@ class EndpointService implements EndpointServiceInterface {
 			$parameters['_page'] = $result['page'] + 1;
 			$parameters['_path'] = implode('/', $pathParams);
 
-			$returnArray['next'] = $this->urlGenerator->getAbsoluteURL(
+			$links['next'] = $this->urlGenerator->getAbsoluteURL(
 				$this->urlGenerator->linkToRoute(
 					routeName: 'integriq.endpoints.handlePathRead',
 					arguments: $parameters
@@ -2697,7 +2736,7 @@ class EndpointService implements EndpointServiceInterface {
 			$parameters['_page'] = $result['page'] - 1;
 			$parameters['_path'] = implode('/', $pathParams);
 
-			$returnArray['previous'] = $this->urlGenerator->getAbsoluteURL(
+			$links['previous'] = $this->urlGenerator->getAbsoluteURL(
 				$this->urlGenerator->linkToRoute(
 					routeName: 'integriq.endpoints.handlePathRead',
 					arguments: $parameters
@@ -2705,10 +2744,8 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}
 
-		$returnArray['results'] = $result['results'];
-
-		return $returnArray;
-	}//end getObjects()
+		return $links;
+	}//end paginationLinks()
 
 	/**
 	 * Resolve an endpoint's `targetId` to its register and schema ids.
