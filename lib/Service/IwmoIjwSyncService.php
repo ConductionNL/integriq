@@ -218,6 +218,34 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 		}
 
 		$outbound = $this->findByRef(ref: $update['reference']);
+		[$caseReference, $caseRegister, $caseSchema] = $this->recordReturn(update: $update, outbound: $outbound);
+
+		if ($outbound === null || $caseReference === null || $caseRegister === null || $caseSchema === null) {
+			$this->logger->warning(
+				$this->l->t('iWMO/iJW retour kenmerk did not resolve to a linkable case'),
+				['reference' => $update['reference']]
+			);
+			return;
+		}
+
+		$this->updateLinkedCase(
+			caseReference: $caseReference,
+			caseRegister: $caseRegister,
+			caseSchema: $caseSchema,
+			update: $update
+		);
+
+	}//end receiveReturn()
+
+	/**
+	 * Store an inbound return as a message record, linked to its case when the outbound message names one.
+	 *
+	 * @param array $update The translated return.
+	 * @param ObjectEntity|null $outbound The matching outbound message, or null.
+	 *
+	 * @return array{0: string|null, 1: string|null, 2: string|null} The case reference, register and schema.
+	 */
+	private function recordReturn(array $update, ?ObjectEntity $outbound): array {
 		$caseReference = null;
 		$caseRegister = null;
 		$caseSchema = null;
@@ -253,22 +281,8 @@ class IwmoIjwSyncService implements IwmoIjwSyncServiceInterface {
 			_rbac: false
 		);
 
-		if ($outbound === null || $caseReference === null || $caseRegister === null || $caseSchema === null) {
-			$this->logger->warning(
-				$this->l->t('iWMO/iJW retour kenmerk did not resolve to a linkable case'),
-				['reference' => $update['reference']]
-			);
-			return;
-		}
-
-		$this->updateLinkedCase(
-			caseReference: $caseReference,
-			caseRegister: $caseRegister,
-			caseSchema: $caseSchema,
-			update: $update
-		);
-
-	}//end receiveReturn()
+		return [$caseReference, $caseRegister, $caseSchema];
+	}//end recordReturn()
 
 	/**
 	 * Re-attempt every `iwmo_ijw_message` row with `status: failed` or
