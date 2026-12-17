@@ -248,6 +248,51 @@ final class FlowNodeSupport {
 	}//end assertReference()
 
 	/**
+	 * Read an optional dot-path config value, falling back to its default.
+	 *
+	 * @param array $config The step's authored configuration.
+	 * @param string $key The config key.
+	 * @param string $default The default path.
+	 *
+	 * @return string The path to use.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	public static function pathOrDefault(array $config, string $key, string $default): string {
+		$value = trim((string)($config[$key] ?? ''));
+		if ($value === '') {
+			return $default;
+		}
+
+		return $value;
+	}//end pathOrDefault()
+
+	/**
+	 * Reject an optional config key that is set but not a usable dot-path.
+	 *
+	 * @param array $config The step's authored configuration.
+	 * @param string $key The config key.
+	 * @param IL10N $l10n Translations for the rejection message.
+	 *
+	 * @return void
+	 *
+	 * @throws UnexpectedValueException When the value is set but unusable.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	public static function assertOptionalPath(array $config, string $key, IL10N $l10n): void {
+		if (array_key_exists($key, $config) === false) {
+			return;
+		}
+
+		if (is_string($config[$key]) === false || trim($config[$key]) === '') {
+			throw new UnexpectedValueException(
+				$l10n->t('The "%1$s" field must be a non-empty dot-path when set.', [$key])
+			);
+		}
+
+	}//end assertOptionalPath()
+	/**
 	 * Write a node's own summary for this hop onto the run log.
 	 *
 	 * The engine hands a {@see FlowStepReport} through the context and drains
