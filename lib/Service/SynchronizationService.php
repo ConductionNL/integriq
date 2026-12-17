@@ -7715,31 +7715,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				continue;
 			}
 
-			if (is_array($object[$key]) === true
-				&& $this->isAssociativeArray(array: reset($object[$key])) === true
-				&& is_array($subConfig) === true
-			) {
-				// It's a list of associative objects.
-				foreach ($object[$key] as $i => $item) {
-					if (is_array($item) === true) {
-						$object[$key][$i] = $this->replaceRelatedOriginIds(
-							object: $item,
-							config: $subConfig,
-							replaceIdWithTargetId: $replaceIdWithTargetId
-						);
-					}
-				}
-			} elseif ($this->isAssociativeArray(array: $object[$key]) === true && is_array($subConfig) === true) {
-				// Single nested associative object.
-				$object[$key] = $this->replaceRelatedOriginIds(
-					object: $object[$key],
-					config: $subConfig,
-					replaceIdWithTargetId: $replaceIdWithTargetId
-				);
-			} elseif ($subConfig === 'true' && is_string($object[$key]) === true && $replaceIdWithTargetId === false) {
-				// Leaf: value is a string, marked for replacement.
-				$object[$key] = $this->replaceIdInString(value: $object[$key]);
-			}//end if
+			$object[$key] = $this->replaceRelatedOriginValue(
+				value: $object[$key],
+				subConfig: $subConfig,
+				replaceIdWithTargetId: $replaceIdWithTargetId
+			);
 
 			// Replace 'id' at this level if requested, demands originId to be set aswel.
 			if ($replaceIdWithTargetId === true && $key === 'id' && isset($object['originId']) === true && is_string($object['originId']) === true) {
@@ -7752,6 +7732,51 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $object;
 	}//end replaceRelatedOriginIds()
+
+	/**
+	 * Replace the origin ids inside one value of an object: a list of nested objects, one nested object, or a marked leaf string.
+	 *
+	 * @param mixed $value The value under one config key.
+	 * @param mixed $subConfig The config for that key: an array for nested objects, 'true' for a leaf.
+	 * @param bool $replaceIdWithTargetId Whether to replace ids by target ids.
+	 *
+	 * @return mixed The value with its origin ids replaced.
+	 */
+	private function replaceRelatedOriginValue(mixed $value, mixed $subConfig, bool $replaceIdWithTargetId): mixed {
+		if (is_array($value) === true
+			&& $this->isAssociativeArray(array: reset($value)) === true
+			&& is_array($subConfig) === true
+		) {
+			// It's a list of associative objects.
+			foreach ($value as $i => $item) {
+				if (is_array($item) === true) {
+					$value[$i] = $this->replaceRelatedOriginIds(
+						object: $item,
+						config: $subConfig,
+						replaceIdWithTargetId: $replaceIdWithTargetId
+					);
+				}
+			}
+
+			return $value;
+		}
+
+		if ($this->isAssociativeArray(array: $value) === true && is_array($subConfig) === true) {
+			// Single nested associative object.
+			return $this->replaceRelatedOriginIds(
+				object: $value,
+				config: $subConfig,
+				replaceIdWithTargetId: $replaceIdWithTargetId
+			);
+		}
+
+		if ($subConfig === 'true' && is_string($value) === true && $replaceIdWithTargetId === false) {
+			// Leaf: value is a string, marked for replacement.
+			return $this->replaceIdInString(value: $value);
+		}
+
+		return $value;
+	}//end replaceRelatedOriginValue()
 
 	/**
 	 * Replaces a UUID within a string with a mapped target ID using the synchronization mapper.
@@ -7811,43 +7836,59 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 			$propertyData = $targetObject[$propertyName];
 
-			// If property data is an array of subObjects, iterate and process.
-			if (is_array($propertyData) === true && $this->isAssociativeArray(array: $propertyData) === true) {
-				if (isset($propertyData['originId']) === true) {
-					$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $propertyData);
-				}
-
-				// Recursively process any nested subObjects within the associative array.
-				foreach ($propertyData as $key => $value) {
-					if (is_array($value) === true && isset($subObjectConfig['subObjects']) === true) {
-						$this->updateContractsForSubObjects(
-							subObjectsConfig: $subObjectConfig['subObjects'],
-							synchronizationId: $synchronizationId,
-							targetObject: [$key => $value]
-						);
-					}
-				}
+			if (is_array($propertyData) === false) {
+				continue;
 			}
 
-			// Process if it's an indexed array (list) of associative arrays.
-			if (is_array($propertyData) === true && $this->isAssociativeArray(array: $propertyData) === false) {
-				foreach ($propertyData as $subObjectData) {
-					if (is_array($subObjectData) === true && isset($subObjectData['originId']) === true) {
-						$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $subObjectData);
-					}
+			if ($this->isAssociativeArray(array: $propertyData) === true) {
+				$this->updateContractsForSubObject(subObjectConfig: $subObjectConfig, synchronizationId: $synchronizationId, propertyData: $propertyData);
+				continue;
+			}
 
-					// Recursively process nested sub-objects.
-					if (is_array($subObjectData) === true && isset($subObjectConfig['subObjects']) === true) {
-						$this->updateContractsForSubObjects(
-							subObjectsConfig: $subObjectConfig['subObjects'],
-							synchronizationId: $synchronizationId,
-							targetObject: $subObjectData
-						);
-					}
+			// Process an indexed array (list) of associative arrays.
+			foreach ($propertyData as $subObjectData) {
+				if (is_array($subObjectData) === true && isset($subObjectData['originId']) === true) {
+					$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $subObjectData);
+				}
+
+				// Recursively process nested sub-objects.
+				if (is_array($subObjectData) === true && isset($subObjectConfig['subObjects']) === true) {
+					$this->updateContractsForSubObjects(
+						subObjectsConfig: $subObjectConfig['subObjects'],
+						synchronizationId: $synchronizationId,
+						targetObject: $subObjectData
+					);
 				}
 			}
 		}//end foreach
 	}//end updateContractsForSubObjects()
+
+	/**
+	 * Process one associative sub-object: its own contract, then any nested sub-objects.
+	 *
+	 * @param array $subObjectConfig The config for this property.
+	 * @param string $synchronizationId The ID of the synchronization.
+	 * @param array $propertyData The sub-object data.
+	 *
+	 * @return void
+	 * @throws \OCP\DB\Exception
+	 */
+	private function updateContractsForSubObject(array $subObjectConfig, string $synchronizationId, array $propertyData): void {
+		if (isset($propertyData['originId']) === true) {
+			$this->processSyncContract(synchronizationId: $synchronizationId, subObjectData: $propertyData);
+		}
+
+		// Recursively process any nested subObjects within the associative array.
+		foreach ($propertyData as $key => $value) {
+			if (is_array($value) === true && isset($subObjectConfig['subObjects']) === true) {
+				$this->updateContractsForSubObjects(
+					subObjectsConfig: $subObjectConfig['subObjects'],
+					synchronizationId: $synchronizationId,
+					targetObject: [$key => $value]
+				);
+			}
+		}
+	}//end updateContractsForSubObject()
 
 	/**
 	 * Processes a single synchronization contract for a subObject.
@@ -12747,7 +12788,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function processExtendInputRule(array $config, array $data): array {
 		$parameters = new Dot($data);
-		$extendedParameters = new Dot();
 
 		// If the extends are given as a comma separated string, separate them into an array.
 		if (is_string($config['extend_input']['properties']) === true) {
@@ -12773,7 +12813,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $object->jsonSerialize();
 		}
 
-		foreach ($config['extend_input']['properties'] as $property) {
+		$extendedParameters = $this->fetchExtendedProperties(properties: $config['extend_input']['properties'], parameters: $parameters);
+
+		return array_merge($data, $extendedParameters->all());
+	}//end processExtendInputRule()
+
+	/**
+	 * Fetch the objects the given properties point to (an id or a URL ending in one), skipping those that do not exist.
+	 *
+	 * @param array $properties The property names to extend.
+	 * @param Dot $parameters The data the properties are read from.
+	 *
+	 * @return Dot The fetched objects, keyed by property.
+	 */
+	private function fetchExtendedProperties(array $properties, Dot $parameters): Dot {
+		$extendedParameters = new Dot();
+		foreach ($properties as $property) {
 			$value = $parameters->get($property);
 
 			if (filter_var($value, FILTER_VALIDATE_URL) !== false) {
@@ -12790,8 +12845,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$extendedParameters->add($property, $object->jsonSerialize());
 		}
 
-		return array_merge($data, $extendedParameters->all());
-	}//end processExtendInputRule()
+		return $extendedParameters;
+	}//end fetchExtendedProperties()
 
 	/**
 	 * Processes rules for an endpoint request.
@@ -13599,49 +13654,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		 * @var \OCA\OpenRegister\Service\FileService $fileService
 		 */
 
-		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
-		$filesToUpload = [];
-
-		if (isset($fileUploadConfig['fileId']) === true) {
-			// Direct lookup by Nextcloud node ID.
-			$file = $fileService->getFileById((int)$fileUploadConfig['fileId']);
-			if ($file !== null) {
-				$filesToUpload[] = $file;
-			}
-		} else {
-			// Resolve the OpenRegister object whose files we want.
-			$contractOriginId = $contract['originId'] ?? null;
-			$objectId = $fileUploadConfig['objectId'] ?? $contractOriginId;
-			if ($objectId !== null) {
-				$objectId = str_replace(
-					['{{ originId }}', '{{originId}}'],
-					(string)($contractOriginId ?? ''),
-					(string)$objectId
-				);
-			}
-
-			if (empty($objectId) === false) {
-				$objectService = $this->containerInterface->get('OCA\OpenRegister\Service\ObjectService');
-				$objectEntity = $objectService->find(id: $objectId);
-
-				if (isset($fileUploadConfig['fileName']) === true) {
-					// Single specific file by name.
-					$file = $fileService->getFile($objectEntity, $fileUploadConfig['fileName']);
-					if ($file !== null) {
-						$filesToUpload[] = $file;
-					}
-				} elseif (empty($fileUploadConfig['allFiles']) === false && (bool)$fileUploadConfig['allFiles'] === true) {
-					// All files attached to the object.
-					$filesToUpload = $fileService->getFiles($objectEntity);
-				} else {
-					// Default: first file only.
-					$files = $fileService->getFiles($objectEntity);
-					if (empty($files) === false) {
-						$filesToUpload[] = $files[0];
-					}
-				}
-			}//end if
-		}//end if
+		$filesToUpload = $this->resolveUploadFiles(fileUploadConfig: $fileUploadConfig, contract: $contract);
 
 		if (empty($filesToUpload) === true) {
 			$this->logger->warning(
@@ -13654,11 +13667,100 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return;
 		}
 
+		$multipart = $this->buildUploadMultipart(
+			fileUploadConfig: $fileUploadConfig,
+			json: ($targetConfig['json'] ?? []),
+			files: $filesToUpload,
+			fieldName: $fieldName
+		);
+
+		unset($targetConfig['json']);
+		$targetConfig['multipart'] = $multipart;
+		// Guzzle sets Content-Type (including the boundary) automatically for multipart; remove
+		// any explicit override that would otherwise clobber the generated header.
+		unset($targetConfig['headers']['Content-Type'], $targetConfig['headers']['content-type']);
+
+	}//end applyFileUploadToTargetConfig()
+
+	/**
+	 * Resolve the files a fileUpload config points at: one by node id, one by name, all, or the first of an object.
+	 *
+	 * @param array $fileUploadConfig The fileUpload config of the target.
+	 * @param array $contract The synchronization contract (originId used for the object id).
+	 *
+	 * @return array The files to upload.
+	 */
+	private function resolveUploadFiles(array $fileUploadConfig, array $contract): array {
+		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
+
+		if (isset($fileUploadConfig['fileId']) === true) {
+			// Direct lookup by Nextcloud node ID.
+			$file = $fileService->getFileById((int)$fileUploadConfig['fileId']);
+			if ($file !== null) {
+				return [$file];
+			}
+
+			return [];
+		}
+
+		// Resolve the OpenRegister object whose files we want.
+		$contractOriginId = ($contract['originId'] ?? null);
+		$objectId = ($fileUploadConfig['objectId'] ?? $contractOriginId);
+		if ($objectId !== null) {
+			$objectId = str_replace(
+				['{{ originId }}', '{{originId}}'],
+				(string)($contractOriginId ?? ''),
+				(string)$objectId
+			);
+		}
+
+		if (empty($objectId) === true) {
+			return [];
+		}
+
+		$objectService = $this->containerInterface->get('OCA\OpenRegister\Service\ObjectService');
+		$objectEntity = $objectService->find(id: $objectId);
+
+		if (isset($fileUploadConfig['fileName']) === true) {
+			// Single specific file by name.
+			$file = $fileService->getFile($objectEntity, $fileUploadConfig['fileName']);
+			if ($file !== null) {
+				return [$file];
+			}
+
+			return [];
+		}
+
+		$files = $fileService->getFiles($objectEntity);
+		if (empty($fileUploadConfig['allFiles']) === false && (bool)$fileUploadConfig['allFiles'] === true) {
+			// All files attached to the object.
+			return $files;
+		}
+
+		// Default: first file only.
+		if (empty($files) === false) {
+			return [$files[0]];
+		}
+
+		return [];
+	}//end resolveUploadFiles()
+
+	/**
+	 * Build the multipart parts: optionally the object's own fields, then each file.
+	 *
+	 * @param array $fileUploadConfig The fileUpload config of the target.
+	 * @param array $json The JSON body the fields are taken from.
+	 * @param array $files The files to upload.
+	 * @param string $fieldName The form field name of the files.
+	 *
+	 * @return array The multipart parts.
+	 */
+	private function buildUploadMultipart(array $fileUploadConfig, array $json, array $files, string $fieldName): array {
 		$multipart = [];
 
 		// Optionally include the object's own fields as individual parts before the file(s).
 		if (empty($fileUploadConfig['includeObject']) === false && (bool)$fileUploadConfig['includeObject'] === true) {
-			foreach ($targetConfig['json'] ?? [] as $key => $value) {
+			foreach ($json as $key => $value) {
 				if (is_array($value) === true) {
 					$contents = json_encode($value);
 				} else {
@@ -13672,7 +13774,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			}
 		}
 
-		foreach ($filesToUpload as $file) {
+		foreach ($files as $file) {
 			$multipart[] = [
 				'name' => $fieldName,
 				'contents' => $file->getContent(),
@@ -13681,13 +13783,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			];
 		}
 
-		unset($targetConfig['json']);
-		$targetConfig['multipart'] = $multipart;
-		// Guzzle sets Content-Type (including the boundary) automatically for multipart; remove
-		// any explicit override that would otherwise clobber the generated header.
-		unset($targetConfig['headers']['Content-Type'], $targetConfig['headers']['content-type']);
-
-	}//end applyFileUploadToTargetConfig()
+		return $multipart;
+	}//end buildUploadMultipart()
 
 	/**
 	 * Determines a filename from the response headers.
@@ -14153,21 +14250,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @phpstan-return array<string, mixed>
 	 */
 	private function processFetchFileRule(array $rule, array $data, ?string $objectId = null): array {
-		// Check if OpenRegister app is available.
-		$appManager = $this->containerInterface->get(IAppManager::class);
-		if (($appManager instanceof IAppManager) === false
-			|| $appManager->isEnabledForUser('openregister') === false
-		) {
-			throw new Exception('OpenRegister app is required for the fetch file rule and not installed');
-		}
-
-		// Validate rule configuration.
-		$ruleConfiguration = ($rule['configuration'] ?? []);
-		if (isset($ruleConfiguration['fetch_file']) === false) {
-			throw new Exception('No configuration found for fetch_file');
-		}
-
-		$config = $ruleConfiguration['fetch_file'];
+		$config = $this->fetchFileConfig(rule: $rule);
 
 		$dataDot = new Dot($data);
 		if (isset($config['filePath']) === true && $config['filePath'] !== '') {
@@ -14198,41 +14281,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $dataDot->jsonSerialize();
 		}
 
-		// SYNC OR TRULY ASYNC, per source. `sync` (the default) is exactly the
-		// existing behaviour: fetch and save inline, inside the caller's
-		// request. `async` defers the whole thing to a QueuedJob so the
-		// synchronization returns as soon as its objects are written —
-		// measured, files more than DOUBLE a sync's wall clock even with the
-		// fetch window fully parallel (7,507 ms → 17,256 ms for 40 files),
-		// because the saves are serial by design.
-		//
-		// ⚠️ In `async` the files are NOT present when the sync finishes.
-		// Anything reasoning about a missing file — a deletion sweep above all
-		// — must treat "not fetched yet" and "gone from the source" as
-		// different facts.
-		$fetchMode = (string)(($source['configuration']['fileFetchMode'] ?? 'sync'));
-		if ($fetchMode === 'async') {
-			$this->enqueueFileFetch(
-				request: new FileFetchRequest(
-					source: $source,
-					config: $config,
-					endpoint: $endpoint,
-					objectId: (string)$objectId,
-					ruleId: (int)($rule['id'] ?? 0)
-				)
-			);
-		} else {
-			// Start fire-and-forget file fetching based on endpoint type.
-			$this->startAsyncFileFetching(
-				request: new FileFetchRequest(
-					source: $source,
-					config: $config,
-					endpoint: $endpoint,
-					objectId: $objectId,
-					ruleId: (int)($rule['id'] ?? 0)
-				)
-			);
-		}
+		$this->dispatchFileFetch(source: $source, config: $config, endpoint: $endpoint, objectId: $objectId, ruleId: (int)($rule['id'] ?? 0));
 
 		// Return data immediately with placeholder values.
 		if (isset($config['setPlaceholder']) === false || $config['setPlaceholder'] !== false) {
@@ -14241,6 +14290,85 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $dataDot->jsonSerialize();
 	}//end processFetchFileRule()
+
+	/**
+	 * Check that OpenRegister is available and return the fetch_file configuration of a rule.
+	 *
+	 * @param array $rule The rule being processed.
+	 *
+	 * @return array The fetch_file configuration.
+	 *
+	 * @throws Exception When OpenRegister is not enabled or the rule has no fetch_file configuration.
+	 */
+	private function fetchFileConfig(array $rule): array {
+		// Check if OpenRegister app is available.
+		$appManager = $this->containerInterface->get(IAppManager::class);
+		if (($appManager instanceof IAppManager) === false
+			|| $appManager->isEnabledForUser('openregister') === false
+		) {
+			throw new Exception('OpenRegister app is required for the fetch file rule and not installed');
+		}
+
+		// Validate rule configuration.
+		$ruleConfiguration = ($rule['configuration'] ?? []);
+		if (isset($ruleConfiguration['fetch_file']) === false) {
+			throw new Exception('No configuration found for fetch_file');
+		}
+
+		return $ruleConfiguration['fetch_file'];
+	}//end fetchFileConfig()
+
+	/**
+	 * Fetch the file inline (sync, the default) or defer it to a queued job (async), per source.
+	 *
+	 * SYNC OR TRULY ASYNC, per source. `sync` (the default) is exactly the
+	 * existing behaviour: fetch and save inline, inside the caller's
+	 * request. `async` defers the whole thing to a QueuedJob so the
+	 * synchronization returns as soon as its objects are written —
+	 * measured, files more than DOUBLE a sync's wall clock even with the
+	 * fetch window fully parallel (7,507 ms → 17,256 ms for 40 files),
+	 * because the saves are serial by design.
+	 *
+	 * ⚠️ In `async` the files are NOT present when the sync finishes.
+	 * Anything reasoning about a missing file — a deletion sweep above all
+	 * — must treat "not fetched yet" and "gone from the source" as
+	 * different facts.
+	 *
+	 * @param array $source The source to fetch from.
+	 * @param array $config The fetch_file configuration.
+	 * @param mixed $endpoint The file endpoint.
+	 * @param mixed $objectId The object the file belongs to.
+	 * @param int $ruleId The rule id.
+	 *
+	 * @return void
+	 */
+	private function dispatchFileFetch(array $source, array $config, mixed $endpoint, mixed $objectId, int $ruleId): void {
+		$fetchMode = (string)(($source['configuration']['fileFetchMode'] ?? 'sync'));
+		if ($fetchMode === 'async') {
+			$this->enqueueFileFetch(
+				request: new FileFetchRequest(
+					source: $source,
+					config: $config,
+					endpoint: $endpoint,
+					objectId: (string)$objectId,
+					ruleId: $ruleId
+				)
+			);
+
+			return;
+		}
+
+		// Start fire-and-forget file fetching based on endpoint type.
+		$this->startAsyncFileFetching(
+			request: new FileFetchRequest(
+				source: $source,
+				config: $config,
+				endpoint: $endpoint,
+				objectId: $objectId,
+				ruleId: $ruleId
+			)
+		);
+	}//end dispatchFileFetch()
 
 	/**
 	 * Starts asynchronous file fetching operations using ReactPHP promises.
@@ -16446,36 +16574,35 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return false;
 		}
 
-		// Handle boolean true values.
-		if ($published === true || $published === 'true' || $published === '1') {
+		if (in_array($published, ['true', '1'], true) === true) {
 			return true;
 		}
 
-		// Handle boolean false values.
-		if ($published === false || $published === 'false' || $published === '0') {
+		if (in_array($published, ['false', '0', ''], true) === true) {
 			return false;
 		}
 
-		// Handle date strings - if it's a valid date string, consider it as published.
-		if (empty($published) === false) {
-			// Try to parse as a date.
-			$date = \DateTime::createFromFormat(\DateTime::ATOM, $published);
-			if ($date !== false) {
-				return true;
-			}
+		// A valid date string counts as published.
+		return $this->isDateString(value: $published);
+	}//end shouldPublishFile()
 
-			// Try other common date formats.
-			$formats = ['Y-m-d', 'Y-m-d H:i:s', 'Y-m-d\TH:i:s\Z', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s'];
-			foreach ($formats as $format) {
-				$date = \DateTime::createFromFormat($format, $published);
-				if ($date !== false) {
-					return true;
-				}
+	/**
+	 * Whether a string parses as an ATOM date or one of the other common date formats.
+	 *
+	 * @param string $value The string to parse.
+	 *
+	 * @return bool True when it is a date.
+	 */
+	private function isDateString(string $value): bool {
+		$formats = [\DateTime::ATOM, 'Y-m-d', 'Y-m-d H:i:s', 'Y-m-d\TH:i:s\Z', 'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s'];
+		foreach ($formats as $format) {
+			if (\DateTime::createFromFormat($format, $value) !== false) {
+				return true;
 			}
 		}
 
 		return false;
-	}//end shouldPublishFile()
+	}//end isDateString()
 
 	/*
 	 * Fetches a file from a given endpoint and saves it to the OpenRegister system.
