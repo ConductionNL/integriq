@@ -2181,14 +2181,39 @@ class EventService implements EventServiceInterface {
 
 		[$transport, $configuration] = $resolved;
 
+		return $this->publishToBroker(delivery: $delivery, brokerId: $brokerId, transport: $transport, configuration: $configuration);
+	}//end dispatchBrokerAction()
+
+	/**
+	 * The CloudEvent payload of a broker delivery's message.
+	 *
+	 * @param ActionDelivery $delivery The delivery.
+	 *
+	 * @return array The CloudEvent, empty when the payload is not an array.
+	 */
+	private function brokerCloudEvent(ActionDelivery $delivery): array {
 		$messageData = $delivery->message->getObject();
 		$cloudEvent = ($messageData['payload'] ?? []);
 		if (is_array($cloudEvent) === false) {
-			$cloudEvent = [];
+			return [];
 		}
 
+		return $cloudEvent;
+	}//end brokerCloudEvent()
+
+	/**
+	 * Publish a delivery's CloudEvent through a resolved broker transport and settle the outcome.
+	 *
+	 * @param ActionDelivery $delivery The delivery.
+	 * @param string $brokerId The broker id.
+	 * @param mixed $transport The broker transport.
+	 * @param mixed $configuration The transport configuration.
+	 *
+	 * @return bool True when the broker accepted the publication.
+	 */
+	private function publishToBroker(ActionDelivery $delivery, string $brokerId, mixed $transport, mixed $configuration): bool {
 		$publication = $this->brokerPublication(
-			cloudEvent: $cloudEvent,
+			cloudEvent: $this->brokerCloudEvent(delivery: $delivery),
 			subscriptionData: $delivery->subscriptionData,
 			action: $delivery->action
 		);
@@ -2237,8 +2262,7 @@ class EventService implements EventServiceInterface {
 			retryPolicy: $this->resolveRetryPolicy(subscriptionData: $delivery->subscriptionData)
 		);
 		return false;
-
-	}//end dispatchBrokerAction()
+	}//end publishToBroker()
 
 	/**
 	 * Load the broker transport and its connection settings, recording a configuration error when either cannot be had.
