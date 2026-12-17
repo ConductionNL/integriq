@@ -782,9 +782,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 			$options['hashMapping'] = $hashMapping;
 		}
 
-		// The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
-		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
-		if (filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true) {
+		if (self::matchesByOriginIdOnly(synchronization: $synchronization) === true) {
 			$options['matchByOriginIdOnly'] = true;
 		}
 
@@ -797,6 +795,23 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 		return $options;
 
 	}//end contractOptions()
+
+	/**
+	 * Whether contracts are found by origin id only.
+	 *
+	 * The legacy findContractByOriginIdOnly drops the synchronization from the lookup (#1968).
+	 *
+	 * @param array $synchronization The synchronization.
+	 *
+	 * @return bool Whether to match by origin id only.
+	 *
+	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 */
+	private static function matchesByOriginIdOnly(array $synchronization): bool {
+		$originOnly = ((array)($synchronization['sourceConfig'] ?? []))['findContractByOriginIdOnly'] ?? false;
+
+		return filter_var($originOnly, FILTER_VALIDATE_BOOLEAN) === true;
+	}//end matchesByOriginIdOnly()
 
 	/**
 	 * The step that names the target id this pass REACHED, written or skipped.

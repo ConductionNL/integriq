@@ -14555,39 +14555,50 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	}//end generatePlaceholderValues()
 
 	/**
-	 * Build the upload for one entry of a multi-file write_file rule.
+	 * The upload for one entry of a write_file rule's file list.
 	 *
-	 * @param int|string $key    The entry key, used for the default file name.
-	 * @param mixed      $value  The entry: raw content, or an array with content, filename and label.
-	 * @param array      $config The write_file rule configuration (tags).
+	 * @param array{key: int|string, value: mixed} $entry  The entry's key and value.
+	 * @param array                                $config The rule's configuration.
 	 *
-	 * @return FileUpload The upload, shared only when it carries tags.
+	 * @return FileUpload The upload.
 	 *
 	 * @spec openspec/specs/synchronization-files/spec.md
 	 */
-	private function ruleFileUpload(int|string $key, mixed $value, array $config): FileUpload {
-		$content = $value;
-		$fileName = "file_$key";
-		$tags = [];
-
+	private function ruleFileUpload(array $entry, array $config): FileUpload {
+		$value    = $entry['value'];
+		$content  = $value;
+		$fileName = "file_{$entry['key']}";
+		$tags     = [];
 		if (is_array($value) === true) {
-			$content = $value['content'];
-			$fileName = ($value['filename'] ?? "file_$key");
-
-			// Handle tags from config and value labels.
-			if (isset($value['label']) === true && isset($config['tags']) === true
-				&& in_array(needle: $value['label'], haystack: $config['tags']) === true
-			) {
-				$tags = [$value['label']];
-			}
+			$content  = $value['content'];
+			$fileName = ($value['filename'] ?? $fileName);
+			$tags     = self::ruleLabelTags(value: $value, config: $config);
 		}
 
-		// Merge with configured tags.
+		// Merge with configured tags; share the file only when there are user-defined tags.
 		$allTags = array_unique(array_merge(($config['tags'] ?? []), $tags));
-
-		// Share the file only when there are user-defined tags.
 		return new FileUpload(fileName: $fileName, content: $content, share: (empty($allTags) === false), tags: $allTags);
 	}//end ruleFileUpload()
+
+	/**
+	 * The entry's label as a tag, when the rule's configured tags name it.
+	 *
+	 * @param array $value  The entry's value.
+	 * @param array $config The rule's configuration.
+	 *
+	 * @return array<int, mixed> The tag, or none.
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md
+	 */
+	private static function ruleLabelTags(array $value, array $config): array {
+		if (isset($value['label']) === true && isset($config['tags']) === true
+			&& in_array(needle: $value['label'], haystack: $config['tags']) === true
+		) {
+			return [$value['label']];
+		}
+
+		return [];
+	}//end ruleLabelTags()
 
 	/**
 	 * Process a rule to write files.
@@ -14636,7 +14647,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if (is_array($files) === true && isset($files[0]) === true && array_keys($files[0]) !== range(0, count($files[0]) - 1)) {
 			$result = [];
 			foreach ($files as $key => $value) {
-				$upload = $this->ruleFileUpload(key: $key, value: $value, config: $config);
+				$upload = $this->ruleFileUpload(entry: ['key' => $key, 'value' => $value], config: $config);
 				$result[$key] = $this->saveRuleFile(fileService: $fileService, objectEntity: $objectEntity, upload: $upload, failed: $failed);
 			}//end foreach
 
