@@ -4926,6 +4926,62 @@ class EndpointService implements EndpointServiceInterface {
 
 		$authenticationType = (string)($authentication['type'] ?? '');
 
+		if ($authenticationType === 'nc-session' || $authenticationType === 'mtls') {
+			return $this->authenticateHeaderless(authentication: $authentication, authenticationType: $authenticationType, method: $method);
+		}
+
+		if (isset($authentication['header']) === true) {
+			// Convert configured header name to lowercase + underscore variant
+			// for a single normalised lookup against $normalisedHeaders.
+			// The request headers come from $_SERVER (HTTP_X_API_KEY), so a dash
+			// in the configured name is an underscore there.
+			$lookupKey = str_replace(search: '-', replace: '_', subject: strtolower((string)$authentication['header']));
+			$header = ($normalisedHeaders[$lookupKey] ?? null);
+		}
+
+		$challenge = $this->tokenChallenge(authentication: $authentication, endpointPath: $endpointPath);
+		$missingToken = self::missingTokenResponse(header: $header, challenge: $challenge);
+		if ($missingToken !== null) {
+			return $missingToken;
+		}
+
+		if ($header === '' || $header === null) {
+			return new JSONResponse(
+				['error' => 'forbidden', 'details' => 'you are not allowed to access this endpoint unauththenticated'],
+				Http::STATUS_FORBIDDEN
+			);
+		}
+
+		$refusal = $this->authorizeHeaderMethod(
+			authentication: $authentication,
+			authenticationType: $authenticationType,
+			header: $header,
+			challenge: $challenge
+		);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->refuseMissingScopes(
+			authentication: $authentication,
+			authenticationType: $authenticationType,
+			header: (string)$header,
+			method: $method
+		);
+	}//end authenticateOne()
+
+	/**
+	 * Check a method that presents no Authorization header: the Nextcloud session (`nc-session`) or a client certificate (`mtls`).
+	 *
+	 * @param array  $authentication     The method configuration.
+	 * @param string $authenticationType `nc-session` or `mtls`.
+	 * @param string $method             The request's HTTP method, for `requiredScopes`.
+	 *
+	 * @return JSONResponse|null Null when the call passes, else the refusal.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function authenticateHeaderless(array $authentication, string $authenticationType, string $method): ?JSONResponse {
 		// The `nc-session` type authorises the CURRENT Nextcloud session user
 		// (ocon#1068). It is dispatched BEFORE the header-presence guard below
 		// because it is the one type presenting no `Authorization` header — a
@@ -4970,28 +5026,20 @@ class EndpointService implements EndpointServiceInterface {
 			);
 		}//end if
 
-		if (isset($authentication['header']) === true) {
-			// Convert configured header name to lowercase + underscore variant
-			// for a single normalised lookup against $normalisedHeaders.
-			// The request headers come from $_SERVER (HTTP_X_API_KEY), so a dash
-			// in the configured name is an underscore there.
-			$lookupKey = str_replace(search: '-', replace: '_', subject: strtolower((string)$authentication['header']));
-			$header = ($normalisedHeaders[$lookupKey] ?? null);
-		}
+		return null;
+	}//end authenticateHeaderless()
 
-		$challenge = $this->tokenChallenge(authentication: $authentication, endpointPath: $endpointPath);
-		$missingToken = self::missingTokenResponse(header: $header, challenge: $challenge);
-		if ($missingToken !== null) {
-			return $missingToken;
-		}
-
-		if ($header === '' || $header === null) {
-			return new JSONResponse(
-				['error' => 'forbidden', 'details' => 'you are not allowed to access this endpoint unauththenticated'],
-				Http::STATUS_FORBIDDEN
-			);
-		}
-
+	/**
+	 * Authorise a header-based method (apikey, jwt, jwt-zgw, basic, oauth).
+	 *
+	 * @param array       $authentication     The method configuration.
+	 * @param string      $authenticationType The method type.
+	 * @param mixed       $header             The presented header value.
+	 * @param string|null $challenge          The WWW-Authenticate challenge of a token-protected endpoint.
+	 *
+	 * @return JSONResponse|null Null when the header authorises the call, else the refusal.
+	 */
+	private function authorizeHeaderMethod(array $authentication, string $authenticationType, mixed $header, ?string $challenge): ?JSONResponse {
 		switch ($authenticationType) {
 			case 'apikey':
 				try {
@@ -5034,13 +5082,8 @@ class EndpointService implements EndpointServiceInterface {
 				return new JSONResponse(data: ['error' => 'The authentication method is not supported'], statusCode: Http::STATUS_NOT_IMPLEMENTED);
 		}//end switch
 
-		return $this->refuseMissingScopes(
-			authentication: $authentication,
-			authenticationType: $authenticationType,
-			header: (string)$header,
-			method: $method
-		);
-	}//end authenticateOne()
+		return null;
+	}//end authorizeHeaderMethod()
 
 	/**
 	 * The 401 of a token-protected endpoint called without a token, or null when a token was sent or none is required.
