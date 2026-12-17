@@ -114,6 +114,14 @@ class CallService implements CallServiceInterface {
 	private const BASE_FILENAME_LOCATION = '%s-%s';
 
 	/**
+	 * The certificate and key files writeFile() created, keyed by path, so
+	 * removeFile() deletes only those and never a path taken from a config.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $writtenFiles = [];
+
+	/**
 	 * Refuses a call, or a redirect, to an internal or metadata address (integriq#1004).
 	 *
 	 * Resolved from the server container on first use ({@see self::egressGuard()}),
@@ -716,6 +724,7 @@ class CallService implements CallServiceInterface {
 		@chmod($tempLocation, 0600);
 		file_put_contents($tempLocation, $contents);
 		@chmod($tempLocation, 0600);
+		$this->writtenFiles[$tempLocation] = $tempLocation;
 
 		return $tempLocation;
 	}//end writeFile()
@@ -733,8 +742,17 @@ class CallService implements CallServiceInterface {
 		// Silenced — the temp-cert hygiene cleanup must not raise if the file
 		// is already gone (e.g. removed by a previous sync-path or never
 		// written when tempnam returned false). #1012(a).
-		if (is_string($filename) === true && $filename !== '' && file_exists($filename) === true) {
-			@unlink($filename);
+		// Only a file writeFile() made is removed, and by the path it recorded:
+		// the config these names come from also carries request input (headers),
+		// so a path read from it is never handed to unlink() itself.
+		if (is_string($filename) === false || isset($this->writtenFiles[$filename]) === false) {
+			return;
+		}
+
+		$path = $this->writtenFiles[$filename];
+		unset($this->writtenFiles[$filename]);
+		if (file_exists($path) === true) {
+			@unlink($path);
 		}
 
 	}//end removeFile()
