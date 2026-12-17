@@ -62,6 +62,12 @@ use UnexpectedValueException;
  * Rewrites embedded origin ids into target ids, per item.
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-embedded-origin-references-are-resolved-to-target-ids-in-a-generated-flow
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
+ * and FlowTemplate are the shared static helpers every Integriq node
+ * validates and templates through, and FlowItems is OpenRegister's static
+ * item reader with no instance API; instantiating them would add state to
+ * say the same thing.
  */
 class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ResolveReferencesNodeInterface {
 	use FlowNodePaletteDefaults;
