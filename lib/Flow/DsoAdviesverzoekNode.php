@@ -38,7 +38,6 @@ use OCA\Integriq\Service\DSOSamenwerkingService;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Service\Flow\FlowItems;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
@@ -235,37 +234,26 @@ class DsoAdviesverzoekNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowN
 		[$location, $certificate] = $this->endpoint(source: $this->loadSource(sourceId: (string)$call->config['source']));
 		$dso = $this->container->get(DSOSamenwerkingService::class);
 
-		$out = [];
-		foreach ($call->items as $index => $item) {
-			$item = (array)$item;
-			$json = (array)($item[FlowItems::JSON] ?? []);
-			try {
-				$json[$output] = $this->sendOne(dso: $dso, location: $location, certificate: $certificate, config: $call->config, json: $json);
-			} catch (Throwable $error) {
-				if ($onError !== 'continue') {
-					throw new FlowNodeException(
-						message: $this->l10n->t('Step "%1$s" could not send the advice request: %2$s', [$stepId, $error->getMessage()]),
-						details: ['stepId' => $stepId],
-						previous: $error
-					);
-				}
+		$run = new FlowItemRun(
+			stepId: $stepId,
+			onError: $onError,
+			output: $output,
+			logger: $this->logger,
+			node: 'DsoAdviesverzoekNode',
+			failure: fn (Throwable $error): FlowNodeException => new FlowNodeException(
+				message: $this->l10n->t('Step "%1$s" could not send the advice request: %2$s', [$stepId, $error->getMessage()]),
+				details: ['stepId' => $stepId],
+				previous: $error
+			)
+		);
 
-				$this->logger->warning(
-					'DsoAdviesverzoekNode: item failed, carried as error state (onError: continue)',
-					['stepId' => $stepId, 'exception' => $error]
-				);
-				$json[FlowNodeSupport::ERROR_KEY] = ['failed' => true, 'stepId' => $stepId, 'message' => $error->getMessage()];
-			}
-
-			$item[FlowItems::JSON] = $json;
-			if (array_key_exists(FlowItems::PAIRED_ITEM, $item) === false) {
-				$item[FlowItems::PAIRED_ITEM] = ['item' => $index];
-			}
-
-			$out[] = $item;
-		}//end foreach
-
-		return $out;
+		return $run->run(items: $call->items, perItem: fn (array $json): array => $this->sendOne(
+			dso: $dso,
+			location: $location,
+			certificate: $certificate,
+			config: $call->config,
+			json: $json
+		));
 	}//end execute()
 
 	/**
