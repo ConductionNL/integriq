@@ -139,10 +139,12 @@ final class ScimDiscovery {
 						name: 'emails',
 						subAttributes: [self::attribute(name: 'value'), self::attribute(name: 'primary', type: 'boolean')]
 					),
-					self::multiValued(
-						name: 'groups',
-						mutability: 'readOnly',
-						subAttributes: [self::attribute(name: 'value', mutability: 'readOnly'), self::attribute(name: 'display', mutability: 'readOnly')]
+					array_merge(
+						self::multiValued(
+							name: 'groups',
+							subAttributes: [self::attribute(name: 'value', mutability: 'readOnly'), self::attribute(name: 'display', mutability: 'readOnly')]
+						),
+						['mutability' => 'readOnly']
 					),
 				],
 				'meta' => ['resourceType' => 'Schema'],
@@ -200,14 +202,13 @@ final class ScimDiscovery {
 	 *
 	 * @param string                         $name          The attribute name.
 	 * @param array<int,array<string,mixed>> $subAttributes The sub-attributes of each value.
-	 * @param string                         $mutability    readWrite or readOnly.
 	 *
 	 * @return array<string,mixed> The definition.
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
-	private static function multiValued(string $name, array $subAttributes, string $mutability = 'readWrite'): array {
-		$definition = self::attribute(name: $name, type: 'complex', mutability: $mutability);
+	private static function multiValued(string $name, array $subAttributes): array {
+		$definition = self::attribute(name: $name, type: 'complex');
 		$definition['multiValued']   = true;
 		$definition['subAttributes'] = $subAttributes;
 

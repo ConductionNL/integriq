@@ -71,7 +71,7 @@ class DownloadRuleFile {
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	public function find(ObjectEntity $object, array $config, array $parameters): File {
-		$filename = $this->requestedName(object: $object, config: $config, parameters: $parameters);
+		$filename = $this->requestedName(object: $object, lookup: $this->lookupFor(config: $config, parameters: $parameters));
 
 		// Listed up front, as the endpoint always did (the rule-processor golden records the call order).
 		$found = $this->files->getFiles(object: $object, sharedFilesOnly: false);
@@ -96,22 +96,39 @@ class DownloadRuleFile {
 	/**
 	 * The file name the rule or the request asks for: the configured object path wins over `filename`.
 	 *
-	 * @param ObjectEntity $object     The object holding the file.
-	 * @param array        $config     The rule's configuration.
-	 * @param array        $parameters The request parameters (`filename`).
+	 * @param ObjectEntity                            $object The object holding the file.
+	 * @param array{position: mixed, filename: mixed} $lookup As lookupFor() returns it.
 	 *
 	 * @return mixed The requested name, or null when neither names one.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
-	private function requestedName(ObjectEntity $object, array $config, array $parameters): mixed {
-		if (isset($config['filenamePosition']) === true) {
-			return (new Dot($object->jsonSerialize()))->get($config['filenamePosition']);
+	private function requestedName(ObjectEntity $object, array $lookup): mixed {
+		if ($lookup['position'] !== null) {
+			return (new Dot($object->jsonSerialize()))->get($lookup['position']);
 		}
 
-		return $parameters['filename'] ?? null;
+		return $lookup['filename'];
 
 	}//end requestedName()
+
+	/**
+	 * Where the rule or the request says the file name comes from.
+	 *
+	 * @param array $config     The rule's configuration.
+	 * @param array $parameters The request parameters (`filename`).
+	 *
+	 * @return array{position: mixed, filename: mixed} The configured object path (null when unset) and the `filename` parameter.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md
+	 */
+	private function lookupFor(array $config, array $parameters): array {
+		return [
+			'position' => $config['filenamePosition'] ?? null,
+			'filename' => $parameters['filename'] ?? null,
+		];
+
+	}//end lookupFor()
 
 	/**
 	 * The name of the object's only file, from its file list first and the stored files second.

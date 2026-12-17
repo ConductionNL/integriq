@@ -153,18 +153,17 @@ final class ScriptRule {
 	/**
 	 * Refuse limits above the given instance ceilings, for a caller holding this rule.
 	 *
-	 * @param int                                  $timeoutMs The rule's time limit.
-	 * @param int                                  $memoryMb  The rule's memory limit.
-	 * @param array{timeoutMs: int, memoryMb: int} $ceilings  The instance ceilings, as ceilings() returns them.
+	 * @param array{timeoutMs: int, memoryMb: int} $limits   The rule's time and memory limits.
+	 * @param array{timeoutMs: int, memoryMb: int} $ceilings The instance ceilings, as ceilings() returns them.
 	 *
 	 * @return string|null The refusal, or null when the limits fit.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md#requirement-a-script-that-exceeds-a-limit-fails-the-request-req-gtp-005
 	 */
-	public function refusalWithin(int $timeoutMs, int $memoryMb, array $ceilings): ?string {
+	public function refusalWithin(array $limits, array $ceilings): ?string {
 		return self::refuseLimits(
-			timeoutMs: $timeoutMs,
-			memoryMb: $memoryMb,
+			timeoutMs: $limits['timeoutMs'],
+			memoryMb: $limits['memoryMb'],
 			ceilingTimeout: $ceilings['timeoutMs'],
 			ceilingMemory: $ceilings['memoryMb']
 		);

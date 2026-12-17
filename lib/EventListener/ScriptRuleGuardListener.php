@@ -147,7 +147,7 @@ class ScriptRuleGuardListener implements IEventListener {
 			];
 		}
 
-		$refusal = $this->scriptRule->refusalWithin(timeoutMs: $timeoutMs, memoryMb: $memoryMb, ceilings: $ceilings);
+		$refusal = $this->scriptRule->refusalWithin(limits: ['timeoutMs' => $timeoutMs, 'memoryMb' => $memoryMb], ceilings: $ceilings);
 		if ($refusal !== null) {
 			return [
 				'code' => 'script_limit_too_low',

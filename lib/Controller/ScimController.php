@@ -91,6 +91,13 @@ class ScimController extends Controller {
 	private ?ObjectEntity $callingConsumer = null;
 
 	/**
+	 * The SCIM discovery documents (RFC 7644 §4).
+	 *
+	 * @var ScimDiscovery
+	 */
+	private readonly ScimDiscovery $discovery;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $appName The app id.
@@ -99,7 +106,6 @@ class ScimController extends Controller {
 	 * @param OpenRegisterCredentialBridgeInterface $authorizationService The existing inbound credential check.
 	 * @param LoggerInterface $logger Logger for rejections.
 	 * @param ConsumerPrivilegeGate $privilegeGate Requires the `scim` scope or an admin-acting consumer.
-	 * @param ScimDiscovery $discovery The SCIM discovery documents (RFC 7644 §4).
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
@@ -110,9 +116,9 @@ class ScimController extends Controller {
 		private readonly OpenRegisterCredentialBridgeInterface $authorizationService,
 		private readonly LoggerInterface $logger,
 		private readonly ConsumerPrivilegeGate $privilegeGate,
-		private readonly ScimDiscovery $discovery = new ScimDiscovery(),
 	) {
 		parent::__construct(appName: $appName, request: $request);
+		$this->discovery = new ScimDiscovery();
 
 	}//end __construct()
 
