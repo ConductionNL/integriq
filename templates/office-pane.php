@@ -17,8 +17,14 @@ script('integriq', 'integriq-officePane');
 style('integriq', 'outlook-pane');
 ?>
 <main id="integriq-office-pane"
-	class="integriq-outlook-pane"
-	data-strings="<?php p(json_encode($_['strings'], JSON_UNESCAPED_UNICODE)); ?>">
+	class="integriq-outlook-pane">
+	<?php
+	$config = json_encode(
+		['strings' => $_['strings']],
+		(JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
+	);
+	?>
+	<script type="application/json"><?php print_unescaped($config); ?></script>
 	<h1><?php p($_['strings']['title']); ?></h1>
 	<p><?php p($_['strings']['intro']); ?></p>
 	<label class="integriq-outlook-pane__field">

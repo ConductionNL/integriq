@@ -52,6 +52,16 @@ use UnexpectedValueException;
  * Places each item's iBabs document on a meeting agenda.
  *
  * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-3
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The count is the engine
+ * vocabulary itself — the three node interfaces plus FlowItems and the
+ * shared guards — the same fan-in every sibling node carries (they sit in
+ * phpmd.baseline.xml for the identical reason).
+ * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
+ * and FlowTemplate are the shared static helpers every Integriq node
+ * validates and templates through, and FlowItems is OpenRegister's static
+ * item reader with no instance API; instantiating them would add state to
+ * say the same thing.
  */
 class IBabsAgendaItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;

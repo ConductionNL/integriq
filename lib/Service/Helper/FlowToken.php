@@ -223,6 +223,8 @@ class FlowToken {
 	 *
 	 * @return array{0: array, 1: array} The form fields and the uploaded files.
 	 *
+	 * @SuppressWarnings(PHPMD.Superglobals) On POST the consumed body exists only as $_POST and $_FILES; IRequest exposes no list of uploads.
+	 *
 	 * @spec openspec/specs/flow-token-helper/spec.md
 	 */
 	private function readMultipartBody(string $method): array {

@@ -186,7 +186,7 @@ import {
 	draftProblems,
 	emptyCaseType,
 	payloadFromDraft,
-} from '../views/admin/dsoActivityMapping.js'
+} from '../views/admin/activityMappingForm.js'
 
 export default {
 	name: 'DsoActivityMappingDialog',
