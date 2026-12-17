@@ -3778,8 +3778,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * may be written before the accept (design D3). It reads the source as the run
 	 * does: an object the conditions reject is not seen, so its target can go; an
 	 * object that cannot be read or mapped is left out of the entries (the write
-	 * loop dead-letters it) but is seen and keeps its target; and an object
-	 * without an origin id makes the run delete nothing. Conditions that read the
+	 * loop dead-letters it) but is seen and keeps its target; and an object the
+	 * conditions accept but without an origin id makes the run delete nothing.
+	 * As in screenItem(), the conditions come before the origin id. Conditions that read the
 	 * run's `flowToken` cannot be evaluated here, because a preview has none.
 	 *
 	 * @param array $synchronization The gated synchronization.
@@ -3895,22 +3896,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-a-gated-run-stores-its-change-set-on-the-approval-request-req-inav-003
 	 */
 	private function previewGateObject(array $synchronization, array $sourceConfig, ?ObjectEntity $mapping, array $object): array {
-		try {
-			$originId = (string)$this->getOriginId(synchronization: $synchronization, object: $object);
-		} catch (\Throwable) {
-			return ['outcome' => 'unattributed'];
-		}
-
+		// As screenItem(): extra data (when it comes first) and the conditions before the origin id.
 		$extraDataFirst = in_array(($sourceConfig[$this::EXTRA_DATA_BEFORE_CONDITIONS_LOCATION] ?? false), [true, 'true'], true);
+		$originId = null;
+		$item = $object;
 		try {
 			if ($extraDataFirst === true) {
 				$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
 			}
 
 			if ($this->previewMeetsConditions(synchronization: $synchronization, object: $object) === false) {
-				return ['outcome' => 'rejected', 'originId' => $originId];
+				return ['outcome' => 'rejected'];
 			}
 
+			$originId = (string)$this->getOriginId(synchronization: $synchronization, object: $object);
 			if ($extraDataFirst === false) {
 				$object = $this->fetchMultipleExtraData(synchronization: $synchronization, sourceConfig: $sourceConfig, object: $object);
 			}
@@ -3920,6 +3919,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				$mapped = $this->mappingService->executeMapping(mapping: $mapping, input: $object);
 			}
 		} catch (\Throwable) {
+			// The run keeps the target of an item that fails, if it can tell which one (keepTargetOfFailedItem()).
+			try {
+				$originId ??= (string)$this->getOriginId(synchronization: $synchronization, object: $item);
+			} catch (\Throwable) {
+				return ['outcome' => 'unattributed'];
+			}
+
 			return ['outcome' => 'failed', 'originId' => $originId];
 		}//end try
 

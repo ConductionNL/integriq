@@ -1687,6 +1687,30 @@ class SynchronizationContractBothIdentifiersTest extends TestCase {
 	}//end testTheChangeSetListsTheTargetOfAnItemTheConditionsReject()
 
 	/**
+	 * An item without an origin id that the conditions reject is skipped, in the preview as in the run: removals are still listed.
+	 *
+	 * @return void
+	 */
+	public function testTheChangeSetSkipsARejectedItemWithoutAnOriginId(): void {
+		$objects = [['name' => 'no id']];
+		for ($number = 1; $number <= 20; $number++) {
+			$objects[] = ['id' => 'other-' . $number];
+			$this->storeContract(self::SYNC_ID, 'other-' . $number, 'target-other-' . $number);
+		}
+
+		$this->storeContract(self::SYNC_ID, 'gone', 'target-gone');
+		$conditions = ['!!' => [['var' => 'id']]];
+		$before = $this->targets;
+
+		$changeSet = $this->callEngine('buildGateChangeSet', array_merge($this->synchronization(), ['conditions' => $conditions]), $objects, true);
+		$this->serveObjects($objects);
+		$this->runEngine([], $conditions);
+
+		$this->assertSame([['originId' => 'gone', 'targetId' => 'target-gone']], $changeSet['removed']);
+		$this->assertSame(['target-gone'], array_values(array_diff($before, $this->targets)), 'the run removes the same');
+	}//end testTheChangeSetSkipsARejectedItemWithoutAnOriginId()
+
+	/**
 	 * An item without an origin id lists no removals, because the run then deletes nothing.
 	 *
 	 * @return void

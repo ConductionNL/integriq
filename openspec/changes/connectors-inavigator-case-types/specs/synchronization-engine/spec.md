@@ -27,7 +27,8 @@ request; the run an accept starts MUST then run with the override. The
 override MUST only be honoured on the accept of the request that carries it
 and the fingerprint of its preview, never by a scheduled run, and an
 approval stored without it MUST NOT let a run delete past the guard. The change set MUST read the source
-as the run does: an object the conditions reject is not seen; an object
+as the run does, in its order: an object the conditions reject is not
+seen, whether it has an origin id or not; an object
 whose extra data or mapping fails is seen and keeps its target; an object
 without an origin id means no removals are listed. A run
 MUST NOT write any target object while it builds the change set.
