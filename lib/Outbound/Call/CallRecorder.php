@@ -115,17 +115,13 @@ class CallRecorder implements CallRecorderInterface {
 	}//end __construct()
 
 	/**
-	 * Record one call.
+	 * The record fields every call carries, before source, replay and body policy.
 	 *
-	 * @param array<string,mixed> $call The call: `target`, `traceId`, `request`, `response`,
-	 *                                  `statusCode`, `statusMessage`, `durationMs`, `kind`,
-	 *                                  `firedBy`, `retryPolicy`, `mapping`, `mappingVersion`.
+	 * @param array<string,mixed> $call The call.
 	 *
-	 * @return ObjectEntity The record.
-	 *
-	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-every-outbound-call-is-a-record-with-its-request-and-its-response-req-ocd-001
+	 * @return array<string,mixed> The base record.
 	 */
-	public function record(array $call): ObjectEntity {
+	private function baseRecord(array $call): array {
 		$now = (new DateTimeImmutable())->format('c');
 		$kind = (string)($call['kind'] ?? self::KIND_TRIGGERED);
 		$statusCode = (int)($call['statusCode'] ?? 0);
@@ -166,6 +162,22 @@ class CallRecorder implements CallRecorderInterface {
 			],
 		];
 
+		return $record;
+	}//end baseRecord()
+
+	/**
+	 * Record one call.
+	 *
+	 * @param array<string,mixed> $call The call: `target`, `traceId`, `request`, `response`,
+	 *                                  `statusCode`, `statusMessage`, `durationMs`, `kind`,
+	 *                                  `firedBy`, `retryPolicy`, `mapping`, `mappingVersion`.
+	 *
+	 * @return ObjectEntity The record.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-every-outbound-call-is-a-record-with-its-request-and-its-response-req-ocd-001
+	 */
+	public function record(array $call): ObjectEntity {
+		$record = $this->baseRecord(call: $call);
 		$source = $this->sourceRef(call: $call);
 		if ($source !== null) {
 			$record['source'] = $source;
