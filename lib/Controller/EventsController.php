@@ -195,7 +195,7 @@ class EventsController extends Controller {
 
 		$this->actionAuth->requireAction(user: $user, action: 'event.subscribe');
 
-		$data = $this->submittedSubscription();
+		$data = $this->getSubmittedSubscription();
 
 		// Layered per-family gate (REQ-005): the coarse `event.subscribe`
 		// check above stays untouched; this ADDS one
@@ -263,7 +263,7 @@ class EventsController extends Controller {
 
 		$this->actionAuth->requireAction(user: $user, action: 'event.update-subscription');
 
-		$data = $this->submittedSubscription();
+		$data = $this->getSubmittedSubscription();
 
 		// Layered per-family gate (REQ-005) — see subscribe() for the full
 		// rationale; deliberately outside the try/catch below.
@@ -996,14 +996,14 @@ class EventsController extends Controller {
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function submittedSubscription(): array {
+	private function getSubmittedSubscription(): array {
 		return array_filter(
 			$this->request->getParams(),
 			static fn (string|int $key): bool => str_starts_with((string)$key, '_') === false,
 			ARRAY_FILTER_USE_KEY
 		);
 
-	}//end submittedSubscription()
+	}//end getSubmittedSubscription()
 
 	/**
 	 * The subscription with this id, or null when there is none.
