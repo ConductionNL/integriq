@@ -2174,34 +2174,12 @@ class EventService implements EventServiceInterface {
 			return false;
 		}
 
-		if ($this->brokerRegistry === null) {
-			// No registry wired at all: this dispatch kind cannot run in this
-			// deployment. A configuration problem, not a transient one.
-			$this->recordConfigurationError(
-				message: $delivery->message,
-				error: "No broker transport registry is available for action.kind='broker' dispatch."
-			);
+		$resolved = $this->resolveBrokerTransport(delivery: $delivery, brokerId: $brokerId);
+		if ($resolved === null) {
 			return false;
 		}
 
-		try {
-			$transport = $this->brokerRegistry->get($brokerId);
-		} catch (BrokerTransportException $exception) {
-			// A brokerId nothing answers to will not start answering on a
-			// retry, so it fails once outside the retry loop, the same
-			// treatment an unrecognised action.kind gets.
-			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
-			return false;
-		}
-
-		try {
-			$configuration = $this->brokerSettings(brokerId: $brokerId, subscriptionData: $delivery->subscriptionData);
-		} catch (BrokeredCallConfigurationException $exception) {
-			// A credential reference that does not resolve will not resolve on a
-			// retry either (REQ-EBSC-003): it fails once, like an unknown broker id.
-			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
-			return false;
-		}
+		[$transport, $configuration] = $resolved;
 
 		$messageData = $delivery->message->getObject();
 		$cloudEvent = ($messageData['payload'] ?? []);
@@ -2261,6 +2239,47 @@ class EventService implements EventServiceInterface {
 		return false;
 
 	}//end dispatchBrokerAction()
+
+	/**
+	 * Load the broker transport and its connection settings, recording a configuration error when either cannot be had.
+	 *
+	 * @param ActionDelivery $delivery The message being dispatched.
+	 * @param string         $brokerId The broker id of the action.
+	 *
+	 * @return array|null The transport and the configuration, or null after a configuration error was recorded.
+	 */
+	private function resolveBrokerTransport(ActionDelivery $delivery, string $brokerId): ?array {
+		if ($this->brokerRegistry === null) {
+			// No registry wired at all: this dispatch kind cannot run in this
+			// deployment. A configuration problem, not a transient one.
+			$this->recordConfigurationError(
+				message: $delivery->message,
+				error: "No broker transport registry is available for action.kind='broker' dispatch."
+			);
+			return null;
+		}
+
+		try {
+			$transport = $this->brokerRegistry->get($brokerId);
+		} catch (BrokerTransportException $exception) {
+			// A brokerId nothing answers to will not start answering on a
+			// retry, so it fails once outside the retry loop, the same
+			// treatment an unrecognised action.kind gets.
+			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
+			return null;
+		}
+
+		try {
+			$configuration = $this->brokerSettings(brokerId: $brokerId, subscriptionData: $delivery->subscriptionData);
+		} catch (BrokeredCallConfigurationException $exception) {
+			// A credential reference that does not resolve will not resolve on a
+			// retry either (REQ-EBSC-003): it fails once, like an unknown broker id.
+			$this->recordConfigurationError(message: $delivery->message, error: $exception->getMessage());
+			return null;
+		}
+
+		return [$transport, $configuration];
+	}//end resolveBrokerTransport()
 
 	/**
 	 * The trace status of a broker publication.
