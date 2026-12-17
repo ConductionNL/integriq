@@ -148,6 +148,34 @@ class SynchronizationContractKeys {
 	}//end forReference()
 
 	/**
+	 * Read the synchronization a reference names, and whether several share it.
+	 *
+	 * A reference several synchronizations share is a final answer; not found or an
+	 * error is not. Both leave the lookup under the reference itself.
+	 *
+	 * @param string $reference A synchronization reference.
+	 *
+	 * @return array{0: array, 1: bool} The synchronization, empty when none was read, and whether the reference is shared.
+	 */
+	private function readReference(string $reference): array {
+		try {
+			return [$this->read(reference: $reference), false];
+		} catch (MultipleObjectsReturnedException $exception) {
+			$this->logger->warning(
+				'Several synchronizations share this reference; only contracts stored under it are looked up. Give each its own slug.',
+				['reference' => $reference, 'error' => $exception->getMessage()]
+			);
+			return [[], true];
+		} catch (Throwable $exception) {
+			$this->logger->warning(
+				'Could not read a synchronization to find its contracts; only contracts stored under the reference itself are looked up.',
+				['reference' => $reference, 'error' => $exception->getMessage()]
+			);
+			return [[], false];
+		}
+	}//end readReference()
+
+	/**
 	 * List a reference's identifiers and how long that list can be used.
 	 *
 	 * @param string $reference A synchronization reference.
@@ -155,24 +183,7 @@ class SynchronizationContractKeys {
 	 * @return array{keys: array<int, string>, until: int} The non-empty identifiers, the reference first, and the time up to which they are used.
 	 */
 	private function resolve(string $reference): array {
-		// A reference several synchronizations share is a final answer; not found or an error is not.
-		$isShared = false;
-		try {
-			$payload = $this->read(reference: $reference);
-		} catch (MultipleObjectsReturnedException $exception) {
-			$this->logger->warning(
-				'Several synchronizations share this reference; only contracts stored under the reference itself are looked up. Give every synchronization its own slug.',
-				['reference' => $reference, 'error' => $exception->getMessage()]
-			);
-			$payload = [];
-			$isShared = true;
-		} catch (Throwable $exception) {
-			$this->logger->warning(
-				'Could not read a synchronization to find its contracts; only contracts stored under the reference itself are looked up.',
-				['reference' => $reference, 'error' => $exception->getMessage()]
-			);
-			$payload = [];
-		}
+		[$payload, $isShared] = $this->readReference(reference: $reference);
 
 		// The engine stores the uuid, a flow usually the slug.
 		$uuid = $this->uuidOf(payload: $payload);

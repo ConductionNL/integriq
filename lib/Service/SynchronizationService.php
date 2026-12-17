@@ -3032,7 +3032,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return true;
 		}
 
-		$this->pauseGatedRun(run: $run, synchronizationId: $synchronizationId, changeSet: $changeSet, superseded: $superseded, forceDeletion: $previewForces);
+		$this->pauseGatedRun(
+			run: $run,
+			synchronizationId: $synchronizationId,
+			changeSet: $changeSet,
+			superseded: $superseded,
+			forceDeletion: $previewForces
+		);
 
 		return false;
 	}//end passesApprovalGate()
