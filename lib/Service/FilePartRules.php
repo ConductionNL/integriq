@@ -110,37 +110,18 @@ class FilePartRules {
 
 		$fileParts = $this->storageService->createUpload($location, $filename, $size, $objectId);
 
-		$fileParts = array_map(
-			function ($filePart) use ($mapping, $registerId, $schemaId, $openRegister, $present) {
-
-				$formatted = $filePart;
-				if ($mapping !== null) {
-					$formatted = $this->mappingService->executeMapping(mapping: $mapping, input: $filePart);
-				}
-
-				try {
-					$options = RegisterSave::options(register: $registerId, schema: $schemaId, uuid: $formatted['id']);
-					$object = $this->objectService->getOpenRegisters()->saveObject(object: $formatted, options: $options);
-					return $present($openRegister, $object);
-				} catch (ValidationException $exception) {
-					return $this->objectService->getOpenRegisters()->handleValidationException($exception);
-				}
-
-			},
-			$fileParts
+		$fileParts = $this->saveFileParts(
+			fileParts: $fileParts,
+			mapping: $mapping,
+			registerId: $registerId,
+			schemaId: $schemaId,
+			openRegister: $openRegister,
+			present: $present
 		);
 
-		$errors = array_filter(
-			$fileParts,
-			function ($part) {
-				if ($part instanceof JSONResponse) {
-					return true;
-				}
-			}
-		);
-
-		if (count($errors) > 0) {
-			return array_shift($errors);
+		$error = $this->firstErrorResponse(parts: $fileParts);
+		if ($error !== null) {
+			return $error;
 		}
 
 		$dataDot[$filePartLocation] = $fileParts;
@@ -164,6 +145,57 @@ class FilePartRules {
 
 		return $dataDot->jsonSerialize();
 	}//end createParts()
+
+	/**
+	 * Save every upload part, mapped when a mapping is given.
+	 *
+	 * @param array $fileParts The created upload parts.
+	 * @param mixed $mapping The mapping, or null.
+	 * @param string $registerId The register id.
+	 * @param string $schemaId The part schema id.
+	 * @param mixed $openRegister The OpenRegister service.
+	 * @param callable $present Presents a saved object.
+	 *
+	 * @return array The presented parts, or JSONResponse entries for failed ones.
+	 */
+	private function saveFileParts(array $fileParts, mixed $mapping, string $registerId, string $schemaId, mixed $openRegister, callable $present): array {
+		return array_map(
+			function ($filePart) use ($mapping, $registerId, $schemaId, $openRegister, $present) {
+
+				$formatted = $filePart;
+				if ($mapping !== null) {
+					$formatted = $this->mappingService->executeMapping(mapping: $mapping, input: $filePart);
+				}
+
+				try {
+					$options = RegisterSave::options(register: $registerId, schema: $schemaId, uuid: $formatted['id']);
+					$object = $this->objectService->getOpenRegisters()->saveObject(object: $formatted, options: $options);
+					return $present($openRegister, $object);
+				} catch (ValidationException $exception) {
+					return $this->objectService->getOpenRegisters()->handleValidationException($exception);
+				}
+
+			},
+			$fileParts
+		);
+	}//end saveFileParts()
+
+	/**
+	 * The first error response among the saved parts, if any.
+	 *
+	 * @param array $parts The saved parts.
+	 *
+	 * @return JSONResponse|null The first error response, or null.
+	 */
+	private function firstErrorResponse(array $parts): ?JSONResponse {
+		foreach ($parts as $part) {
+			if ($part instanceof JSONResponse) {
+				return $part;
+			}
+		}
+
+		return null;
+	}//end firstErrorResponse()
 
 	/**
 	 * Write one part and store its outcome on the part object.
