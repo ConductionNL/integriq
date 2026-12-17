@@ -132,7 +132,7 @@ final class ScimDiscovery {
 				'id' => ScimProvisioningService::USER_SCHEMA,
 				'name' => 'User',
 				'attributes' => [
-					self::required(self::attribute(name: 'userName', uniqueness: 'server')),
+					self::required(definition: self::attribute(name: 'userName', uniqueness: 'server')),
 					self::attribute(name: 'displayName'),
 					self::attribute(name: 'active', type: 'boolean'),
 					self::multiValued(
@@ -152,7 +152,7 @@ final class ScimDiscovery {
 				'id' => ScimProvisioningService::GROUP_SCHEMA,
 				'name' => 'Group',
 				'attributes' => [
-					self::required(self::attribute(name: 'displayName')),
+					self::required(definition: self::attribute(name: 'displayName')),
 					self::multiValued(
 						name: 'members',
 						subAttributes: [self::attribute(name: 'value'), self::attribute(name: 'display', mutability: 'readOnly')]
