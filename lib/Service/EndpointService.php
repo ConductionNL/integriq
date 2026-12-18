@@ -2218,19 +2218,23 @@ class EndpointService implements EndpointServiceInterface {
 	 * @return array The property names.
 	 */
 	private function uriPropertyNames(array $properties): array {
-		$names = [];
-		foreach ($properties as $propertyName => $property) {
-			if (isset($property['objectConfiguration']['handling']) === true && $property['objectConfiguration']['handling'] === 'uri') {
-				$names[] = $propertyName;
-			}
+		return array_keys(array_filter($properties, fn ($property) => $this->holdsUri(property: $property)));
+	}//end uriPropertyNames()
 
-			if (isset($property['format']) === true && $property['format'] === 'uri') {
-				$names[] = $propertyName;
-			}
+	/**
+	 * Whether a schema property holds a uri: handled as one, or formatted as one.
+	 *
+	 * @param mixed $property The schema property.
+	 *
+	 * @return bool True when the property holds a uri.
+	 */
+	private function holdsUri(mixed $property): bool {
+		if (($property['objectConfiguration']['handling'] ?? null) === 'uri') {
+			return true;
 		}
 
-		return $names;
-	}//end uriPropertyNames()
+		return ($property['format'] ?? null) === 'uri';
+	}//end holdsUri()
 
 	/**
 	 * The id an internal reference points at, or null when it points elsewhere.
