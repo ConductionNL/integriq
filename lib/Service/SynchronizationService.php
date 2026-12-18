@@ -764,7 +764,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * from the container so the public constructor stays aligned with the
 	 * OpenRegister-based wiring.
 	 *
-	 * @param CallService $callService The call service.
+	 * @param CallServiceInterface $callService The call service.
 	 * @param MappingService $mappingService The mapping service.
 	 * @param ContainerInterface $containerInterface The PSR-11 container.
 	 * @param OrObjectService $orObjectService The OpenRegister object service.
@@ -777,7 +777,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param FormsSyncAdapter $formsSyncAdapter The `nextcloud-form` source adapter (nextcloud-forms-connector).
 	 */
 	public function __construct(
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly MappingService $mappingService,
 		private readonly ContainerInterface $containerInterface,
 		private readonly OrObjectService $orObjectService,

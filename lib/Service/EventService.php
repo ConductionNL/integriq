@@ -168,7 +168,7 @@ class EventService implements EventServiceInterface {
 	 * @param WebhookSignatureService $signatureService Signs outbound deliveries when configured.
 	 * @param SynchronizationService $synchronizationService Runs `action.kind = 'synchronization'` dispatches (REQ-008).
 	 * @param JobService $jobService Runs `action.kind = 'job'` dispatches (REQ-008).
-	 * @param CallService $callService Runs `action.kind = 'notificaties'`/`'mapping'`
+	 * @param CallServiceInterface $callService Runs `action.kind = 'notificaties'`/`'mapping'`
 	 *                                 dispatches against a `Source`
 	 *                                 (REQ-010/REQ-012).
 	 * @param EngineFlowRunnerInterface $engineFlowRunner Runs `action.kind = 'flow'` dispatches on
@@ -223,7 +223,7 @@ class EventService implements EventServiceInterface {
 		private readonly WebhookSignatureService $signatureService,
 		private readonly SynchronizationService $synchronizationService,
 		private readonly JobService $jobService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly EngineFlowRunnerInterface $engineFlowRunner,
 		private readonly ?MappingService $mappingService = null,
 		private readonly ?FormsAnswerResolver $formsAnswerResolver = null,

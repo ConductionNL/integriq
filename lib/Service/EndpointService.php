@@ -171,7 +171,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * Constructor for EndpointService.
 	 *
 	 * @param ObjectService $objectService Service for handling object operations.
-	 * @param CallService $callService Service for making external API calls.
+	 * @param CallServiceInterface $callService Service for making external API calls.
 	 * @param LoggerInterface $logger Logger interface for error logging.
 	 * @param IURLGenerator $urlGenerator Nextcloud URL generator used for absolute links.
 	 * @param MappingService $mappingService Service used to apply request/response mappings.
@@ -234,7 +234,7 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly MappingService $mappingService,
