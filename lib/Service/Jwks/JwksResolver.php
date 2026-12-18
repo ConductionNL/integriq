@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service\Jwks;
 
 use Jose\Component\Core\JWK;
 use Jose\Component\Core\JWKSet;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\ICache;
 use Psr\Log\LoggerInterface;
@@ -38,7 +38,7 @@ use Throwable;
 /**
  * Fetch-and-cache key set resolution.
  *
- * The outbound fetch goes through {@see CallService} against an ephemeral,
+ * The outbound fetch goes through {@see CallServiceInterface} against an ephemeral,
  * never-persisted source, so no source row is created per owner. The cache
  * namespace is the caller's (it hands in its own ICache), the cache keys are
  * per owner, and a refused or failed fetch answers null: the caller refuses
@@ -67,7 +67,7 @@ class JwksResolver {
 	 * Constructor.
 	 *
 	 * @param ICache              $cache       The caller's cache namespace.
-	 * @param CallService         $callService The outbound call machinery.
+	 * @param CallServiceInterface         $callService The outbound call machinery.
 	 * @param LoggerInterface     $logger      The logger.
 	 * @param JwksResolverProfile $profile     The caller's log label and ad-hoc source identity.
 	 *
@@ -75,7 +75,7 @@ class JwksResolver {
 	 */
 	public function __construct(
 		private readonly ICache $cache,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 		private readonly JwksResolverProfile $profile,
 	) {

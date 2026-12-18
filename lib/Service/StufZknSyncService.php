@@ -192,23 +192,7 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 		try {
 			$translated = $this->inboundTranslator->translate(soapXml: $soapXml);
 		} catch (StufZknTranslationException $exception) {
-			$this->persistMessage(
-				direction: 'inbound',
-				berichttype: 'unknown',
-				referenceNumber: '',
-				processingKind: null,
-				entityType: null,
-				status: 'failed',
-				error: $exception->getMessage()
-			);
-			$this->logger->warning('[StufZknSyncService] inbound translation failed: ' . $exception->getMessage());
-
-			return $this->ackBuilder->buildFo03(
-				reason: 'validation_failed',
-				crossRefnummer: '',
-				zenderOrganisation: $zenderOrganisation,
-				ontvangerOrg: ''
-			);
+			return $this->rejectUntranslatable(exception: $exception, zenderOrganisation: $zenderOrganisation);
 		}//end try
 
 		$ontvangerOrg = $translated['senderOrganisatie'];
@@ -226,6 +210,62 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 			);
 		}
 
+		$status = $this->storeInbound(translated: $translated, existing: $existing);
+
+		if ($status === 'failed') {
+			return $this->ackBuilder->buildFo03(
+				reason: 'processing_failed',
+				crossRefnummer: $translated['referentienummer'],
+				zenderOrganisation: $zenderOrganisation,
+				ontvangerOrg: $ontvangerOrg
+			);
+		}
+
+		return $this->ackBuilder->buildBv03(
+			crossRefnummer: $translated['referentienummer'],
+			zenderOrganisation: $zenderOrganisation,
+			ontvangerOrg: $ontvangerOrg
+		);
+
+	}//end receiveInbound()
+
+	/**
+	 * Record an inbound message that could not be translated and build its failure ack.
+	 *
+	 * @param StufZknTranslationException $exception The translation failure.
+	 * @param string $zenderOrganisation The sending organisation code.
+	 *
+	 * @return string The Fo03 acknowledgement.
+	 */
+	private function rejectUntranslatable(StufZknTranslationException $exception, string $zenderOrganisation): string {
+		$this->persistMessage(
+			direction: 'inbound',
+			berichttype: 'unknown',
+			referenceNumber: '',
+			processingKind: null,
+			entityType: null,
+			status: 'failed',
+			error: $exception->getMessage()
+		);
+		$this->logger->warning('[StufZknSyncService] inbound translation failed: ' . $exception->getMessage());
+
+		return $this->ackBuilder->buildFo03(
+			reason: 'validation_failed',
+			crossRefnummer: '',
+			zenderOrganisation: $zenderOrganisation,
+			ontvangerOrg: ''
+		);
+	}//end rejectUntranslatable()
+
+	/**
+	 * Upsert the OpenRegister object of an inbound message and record the message.
+	 *
+	 * @param array $translated The translated message.
+	 * @param ObjectEntity|null $existing The earlier record of the same reference number.
+	 *
+	 * @return string The processing status, `processed` or `failed`.
+	 */
+	private function storeInbound(array $translated, ?ObjectEntity $existing): string {
 		$status = 'processed';
 		$error = null;
 		try {
@@ -247,22 +287,8 @@ class StufZknSyncService implements StufZknSyncServiceInterface {
 			existing: $existing
 		);
 
-		if ($status === 'failed') {
-			return $this->ackBuilder->buildFo03(
-				reason: 'processing_failed',
-				crossRefnummer: $translated['referentienummer'],
-				zenderOrganisation: $zenderOrganisation,
-				ontvangerOrg: $ontvangerOrg
-			);
-		}
-
-		return $this->ackBuilder->buildBv03(
-			crossRefnummer: $translated['referentienummer'],
-			zenderOrganisation: $zenderOrganisation,
-			ontvangerOrg: $ontvangerOrg
-		);
-
-	}//end receiveInbound()
+		return $status;
+	}//end storeInbound()
 
 	/**
 	 * Translate and dispatch one outbound `zakLk01` kennisgeving for an OR/ZGW zaak change.

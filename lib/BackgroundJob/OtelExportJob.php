@@ -153,15 +153,13 @@ class OtelExportJob extends QueuedJob {
 			$span = [];
 		}
 
-		$normalised = [
+		return [
 			'traceId' => (string)($argument['traceId'] ?? ''),
 			'appId' => (string)($argument['appId'] ?? ''),
 			'span' => $span,
 			'attempt' => (int)($argument['attempt'] ?? 0),
 			'notBefore' => (int)($argument['notBefore'] ?? 0),
 		];
-
-		return $normalised;
 
 	}//end argument()
 

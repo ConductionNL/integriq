@@ -134,6 +134,18 @@ final class EventsControllerSubscriptionActionsTest extends TestCase {
 	}//end testUnsubscribeDeletesTheSubscription()
 
 	/**
+	 * A subscription that disappears while it is deleted answers 404.
+	 *
+	 * @return void
+	 */
+	public function testUnsubscribeAnswers404WhenTheDeleteFindsNothing(): void {
+		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, [], 'sub-1'));
+		$this->objects->method('deleteObject')->willThrowException(new DoesNotExistException('gone'));
+
+		$this->assertSame(404, $this->controller()->unsubscribe('sub-1')->getStatus());
+	}//end testUnsubscribeAnswers404WhenTheDeleteFindsNothing()
+
+	/**
 	 * Unsubscribing from an unknown subscription answers 404 and deletes nothing.
 	 *
 	 * @return void
