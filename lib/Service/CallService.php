@@ -284,6 +284,11 @@ class CallService implements CallServiceInterface {
 	 * @param SourcePacer|null $pacer Spaces calls to a paced source (sources-outbound-rate-limit-pacing); no pacing when null.
 	 * @param PassworkSession|null $passworkSession The `passwork-session` login (passwork-source REQ-PWK-001); such a source is refused when null.
 	 *
+	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) One autowired collaborator per
+	 * concern the engine delegates (persistence, brokering, redaction, body capture,
+	 * and three optional source kinds); every call site names its arguments, so a
+	 * parameter object would only move the list.
+	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-brokered-dispatch-through-credentialbrokerservice-req-sbc-002
 	 */
 	public function __construct(
@@ -1420,70 +1425,124 @@ class CallService implements CallServiceInterface {
 		}
 
 		// A soap or case-system source is answered in-process; every other
-		// source goes out over HTTP below.
-		$passwork = null;
+		// source goes out over HTTP.
 		$response = $this->dispatchInProcess(source: $source, endpoint: $endpoint, config: $config, asynchronous: $asynchronous);
 
-		if ($response === null) {
-			// Stream the response body straight into the caller's sink resource when
-			// one is supplied (stream-file-content #110). The sink is added only to the
-			// options handed to Guzzle — never to $config, which is logged/redacted/
-			// persisted and cannot carry a resource.
-			$requestOptions = $this->buildRequestOptions(config: $config, sink: $sink, onHeaders: $onHeaders);
-			// A passwork-session source may refresh and repeat its call, so it is
-			// always sent synchronously; an asynchronous caller gets it settled.
-			$passwork = $this->passworkCall(source: $source);
+		if ($response !== null) {
+			$this->removeFiles(config: $config);
 
-			try {
-				if ($passwork !== null) {
-					$response = $passwork->send(sourceData: $source->getObject(), method: $method, url: $url, requestOptions: $requestOptions);
-				}
+			return $response;
+		}
 
-				if ($passwork === null && $asynchronous === false) {
-					$response = $this->client->request($method, $url, $requestOptions);
-				}
+		// Stream the response body straight into the caller's sink resource when
+		// one is supplied (stream-file-content #110). The sink is added only to the
+		// options handed to Guzzle — never to $config, which is logged/redacted/
+		// persisted and cannot carry a resource.
+		return $this->dispatchOverHttp(
+			request: [
+				'source'       => $source,
+				'method'       => $method,
+				'url'          => $url,
+				'asynchronous' => $asynchronous,
+				'options'      => $this->buildRequestOptions(config: $config, sink: $sink, onHeaders: $onHeaders),
+			],
+			config: $config,
+		);
+	}//end dispatchRequest()
 
-				if ($passwork === null && $asynchronous === true) {
-					return $this->requestAsyncWithCleanup(
-						method: $method,
-						url: $url,
-						requestOptions: $requestOptions,
-						config: $config
-					);
-				}
-			} catch (BadResponseException $e) {
-				$this->removeFiles(config: $config);
-				$response = $e->getResponse();
-			} catch (NetworkExceptionInterface | EgressRefusedException $exception) {
-				// PSR-18's network failure, not a Guzzle class: Nextcloud core loads
-				// its own Guzzle, and Guzzle 7's ConnectException and Guzzle 8's
-				// NetworkException both implement it. A refused or reset connection,
-				// a timeout without a response or a proxy refusing the tunnel is the
-				// same unreachable upstream and gets the same 503 log. A redirect the
-				// egress guard refused answers 403 (integriq#1004).
-				$this->removeFiles(config: $config);
-				$response = self::unreachable(exception: $exception);
-			} catch (RequestExceptionInterface $exception) {
-				// Any other transfer failure. The Guzzle that loads first (core's
-				// Guzzle 7) raises a plain RequestException for a cURL error it does
-				// not class as a connect error, such as error 56 when a proxy refuses
-				// the CONNECT tunnel. It escaped this method, so no call log was
-				// written and callers turned the proxy's status into their own HTTP
-				// answer (a sync test answered 502). Use its response when it carries
-				// one, otherwise treat the upstream as unreachable like above.
-				$this->removeFiles(config: $config);
-				$response = self::failedTransferResponse(exception: $exception);
-			}//end try
-		}//end if
+	/**
+	 * Send a request over HTTP (Guzzle, or the Passwork session sender) and settle its files.
+	 *
+	 * A passwork-session source may refresh and repeat its call, so it is
+	 * always sent synchronously; an asynchronous caller gets it settled. An
+	 * asynchronous Guzzle call removes its files when its promise settles.
+	 *
+	 * @param array{source: ObjectEntity, method: string, url: string, asynchronous: bool, options: array} $request The request.
+	 * @param array                                                                                        $config  The request configuration.
+	 *
+	 * @return mixed A Guzzle Response, or a Promise for an asynchronous call.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private function dispatchOverHttp(array $request, array $config): mixed {
+		$request['passwork'] = $this->passworkCall(source: $request['source']);
+		$response            = $this->sendGuarded(request: $request, config: $config);
+		if ($response instanceof PromiseInterface) {
+			return $response;
+		}
 
 		$this->removeFiles(config: $config);
-
-		if ($asynchronous === true && $passwork !== null) {
+		if ($request['asynchronous'] === true && $request['passwork'] !== null) {
 			return new FulfilledPromise($response);
 		}
 
 		return $response;
-	}//end dispatchRequest()
+	}//end dispatchOverHttp()
+
+	/**
+	 * Send a request once, turning a transfer failure into the response it stands for.
+	 *
+	 * @param array $request The request, with its passwork sender (or null).
+	 * @param array $config  The request configuration, whose files a failure removes.
+	 *
+	 * @return mixed A Guzzle Response, or a Promise for an asynchronous call.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private function sendGuarded(array $request, array $config): mixed {
+		try {
+			return $this->sendOnce(request: $request, config: $config);
+		} catch (BadResponseException $e) {
+			$this->removeFiles(config: $config);
+			return $e->getResponse();
+		} catch (NetworkExceptionInterface | EgressRefusedException $exception) {
+			// PSR-18's network failure, not a Guzzle class: Nextcloud core loads
+			// its own Guzzle, and Guzzle 7's ConnectException and Guzzle 8's
+			// NetworkException both implement it. A refused or reset connection,
+			// a timeout without a response or a proxy refusing the tunnel is the
+			// same unreachable upstream and gets the same 503 log. A redirect the
+			// egress guard refused answers 403 (integriq#1004).
+			$this->removeFiles(config: $config);
+			return self::unreachable(exception: $exception);
+		} catch (RequestExceptionInterface $exception) {
+			// Any other transfer failure. The Guzzle that loads first (core's
+			// Guzzle 7) raises a plain RequestException for a cURL error it does
+			// not class as a connect error, such as error 56 when a proxy refuses
+			// the CONNECT tunnel. It escaped this method, so no call log was
+			// written and callers turned the proxy's status into their own HTTP
+			// answer (a sync test answered 502). Use its response when it carries
+			// one, otherwise treat the upstream as unreachable like above.
+			$this->removeFiles(config: $config);
+			return self::failedTransferResponse(exception: $exception);
+		}//end try
+	}//end sendGuarded()
+
+	/**
+	 * Send a request once: through the passwork session, asynchronously, or synchronously.
+	 *
+	 * @param array $request The request, with its passwork sender (or null).
+	 * @param array $config  The request configuration.
+	 *
+	 * @return mixed A Guzzle Response, or a Promise for an asynchronous call.
+	 *
+	 * @spec openspec/specs/http-call-engine/spec.md#requirement-outbound-http-call-orchestration-with-calllog-persistence-req-001
+	 */
+	private function sendOnce(array $request, array $config): mixed {
+		if ($request['passwork'] !== null) {
+			return $request['passwork']->send(
+				sourceData: $request['source']->getObject(),
+				method: $request['method'],
+				url: $request['url'],
+				requestOptions: $request['options']
+			);
+		}
+
+		if ($request['asynchronous'] === true) {
+			return $this->requestAsyncWithCleanup(method: $request['method'], url: $request['url'], requestOptions: $request['options'], config: $config);
+		}
+
+		return $this->client->request($request['method'], $request['url'], $request['options']);
+	}//end sendOnce()
 
 	/**
 	 * The Passwork session sender when the source logs in with `passwork-session`, else null.

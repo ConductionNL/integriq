@@ -45,9 +45,10 @@ const STRINGS = {
  */
 function paneElement() {
 	const root = document.createElement('main')
-	root.dataset.strings = JSON.stringify(STRINGS)
 	root.innerHTML =
-		'<input class="integriq-office-pane__title"><p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
+		'<script type="application/json">'
+		+ JSON.stringify({ strings: STRINGS })
+		+ '</script><input class="integriq-office-pane__title"><p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
 	return root
 }
 

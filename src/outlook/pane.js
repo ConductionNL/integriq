@@ -128,26 +128,43 @@ function officeAsync(call) {
 	})
 }
 
+/** Where Office.js is served from (the pane's policy allows this host only); a constant, never read from the page. */
+const OFFICE_JS_URL = 'https://appsforoffice.microsoft.com/lib/1/hosted/office.js'
+
 /**
  * Load Office.js once.
  *
  * Loaded from the bundle rather than the template so it runs under this
  * script's nonce whether or not the policy uses strict-dynamic.
  *
- * @param {string} src Where Office.js lives.
  * @return {Promise<void>}
  */
-function loadOffice(src) {
+function loadOffice() {
 	if (window.Office) {
 		return Promise.resolve()
 	}
 	return new Promise((resolve, reject) => {
 		const script = document.createElement('script')
-		script.src = src
+		script.src = OFFICE_JS_URL
 		script.onload = () => resolve()
 		script.onerror = () => reject(new Error('Office.js did not load'))
 		document.head.appendChild(script)
 	})
+}
+
+/**
+ * The pane's configuration: the JSON block the template renders inside the root.
+ *
+ * @param {HTMLElement} root The pane element.
+ * @return {{sourceId?: string, officeJs?: string, strings?: object}}
+ */
+function readConfig(root) {
+	const block = root.querySelector('script[type="application/json"]')
+	try {
+		return JSON.parse(block?.textContent || '{}')
+	} catch {
+		return {}
+	}
 }
 
 /**
@@ -166,8 +183,9 @@ export class Pane {
 		this.fetch = deps.fetch
 		this.office = deps.office
 		this.here = deps.here
-		this.sourceId = root.dataset.sourceId || ''
-		this.strings = JSON.parse(root.dataset.strings || '{}')
+		this.config = readConfig(root)
+		this.sourceId = this.config.sourceId || ''
+		this.strings = this.config.strings || {}
 		this.status = root.querySelector('.integriq-outlook-pane__status')
 		this.actions = root.querySelector('.integriq-outlook-pane__actions')
 	}
@@ -440,7 +458,7 @@ async function start() {
 		here: window.location.href,
 	})
 	try {
-		await loadOffice(root.dataset.officeJs)
+		await loadOffice()
 		await new Promise((resolve) => window.Office.onReady(resolve))
 		pane.office = window.Office
 		pane.render()

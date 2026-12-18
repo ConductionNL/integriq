@@ -29,7 +29,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use Adbar\Dot;
 use Exception;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\FileService as ORFileService;
@@ -43,13 +42,23 @@ use OCP\Files\File;
 class DownloadRuleFile {
 
 	/**
+	 * The file-name picker.
+	 *
+	 * @var DownloadRuleFileName
+	 */
+	private readonly DownloadRuleFileName $names;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param ORFileService $files OpenRegister's file service.
+	 * @param ORFileService            $files OpenRegister's file service.
+	 * @param DownloadRuleFileName|null $names Picks the file name (defaults to a new picker).
 	 */
 	public function __construct(
 		private readonly ORFileService $files,
+		?DownloadRuleFileName $names = null,
 	) {
+		$this->names = ($names ?? new DownloadRuleFileName());
 
 	}//end __construct()
 
@@ -71,26 +80,12 @@ class DownloadRuleFile {
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
 	public function find(ObjectEntity $object, array $config, array $parameters): File {
-		$filename = null;
-		if (isset($parameters['filename']) === true) {
-			$filename = $parameters['filename'];
-		}
-
-		if (isset($config['filenamePosition']) === true) {
-			$filename = (new Dot($object->jsonSerialize()))->get($config['filenamePosition']);
-		}
+		$filename = $this->names->requested(object: $object, lookup: $this->names->lookupFor(config: $config, parameters: $parameters));
 
 		// Listed up front, as the endpoint always did (the rule-processor golden records the call order).
 		$found = $this->files->getFiles(object: $object, sharedFilesOnly: false);
 
-		$objectFiles = (array)($object->getFiles() ?? []);
-		if ($filename === null && count($objectFiles) === 1) {
-			$filename = $objectFiles[0]['title'] ?? null;
-		}
-
-		if ($filename === null && count($found) === 1) {
-			$filename = $found[0]->getName();
-		}
+		$filename ??= $this->names->onlyFileName(object: $object, found: $found);
 
 		if (is_string($filename) === false || $filename === '') {
 			throw new Exception('File could not be determined');

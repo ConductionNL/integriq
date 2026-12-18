@@ -90,7 +90,7 @@
       <code><![CDATA[unlink($filename)]]></code>
     </TaintedFile>
     <TaintedSSRF>
-      <code><![CDATA[$url]]></code>
+      <code><![CDATA[$request['url']]]></code>
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
   </file>
@@ -135,16 +135,6 @@
     </LessSpecificImplementedReturnType>
   </file>
   <file src="lib/Service/Mtls/MtlsTransportService.php">
-    <TaintedSSRF>
-      <code><![CDATA[$url]]></code>
-    </TaintedSSRF>
-  </file>
-  <file src="lib/Service/Passwork/PassworkSession.php">
-    <TaintedSSRF>
-      <code><![CDATA[rtrim($baseUrl, '/') . self::REFRESH_PATH]]></code>
-    </TaintedSSRF>
-  </file>
-  <file src="lib/Service/Passwork/PassworkSourceCall.php">
     <TaintedSSRF>
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>

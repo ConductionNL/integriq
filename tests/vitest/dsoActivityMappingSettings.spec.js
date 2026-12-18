@@ -20,7 +20,7 @@ import {
 	draftFromRow,
 	draftProblems,
 	payloadFromDraft,
-} from '@/views/admin/dsoActivityMapping.js'
+} from '@/views/admin/activityMappingForm.js'
 
 const { get, post, put } = vi.hoisted(() => ({
 	get: vi.fn(),
