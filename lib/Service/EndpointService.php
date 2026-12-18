@@ -3366,11 +3366,9 @@ class EndpointService implements EndpointServiceInterface {
 		// this point, so a hit never reaches a caller that could not have
 		// made the call.
 		$cache = $this->responseCacheOf(endpointData: $endpointData, request: $request, path: $path);
-		if ($cache !== null) {
-			$hit = $this->responseCache?->lookup(endpointId: (string)$endpoint->getUuid(), settings: $cache['settings'], request: $cache['request']);
-			if ($hit !== null) {
-				return $this->answerFromCache(endpoint: $endpoint, source: $source, hit: $hit);
-			}
+		$cached = $this->cachedAnswer(endpoint: $endpoint, source: $source, cache: $cache);
+		if ($cached !== null) {
+			return $cached;
 		}
 
 		// Proxy the request to the source via CallService, or to the target the
@@ -3411,6 +3409,28 @@ class EndpointService implements EndpointServiceInterface {
 			validationFindings: $validationFindings
 		);
 	}//end handleSourceRequest()
+
+	/**
+	 * The answer a cached response gives, or null when the cache holds none.
+	 *
+	 * @param ObjectEntity $endpoint The endpoint.
+	 * @param ObjectEntity|null $source The endpoint source.
+	 * @param array|null   $cache    The response cache settings and request, or null when not cached.
+	 *
+	 * @return JSONResponse|null The cached answer, or null on a miss.
+	 */
+	private function cachedAnswer(ObjectEntity $endpoint, ?ObjectEntity $source, ?array $cache): ?JSONResponse {
+		if ($cache === null) {
+			return null;
+		}
+
+		$hit = $this->responseCache?->lookup(endpointId: (string)$endpoint->getUuid(), settings: $cache['settings'], request: $cache['request']);
+		if ($hit === null) {
+			return null;
+		}
+
+		return $this->answerFromCache(endpoint: $endpoint, source: $source, hit: $hit);
+	}//end cachedAnswer()
 
 	/**
 	 * Render the upstream path of an endpoint from the inbound request, or refuse it with a 400.
@@ -6280,25 +6300,8 @@ class EndpointService implements EndpointServiceInterface {
 			throw new Exception(sprintf("The script rule '%s' was not run: the script runtime is not wired.", $name));
 		}
 
-		$ceilings = $this->scriptRule->ceilings();
-		$refusal = ScriptRule::refuseLimits(
-			timeoutMs: $timeoutMs,
-			memoryMb: $memoryMb,
-			ceilingTimeout: $ceilings['timeoutMs'],
-			ceilingMemory: $ceilings['memoryMb']
-		);
-		if ($refusal !== null) {
-			throw new Exception(sprintf("The script rule '%s' was not run: %s", $name, $refusal));
-		}
-
-		$request = [
-			'timing'  => $context->timing,
-			'method'  => (string)($data['method'] ?? ''),
-			'path'    => (string)($data['path'] ?? ''),
-			'query'   => (array)($data['parameters'] ?? []),
-			'headers' => (array)($data['headers'] ?? []),
-			'body'    => $data['body'] ?? null,
-		];
+		$this->assertScriptLimits(name: $name, timeoutMs: $timeoutMs, memoryMb: $memoryMb);
+		$request = $this->scriptRequest(timing: $context->timing, data: $data);
 
 		$started = microtime(true);
 		try {
@@ -6336,6 +6339,49 @@ class EndpointService implements EndpointServiceInterface {
 
 		return $data;
 	}//end processScriptRule()
+
+	/**
+	 * Refuse a script rule whose limits exceed the runner's ceilings.
+	 *
+	 * @param string $name      The rule's name.
+	 * @param int    $timeoutMs The rule's timeout.
+	 * @param int    $memoryMb  The rule's memory limit.
+	 *
+	 * @return void
+	 *
+	 * @throws Exception When a limit exceeds its ceiling.
+	 */
+	private function assertScriptLimits(string $name, int $timeoutMs, int $memoryMb): void {
+		$ceilings = $this->scriptRule->ceilings();
+		$refusal = ScriptRule::refuseLimits(
+			timeoutMs: $timeoutMs,
+			memoryMb: $memoryMb,
+			ceilingTimeout: $ceilings['timeoutMs'],
+			ceilingMemory: $ceilings['memoryMb']
+		);
+		if ($refusal !== null) {
+			throw new Exception(sprintf("The script rule '%s' was not run: %s", $name, $refusal));
+		}
+	}//end assertScriptLimits()
+
+	/**
+	 * The request parts a script sees, without credential headers.
+	 *
+	 * @param string $timing The rule timing, "before" or "after".
+	 * @param array $data   The pipeline data.
+	 *
+	 * @return array The request handed to the runner.
+	 */
+	private function scriptRequest(string $timing, array $data): array {
+		return [
+			'timing'  => $timing,
+			'method'  => (string)($data['method'] ?? ''),
+			'path'    => (string)($data['path'] ?? ''),
+			'query'   => (array)($data['parameters'] ?? []),
+			'headers' => (array)($data['headers'] ?? []),
+			'body'    => $data['body'] ?? null,
+		];
+	}//end scriptRequest()
 
 	/**
 	 * Leave a call log row for one script run: duration, outcome, source hash
