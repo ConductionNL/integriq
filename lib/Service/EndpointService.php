@@ -5207,28 +5207,25 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}//end if
 
-		// The `mtls` type presents no header either: the web server verified a
-		// client certificate, which the reader takes from the server
-		// environment or, only from a trusted proxy, its forwarding header.
-		if ($authenticationType === 'mtls') {
-			try {
-				$this->authorizationService->authorizeClientCertificate(
-					certificate: $this->certificateReader?->fromRequest(),
-					consumers: (array)($authentication['consumers'] ?? [])
-				);
-			} catch (AuthenticationException $exception) {
-				return $this->unauthenticated(exception: $exception);
-			}
-
-			return $this->refuseMissingScopes(
-				authentication: $authentication,
-				authenticationType: $authenticationType,
-				header: '',
-				method: $method
+		// The `mtls` type (the only other caller value) presents no header
+		// either: the web server verified a client certificate, which the
+		// reader takes from the server environment or, only from a trusted
+		// proxy, its forwarding header.
+		try {
+			$this->authorizationService->authorizeClientCertificate(
+				certificate: $this->certificateReader?->fromRequest(),
+				consumers: (array)($authentication['consumers'] ?? [])
 			);
-		}//end if
+		} catch (AuthenticationException $exception) {
+			return $this->unauthenticated(exception: $exception);
+		}
 
-		return null;
+		return $this->refuseMissingScopes(
+			authentication: $authentication,
+			authenticationType: $authenticationType,
+			header: '',
+			method: $method
+		);
 	}//end authenticateHeaderless()
 
 	/**
