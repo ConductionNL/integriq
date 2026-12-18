@@ -316,7 +316,12 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @return array<string, mixed> The field description.
 	 */
 	private function formField(array $spec): array {
-		return array_merge(['type' => 'text'], $spec);
+		return [
+			'key' => $spec['key'],
+			'label' => $spec['label'],
+			'type' => ($spec['type'] ?? 'text'),
+			'help' => $spec['help'],
+		];
 	}//end formField()
 
 	/**
