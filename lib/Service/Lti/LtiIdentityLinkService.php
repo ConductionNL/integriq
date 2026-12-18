@@ -171,9 +171,8 @@ class LtiIdentityLinkService {
 			// Unscoped: runs after a cryptographically validated launch, before any Nextcloud user is known.
 			_multitenancy: false
 		);
-		$results = ($matches['results'] ?? $matches);
 
-		return ($results[0] ?? null);
+		return (($matches['results'] ?? $matches)[0] ?? null);
 	}//end findLink()
 
 	/**
