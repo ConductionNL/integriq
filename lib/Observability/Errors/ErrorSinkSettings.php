@@ -374,10 +374,7 @@ class ErrorSinkSettings {
 	private function assertEndpointLogin(string $endpoint, string $kind): void {
 		$user = parse_url($endpoint, PHP_URL_USER);
 		if ($kind === self::KIND_SENTRY) {
-			if ($user === null || $user === '' || preg_match('#/\d+$#', (string)parse_url($endpoint, PHP_URL_PATH)) !== 1) {
-				throw new InvalidArgumentException($this->l->t('A Sentry DSN looks like https://key@sentry.example.org/42.'));
-			}
-
+			$this->assertSentryDsn(endpoint: $endpoint, user: $user);
 			return;
 		}
 
@@ -386,4 +383,22 @@ class ErrorSinkSettings {
 		}
 
 	}//end assertEndpointLogin()
+
+	/**
+	 * Check that a Sentry DSN carries a key and ends in a numeric project id.
+	 *
+	 * @param string      $endpoint The DSN.
+	 * @param string|false|null $user The key part of the DSN, null when absent.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the DSN has no key or no project id.
+	 */
+	private function assertSentryDsn(string $endpoint, string|false|null $user): void {
+		$hasProjectId = (preg_match('#/\d+$#', (string)parse_url($endpoint, PHP_URL_PATH)) === 1);
+		if (($user === null || $user === '') || $hasProjectId === false) {
+			throw new InvalidArgumentException($this->l->t('A Sentry DSN looks like https://key@sentry.example.org/42.'));
+		}
+
+	}//end assertSentryDsn()
 }//end class
