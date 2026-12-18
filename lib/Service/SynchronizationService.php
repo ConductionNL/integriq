@@ -14532,7 +14532,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				[
 					'config' => $request->config,
 					'endpoint' => $request->endpoint,
-					'objectId' => $request->objectId,
+					'objectId' => (string)$request->objectId,
 					'ruleId' => $request->ruleId,
 				]
 			);
