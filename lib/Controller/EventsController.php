@@ -195,14 +195,7 @@ class EventsController extends Controller {
 
 		$this->actionAuth->requireAction(user: $user, action: 'event.subscribe');
 
-		$data = $this->request->getParams();
-
-		// Remove internal fields.
-		foreach ($data as $key => $value) {
-			if (str_starts_with($key, '_') === true) {
-				unset($data[$key]);
-			}
-		}
+		$data = $this->getSubmittedSubscription();
 
 		// Layered per-family gate (REQ-005): the coarse `event.subscribe`
 		// check above stays untouched; this ADDS one
@@ -270,14 +263,7 @@ class EventsController extends Controller {
 
 		$this->actionAuth->requireAction(user: $user, action: 'event.update-subscription');
 
-		$data = $this->request->getParams();
-
-		// Remove internal fields.
-		foreach ($data as $key => $value) {
-			if (str_starts_with($key, '_') === true) {
-				unset($data[$key]);
-			}
-		}
+		$data = $this->getSubmittedSubscription();
 
 		// Layered per-family gate (REQ-005) — see subscribe() for the full
 		// rationale; deliberately outside the try/catch below.
@@ -371,21 +357,21 @@ class EventsController extends Controller {
 
 		$this->actionAuth->requireAction(user: $user, action: 'event.unsubscribe');
 
-		try {
-			$subscription = $this->orObjectService->find(
-				id: (string)$subscriptionId,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
-				_rbac: false
-			);
-		} catch (DoesNotExistException $e) {
+		$subscription = $this->findSubscription(id: (string)$subscriptionId);
+		if ($subscription === null) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
 		}
 
-		$this->orObjectService->deleteObject(
-			new ObjectDeletion(uuid: $subscription->getUuid()),
-			// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
-			_rbac: false
-		);
+		try {
+			$this->orObjectService->deleteObject(
+				new ObjectDeletion(uuid: $subscription->getUuid()),
+				// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+				_rbac: false
+			);
+		} catch (DoesNotExistException) {
+			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
+		}
+
 		return new JSONResponse([]);
 	}//end unsubscribe()
 
@@ -460,13 +446,8 @@ class EventsController extends Controller {
 
 		$this->actionAuth->requireAction(user: $user, action: 'event.subscription-messages');
 
-		try {
-			$subscription = $this->orObjectService->find(
-				id: (string)$subscriptionId,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
-				_rbac: false
-			);
-		} catch (DoesNotExistException $e) {
+		$subscription = $this->findSubscription(id: (string)$subscriptionId);
+		if ($subscription === null) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
 		}
 
@@ -510,13 +491,8 @@ class EventsController extends Controller {
 
 		$this->actionAuth->requireAction(user: $user, action: 'event.pull');
 
-		try {
-			$subscription = $this->orObjectService->find(
-				id: (string)$subscriptionId,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
-				_rbac: false
-			);
-		} catch (DoesNotExistException $e) {
+		$subscription = $this->findSubscription(id: (string)$subscriptionId);
+		if ($subscription === null) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
 		}
 
@@ -548,13 +524,8 @@ class EventsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function generateSigningSecret(string $subscriptionId): JSONResponse {
-		try {
-			$subscription = $this->orObjectService->find(
-				id: $subscriptionId,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
-				_rbac: false
-			);
-		} catch (DoesNotExistException $e) {
+		$subscription = $this->findSubscription(id: $subscriptionId);
+		if ($subscription === null) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
 		}
 
@@ -569,19 +540,7 @@ class EventsController extends Controller {
 		unset($protocolSettings['previousSigningSecret'], $protocolSettings['secretRotatedAt'], $protocolSettings['unsigned']);
 		$data['protocolSettings'] = $protocolSettings;
 
-		$saved = $this->orObjectService->saveObject(
-			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid()),
-			// A delegated admin passed the setting gate; the schema is admin-only (99-engine-config-lockdown).
-			_rbac: false
-		);
-
-		return new JSONResponse(
-			[
-				'signingSecret' => $secret,
-				'subscription' => $this->redactSubscription(subscription: $saved->getObject()),
-			]
-		);
+		return $this->savedWithSecret(subscription: $subscription, data: $data, secret: $secret);
 
 	}//end generateSigningSecret()
 
@@ -600,13 +559,8 @@ class EventsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function rotateSigningSecret(string $subscriptionId): JSONResponse {
-		try {
-			$subscription = $this->orObjectService->find(
-				id: $subscriptionId,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
-				_rbac: false
-			);
-		} catch (DoesNotExistException $e) {
+		$subscription = $this->findSubscription(id: $subscriptionId);
+		if ($subscription === null) {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
 		}
 
@@ -624,19 +578,7 @@ class EventsController extends Controller {
 		$protocolSettings['secretRotatedAt'] = (new DateTime())->format('c');
 		$data['protocolSettings'] = $protocolSettings;
 
-		$saved = $this->orObjectService->saveObject(
-			object: $data,
-			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid()),
-			// A delegated admin passed the setting gate; the schema is admin-only (99-engine-config-lockdown).
-			_rbac: false
-		);
-
-		return new JSONResponse(
-			[
-				'signingSecret' => $newSecret,
-				'subscription' => $this->redactSubscription(subscription: $saved->getObject()),
-			]
-		);
+		return $this->savedWithSecret(subscription: $subscription, data: $data, secret: $newSecret);
 
 	}//end rotateSigningSecret()
 
@@ -1053,4 +995,67 @@ class EventsController extends Controller {
 			)
 		);
 	}//end deadLetters()
+
+	/**
+	 * The submitted subscription fields, without the internal `_` fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function getSubmittedSubscription(): array {
+		return array_filter(
+			$this->request->getParams(),
+			static fn (string|int $key): bool => str_starts_with((string)$key, '_') === false,
+			ARRAY_FILTER_USE_KEY
+		);
+
+	}//end getSubmittedSubscription()
+
+	/**
+	 * The subscription with this id, or null when there is none.
+	 *
+	 * @param string|int $id The subscription id.
+	 *
+	 * @return ObjectEntity|null
+	 */
+	private function findSubscription(string|int $id): ?ObjectEntity {
+		try {
+			return $this->orObjectService->find(
+				id: (string)$id,
+				options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription'),
+				_rbac: false
+			);
+		} catch (DoesNotExistException) {
+			return null;
+		}
+
+	}//end findSubscription()
+
+	/**
+	 * Save a subscription with its new signing secret and answer with the secret, once.
+	 *
+	 * @param ObjectEntity         $subscription The subscription.
+	 * @param array<string, mixed> $data         Its data with the new protocol settings.
+	 * @param string               $secret       The new signing secret.
+	 *
+	 * @return JSONResponse The secret plus the redacted subscription.
+	 *
+	 * @throws DoesNotExistException When the object service cannot save the subscription.
+	 */
+	private function savedWithSecret(ObjectEntity $subscription, array $data, string $secret): JSONResponse {
+		$saved = $this->orObjectService->saveObject(
+			object: $data,
+			options: RegisterSave::options(register: 'integriq', schema: 'event_subscription', uuid: $subscription->getUuid()),
+			// A delegated admin passed the setting gate; the schema is admin-only (99-engine-config-lockdown).
+			_rbac: false
+		);
+
+		return new JSONResponse(
+			[
+				'signingSecret' => $secret,
+				'subscription' => $this->redactSubscription(subscription: $saved->getObject()),
+			]
+		);
+
+	}//end savedWithSecret()
+
 }//end class

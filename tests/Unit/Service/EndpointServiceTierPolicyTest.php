@@ -400,6 +400,30 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	}//end testASubscriptionBeforeItsEndDateReachesTheTierPolicy()
 
 	/**
+	 * An active subscription whose tier the product no longer defines falls back
+	 * to the consumer-level policy, keyed on the consumer.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownTierFallsBackToTheConsumerPolicy(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
+		$consumer = ObjectServiceMockBuilder::objectEntity($this, ['authorizationType' => 'apikey', 'rateLimit' => ['requestsPerWindow' => 1000, 'windowSeconds' => 60]], 'consumer-uuid-1');
+		$subscription = ObjectServiceMockBuilder::objectEntity($this, ['tier' => 'gold', 'status' => 'active'], 'sub-uuid-1');
+
+		$this->withProductAndSubscription(
+			endpointUuid: 'endpoint-uuid-1',
+			tiers: ['free' => ['rateLimit' => ['requestsPerWindow' => 2, 'windowSeconds' => 60]]],
+			subscription: $subscription
+		);
+		$this->authorizationService->method('getResolvedConsumer')->willReturn($consumer);
+		$this->rateLimitService->expects($this->once())->method('enforce')
+			->with('consumer:consumer-uuid-1')
+			->willReturn(new RateLimitDecision(allowed: true));
+
+		$this->assertNull($this->enforceMethod()->invoke($this->service, $this->createMock(IRequest::class), $endpoint));
+	}//end testAnUnknownTierFallsBackToTheConsumerPolicy()
+
+	/**
 	 * REQ-APG-005 scenario "a non-product endpoint is unaffected" — when the
 	 * endpoint belongs to no api_product, behaviour is byte-for-byte the
 	 * pre-change Consumer-level path (REQ-CON-RL-002): the consumer's own

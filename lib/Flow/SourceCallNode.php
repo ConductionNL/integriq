@@ -241,6 +241,27 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	}//end logActions()
 
 	/**
+	 * The config keys this node reads.
+	 *
+	 * @var array
+	 */
+	private const CONFIG_KEYS = [
+		'source',
+		'endpoint',
+		'method',
+		'query',
+		'headers',
+		'body',
+		'bodyFrom',
+		'output',
+		'concurrency',
+		'decode',
+		'onError',
+		'acceptStatuses',
+		'responseMapping',
+	];
+
+	/**
 	 * The config vocabulary of a source call.
 	 *
 	 * Only `source` is required (validateConfig below enforces that); the rest
@@ -253,21 +274,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function configKeys(): array {
-		return [
-			'source',
-			'endpoint',
-			'method',
-			'query',
-			'headers',
-			'body',
-			'bodyFrom',
-			'output',
-			'concurrency',
-			'decode',
-			'onError',
-			'acceptStatuses',
-			'responseMapping',
-		];
+		return self::CONFIG_KEYS;
 	}//end configKeys()
 
 	/**
@@ -285,59 +292,88 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function configForm(): array {
+		return array_merge([$this->sourceField()], $this->requestFields(), $this->responseFields());
+	}//end configForm()
+
+	/**
+	 * The endpoint and method fields of the configuration form.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function requestFields(): array {
 		return [
-			$this->sourceField(),
-			[
+			$this->formField(spec: [
 				'key' => 'endpoint',
 				'label' => $this->l10n->t('Endpoint'),
-				'type' => 'text',
-				'help' => $this->l10n->t('Path appended to the source\'s base URL. It must stay within the source — a path that escapes it is refused.'),
-			],
-			[
+				'help' => $this->l10n->t('Path appended to the source\'s base URL. It must stay within the source — a path that escapes it is refused.')
+			]),
+			$this->formField(spec: [
 				'key' => 'method',
 				'label' => $this->l10n->t('Method'),
-				'type' => 'text',
-				'help' => $this->l10n->t('The HTTP verb: GET, POST, PUT, PATCH or DELETE. GET when empty.'),
-			],
-			[
+				'help' => $this->l10n->t('The HTTP verb: GET, POST, PUT, PATCH or DELETE. GET when empty.')
+			]),
+		];
+	}//end requestFields()
+
+	/**
+	 * One field of the configuration form; a text field unless the spec names a type.
+	 *
+	 * @param array<string, string> $spec The key, label, help and optional type of the field.
+	 *
+	 * @return array<string, mixed> The field description.
+	 */
+	private function formField(array $spec): array {
+		return [
+			'key' => $spec['key'],
+			'label' => $spec['label'],
+			'type' => ($spec['type'] ?? 'text'),
+			'help' => $spec['help'],
+		];
+	}//end formField()
+
+	/**
+	 * The output, decode, error and concurrency fields of the configuration form.
+	 *
+	 * @return array<int, array<string, mixed>> The field descriptions.
+	 */
+	private function responseFields(): array {
+		return [
+			$this->formField(spec: [
 				'key' => 'output',
 				'label' => $this->l10n->t('Field to store the response in'),
-				'type' => 'text',
 				'help' => $this->l10n->t(
 					'With a field name, the incoming item is preserved and the response is '
 					. 'added under it. Empty means the response replaces the item.'
-				),
-			],
-			[
+				)
+			]),
+			$this->formField(spec: [
 				'key' => 'decode',
 				'label' => $this->l10n->t('Read the response as'),
-				'type' => 'text',
 				'help' => $this->l10n->t(
 					'How the response body is read: auto, json, yaml, base64+yaml, base64+json or text. '
 					. 'Auto reads JSON, and YAML when the server says it is YAML. Use yaml for a raw YAML file, '
 					. 'and base64+yaml for a file API that returns the file base64-encoded in "content".'
-				),
-			],
-			[
+				)
+			]),
+			$this->formField(spec: [
 				'key' => 'onError',
 				'label' => $this->l10n->t('On error'),
-				'type' => 'text',
 				'help' => $this->l10n->t(
 					'What a failed call does to the run: stop, continue or dead_letter. With continue, '
 					. 'the failed item carries the error and the other items go on.'
-				),
-			],
-			[
+				)
+			]),
+			$this->formField(spec: [
 				'key' => 'concurrency',
 				'label' => $this->l10n->t('Concurrent calls'),
-				'type' => 'number',
 				'help' => $this->l10n->t(
 					'How many items are called at once, between 1 and 20. The default of 5 '
 					. 'suits most sources; raising it multiplies load on the other side.'
 				),
-			],
+				'type' => 'number',
+			]),
 		];
-	}//end configForm()
+	}//end responseFields()
 
 	/**
 	 * The `source` field: a picker fed by the app's own sources listing, or a
