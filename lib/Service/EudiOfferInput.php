@@ -109,7 +109,7 @@ class EudiOfferInput {
 		}
 
 		return match (is_array($credentialPayload)) {
-			true => json_encode($credentialPayload, JSON_UNESCAPED_SLASHES),
+			true => (string)json_encode(value: $credentialPayload, flags: JSON_UNESCAPED_SLASHES),
 			default => (string)$credentialPayload,
 		};
 	}//end storedPayloadOf()

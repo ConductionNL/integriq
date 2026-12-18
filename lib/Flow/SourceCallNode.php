@@ -295,12 +295,12 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 */
 	private function requestFields(): array {
 		return [
-			$this->formField([
+			$this->formField(spec: [
 				'key' => 'endpoint',
 				'label' => $this->l10n->t('Endpoint'),
 				'help' => $this->l10n->t('Path appended to the source\'s base URL. It must stay within the source — a path that escapes it is refused.')
 			]),
-			$this->formField([
+			$this->formField(spec: [
 				'key' => 'method',
 				'label' => $this->l10n->t('Method'),
 				'help' => $this->l10n->t('The HTTP verb: GET, POST, PUT, PATCH or DELETE. GET when empty.')
@@ -326,7 +326,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 */
 	private function responseFields(): array {
 		return [
-			$this->formField([
+			$this->formField(spec: [
 				'key' => 'output',
 				'label' => $this->l10n->t('Field to store the response in'),
 				'help' => $this->l10n->t(
@@ -334,7 +334,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 					. 'added under it. Empty means the response replaces the item.'
 				)
 			]),
-			$this->formField([
+			$this->formField(spec: [
 				'key' => 'decode',
 				'label' => $this->l10n->t('Read the response as'),
 				'help' => $this->l10n->t(
@@ -343,7 +343,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 					. 'and base64+yaml for a file API that returns the file base64-encoded in "content".'
 				)
 			]),
-			$this->formField([
+			$this->formField(spec: [
 				'key' => 'onError',
 				'label' => $this->l10n->t('On error'),
 				'help' => $this->l10n->t(
@@ -351,7 +351,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 					. 'the failed item carries the error and the other items go on.'
 				)
 			]),
-			$this->formField([
+			$this->formField(spec: [
 				'key' => 'concurrency',
 				'label' => $this->l10n->t('Concurrent calls'),
 				'help' => $this->l10n->t(
