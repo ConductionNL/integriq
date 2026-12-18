@@ -342,8 +342,6 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse Empty response.
 	 *
-	 * @throws DoesNotExistException When the object service no longer finds the subscription; answered by findSubscription().
-	 *
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
@@ -364,11 +362,16 @@ class EventsController extends Controller {
 			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
 		}
 
-		$this->orObjectService->deleteObject(
-			new ObjectDeletion(uuid: $subscription->getUuid()),
-			// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
-			_rbac: false
-		);
+		try {
+			$this->orObjectService->deleteObject(
+				new ObjectDeletion(uuid: $subscription->getUuid()),
+				// The action gate above authorised the caller; the schema is admin-only (99-engine-config-lockdown).
+				_rbac: false
+			);
+		} catch (DoesNotExistException) {
+			return new JSONResponse(['error' => $this->l->t('Subscription not found')], 404);
+		}
+
 		return new JSONResponse([]);
 	}//end unsubscribe()
 
