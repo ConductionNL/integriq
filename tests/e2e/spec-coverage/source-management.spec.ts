@@ -68,20 +68,29 @@ test.describe('REQ-SRC-UI-001: Sources list page mounts', () => {
 
 test.describe('openconnector-frontend-vue-rewrite: Sources page lists the source objects', () => {
 	// @e2e openconnector-frontend-vue-rewrite::sources-page-lists-the-source-objects-through-cnindexpage
-	test('the Sources table shows the source objects the objects API returns', async ({ page }) => {
+	test('the Sources table shows the source objects the objects API returns', async ({
+		page,
+	}) => {
 		// The list is fetched by CnIndexPage from OpenRegister's objects API
 		// (the old /api/sources route is gone), so wait for that response.
 		const listed = page.waitForResponse(
-			(r) => /\/apps\/openregister\/api\/v1\/objects\/integriq\/source\?/.test(r.url())
-				&& r.request().method() === 'GET',
+			(r) =>
+				/\/apps\/openregister\/api\/v1\/objects\/integriq\/source\?/.test(
+					r.url(),
+				) && r.request().method() === 'GET',
 			{ timeout: 30_000 },
 		)
 		await page.goto(`${APP_BASE}/sources`, { waitUntil: 'domcontentloaded' })
 		const response = await listed
 		expect(response.status()).toBe(200)
 		const body = await response.json()
-		const names: string[] = (body.results ?? []).map((o: { name: string }) => o.name)
-		expect(names.length, 'the instance must hold source objects').toBeGreaterThan(0)
+		const names: string[] = (body.results ?? []).map(
+			(o: { name: string }) => o.name,
+		)
+		expect(
+			names.length,
+			'the instance must hold source objects',
+		).toBeGreaterThan(0)
 
 		const main = page.locator('main').first()
 		await expect(
@@ -89,7 +98,9 @@ test.describe('openconnector-frontend-vue-rewrite: Sources page lists the source
 		).toBeVisible({ timeout: 15_000 })
 		// One table row per returned object (plus the header row), each named
 		// after the object it was rendered from.
-		await expect(main.getByRole('row')).toHaveCount(names.length + 1, { timeout: 15_000 })
+		await expect(main.getByRole('row')).toHaveCount(names.length + 1, {
+			timeout: 15_000,
+		})
 		for (const name of names.slice(0, 5)) {
 			await expect(
 				main.getByRole('row').filter({ hasText: name }).first(),

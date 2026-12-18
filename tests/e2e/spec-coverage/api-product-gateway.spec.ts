@@ -24,7 +24,12 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
-import { createObject, deleteObject, find, makeApiClient } from '../workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	find,
+	makeApiClient,
+} from '../workflows/_fixture.ts'
 
 const APP_BASE = '/index.php/apps/integriq'
 
@@ -104,13 +109,20 @@ test.describe('api-product-gateway — operator surfaces', () => {
 			await picker.click()
 			await picker.fill(endpointName)
 			// The picker splits a matched label into highlighted spans, so match on text.
-			await page.getByRole('option').filter({ hasText: endpointName }).first().click()
+			await page
+				.getByRole('option')
+				.filter({ hasText: endpointName })
+				.first()
+				.click()
 			await page.keyboard.press('Escape')
 			await main.getByRole('button', { name: 'Add', exact: true }).click()
 			const attached = main.locator('li').filter({ hasText: endpointName })
 			await expect(attached).toBeVisible({ timeout: 15_000 })
 			await expect
-				.poll(async () => (await find(api, 'api_product', product.id)).endpoints)
+				.poll(
+					async () =>
+						(await find(api, 'api_product', product.id)).endpoints,
+				)
 				.toContain(endpoint.id)
 
 			// Tier editor: add a named tier with its limit, see it in the table and stored.
@@ -122,7 +134,11 @@ test.describe('api-product-gateway — operator surfaces', () => {
 			await expect(tierRow).toBeVisible({ timeout: 15_000 })
 			await expect(tierRow).toContainText('500')
 			await expect
-				.poll(async () => (await find(api, 'api_product', product.id)).tiers?.gold?.rateLimit)
+				.poll(
+					async () =>
+						(await find(api, 'api_product', product.id)).tiers?.gold
+							?.rateLimit,
+				)
 				.toMatchObject({ requestsPerWindow: 500, windowSeconds: 60 })
 
 			// Removal goes the same way: gone from the page and from the stored product.
@@ -131,7 +147,10 @@ test.describe('api-product-gateway — operator surfaces', () => {
 			await attached.getByRole('button', { name: 'Remove endpoint' }).click()
 			await expect(attached).toHaveCount(0, { timeout: 15_000 })
 			await expect
-				.poll(async () => (await find(api, 'api_product', product.id)).endpoints ?? [])
+				.poll(
+					async () =>
+						(await find(api, 'api_product', product.id)).endpoints ?? [],
+				)
 				.not.toContain(endpoint.id)
 		} finally {
 			await deleteObject(api, 'api_product', product.id)
