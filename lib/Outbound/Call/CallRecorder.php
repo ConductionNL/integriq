@@ -123,9 +123,22 @@ class CallRecorder implements CallRecorderInterface {
 	 */
 	private function baseRecord(array $call): array {
 		$now = (new DateTimeImmutable())->format('c');
-		$statusCode = (int)($call['statusCode'] ?? 0);
 
-		$record = [
+		$record = array_merge($this->exchangeFields(call: $call), $this->outcomeFields(call: $call, now: $now));
+		$record['attempts'] = [$this->firstAttempt(call: $call, at: $now)];
+
+		return $record;
+	}//end baseRecord()
+
+	/**
+	 * Where a call went and what it sent and got back.
+	 *
+	 * @param array<string,mixed> $call The call.
+	 *
+	 * @return array<string,mixed> The target, trace, direction, request and response fields.
+	 */
+	private function exchangeFields(array $call): array {
+		return [
 			'target' => (string)($call['target'] ?? ''),
 			'traceId' => (string)($call['traceId'] ?? ''),
 			'direction' => 'outbound',
@@ -133,7 +146,20 @@ class CallRecorder implements CallRecorderInterface {
 			// rules only until the body policy has copied it to `replayRequest`.
 			'request' => $this->redactor->redactContext($this->asArray(value: ($call['request'] ?? [])), personalData: false),
 			'response' => $this->redactExchange(exchange: $this->asArray(value: ($call['response'] ?? []))),
-			'statusCode' => $statusCode,
+		];
+	}//end exchangeFields()
+
+	/**
+	 * How a call ended, who fired it and with which mapping.
+	 *
+	 * @param array<string,mixed> $call The call.
+	 * @param string              $now  The ISO time the record is made.
+	 *
+	 * @return array<string,mixed> The status, timing, origin, mapping and dead-letter fields.
+	 */
+	private function outcomeFields(array $call, string $now): array {
+		return [
+			'statusCode' => (int)($call['statusCode'] ?? 0),
 			'statusMessage' => (string)($call['statusMessage'] ?? ''),
 			'durationMs' => (int)($call['durationMs'] ?? 0),
 			'kind' => (string)($call['kind'] ?? self::KIND_TRIGGERED),
@@ -144,10 +170,7 @@ class CallRecorder implements CallRecorderInterface {
 			'deadLettered' => (($call['deadLetterRef'] ?? '') !== ''),
 			'created' => $now,
 		];
-		$record['attempts'] = [$this->firstAttempt(call: $call, at: $now)];
-
-		return $record;
-	}//end baseRecord()
+	}//end outcomeFields()
 
 	/**
 	 * The first attempt entry of a call.
@@ -159,17 +182,12 @@ class CallRecorder implements CallRecorderInterface {
 	 */
 	private function firstAttempt(array $call, string $at): array {
 		$statusCode = (int)($call['statusCode'] ?? 0);
-		$outcome = 'failed';
-		if ($this->isSuccess(statusCode: $statusCode) === true) {
-			$outcome = 'succeeded';
-		}
-
 		return [
 			'at' => $at,
 			'by' => (string)($call['firedBy'] ?? ''),
 			'kind' => (string)($call['kind'] ?? self::KIND_TRIGGERED),
 			'statusCode' => $statusCode,
-			'outcome' => $outcome,
+			'outcome' => $this->outcomeOf(statusCode: $statusCode),
 			'detail' => (string)($call['statusMessage'] ?? ''),
 			'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
 		];
@@ -239,10 +257,7 @@ class CallRecorder implements CallRecorderInterface {
 		$record = $this->read(uuid: $uuid);
 		$statusCode = (int)($attempt['statusCode'] ?? 0);
 
-		$outcome = 'failed';
-		if ($this->isSuccess(statusCode: $statusCode) === true) {
-			$outcome = 'succeeded';
-		}
+		$outcome = $this->outcomeOf(statusCode: $statusCode);
 
 		$record['attempts'][] = [
 			'at' => (new DateTimeImmutable())->format('c'),
@@ -471,6 +486,22 @@ class CallRecorder implements CallRecorderInterface {
 		return ($statusCode >= 200 && $statusCode < 300);
 
 	}//end isSuccess()
+
+	/**
+	 * The attempt outcome a status code stands for.
+	 *
+	 * @param int $statusCode The HTTP status code.
+	 *
+	 * @return string `succeeded` for a 2xx code, `failed` otherwise.
+	 */
+	private function outcomeOf(int $statusCode): string {
+		if ($this->isSuccess(statusCode: $statusCode) === true) {
+			return 'succeeded';
+		}
+
+		return 'failed';
+
+	}//end outcomeOf()
 
 	/**
 	 * Redact a response before it is stored: the BodyRedactor's rules, plus the
