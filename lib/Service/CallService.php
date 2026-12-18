@@ -64,6 +64,7 @@ use OCA\Integriq\Service\Call\CallRequest;
 use OCA\Integriq\Service\Call\FeedSource;
 use OCA\Integriq\Service\Call\FinishedCall;
 use OCA\Integriq\Service\Call\SecretRedactor;
+use OCA\Integriq\Service\Call\SecretValueScrubber;
 use OCA\Integriq\Service\Call\SourcePacer;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
@@ -228,6 +229,13 @@ class CallService implements CallServiceInterface {
 	private SecretRedactor $secretRedactor;
 
 	/**
+	 * Finds the secret values of a call and scrubs them from a body.
+	 *
+	 * @var SecretValueScrubber
+	 */
+	private SecretValueScrubber $secretScrubber;
+
+	/**
 	 * Whether call logs are buffered for a bulk write rather than saved per call.
 	 *
 	 * Off by default. Only a run that opts in ({@see self::bufferCallLogs()})
@@ -320,7 +328,8 @@ class CallService implements CallServiceInterface {
 		private readonly ?SourcePacer $pacer = null,
 		private readonly ?PassworkSession $passworkSession = null,
 	) {
-		$this->secretRedactor = new SecretRedactor(sensitiveFieldRegistry: $sensitiveFieldRegistry);
+		$this->secretRedactor = new SecretRedactor(registry: $sensitiveFieldRegistry);
+		$this->secretScrubber = new SecretValueScrubber(registry: $sensitiveFieldRegistry);
 		$this->client = new Client([]);
 		// NO AUTOESCAPE: this environment renders headers/query/body values for
 		// an HTTP call, never HTML. Left at Twig's default (HTML) for a long
@@ -1979,7 +1988,7 @@ class CallService implements CallServiceInterface {
 			$logged = ['body' => $body, 'encoding' => 'UTF-8'];
 		}
 
-		$logged['body'] = $this->redactSecretValuesFromString(body: $logged['body'], secretValues: $secretValues);
+		$logged['body'] = $this->secretScrubber->redactSecretValuesFromString(body: $logged['body'], secretValues: $secretValues);
 
 		return $logged;
 
@@ -2033,6 +2042,8 @@ class CallService implements CallServiceInterface {
 	/**
 	 * Delegates to {@see SecretRedactor::redactSecretsFromConfig()}.
 	 *
+	 * @param array $config The Guzzle request config.
+	 *
 	 * @return array The redacted value.
 	 */
 	private function redactSecretsFromConfig(array $config): array {
@@ -2042,6 +2053,8 @@ class CallService implements CallServiceInterface {
 	/**
 	 * Delegates to {@see SecretRedactor::redactSecretsFromUrl()}.
 	 *
+	 * @param string $url The request URL.
+	 *
 	 * @return string The redacted value.
 	 */
 	private function redactSecretsFromUrl(string $url): string {
@@ -2049,31 +2062,16 @@ class CallService implements CallServiceInterface {
 	}//end redactSecretsFromUrl()
 
 	/**
-	 * Delegates to {@see SecretRedactor::collectSecretValues()}.
+	 * Delegates to {@see SecretValueScrubber::collectSecretValues()}.
+	 *
+	 * @param array $config The Guzzle request config.
+	 * @param string $url The request URL.
 	 *
 	 * @return array<int, string> The redacted value.
 	 */
 	private function collectSecretValues(array $config, string $url): array {
-		return $this->secretRedactor->collectSecretValues(config: $config, url: $url);
+		return $this->secretScrubber->collectSecretValues(config: $config, url: $url);
 	}//end collectSecretValues()
-
-	/**
-	 * Delegates to {@see SecretRedactor::flattenSecretValue()}.
-	 *
-	 * @return array<int, string> The redacted value.
-	 */
-	private function flattenSecretValue($value): array {
-		return $this->secretRedactor->flattenSecretValue(value: $value);
-	}//end flattenSecretValue()
-
-	/**
-	 * Delegates to {@see SecretRedactor::redactSecretValuesFromString()}.
-	 *
-	 * @return string The redacted value.
-	 */
-	private function redactSecretValuesFromString(string $body, array $secretValues): string {
-		return $this->secretRedactor->redactSecretValuesFromString(body: $body, secretValues: $secretValues);
-	}//end redactSecretValuesFromString()
 
 
 	/**
