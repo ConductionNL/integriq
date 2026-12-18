@@ -228,10 +228,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'synchronization', l10n: $this->l10n);
 
-		FlowNodeSupport::assertOptionalPath(config: $config, key: 'idPosition', l10n: $this->l10n);
-		FlowNodeSupport::assertOptionalPath(config: $config, key: 'hashPosition', l10n: $this->l10n);
-		FlowNodeSupport::assertOptionalPath(config: $config, key: 'hashMapping', l10n: $this->l10n);
-		FlowNodeSupport::assertOptionalPath(config: $config, key: 'mapping', l10n: $this->l10n);
+		$optionalPaths = array_intersect_key($config, array_flip(['idPosition', 'hashPosition', 'hashMapping', 'mapping']));
+		FlowNodeSupport::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
 
 		if (array_key_exists('output', $config) === true) {
 			FlowConfigGuard::assertOutputKeyAllowed(outputKey: (string)$config['output'], l10n: $this->l10n);
@@ -290,9 +288,9 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 		$config = $call->config;
 		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
-		$idPosition = FlowNodeSupport::pathOrDefault(config: $config, key: 'idPosition', default: self::DEFAULT_ID_POSITION);
+		$idPosition = FlowNodeSupport::pathOrDefault(value: ($config['idPosition'] ?? null), default: self::DEFAULT_ID_POSITION);
 		$hashPosition = trim((string)($config['hashPosition'] ?? ''));
-		$outputKey = FlowNodeSupport::pathOrDefault(config: $config, key: 'output', default: self::DEFAULT_OUTPUT_KEY);
+		$outputKey = FlowNodeSupport::pathOrDefault(value: ($config['output'] ?? null), default: self::DEFAULT_OUTPUT_KEY);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);
 		$hashMapping = $this->mappings->resolve(config: $config, key: 'hashMapping', stepId: $stepId);
 		$targetMapping = $this->mappings->resolve(config: $config, key: 'mapping', stepId: $stepId);

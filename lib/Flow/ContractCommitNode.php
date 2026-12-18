@@ -267,9 +267,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		FlowConfigGuard::assertNoForbiddenFields(config: $config, l10n: $this->l10n);
 		FlowNodeSupport::assertReference(config: $config, key: 'synchronization', l10n: $this->l10n);
 
-		FlowNodeSupport::assertOptionalPath(config: $config, key: 'contractPosition', l10n: $this->l10n);
-		FlowNodeSupport::assertOptionalPath(config: $config, key: 'targetIdPosition', l10n: $this->l10n);
-		FlowNodeSupport::assertOptionalPath(config: $config, key: 'targetHashPosition', l10n: $this->l10n);
+		$optionalPaths = array_intersect_key($config, array_flip(['contractPosition', 'targetIdPosition', 'targetHashPosition']));
+		FlowNodeSupport::assertOptionalPaths(paths: $optionalPaths, l10n: $this->l10n);
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
 
@@ -325,8 +324,8 @@ class ContractCommitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$config = $call->config;
 		$context = $call->context;
 		$reference = trim((string)$config['synchronization']);
-		$contractPosition = FlowNodeSupport::pathOrDefault(config: $config, key: 'contractPosition', default: self::DEFAULT_CONTRACT_POSITION);
-		$targetIdPosition = FlowNodeSupport::pathOrDefault(config: $config, key: 'targetIdPosition', default: self::DEFAULT_TARGET_ID_POSITION);
+		$contractPosition = FlowNodeSupport::pathOrDefault(value: ($config['contractPosition'] ?? null), default: self::DEFAULT_CONTRACT_POSITION);
+		$targetIdPosition = FlowNodeSupport::pathOrDefault(value: ($config['targetIdPosition'] ?? null), default: self::DEFAULT_TARGET_ID_POSITION);
 		$targetHashPosition = trim((string)($config['targetHashPosition'] ?? ''));
 		$onError = FlowNodeSupport::onErrorPolicy(config: $config, context: $context);
 		$stepId = FlowNodeSupport::stepId(config: $config, context: $context, nodeId: self::NODE_ID);

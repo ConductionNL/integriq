@@ -248,50 +248,50 @@ final class FlowNodeSupport {
 	}//end assertReference()
 
 	/**
-	 * Read an optional dot-path config value, falling back to its default.
+	 * Use an optional dot-path config value, falling back to its default.
 	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
+	 * @param mixed $value The authored value (null when the key is absent).
 	 * @param string $default The default path.
 	 *
 	 * @return string The path to use.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	public static function pathOrDefault(array $config, string $key, string $default): string {
-		$value = trim((string)($config[$key] ?? ''));
-		if ($value === '') {
+	public static function pathOrDefault(mixed $value, string $default): string {
+		$path = trim((string)($value ?? ''));
+		if ($path === '') {
 			return $default;
 		}
 
-		return $value;
+		return $path;
 	}//end pathOrDefault()
 
 	/**
-	 * Reject an optional config key that is set but not a usable dot-path.
+	 * Reject optional config keys that are set but not a usable dot-path.
 	 *
-	 * @param array $config The step's authored configuration.
-	 * @param string $key The config key.
+	 * Pass only the optional path keys of the step's configuration (for example
+	 * `array_intersect_key($config, array_flip([...]))`); every key present
+	 * must hold a non-empty string.
+	 *
+	 * @param array $paths The optional path keys present in the configuration.
 	 * @param IL10N $l10n Translations for the rejection message.
 	 *
 	 * @return void
 	 *
-	 * @throws UnexpectedValueException When the value is set but unusable.
+	 * @throws UnexpectedValueException When a value is set but unusable.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	public static function assertOptionalPath(array $config, string $key, IL10N $l10n): void {
-		if (array_key_exists($key, $config) === false) {
-			return;
+	public static function assertOptionalPaths(array $paths, IL10N $l10n): void {
+		foreach ($paths as $key => $value) {
+			if (is_string($value) === false || trim($value) === '') {
+				throw new UnexpectedValueException(
+					$l10n->t('The "%1$s" field must be a non-empty dot-path when set.', [$key])
+				);
+			}
 		}
 
-		if (is_string($config[$key]) === false || trim($config[$key]) === '') {
-			throw new UnexpectedValueException(
-				$l10n->t('The "%1$s" field must be a non-empty dot-path when set.', [$key])
-			);
-		}
-
-	}//end assertOptionalPath()
+	}//end assertOptionalPaths()
 	/**
 	 * Write a node's own summary for this hop onto the run log.
 	 *
