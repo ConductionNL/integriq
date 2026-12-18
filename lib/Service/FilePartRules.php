@@ -115,11 +115,12 @@ class FilePartRules {
 
 		$fileParts = $this->saveFileParts(
 			fileParts: $fileParts,
-			mapping: $mapping,
-			registerId: $registerId,
-			schemaId: $schemaId,
-			openRegister: $openRegister,
-			present: $present
+			context: [
+				'mapping'  => $mapping,
+				'register' => $registerId,
+				'schema'   => $schemaId,
+				'present'  => fn ($saved) => $present($openRegister, $saved),
+			]
 		);
 
 		$error = $this->firstErrorResponse(parts: $fileParts);
@@ -171,44 +172,42 @@ class FilePartRules {
 	 * Save every upload part, mapped when a mapping is given.
 	 *
 	 * @param array $fileParts The created upload parts.
-	 * @param mixed $mapping The mapping, or null.
-	 * @param string $registerId The register id.
-	 * @param string $schemaId The part schema id.
-	 * @param mixed $openRegister The OpenRegister service.
-	 * @param callable $present Presents a saved object.
+	 * @param array $context   The mapping (or null) under `mapping`, the register and part schema ids under
+	 *                         `register` and `schema`, and the callable that presents a saved object under `present`.
 	 *
 	 * @return array The presented parts, or JSONResponse entries for failed ones.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared, pure save-options builder every write uses.
 	 */
-	private function saveFileParts(
-		array $fileParts,
-		mixed $mapping,
-		string $registerId,
-		string $schemaId,
-		mixed $openRegister,
-		callable $present
-	): array {
+	private function saveFileParts(array $fileParts, array $context): array {
 		return array_map(
-			function ($filePart) use ($mapping, $registerId, $schemaId, $openRegister, $present) {
-
-				$formatted = $filePart;
-				if ($mapping !== null) {
-					$formatted = $this->mappingService->executeMapping(mapping: $mapping, input: $filePart);
-				}
-
-				try {
-					$options = RegisterSave::options(register: $registerId, schema: $schemaId, uuid: $formatted['id']);
-					$object = $this->objectService->getOpenRegisters()->saveObject(object: $formatted, options: $options);
-					return $present($openRegister, $object);
-				} catch (ValidationException $exception) {
-					return $this->objectService->getOpenRegisters()->handleValidationException($exception);
-				}
-
-			},
+			fn ($filePart) => $this->saveFilePart(filePart: $filePart, context: $context),
 			$fileParts
 		);
 	}//end saveFileParts()
+
+	/**
+	 * Save one upload part, mapped when a mapping is given.
+	 *
+	 * @param array $filePart The created upload part.
+	 * @param array $context  See saveFileParts().
+	 *
+	 * @return mixed The presented part, or the JSONResponse of a refused one.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared, pure save-options builder every write uses.
+	 */
+	private function saveFilePart(array $filePart, array $context): mixed {
+		$formatted = $filePart;
+		if ($context['mapping'] !== null) {
+			$formatted = $this->mappingService->executeMapping(mapping: $context['mapping'], input: $filePart);
+		}
+
+		try {
+			$options = RegisterSave::options(register: $context['register'], schema: $context['schema'], uuid: $formatted['id']);
+			$object  = $this->objectService->getOpenRegisters()->saveObject(object: $formatted, options: $options);
+			return ($context['present'])($object);
+		} catch (ValidationException $exception) {
+			return $this->objectService->getOpenRegisters()->handleValidationException($exception);
+		}
+	}//end saveFilePart()
 
 	/**
 	 * The first error response among the saved parts, if any.
