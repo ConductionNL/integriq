@@ -1,0 +1,49 @@
+# ADR-141: the facts ConductionNL/.github's app-workflow-sync renders this app's ci.yml, release.yml
+# and mirror.yml from. quality: is code-quality.yml's `with:` verbatim (18 Dec 2026).
+quality:
+  app-name: integriq
+  php-version: '8.4'
+  database-install-matrix: '["mariadb"]'
+  enable-phpcs: true
+  enable-psalm: true
+  enable-phpstan: true
+  enable-phpmetrics: true
+  enable-frontend: true
+  enable-eslint: true
+  enable-newman: true
+  newman-collection-path: tests/postman
+  newman-environment-path: tests/postman/integriq.postman_environment.json
+  newman-seed-command: php occ app:enable decidiq || echo "::warning::decidiq did not enable; ori-public-serving stops at its precondition"; SEED_SCOPE=register bash apps/integriq/tests/e2e/ci-seed.sh
+  additional-apps: '[{"repo":"ConductionNL/openregister","app":"openregister","ref":"main"}]'
+  e2e-additional-apps: '[{"repo":"ConductionNL/decidiq","app":"decidiq","ref":"main"}]'
+  enable-playwright: true
+  playwright-test-path: tests/e2e
+  e2e-shards: 2
+  playwright-seed-command: bash apps/integriq/tests/e2e/ci-seed.sh
+  enable-phpunit: true
+  frontend-checks: '["build", "check:specs", "test:l10n", "format", "check:schema-l10n", "check:l10n-js", "check:backend-l10n"]'
+  enable-hydra-gates: true
+  hydra-gates-sig-blocking: true
+  enable-maintainability-floor: true
+  enable-axe: true
+  axe-routes: /index.php/apps/integriq/
+  enable-coverage-guard: true
+  enable-path-filtering: true
+  reduce-pr-matrix: true
+checks:
+  l10n: true
+release:
+  previous-app-id: openconnector
+  verify-vendor-deps: false
+  vendor-check-paths: ''
+  extra-rsync-excludes: --exclude='/.mailmap' --exclude='/sigrid.yaml' --exclude='/ARCHITECTURE.md'
+keep:
+- backport.yml
+- connector-extension-kit.yml
+- container-image.yml
+- documentation.yml
+- issue-triage.yml
+- openspec-sync.yml
+- pull-request-lint-check.yaml
+- scorecard.yml
+- spec-validation.yml
