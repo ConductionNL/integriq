@@ -35,11 +35,9 @@ use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\Intake\IntakeGroupsInterface;
 use OCA\Integriq\Service\OpenFormulieren\OpenFormulierenConnection;
 use OCA\Integriq\Service\Portal\PortalConnectionInterface;
-use OCA\Integriq\Settings\IntegriqAdmin;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
-use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
 use OCP\IL10N;
@@ -83,6 +81,8 @@ abstract class IntakeConnectionSettingsController extends Controller {
 	 * The intake group the chosen account is put in.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	abstract protected function intakeGroup(): string;
 
@@ -90,6 +90,8 @@ abstract class IntakeConnectionSettingsController extends Controller {
 	 * The consumer type and its name and description when it is new.
 	 *
 	 * @return array{authorizationType: string, name: string, description: string, secretKey: string}
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	abstract protected function consumerIdentity(): array;
 
@@ -101,6 +103,8 @@ abstract class IntakeConnectionSettingsController extends Controller {
 	 * @param list<string> $args Its arguments.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	abstract protected function text(string $key, array $args=[]): string;
 
@@ -112,8 +116,7 @@ abstract class IntakeConnectionSettingsController extends Controller {
 	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
 	 */
-	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
-	public function getConfig(): JSONResponse {
+	protected function readConfig(): JSONResponse {
 		try {
 			$consumer = $this->connection->findConsumer();
 		} catch (DsoConnectionUnavailableException) {
@@ -122,7 +125,7 @@ abstract class IntakeConnectionSettingsController extends Controller {
 
 		return $this->configResponse(stored: new StoredConsumer(consumer: $consumer), configured: ($consumer !== null));
 
-	}//end getConfig()
+	}//end readConfig()
 
 	/**
 	 * The connection as the admin form reads it. Never returns the secret.
@@ -131,6 +134,8 @@ abstract class IntakeConnectionSettingsController extends Controller {
 	 * @param bool           $configured Whether the consumer exists.
 	 *
 	 * @return JSONResponse
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	abstract protected function configResponse(StoredConsumer $stored, bool $configured): JSONResponse;
 
@@ -142,6 +147,8 @@ abstract class IntakeConnectionSettingsController extends Controller {
 	 * @param array<string, mixed> $answer    The trust fields to echo back.
 	 *
 	 * @return JSONResponse The saved state, or the 409 or 400 answer.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function store(SubmittedConnection $submitted, array $warnings, array $answer): JSONResponse {
 		$failure = $this->save(submitted: $submitted);
@@ -169,6 +176,8 @@ abstract class IntakeConnectionSettingsController extends Controller {
 	 * @param list<string>        $warnings  Collects non-blocking warnings.
 	 *
 	 * @return JSONResponse|null
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function accountRefusal(SubmittedConnection $submitted, array &$warnings): ?JSONResponse {
 		if ($submitted->userId === '') {
@@ -183,6 +192,8 @@ abstract class IntakeConnectionSettingsController extends Controller {
 	 * The state of the connection's account.
 	 *
 	 * @return IntakeAccountState
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function accountState(): IntakeAccountState {
 		return new IntakeAccountState(connection: $this->connection, l: $this->l);

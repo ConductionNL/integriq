@@ -78,6 +78,19 @@ class DsoPkiSettingsController extends IntakeConnectionSettingsController {
 	}//end __construct()
 
 	/**
+	 * Read the connection. Never returns the secret.
+	 *
+	 * @return JSONResponse The connection state, or the 409 answer when more than one consumer exists.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
+	 */
+	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
+	public function getConfig(): JSONResponse {
+		return $this->readConfig();
+
+	}//end getConfig()
+
+	/**
 	 * Write the DSO connection, creating the `dso-stam` consumer when there is none.
 	 *
 	 * Refuses an account that does not exist, is disabled, or lacks `create`
@@ -109,6 +122,8 @@ class DsoPkiSettingsController extends IntakeConnectionSettingsController {
 	 * @param bool           $configured Whether the consumer exists.
 	 *
 	 * @return JSONResponse The mode, which trust is set, the PEM chain, and the account.
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function configResponse(StoredConsumer $stored, bool $configured): JSONResponse {
 		$trust = $stored->trust;
@@ -132,6 +147,8 @@ class DsoPkiSettingsController extends IntakeConnectionSettingsController {
 	 * The intake group the chosen account is put in.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function intakeGroup(): string {
 		return IntakeGroupsInterface::DSO_INTAKE;
@@ -142,6 +159,8 @@ class DsoPkiSettingsController extends IntakeConnectionSettingsController {
 	 * The `dso-stam` consumer type, and its name and description when it is new.
 	 *
 	 * @return array{authorizationType: string, name: string, description: string, secretKey: string}
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function consumerIdentity(): array {
 		return [
@@ -160,6 +179,8 @@ class DsoPkiSettingsController extends IntakeConnectionSettingsController {
 	 * @param list<string> $args Its arguments.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-23-dso-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function text(string $key, array $args=[]): string {
 		return match ($key) {

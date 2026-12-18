@@ -80,6 +80,19 @@ class OpenFormulierenSettingsController extends IntakeConnectionSettingsControll
 	}//end __construct()
 
 	/**
+	 * Read the connection. Never returns the secret.
+	 *
+	 * @return JSONResponse The connection state, or the 409 answer when more than one consumer exists.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
+	 */
+	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
+	public function getConfig(): JSONResponse {
+		return $this->readConfig();
+
+	}//end getConfig()
+
+	/**
 	 * Save the Open Formulieren connection.
 	 *
 	 * Refuses, with a field error, an account that does not exist, is
@@ -116,6 +129,8 @@ class OpenFormulierenSettingsController extends IntakeConnectionSettingsControll
 	 * @param bool           $configured Whether the consumer exists.
 	 *
 	 * @return JSONResponse The connection state.
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function configResponse(StoredConsumer $stored, bool $configured): JSONResponse {
 		$trust = $stored->trust;
@@ -138,6 +153,8 @@ class OpenFormulierenSettingsController extends IntakeConnectionSettingsControll
 	 * The intake group the chosen account is put in.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function intakeGroup(): string {
 		return IntakeGroupsInterface::OPEN_FORMULIEREN_INTAKE;
@@ -148,6 +165,8 @@ class OpenFormulierenSettingsController extends IntakeConnectionSettingsControll
 	 * The `open-formulieren` consumer type, and its name and description when it is new.
 	 *
 	 * @return array{authorizationType: string, name: string, description: string, secretKey: string}
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function consumerIdentity(): array {
 		return [
@@ -166,6 +185,8 @@ class OpenFormulierenSettingsController extends IntakeConnectionSettingsControll
 	 * @param list<string> $args Its arguments.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/archive/2026-11-17-openformulieren-intake-through-an-integriq-connection/tasks.md#task-4
 	 */
 	protected function text(string $key, array $args=[]): string {
 		return match ($key) {

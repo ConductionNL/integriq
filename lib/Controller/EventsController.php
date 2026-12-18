@@ -342,6 +342,8 @@ class EventsController extends Controller {
 	 *
 	 * @return JSONResponse Empty response.
 	 *
+	 * @throws DoesNotExistException When the object service no longer finds the subscription; answered by findSubscription().
+	 *
 	 * @NoAdminRequired
 	 * @NoCSRFRequired
 	 *
@@ -1033,6 +1035,8 @@ class EventsController extends Controller {
 	 * @param string               $secret       The new signing secret.
 	 *
 	 * @return JSONResponse The secret plus the redacted subscription.
+	 *
+	 * @throws DoesNotExistException When the object service cannot save the subscription.
 	 */
 	private function savedWithSecret(ObjectEntity $subscription, array $data, string $secret): JSONResponse {
 		$saved = $this->orObjectService->saveObject(

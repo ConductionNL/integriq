@@ -35,6 +35,7 @@ use Adbar\Dot;
 use OCA\Integriq\Service\Helper\RegisterSave;
 use OCA\OpenRegister\Exception\ValidationException;
 use OCP\AppFramework\Http\JSONResponse;
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -101,8 +102,10 @@ class FilePartRules {
 
 		$object = $openRegister->find(id: $objectId);
 		// $location = $object->getFolder();
-		$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
-		$location = $fileService->getObjectFolder($object)->getPath();
+		$location = $this->objectFolder(object: $object);
+		if ($location === null) {
+			return new JSONResponse(['message' => 'OpenRegister is not available.'], 503);
+		}
 
 		$dataDot = new Dot($data);
 		$size = $dataDot[$sizeLocation];
@@ -145,6 +148,24 @@ class FilePartRules {
 
 		return $dataDot->jsonSerialize();
 	}//end createParts()
+
+	/**
+	 * The folder path of an object's files, or null when OpenRegister's file service is not available.
+	 *
+	 * @param mixed $object The object entity.
+	 *
+	 * @return string|null
+	 */
+	private function objectFolder(mixed $object): ?string {
+		try {
+			$fileService = $this->containerInterface->get('OCA\OpenRegister\Service\FileService');
+		} catch (ContainerExceptionInterface) {
+			return null;
+		}
+
+		return $fileService->getObjectFolder($object)->getPath();
+
+	}//end objectFolder()
 
 	/**
 	 * Save every upload part, mapped when a mapping is given.
