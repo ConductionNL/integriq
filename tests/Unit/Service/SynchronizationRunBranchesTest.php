@@ -743,6 +743,58 @@ class SynchronizationRunBranchesTest extends TestCase {
 	}//end testUploadWithoutAFileFallsBackToJson()
 
 	/**
+	 * A file id that resolves to no node uploads nothing.
+	 *
+	 * @return void
+	 */
+	public function testUnknownFileIdResolvesNoFiles(): void {
+		// The FileService stub carries no getFileById, so a plain double stands in.
+		$fileService = new class {
+			/**
+			 * The ids looked up.
+			 *
+			 * @var list<int>
+			 */
+			public array $asked = [];
+
+			/**
+			 * No node has this id.
+			 *
+			 * @param int $id The node id.
+			 *
+			 * @return object|null
+			 */
+			public function getFileById(int $id): ?object {
+				$this->asked[] = $id;
+				return null;
+			}
+		};
+		$this->containerServices['OCA\OpenRegister\Service\FileService'] = $fileService;
+
+		$files = $this->call($this->service(), 'resolveUploadFiles', [['fileId' => '41'], ['originId' => 'origin-5']]);
+
+		$this->assertSame([], $files);
+		$this->assertSame([41], $fileService->asked);
+
+	}//end testUnknownFileIdResolvesNoFiles()
+
+	/**
+	 * The default (first file) on an object without files uploads nothing.
+	 *
+	 * @return void
+	 */
+	public function testObjectWithoutFilesResolvesNoFiles(): void {
+		$fileService = $this->createMock(FileService::class);
+		$object = $this->wireUpload($fileService, 'origin-6');
+		$fileService->expects($this->once())->method('getFiles')->with($object)->willReturn([]);
+
+		$files = $this->call($this->service(), 'resolveUploadFiles', [[], ['originId' => 'origin-6']]);
+
+		$this->assertSame([], $files);
+
+	}//end testObjectWithoutFilesResolvesNoFiles()
+
+	/**
 	 * Run applyFileUploadToTargetConfig on a by-reference config.
 	 *
 	 * @param array $targetConfig The target config, updated in place.
