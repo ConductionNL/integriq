@@ -123,13 +123,7 @@ class CallRecorder implements CallRecorderInterface {
 	 */
 	private function baseRecord(array $call): array {
 		$now = (new DateTimeImmutable())->format('c');
-		$kind = (string)($call['kind'] ?? self::KIND_TRIGGERED);
 		$statusCode = (int)($call['statusCode'] ?? 0);
-
-		$outcome = 'failed';
-		if ($this->isSuccess(statusCode: $statusCode) === true) {
-			$outcome = 'succeeded';
-		}
 
 		$record = [
 			'target' => (string)($call['target'] ?? ''),
@@ -142,28 +136,44 @@ class CallRecorder implements CallRecorderInterface {
 			'statusCode' => $statusCode,
 			'statusMessage' => (string)($call['statusMessage'] ?? ''),
 			'durationMs' => (int)($call['durationMs'] ?? 0),
-			'kind' => $kind,
+			'kind' => (string)($call['kind'] ?? self::KIND_TRIGGERED),
 			'firedBy' => (string)($call['firedBy'] ?? ''),
 			'retryPolicy' => $this->asArray(value: ($call['retryPolicy'] ?? [])),
 			'mapping' => (string)($call['mapping'] ?? ''),
 			'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
 			'deadLettered' => (($call['deadLetterRef'] ?? '') !== ''),
 			'created' => $now,
-			'attempts' => [
-				[
-					'at' => $now,
-					'by' => (string)($call['firedBy'] ?? ''),
-					'kind' => $kind,
-					'statusCode' => $statusCode,
-					'outcome' => $outcome,
-					'detail' => (string)($call['statusMessage'] ?? ''),
-					'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
-				],
-			],
 		];
+		$record['attempts'] = [$this->firstAttempt(call: $call, at: $now)];
 
 		return $record;
 	}//end baseRecord()
+
+	/**
+	 * The first attempt entry of a call.
+	 *
+	 * @param array<string,mixed> $call The call.
+	 * @param string              $at   The ISO time the record was made.
+	 *
+	 * @return array<string,mixed> The attempt.
+	 */
+	private function firstAttempt(array $call, string $at): array {
+		$statusCode = (int)($call['statusCode'] ?? 0);
+		$outcome = 'failed';
+		if ($this->isSuccess(statusCode: $statusCode) === true) {
+			$outcome = 'succeeded';
+		}
+
+		return [
+			'at' => $at,
+			'by' => (string)($call['firedBy'] ?? ''),
+			'kind' => (string)($call['kind'] ?? self::KIND_TRIGGERED),
+			'statusCode' => $statusCode,
+			'outcome' => $outcome,
+			'detail' => (string)($call['statusMessage'] ?? ''),
+			'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
+		];
+	}//end firstAttempt()
 
 	/**
 	 * Record one call.
