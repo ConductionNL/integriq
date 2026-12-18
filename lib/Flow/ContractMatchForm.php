@@ -101,7 +101,12 @@ class ContractMatchForm {
 	 * @return array<string, mixed> The field description.
 	 */
 	private function textField(array $spec): array {
-		return array_merge($spec, ['type' => 'text']);
+		return [
+			'key' => $spec['key'],
+			'label' => $spec['label'],
+			'type' => 'text',
+			'help' => $spec['help'],
+		];
 	}//end textField()
 
 	/**
@@ -112,10 +117,13 @@ class ContractMatchForm {
 	 * @return array<string, mixed> The field description.
 	 */
 	private function mappingSelectField(array $spec): array {
-		return array_merge(
-			$spec,
-			['type' => 'select', 'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping']
-		);
+		return [
+			'key' => $spec['key'],
+			'label' => $spec['label'],
+			'type' => 'select',
+			'help' => $spec['help'],
+			'optionsFrom' => '/apps/openregister/api/objects/integriq/mapping',
+		];
 	}//end mappingSelectField()
 
 	/**
