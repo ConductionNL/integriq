@@ -274,15 +274,16 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 	 *
 	 * @param Throwable $exception The failure.
 	 * @param string    $reference The mapping reference.
-	 * @param string    $stepId    The step id.
-	 * @param int       $index     The item index.
-	 * @param string    $onError   The error policy.
+	 * @param array     $where     The step id (`step`), item index (`item`) and error policy (`onError`).
 	 *
 	 * @return array The error state.
 	 *
 	 * @throws FlowNodeException When the policy is `stop`.
 	 */
-	private function failureState(Throwable $exception, string $reference, string $stepId, int $index, string $onError): array {
+	private function failureState(Throwable $exception, string $reference, array $where): array {
+		$stepId = (string)$where['step'];
+		$index = (int)$where['item'];
+		$onError = (string)$where['onError'];
 		$failure = $this->asNodeFailure(exception: $exception, reference: $reference);
 
 		$this->logger->error(
@@ -359,9 +360,7 @@ class ApplyMappingNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 				$json[FlowNodeSupport::ERROR_KEY] = $this->failureState(
 					exception: $exception,
 					reference: $itemReference,
-					stepId: $stepId,
-					index: $index,
-					onError: $onError
+					where: ['step' => $stepId, 'item' => $index, 'onError' => $onError]
 				);
 			}//end try
 
