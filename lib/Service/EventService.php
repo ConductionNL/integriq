@@ -1152,9 +1152,8 @@ class EventService implements EventServiceInterface {
 		$messageData = array_merge($messageData, $this->failureSchedule(
 			now: $now,
 			retryCount: $retryCount,
-			maxRetries: $maxRetries,
 			retryAfter: $retryAfter,
-			retryPolicy: $retryPolicy
+			retryPolicy: ($retryCount >= $maxRetries) ? null : $retryPolicy
 		));
 
 		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());
@@ -1177,14 +1176,13 @@ class EventService implements EventServiceInterface {
 	 *
 	 * @param DateTime $now         The attempt timestamp.
 	 * @param int      $retryCount  The retries used, this one included.
-	 * @param int      $maxRetries  The retries allowed.
 	 * @param int|null $retryAfter  The Retry-After hint in seconds, if any.
-	 * @param array    $retryPolicy The resolved retry policy.
+	 * @param array|null $retryPolicy The resolved retry policy; null once the retries are used up.
 	 *
 	 * @return array `status` and `nextAttempt`.
 	 */
-	private function failureSchedule(DateTime $now, int $retryCount, int $maxRetries, ?int $retryAfter, array $retryPolicy): array {
-		if ($retryCount >= $maxRetries) {
+	private function failureSchedule(DateTime $now, int $retryCount, ?int $retryAfter, ?array $retryPolicy): array {
+		if ($retryPolicy === null) {
 			return ['status' => 'abandoned', 'nextAttempt' => null];
 		}
 

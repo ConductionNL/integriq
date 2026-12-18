@@ -2177,11 +2177,13 @@ class CallService implements CallServiceInterface {
 			source: $source,
 			sourceData: $sourceData,
 			data: $data,
-			logBody: $logBody,
-			expires: [$successExpires, $errorExpires],
-			trace: $trace,
-			withholdBodies: $withholdBodies,
-			logFields: $logFields
+			options: [
+				'logBody' => $logBody,
+				'expires' => [$successExpires, $errorExpires],
+				'trace' => $trace,
+				'withholdBodies' => $withholdBodies,
+				'logFields' => $logFields,
+			]
 		);
 
 		// Buffered: hand back the same in-memory CallLog the interactive path
@@ -2202,11 +2204,7 @@ class CallService implements CallServiceInterface {
 	 * @param ObjectEntity $source The source called.
 	 * @param array $sourceData The source as an array.
 	 * @param array $data The request and response of the call.
-	 * @param bool $logBody Whether the caller asked for the bodies to be logged.
-	 * @param array $expires The expiry of a success (index 0) and of an error (index 1), each a DateTime or null.
-	 * @param ExecutionTraceContext|null $trace The active trace, if any.
-	 * @param bool $withholdBodies Whether the record carries no bodies.
-	 * @param array $logFields Extra fields written with the record.
+	 * @param array $options The record options: `logBody` (bool, whether the caller asked for the bodies to be logged), `expires` (the expiry of a success at index 0 and of an error at index 1, each a DateTime or null), `trace` (the active ExecutionTraceContext or null), `withholdBodies` (bool, whether the record carries no bodies) and `logFields` (extra fields written with the record).
 	 *
 	 * @return array The call log record.
 	 */
@@ -2214,12 +2212,13 @@ class CallService implements CallServiceInterface {
 		ObjectEntity $source,
 		array $sourceData,
 		array $data,
-		bool $logBody,
-		array $expires,
-		?ExecutionTraceContext $trace,
-		bool $withholdBodies,
-		array $logFields
+		array $options
 	): array {
+		$logBody = $options['logBody'];
+		$expires = $options['expires'];
+		$trace = $options['trace'];
+		$withholdBodies = $options['withholdBodies'];
+		$logFields = $options['logFields'];
 		$statusCode = $data['response']['statusCode'];
 
 		[$successExpires, $errorExpires] = $expires;

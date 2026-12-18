@@ -2169,15 +2169,12 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$processedSynchronizationIds = $this->pushDirectSynchronizations(
 			object: $object,
 			objectArray: $objectArray,
-			register: $register,
-			schema: $schema,
 			eventMutationType: $eventMutationType
 		);
 
 		$this->runRelatedObjectTriggers(
+			object: $object,
 			objectArray: $objectArray,
-			register: $register,
-			schema: $schema,
 			eventMutationType: $eventMutationType,
 			processedSynchronizationIds: $processedSynchronizationIds
 		);
@@ -2188,8 +2185,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param ObjectEntity $object The changed object.
 	 * @param array $objectArray The changed object as an array.
-	 * @param mixed $register The register of the object.
-	 * @param mixed $schema The schema of the object.
 	 * @param string $eventMutationType The mutation type of the event.
 	 *
 	 * @return array The ids of the synchronizations that ran.
@@ -2197,10 +2192,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function pushDirectSynchronizations(
 		ObjectEntity $object,
 		array $objectArray,
-		mixed $register,
-		mixed $schema,
 		string $eventMutationType
 	): array {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
 		$processedSynchronizationIds = [];
 		$directSynchronizations = $this->findAllBySourceId(register: $register, schema: $schema);
 		foreach ($directSynchronizations as $synchronizationObject) {
@@ -2244,21 +2239,21 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Run the synchronizations triggered by a change to a related object, resolving the parent object per synchronization.
 	 *
+	 * @param ObjectEntity $object The changed object (its register and schema are the trigger's).
 	 * @param array $objectArray The changed object as an array.
-	 * @param mixed $register The register of the object.
-	 * @param mixed $schema The schema of the object.
 	 * @param string $eventMutationType The mutation type of the event.
 	 * @param array $processedSynchronizationIds The ids that already ran as a direct synchronization.
 	 *
 	 * @return void
 	 */
 	private function runRelatedObjectTriggers(
+		ObjectEntity $object,
 		array $objectArray,
-		mixed $register,
-		mixed $schema,
 		string $eventMutationType,
 		array $processedSynchronizationIds
 	): void {
+		$register = $object->getRegister();
+		$schema = $object->getSchema();
 		$triggeredSynchronizations = $this->findAllByRelatedObjectTrigger(
 			register: $register,
 			schema: $schema,
@@ -13007,7 +13002,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 					. ' with rule ' . ($rule['name'] ?? '') . ' of type ' . ($rule['type'] ?? '')
 				);
 
-				$result = $this->applyRule(rule: $rule, data: $data, objectId: $objectId, registerId: $registerId, schemaId: $schemaId);
+				$result = $this->applyRule(rule: $rule, data: $data, scope: ['objectId' => $objectId, 'registerId' => $registerId, 'schemaId' => $schemaId]);
 
 				// If result is JSONResponse, return error immediately.
 				if ($result instanceof JSONResponse) {
@@ -13060,15 +13055,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $rule The rule.
 	 * @param array $data The data.
-	 * @param string|null $objectId The object id.
-	 * @param int|null $registerId The register id.
-	 * @param int|null $schemaId The schema id.
+	 * @param array $scope The object the rule runs for: `objectId`, `registerId`, `schemaId` (each may be null).
 	 *
 	 * @return array|JSONResponse The new data, or an error response.
 	 *
 	 * @throws Exception When the rule type is unsupported.
 	 */
-	private function applyRule(array $rule, array $data, ?string $objectId, ?int $registerId, ?int $schemaId): array|JSONResponse {
+	private function applyRule(array $rule, array $data, array $scope): array|JSONResponse {
+		$objectId = $scope['objectId'];
+		$registerId = $scope['registerId'];
+		$schemaId = $scope['schemaId'];
+
 		return match ($rule['type'] ?? null) {
 			'error' => $this->processErrorRule(rule: $rule),
 			'mapping' => $this->processMappingRule(rule: $rule, data: $data),
@@ -14416,7 +14413,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $dataDot->jsonSerialize();
 		}
 
-		$this->dispatchFileFetch(source: $source, config: $config, endpoint: $endpoint, objectId: $objectId, ruleId: (int)($rule['id'] ?? 0));
+		$this->dispatchFileFetch(
+			request: new FileFetchRequest(
+				source: $source,
+				config: $config,
+				endpoint: $endpoint,
+				objectId: ($objectId === null) ? null : (string)$objectId,
+				ruleId: (int)($rule['id'] ?? 0)
+			)
+		);
 
 		// Return data immediately with placeholder values.
 		if (isset($config['setPlaceholder']) === false || $config['setPlaceholder'] !== false) {
@@ -14469,40 +14474,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * — must treat "not fetched yet" and "gone from the source" as
 	 * different facts.
 	 *
-	 * @param array $source The source to fetch from.
-	 * @param array $config The fetch_file configuration.
-	 * @param mixed $endpoint The file endpoint.
-	 * @param mixed $objectId The object the file belongs to.
-	 * @param int $ruleId The rule id.
+	 * @param FileFetchRequest $request The source, rule configuration, endpoint, object and rule of the fetch.
 	 *
 	 * @return void
 	 */
-	private function dispatchFileFetch(array $source, array $config, mixed $endpoint, mixed $objectId, int $ruleId): void {
-		$fetchMode = (string)(($source['configuration']['fileFetchMode'] ?? 'sync'));
+	private function dispatchFileFetch(FileFetchRequest $request): void {
+		$fetchMode = (string)(($request->source['configuration']['fileFetchMode'] ?? 'sync'));
 		if ($fetchMode === 'async') {
-			$this->enqueueFileFetch(
-				request: new FileFetchRequest(
-					source: $source,
-					config: $config,
-					endpoint: $endpoint,
-					objectId: (string)$objectId,
-					ruleId: $ruleId
-				)
-			);
+			$this->enqueueFileFetch(request: $request);
 
 			return;
 		}
 
 		// Start fire-and-forget file fetching based on endpoint type.
-		$this->startAsyncFileFetching(
-			request: new FileFetchRequest(
-				source: $source,
-				config: $config,
-				endpoint: $endpoint,
-				objectId: $objectId,
-				ruleId: $ruleId
-			)
-		);
+		$this->startAsyncFileFetching(request: $request);
 	}//end dispatchFileFetch()
 
 	/**
@@ -16444,7 +16429,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		}//end try
 
 		return $promise->then(
-			fn ($callLog) => $this->settleFetchedFile(run: $run, item: $item, slot: $slot, prepared: $prepared, callLog: $callLog),
+			fn ($callLog) => $this->settleFetchedFile(run: $run, item: $item, slot: $slot, fetched: ['prepared' => $prepared, 'callLog' => $callLog]),
 			fn ($reason) => $this->settleFailedFetch(run: $run, item: $item, slot: $slot, reason: $reason)
 		);
 	}//end fetchFileAsync()
@@ -16455,20 +16440,19 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param FileFetchRun $run      The file fetch run.
 	 * @param array        $item     The queued file.
 	 * @param int          $slot     The released slot.
-	 * @param array        $prepared The prepared fetch.
-	 * @param mixed        $callLog  The call log of the fetch.
+	 * @param array        $fetched  The fetch outcome: `prepared` (the prepared fetch) and `callLog` (its call log).
 	 *
 	 * @return void
 	 */
-	private function settleFetchedFile(FileFetchRun $run, array $item, int $slot, array $prepared, mixed $callLog): void {
+	private function settleFetchedFile(FileFetchRun $run, array $item, int $slot, array $fetched): void {
 		try {
 			// Runs on the single-threaded promise task queue, so this
 			// OpenRegister write is serialized against every sibling
 			// save even though the fetches overlapped.
 			$filename = $item['filename'];
 			$this->saveFetchedFile(
-				prepared: $prepared,
-				callLog: $callLog,
+				prepared: $fetched['prepared'],
+				callLog: $fetched['callLog'],
 				objectId: $item['objectId'],
 				tags: $item['tags'],
 				filename: $filename,

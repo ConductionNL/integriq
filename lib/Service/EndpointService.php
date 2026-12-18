@@ -2647,7 +2647,7 @@ class EndpointService implements EndpointServiceInterface {
 		array $fixedFilters = [],
 	): Entity|array {
 		if (isset($pathParams['id']) === true && $pathParams['id'] === end($pathParams)) {
-			return $this->getSingleObject(mapper: $mapper, parameters: $parameters, pathParams: $pathParams, status: $status, fixedFilters: $fixedFilters);
+			return $this->getSingleObject(mapper: $mapper, lookup: ['id' => $pathParams['id'], 'parameters' => $parameters], status: $status, fixedFilters: $fixedFilters);
 		} elseif (isset($pathParams['id']) === true) {
 			return $this->getSubResource(mapper: $mapper, pathParams: $pathParams, status: $status, fixedFilters: $fixedFilters);
 		}//end if
@@ -2697,8 +2697,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * Read one object of an endpoint by id, or answer 404.
 	 *
 	 * @param ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper The mapper.
-	 * @param array $parameters The request parameters.
-	 * @param array $pathParams The path parameters.
+	 * @param array $lookup The object to read: `id` (the path id) and `parameters` (the request parameters).
 	 * @param int $status The HTTP status, set to 404 when the object is refused.
 	 * @param array $fixedFilters The endpoint's fixed filters.
 	 *
@@ -2706,11 +2705,13 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function getSingleObject(
 		ORObjectService|ObjectServiceMapperAdapter|QBMapper $mapper,
-		array $parameters,
-		array $pathParams,
+		array $lookup,
 		int &$status,
 		array $fixedFilters,
 	): array {
+		$parameters = $lookup['parameters'];
+		$pathParams = ['id' => $lookup['id']];
+
 		try {
 			$serializedObject = $mapper->find(
 				$pathParams['id'],
@@ -3399,14 +3400,16 @@ class EndpointService implements EndpointServiceInterface {
 		}
 
 		return $this->answerProxiedCall(
-			endpoint: $endpoint,
-			source: $source,
-			request: $request,
-			path: $path,
-			callLog: $callLog,
-			graphql: $graphql,
-			cache: $cache,
-			validationFindings: $validationFindings
+			call: new EndpointProxiedCall(
+				endpoint: $endpoint,
+				source: $source,
+				request: $request,
+				path: $path,
+				callLog: $callLog,
+				graphql: $graphql,
+				cache: $cache,
+				validationFindings: $validationFindings
+			)
 		);
 	}//end handleSourceRequest()
 
@@ -3475,29 +3478,22 @@ class EndpointService implements EndpointServiceInterface {
 	/**
 	 * Turn the call log of a proxied call into the answer: pacing refusal, answer validation, the cache store and the headers.
 	 *
-	 * @param ObjectEntity $endpoint           The endpoint.
-	 * @param ObjectEntity $source             The source called.
-	 * @param IRequest     $request            The incoming request.
-	 * @param string       $path               The inbound sub-path.
-	 * @param ObjectEntity $callLog            The call log of the proxied call.
-	 * @param mixed        $graphql            The governed graphql operation, if any.
-	 * @param array|null   $cache              The cache settings and request, or null when not cached.
-	 * @param array        $validationFindings The findings of the request validation.
+	 * @param EndpointProxiedCall $call The proxied call: endpoint, source, request, path, call log, graphql operation, cache and validation findings.
 	 *
 	 * @return JSONResponse The answer for the caller.
 	 *
 	 * @spec openspec/specs/rule-pipeline/spec.md
 	 */
-	private function answerProxiedCall(
-		ObjectEntity $endpoint,
-		ObjectEntity $source,
-		IRequest $request,
-		string $path,
-		ObjectEntity $callLog,
-		mixed $graphql,
-		?array $cache,
-		array $validationFindings
-	): JSONResponse {
+	private function answerProxiedCall(EndpointProxiedCall $call): JSONResponse {
+		$endpoint = $call->endpoint;
+		$source = $call->source;
+		$request = $call->request;
+		$path = $call->path;
+		$callLog = $call->callLog;
+		$graphql = $call->graphql;
+		$cache = $call->cache;
+		$validationFindings = $call->validationFindings;
+
 		$endpointData = $endpoint->getObject();
 		$callLogData = $callLog->getObject();
 		$this->recordGraphqlOperation(callLog: $callLog, operation: $graphql);
@@ -5241,47 +5237,27 @@ class EndpointService implements EndpointServiceInterface {
 	 * @return JSONResponse|null Null when the header authorises the call, else the refusal.
 	 */
 	private function authorizeHeaderMethod(array $authentication, string $authenticationType, mixed $header, ?string $challenge): ?JSONResponse {
-		switch ($authenticationType) {
-			case 'apikey':
-				try {
-					$this->authorizationService->authorizeApiKey(header: $header, keys: $authentication['keys']);
-				} catch (AuthenticationException $exception) {
-					return $this->unauthenticated(exception: $exception);
-				}
-				break;
-			case 'jwt':
-			case 'jwt-zgw':
-				try {
-					$this->authorizationService->authorizeJwt(authorization: $header);
-				} catch (AuthenticationException $exception) {
-					return $this->unauthenticated(exception: $exception, challenge: $challenge);
-				}
-				break;
-			case 'basic':
-				try {
-					$this->authorizationService->authorizeBasic(
-						$header,
-						$authentication['users'],
-						$authentication['groups']
-					);
-				} catch (AuthenticationException $exception) {
-					return $this->unauthenticated(exception: $exception);
-				}
-				break;
-			case 'oauth':
-				try {
-					$this->authorizationService->authorizeOAuth(
-						$header,
-						$authentication['users'],
-						$authentication['groups']
-					);
-				} catch (AuthenticationException $exception) {
-					return $this->unauthenticated(exception: $exception);
-				}
-				break;
-			default:
-				return new JSONResponse(data: ['error' => 'The authentication method is not supported'], statusCode: Http::STATUS_NOT_IMPLEMENTED);
-		}//end switch
+		$authorize = match ($authenticationType) {
+			'apikey' => fn () => $this->authorizationService->authorizeApiKey(header: $header, keys: $authentication['keys']),
+			'jwt', 'jwt-zgw' => fn () => $this->authorizationService->authorizeJwt(authorization: $header),
+			'basic' => fn () => $this->authorizationService->authorizeBasic($header, $authentication['users'], $authentication['groups']),
+			'oauth' => fn () => $this->authorizationService->authorizeOAuth($header, $authentication['users'], $authentication['groups']),
+			default => null,
+		};
+
+		if ($authorize === null) {
+			return new JSONResponse(data: ['error' => 'The authentication method is not supported'], statusCode: Http::STATUS_NOT_IMPLEMENTED);
+		}
+
+		try {
+			$authorize();
+		} catch (AuthenticationException $exception) {
+			// Only the token methods advertise where to get a token.
+			return $this->unauthenticated(
+				exception: $exception,
+				challenge: ($authenticationType === 'jwt' || $authenticationType === 'jwt-zgw') ? $challenge : null
+			);
+		}
 
 		return null;
 	}//end authorizeHeaderMethod()
