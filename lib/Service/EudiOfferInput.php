@@ -51,36 +51,79 @@ class EudiOfferInput {
 	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md
 	 */
 	public function validate(array $data): array {
+		$format    = $this->formatOf(data: $data);
+		$subjectId = $this->subjectOf(data: $data);
+
+		return ['format' => $format, 'subjectId' => $subjectId, 'storedPayload' => $this->storedPayloadOf(data: $data)];
+	}//end validate()
+
+	/**
+	 * The offer's credential format, one of the supported ones.
+	 *
+	 * @param array $data The offer data.
+	 *
+	 * @return string The format.
+	 *
+	 * @throws EudiIssuanceException When the format is not supported.
+	 */
+	private function formatOf(array $data): string {
 		$format = ($data['format'] ?? '');
 		if (in_array(needle: $format, haystack: self::SUPPORTED_FORMATS, strict: true) === false) {
-			throw new EudiIssuanceException(
-				message: 'format must be one of: ' . implode(', ', self::SUPPORTED_FORMATS),
-				httpStatus: 400,
-				errorCode: 'invalid_request'
-			);
+			throw $this->invalid(message: 'format must be one of: ' . implode(', ', self::SUPPORTED_FORMATS));
 		}
 
+		return $format;
+	}//end formatOf()
+
+	/**
+	 * The offer's subject id, never empty.
+	 *
+	 * @param array $data The offer data.
+	 *
+	 * @return string The subject id.
+	 *
+	 * @throws EudiIssuanceException When the subject id is missing.
+	 */
+	private function subjectOf(array $data): string {
 		$subjectId = ($data['subjectId'] ?? '');
 		if (is_string($subjectId) === false || $subjectId === '') {
-			throw new EudiIssuanceException(message: 'subjectId is required', httpStatus: 400, errorCode: 'invalid_request');
+			throw $this->invalid(message: 'subjectId is required');
 		}
 
+		return $subjectId;
+	}//end subjectOf()
+
+	/**
+	 * The credential payload as it is stored: an array as JSON, anything else as a string.
+	 *
+	 * @param array $data The offer data.
+	 *
+	 * @return string The stored payload.
+	 *
+	 * @throws EudiIssuanceException When the payload is missing.
+	 */
+	private function storedPayloadOf(array $data): string {
 		$credentialPayload = ($data['credentialPayload'] ?? null);
 		if ($credentialPayload === null || $credentialPayload === '' || $credentialPayload === []) {
-			throw new EudiIssuanceException(
-				message: 'credentialPayload is required',
-				httpStatus: 400,
-				errorCode: 'invalid_request'
-			);
+			throw $this->invalid(message: 'credentialPayload is required');
 		}
 
-		$storedPayload = match (is_array($credentialPayload)) {
+		return match (is_array($credentialPayload)) {
 			true => json_encode($credentialPayload, JSON_UNESCAPED_SLASHES),
 			default => (string)$credentialPayload,
 		};
+	}//end storedPayloadOf()
 
-		return ['format' => $format, 'subjectId' => $subjectId, 'storedPayload' => $storedPayload];
-	}//end validate()
+	/**
+	 * The 400 refusal of an invalid offer request.
+	 *
+	 * @param string $message What is wrong with the request.
+	 *
+	 * @return EudiIssuanceException The refusal.
+	 */
+	private function invalid(string $message): EudiIssuanceException {
+		return new EudiIssuanceException(message: $message, httpStatus: 400, errorCode: 'invalid_request');
+	}//end invalid()
 
 	/**
 	 * Default credential_configuration_id for a format when the caller does not supply one.
