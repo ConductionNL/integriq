@@ -14413,12 +14413,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $dataDot->jsonSerialize();
 		}
 
+		$fetchObjectId = null;
+		if ($objectId !== null) {
+			$fetchObjectId = (string)$objectId;
+		}
+
 		$this->dispatchFileFetch(
 			request: new FileFetchRequest(
 				source: $source,
 				config: $config,
 				endpoint: $endpoint,
-				objectId: ($objectId === null) ? null : (string)$objectId,
+				objectId: $fetchObjectId,
 				ruleId: (int)($rule['id'] ?? 0)
 			)
 		);

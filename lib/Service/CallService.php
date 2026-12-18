@@ -2204,7 +2204,11 @@ class CallService implements CallServiceInterface {
 	 * @param ObjectEntity $source The source called.
 	 * @param array $sourceData The source as an array.
 	 * @param array $data The request and response of the call.
-	 * @param array $options The record options: `logBody` (bool, whether the caller asked for the bodies to be logged), `expires` (the expiry of a success at index 0 and of an error at index 1, each a DateTime or null), `trace` (the active ExecutionTraceContext or null), `withholdBodies` (bool, whether the record carries no bodies) and `logFields` (extra fields written with the record).
+	 * @param array $options The record options: `logBody` (bool, whether the caller asked for the bodies
+	 *                       to be logged), `expires` (the expiry of a success at index 0 and of an error at
+	 *                       index 1, each a DateTime or null), `trace` (the active ExecutionTraceContext or
+	 *                       null), `withholdBodies` (bool, whether the record carries no bodies) and
+	 *                       `logFields` (extra fields written with the record).
 	 *
 	 * @return array The call log record.
 	 */

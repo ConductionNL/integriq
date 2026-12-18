@@ -1149,11 +1149,17 @@ class EventService implements EventServiceInterface {
 			error: $attemptError,
 			signed: $signed
 		);
+		// The last attempt schedules no further retry.
+		$nextPolicy = null;
+		if ($retryCount < $maxRetries) {
+			$nextPolicy = $retryPolicy;
+		}
+
 		$messageData = array_merge($messageData, $this->failureSchedule(
 			now: $now,
 			retryCount: $retryCount,
 			retryAfter: $retryAfter,
-			retryPolicy: ($retryCount >= $maxRetries) ? null : $retryPolicy
+			retryPolicy: $nextPolicy
 		));
 
 		$this->saveMessage(messageData: $messageData, uuid: $message->getUuid());

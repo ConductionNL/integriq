@@ -2647,7 +2647,12 @@ class EndpointService implements EndpointServiceInterface {
 		array $fixedFilters = [],
 	): Entity|array {
 		if (isset($pathParams['id']) === true && $pathParams['id'] === end($pathParams)) {
-			return $this->getSingleObject(mapper: $mapper, lookup: ['id' => $pathParams['id'], 'parameters' => $parameters], status: $status, fixedFilters: $fixedFilters);
+			return $this->getSingleObject(
+				mapper: $mapper,
+				lookup: ['id' => $pathParams['id'], 'parameters' => $parameters],
+				status: $status,
+				fixedFilters: $fixedFilters
+			);
 		} elseif (isset($pathParams['id']) === true) {
 			return $this->getSubResource(mapper: $mapper, pathParams: $pathParams, status: $status, fixedFilters: $fixedFilters);
 		}//end if
@@ -5253,10 +5258,12 @@ class EndpointService implements EndpointServiceInterface {
 			$authorize();
 		} catch (AuthenticationException $exception) {
 			// Only the token methods advertise where to get a token.
-			return $this->unauthenticated(
-				exception: $exception,
-				challenge: ($authenticationType === 'jwt' || $authenticationType === 'jwt-zgw') ? $challenge : null
-			);
+			$tokenChallenge = null;
+			if ($authenticationType === 'jwt' || $authenticationType === 'jwt-zgw') {
+				$tokenChallenge = $challenge;
+			}
+
+			return $this->unauthenticated(exception: $exception, challenge: $tokenChallenge);
 		}
 
 		return null;
