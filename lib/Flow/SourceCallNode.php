@@ -241,6 +241,27 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	}//end logActions()
 
 	/**
+	 * The config keys this node reads.
+	 *
+	 * @var array
+	 */
+	private const CONFIG_KEYS = [
+		'source',
+		'endpoint',
+		'method',
+		'query',
+		'headers',
+		'body',
+		'bodyFrom',
+		'output',
+		'concurrency',
+		'decode',
+		'onError',
+		'acceptStatuses',
+		'responseMapping',
+	];
+
+	/**
 	 * The config vocabulary of a source call.
 	 *
 	 * Only `source` is required (validateConfig below enforces that); the rest
@@ -253,21 +274,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function configKeys(): array {
-		return [
-			'source',
-			'endpoint',
-			'method',
-			'query',
-			'headers',
-			'body',
-			'bodyFrom',
-			'output',
-			'concurrency',
-			'decode',
-			'onError',
-			'acceptStatuses',
-			'responseMapping',
-		];
+		return self::CONFIG_KEYS;
 	}//end configKeys()
 
 	/**
