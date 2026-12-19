@@ -91,7 +91,47 @@ class WalkthroughStateListener implements IEventListener {
 		}
 
 		$this->initialState->provideLazyInitialState('walkthrough_preferences', fn (): ?array => $this->preferences());
+		$this->initialState->provideLazyInitialState('user_preferences', fn (): ?array => $this->userPreferences());
 	}//end handle()
+
+	/**
+	 * Every preference the signed-in user stored, in the shape nextcloud-vue reads from the page, or null.
+	 *
+	 * `{values: {<stored key>: <value>}}`, each key as `GET /api/preferences/{key}`
+	 * stores it (`pref_` stripped); a key never set is absent, which reads as
+	 * `{value: null}`. `values` is always a JSON object, an empty one too, since
+	 * the library answers only from a carried object (saved views, list columns).
+	 *
+	 * @return array{values: object}|null The carried preferences, or null with no user.
+	 *
+	 * @spec openspec/specs/preferences-api/spec.md
+	 */
+	public function userPreferences(): ?array {
+		$user = $this->userSession->getUser();
+		if ($user === null) {
+			return null;
+		}
+
+		$values = [];
+		foreach ($this->config->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
+			if (str_starts_with($stored, 'pref_') === false) {
+				continue;
+			}
+
+			$key   = substr($stored, offset: 5);
+			$value = $this->config->getUserValue(
+				userId: $user->getUID(),
+				appName: AppIdentity::APP_ID,
+				key: $stored,
+				default: ''
+			);
+			if ($key !== '' && $value !== '') {
+				$values[$key] = $value;
+			}
+		}
+
+		return ['values' => (object) $values];
+	}//end userPreferences()
 
 	/**
 	 * The two stored walkthrough preferences, `{seen, progress}`, or null with no user.
