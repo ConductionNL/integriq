@@ -55,6 +55,7 @@ source of truth for both.
 - WHEN an operator promotes `cfg-1` from the local environment to a registered target environment
 - THEN the system calls `ConfigurationService::exportConfiguration('cfg-1')` unchanged to build the document
 - AND the redaction and slug-translation behaviour documented in `configuration-export-import` (REQ-001–REQ-005) applies identically to a promotion export as to a manual UI export
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testExportDelegatesToConfigurationServiceUnchanged` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Promotion dispatch reuses CallService against the target's environment Source
 - GIVEN a target environment whose `sourceRef` Source has `location: "https://acceptance.example.org"`
@@ -105,18 +106,21 @@ re-binding SHALL operate on reference strings only.
 - GIVEN a Source in the export document with `configuration.authentication.credentialRef.credentialId` set to a UUID from the source environment's credential broker
 - WHEN the promotion preview is computed
 - THEN the response's `credentialRefsNeedingRebind` array contains that Source's slug and the field `configuration.authentication.credentialRef`
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testScanCredentialRefsDetectsTopLevelPlaceholder` and `tests/Unit/Service/PromotionServiceTest.php::testPreviewMergesTargetResponseWithCredentialRefsNeedingRebindBucket` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An operator-supplied rebinding replaces the reference before the target ever sees the original
 - GIVEN the promotion request includes `credentialBindings: [{"sourceSlug": "my-api-source", "credentialName": "prod-api-key"}]` for a flagged Source
 - WHEN the promotion is confirmed
 - THEN the document dispatched to the target environment's import endpoint contains `configuration.authentication.credentialRef.credentialName = "prod-api-key"` for that Source, not the original source-environment credentialId
 - AND at no point does the system read or transmit the plaintext secret behind either reference
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testApplyCredentialBindingsRewritesMatchedPlaceholderReferenceOnly` and `tests/Unit/Service/PromotionServiceTest.php::testClassNeverImportsOrCallsCredentialBrokerPlaintextResolution` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An un-rebound credentialRef is sent verbatim, not resolved or dropped
 - GIVEN a flagged Source with no corresponding entry in the promotion request's `credentialBindings`
 - WHEN the promotion is confirmed
 - THEN the document dispatched to the target contains the original, unmodified `credentialRef` value
 - AND the target's own Source-auth guard (not the promotion path) is what eventually fails when that Source is eventually called against a credential that does not exist on the target
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testApplyCredentialBindingsLeavesUnmatchedPlaceholderVerbatim` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Promotion requires explicit confirmation and the same action-matrix authorization as export/import (REQ-005)
 
@@ -158,12 +162,14 @@ the existing `call_log`/`job_log` schemas.
 - WHEN the promotion completes
 - THEN a `promotion_audit` object is created with `outcome: "success"`, `fromEnvironmentSlug: "local"`, `toEnvironmentSlug: "acceptance"`, and a `previewSummary` reflecting the two creates/updates
 - AND the object contains no credential values or full entity payloads
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testPromoteWritesSuccessAuditWithCallLogIdAndCountsOnlySummary` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A failed promotion is still audited
 - GIVEN a confirmed promotion whose dispatch to the target fails (e.g. the target returns 404 because it runs an older Integriq without the import routes)
 - WHEN the promotion attempt completes
 - THEN a `promotion_audit` object is created with `outcome: "failed"` and a message identifying the failure
 - AND no partial `written` summary is fabricated — only what the target actually confirmed, if anything, is recorded
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testPromoteWritesFailedAuditAndRethrowsWhenTargetReturns404` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: promotion_audit objects cannot be edited or deleted after creation
 - GIVEN an existing `promotion_audit` object

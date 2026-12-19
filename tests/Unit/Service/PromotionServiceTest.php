@@ -516,6 +516,7 @@ class PromotionServiceTest extends TestCase {
 					'object' => $this->callback(
 					static function (array $payload): bool {
 						return ($payload['outcome'] ?? null) === 'failed'
+							&& str_contains((string)($payload['message'] ?? ''), '404')
 							&& ($payload['previewSummary'] ?? ['x']) === []
 							&& ($payload['callLogId'] ?? null) === 'calllog-404';
 					}
