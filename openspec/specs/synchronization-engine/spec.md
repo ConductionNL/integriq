@@ -1926,6 +1926,7 @@ A push's `writeBack` MUST offer `{{ now }}`, the time of the write-back in ISO 8
 - GIVEN a push whose write-back sets `deliveredAt` to `{{ now }}`
 - WHEN the target accepts the object
 - THEN the source object's `deliveredAt` holds the time of the delivery
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testAnApiPushStampsTheDeliveryTime` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A synchronization can purge a vanished record and its files (REQ-SDP-001)
 
