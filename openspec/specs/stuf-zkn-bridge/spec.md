@@ -184,6 +184,7 @@ never throws out to the controller.
 - GIVEN a verified signature
 - WHEN the request is processed (successfully or not)
 - THEN the HTTP response SHALL be 200 with `Content-Type: text/xml; charset=utf-8` carrying the sync service's `Bv03`/`Fo03` reply verbatim
+- @e2e exclude covered by `tests/Unit/Controller/StufZknControllerTest.php::testInboundAnswersTheReplyOrTheGatesRefusal` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: StufZkn outbound provider abstraction with log and REST bindings (REQ-001)
 

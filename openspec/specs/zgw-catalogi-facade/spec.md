@@ -22,21 +22,25 @@ bound schema by the binding's field map.
 - GIVEN a binding onto filinq's `documentType` with a type "Besluit" (confidentiality `openbaar`, category "besluiten")
 - WHEN a Documenten API client with `catalogi.lezen` follows the type's `url`
 - THEN it receives the type with `omschrijving` "Besluit", `vertrouwelijkheidaanduiding` `openbaar`, `informatieobjectcategorie` "besluiten", and a `catalogus` URL that resolves to the catalogue; every `url` and `catalogus` is the absolute URL integriq serves, so following it returns the same resource
+- @e2e exclude covered by `tests/Unit/Service/Catalogi/InformatieobjecttypeEndpointHandlerTest.php::testATypeIsServedWithItsOwnUrl` and `tests/Unit/Service/Catalogi/CatalogusEndpointHandlerTest.php::testTheCatalogueResolves` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a write is refused
 - GIVEN a client with every catalogi scope
 - WHEN it sends `POST`, `PUT`, `PATCH` or `DELETE` to any catalogi route
 - THEN the answer is 405 and nothing is written: the facade is read only
+- @e2e exclude covered by `tests/Unit/AppInfo/CatalogiWriteRoutesTest.php::testEveryWriteVerbRoutesToTheReadOnlyAnswer` and `tests/Unit/Service/Catalogi/InformatieobjecttypeEndpointHandlerTest.php::testWritesAnswer405` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a list is filtered by catalogue and status
 - GIVEN two catalogues, each with definitive types
 - WHEN a client lists informatieobjecttypen with the filters `catalogus` and `status`
 - THEN only the types of that catalogue in that status come back, in the paged envelope `count`, `next`, `previous`, `results` that every list answer uses
+- @e2e exclude covered by `tests/Unit/Service/Catalogi/InformatieobjecttypeEndpointHandlerTest.php::testTheCatalogusFilter` and `tests/Unit/Service/Catalogi/InformatieobjecttypeEndpointHandlerTest.php::testAConceptReaderSeesConceptsWhenAsked` and `tests/Unit/Service/Catalogi/InformatieobjecttypeEndpointHandlerTest.php::testListsArePaged` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no catalogue is configured
 - GIVEN no `catalogi_binding`, as on an instance without filinq
 - WHEN a client lists informatieobjecttypen
 - THEN the answer is 404 with the problem code `catalogue-not-configured` and no rows
+- @e2e exclude covered by `tests/Unit/Service/Catalogi/InformatieobjecttypeEndpointHandlerTest.php::testAnUnboundFacadeAnswersNotConfigured` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Only an authorised client reads, and concept types stay hidden (REQ-ZCS-002)
 
