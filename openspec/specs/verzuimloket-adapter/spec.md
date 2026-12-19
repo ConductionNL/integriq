@@ -32,6 +32,7 @@ resolves.
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `send()` is called with `meldingType: eerste-melding`
 - THEN a synthetic `MOCK-VERZUIM-<n>` ref SHALL be returned with no outbound HTTP call
+- @e2e exclude covered by `tests/Unit/Service/Verzuimloket/LogVerzuimloketProviderTest.php::testSendReturnsSyntheticRef` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the Edukoppeling provider refuses closed without a certificate reference
 - GIVEN a source with `configuration.provider: edukoppeling` and no `certificateRef`
@@ -66,6 +67,7 @@ this one translator.
 - GIVEN a payload with `bsn` and a `startDate` but no `windowEnd` for `meldingType: langdurig-relatief-verzuim`
 - WHEN translated
 - THEN the envelope SHALL be built successfully without requiring `windowEnd`
+- @e2e exclude covered by `tests/Unit/Service/Verzuimloket/VerzuimloketEnvelopeTranslatorTest.php::testLrvDoesNotRequireWindowEnd` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-003: DUO acknowledgement translation to a typed event
 
@@ -86,6 +88,7 @@ The system MUST translate a DUO acknowledgement/retour into a
 - GIVEN a retour with an empty `kenmerk`
 - WHEN translated
 - THEN `VerzuimloketTranslationException` SHALL be raised and no event SHALL be dispatched
+- @e2e exclude covered by `tests/Unit/Service/Verzuimloket/VerzuimloketAcknowledgementTranslatorTest.php::testMissingKenmerkRaisesBeforeAnyUpdate` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-004: Push endpoint and signed retour receiver
 
@@ -104,6 +107,7 @@ fails internally.
 - GIVEN an authenticated session and a configured `log` verzuimloket source
 - WHEN `POST /api/verzuimloket/berichten` is called with a complete eerste-melding payload
 - THEN HTTP 200 SHALL be returned with `{ref, meldingType: "eerste-melding", status: "sent"}`
+- @e2e exclude covered by `tests/Unit/Controller/VerzuimloketControllerTest.php::testBerichtenReturnsResult` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unsigned retour is rejected before any processing
 - GIVEN a `POST /api/verzuimloket/retour` request with a missing or invalid signature header
@@ -134,6 +138,7 @@ per-message isolation.
 - GIVEN a sent melding, a matched retour, a retour whose kenmerk matches nothing, and a retried melding
 - WHEN each record is handed to OpenRegister
 - THEN each SHALL validate against the `verzuim_message` schema: a value that is not there is left out rather than written as null, and a retour that matches nothing carries no `meldingType`
+- @e2e exclude covered by `tests/Unit/Service/VerzuimloketServiceTest.php::testSentRecordValidatesAgainstRegisterSchema`, `::testMatchedRetourRecordValidatesAgainstRegisterSchema`, `::testUnmatchedRetourRecordValidatesAgainstRegisterSchema` and `::testRetriedRecordValidatesAgainstRegisterSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed `verzuim_message` rows, one of which raises on retry

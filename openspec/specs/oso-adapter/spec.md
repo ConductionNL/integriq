@@ -32,6 +32,7 @@ what is missing, when no `certificateRef` resolves.
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `sendExport()` is called with a complete export payload
 - THEN a synthetic `MOCK-OSO-<n>` ref SHALL be returned with no outbound HTTP call
+- @e2e exclude covered by `tests/Unit/Service/Oso/LogOsoProviderTest.php::testSendExportReturnsSyntheticRef` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the Kennisnet provider refuses closed without a certificate reference
 - GIVEN a source with `configuration.provider: kennisnet` and no `certificateRef`
@@ -75,11 +76,13 @@ shared `StufXmlParser`.
 - GIVEN a well-formed OSO XML overstapdossier naming a sending school BRIN and a learner ECK iD
 - WHEN `POST /api/oso/import` is received and verified
 - THEN `OsoDossierReceivedEvent` SHALL be dispatched carrying `sourceSchoolBrin` and `learnerEckId`
+- @e2e exclude covered by `tests/Unit/Service/OsoServiceTest.php::testReceiveImportPersistsAndDispatches` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a malformed inbound dossier is logged and never dispatched
 - GIVEN a malformed or empty XML body
 - WHEN `POST /api/oso/import` is received and verified
 - THEN no `OsoDossierReceivedEvent` SHALL be dispatched and the failure SHALL be logged, never a 500
+- @e2e exclude covered by `tests/Unit/Service/OsoServiceCoverageTest.php::testReceiveImportDropsUnparseableDossier` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-004: Push export, signed inbound import, and signed export retour
 
@@ -97,6 +100,7 @@ translation fails internally.
 - GIVEN an authenticated session and a configured `log` OSO source
 - WHEN `POST /api/oso/export` is called with a complete export payload
 - THEN HTTP 200 SHALL be returned with `{ref, direction: "export", status: "sent"}`
+- @e2e exclude covered by `tests/Unit/Controller/OsoControllerTest.php::testExportReturnsResult` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unsigned import request is rejected before any processing
 - GIVEN a `POST /api/oso/import` request with a missing or invalid signature header

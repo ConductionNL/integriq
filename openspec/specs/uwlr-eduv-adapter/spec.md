@@ -31,6 +31,7 @@ resolves.
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `send()` is called with a complete envelope for any of the four targets
 - THEN a synthetic `MOCK-UWLREDUV-<n>` ref SHALL be returned with no outbound HTTP call
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/LogUwlrEduVProviderTest.php::testSendReturnsSyntheticRef` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the uwlr-eduv provider refuses closed without a certificate reference
 - GIVEN a source with `configuration.provider: uwlr-eduv` and no `certificateRef`
@@ -78,6 +79,7 @@ never depends on another.
 - GIVEN an `edu-v` export payload naming a data service outside the three qualified ones
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised naming the unknown data service
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EduVExportEnvelopeTranslatorTest.php::testUnqualifiedDataServiceIsRejected` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-004: Basispoort sync translation with SSO hand-off
 
@@ -90,6 +92,7 @@ method/publisher content, per `uwlr-eduv-basispoort-contract`'s
 - GIVEN a `basispoort` sync payload with `eckId`, `schoolBrin` and `ssoAudience`
 - WHEN `BasispoortSyncTranslator::translate()` is called
 - THEN the envelope carries all three fields
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/BasispoortSyncTranslatorTest.php::testCompletePayloadCarriesSsoAudience` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing ssoAudience never reaches the envelope
 - GIVEN a `basispoort` sync payload with no `ssoAudience`
@@ -135,6 +138,7 @@ dispatched.
 - GIVEN a retour envelope missing `kenmerk`
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised, and no event SHALL be dispatched
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/UwlrEduVAcknowledgementTranslatorTest.php::testMissingKenmerkRaisesBeforeAnyUpdate` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-007: Per-target audit persistence and isolated retry
 
@@ -161,6 +165,7 @@ if internal processing fails).
 - GIVEN an authenticated session and a `log`-provider source
 - WHEN `POST /api/uwlr-eduv/uwlr` is called with a complete pupil-subtype payload
 - THEN HTTP 200 is returned with a `ref`, `target: "uwlr"`, `status: "sent"`
+- @e2e exclude covered by `tests/Unit/Controller/UwlrEduVControllerTest.php::testUwlrReturnsResult` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unsigned retour is rejected before processing
 - GIVEN a `POST /api/uwlr-eduv/retour` request with a missing or invalid HMAC header
