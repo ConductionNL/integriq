@@ -112,6 +112,8 @@ final class EventListenerBindings {
 		$this->registerRosterAndLaunchListeners(context: $context);
 		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, WalkthroughStateListener::class);
+		// Speed: an administrator's SPA page carries the setup status the shell reads.
+		$context->registerEventListener(BeforeTemplateRenderedEvent::class, SetupStatusInitialStateListener::class);
 		// REQ-GTP-006 (sandboxed-tenant-scripts): the rule editor offers `script` only when the runner is there.
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, ScriptRuntimeStateListener::class);
 	}//end register()
