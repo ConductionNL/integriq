@@ -5378,15 +5378,19 @@
         "Nothing pulled yet": "Nothing pulled yet",
         "Last pull": "Last pull",
         "Never": "Never",
-        "API token (keepiq credential)": "API token (keepiq credential)",
-        "No credential set": "No credential set",
         "Latest pulls": "Latest pulls",
         "Refusal": "Refusal",
         "From cursor": "From cursor",
         "Mutations": "Mutations",
         "Findings": "Findings",
         "No pulls yet. Shillinq pulls from this source when an accounting-source import runs.": "No pulls yet. Shillinq pulls from this source when an accounting-source import runs.",
-        "Re-pull or reconcile a period in Shillinq": "Re-pull or reconcile a period in Shillinq"
+        "Re-pull or reconcile a period in Shillinq": "Re-pull or reconcile a period in Shillinq",
+        "Pull state": "Pull state",
+        "Written by integriq after every pull from an accounting source (auth eboekhouden-session): the cursor, the time of the last pull and the last ten pulls. Holds no token and no vendor data.": "Written by integriq after every pull from an accounting source (auth eboekhouden-session): the cursor, the time of the last pull and the last ten pulls. Holds no token and no vendor data.",
+        "Cursor": "Cursor",
+        "The highest mutation id taken from the accounting source. It only moves up; the next pull continues after it.": "The highest mutation id taken from the accounting source. It only moves up; the next pull continues after it.",
+        "When the accounting source was last pulled, whatever the outcome.": "When the accounting source was last pulled, whatever the outcome.",
+        "The last ten pulls, newest first: when, the app that asked, the cursor it pulled from, the outcome, the refusal code and the mutation and finding counts.": "The last ten pulls, newest first: when, the app that asked, the cursor it pulled from, the outcome, the refusal code and the mutation and finding counts."
     },
     "plurals": {}
 }

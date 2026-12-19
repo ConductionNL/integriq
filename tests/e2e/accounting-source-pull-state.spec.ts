@@ -122,7 +122,7 @@ test.describe.serial('accounting source on the source page', () => {
 		await state.scrollIntoViewIfNeeded()
 		await expect(state).toContainText(/Cursor \(last mutation taken\)\s*120/)
 		await expect(state).toContainText('Last pull')
-		await expect(state).toContainText(`e2e-credential-${stamp}`)
+		await expect(state).not.toContainText(`e2e-credential-${stamp}`)
 
 		const pulls = page.getByRole('group', {
 			name: 'src-accounting-pulls',

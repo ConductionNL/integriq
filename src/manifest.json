@@ -1323,7 +1323,7 @@
             "type": "data",
             "icon": "DatabaseOutline",
             "title": "Accounting source",
-            "_note": "accounting-source-eboekhouden task 3.3, from board integriq/IqAccountingSource (https://identity.conduction.nl/screens/board.html?id=integriq/IqAccountingSource). Shown only on an accounting source (auth eboekhouden-session). Reads configuration.pullState, which AccountingSourcePullLog writes after every pull: the cursor (the highest mutation id taken; it only moves up) and the time of the last pull. The API token itself is never shown: it lives in keepiq and the source holds only its credential reference, set through the header Edit button.",
+            "_note": "accounting-source-eboekhouden task 3.3, from board integriq/IqAccountingSource (https://identity.conduction.nl/screens/board.html?id=integriq/IqAccountingSource). Shown only on an accounting source (auth eboekhouden-session). Reads configuration.pullState, which AccountingSourcePullLog writes after every pull: the cursor (the highest mutation id taken; it only moves up) and the time of the last pull. Those two fields are declared by register.d/sources-zz-accounting-source-pull-state.json, because the data widget shows only declared dotted fields. The API token is never shown; the credential reference is left out until its path is settled (the adapter reads configuration.authentication.credentialId, the schema documents credentialRef).",
             "visibleWhen": {
               "field": "auth",
               "op": "eq",
@@ -1333,8 +1333,7 @@
               "columns": 3,
               "include": [
                 "configuration.pullState.cursor",
-                "configuration.pullState.lastPullAt",
-                "configuration.authentication.credentialId"
+                "configuration.pullState.lastPullAt"
               ],
               "editable": false,
               "overrides": {
@@ -1346,10 +1345,6 @@
                   "label": "Last pull",
                   "widget": "datetime",
                   "emptyValue": "Never"
-                },
-                "configuration.authentication.credentialId": {
-                  "label": "API token (keepiq credential)",
-                  "emptyValue": "No credential set"
                 }
               }
             }

@@ -5509,15 +5509,19 @@ OC.L10N.register(
         "Nothing pulled yet": "Nog niets opgehaald",
         "Last pull": "Laatst opgehaald",
         "Never": "Nooit",
-        "API token (keepiq credential)": "API-token (keepiq-inloggegeven)",
-        "No credential set": "Geen inloggegeven ingesteld",
         "Latest pulls": "Laatste ophaalacties",
         "Refusal": "Weigering",
         "From cursor": "Vanaf cursor",
         "Mutations": "Mutaties",
         "Findings": "Bevindingen",
         "No pulls yet. Shillinq pulls from this source when an accounting-source import runs.": "Nog geen ophaalacties. Shillinq haalt uit deze bron op wanneer een import uit een boekhoudbron loopt.",
-        "Re-pull or reconcile a period in Shillinq": "Een periode opnieuw ophalen of aansluiten in Shillinq"
+        "Re-pull or reconcile a period in Shillinq": "Een periode opnieuw ophalen of aansluiten in Shillinq",
+        "Pull state": "Ophaalstatus",
+        "Written by integriq after every pull from an accounting source (auth eboekhouden-session): the cursor, the time of the last pull and the last ten pulls. Holds no token and no vendor data.": "Door integriq geschreven na elke ophaalactie uit een boekhoudbron (auth eboekhouden-session): de cursor, het tijdstip van de laatste ophaalactie en de laatste tien ophaalacties. Bevat geen token en geen gegevens van de leverancier.",
+        "Cursor": "Cursor",
+        "The highest mutation id taken from the accounting source. It only moves up; the next pull continues after it.": "Het hoogste mutatie-id dat uit de boekhoudbron is opgehaald. Het gaat alleen omhoog; de volgende ophaalactie gaat erna verder.",
+        "When the accounting source was last pulled, whatever the outcome.": "Wanneer de boekhoudbron het laatst is opgehaald, ongeacht de uitkomst.",
+        "The last ten pulls, newest first: when, the app that asked, the cursor it pulled from, the outcome, the refusal code and the mutation and finding counts.": "De laatste tien ophaalacties, nieuwste eerst: wanneer, de app die erom vroeg, de cursor vanaf waar is opgehaald, de uitkomst, de weigeringscode en het aantal mutaties en bevindingen."
     },
     "nplurals=2; plural=(n != 1);"
 )

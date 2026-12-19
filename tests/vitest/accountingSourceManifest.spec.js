@@ -5,8 +5,8 @@
  *
  * The accounting-source part of the source page (board integriq/IqAccountingSource):
  * on a source whose auth is `eboekhouden-session` the page shows the pull state
- * AccountingSourcePullLog keeps on the source (cursor, last pull, credential
- * reference) and the latest pulls, read from the source itself. Any other
+ * AccountingSourcePullLog keeps on the source (cursor and last pull; never the
+ * token) and the latest pulls, read from the source itself. Any other
  * source does not show them.
  *
  * Spec coverage: openspec/changes/accounting-source-eboekhouden/tasks.md (task 3.3)
@@ -84,7 +84,6 @@ describe('accounting source on the source page', () => {
 		expect(content.include).toEqual([
 			'configuration.pullState.cursor',
 			'configuration.pullState.lastPullAt',
-			'configuration.authentication.credentialId',
 		])
 		expect(JSON.stringify(widget('src-accounting-pull'))).not.toMatch(
 			/apiToken|"token"/,

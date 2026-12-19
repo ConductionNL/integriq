@@ -1,0 +1,42 @@
+{
+	"_comment": "ADR-037 register fragment (accounting-source-eboekhouden, task 2.6/3.3, REQ-ACS-007). Declares `configuration.pullState`, the pull state AccountingSourcePullLog keeps on an accounting source after every pull, so the source page's `src-accounting-pull` data widget can show its dotted fields: nextcloud-vue's data widget only shows a dotted field the schema declares. Nothing else of `configuration` changes; the fragment deep-merges into the existing property. Named sources-zz-* so it sorts after the other source fragments and its version is the one that lands.",
+	"components": {
+		"schemas": {
+			"source": {
+				"version": "1.10.0",
+				"properties": {
+					"configuration": {
+						"properties": {
+							"pullState": {
+								"type": "object",
+								"title": "Pull state",
+								"description": "Written by integriq after every pull from an accounting source (auth eboekhouden-session): the cursor, the time of the last pull and the last ten pulls. Holds no token and no vendor data.",
+								"properties": {
+									"cursor": {
+										"type": "integer",
+										"title": "Cursor",
+										"description": "The highest mutation id taken from the accounting source. It only moves up; the next pull continues after it."
+									},
+									"lastPullAt": {
+										"type": "string",
+										"format": "date-time",
+										"title": "Last pull",
+										"description": "When the accounting source was last pulled, whatever the outcome."
+									},
+									"history": {
+										"type": "array",
+										"title": "Latest pulls",
+										"description": "The last ten pulls, newest first: when, the app that asked, the cursor it pulled from, the outcome, the refusal code and the mutation and finding counts.",
+										"items": {
+											"type": "object"
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
