@@ -32,7 +32,20 @@ final class IssueSyncSettings {
 	/**
 	 * The configuration keys the admin screen may write.
 	 */
-	public const KEYS = ['adapter', 'repositories', 'labelCaseTypes', 'defaultCaseType', 'userMap', 'statusMap', 'credentialId', 'dryRun', 'backfillClosed', 'register', 'schema', 'propertyDefinitions'];
+	public const KEYS = [
+		'adapter',
+		'repositories',
+		'labelCaseTypes',
+		'defaultCaseType',
+		'userMap',
+		'statusMap',
+		'credentialId',
+		'dryRun',
+		'backfillClosed',
+		'register',
+		'schema',
+		'propertyDefinitions',
+	];
 
 	/**
 	 * Constructor.
@@ -71,6 +84,17 @@ final class IssueSyncSettings {
 	}//end journal()
 
 	/**
+	 * What the admin screen shows: the stored configuration and the journal.
+	 *
+	 * @return array{configuration: array<string, mixed>, journal: array<string, mixed>}
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 */
+	public function screen(): array {
+		return ['configuration' => $this->stored(), 'journal' => $this->journal()->read()];
+	}//end screen()
+
+	/**
 	 * The stored configuration as the administrator wrote it, for the admin screen.
 	 *
 	 * @return array<string, mixed>
@@ -88,14 +112,14 @@ final class IssueSyncSettings {
 	 *
 	 * @param array<string, mixed> $values The configuration from the admin screen.
 	 *
-	 * @return IssueSyncConfig The configuration as the sync will read it.
+	 * @return array<string, mixed> The configuration as stored.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
-	public function save(array $values): IssueSyncConfig {
+	public function save(array $values): array {
 		$known = array_intersect_key($values, array_flip(self::KEYS));
 		$this->appConfig->setValueString(AppIdentity::APP_ID, IssueSyncConfig::APP_CONFIG_KEY, (string) json_encode($known));
 
-		return $this->current();
+		return $this->stored();
 	}//end save()
 }//end class

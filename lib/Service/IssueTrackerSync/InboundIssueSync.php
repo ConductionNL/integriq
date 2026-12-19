@@ -275,8 +275,8 @@ final class InboundIssueSync {
 
 		$this->state->record(reference: $mapped['reference'], values: $mapped['synced']);
 		$values['caseId'] = $this->store->save(config: $config, case: ['fields' => $mapped['fields'], 'id' => $mapped['caseId']]);
-		$settled = ['conflicts' => $mapped['conflicts'], 'caseId' => $values['caseId'], 'reference' => $mapped['reference'], 'synced' => [], 'unmapped' => $mapped['unmapped']];
-		$this->keep(config: $config, settled: $settled);
+		$settled = ['conflicts' => $mapped['conflicts'], 'caseId' => $values['caseId'], 'reference' => $mapped['reference'], 'synced' => []];
+		$this->keep(config: $config, settled: ($settled + ['unmapped' => $mapped['unmapped']]));
 
 		return new InboundOutcome(values: $values);
 	}//end write()

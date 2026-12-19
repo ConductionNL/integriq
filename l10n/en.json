@@ -5417,7 +5417,8 @@
         "In the case": "In the case",
         "In GitHub": "In GitHub",
         "The issue sync could not be loaded.": "The issue sync could not be loaded.",
-        "The configuration could not be saved.": "The configuration could not be saved."
+        "The configuration could not be saved.": "The configuration could not be saved.",
+        "Issue sync": "Issue sync"
     },
     "plurals": {}
 }

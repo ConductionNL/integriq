@@ -8,6 +8,7 @@
       "component": "IssueTrackerSyncPage",
       "title": "Issue sync",
       "permission": "admin",
+      "_note": "Custom page (issue-tracker-sync REQ-ITS-009), drawn after board integriq/IqIssueTrackerSync: a configuration form over app config (switches, the App credential, repositories and three key-value maps) beside the journal of the last poll run, both from the admin-only GET / PUT /api/issue-tracker/settings. No typed archetype fits: it is not a list, a record or a widget grid of OpenRegister objects, and the settings live in app config, not in a schema an index or detail page could render.",
       "config": {
         "register": "integriq",
         "documentationUrl": "https://integriq.conduction.nl"

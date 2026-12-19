@@ -61,7 +61,7 @@ final class IssueTrackerSettingsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function show(): JSONResponse {
-		return new JSONResponse(['configuration' => $this->settings->stored(), 'journal' => $this->settings->journal()->read()]);
+		return new JSONResponse($this->settings->screen());
 	}//end show()
 
 	/**
@@ -79,8 +79,6 @@ final class IssueTrackerSettingsController extends Controller {
 			return new JSONResponse(['message' => 'configuration must be an object'], Http::STATUS_BAD_REQUEST);
 		}
 
-		$this->settings->save(values: $configuration);
-
-		return new JSONResponse(['configuration' => $this->settings->stored()]);
+		return new JSONResponse(['configuration' => $this->settings->save(values: $configuration)]);
 	}//end update()
 }//end class
