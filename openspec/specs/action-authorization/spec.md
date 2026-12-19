@@ -131,6 +131,7 @@ The seeded action matrix MUST grant `exchange.read` to `admin`, `coordinators` a
 - WHEN the app is installed
 - THEN `exchange.read` is `["admin", "coordinators", "compliance-officers"]`
 - AND `exchange.waive` is `["admin"]`
+- @e2e exclude covered by `tests/Unit/Repair/BroadenExchangeReadDefaultTest.php::testSeedCarriesTheNewDefault` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-002: an upgrade broadens only the untouched default
 On upgrade a repair step MUST set `exchange.read` to the new default when the stored entry
@@ -162,6 +163,7 @@ It MUST run at most once per instance (a marker in IAppConfig), so an administra
 - GIVEN the step already ran and an administrator set `exchange.read` back to `["admin"]`
 - WHEN the repair step runs on the next upgrade
 - THEN the matrix is not written
+- @e2e exclude covered by `tests/Unit/Repair/BroadenExchangeReadDefaultTest.php::testRunsOnlyOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: empty matrix is left to the seeding step
 - GIVEN an empty stored matrix
@@ -186,6 +188,7 @@ when an enforced action is missing from the seed.
 - GIVEN a controller calling `requireAction(action: 'example.new')` with no seed entry
 - WHEN the unit suite runs
 - THEN `ActionSeedCoverageTest` fails naming `example.new`
+- @e2e exclude covered by `tests/Unit/Auth/ActionSeedCoverageTest.php::testEveryEnforcedActionIsSeeded` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The screen groups actions by area with labels (REQ-ARC-002)
 
