@@ -69,6 +69,10 @@ synced (app config `issue_sync_state_<hash of the reference>`).
 
 ## Configuration
 
+Administrators configure the sync under **Connections, Issue sync**. The
+page follows board `integriq/IqIssueTrackerSync` on
+identity.conduction.nl/screens and also shows the journal (below).
+
 All settings are one JSON value in the app config key `issue_tracker_sync`:
 
 ```bash
@@ -103,6 +107,11 @@ occ config:app:set integriq issue_tracker_sync --value='{
 | `register`, `schema` | Where the cases live. | `dossiq`, `case` |
 | `propertyDefinitions` | Tracker property name to the id of its property definition, added to each entry. | none |
 
+Administrators can also read and write it over the API:
+`GET /index.php/apps/integriq/api/issue-tracker/settings` answers the stored
+configuration and the journal (below); `PUT` on the same path with
+`{"configuration": {...}}` stores it, keeping only the keys in the table.
+
 Poll cursors are kept per repository in the app config key
 `issue_tracker_sync_cursors`. Delete a repository's entry to backfill it again.
 
@@ -133,6 +142,15 @@ Set up the App once:
    (signature scheme `github`, header `X-Hub-Signature-256`). Unsigned or
    wrongly signed deliveries are refused.
 
+## Journal
+
+The app config key `issue_tracker_sync_journal` keeps what the admin screen
+shows: the last poll run with, per repository, its result, how many issues it
+fetched and how many were created, updated, skipped or planned; the latest 20
+conflicts with both values; and each GitHub login no user maps, with when it
+was last seen. Add such a login to `userMap` to file its notes and
+assignments under the right user.
+
 ## Request budget
 
 All callers of one GitHub App share its hourly quota. The sync checks the
@@ -151,6 +169,4 @@ loses nothing.
 
 ## Not yet there
 
-- The admin screen (REQ-ITS-009) is still to be built, after its board is
-  drawn. Until then configuration goes through `occ` as above.
 - Assignees, milestone and comments flow from GitHub to the case only.

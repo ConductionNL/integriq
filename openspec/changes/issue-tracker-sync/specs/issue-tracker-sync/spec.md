@@ -115,7 +115,7 @@ With `dryRun: true` the sync MUST compute every change in both directions and wr
 integriq MUST offer an admin screen for the configuration of REQ-ITS-001 and the run log, including conflicts and unmapped users. The screen MUST follow a board published on identity.conduction.nl/screens before it is built.
 
 #### Scenario: An administrator sees the last run and its conflicts
-@e2e exclude the screen is built after its board; its Playwright spec replaces this line in the PR that adds the screen
+- @e2e tests/e2e/issue-tracker-sync.spec.ts
 - **GIVEN** a sync that ran with one conflict and one unmapped user
 - **WHEN** the administrator opens the issue-tracker sync screen
 - **THEN** the last run shows the counts of created, updated and skipped cases, the conflict with both values, and the unmapped login
