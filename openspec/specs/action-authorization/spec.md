@@ -258,6 +258,7 @@ MUST do so with the app's authority (`_rbac: false`).
 - GIVEN a signed-in account outside the `admin` group and no delegated object right
 - WHEN it creates or edits an endpoint, mapping, job or synchronization through the OpenRegister object API
 - THEN OpenRegister refuses the write, and the account can still read the object
+- @e2e exclude covered by `tests/Unit/Settings/EngineConfigLockdownTest.php::testSchemaWriteIsAdminOnly` (phpunit); the authorization block OpenRegister enforces is asserted per schema
 
 #### Scenario: an upgrade narrows the untouched open default
 - GIVEN an installed instance whose matrix holds `object.mapping.update` as `["admin", "authenticated"]`
