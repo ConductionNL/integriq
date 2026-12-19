@@ -725,11 +725,13 @@ OpenRegister's flows by uuid.
 - GIVEN a flow id that OpenRegister's engine does not have
 - WHEN any Integriq path asks to run it
 - THEN the answer is 404 and no other runner is asked
+- @e2e exclude covered by `tests/Unit/Service/EngineFlowRunnerTest.php::testAnIdTheEngineLacksIsA404` (phpunit); the runner answers 404 'Flow not found' and asks the engine only
 
 #### Scenario: An OpenRegister without the engine answers unavailable
 - GIVEN an OpenRegister that offers no flow service
 - WHEN any Integriq path asks to run a flow
 - THEN the answer is 503 and names the missing engine
+- @e2e exclude covered by `tests/Unit/Service/EngineFlowRunnerTest.php::testAContainerWithoutTheFlowServiceIsA503` and `::testAnOpenRegisterWithoutTheFlowServiceClassIsA503` (phpunit); both answer 503 naming OpenRegister's flow engine
 
 #### Scenario: A run the retired runner paused cannot be approved
 - GIVEN a pending approval_request that carries a `flowRunId` of the retired runner
