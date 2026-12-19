@@ -681,29 +681,11 @@ class SynchronizationRunNode implements
 
 		throw new FlowNodeException(
 			message: $this->ceilingMessage(run: $run, objectCount: $objectCount),
-			details: $this->ceilingDetails(run: $run, objectCount: $objectCount)
+			details: $run->ceilingDetails(objectCount: $objectCount)
 		);
 
 	}//end assertWithinCeiling()
 
-	/**
-	 * The details of a ceiling refusal.
-	 *
-	 * @param SynchronizationStepRun $run         The step run
-	 * @param int                    $objectCount The objects the next page would add
-	 *
-	 * @return array<string,mixed> The details
-	 */
-	private function ceilingDetails(SynchronizationStepRun $run, int $objectCount): array {
-		return [
-			'kind' => 'ceiling',
-			'step' => $run->stepId,
-			'synchronization' => $run->reference,
-			'objectCount' => $objectCount,
-			'maxItems' => $run->maxItems,
-			'synchronised' => true,
-		];
-	}//end ceilingDetails()
 
 	/**
 	 * The ceiling refusal, saying the objects were synchronised.
