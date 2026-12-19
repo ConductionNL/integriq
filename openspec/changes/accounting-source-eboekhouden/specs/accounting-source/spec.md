@@ -56,7 +56,7 @@ The source MUST deliver ledger balances per period from `GET /v1/ledger/balances
 
 ### Requirement: A sibling app reads an accounting source through a typed command (REQ-ACS-006)
 
-A sibling app MUST read an accounting source only by dispatching `AccountingSourcePullRequestedEvent` with its app id, its declared connection key, the cursor it stored and, optionally, a period (ADR-041: no direct call into integriq's classes). integriq MUST answer in the event with the ledger accounts, relations, one page of mutations after the cursor, the next cursor, whether the pull is complete and the findings, plus the ledger balances when a period is given. A connection the app did not declare or link, a source that is disabled or not an accounting source, and a failed login MUST be answered with a structured refusal; the event MUST never be left unanswered and MUST never carry the API token.
+A sibling app MUST read an accounting source only by dispatching `AccountingSourcePullRequestedEvent` with its app id, its declared connection key, its stored cursor and optionally a period (ADR-041). integriq MUST answer in the event with ledgers, relations, one page of mutations after the cursor, the next cursor, completeness, findings and, for a period, the balances. Anything it cannot serve MUST be a structured refusal; the event MUST never stay unanswered or carry the API token.
 
 #### Scenario: A pull is answered in the event
 @e2e exclude a cross-app command with no screen of its own; covered by PHPUnit with a fake source
@@ -69,3 +69,18 @@ A sibling app MUST read an accounting source only by dispatching `AccountingSour
 - **GIVEN** the linked e-Boekhouden source is disabled
 - **WHEN** shillinq dispatches the pull
 - **THEN** the event is refused with code `source-disabled` and no request reaches the vendor
+
+### Requirement: The source page shows an accounting source's pull state (REQ-ACS-007)
+
+The source page of an accounting source MUST show its cursor, last pull time and credential reference (never the token) and MUST list the latest pulls kept on the source (task 2.6). Re-pulling a period MUST be a link to the importing app, not an action here (ADR-041). Any other source MUST NOT show these parts. Board: integriq/IqAccountingSource.
+
+#### Scenario: An administrator reads the latest pulls
+- **GIVEN** an e-Boekhouden source whose pull state holds cursor 120 and two pulls by shillinq, one `ok` with 20 mutations and one refused with `source-disabled`
+- **WHEN** the administrator opens the source page
+- **THEN** the page shows cursor 120, the last pull time and the credential reference, and lists both pulls with their outcome, refusal code and counts
+- **AND** the list ends with a link to re-pull or reconcile a period in shillinq
+
+#### Scenario: Another source shows no pull state
+- **GIVEN** a source whose auth is not `eboekhouden-session`
+- **WHEN** the administrator opens the source page
+- **THEN** neither the accounting-source data nor the latest pulls are shown

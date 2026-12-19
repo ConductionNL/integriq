@@ -29,6 +29,7 @@
 - [x] 3.2 Draw the connection settings board on identity.conduction.nl/screens (API token, administration, cursor, last pull, re-pull a period). Verify: board link in this task.
   - 19 Dec 2026: `integriq/IqAccountingSource`, https://identity.conduction.nl/screens/board.html?id=integriq/IqAccountingSource (design-system#1575).
 - [ ] 3.3 Build the screen from the board. Verify: Playwright against a mock-mode source.
+  - 19 Dec 2026: built on SourceDetail in `src/manifest.json`, both widgets gated with `visibleWhen` on `auth == eboekhouden-session` (REQ-ACS-007): `src-accounting-pull` (data: `configuration.pullState.cursor`, `lastPullAt`, the credential reference, never the token) and `src-accounting-pulls` (record-list table over `configuration.pullState.history` through `objectRows`, footer link to shillinq's accounting-source reconciliation for a re-pull, ADR-041). en/nl strings. `tests/vitest/accountingSourceManifest.spec.js` green; `tests/e2e/accounting-source-pull-state.spec.ts` seeds a disabled source with a pull state (mock mode, no vendor call). Stays open until the Playwright spec has run against a stack.
 
 ## 4. Close out
 
