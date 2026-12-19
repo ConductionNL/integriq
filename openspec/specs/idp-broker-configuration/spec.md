@@ -174,6 +174,7 @@ both modes.
 - **GIVEN** a DigiD registration with `pseudonymisation` `polymorphic`
 - **WHEN** the assertion carries a BSN attribute and no polymorphic pseudonym
 - **THEN** no code SHALL be issued and the BSN SHALL NOT appear in any log line
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpLoginServiceEdgesTest.php::testAPlainBsnInPolymorphicModeIsRefusedAndNeverLogged` (phpunit); no code is issued and the BSN is in no log line
 
 #### Scenario: An HMAC registration yields a stable pseudonym per organisation
 
@@ -181,6 +182,7 @@ both modes.
 - **WHEN** the same resident logs in to both twice
 - **THEN** each organisation SHALL see the same pseudonym on both logins
 - **AND** the two organisations SHALL see different pseudonyms
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePseudonymIsStableWithinOneOrganisation` and `::testThePseudonymDiffersAcrossOrganisations` (phpunit)
 
 ### Requirement: Substantial is the assurance floor (REQ-IDPC-006)
 
@@ -228,6 +230,7 @@ the relay state, and MUST NOT issue a code.
 - **GIVEN** a registered consumer
 - **WHEN** the start is called with trust `low`
 - **THEN** integriq's error page SHALL show and the browser SHALL NOT be redirected to the identity provider
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAStartBelowTheFloorIsRefused` (phpunit); the start throws the refusal and the adapter is never begun
 
 #### Scenario: The request asks the identity provider for substantial at least
 
