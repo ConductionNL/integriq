@@ -2,13 +2,16 @@
 
 ## 1. Ground truth
 
-- [ ] 1.1 Record GitHub webhook payloads (`issues.opened`, `issues.edited`, `issues.closed`, `issue_comment.created`, `label`) from GitHub's webhook documentation into `tests/fixtures/github-issues/`, with example repositories and logins only. Verify: the fixtures parse with the adapter's `parseEvent`.
+- [x] 1.1 Record GitHub webhook payloads (`issues.opened`, `issues.edited`, `issues.closed`, `issue_comment.created`, `label`) from GitHub's webhook documentation into `tests/fixtures/github-issues/`, with example repositories and logins only. Verify: the fixtures parse with the adapter's `parseEvent`.
+  - Done 19 Dec 2026: `tests/fixtures/github-issues/` (issues opened, edited, closed, labeled; issue_comment created; label created; two list pages with a pull request to skip), shaped after GitHub's webhook and REST docs.
 - [ ] 1.2 dossiq change `issue-case-tracker-fields`: the Issue case type in package `conduction-issues` gains repository, issue number, remote state, labels, assignees and milestone. Verify: `openspec validate --strict` in dossiq and the package import test.
+  - Open as ConductionNL/dossiq#10061 (valid, `ConductionIssuesPackageTest` green); tick when it merges.
 - [ ] 1.3 Draw the admin board (`IqIssueTrackerSync`) in the design-system repo and publish it on identity.conduction.nl/screens. Verify: the board URL renders.
 
 ## 2. Adapter and auth
 
 - [ ] 2.1 `IssueTrackerAdapter` and `GitHubIssueAdapter` (list since cursor, get, update, comment, parse event). Verify: PHPUnit against the recorded fixtures.
+  - Read half done 19 Dec 2026: `IssueTrackerAdapter` (list since cursor, get, parse event), `GitHubIssueAdapter`, `TrackerIssue`, `TrackerEvent`; `tests/Unit/Service/IssueTrackerSync/GitHubIssueAdapterTest.php` (8 tests). A next-page `Link` off the API origin is not followed, so the token stays on GitHub. The write verbs (update, comment) land with their caller in 4.1.
 - [ ] 2.2 GitHub App installation token from the credential broker, the personal-token refusal and the budget floor (REQ-ITS-002). Verify: PHPUnit for both scenarios.
 
 ## 3. Inbound and polling
