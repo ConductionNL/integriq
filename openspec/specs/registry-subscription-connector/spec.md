@@ -24,6 +24,7 @@ silent `none`.
 - GIVEN a BRP source without a volgindicatie contract
 - WHEN `subscribe()` is called for a BSN
 - THEN the result carries `state = failed` and the source's error text
+- @e2e exclude covered by `tests/Unit/Service/Registry/SubscriptionProviderTest.php::testTheSourceRefusesTheVolgindicatie` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A subscription request is turned into a live subscription (REQ-RSC-002)
 

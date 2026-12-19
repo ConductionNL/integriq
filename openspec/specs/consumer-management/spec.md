@@ -136,6 +136,7 @@ requirement; it is specified by `REQ-CON-SCOPE-001`, which runs after this one.
 - **GIVEN** a consumer with `authorizationType: apiKey`
 - **WHEN** a request arrives without a matching API key header
 - **THEN** the response is HTTP 401 (or 403 when the credential is absent)
+- @e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testMissingApiKeyIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a valid Consumer apiKey authenticates and resolves the consumer
 
@@ -144,12 +145,14 @@ requirement; it is specified by `REQ-CON-SCOPE-001`, which runs after this one.
 - **WHEN** a request presents that exact key on the configured header
 - **THEN** authentication passes AND that consumer is the resolved consumer for
   the request
+- @e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testValidConsumerApiKeyAuthenticatesAndResolvesConsumer` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a wrong API key is rejected
 
 - **GIVEN** a consumer with `authorizationType: apiKey` and a configured apiKey
 - **WHEN** a request presents a different key
 - **THEN** the response is HTTP 401 AND no consumer is resolved AND no data is served
+- @e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testWrongApiKeyIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a non-apiKey consumer is never matched via the apiKey path
 

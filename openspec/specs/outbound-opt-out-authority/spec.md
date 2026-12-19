@@ -93,6 +93,7 @@ integriq MUST treat `besluit`, `statutory`, `account` and `security` as exempt. 
 - **GIVEN** `outbound.protected_categories` holds `["statutory"]`
 - **WHEN** integriq decides on a `besluit` for an opted-out address
 - **THEN** the decision reads `send: true` and `overridden: true`
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutRegistryTest.php::testConfigCannotRemoveBesluit` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Config cannot make reminders exempt
 
@@ -100,6 +101,7 @@ integriq MUST treat `besluit`, `statutory`, `account` and `security` as exempt. 
 - **WHEN** integriq decides on a `reminder` for an opted-out address
 - **THEN** the decision reads `send: false`
 - **AND** integriq logs a warning about the ignored value
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutRegistryTest.php::testConfigCannotMakeRemindersExempt` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Marketing needs recorded consent (REQ-OOA-005)
 
@@ -139,6 +141,7 @@ For a non-exempt decision, integriq MUST return unsubscribe material: a link, a 
 
 - **WHEN** integriq decides on a `service` SMS for an address with no opt-out
 - **THEN** the returned SMS text is at most 50 characters
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutRegistryTest.php::testTheSmsTextIsShort` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An old case link still works
 
@@ -182,6 +185,7 @@ integriq MUST allow a message with category `reply` and an `inReplyTo` reference
 - **GIVEN** an instance-wide opt-out for the sender of an intake message
 - **WHEN** a handler replies to that message
 - **THEN** the adapter sends the reply without an unsubscribe link
+- @e2e exclude covered by `tests/Unit/Intake/IntakeReplyOptOutTest.php::testAnOptedOutCitizenGetsTheAnswerToTheirOwnQuestion` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A reply without a reference is treated as an update
 
@@ -199,6 +203,7 @@ When a sibling app erases a contact, integriq MUST accept `OptOutChangeRequested
 - **WHEN** pipelinq erases contact `c-1`
 - **THEN** the row still reads `opted-out` for `jan@example.nl`
 - **AND** its contact ref and evidence are empty
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutRegistryTest.php::testAnErasedContactStaysOptedOut` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An opt-out stops only its own purpose (REQ-OOA-011)
 

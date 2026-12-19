@@ -202,6 +202,7 @@ made) and MUST NOT apply `webhook-signing`.
 - **THEN** the message is persisted `status='failed'` with an error naming
   the unresolved mapping
 - **AND** no Forms client call and no `CallService::call()` is attempted
+- @e2e exclude covered by `tests/Integration/Forms/FormsOutboundMappingIntegrationTest.php::testUnresolvableMappingIdFailsWithoutFormsCall` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Form and question discovery for the synchronization/rule editor (REQ-005)
 

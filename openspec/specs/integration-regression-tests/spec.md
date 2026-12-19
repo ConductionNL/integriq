@@ -65,6 +65,7 @@ object other than the run record.
 - GIVEN a case that ignores `dateModified`
 - WHEN the actual output differs from the expected output only at `dateModified`
 - THEN the case passes
+- @e2e exclude covered by `tests/Unit/Service/Regression/OutputComparatorTest.php::testAnIgnoredPathDoesNotFailTheCase` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Running and recording suites are named actions (REQ-IRT-004)
 

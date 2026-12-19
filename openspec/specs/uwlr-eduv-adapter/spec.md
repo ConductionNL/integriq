@@ -54,6 +54,7 @@ the field before any envelope is built (literal-leak guard).
 - GIVEN a `uwlr` export payload for any subtype with no `eckId`
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised naming `eckId`, and no envelope SHALL be returned
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EduVExportEnvelopeTranslatorTest.php::testMissingEckIdNeverReachesTheEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-003: Edu-V export envelope translation across three qualified data services
 
@@ -93,6 +94,7 @@ method/publisher content, per `uwlr-eduv-basispoort-contract`'s
 - GIVEN a `basispoort` sync payload with no `ssoAudience`
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised naming `ssoAudience`
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/BasispoortSyncTranslatorTest.php::testMissingSsoAudienceNeverReachesTheEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-005: Entree content SSO hand-off translation
 
@@ -111,6 +113,7 @@ authentication boundary.
 - GIVEN an `entree-content` sync payload with no `schoolBrin`
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised naming `schoolBrin`
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EntreeContentSyncTranslatorTest.php::testMissingSchoolBrinNeverReachesTheEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-006: Shared acknowledgement translation and event dispatch
 

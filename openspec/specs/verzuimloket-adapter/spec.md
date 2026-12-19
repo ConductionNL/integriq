@@ -54,11 +54,13 @@ this one translator.
 - GIVEN a payload with `bsn`, `windowStart`, `windowEnd`, `metricValue` all populated
 - WHEN `translate()` is called with `meldingType: eerste-melding`
 - THEN an envelope SHALL be returned carrying all four fields plus any `breachingRecords`/`interventions` present
+- @e2e exclude covered by `tests/Unit/Service/Verzuimloket/VerzuimloketEnvelopeTranslatorTest.php::testCompleteEersteMeldingTranslatesToValidEnvelope` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing required field never reaches the envelope
 - GIVEN a payload missing `metricValue` for `meldingType: eerste-melding`
 - WHEN `translate()` is called
 - THEN `VerzuimloketTranslationException` SHALL be raised naming `metricValue`, and no envelope SHALL be returned or sent
+- @e2e exclude covered by `tests/Unit/Service/Verzuimloket/VerzuimloketEnvelopeTranslatorTest.php::testMissingRequiredFieldNeverReachesEnvelope` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: langdurig-relatief-verzuim requires no windowEnd
 - GIVEN a payload with `bsn` and a `startDate` but no `windowEnd` for `meldingType: langdurig-relatief-verzuim`

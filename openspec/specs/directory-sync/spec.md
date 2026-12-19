@@ -151,3 +151,4 @@ NOT abort the run, and MUST be readable afterwards with its reason.
 - GIVEN a directory entry integriq cannot map
 - WHEN the sync runs
 - THEN the remaining entries are processed and the bad one is captured with its reason
+- @e2e exclude covered by `tests/Unit/Directory/DirectorySyncServiceTest.php::testOneBadRecordDoesNotStopTheRun` (phpunit); backend behaviour with no browser surface

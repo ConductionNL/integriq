@@ -510,6 +510,7 @@ rather than transient.
 - **AND** `result['objects']['invalid']` SHALL be incremented by 1
 - **AND** the `synchronization_log` SHALL be persisted reflecting 9
   successfully-processed objects and 1 invalid
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationItemIsolationTest.php::testOneBadItemDoesNotAbortTheSyncPass` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dead-lettered items are not automatically retried
 @e2e exclude a background job rule (no automatic retry of sync_item_dead_letter entries on the next scheduled run) with no screen of its own
@@ -1316,6 +1317,7 @@ permanently skips sibling records on every subsequent run.
 - WHEN `synchronizeExternToIntern()` finishes the run
 - THEN the Synchronization's `cursorWatermark` is persisted as
   `"2026-07-15T09:00:00Z"`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalCursorTest.php::testWatermarkAdvancesAfterCompleteFetch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: watermark does not advance after a page failure mid-fetch
 
@@ -1337,6 +1339,7 @@ permanently skips sibling records on every subsequent run.
 - AND the caller still receives the `TooManyRequestsHttpException` as before
   (REQ-010's existing behavior for the deletion side is unchanged; this
   requirement adds the equivalent guarantee for the watermark side)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalCursorTest.php::testWatermarkDoesNotAdvanceAfterRateLimit` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: watermark does not advance for a test run even when the fetch is complete
 
@@ -1397,6 +1400,7 @@ return `0`.
 - AND 0 objects are deleted
 - AND the run's `result.objects.deletionGuard` records
   `reason: incremental_mode`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalDeletionGuardTest.php::testIncrementalModeBlocksDeletionEvenOnCompleteFetch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: forceDeletion cannot override the incremental-mode block
 
@@ -1405,6 +1409,7 @@ return `0`.
 - THEN deletion is still not invoked — `forceDeletion` only overrides
   REQ-010's ratio guard on a `full`-mode run and has no effect on this
   unconditional incremental-mode block
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalDeletionGuardTest.php::testForceDeletionCannotOverrideIncrementalModeBlock` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: deleteInvalidObjects() called directly against an incremental Synchronization still refuses
 @e2e exclude a PHP service call (deleteInvalidObjects() invoked directly on an incremental synchronization returning 0) with no screen of its own; asserted by PHPUnit
@@ -1761,6 +1766,7 @@ object was written under.
 - GIVEN the write step failed on an item under `onError: continue`
 - THEN the commit step does not commit it, so its contract stays claimed
 - AND the fetch-file step passes it on without running the rule
+- @e2e exclude covered by `tests/Unit/Flow/ContractCommitNodeTest.php::testAnItemAnEarlierStepFailedOnIsNotCommitted` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed contract commit does not stop the page
 
@@ -2011,6 +2017,7 @@ that fails SHALL say why:
 - **WHEN** a second full run of the same synchronization starts
 - **THEN** it returns `already_running` and writes nothing
 - **AND** the cron action reports it as a skip, not a failure
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunLockTest.php::testAnOverlappingRunIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed run is visible
 

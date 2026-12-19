@@ -764,6 +764,7 @@ every branch.
 - GIVEN a flow whose branch step names nextStepOrder 40 and defaultNextStepOrder 50
 - WHEN the flow is translated to nodes and edges
 - THEN the branch node's edges point at the nodes whose ids are 40 and 50
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A flow with duplicate step orders is refused
 - GIVEN a flow with two steps carrying order 20

@@ -46,6 +46,7 @@ another version.
 - GIVEN a configured objecttype whose OpenRegister schema gains a property
 - WHEN the objecttype version is read again
 - THEN the new property is in the `jsonSchema`
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenRoutesTest.php::testAnEditedSchemaShowsThroughImmediately` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unlisted version is a 404, not a newer one
 - GIVEN an objecttype whose configuration allows version 1 only
@@ -79,6 +80,7 @@ MUST NOT leak an OpenRegister field name a VNG consumer does not expect.
 - GIVEN an object carrying OpenRegister metadata
 - WHEN it is read through the Objecten API
 - THEN the response carries only the standard's fields and the object's own data
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenFacadeTest.php::testNoOpenRegisterFieldReachesTheConsumer` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a geometry search finds what is inside the radius
 - GIVEN two objects with a point geometry, one inside a 500 metre radius and one outside

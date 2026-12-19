@@ -32,11 +32,13 @@ extend any expression syntax.
 - GIVEN an expression asking for a prefix no source answers to
 - WHEN it is resolved
 - THEN resolution fails naming the prefix, and no other source is consulted
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testAnUnregisteredPrefixFailsAndDoesNotFallThrough` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: describe says what a source can answer
 - GIVEN the `env:` source
 - WHEN `describe()` is read
 - THEN it names the prefix, whether it supports writing, and that its keys are allowlisted
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testDescribeSaysWhatTheSourceCanAnswer` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: `env:` resolves only an allowlisted key (REQ-EVS-002)
 
@@ -50,6 +52,7 @@ meaning all.
 - GIVEN `SMTP_HOST` on the allowlist
 - WHEN an expression asks for `env:SMTP_HOST`
 - THEN its value is returned
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testAnAllowlistedVariableResolves` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a variable nobody allowed fails loudly
 - GIVEN an expression asking for `env:DATABASE_PASSWORD` with that key absent from the allowlist

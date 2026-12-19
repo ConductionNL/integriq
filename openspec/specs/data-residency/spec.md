@@ -69,6 +69,7 @@ states and the three EEA states that are not in the EU.
 - GIVEN two sources in `NL` and one source without residency
 - WHEN the destinations are listed
 - THEN the verdict is `not-proven` with `unknown: 1`, and the row without residency is named
+- @e2e exclude covered by `tests/Unit/Service/Residency/EgressDestinationServiceTest.php::testAnUnknownDestinationBlocksTheVerdict` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a host nobody declared shows up
 - GIVEN a call log entry to `api.example.com` that matches no source

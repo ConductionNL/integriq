@@ -781,6 +781,7 @@ back on afterwards is not overruled.
 - **GIVEN** an Endpoint that does not declare `enabled`
 - **WHEN** its path is requested
 - **THEN** it is served as before
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testAnEndpointWithoutTheSettingIsServed` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The upgrade switches off the seeded ruled endpoints once
 

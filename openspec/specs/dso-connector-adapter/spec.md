@@ -135,6 +135,7 @@ still read `handed_off`.
 - THEN the first `dso_verzoek` record has `status=failed` with
   `errorDetail` set, the second has `status=mapped`, and the two records
   have distinct uuids — the failure of the first never affects the second
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testTranslationFailureIsolatesToOneVerzoek` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A translation failure is still acknowledged with 202
 

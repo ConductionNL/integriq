@@ -58,6 +58,7 @@ path/template string as if it were resolved data (the known
   `priority`, each resolvable against the submitted values
 - WHEN `FormFieldMapper` runs
 - THEN all four normalised fields are populated with no error
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testFullMappingResolvesEveryDeclaredField` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Partial mapping omits an undeclared optional field
 
@@ -65,6 +66,7 @@ path/template string as if it were resolved data (the known
   `priority` key)
 - WHEN `FormFieldMapper` runs
 - THEN `mappedPriority` is omitted (null) with no error
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testPartialMappingOmitsUndeclaredOptionalField` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Mapping config missing a mandatory field is rejected
 
@@ -187,6 +189,7 @@ Before the first write, the intake SHALL check that the account of the `open-for
 - **WHEN** a correctly signed submission arrives
 - **THEN** the endpoint answers 503 with error `openformulieren_account_lacks_rights`
 - **AND** no case is created
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testAnAccountWithoutCreateOnTheDestinationWritesNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The settings name each missing right
 - **GIVEN** enabled mappings into `case` and `permit`, and a disabled mapping into `archive`
@@ -236,6 +239,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** the job runs
 - **THEN** the first is stored on the case with its clean verdict recorded and the second is logged `failed` and not written
 - **AND** when OpenRegister offers no malware check, or `files_antivirus` has no working scanner, no attachment is written and each is logged `failed`
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAnAttachmentIsScannedBeforeItIsStored` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Attachments beyond the limits are not stored
 

@@ -273,6 +273,7 @@ The callback MUST read the assertion through the adapter bound to the registrati
 - GIVEN a stored state for portaliq and a DigiD assertion answering it
 - WHEN the callback runs
 - THEN the browser is redirected to portaliq's return address with a code and the relay state, and redeeming the code at the exchange yields one envelope whose audience is `portaliq` and whose subject is a pseudonym
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testTheResidentComesBackSignedIn` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an identity provider starts a login on its own
 - GIVEN an assertion that answers no stored state

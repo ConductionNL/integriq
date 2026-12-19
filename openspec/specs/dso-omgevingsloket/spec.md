@@ -23,6 +23,7 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 - **GIVEN** a request arrives at the STAM endpoint with no `X-DSO-Signature` header
 - **WHEN** the adapter validates the signature
 - **THEN** the adapter returns HTTP 401 Unauthorized without evaluating any payload content
+- @e2e exclude covered by `tests/Unit/Service/DSOSignatureVerifierServiceTest.php::testMissingSignatureHeaderRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Pre-production request tagged
 - **WHEN** the `dso-stam` consumer is in HMAC mode and a request arrives from the DSO-LV test environment with a valid HMAC signature

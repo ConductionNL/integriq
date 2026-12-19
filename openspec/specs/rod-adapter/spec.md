@@ -60,11 +60,13 @@ translator so a future correction is localized.
 - GIVEN a payload with `bsn`, `inschrijvingsdatum`, `leerjaar`, `groep` all populated
 - WHEN `RodEnvelopeTranslator::translate()` is called with `berichtsoort: inschrijving`
 - THEN an envelope SHALL be returned carrying all four fields in its body
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testCompleteInschrijvingTranslatesToValidEnvelope` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing required field never reaches the envelope
 - GIVEN a payload missing `leerjaar` for `berichtsoort: inschrijving`
 - WHEN `translate()` is called
 - THEN `RodTranslationException` SHALL be raised naming `leerjaar`, and no envelope SHALL be returned or sent
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testMissingRequiredFieldNeverReachesEnvelope` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: schooladvies carries no leerjaar/groep fields
 - GIVEN a payload with only `schooladviesWaarde` and `schooladviesDatum` for `berichtsoort: schooladvies`

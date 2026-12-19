@@ -86,6 +86,7 @@ never be persisted.
 - GIVEN a klantcontact whose onderwerpobjecten include one with `codeObjecttype: "zaak"` and `objectId: "<uuid>"`
 - WHEN the record is persisted
 - THEN `caseReference` SHALL equal that `objectId` and `caseObjectType` SHALL equal `"zaak"`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testMapsValidZaakOnderwerpobjectToCaseReference` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing onderwerpobject leaves the case reference null
 - GIVEN a klantcontact with no onderwerpobjecten
@@ -176,6 +177,7 @@ number MUST still dispatch with `caller = null`.
 - GIVEN no `partij` matches the number
 - WHEN a `ringing` event arrives
 - THEN a `CallEvent` with `caller = null` is dispatched
+- @e2e exclude covered by `tests/Unit/Event/CallEventTest.php::testAnUnknownNumberStillRings` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A contact moment is written only when the agent asks (REQ-007)
 
@@ -189,6 +191,7 @@ MUST be kept 30 days through a declared retention and then dropped.
 - GIVEN an `ended` event for `callId = 42` and an agent panel that posts it with a case reference
 - WHEN integriq handles the push
 - THEN one klantcontact with `kanaal = telefoon` and the duration exists, linked to the case
+- @e2e exclude covered by `tests/Unit/Service/Kiss/ContactMomentForCallTest.php::testTheAgentRecordsTheCall` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Nobody asks
 - GIVEN an `ended` event and no push
