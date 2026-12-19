@@ -46,6 +46,7 @@ only to a principal holding a named permission.
 - GIVEN a principal without the call-log permission
 - WHEN they request the log
 - THEN the request is refused and no call is disclosed
+- @e2e exclude covered by `tests/Unit/Controller/CallLogControllerReplayTest.php::testWithoutTheReadPermissionNoCallIsDisclosed` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A failed call is replayed from the screen, singly and in bulk (REQ-OCD-002)
 
@@ -94,6 +95,7 @@ triggered one.
 - GIVEN a principal without the replay permission
 - WHEN they attempt to fire a call
 - THEN the attempt is refused and nothing is sent
+- @e2e exclude covered by `tests/Unit/Controller/CallLogControllerReplayTest.php::testWithoutTheReplayPermissionNothingIsFired` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The retry schedule is configuration, per connection (REQ-OCD-004)
 
