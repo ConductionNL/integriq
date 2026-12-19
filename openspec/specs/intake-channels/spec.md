@@ -41,6 +41,7 @@ every other channel.
 - GIVEN a Teams message that matches no routing rule
 - WHEN it arrives
 - THEN it is held in the review inbox with the reason, no case is opened, and nothing is dropped
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAnUnroutableMessageIsHeldNotLost` (phpunit); the held row keeps the reason and no case event is dispatched
 
 #### Scenario: The answer goes back into the thread
 
@@ -166,6 +167,7 @@ before any read and MUST be recorded as rejected.
 - GIVEN a mapping naming a target field the case type does not have
 - WHEN the administrator saves it
 - THEN the save is refused naming the field
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAMappingOntoAMissingFieldIsRefusedAtSave` (phpunit); the refusal names the field
 - e2e: `tests/e2e/intake-channels.spec.ts`
 
 ### Requirement: A public space report carries its location and its media (REQ-IC-004)
