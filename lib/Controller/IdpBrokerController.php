@@ -130,6 +130,14 @@ class IdpBrokerController extends Controller {
 			// One undifferentiated 401 for every refusal. A caller that can
 			// tell "unknown code" from "wrong secret" from "already redeemed"
 			// can probe for all three.
+			// The refusal is audit-logged server side (consumer only, never the
+			// code or the secret), so a replay is visible without being
+			// explained to the caller.
+			$this->logger->warning(
+				'Integriq idp-broker: an envelope code redemption was refused: ' . $exception->getMessage(),
+				['consumer' => $consumer]
+			);
+
 			return new JSONResponse(['error' => 'unauthorized'], Http::STATUS_UNAUTHORIZED);
 		}
 

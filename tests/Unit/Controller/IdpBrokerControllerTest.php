@@ -141,6 +141,39 @@ class IdpBrokerControllerTest extends TestCase {
 	}//end testEveryRefusalIsTheSameUndifferentiated401()
 
 	/**
+	 * A refused redemption is audit-logged with the consumer, never the code.
+	 *
+	 * @return void
+	 */
+	public function testARefusedRedemptionIsAuditLoggedWithoutTheCode(): void {
+		$service = $this->createMock(EnvelopeExchangeService::class);
+		$service->method('redeemCode')->willThrowException(
+			new IdpAssertionException('This artefact has already been used, so it is refused.')
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('already been used'),
+			$this->callback(
+				function (array $context): bool {
+					return $context === ['consumer' => 'portaliq'];
+				}
+			)
+		);
+
+		$controller = new IdpBrokerController(
+			'integriq',
+			$this->request('Bearer s3cret', ['code' => 'one-time-code', 'consumer' => 'portaliq']),
+			$service,
+			$this->createMock(IdpLoginService::class),
+			$this->createMock(IL10N::class),
+			$logger
+		);
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->exchange()->getStatus());
+
+	}//end testARefusedRedemptionIsAuditLoggedWithoutTheCode()
+
+	/**
 	 * A header without the Bearer scheme is passed through whole, so a
 	 * consumer sending a bare secret still authenticates.
 	 *
