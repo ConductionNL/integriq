@@ -186,6 +186,7 @@ rather than as text.
 - GIVEN a channel that supplies no location
 - WHEN a message is routed
 - THEN the location field is left unwritten, and no coordinate is invented
+- @e2e exclude covered by `tests/Unit/Intake/IntakeChannelRegistryTest.php::testAReportWithoutCoordinatesGetsNoLocation` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A reply goes back over the channel it arrived on (REQ-IC-005)
 
@@ -206,6 +207,7 @@ message log.
 - WHEN a handler attempts a reply
 - THEN the attempt reports `unsupported by this channel` and nothing is sent over another channel
 - e2e: `tests/e2e/intake-channels.spec.ts`
+- @e2e exclude covered by `tests/Unit/Intake/IntakeChannelRegistryTest.php::testAChannelThatCannotReplySaysSo` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A handler works a message from the shared inbox (REQ-IC-021)
 
@@ -276,6 +278,7 @@ stored messages are the record of what was seen; no separate store is kept.
 - GIVEN a message routed on the `teams` channel with id `a1`
 - WHEN a message with id `a1` arrives on the `messaging` channel
 - THEN it is routed as a new message
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRouteOnceTest.php::testEverythingElseIsRoutedAsNew` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A routing rule can hand its target a fixed value (REQ-IC-023)
 
