@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
+use OCA\Integriq\Service\IssueTrackerSync\IssueSyncAdmin;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -40,14 +40,14 @@ final class IssueTrackerSettingsController extends Controller {
 	 *
 	 * @param string            $appName  The app name.
 	 * @param IRequest          $request  The request.
-	 * @param IssueSyncSettings $settings The stored configuration and journal.
+	 * @param IssueSyncAdmin $admin   The stored configuration and journal.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly IssueSyncSettings $settings,
+		private readonly IssueSyncAdmin $admin,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -61,7 +61,7 @@ final class IssueTrackerSettingsController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function show(): JSONResponse {
-		return new JSONResponse($this->settings->screen());
+		return new JSONResponse($this->admin->screen());
 	}//end show()
 
 	/**
@@ -79,6 +79,6 @@ final class IssueTrackerSettingsController extends Controller {
 			return new JSONResponse(['message' => 'configuration must be an object'], Http::STATUS_BAD_REQUEST);
 		}
 
-		return new JSONResponse(['configuration' => $this->settings->save(values: $configuration)]);
+		return new JSONResponse(['configuration' => $this->admin->save(values: $configuration)]);
 	}//end update()
 }//end class

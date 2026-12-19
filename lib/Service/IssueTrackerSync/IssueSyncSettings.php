@@ -84,17 +84,6 @@ final class IssueSyncSettings {
 	}//end journal()
 
 	/**
-	 * What the admin screen shows: the stored configuration and the journal.
-	 *
-	 * @return array{configuration: array<string, mixed>, journal: array<string, mixed>}
-	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
-	 */
-	public function screen(): array {
-		return ['configuration' => $this->stored(), 'journal' => $this->journal()->read()];
-	}//end screen()
-
-	/**
 	 * The stored configuration as the administrator wrote it, for the admin screen.
 	 *
 	 * @return array<string, mixed>

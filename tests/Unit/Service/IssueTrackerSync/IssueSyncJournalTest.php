@@ -18,6 +18,7 @@ use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssuePoller;
+use OCA\Integriq\Service\IssueTrackerSync\IssueSyncAdmin;
 use OCA\Integriq\Service\IssueTrackerSync\IssuePollRunner;
 use OCA\Integriq\Service\IssueTrackerSync\PollCursors;
 use OCA\Integriq\Service\IssueTrackerSync\ProcessedDeliveries;
@@ -77,7 +78,7 @@ final class IssueSyncJournalTest extends TestCase {
 		return new IssueTrackerSettingsController(
 			appName: 'integriq',
 			request: $this->createMock(originalClassName: IRequest::class),
-			settings: new IssueSyncSettings(appConfig: $this->appConfig())
+			admin: new IssueSyncAdmin(settings: new IssueSyncSettings(appConfig: $this->appConfig()))
 		);
 	}//end controller()
 
