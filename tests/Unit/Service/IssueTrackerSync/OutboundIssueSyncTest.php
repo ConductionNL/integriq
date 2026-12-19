@@ -175,6 +175,8 @@ final class OutboundIssueSyncTest extends TestCase {
 	/**
 	 * REQ-ITS-008: a dry run logs the planned write and calls nothing.
 	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
+	 *
 	 * @return void
 	 */
 	public function testADryRunPlansButSendsNothing(): void {

@@ -269,6 +269,8 @@ final class IssuePollerTest extends TestCase {
 	 * A dry-run backfill logs its planned creations, creates no case, makes only read calls and
 	 * leaves the cursor unset.
 	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
+	 *
 	 * @return void
 	 */
 	public function testADryRunBackfillOnlyLogs(): void {
