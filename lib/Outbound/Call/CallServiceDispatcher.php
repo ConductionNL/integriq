@@ -69,14 +69,7 @@ class CallServiceDispatcher implements CallDispatcherInterface {
 	public function dispatch(string $target, array $request): array {
 		$source = $this->source(target: $target);
 
-		$config = [];
-		foreach (['headers', 'query', 'body'] as $key) {
-			if (isset($request[$key]) === true) {
-				$config[$key] = $request[$key];
-			}
-		}
-
-		$config = $this->encodeJsonBody(config: $config);
+		$config = $this->engineConfig(request: $request);
 
 		$started = microtime(true);
 		try {
@@ -112,6 +105,21 @@ class CallServiceDispatcher implements CallDispatcherInterface {
 	}//end dispatch()
 
 	/**
+	 * The engine config a request carries: its headers, query and body, a structured body as JSON.
+	 *
+	 * @param array<string,mixed> $request The request.
+	 *
+	 * @return array<string,mixed> The engine config.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-a-call-can-be-fired-by-hand-req-ocd-003
+	 */
+	private function engineConfig(array $request): array {
+		$config = array_intersect_key($request, array_flip(['headers', 'query', 'body']));
+
+		return $this->encodeJsonBody(config: array_filter($config, static fn ($value) => $value !== null));
+	}//end engineConfig()
+
+	/**
 	 * Send a structured body as JSON.
 	 *
 	 * The screen and a stored call record hand the body over as parsed JSON (an array), but the
@@ -135,17 +143,32 @@ class CallServiceDispatcher implements CallDispatcherInterface {
 			$headers = [];
 		}
 
+		if ($this->namesContentType(headers: $headers) === false) {
+			$headers['Content-Type'] = 'application/json';
+		}
+
+		$config['headers'] = $headers;
+		return $config;
+	}//end encodeJsonBody()
+
+	/**
+	 * Whether the headers already name a content type, in any spelling.
+	 *
+	 * @param array<string,mixed> $headers The request headers.
+	 *
+	 * @return bool True when a Content-Type header is present.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-a-call-can-be-fired-by-hand-req-ocd-003
+	 */
+	private function namesContentType(array $headers): bool {
 		foreach (array_keys($headers) as $name) {
 			if (strtolower((string)$name) === 'content-type') {
-				return $config;
+				return true;
 			}
 		}
 
-		$headers['Content-Type'] = 'application/json';
-		$config['headers']       = $headers;
-
-		return $config;
-	}//end encodeJsonBody()
+		return false;
+	}//end namesContentType()
 
 	/**
 	 * The endpoint a request names, from `endpoint` or from a stored call record's `url`.
