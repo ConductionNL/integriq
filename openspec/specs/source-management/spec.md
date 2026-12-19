@@ -52,6 +52,7 @@ persisted as `call_log` objects in OpenRegister.
 - **GIVEN** a source with bearer auth configured
 - **WHEN** a call is dispatched
 - **THEN** the `Authorization: Bearer <token>` header is included.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: rate-limit zero blocks the call
 
@@ -64,6 +65,7 @@ persisted as `call_log` objects in OpenRegister.
 - **GIVEN** a dispatched call
 - **WHEN** the response is received
 - **THEN** a `call_log` record is persisted with the source id, status code, and duration.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testADispatchedCallIsLoggedWithSourceStatusAndDuration` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Source connection test (REQ-SRC-002)
 
