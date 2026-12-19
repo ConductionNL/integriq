@@ -563,6 +563,9 @@ XML;
 
 		// Only 1 of the 2 failed rows succeeds; the sent row is never retried.
 		$this->assertSame(1, $retried);
+		$this->assertCount(1, $this->saved[StufZknSyncService::SCHEMA_MESSAGE]);
+		$this->assertSame('msg-b', $this->saved[StufZknSyncService::SCHEMA_MESSAGE][0]['uuid']);
+		$this->assertSame('sent', $this->saved[StufZknSyncService::SCHEMA_MESSAGE][0]['object']['status']);
 
 	}//end testRetryFailedIsIsolatedPerRow()
 	/**
