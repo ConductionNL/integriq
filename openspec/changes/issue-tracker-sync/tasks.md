@@ -1,0 +1,30 @@
+# Tasks: issue-tracker-sync
+
+## 1. Ground truth
+
+- [ ] 1.1 Record GitHub webhook payloads (`issues.opened`, `issues.edited`, `issues.closed`, `issue_comment.created`, `label`) from GitHub's webhook documentation into `tests/fixtures/github-issues/`, with example repositories and logins only. Verify: the fixtures parse with the adapter's `parseEvent`.
+- [ ] 1.2 dossiq change `issue-case-tracker-fields`: the Issue case type in package `conduction-issues` gains repository, issue number, remote state, labels, assignees and milestone. Verify: `openspec validate --strict` in dossiq and the package import test.
+- [ ] 1.3 Draw the admin board (`IqIssueTrackerSync`) in the design-system repo and publish it on identity.conduction.nl/screens. Verify: the board URL renders.
+
+## 2. Adapter and auth
+
+- [ ] 2.1 `IssueTrackerAdapter` and `GitHubIssueAdapter` (list since cursor, get, update, comment, parse event). Verify: PHPUnit against the recorded fixtures.
+- [ ] 2.2 GitHub App installation token from the credential broker, the personal-token refusal and the budget floor (REQ-ITS-002). Verify: PHPUnit for both scenarios.
+
+## 3. Inbound and polling
+
+- [ ] 3.1 Webhook endpoint with the `github` signature rule, scope check and case create or update (REQ-ITS-001, REQ-ITS-003). Verify: Newman collection `tests/newman/issue-tracker-sync`.
+- [ ] 3.2 Polling job with cursor and backfill (REQ-ITS-004). Verify: PHPUnit.
+
+## 4. Outbound, conflicts and loops
+
+- [ ] 4.1 Case change listener that writes back title, body, status, labels and notes (REQ-ITS-005). Verify: PHPUnit against a recorded GitHub API.
+- [ ] 4.2 Field reconciler with hashes and the audit trail conflict entry (REQ-ITS-006). Verify: PHPUnit.
+- [ ] 4.3 Echo, delivery-id and own-account guards (REQ-ITS-007). Verify: Newman.
+- [ ] 4.4 Dry run (REQ-ITS-008). Verify: PHPUnit.
+
+## 5. Screen and close out
+
+- [ ] 5.1 Admin screen after the board (REQ-ITS-009). Verify: Playwright; drop the `@e2e exclude` line.
+- [ ] 5.2 Admin docs, plus the GitHub App setup steps for Ruben in the state branch's FOR-RUBEN.
+- [ ] 5.3 Archive the change.
