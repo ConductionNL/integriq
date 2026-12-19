@@ -707,6 +707,7 @@ types through `RegisterFlowNodesEvent`.
 - GIVEN Integriq's shipped register descriptors
 - WHEN gate-106 checks them against the fleet slug baseline
 - THEN no descriptor declares the slug `flow`
+- @e2e exclude covered by `tests/Unit/Settings/RegisterDeclaresNoFlowSchemaTest.php::testNoDescriptorDeclaresTheFlowSlug` (phpunit); the register, the mock register and every register.d fragment are read
 
 #### Scenario: The live row is removed, not merely undeclared
 - GIVEN an instance that imported Integriq's former `flow` schema
