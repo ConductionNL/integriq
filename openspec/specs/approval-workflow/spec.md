@@ -153,6 +153,7 @@ execution or a target write), or `dead_letter` (see REQ-005).
 - **GIVEN** a `pending` `approval_request`
 - **WHEN** an authorized approver submits a reject with an empty comment
 - **THEN** the system returns HTTP 400 and the request remains `pending`
+- @e2e exclude covered by tests/Unit/Service/ApprovalServiceTest.php::testRejectRequiresComment (phpunit)
 
 #### Scenario: rejection is fully audited
 
