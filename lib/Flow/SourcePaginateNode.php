@@ -603,16 +603,28 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 		$this->logger->info(
 			'[openconnector.source-paginate] Rate limited; suspending until the limit lifts.',
-			[
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'synchronization' => $reference,
-				'resumeAt' => $suspension->getResumeAt()?->format('c'),
-			]
+			$this->suspensionContext(suspension: $suspension, reference: $reference)
 		);
 
 		return $suspension;
 	}//end suspendUntilTheLimitLifts()
+
+	/**
+	 * The log context of a rate-limit suspension.
+	 *
+	 * @param FlowSuspension $suspension The suspension
+	 * @param string         $reference  The authored synchronization reference
+	 *
+	 * @return array<string,mixed> The context
+	 */
+	private function suspensionContext(FlowSuspension $suspension, string $reference): array {
+		return [
+			'file' => __FILE__,
+			'line' => __LINE__,
+			'synchronization' => $reference,
+			'resumeAt' => $suspension->getResumeAt()?->format('c'),
+		];
+	}//end suspensionContext()
 
 	/**
 	 * Build one output item per page.

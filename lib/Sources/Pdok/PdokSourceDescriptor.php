@@ -29,6 +29,15 @@ namespace OCA\Integriq\Sources\Pdok;
 final class PdokSourceDescriptor
 {
 	/**
+	 * What every PDOK source row says: no authentication, dormant until the feature flag is set.
+	 */
+	private const DORMANT = [
+		'auth' => 'none',
+		'isEnabled' => false,
+		'reference' => 'pdok.feature_flag',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $id            The source id
@@ -69,10 +78,7 @@ final class PdokSourceDescriptor
 			'adapterClass' => $this->adapterClass,
 			'location' => $this->location,
 			'type' => $this->type,
-			'auth' => 'none',
-			'isEnabled' => false,
 			'documentation' => $this->documentation,
-			'reference' => 'pdok.feature_flag',
-		];
+		] + self::DORMANT;
 	}//end toArray()
 }//end class

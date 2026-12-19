@@ -516,16 +516,28 @@ class SynchronizationRunNode implements
 
 		$this->logger->info(
 			'[openconnector.synchronization-run] Rate limited; suspending until the limit lifts.',
-			[
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'synchronization' => $reference,
-				'resumeAt' => $suspension->getResumeAt()?->format('c'),
-			]
+			$this->suspensionContext(suspension: $suspension, reference: $reference)
 		);
 
 		return $suspension;
 	}//end suspendUntilTheLimitLifts()
+
+	/**
+	 * The log context of a rate-limit suspension.
+	 *
+	 * @param FlowSuspension $suspension The suspension
+	 * @param string         $reference  The authored synchronization reference
+	 *
+	 * @return array<string,mixed> The context
+	 */
+	private function suspensionContext(FlowSuspension $suspension, string $reference): array {
+		return [
+			'file' => __FILE__,
+			'line' => __LINE__,
+			'synchronization' => $reference,
+			'resumeAt' => $suspension->getResumeAt()?->format('c'),
+		];
+	}//end suspensionContext()
 
 	/**
 	 * Run the synchronisation once and return its log.
@@ -669,17 +681,29 @@ class SynchronizationRunNode implements
 
 		throw new FlowNodeException(
 			message: $this->ceilingMessage(run: $run, objectCount: $objectCount),
-			details: [
-				'kind' => 'ceiling',
-				'step' => $run->stepId,
-				'synchronization' => $run->reference,
-				'objectCount' => $objectCount,
-				'maxItems' => $run->maxItems,
-				'synchronised' => true,
-			]
+			details: $this->ceilingDetails(run: $run, objectCount: $objectCount)
 		);
 
 	}//end assertWithinCeiling()
+
+	/**
+	 * The details of a ceiling refusal.
+	 *
+	 * @param SynchronizationStepRun $run         The step run
+	 * @param int                    $objectCount The objects the next page would add
+	 *
+	 * @return array<string,mixed> The details
+	 */
+	private function ceilingDetails(SynchronizationStepRun $run, int $objectCount): array {
+		return [
+			'kind' => 'ceiling',
+			'step' => $run->stepId,
+			'synchronization' => $run->reference,
+			'objectCount' => $objectCount,
+			'maxItems' => $run->maxItems,
+			'synchronised' => true,
+		];
+	}//end ceilingDetails()
 
 	/**
 	 * The ceiling refusal, saying the objects were synchronised.
