@@ -25,15 +25,19 @@ use OCA\Integriq\Broker\BrokerRegistrar;
 use OCA\Integriq\Connectors\ConnectorsRegistrar;
 use OCA\Integriq\Db\DbRegistrar;
 use OCA\Integriq\Expression\ExpressionRegistrar;
+use OCA\Integriq\AppInfo\McpRegistrar;
 use OCA\Integriq\Flow\FlowBindings;
+use OCA\Integriq\Flow\FlowRegistrar;
 use OCA\Integriq\Gateway\GatewayRegistrar;
 use OCA\Integriq\Intake\IntakeRegistrar;
 use OCA\Integriq\Outbound\OutboundRegistrar;
 use OCA\Integriq\Sections\SectionsRegistrar;
 use OCA\Integriq\Settings\SettingsRegistrar;
+use OCA\Integriq\SetupCheck\SetupCheckRegistrar;
 use OCA\Integriq\Sources\SourcesRegistrar;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\EventDispatcher\IEventDispatcher;
+use OCP\SetupCheck\ISetupCheck;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -58,11 +62,13 @@ class AreaRegistrarsTest extends TestCase {
 			DbRegistrar::class,
 			ExpressionRegistrar::class,
 			FlowBindings::class,
+			FlowRegistrar::class,
 			GatewayRegistrar::class,
 			IntakeRegistrar::class,
 			OutboundRegistrar::class,
 			SectionsRegistrar::class,
 			SettingsRegistrar::class,
+			SetupCheckRegistrar::class,
 			SourcesRegistrar::class,
 		];
 		$cases = [];
@@ -79,11 +85,12 @@ class AreaRegistrarsTest extends TestCase {
 	 *
 	 * @param class-string $registrar The registrar class.
 	 *
-	 * @return array{aliases: list<array{string,string}>, classes: list<string>}
+	 * @return array{aliases: list<array{string,string}>, classes: list<string>, checks: list<string>}
 	 */
 	private function record(string $registrar): array {
 		$aliases = [];
 		$classes = [];
+		$checks = [];
 		$context = $this->createMock(IRegistrationContext::class);
 		$context->method('registerServiceAlias')->willReturnCallback(
 			static function (string $alias, string $target) use (&$aliases): void {
@@ -95,7 +102,12 @@ class AreaRegistrarsTest extends TestCase {
 				$classes[] = $name;
 			}
 		);
-		foreach (['registerSetupCheck', 'registerEventListener', 'registerMiddleware', 'registerDashboardWidget', 'registerNotifierService', 'registerSearchProvider'] as $method) {
+		$context->method('registerSetupCheck')->willReturnCallback(
+			static function (string $class) use (&$checks): void {
+				$checks[] = $class;
+			}
+		);
+		foreach (['registerEventListener', 'registerMiddleware', 'registerDashboardWidget', 'registerNotifierService', 'registerSearchProvider'] as $method) {
 			$context->method($method)->willReturnCallback(
 				static function (string ...$args) use (&$classes): void {
 					foreach ($args as $arg) {
@@ -108,14 +120,18 @@ class AreaRegistrarsTest extends TestCase {
 		}
 
 		(new $registrar())->register(context: $context);
-		return ['aliases' => $aliases, 'classes' => $classes];
+		return ['aliases' => $aliases, 'classes' => $classes, 'checks' => $checks];
 
 	}//end record()
 
 	#[DataProvider('registrars')]
 	public function testEveryAliasTargetImplementsItsContract(string $registrar): void {
 		$recorded = $this->record($registrar);
-		$this->assertNotSame([], array_merge($recorded['aliases'], $recorded['classes']), $registrar . ' registers nothing');
+		$this->assertNotSame([], array_merge($recorded['aliases'], $recorded['classes'], $recorded['checks']), $registrar . ' registers nothing');
+		foreach ($recorded['checks'] as $check) {
+			$this->assertTrue(is_a($check, ISetupCheck::class, true), $check . ' is not a setup check');
+		}
+
 		foreach ($recorded['aliases'] as [$alias, $target]) {
 			$this->assertTrue(interface_exists($alias) || class_exists($alias), $alias . ' does not exist');
 			$this->assertTrue(class_exists($target), $target . ' does not exist');
@@ -134,6 +150,26 @@ class AreaRegistrarsTest extends TestCase {
 		$this->assertSame(array_values(array_unique($contracts)), $contracts);
 
 	}//end testNoContractIsBoundTwice()
+
+	public function testTheMcpScannableServicesAreRegisteredUnderTheAppKey(): void {
+		$names = [];
+		$context = $this->createMock(IRegistrationContext::class);
+		$context->expects($this->once())->method('registerService')->willReturnCallback(
+			static function (string $name, \Closure $factory) use (&$names): void {
+				$names[] = $name;
+			}
+		);
+		(new McpRegistrar())->register(context: $context);
+		$this->assertSame(['OCA\\OpenRegister\\Mcp\\IMcpScannableServices::integriq'], $names);
+
+	}//end testTheMcpScannableServicesAreRegisteredUnderTheAppKey()
+
+	public function testTheFlowRegistrarDelegatesItsListeners(): void {
+		$dispatcher = $this->createMock(IEventDispatcher::class);
+		$dispatcher->expects($this->once())->method('addServiceListener');
+		(new FlowRegistrar())->registerListeners($dispatcher);
+
+	}//end testTheFlowRegistrarDelegatesItsListeners()
 
 	public function testFlowNodesListenToTheRegisterEvent(): void {
 		$dispatcher = $this->createMock(IEventDispatcher::class);
