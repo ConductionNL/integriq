@@ -267,12 +267,14 @@ cause was the latter.
 - GIVEN an identity configured to sign, whose key is held in the broker
 - WHEN a message is protected
 - THEN the key is obtained and the message is signed
+- @e2e exclude covered by `tests/Unit/Outbound/SenderIdentityTest.php::testABrokeredReferenceYieldsKeyMaterial` and `tests/Unit/Outbound/OutboundSecurityCryptoTest.php::testASignedMessageVerifiesAgainstTheSenderCertificate` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unresolvable key is reported as such, not as an absent one
 - GIVEN an identity configured to sign, whose reference the broker cannot resolve
 - WHEN a message is protected
 - THEN the message is not reported as signed
 - AND the recorded reason says the key could not be resolved, not that none is configured
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundSecurityTest.php::testAnUnresolvableCredentialSaysSo` and `tests/Unit/Outbound/OutboundSecurityTest.php::testTheTwoFailureReasonsAreDistinguishable` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-012 An inline secret is refused where a reference belongs
 
@@ -313,6 +315,7 @@ beneficiary is a developer who can already use the broker locally.
 - WHEN a write leaves the reference field empty
 - THEN the write is accepted, because an identity that has not been enrolled yet
   is a normal state and not a violation
+- @e2e exclude covered by `tests/Unit/Settings/SenderIdentityRefPatternTest.php::testALegitimateReferenceIsNeverRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-013 A signing key is held in the broker, not in the register
 

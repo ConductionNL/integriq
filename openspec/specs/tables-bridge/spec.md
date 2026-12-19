@@ -225,6 +225,7 @@ column-mapping helper without the frontend talking to Tables directly.
   otherwise exist on the target instance
 - **WHEN** the editor calls the table-list endpoint with that Source's id
 - **THEN** exactly the 2 accessible tables are returned
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesSyncAdapterEdgeCaseTest.php::testListTablesForEditorReturnsClientTables` and `tests/Unit/Service/Tables/TablesOcsClientTest.php::testListTablesReturnsNormalisedEntries` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: column list includes type metadata for the mapping helper
 
@@ -233,4 +234,5 @@ column-mapping helper without the frontend talking to Tables directly.
 - **THEN** each column's `type`/`subtype`/constraints (e.g.
   `selectionOptions`) are returned, sufficient for the mapping helper to
   render an appropriate input control
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesOcsClientTest.php::testListColumnsCarriesSelectionOptionsForTheMappingHelper` and `tests/Unit/Service/Tables/TablesSyncAdapterEdgeCaseTest.php::testListColumnsForEditorIsCachedPerSourceAndTable` (phpunit); backend behaviour with no browser surface
 
