@@ -68,6 +68,26 @@ class IdpBrokerControllerTest extends TestCase {
 	}//end request()
 
 	/**
+	 * The controller under test, with mocked collaborators except those given.
+	 *
+	 * @param IRequest $request The request.
+	 * @param EnvelopeExchangeService $service The exchange service.
+	 * @param LoggerInterface $logger The logger.
+	 *
+	 * @return IdpBrokerController The controller.
+	 */
+	private function controllerWith(IRequest $request, EnvelopeExchangeService $service, LoggerInterface $logger): IdpBrokerController {
+		return new IdpBrokerController(
+			'integriq',
+			$request,
+			$service,
+			$this->createMock(IdpLoginService::class),
+			$this->createMock(IL10N::class),
+			$logger
+		);
+	}//end controllerWith()
+
+	/**
 	 * A successful exchange returns the envelope and nothing else.
 	 *
 	 * @return void
@@ -139,6 +159,32 @@ class IdpBrokerControllerTest extends TestCase {
 		}
 
 	}//end testEveryRefusalIsTheSameUndifferentiated401()
+
+	/**
+	 * A refused redemption is audit-logged with the consumer, never the code.
+	 *
+	 * @return void
+	 */
+	public function testARefusedRedemptionIsAuditLoggedWithoutTheCode(): void {
+		$service = $this->createMock(EnvelopeExchangeService::class);
+		$service->method('redeemCode')->willThrowException(
+			new IdpAssertionException('This artefact has already been used, so it is refused.')
+		);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			$this->stringContains('already been used'),
+			$this->callback(
+				function (array $context): bool {
+					return $context === ['consumer' => 'portaliq'];
+				}
+			)
+		);
+
+		$request = $this->request('Bearer s3cret', ['code' => 'one-time-code', 'consumer' => 'portaliq']);
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $this->controllerWith($request, $service, $logger)->exchange()->getStatus());
+
+	}//end testARefusedRedemptionIsAuditLoggedWithoutTheCode()
 
 	/**
 	 * A header without the Bearer scheme is passed through whole, so a
