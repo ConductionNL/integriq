@@ -6,8 +6,8 @@
   - Done 19 Dec 2026: `tests/fixtures/github-issues/` (issues opened, edited, closed, labeled; issue_comment created; label created; two list pages with a pull request to skip), shaped after GitHub's webhook and REST docs.
 - [ ] 1.2 dossiq change `issue-case-tracker-fields`: the Issue case type in package `conduction-issues` gains repository, issue number, remote state, labels, assignees and milestone. Verify: `openspec validate --strict` in dossiq and the package import test.
   - Open as ConductionNL/dossiq#10061 (valid, `ConductionIssuesPackageTest` green); tick when it merges.
-- [ ] 1.3 Draw the admin board (`IqIssueTrackerSync`) in the design-system repo and publish it on identity.conduction.nl/screens. Verify: the board URL renders.
-  - Drawn 19 Dec 2026 as ConductionNL/design-system#1576 (`screens-src/zuiddrecht/IqIssueTrackerSync.dc.html`, built and checked locally at 1440 px); tick when it merges and https://identity.conduction.nl/screens/boards/IqIssueTrackerSync.html renders.
+- [x] 1.3 Draw the admin board (`IqIssueTrackerSync`) in the design-system repo and publish it on identity.conduction.nl/screens. Verify: the board URL renders.
+  - Drawn 19 Dec 2026 as ConductionNL/design-system#1576 (`screens-src/zuiddrecht/IqIssueTrackerSync.dc.html`, built and checked locally at 1440 px); merged 19 Dec 2026.
 
 ## 2. Adapter and auth
 
