@@ -630,6 +630,7 @@ the editor holds unsaved state.
   and a `callLog`
 - **WHEN** the engine asks the node for that entry's actions
 - **THEN** links to the Source and to the CallLog are returned
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testALoggedCallLinksToItsSourceAndCallLog` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an entry from another node type earns nothing
 
@@ -706,6 +707,7 @@ types through `RegisterFlowNodesEvent`.
 - GIVEN Integriq's shipped register descriptors
 - WHEN gate-106 checks them against the fleet slug baseline
 - THEN no descriptor declares the slug `flow`
+- @e2e exclude covered by `tests/Unit/Settings/RegisterDeclaresNoFlowSchemaTest.php::testNoDescriptorDeclaresTheFlowSlug` (phpunit); the register, the mock register and every register.d fragment are read
 
 #### Scenario: The live row is removed, not merely undeclared
 - GIVEN an instance that imported Integriq's former `flow` schema
@@ -724,11 +726,13 @@ OpenRegister's flows by uuid.
 - GIVEN a flow id that OpenRegister's engine does not have
 - WHEN any Integriq path asks to run it
 - THEN the answer is 404 and no other runner is asked
+- @e2e exclude covered by `tests/Unit/Service/EngineFlowRunnerTest.php::testAnIdTheEngineLacksIsA404` (phpunit); the runner answers 404 'Flow not found' and asks the engine only
 
 #### Scenario: An OpenRegister without the engine answers unavailable
 - GIVEN an OpenRegister that offers no flow service
 - WHEN any Integriq path asks to run a flow
 - THEN the answer is 503 and names the missing engine
+- @e2e exclude covered by `tests/Unit/Service/EngineFlowRunnerTest.php::testAContainerWithoutTheFlowServiceIsA503` and `::testAnOpenRegisterWithoutTheFlowServiceClassIsA503` (phpunit); both answer 503 naming OpenRegister's flow engine
 
 #### Scenario: A run the retired runner paused cannot be approved
 - GIVEN a pending approval_request that carries a `flowRunId` of the retired runner
@@ -794,6 +798,7 @@ path, where the item has no counterpart.
 - GIVEN a branch after a mapping step whose condition reads `syncInputAmended.urgent`
 - WHEN the flow is translated
 - THEN the switch exit's condition reads `json.urgent`
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testAConditionAfterAMappingReadsTheRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A condition the engine cannot answer is refused
 - GIVEN a branch whose condition reads `requestOriginal.method`, or the result of a synchronization or event step, or a result that differs between the paths into the branch

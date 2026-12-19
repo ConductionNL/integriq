@@ -533,11 +533,15 @@ class ApprovalServiceTest extends TestCase {
 		$request = $this->entity(['status' => 'pending', 'onReject' => 'error']);
 		$approver = $this->mockUser('bob');
 
+		// The request must stay pending: nothing may be written.
+		$this->objectService->expects($this->never())->method('saveObject');
+
 		$this->expectException(ApprovalStateException::class);
 		try {
 			$this->service->reject(approvalRequest: $request, approver: $approver, comment: '  ');
 		} catch (ApprovalStateException $e) {
 			$this->assertSame(400, $e->getHttpStatus());
+			$this->assertSame('pending', $request->getObject()['status']);
 			throw $e;
 		}
 

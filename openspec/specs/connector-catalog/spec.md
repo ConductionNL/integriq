@@ -157,3 +157,4 @@ Integriq MUST list a dormant source template in its catalogue for the Peppol acc
 - GIVEN a developer adds a bookkeeping template whose slug has no category override
 - WHEN the unit tests run
 - THEN the catalogue category test fails and names the slug
+- @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testEveryBookkeepingTemplateHasABookkeepingCategory` (phpunit); backend behaviour with no browser surface

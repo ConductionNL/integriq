@@ -20,6 +20,7 @@ Integriq MUST ship dormant synchronizations from humaniq's people feed and from 
 - GIVEN no learniq profile for `s.yilmaz`, and the AFAS GetConnector listing `s.yilmaz` in `Kantoor` as `Planner`
 - WHEN the AFAS synchronization runs
 - THEN a profile for `s.yilmaz` is written in learniq's default tenant with role `learner`, department `Kantoor`, job title `Planner` and HR source `afas`
+- @e2e exclude covered by `tests/Unit/Settings/HrLearnerProfilesSetTest.php::testANewHireFromAfasGetsAProfile` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the feed holds someone without a Nextcloud user
 - GIVEN a humaniq employee without `nextcloudUserId`

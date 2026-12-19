@@ -76,6 +76,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` runs
 - **THEN** the request is routed to that endpoint and a CORS-decorated response
   is returned.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testTheServedAnswerIsConvertedAndGetsItsHeaders` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no matching endpoint returns 404
 
@@ -83,6 +84,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` runs
 - **THEN** the response is HTTP 404 with a localised "No matching endpoint"
   message.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testNoMatchAndAnAmbiguousMatchAreRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ambiguous match returns 409
 
@@ -97,6 +99,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` finishes
 - **THEN** the response is converted to an `XMLResponse` preserving status and
   headers.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testTheServedAnswerIsConvertedAndGetsItsHeaders` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: OPTIONS preflight carries configured CORS headers
 
@@ -104,6 +107,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `preflightedCors` runs
 - **THEN** the response carries the configured Allow-Methods / Allow-Headers /
   Max-Age and `Access-Control-Allow-Credentials: false`.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testPreflightedCorsEchoesTheOriginAndAdvertisesTheConfiguredPolicy` (phpunit); backend behaviour with no browser surface
 
 **Notes:**
 - `getPathParameters` (controller) and `buildPaginationUrl` are helpers of this
@@ -131,6 +135,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
   `targetType` `register/schema`, and a standard method
 - **WHEN** `isSimpleEndpoint` is evaluated
 - **THEN** it returns true and the request bypasses `EndpointService`.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testASimpleEndpointTakesTheFastPath` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: simple GET collection is paginated
 
@@ -138,6 +143,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
 - **WHEN** `handleSimpleSchemaRequest` runs
 - **THEN** objects are returned paginated with `count`, `results`, and
   `next`/`previous` links where applicable.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testACollectionAnswersCountResultsAndPageLinks` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: simple POST creates and returns 201
 
@@ -151,6 +157,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
 - **WHEN** the fast path runs
 - **THEN** it logs the misconfiguration and returns HTTP 500 with a descriptive
   error.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testAMisconfiguredTargetAnswersFiveHundred` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: mutating request without id returns 400
 
@@ -641,6 +648,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **AND** the object at the requested id has `lifecycle: "draft"`
 - **WHEN** `getObjects()`'s id-branch resolves the object
 - **THEN** the response is HTTP 404, not the draft object
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testADraftAnswersTheSameNotFoundAsAMissingObject` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An Endpoint with no declared fixed filter set is unaffected
 
@@ -657,6 +665,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **WHEN** the fetched object's own `decisionType` field is `"amendment"`
 - **THEN** the response is HTTP 404, regardless of what (if anything) the
   caller supplied in the request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testTheGuardIgnoresTheCallersOwnDiscriminator` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint may name its target register and schema by slug (REQ-EP-011)
 
@@ -673,18 +682,21 @@ hold, MUST NOT resolve to any other register's schema.
 - **AND** an Endpoint with `targetId: "decidiq/meeting"`
 - **WHEN** a request reaches the endpoint
 - **THEN** it reads decidiq's `meeting` schema
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testATargetNamedBySlugReachesTheRegistersOwnSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A schema outside the register does not resolve
 
 - **GIVEN** an Endpoint with `targetId: "decidiq/vote"` and decidiq's register holds no `vote` schema
 - **WHEN** the target is resolved
 - **THEN** it is not found, even when another register holds a `vote` schema
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testASchemaOutsideTheRegisterDoesNotResolve` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A target of two ids is unchanged
 
 - **GIVEN** an Endpoint with `targetId: "20/111"`
 - **WHEN** the target is resolved
 - **THEN** it is register 20 and schema 111, used as it is, with no lookup
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testATargetOfTwoIdsIsUsedWithoutALookup` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint's fixed filters narrow its collection, and no path skips them (REQ-EP-012)
 

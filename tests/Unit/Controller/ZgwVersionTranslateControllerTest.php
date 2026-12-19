@@ -256,4 +256,21 @@ class ZgwVersionTranslateControllerTest extends TestCase {
 		$this->assertSame(expected: Http::STATUS_UNPROCESSABLE_ENTITY, actual: $response->getStatus());
 		$this->assertSame(expected: 'literal_leak', actual: $response->getData()['error']);
 	}//end testTranslateReturnsLiteralLeakAs422()
+	/**
+	 * A request without a resource field answers 400 missing_fields and translates nothing.
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-a-missing-resource-field-returns-400
+	 *
+	 * @return void
+	 */
+	public function testTranslateWithoutAResourceAnswersMissingFields(): void {
+		$this->request->method('getParams')->willReturn(['toVersion' => '1.6', 'payload' => ['url' => 'https://host/x']]);
+
+		$this->translationService->expects($this->never())->method('translate');
+
+		$response = $this->controller->translate();
+
+		$this->assertSame(expected: Http::STATUS_BAD_REQUEST, actual: $response->getStatus());
+		$this->assertSame(expected: 'missing_fields', actual: $response->getData()['error']);
+	}//end testTranslateWithoutAResourceAnswersMissingFields()
 }//end class

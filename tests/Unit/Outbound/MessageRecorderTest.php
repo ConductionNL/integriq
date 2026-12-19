@@ -320,6 +320,9 @@ class MessageRecorderTest extends TestCase {
 		$this->assertSame(RecipientState::STATUS_SENT, $byAddress['jan@example.org']['status']);
 		$this->assertSame(RecipientState::STATUS_SENT, $byAddress['piet@example.org']['status']);
 		$this->assertSame(RecipientState::STATUS_FAILED, $byAddress['gemachtigde@advocaat.example']['status']);
+		$this->assertSame('relay refused the address', $byAddress['gemachtigde@advocaat.example']['reason']);
+		$this->assertSame('transport', $byAddress['gemachtigde@advocaat.example']['failedStep']);
+		$this->assertEmpty($byAddress['jan@example.org']['reason'] ?? '', 'the delivered recipients carry no failure');
 
 	}//end testAFailedExternalAddressLeavesTheOthersAlone()
 

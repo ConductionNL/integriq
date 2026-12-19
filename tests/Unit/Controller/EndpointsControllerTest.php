@@ -128,6 +128,7 @@ class EndpointsControllerTest extends TestCase {
 		$this->assertSame('PUT, POST, GET, DELETE, PATCH', $headers['Access-Control-Allow-Methods']);
 		$this->assertSame('Authorization, Content-Type, Accept', $headers['Access-Control-Allow-Headers']);
 		$this->assertSame('1728000', $headers['Access-Control-Max-Age']);
+		$this->assertSame('false', $headers['Access-Control-Allow-Credentials']);
 
 	}//end testPreflightedCorsEchoesTheOriginAndAdvertisesTheConfiguredPolicy()
 

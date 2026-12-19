@@ -132,4 +132,111 @@ final class EndpointTargetResolverTest extends TestCase {
 		$this->assertSame([3, 5], $this->resolver()->resolve('zaken/ZAAK'));
 		$this->assertSame([9, '5'], $this->schemaLookups);
 	}//end testAnUnreadableSchemaIsSkipped()
+	/**
+	 * A target named by slug reaches the register's own schema with that slug.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-target-named-by-slug-reaches-the-registers-own-schema
+	 *
+	 * @return void
+	 */
+	public function testATargetNamedBySlugReachesTheRegistersOwnSchema(): void {
+		$this->assertSame([3, 5], $this->resolver()->resolve('zaken/zaak'));
+	}//end testATargetNamedBySlugReachesTheRegistersOwnSchema()
+
+	/**
+	 * A schema slug the register does not hold is not found, even when the schema exists elsewhere.
+	 *
+	 * The register lists schemas 9 and 5; schema 77 carries the slug `vote` in another register.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-schema-outside-the-register-does-not-resolve
+	 *
+	 * @return void
+	 */
+	public function testASchemaOutsideTheRegisterDoesNotResolve(): void {
+		$register = new class {
+			/**
+			 * The id.
+			 *
+			 * @return int
+			 */
+			public function getId(): int {
+				return 3;
+			}
+
+			/**
+			 * The register's schemas.
+			 *
+			 * @return array
+			 */
+			public function getSchemas(): array {
+				return [5];
+			}
+		};
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->method('find')->willReturn($register);
+
+		$asked = [];
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->method('find')->willReturnCallback(
+			function (...$args) use (&$asked) {
+				$id = (int)($args['id'] ?? $args[0]);
+				$asked[] = $id;
+				$slug = ($id === 77) ? 'vote' : 'meeting';
+
+				return new class($id, $slug) {
+					/**
+					 * Constructor.
+					 *
+					 * @param int    $id   The id.
+					 * @param string $slug The slug.
+					 */
+					public function __construct(private int $id, private string $slug) {
+					}
+
+					/**
+					 * The id.
+					 *
+					 * @return int
+					 */
+					public function getId(): int {
+						return $this->id;
+					}
+
+					/**
+					 * The slug.
+					 *
+					 * @return string
+					 */
+					public function getSlug(): string {
+						return $this->slug;
+					}
+				};
+			}
+		);
+
+		try {
+			(new EndpointTargetResolver($registerMapper, $schemaMapper))->resolve('decidiq/vote');
+			$this->fail('A schema the register does not hold must not resolve.');
+		} catch (DoesNotExistException $e) {
+			$this->assertSame('Endpoint target schema "vote" does not exist in register "decidiq".', $e->getMessage());
+		}
+
+		$this->assertSame([5], $asked, 'only the register\'s own schemas are read');
+	}//end testASchemaOutsideTheRegisterDoesNotResolve()
+
+	/**
+	 * A target of two ids is used as it is, with no register or schema lookup.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-target-of-two-ids-is-unchanged
+	 *
+	 * @return void
+	 */
+	public function testATargetOfTwoIdsIsUsedWithoutALookup(): void {
+		$registerMapper = $this->createMock(RegisterMapper::class);
+		$registerMapper->expects($this->never())->method('find');
+		$schemaMapper = $this->createMock(SchemaMapper::class);
+		$schemaMapper->expects($this->never())->method('find');
+
+		$this->assertSame([20, 111], (new EndpointTargetResolver($registerMapper, $schemaMapper))->resolve('20/111'));
+	}//end testATargetOfTwoIdsIsUsedWithoutALookup()
 }//end class

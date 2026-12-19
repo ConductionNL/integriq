@@ -27,16 +27,19 @@ basis `declared-by-app`.
 - GIVEN dossiq's `connections.json` declares `brp` with residency `{country: NL, evidence: "Haal Centraal BRP, RvIG"}` and a linked source without residency
 - WHEN the declaration sync runs
 - THEN the linked source's residency is `NL` with basis `declared-by-app`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionRegistryServiceTest.php::testADeclaredResidencyIsCopiedToTheLinkedSource` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator's residency is not overwritten
 - GIVEN a source whose residency an administrator set to `DE`
 - WHEN a declaration says `NL`
 - THEN the source keeps `DE` with basis `set-by-admin`: a residency an administrator set always wins over a declaration
+- @e2e exclude covered by `tests/Unit/Service/ConnectionRegistryServiceTest.php::testAnAdminResidencyWins` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a declaration file without residency is still valid
 - GIVEN a `connections.json` written before this change
 - WHEN the validator reads it
 - THEN it is accepted unchanged
+- @e2e exclude covered by `tests/Unit/Service/ConnectionDeclarationValidatorTest.php::testResidencyIsOptional` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: One page lists every outbound destination with its location (REQ-RES-002)
 
@@ -57,6 +60,7 @@ SHALL state that calls made by other apps without integriq are not covered.
 - GIVEN a user who is not an administrator
 - WHEN they call `GET /api/egress/destinations`
 - THEN the answer is 403 and lists nothing
+- @e2e exclude covered by `tests/Unit/Controller/EgressDestinationControllerTest.php::testANonAdminIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The destinations carry a verdict that only proven EU zones pass (REQ-RES-004)
 
@@ -80,6 +84,7 @@ states and the three EEA states that are not in the EU.
 - GIVEN a source with residency `NO`
 - WHEN the destinations are listed
 - THEN its zone is `eea` and the verdict is `not-proven`
+- @e2e exclude covered by `tests/Unit/Service/Residency/EgressDestinationServiceTest.php::testAnEeaCountryIsNotCountedAsEu` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An administrator can enforce EU-only egress (REQ-RES-003)
 
@@ -94,11 +99,13 @@ SHALL be refused while the destinations verdict is `not-proven`.
 - GIVEN EU-only mode on and a source without residency
 - WHEN a synchronization calls that source
 - THEN no HTTP request is sent, and the call log holds a record with status `refused-residency` and country `unknown`
+- @e2e exclude covered by `tests/Unit/Service/CallServiceResidencyTest.php::testAnUnknownDestinationIsRefusedBeforeSending` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a call to an EU destination goes out
 - GIVEN EU-only mode on and a source with residency `NL`
 - WHEN a synchronization calls it
 - THEN the request is sent as today
+- @e2e exclude covered by `tests/Unit/Service/CallServiceResidencyTest.php::testAnEuDestinationIsCalled` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed settings read refuses rather than sends
 - GIVEN the settings read fails, and a source without residency

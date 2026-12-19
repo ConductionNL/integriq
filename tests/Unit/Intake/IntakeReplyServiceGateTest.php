@@ -36,6 +36,9 @@ use OCA\Integriq\Intake\IntakeRoutingService;
 use OCA\Integriq\Intake\ReplyResult;
 use OCA\Integriq\Outbound\OutboundSendGateInterface;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCA\Integriq\Tests\Helpers\OptOutFixture;
+use OCA\Integriq\Db\OptOutLogEntry;
+use OCP\IDBConnection;
 use OCP\AppFramework\Db\DoesNotExistException;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -196,6 +199,37 @@ class IntakeReplyServiceGateTest extends TestCase {
 		(new IntakeReplyService($objectService, $this->registry(adapter: $this->adapter(channelId: 'form')), $this->gate))
 			->reply('msg-0', 'x');
 	}//end testALookupThatFindsNothingIsTheSameError()
+
+	/**
+	 * A reply to an intake message is asked as a reply, so the sender's own
+	 * instance-wide opt-out does not stop it, and the channel sends it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-an-intake-reply-is-asked-as-a-reply
+	 */
+	public function testAnIntakeReplyPassesTheSendersOwnOptOut(): void {
+		$fx = new OptOutFixture($this, $this->createMock(IDBConnection::class));
+		$fx->registry()->add('jan@example.nl');
+		$adapter = $this->adapter(channelId: 'form');
+		$adapter->expects($this->once())
+			->method('reply')
+			->with($this->isInstanceOf(InboundMessage::class), $this->stringContains('Dank voor uw melding.'))
+			->willReturn(ReplyResult::sent('form', 'ref-1'));
+
+		$result = (new IntakeReplyService(
+			$this->objectService(object: $this->stored(channelId: 'form', correspondent: ['address' => 'jan@example.nl'])),
+			$this->registry(adapter: $adapter),
+			$fx->gate()
+		))->reply(self::UUID, 'Dank voor uw melding.');
+
+		$this->assertSame(ReplyResult::STATUS_SENT, $result->getStatus());
+		$this->assertSame([], $fx->log->ofKind(OptOutLogEntry::KIND_SUPPRESSED), 'the opt-out did not stop the reply');
+		$counted = $fx->log->ofKind(OptOutLogEntry::KIND_ALLOWED_COUNT);
+		$this->assertCount(1, $counted);
+		$this->assertSame('reply', $counted[0]->getCategory(), 'decided with category reply');
+		$this->assertSame(self::UUID, $counted[0]->getCorrelationId());
+	}//end testAnIntakeReplyPassesTheSendersOwnOptOut()
 
 	/**
 	 * A stored inbound message.

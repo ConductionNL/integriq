@@ -120,6 +120,7 @@ Editing the matrix is the only supported way to broaden an action.
 - **WHEN** either action-matrix route is called
 - **THEN** the framework MUST reject the request on the attribute, before the
   controller body runs
+- @e2e exclude covered by `tests/Unit/Controller/ActionMatrixControllerTest.php::testANonAdminCannotReachEitherMatrixRoute` (phpunit); backend behaviour with no browser surface
   `tests/integration/integriq.postman_collection.json`
 
 ### Requirement: REQ-001: exchange.read defaults to admin, coordinators and compliance officers
@@ -131,6 +132,7 @@ The seeded action matrix MUST grant `exchange.read` to `admin`, `coordinators` a
 - WHEN the app is installed
 - THEN `exchange.read` is `["admin", "coordinators", "compliance-officers"]`
 - AND `exchange.waive` is `["admin"]`
+- @e2e exclude covered by `tests/Unit/Repair/BroadenExchangeReadDefaultTest.php::testSeedCarriesTheNewDefault` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-002: an upgrade broadens only the untouched default
 On upgrade a repair step MUST set `exchange.read` to the new default when the stored entry
@@ -162,6 +164,7 @@ It MUST run at most once per instance (a marker in IAppConfig), so an administra
 - GIVEN the step already ran and an administrator set `exchange.read` back to `["admin"]`
 - WHEN the repair step runs on the next upgrade
 - THEN the matrix is not written
+- @e2e exclude covered by `tests/Unit/Repair/BroadenExchangeReadDefaultTest.php::testRunsOnlyOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: empty matrix is left to the seeding step
 - GIVEN an empty stored matrix
@@ -186,6 +189,7 @@ when an enforced action is missing from the seed.
 - GIVEN a controller calling `requireAction(action: 'example.new')` with no seed entry
 - WHEN the unit suite runs
 - THEN `ActionSeedCoverageTest` fails naming `example.new`
+- @e2e exclude covered by `tests/Unit/Auth/ActionSeedCoverageTest.php::testEveryEnforcedActionIsSeeded` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The screen groups actions by area with labels (REQ-ARC-002)
 
@@ -222,6 +226,7 @@ reads a verb missing from a block as admin only.
 - GIVEN an upgraded instance where no administrator changed an object action
 - WHEN the object rights are applied
 - THEN every schema's authorization answers the same requests as before
+- @e2e exclude covered by `tests/Unit/Service/ObjectRightsServiceTest.php::testTheSeedHoldsTheRegistersPostureForEveryObjectRight` and `::testAnUntouchedOpenSchemaKeepsNoBlock` (phpunit); the seed equals the register's posture and applying it writes no schema
 
 ### Requirement: Object rights survive a register import (REQ-ARC-004)
 
@@ -254,6 +259,7 @@ MUST do so with the app's authority (`_rbac: false`).
 - GIVEN a signed-in account outside the `admin` group and no delegated object right
 - WHEN it creates or edits an endpoint, mapping, job or synchronization through the OpenRegister object API
 - THEN OpenRegister refuses the write, and the account can still read the object
+- @e2e exclude covered by `tests/Unit/Settings/EngineConfigLockdownTest.php::testSchemaWriteIsAdminOnly` (phpunit); the authorization block OpenRegister enforces is asserted per schema
 
 #### Scenario: an upgrade narrows the untouched open default
 - GIVEN an installed instance whose matrix holds `object.mapping.update` as `["admin", "authenticated"]`

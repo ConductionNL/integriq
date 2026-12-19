@@ -132,4 +132,21 @@ class RolTranslatorTest extends TestCase {
 
 		$this->assertSame(expected: $payload, actual: $roundTripped);
 	}//end testRoundTripIsLosslessWithRespectToFleetShape()
+	/**
+	 * A 1.0 rol without betrokkeneType gets the documented default in 1.6, and loses it again going back.
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-rols-betrokkenetype-gap-is-a-documented-lossy-best-effort-translation
+	 *
+	 * @return void
+	 */
+	public function testBetrokkeneTypeIsDefaultedToV16AndDroppedBackToV1x(): void {
+		$payload = $this->conformantPayload();
+		$this->assertArrayNotHasKey(key: 'betrokkeneType', array: $payload);
+
+		$v16 = $this->translator->translateToV16(payload: $payload);
+		$this->assertSame(expected: 'natuurlijk_persoon', actual: $v16['betrokkeneType']);
+
+		$legacy = $this->translator->translateToV1x(payload: $v16);
+		$this->assertArrayNotHasKey(key: 'betrokkeneType', array: $legacy);
+	}//end testBetrokkeneTypeIsDefaultedToV16AndDroppedBackToV1x()
 }//end class

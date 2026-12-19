@@ -116,7 +116,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 */
 	public function testResolveServiceThrowsForUnknownOrganisation(): void {
 		$this->expectException(FscDirectoryException::class);
-		$this->expectExceptionMessageMatches('/organisation/');
+		$this->expectExceptionMessageMatches('/^Unknown organisation "unknown-org"/');
 
 		$this->provider->resolveService($this->directoryConfiguration, 'unknown-org', 'brp-bevragen');
 
@@ -131,7 +131,7 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 */
 	public function testResolveServiceThrowsForUnknownService(): void {
 		$this->expectException(FscDirectoryException::class);
-		$this->expectExceptionMessageMatches('/service/');
+		$this->expectExceptionMessageMatches('/^Unknown service "unknown-service"/');
 
 		$this->provider->resolveService($this->directoryConfiguration, '00000001823288444000', 'unknown-service');
 

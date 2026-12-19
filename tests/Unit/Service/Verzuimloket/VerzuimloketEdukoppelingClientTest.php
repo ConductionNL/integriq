@@ -119,6 +119,7 @@ class VerzuimloketEdukoppelingClientTest extends TestCase {
 
 		$this->expectException(VerzuimloketProviderException::class);
 		$this->expectExceptionMessage('DUO Verzuimloket send refused');
+		$this->expectExceptionMessageMatches('/certificateRef/');
 
 		$this->buildClient()->send(
 			['endpoint' => 'https://verzuimloket.duo.example.nl/berichten'],

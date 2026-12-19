@@ -69,6 +69,7 @@ call steps interleave between rule steps).
 - **WHEN** the pipeline reaches it during a traced execution
 - **THEN** a step with `status: 'skipped'` is appended, matching
   `rule-pipeline` REQ-RULE-001's existing skip behaviour (no data mutation)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesEmitsOrderedStepsIncludingSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: step order reflects real execution sequence
 
@@ -182,6 +183,7 @@ trace.
   updated
 - **AND** a new `execution_trace` is persisted with `isReplay: true,
   dryRun: true, replayOf: '<original id>'`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testDryRunReplayOfSyncTraceForwardsIsTestTrue` (phpunit); isTest is forwarded true and the replay trace is the only object saved
 
 #### Scenario: a dry-run replay of a webhook event-entryPoint trace never dispatches
 

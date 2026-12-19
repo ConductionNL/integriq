@@ -222,6 +222,48 @@ class RodServiceTest extends TestCase {
 	}//end testSuccessfulSendPersistsSentRecordWithHashedBsn()
 
 	/**
+	 * The envelope handed to the provider carries the raw BSN; the persisted record holds only its hash.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-the-sent-envelope-carries-the-raw-bsn-but-the-audit-record-does-not
+	 */
+	public function testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash(): void {
+		$this->sources[] = $this->sourceEntity();
+		$envelopes = [];
+		$provider = $this->createMock(RodProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('log');
+		$provider->method('send')->willReturnCallback(
+			static function (array $sourceConfiguration, string $berichtsoort, string $kenmerk, string $envelopeXml) use (&$envelopes): string {
+				$envelopes[] = $envelopeXml;
+				return 'ROD-1';
+			}
+		);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$logger = $this->createMock(LoggerInterface::class);
+		$service = new RodService(
+			$this->objectService,
+			new RodProviderRegistry([$provider]),
+			new RodEnvelopeTranslator(),
+			new RodAcknowledgementTranslator(),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+
+		$service->sendBericht('inschrijving', 'k-bsn', ['bsn' => '999999990', 'inschrijvingsdatum' => '2026-09-01', 'leerjaar' => 4, 'groep' => '4B']);
+
+		$this->assertCount(1, $envelopes);
+		$this->assertStringContainsString('999999990', $envelopes[0], 'the envelope carries the raw BSN');
+		$saved = $this->saved[RodService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame(hash('sha256', '999999990'), $saved['bsnHash']);
+		$this->assertStringNotContainsString('999999990', (string)json_encode($saved), 'the record never holds the raw BSN');
+
+	}//end testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash()
+
+	/**
 	 * A translation failure never persists a record and never reaches the transport.
 	 *
 	 * @return void

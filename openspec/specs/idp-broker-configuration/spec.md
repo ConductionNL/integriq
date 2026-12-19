@@ -122,6 +122,7 @@ NOT include any part of the credential in the response or the log.
 - **GIVEN** organisation `gemeente-x` with a disabled registration and an organisation id that does not exist
 - **WHEN** metadata is requested for both
 - **THEN** both SHALL answer 404 with the same body
+- @e2e exclude covered by `tests/Unit/Controller/IdpMetadataControllerTest.php::testAnythingNotPublishedAnswersTheSameThrottled404` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Identity provider secrets are read from Keepiq and fail closed (REQ-IDPC-004)
 
@@ -173,6 +174,7 @@ both modes.
 - **GIVEN** a DigiD registration with `pseudonymisation` `polymorphic`
 - **WHEN** the assertion carries a BSN attribute and no polymorphic pseudonym
 - **THEN** no code SHALL be issued and the BSN SHALL NOT appear in any log line
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpLoginServiceEdgesTest.php::testAPlainBsnInPolymorphicModeIsRefusedAndNeverLogged` (phpunit); no code is issued and the BSN is in no log line
 
 #### Scenario: An HMAC registration yields a stable pseudonym per organisation
 
@@ -180,6 +182,7 @@ both modes.
 - **WHEN** the same resident logs in to both twice
 - **THEN** each organisation SHALL see the same pseudonym on both logins
 - **AND** the two organisations SHALL see different pseudonyms
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePseudonymIsStableWithinOneOrganisation` and `::testThePseudonymDiffersAcrossOrganisations` (phpunit)
 
 ### Requirement: Substantial is the assurance floor (REQ-IDPC-006)
 
@@ -207,6 +210,7 @@ the relay state, and MUST NOT issue a code.
 - **THEN** no code SHALL be issued
 - **AND** the page SHALL say that the resident logged in at DigiD Midden, that this service needs at least Substantieel, and that the DigiD app with an identity check provides it
 - **AND** its one action SHALL lead to the return address with `error=assurance_below_floor` and the relay state
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerFloorTest.php::testADigidMiddenLoginIsExplainedNotHidden` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: eHerkenning EH3 is accepted
 
@@ -219,18 +223,21 @@ the relay state, and MUST NOT issue a code.
 - **GIVEN** a ready eHerkenning registration
 - **WHEN** the assertion carries EH2+
 - **THEN** no code SHALL be issued and the page SHALL say that this service needs EH3 or higher
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerFloorTest.php::testEachProviderGetsItsOwnAdvice` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A start asking for low is refused
 
 - **GIVEN** a registered consumer
 - **WHEN** the start is called with trust `low`
 - **THEN** integriq's error page SHALL show and the browser SHALL NOT be redirected to the identity provider
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAStartBelowTheFloorIsRefused` (phpunit); the start throws the refusal and the adapter is never begun
 
 #### Scenario: The request asks the identity provider for substantial at least
 
 - **GIVEN** a ready `saml-sp` registration whose assurance mapping names the provider's substantial spelling
 - **WHEN** the authentication request is built
 - **THEN** it SHALL carry `RequestedAuthnContext` with `Comparison="minimum"` and that spelling
+- @e2e exclude covered by `tests/Unit/Auth/Idp/Adapter/SamlServiceProviderAdapterTest.php::testTheRequestAsksOnlyForTheSpellingsAtOrAboveTheFloor` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Readiness is one answer for the screen and the runtime (REQ-IDPC-007)
 

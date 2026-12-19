@@ -17,6 +17,8 @@ The connector MUST establish authenticated connections to the iBabs REST API usi
 #### Scenario: Test connection to iBabs
 - **WHEN** an iBabs source is configured and the administrator clicks "Test Connection"
 - **THEN** CallService makes a lightweight GET request to the iBabs API (e.g., listing vergaderingen) and the response status is shown -- 200 OK confirms connectivity, 401 indicates invalid API key
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testTestConnectionSuccess` (phpunit); backend behaviour with no browser surface
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testTestConnectionInvalidKey` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Update rate limit fields from response headers
 - **WHEN** an iBabs API call returns rate limit headers (`X-RateLimit-Remaining`, `X-RateLimit-Reset`) and CallService processes the response
@@ -51,6 +53,7 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 #### Scenario: Mark geheimhouding documents as vertrouwelijk
 - **WHEN** the voorstel has a geheimhouding flag set on the zaak and the connector pushes to iBabs
 - **THEN** the document is marked as vertrouwelijk in the iBabs API metadata
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushVoorstelGeheimhouding` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Agendapunt Creation in iBabs (REQ-RIS-003)
 
@@ -119,6 +122,7 @@ The connector MUST connect to the NotuBiz API with OAuth2 or API key authenticat
 #### Scenario: Test NotuBiz connectivity
 - **WHEN** a NotuBiz source is configured and the administrator tests connectivity
 - **THEN** a lightweight API call verifies the connection and returns organisatie details from NotuBiz
+- @e2e exclude covered by `tests/Unit/Service/NotuBizConnectorServiceTest.php::testTestConnectionSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Refresh expired OAuth2 token
 - **WHEN** the NotuBiz OAuth2 token expires and the next API call is made

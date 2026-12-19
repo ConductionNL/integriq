@@ -241,4 +241,40 @@ final class CallLogControllerReplayTest extends TestCase {
 			$this->assertSame(['error' => 'Name the target to call.'], $response->getData());
 		}
 	}//end testFireWithoutATargetIs400()
+
+	/**
+	 * A principal without call-log.read is refused before any call is read.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-the-log-is-permissioned
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheReadPermissionNoCallIsDisclosed(): void {
+		$this->actionAuth->method('requireAction')->willThrowException(new \OCP\AppFramework\OCS\OCSForbiddenException('call-log.read'));
+		$this->recorder->expects($this->never())->method($this->anything());
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->controller()->show('c-1');
+	}//end testWithoutTheReadPermissionNoCallIsDisclosed()
+
+	/**
+	 * A principal without call-log.replay cannot fire a call, and nothing is sent.
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-firing-by-hand-needs-the-permission
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheReplayPermissionNothingIsFired(): void {
+		$this->actionAuth->method('requireAction')->willReturnCallback(
+			static function (...$args): void {
+				if (($args['action'] ?? $args[1]) === CallLogController::ACTION_REPLAY) {
+					throw new \OCP\AppFramework\OCS\OCSForbiddenException('call-log.replay');
+				}
+			}
+		);
+		$this->replay->expects($this->never())->method($this->anything());
+
+		$this->expectException(\OCP\AppFramework\OCS\OCSForbiddenException::class);
+		$this->controller(['target' => 'src-1', 'items' => [['id' => 'z-1']]])->fire();
+	}//end testWithoutTheReplayPermissionNothingIsFired()
 }//end class

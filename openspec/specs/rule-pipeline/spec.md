@@ -66,6 +66,7 @@ endpoint name, rule name, rule type, and error message.
 - **GIVEN** an endpoint with three rules of `order` 30, 10, 20
 - **WHEN** the pipeline runs
 - **THEN** the rules execute in the sequence 10, 20, 30.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesRunsTheRulesInAscendingOrder` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: failing conditions skip the rule
 
@@ -73,12 +74,14 @@ endpoint name, rule name, rule type, and error message.
 - **WHEN** the pipeline reaches it
 - **THEN** the rule is skipped, an info log records the skip, and the data
   envelope is unchanged.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesSkipsARuleWhoseConditionsFail` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: timing mismatch skips the rule
 
 - **GIVEN** a rule with `timing` "after"
 - **WHEN** the pipeline runs the "before" phase
 - **THEN** that rule is skipped during the before phase.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesSkipsAnAfterRuleDuringTheBeforePhase` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: rule exception surfaces as HTTP 500
 
@@ -94,6 +97,7 @@ endpoint name, rule name, rule type, and error message.
 - **WHEN** the pipeline applies it
 - **THEN** that response is returned immediately and subsequent rules are not
   processed.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesReturnsARulesResponseAndStops` (phpunit); backend behaviour with no browser surface
 
 **Notes:**
 - `getRuleById()` resolves rules via OpenRegister `find(register: 'integriq', schema: 'rule')` and returns `null` on lookup failure (logged), so an unresolvable rule id is silently dropped from the chain rather than failing the request. Documented as observed behaviour; flagged for future tightening.
@@ -388,6 +392,7 @@ invalid configuration and MUST NOT be dispatched.
 - **THEN** the order-10 rule runs normally, the order-20 rule suspends the
   pipeline via `ApprovalService::suspend()`, the pipeline returns HTTP 202,
   and the order-30 rule does NOT run in this request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesApprovalRuleSuspendsTheRestOfThePipeline` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an approval rule configured for the after phase never dispatches
 
@@ -430,6 +435,7 @@ ordering/condition/short-circuit contract.
 - **WHEN** the pipeline runs and the order-20 rule's conditions fail
 - **THEN** three steps are appended in order 10, 20, 30
 - **AND** the order-20 step carries `status: 'skipped'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesTracesThreeRulesWithTheMiddleOneSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an untraced pipeline is unaffected
 

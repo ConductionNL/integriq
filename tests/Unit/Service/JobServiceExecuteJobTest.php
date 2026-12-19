@@ -185,6 +185,21 @@ class JobServiceExecuteJobTest extends TestCase {
 	}//end job()
 
 	/**
+	 * A disabled SynchronizationAction job does not run its synchronization on a cron pass.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-disabled-job-leaves-the-source-alone
+	 *
+	 * @return void
+	 */
+	public function testADisabledSynchronizationJobDoesNotRun(): void {
+		$this->actionOutcome = ['level' => 'SUCCESS'];
+
+		$this->service->executeJob($this->job(['isEnabled' => false, 'arguments' => ['synchronizationId' => 'sync-1']]));
+
+		$this->assertNull($this->receivedArguments, 'the synchronization action must not be called');
+	}//end testADisabledSynchronizationJobDoesNotRun()
+
+	/**
 	 * Test that a job whose next run lies in the future is skipped without a log.
 	 *
 	 * @return void

@@ -573,6 +573,26 @@ class CallServiceTest extends TestCase {
 	}//end testACallToASourceIsLoggedAsOutbound()
 
 	/**
+	 * A dispatched call leaves a call_log record naming its source, the upstream status code and the duration.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-dispatched-call-is-logged
+	 */
+	public function testADispatchedCallIsLoggedWithSourceStatusAndDuration(): void {
+		$this->callWithSourceFields([]);
+
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs);
+		$log = $logs[0]['object'];
+		$this->assertSame('7d3f0c1e-5b2a-4c8d-9e6f-0a1b2c3d4e5f', $log['source']);
+		$this->assertSame(200, $log['statusCode']);
+		$this->assertArrayHasKey('responseTime', $log['response']);
+		$this->assertIsNumeric($log['response']['responseTime']);
+		$this->assertGreaterThanOrEqual(0, $log['response']['responseTime']);
+	}//end testADispatchedCallIsLoggedWithSourceStatusAndDuration()
+
+	/**
 	 * A call refused before it left is still an outbound call.
 	 *
 	 * @return void

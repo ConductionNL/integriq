@@ -117,6 +117,7 @@ Integriq MUST NOT reassign anything.
 - GIVEN a consumer that is absent or does not implement the query
 - WHEN the run finishes
 - THEN the report reads `unknown` for that consumer and does not read zero
+- @e2e exclude covered by `tests/Unit/Directory/OpenWorkReporterTest.php::testAnAbsentConsumerReadsUnknownAndNotZero` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A run can be previewed, and a large removal is guarded (REQ-DS-005)
 
@@ -135,6 +136,7 @@ per REQ-010. A stopped run MUST be resumable after an explicit confirmation.
 - GIVEN a directory answering with a fraction of its users
 - WHEN the sync runs and the removals exceed the configured ratio
 - THEN the run stops before writing, names the ratio it hit, and nothing is removed
+- @e2e exclude covered by `tests/Unit/Directory/DirectorySyncServiceTest.php::testRemovalsOverTheRatioAreGuardedAndNamed` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Every run says what it changed (REQ-DS-006)
 

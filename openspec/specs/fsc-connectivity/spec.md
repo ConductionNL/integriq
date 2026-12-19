@@ -58,11 +58,13 @@ FSC Directory.
 - GIVEN a directory configuration with no entry for organisation `"unknown-org"`
 - WHEN `resolveService()` is called with that organisation
 - THEN `FscDirectoryException` SHALL be raised naming "organisation", and no downstream call SHALL be attempted
+- @e2e exclude covered by `tests/Unit/Service/Fsc/LogFscConnectivityProviderTest.php::testResolveServiceThrowsForUnknownOrganisation` (phpunit); FscDirectoryException is raised naming the organisation
 
 #### Scenario: a known organisation with an unknown service is rejected
 - GIVEN a directory configuration where the organisation exists but does not publish service `"unknown-service"`
 - WHEN `resolveService()` is called
 - THEN `FscDirectoryException` SHALL be raised naming "service"
+- @e2e exclude covered by `tests/Unit/Service/Fsc/LogFscConnectivityProviderTest.php::testResolveServiceThrowsForUnknownService` (phpunit); FscDirectoryException is raised naming the service
 
 ### Requirement: Call routing through the provider seam (REQ-003)
 
@@ -95,6 +97,7 @@ NOT impede or corrupt a subsequent, independent call.
 - GIVEN no active `type=fsc` source is configured
 - WHEN `callService()` or `listResolvableServices()` is invoked
 - THEN a clean, distinguishable failure/empty result SHALL be produced, with no HTTP attempted
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testCallServiceThrowsWhenNoSourceConfigured` and `::testListResolvableServicesReturnsEmptyWhenUnconfigured` (phpunit); a distinguishable exception and an empty list, with no provider reached
 
 #### Scenario: one call's failure does not affect an independent second call
 - GIVEN two independent `callService()` invocations against different organisation/service pairs, the first of which fails transport
@@ -134,16 +137,19 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session and a configured `log` or `rest` FSC source
 - WHEN `POST /api/fsc/call` is called with `{organisation, service}`
 - THEN HTTP 200 SHALL be returned with `{ref, statusCode, body}`
+- @e2e exclude covered by `tests/Unit/Controller/FscControllerTest.php::testCallReturnsResult` (phpunit)
 
 #### Scenario: a call request with no active source returns not_configured
 - GIVEN no active `type=fsc` source
 - WHEN `POST /api/fsc/call` is called
 - THEN HTTP 503 `not_configured` SHALL be returned, no HTTP attempted
+- @e2e exclude covered by `tests/Unit/Controller/FscControllerTest.php::testCallReportsNotConfiguredCleanly` (phpunit); 503 not_configured
 
 #### Scenario: a call request for an unknown organisation or service returns 404
 - GIVEN a configured source whose directory does not know the requested organisation/service
 - WHEN `POST /api/fsc/call` is called
 - THEN HTTP 404 `unknown_service` SHALL be returned
+- @e2e exclude covered by `tests/Unit/Controller/FscControllerTest.php::testCallMapsDirectoryExceptionTo404` (phpunit); 404 unknown_service
 
 ### Requirement: Persistence and observability — `fsc_service` cache and `fsc_call` log (REQ-004)
 
@@ -158,9 +164,11 @@ success or failure, never merged into a single mutable row across attempts.
 - GIVEN two successful `resolveService()` calls for the same organisation+service
 - WHEN both complete
 - THEN exactly one `fsc_service` record SHALL exist for that pair, reflecting the most recent resolution
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testRepeatedResolutionUpsertsSameCacheRow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: every call attempt produces its own fsc_call record
 - GIVEN two `callService()` invocations, one succeeding and one failing
 - WHEN both complete
 - THEN two distinct `fsc_call` records SHALL exist, each reflecting its own outcome
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testOneCallsFailureDoesNotAffectIndependentSecondCall` (phpunit); two records, one failed and one sent
 

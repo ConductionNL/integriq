@@ -135,6 +135,7 @@ class TablesSyncAdapterWriteGoldenTest extends TestCase {
 		$adapter = $this->adapter();
 		$this->assertNull($adapter->writeRow($source, 42, null, $object, [['column' => 'Twice', 'value' => 'note']]));
 		$this->assertSame([['error', 'TablesSyncAdapter: ambiguous column title in mapping — refusing to guess, skipping row write', ['column' => 'Twice', 'matchCount' => 2, 'tableId' => 42]]], $this->logs);
+		$this->assertSame([], $this->calls, 'an ambiguous title is never resolved to the first match');
 
 		$adapter = $this->adapter();
 		$this->assertNull($adapter->writeRow($source, 42, null, $object, [['column' => 'Status', 'value' => 'note']]));
@@ -144,6 +145,26 @@ class TablesSyncAdapterWriteGoldenTest extends TestCase {
 		$this->assertSame(['Status', 42], [$this->logs[0][2]['column'], $this->logs[0][2]['tableId']]);
 
 	}//end testWrites()
+
+	/**
+	 * A selection value no option matches skips the row, with a log naming the column, the value and the allowed options.
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-selection-value-with-no-matching-option-fails-that-row
+	 *
+	 * @return void
+	 */
+	public function testAnUnmatchedSelectionSkipsTheRowAndNamesColumnValueAndOptions(): void {
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://nc.example.test'], 'source-uuid-1');
+		$adapter = $this->adapter();
+
+		$this->assertNull($adapter->writeRow($source, 42, null, ['state' => 'cancelled'], [['column' => 'Status', 'value' => 'state']]));
+
+		$this->assertSame([], $this->calls);
+		$this->assertCount(1, $this->logs);
+		$this->assertSame('Status', $this->logs[0][2]['column']);
+		$this->assertStringContainsString("'cancelled'", $this->logs[0][2]['reason']);
+		$this->assertStringContainsString('allowed: open, paid', $this->logs[0][2]['reason']);
+	}//end testAnUnmatchedSelectionSkipsTheRowAndNamesColumnValueAndOptions()
 
 	/**
 	 * Rows read across pages, stopping on an empty page, a short page or a repeated first page.

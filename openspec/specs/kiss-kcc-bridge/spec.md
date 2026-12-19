@@ -62,11 +62,13 @@ log an error.
 - THEN the failing record SHALL be logged and skipped
 - AND every other record in the page SHALL still be processed
 - AND the cursor SHALL still advance to the page's maximum `registratiedatum`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testPullSourceIsolatesOneFailingRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unconfigured KISS bridge no-ops cleanly
 - GIVEN no active KISS source is configured
 - WHEN `KissPullJob` runs
 - THEN it SHALL complete with 0 records processed, no thrown exception, and no error-level log entry
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testPullAllWithNoSourceIsCleanNoOp` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Mapping onderwerpobjecten to a case reference (REQ-003)
 
@@ -105,6 +107,7 @@ never be persisted.
 - GIVEN a klantcontact whose betrokkenen include a `partijIdentificator` with `codeSoortObjectId: "bsn"` and a raw BSN value
 - WHEN the record is persisted
 - THEN the stored `objectId` SHALL be the SHA-256 hash of the raw value, never the raw value itself
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testRawBsnInBetrokkenenIsHashedBeforeStorage` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Push endpoint registering a klantcontact and linking a case (REQ-004)
 
@@ -137,12 +140,14 @@ other provider failure MUST return HTTP 502 with a secret-free message.
 - GIVEN no active KISS source is configured
 - WHEN `POST /api/kiss/klantcontacten` is called with valid required fields
 - THEN the response SHALL be HTTP 503 with `error: "not_configured"` — never a 500 crash
+- @e2e exclude covered by `tests/Unit/Controller/KissControllerTest.php::testCreateKlantcontactReportsNotConfiguredCleanly` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: missing required fields are rejected before any provider call
 - GIVEN an authenticated caller
 - WHEN `POST /api/kiss/klantcontacten` is called without `onderwerp` or `kanaal`
 - THEN the response SHALL be HTTP 400 with `error: "missing_fields"`
 - AND no provider call SHALL be made
+- @e2e exclude covered by `tests/Unit/Controller/KissControllerTest.php::testCreateKlantcontactRequiresOnderwerpAndKanaal` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A telephony provider seam with a verified webhook (REQ-005)
 

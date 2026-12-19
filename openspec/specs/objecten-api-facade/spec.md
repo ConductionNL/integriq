@@ -112,6 +112,7 @@ through `notificaties-api-connector` in the standard notification body.
 - GIVEN a consumer writing with a configured token
 - WHEN the object is created
 - THEN the OpenRegister audit entry names the token's principal, not an anonymous caller
+- @e2e exclude covered by `tests/Unit/Controller/ObjectenApiControllerTest.php::testACreateIsAttributedToTheTokensPrincipal` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A token carries a permission per objecttype (REQ-OAF-005)
 
@@ -138,6 +139,7 @@ and field-level rules MUST still apply.
 - GIVEN a request with no `Authorization` header
 - WHEN it reaches any route of either API
 - THEN the response is 401 and no register is read
+- @e2e exclude covered by `tests/Unit/Controller/ObjectenApiControllerTest.php::testEveryRouteRefusesAnUnauthenticatedCaller` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the key never appears anywhere readable
 - GIVEN a configured token, whose key is resolved through the credential broker

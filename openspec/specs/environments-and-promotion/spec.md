@@ -35,6 +35,7 @@ resolution — unchanged and unforked.
 - WHEN an operator attempts to preview or confirm a promotion to that environment
 - THEN the request is rejected with an actionable error naming the missing `sourceRef`
 - AND no export or remote call is attempted
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testResolveTargetSourceThrowsWhenSourceRefDangling` and `::testPreviewNeverExportsOrDispatchesWhenTargetUnresolved` (phpunit); the error names the dangling sourceRef and neither export nor call runs
 
 ### Requirement: Promotion exports locally, unchanged, and dispatches to the target's existing import endpoints (REQ-002)
 
@@ -132,11 +133,13 @@ separate `environment.manage` action key, also seeded `["admin"]`.
 - WHEN the confirm endpoint is called with `confirmed` omitted or `false`
 - THEN the response is HTTP 400
 - AND no export is dispatched to the target and no `promotion_audit` object is written
+- @e2e exclude covered by `tests/Unit/Controller/PromotionControllerTest.php::testConfirmWithoutConfirmationReturns400` and `::testConfirmWithConfirmedFalseReturns400` (phpunit); both answer 400 and `promote()`, which writes the export and the audit, is never reached
 
 #### Scenario: A user without the environment.promote action permission cannot promote
 - GIVEN a non-admin user whose groups are not mapped to `environment.promote` in the action matrix
 - WHEN that user calls the promotion preview or confirm endpoint
 - THEN the request is rejected with `OCSForbiddenException` before any export or remote call occurs
+- @e2e exclude covered by `tests/Unit/Controller/PromotionControllerTest.php::testPromoteDeniedForUnmappedNonAdmin` (phpunit); preview and confirm both answer 403 and neither service method runs
 
 ### Requirement: Every promotion attempt is recorded in an append-only promotion audit log (REQ-006)
 

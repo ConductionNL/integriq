@@ -129,4 +129,29 @@ class MappingServiceExecuteGoldenTest extends TestCase {
 
 		$this->assertSame(json_decode((string)file_get_contents(self::GOLDEN), true), json_decode($encoded, true));
 	}//end testEveryCaseMatchesTheGoldenFile()
+
+	/**
+	 * A pass-through mapping that unsets `interneNotitie` passes every other field on and drops that one.
+	 *
+	 * @spec openspec/specs/mapping-and-search/spec.md#scenario-an-internal-field-is-not-passed-on
+	 *
+	 * @return void
+	 */
+	public function testAPassThroughMappingDropsTheUnsetInternalField(): void {
+		$service = OpenRegisterMappingEngine::mappingService(
+			$this,
+			$this->createMock(CallService::class),
+			$this->createMock(FileService::class),
+			$this->createMock(ObjectService::class),
+			$this->createMock(OrObjectService::class),
+			$this->createMock(SynchronizationContractService::class),
+		);
+
+		$output = $service->executeMapping(
+			$this->mapping([], true, ['interneNotitie']),
+			['zaaknummer' => 'Z-2026-001', 'omschrijving' => 'Bouwvergunning', 'interneNotitie' => 'alleen voor de behandelaar', 'status' => ['code' => 'open']]
+		);
+
+		$this->assertSame(['zaaknummer' => 'Z-2026-001', 'omschrijving' => 'Bouwvergunning', 'status' => ['code' => 'open']], $output);
+	}//end testAPassThroughMappingDropsTheUnsetInternalField()
 }//end class
