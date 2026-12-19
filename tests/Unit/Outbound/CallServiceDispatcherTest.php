@@ -175,6 +175,10 @@ class CallServiceDispatcherTest extends TestCase {
 		$this->assertSame(['Content-Type' => 'application/json'], $seen[0]['headers']);
 		$this->assertSame('{"a":1}', $seen[1]['body']);
 		$this->assertSame(['content-type' => 'application/merge-patch+json'], $seen[1]['headers']);
+
+		$dispatcher->dispatch('source-1', ['endpoint' => '/zaken', 'headers' => 'not-a-list', 'body' => ['b' => 2]]);
+		$this->assertSame('{"b":2}', $seen[2]['body']);
+		$this->assertSame(['Content-Type' => 'application/json'], $seen[2]['headers'], 'unusable headers are replaced');
 	}//end testAnArrayBodyIsSentAsJson()
 
 	/**
