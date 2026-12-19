@@ -65,10 +65,11 @@ final class IssuePoller {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function pollAll(IssueTrackerAdapter $adapter, IssueSyncConfig $config): array {
-		$run    = $this->runFor(adapter: $adapter, config: $config);
+		$run    = $this->runFor();
+		$scope  = new PollScope(adapter: $adapter, config: $config);
 		$report = [];
 		foreach ($config->repositories as $repository) {
-			$report[$repository] = $run->run(repository: $repository, now: ($this->clock)());
+			$report[$repository] = $run->run(scope: $scope, repository: $repository, now: ($this->clock)());
 			if ($report[$repository]['result'] === RepositoryPoll::PAUSED) {
 				break;
 			}
@@ -78,17 +79,12 @@ final class IssuePoller {
 	}//end pollAll()
 
 	/**
-	 * The run over one adapter and configuration.
-	 *
-	 * @param IssueTrackerAdapter $adapter The tracker.
-	 * @param IssueSyncConfig     $config  The configuration.
+	 * The run that polls one repository at a time.
 	 *
 	 * @return RepositoryPoll
 	 */
-	private function runFor(IssueTrackerAdapter $adapter, IssueSyncConfig $config): RepositoryPoll {
+	private function runFor(): RepositoryPoll {
 		return new RepositoryPoll(
-			adapter: $adapter,
-			config: $config,
 			inbound: $this->inbound,
 			cursors: $this->cursors,
 			logger: $this->logger

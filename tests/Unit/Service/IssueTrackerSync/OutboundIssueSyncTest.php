@@ -234,6 +234,22 @@ final class OutboundIssueSyncTest extends TestCase {
 	}//end testAWriteUnderTheBudgetFloorPausesTheNext()
 
 	/**
+	 * A comment is posted in scope, planned in a dry run, and refused out of scope.
+	 *
+	 * @return void
+	 */
+	public function testACommentIsPostedPlannedOrRefused(): void {
+		$sync    = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$comment = ['repository' => 'example-org/example-repo', 'number' => 42, 'body' => 'Done.'];
+
+		$this->assertTrue(condition: $sync->postComment(adapter: $this->adapter(), config: $this->config(), comment: $comment));
+		$this->assertTrue(condition: $sync->postComment(adapter: $this->adapter(), config: $this->config(extra: ['dryRun' => true]), comment: $comment));
+		$this->assertFalse(condition: $sync->postComment(adapter: $this->adapter(), config: $this->config(extra: ['repositories' => ['example-org/other-repo']]), comment: $comment));
+		$this->assertCount(expectedCount: 1, haystack: $this->sent);
+		$this->assertSame(expected: 'POST', actual: $this->sent[0][0]);
+	}//end testACommentIsPostedPlannedOrRefused()
+
+	/**
 	 * The status map keeps valid entries only.
 	 *
 	 * @return void

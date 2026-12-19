@@ -72,6 +72,34 @@ final class OutboundIssueSync {
 	}//end writeBack()
 
 	/**
+	 * Post a case note as an issue comment; a dry run logs it and calls nothing.
+	 *
+	 * @param IssueTrackerAdapter                                    $adapter The tracker adapter.
+	 * @param IssueSyncConfig                                        $config  The sync configuration.
+	 * @param array{repository: string, number: int, body: string}   $comment The comment.
+	 *
+	 * @return boolean True when the comment was posted or, in a dry run, planned.
+	 *
+	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function postComment(IssueTrackerAdapter $adapter, IssueSyncConfig $config, array $comment): bool {
+		if ($config->inScope(repository: $comment['repository']) === false) {
+			return false;
+		}
+
+		if ($config->dryRun === true) {
+			$this->logger->info('Issue-tracker sync dry run: planned issue comment', ['repository' => $comment['repository'], 'number' => $comment['number']]);
+			return true;
+		}
+
+		$adapter->comment(repository: $comment['repository'], number: $comment['number'], body: $comment['body']);
+
+		return true;
+	}//end postComment()
+
+	/**
 	 * GitHub's fields for the case fields that changed.
 	 *
 	 * @param IssueSyncConfig                                                           $config The sync configuration.

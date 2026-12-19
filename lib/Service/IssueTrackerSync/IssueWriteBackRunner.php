@@ -36,21 +36,23 @@ final class IssueWriteBackRunner {
 	 * @param IssueSyncSettings    $settings The stored configuration.
 	 * @param GitHubAdapterFactory $adapters Builds the adapter for the App credential.
 	 * @param OutboundIssueSync    $outbound The writer.
+	 * @param IssueNoteComment     $comments Turns a deferred note into its comment.
 	 */
 	public function __construct(
 		private readonly IssueSyncSettings $settings,
 		private readonly GitHubAdapterFactory $adapters,
 		private readonly OutboundIssueSync $outbound,
+		private readonly IssueNoteComment $comments,
 	) {
 	}//end __construct()
 
 	/**
-	 * Write one change.
+	 * Write one deferred entry: a field change (CaseChangeDetector) or a note (caseId, noteId).
 	 *
-	 * @param array{repository: string, number: int, changed: array<string, mixed>} $change The change.
-	 * @param ClientInterface|null                                                 $http   The HTTP client; null for a new Guzzle client.
+	 * @param array<string, mixed> $change The entry.
+	 * @param ClientInterface|null $http   The HTTP client; null for a new Guzzle client.
 	 *
-	 * @return array<string, mixed> The fields sent or planned; empty when nothing was written.
+	 * @return array<string, mixed> The fields sent or planned, or `comment` for a posted note; empty when nothing was written.
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 *
@@ -63,6 +65,29 @@ final class IssueWriteBackRunner {
 			return [];
 		}
 
+		if (isset($change['noteId']) === true) {
+			return $this->postNote(adapter: $adapter, config: $config, entry: $change);
+		}
+
 		return $this->outbound->writeBack(adapter: $adapter, config: $config, change: $change);
 	}//end run()
+
+	/**
+	 * Post a deferred note as a comment.
+	 *
+	 * @param IssueTrackerAdapter  $adapter The tracker adapter.
+	 * @param IssueSyncConfig      $config  The sync configuration.
+	 * @param array<string, mixed> $entry   The case and the note.
+	 *
+	 * @return array<string, mixed> `comment` with the body when posted or planned, else empty.
+	 */
+	private function postNote(IssueTrackerAdapter $adapter, IssueSyncConfig $config, array $entry): array {
+		$note    = ['caseId' => (string) ($entry['caseId'] ?? ''), 'noteId' => (string) $entry['noteId']];
+		$comment = $this->comments->commentFor(config: $config, entry: $note);
+		if ($comment === null || $this->outbound->postComment(adapter: $adapter, config: $config, comment: $comment) === false) {
+			return [];
+		}
+
+		return ['comment' => $comment['body']];
+	}//end postNote()
 }//end class

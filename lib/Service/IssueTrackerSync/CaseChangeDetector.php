@@ -46,7 +46,7 @@ final class CaseChangeDetector {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function detect(IssueSyncConfig $config, array $before, array $after): ?array {
-		$issue = self::issueOf(config: $config, reference: ($after[IssueCaseMapper::REFERENCE_PROPERTY] ?? null));
+		$issue = $this->issueFor(config: $config, reference: ($after[IssueCaseMapper::REFERENCE_PROPERTY] ?? null));
 		if ($issue === null) {
 			return null;
 		}
@@ -66,8 +66,10 @@ final class CaseChangeDetector {
 	 * @param mixed           $reference The case's external reference.
 	 *
 	 * @return array{repository: string, number: int}|null The issue.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	private static function issueOf(IssueSyncConfig $config, mixed $reference): ?array {
+	public function issueFor(IssueSyncConfig $config, mixed $reference): ?array {
 		$match = [];
 		if (is_string($reference) === false
 			|| preg_match('/^([a-z]+):([^#\s]+\/[^#\s]+)#([1-9][0-9]*)$/', $reference, $match) !== 1

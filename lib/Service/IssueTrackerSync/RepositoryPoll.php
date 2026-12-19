@@ -22,6 +22,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
 
 namespace OCA\Integriq\Service\IssueTrackerSync;
 
+use LogicException;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -56,7 +57,14 @@ final class RepositoryPoll {
 	private const NOTHING = ['fetched' => 0, 'outcomes' => []];
 
 	/**
-	 * The time of this run, for the cursor of an empty first backfill.
+	 * The tracker and the configuration of the current run.
+	 *
+	 * @var PollScope|null
+	 */
+	private ?PollScope $current = null;
+
+	/**
+	 * The time of the current run, for the cursor of an empty first backfill.
 	 *
 	 * @var integer
 	 */
@@ -65,15 +73,11 @@ final class RepositoryPoll {
 	/**
 	 * Constructor.
 	 *
-	 * @param IssueTrackerAdapter $adapter The tracker.
-	 * @param IssueSyncConfig     $config  The configuration.
 	 * @param InboundIssueSync    $inbound The inbound sync that writes a case.
 	 * @param PollCursors         $cursors The cursor store.
 	 * @param LoggerInterface     $logger  The run log.
 	 */
 	public function __construct(
-		private readonly IssueTrackerAdapter $adapter,
-		private readonly IssueSyncConfig $config,
 		private readonly InboundIssueSync $inbound,
 		private readonly PollCursors $cursors,
 		private readonly LoggerInterface $logger,
@@ -83,15 +87,17 @@ final class RepositoryPoll {
 	/**
 	 * Poll one repository.
 	 *
-	 * @param string $repository The repository, owner/name.
-	 * @param int    $now        The time of this run (Unix seconds).
+	 * @param PollScope $scope      The tracker and the configuration.
+	 * @param string    $repository The repository, owner/name.
+	 * @param int       $now        The time of this run (Unix seconds).
 	 *
 	 * @return array{result: string, fetched: int, outcomes: array<string, int>, cursor: string|null, reason: string|null}
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
-	public function run(string $repository, int $now): array {
-		$this->now = $now;
+	public function run(PollScope $scope, string $repository, int $now): array {
+		$this->current = $scope;
+		$this->now     = $now;
 		$since = $this->cursors->get(repository: $repository);
 		try {
 			$issues = $this->fetch(repository: $repository, since: $since);
@@ -117,11 +123,11 @@ final class RepositoryPoll {
 	 * @return list<TrackerIssue>
 	 */
 	private function fetch(string $repository, ?string $since): array {
-		if ($since === null && $this->config->backfillClosed === true) {
-			return $this->adapter->listAll(repository: $repository);
+		if ($since === null && $this->scope()->config->backfillClosed === true) {
+			return $this->scope()->adapter->listAll(repository: $repository);
 		}
 
-		return $this->adapter->listChangedSince(repository: $repository, since: $since);
+		return $this->scope()->adapter->listChangedSince(repository: $repository, since: $since);
 	}//end fetch()
 
 	/**
@@ -158,7 +164,7 @@ final class RepositoryPoll {
 	 * @return string The outcome's result.
 	 */
 	private function applyOne(TrackerIssue $issue): string {
-		$outcome = $this->inbound->applyIssue(issue: $issue, config: $this->config);
+		$outcome = $this->inbound->applyIssue(issue: $issue, config: $this->scope()->config);
 		if ($outcome->result === InboundOutcome::PLANNED) {
 			$case = ($outcome->caseId ?? '(new)');
 			$this->logger->info('Issue-tracker sync dry run: '.$issue->repository.'#'.$issue->number.' would be written to case '.$case.'.');
@@ -198,7 +204,7 @@ final class RepositoryPoll {
 	 * @return string|null
 	 */
 	private function cursorAfter(array $applied): ?string {
-		if ($this->config->dryRun === true) {
+		if ($this->scope()->config->dryRun === true) {
 			return $applied['since'];
 		}
 
@@ -224,4 +230,19 @@ final class RepositoryPoll {
 
 		return $current;
 	}//end later()
+
+	/**
+	 * The scope of the current run.
+	 *
+	 * @return PollScope The scope.
+	 *
+	 * @throws LogicException When called outside run().
+	 */
+	private function scope(): PollScope {
+		if ($this->current === null) {
+			throw new LogicException('RepositoryPoll used outside run().');
+		}
+
+		return $this->current;
+	}//end scope()
 }//end class

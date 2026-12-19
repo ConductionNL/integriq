@@ -106,12 +106,33 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	public function addNote(string $caseId, array $note): void {
 		$draft = new NoteDraft(objectUuid: $caseId, message: $note['message']);
 		if ($note['userId'] === null) {
-			$this->notes->createNote(draft: $draft);
+			$this->guard->during(write: fn () => $this->notes->createNote(draft: $draft));
 			return;
 		}
 
-		$this->notes->postNote(draft: $draft, author: new NoteAuthor(type: 'users', id: $note['userId']));
+		$author = new NoteAuthor(type: 'users', id: $note['userId']);
+		$this->guard->during(write: fn () => $this->notes->postNote(draft: $draft, author: $author));
 	}//end addNote()
+
+	/**
+	 * The external reference of a case, read without RBAC: the write-back job runs for a case the
+	 * acting user just saved or annotated.
+	 *
+	 * @param string $caseId The case id.
+	 *
+	 * @return string|null The reference.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function referenceOf(string $caseId): ?string {
+		$case      = $this->objectService->find(id: $caseId, _rbac: false, _multitenancy: false);
+		$reference = ($case?->getObject()[IssueCaseMapper::REFERENCE_PROPERTY] ?? null);
+		if (is_string($reference) === false) {
+			return null;
+		}
+
+		return $reference;
+	}//end referenceOf()
 
 	/**
 	 * The rows of a findAll answer, paged (`results`) or plain.

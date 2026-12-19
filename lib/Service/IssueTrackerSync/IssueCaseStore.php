@@ -62,4 +62,15 @@ interface IssueCaseStore {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function addNote(string $caseId, array $note): void;
+
+	/**
+	 * The external reference of a case, or null when the case is gone or carries none.
+	 *
+	 * @param string $caseId The case id.
+	 *
+	 * @return string|null The reference.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function referenceOf(string $caseId): ?string;
 }//end interface
