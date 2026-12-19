@@ -33,5 +33,6 @@
 
 ## 4. Close out
 
-- [ ] 4.1 Strings in every shipped locale. Verify: the l10n checks.
+- [x] 4.1 Strings in every shipped locale. Verify: the l10n checks.
+  - 19 Dec 2026: the change's user-visible strings are the source page's (task 3.3) and the `pullState` schema titles and descriptions; the adapter shows none (no `t()` in `lib/Service/Adapter/Saas/Accounting`). All are in `en.json` and `nl.json` and rebuilt with `l10n:build`; the other locales leave them absent and fall back to English, as the repo's l10n rules allow (`en` required, others optional). `test:l10n`, `check:l10n-js`, `check:backend-l10n` and `check-schema-l10n` (0 uncovered, baseline 0) pass.
 - [ ] 4.2 Archive. Verify: `openspec validate accounting-source-eboekhouden --strict`.
