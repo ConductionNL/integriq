@@ -299,6 +299,7 @@ invocation, not merely declared.
 - THEN it is stored
 - AND the zaak or document write runs as that account
 - AND the `stuf_message` row is written by the engine, not as that account
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testASignedDeliveryIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A write the account may not make is answered with a Fo03
 
@@ -312,6 +313,7 @@ invocation, not merely declared.
 - GIVEN a `stuf-zkn-webhook` consumer without an account
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAConnectionWithoutAnAccountAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A body over the ceiling answers 413
 
@@ -325,6 +327,7 @@ invocation, not merely declared.
 - GIVEN a `stuf-zkn-webhook` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The zaaktype travels as the ZDS isVan relation
 
