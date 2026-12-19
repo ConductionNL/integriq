@@ -315,17 +315,13 @@ class SynchronizationRunNode implements
 	 * @spec openspec/changes/archive/2026-11-12-integriq-flow-nodes/specs/flow-nodes/spec.md
 	 */
 	public function execute(FlowNodeCall $call): array {
-		$items = $call->items;
-		$config = $call->config;
-		$context = $call->context;
-
-		if ($items === []) {
+		if ($call->items === []) {
 			return [];
 		}
 
-		$this->validateConfig(config: $config);
+		$this->validateConfig(config: $call->config);
 
-		$owner = $this->flowOwner->resolve(context: $context, nodeId: self::NODE_ID);
+		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
 		return $this->flowOwner->runAs(
 			user: $owner,
