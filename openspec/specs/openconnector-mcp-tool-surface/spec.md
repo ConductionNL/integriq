@@ -127,6 +127,7 @@ vocabulary; every tool that calls a remote system MUST declare `external`. No ot
 - **WHEN** arguments are validated
 - **THEN** the call is rejected as invalid arguments and nothing is staged
 - **AND** the deletion-ratio-guard override stays a human, UI-only act: `runSynchronization` never exposes `forceDeletion`, and runs with the sync-safety guardrails unchanged
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testForceDeletionIsRefusedAndNothingIsStaged` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: refused and deferred actions stay absent
 - **WHEN** the tool list is enumerated
@@ -175,16 +176,19 @@ distinct from the acting agent, unexpired, and bound to that exact staged batch.
 - **GIVEN** an approval token minted for batch A
 - **WHEN** phase 2 of batch B is invoked with it
 - **THEN** execution is refused and batch B remains staged
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testPhaseTwoRefusesAndTheBatchStaysStaged` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unapproved run never executes
 - **GIVEN** a staged `runSynchronization` proposal with no token ever presented
 - **WHEN** the staging period ends
 - **THEN** no synchronization run occurred and the proposal is auditable as proposed-but-not-approved
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testAnUnapprovedRunNeverRunsAndStaysAuditableAsProposed` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a client without a token never executes
 - **GIVEN** an MCP client other than Hermiq that holds no approval token
 - **WHEN** it invokes phase 2 of `runSynchronization`, `replayDeadLetters` or `discardDeadLetters`
 - **THEN** execution is refused, because the gate is enforced in Integriq's own tool path
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testPhaseTwoRefusesAndTheBatchStaysStaged` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: tests and the dead-letter list are single-phase
 - **WHEN** an agent invokes `testSynchronization`, `testSource` or `listDeadLetters`
@@ -202,11 +206,13 @@ applies — alongside the existing audit fields the underlying service path alre
 - **WHEN** its audit trail is read
 - **THEN** it names the agent, the granting user, the tool id, the batch reference, and the approval token id
 - **AND** it reads as "agent A proposed, approver B approved, on behalf of user C", never as a purely human act; an executed run reads the same way
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testAnApprovedBatchReplaysEachIdAsTheGrantingUserAndIsTraceable` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a matrix refusal is auditable
 - **GIVEN** an invocation denied by `requireAction()`
 - **WHEN** the audit trail is read
 - **THEN** the denied attempt is present with agent and granting user
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testTheMatrixDeniesBeforeAnythingIsStagedAndTheDenialIsRecorded` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-MCP-109 — The dead-letter read MUST be payload-free, and no tool may return or accept payload content
 
@@ -221,9 +227,11 @@ reference, `phase`, `error` (truncated to a fixed length), `attempts`/`retryCoun
 - **GIVEN** pending dead letters with upstream error responses
 - **WHEN** an agent calls `integriq.listDeadLetters` filtered by synchronization and status
 - **THEN** each row carries the projection above and no `payload` or `lastResponse` key
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testTheDeadLetterListCarriesExactlyTheProjection` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no derived dead-letter tool exists
 - **WHEN** the tool list is enumerated
 - **THEN** no `integriq.sync_item_dead_letter.*` or `integriq.event_message.*` tool exists: neither schema may gain the `x-openregister-mcp` dialect
 </content>
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testNoDeadLetterSchemaDeclaresTheMcpDialect` (phpunit); backend behaviour with no browser surface
 
