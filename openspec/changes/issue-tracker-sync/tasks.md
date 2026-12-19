@@ -26,6 +26,7 @@
 - [ ] 4.1 Case change listener that writes back title, body, status, labels and notes (REQ-ITS-005). Verify: PHPUnit against a recorded GitHub API.
 - [ ] 4.2 Field reconciler with hashes and the audit trail conflict entry (REQ-ITS-006). Verify: PHPUnit.
 - [ ] 4.3 Echo, delivery-id and own-account guards (REQ-ITS-007). Verify: Newman.
+  - Delivery-id guard done 19 Dec 2026: `ProcessedDeliveries` keeps processed `X-GitHub-Delivery` ids in the distributed cache for a week; a repeat answers `duplicate` and changes nothing; a dry run does not use the id up (`InboundIssueSyncTest`, Newman IT.6). The echo-hash and own-account guards land with the outbound writer (4.1, 4.2).
 - [ ] 4.4 Dry run (REQ-ITS-008). Verify: PHPUnit.
 
 ## 5. Screen and close out

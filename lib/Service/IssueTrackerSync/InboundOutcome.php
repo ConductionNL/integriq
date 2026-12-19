@@ -33,6 +33,7 @@ final class InboundOutcome {
 	public const SKIPPED      = 'skipped';
 	public const PLANNED      = 'planned';
 	public const NOTED        = 'noted';
+	public const DUPLICATE    = 'duplicate';
 
 	/**
 	 * Constructor.

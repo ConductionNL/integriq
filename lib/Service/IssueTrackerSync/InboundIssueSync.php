@@ -35,16 +35,41 @@ final class InboundIssueSync {
 	/**
 	 * Constructor.
 	 *
-	 * @param IssueCaseStore  $store  The case store.
-	 * @param IssueCaseMapper $mapper Maps an issue onto its case fields.
+	 * @param IssueCaseStore      $store      The case store.
+	 * @param IssueCaseMapper     $mapper     Maps an issue onto its case fields.
+	 * @param ProcessedDeliveries $deliveries The delivery ids already processed.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(
 		private readonly IssueCaseStore $store,
 		private readonly IssueCaseMapper $mapper,
+		private readonly ProcessedDeliveries $deliveries,
 	) {
 	}//end __construct()
+
+	/**
+	 * Apply one event, once: a delivery id that was processed before changes nothing.
+	 *
+	 * @param TrackerEvent    $event  The verified event.
+	 * @param IssueSyncConfig $config The configuration.
+	 *
+	 * @return InboundOutcome
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 */
+	public function apply(TrackerEvent $event, IssueSyncConfig $config): InboundOutcome {
+		if ($this->deliveries->seen(deliveryId: $event->deliveryId) === true) {
+			return new InboundOutcome(result: InboundOutcome::DUPLICATE, reason: 'delivery already processed');
+		}
+
+		$outcome = $this->applyEvent(event: $event, config: $config);
+		if ($outcome->result !== InboundOutcome::PLANNED) {
+			$this->deliveries->record(deliveryId: $event->deliveryId);
+		}
+
+		return $outcome;
+	}//end apply()
 
 	/**
 	 * Apply one event.
@@ -56,7 +81,7 @@ final class InboundIssueSync {
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
-	public function apply(TrackerEvent $event, IssueSyncConfig $config): InboundOutcome {
+	private function applyEvent(TrackerEvent $event, IssueSyncConfig $config): InboundOutcome {
 		$issue = $event->issue;
 		$left  = $this->leftAlone(event: $event, config: $config);
 		if ($left !== null || $issue === null) {
@@ -78,7 +103,7 @@ final class InboundIssueSync {
 		}
 
 		return $this->note(event: $event, config: $config, written: $outcome);
-	}//end apply()
+	}//end applyEvent()
 
 	/**
 	 * File a comment event's comment on the case just written.

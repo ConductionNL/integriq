@@ -27,7 +27,10 @@ use OCA\Integriq\Service\IssueTrackerSync\InboundOutcome;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
+use OCA\Integriq\Service\IssueTrackerSync\ProcessedDeliveries;
 use OCA\Integriq\Service\IssueTrackerSync\TrackerEvent;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,17 +56,25 @@ final class InboundIssueSyncTest extends TestCase {
 	private array $notes = [];
 
 	/**
+	 * The delivery cache, shared by every sync a test builds.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $cache = [];
+
+	/**
 	 * Parse one recorded payload.
 	 *
-	 * @param string $event   The X-GitHub-Event header.
-	 * @param string $fixture The fixture file name.
+	 * @param string $event    The X-GitHub-Event header.
+	 * @param string $fixture  The fixture file name.
+	 * @param string $delivery The X-GitHub-Delivery header.
 	 *
 	 * @return TrackerEvent
 	 */
-	private function event(string $event, string $fixture): TrackerEvent {
+	private function event(string $event, string $fixture, string $delivery=''): TrackerEvent {
 		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
 		$parsed  = $adapter->parseEvent(
-			headers: ['X-GitHub-Event' => $event, 'X-GitHub-Delivery' => 'd-1'],
+			headers: ['X-GitHub-Event' => $event, 'X-GitHub-Delivery' => $delivery],
 			body: (string) file_get_contents(filename: __DIR__.'/../../../fixtures/github-issues/'.$fixture)
 		);
 		$this->assertNotNull(actual: $parsed);
@@ -123,7 +134,18 @@ final class InboundIssueSyncTest extends TestCase {
 			}
 		);
 
-		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper());
+		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache->method('get')->willReturnCallback(fn (string $key): mixed => ($this->cache[$key] ?? null));
+		$cache->method('set')->willReturnCallback(
+			function (string $key, mixed $value): bool {
+				$this->cache[$key] = $value;
+				return true;
+			}
+		);
+		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory->method('createDistributed')->willReturn($cache);
+
+		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory));
 	}//end sync()
 
 	/**
@@ -342,4 +364,22 @@ final class InboundIssueSyncTest extends TestCase {
 		);
 		$this->assertSame(expected: [['propertyDefinition' => 'def-1', 'name' => 'issueNummer', 'value' => '42']], actual: $entries);
 	}//end testAKnownPropertyDefinitionIsWritten()
+
+	/**
+	 * A repeated delivery changes nothing; a dry run does not use up its delivery id.
+	 *
+	 * @return void
+	 */
+	public function testARepeatedDeliveryIsIgnored(): void {
+		$sync = $this->sync();
+		$planned = $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-0');
+		$sync->apply(event: $planned, config: $this->config(overrides: ['dryRun' => true]));
+		$first = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-0'), config: $this->config());
+		$again = $sync->apply(event: $this->event(event: 'issue_comment', fixture: 'issue_comment.created.json', delivery: 'd-0'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::CREATED, actual: $first->result);
+		$this->assertSame(expected: InboundOutcome::DUPLICATE, actual: $again->result);
+		$this->assertSame(expected: [], actual: $this->notes);
+		$this->assertCount(expectedCount: 1, haystack: $this->cases);
+	}//end testARepeatedDeliveryIsIgnored()
 }//end class
