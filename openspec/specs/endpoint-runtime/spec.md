@@ -742,6 +742,7 @@ endpoints, which runs no rate limit.
 - **GIVEN** an Endpoint without `anonymousRateLimit`
 - **WHEN** an unidentified caller sends a request
 - **THEN** the endpoint applies no rate limit of its own: an Endpoint without `anonymousRateLimit` is unchanged
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testAnEndpointWithoutAnAnonymousLimitIsNotThrottled` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint may declare its own CORS policy (REQ-EP-014)
 

@@ -364,6 +364,7 @@ The system MUST store opt-outs in its own database table, written through a mapp
 - **GIVEN** an opt-out for an address on one case
 - **WHEN** a status update for that case is decided
 - **THEN** it is not sent, while an update on another case and a besluit on the same case are
+- @e2e exclude covered by `tests/Unit/Outbound/UnsubscribeLinkTest.php::testTheDecisionReadsTheTable` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The old opt-out schema is retired
 
