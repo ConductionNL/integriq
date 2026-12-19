@@ -158,6 +158,7 @@ success or failure, never merged into a single mutable row across attempts.
 - GIVEN two successful `resolveService()` calls for the same organisation+service
 - WHEN both complete
 - THEN exactly one `fsc_service` record SHALL exist for that pair, reflecting the most recent resolution
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testRepeatedResolutionUpsertsSameCacheRow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: every call attempt produces its own fsc_call record
 - GIVEN two `callService()` invocations, one succeeding and one failing

@@ -401,6 +401,7 @@ Integriq MUST let a synchronization with source type `database` name a read stat
 - GIVEN a synchronization on `zaken-sinds` with a page size of 500
 - WHEN it runs
 - THEN it reads three pages, and 1,200 objects are mapped into the target schema
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationDatabaseBranchTest.php::testATableOf1200RowsArrivesInThreePages` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A folder in Nextcloud Files is a watched source (REQ-SFTP-003)
 

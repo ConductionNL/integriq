@@ -46,6 +46,7 @@ answer 422 naming the kind, and a failed link MUST remove the document again.
 - GIVEN the Zaken API refuses the link
 - WHEN add-document is called
 - THEN the created document is deleted and the answer carries the refusal's status
+- @e2e exclude covered by `tests/Unit/Service/CaseSystem/ZgwCaseSystemTest.php::testAFailedLinkLeavesNoOrphanDocument` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A seeded zgw-zaken template links a connection at once (REQ-CSO-003)
 

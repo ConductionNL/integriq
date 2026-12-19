@@ -630,6 +630,7 @@ the editor holds unsaved state.
   and a `callLog`
 - **WHEN** the engine asks the node for that entry's actions
 - **THEN** links to the Source and to the CallLog are returned
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testALoggedCallLinksToItsSourceAndCallLog` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an entry from another node type earns nothing
 
@@ -794,6 +795,7 @@ path, where the item has no counterpart.
 - GIVEN a branch after a mapping step whose condition reads `syncInputAmended.urgent`
 - WHEN the flow is translated
 - THEN the switch exit's condition reads `json.urgent`
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testAConditionAfterAMappingReadsTheRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A condition the engine cannot answer is refused
 - GIVEN a branch whose condition reads `requestOriginal.method`, or the result of a synchronization or event step, or a result that differs between the paths into the branch
