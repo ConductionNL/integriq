@@ -60,6 +60,7 @@ every other channel.
 - WHEN a correctly signed form submission arrives without a session
 - THEN the answer is 202
 - AND the intake message is written by that account
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testASignedFormSubmissionIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An account without the create right answers 503
 
@@ -80,6 +81,7 @@ every other channel.
 - GIVEN an `intake-channel-form-submission` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is stored
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A channel is a declared adapter behind one contract (REQ-IC-001)
 

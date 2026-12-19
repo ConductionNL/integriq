@@ -550,6 +550,7 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - WHEN a correctly signed delivery arrives without a Nextcloud session
 - THEN it is stored
 - AND every write runs as that account
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testASignedDeliveryIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A connection without a usable account refuses with 503
 
@@ -558,6 +559,7 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - THEN the answer is 503 `<channel>_account_unavailable`
 - AND nothing is written
 - AND the administrators get one notification that names the webhook
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAConnectionWithoutAnAccountAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A wrong signature is refused with 401
 

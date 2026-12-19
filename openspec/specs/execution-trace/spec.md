@@ -77,6 +77,7 @@ call steps interleave between rule steps).
 - **WHEN** the trace is assembled
 - **THEN** the steps appear in the sequence [rule A, call, rule B], not
   grouped by type
+- @e2e exclude covered by `tests/Unit/Service/Helper/ExecutionTraceContextTest.php::testAddStepAssignsSequentialOrder` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Snapshot redaction before any step is buffered (REQ-003)
 
@@ -413,11 +414,13 @@ step.
 - GIVEN two requests carrying the same valid `traceparent`
 - WHEN both call an integriq endpoint
 - THEN two `execution_trace` records exist, each with its own id, neither id being the header's trace id
+- @e2e exclude covered by `tests/Unit/Observability/Otel/TraceContextPropagationTest.php::testTheSameTraceparentTwiceWritesTwoRecords` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a partner sees integriq's trace
 - GIVEN an endpoint that proxies to a source during a trace
 - WHEN integriq calls the source
 - THEN the request carries a `traceparent` with the trace's id and the call step's span id
+- @e2e exclude covered by `tests/Unit/Observability/Otel/TraceContextPropagationTest.php::testAPartnerSeesIntegriqsTrace` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Export is configured by an administrator (REQ-OTEL-005)
 
@@ -457,6 +460,7 @@ the listener, so a failing sink cannot raise an error about itself.
 - GIVEN an error message that contains the BSN `999993653`
 - WHEN it is forwarded
 - THEN the posted payload does not contain `999993653`
+- @e2e exclude covered by `tests/Unit/Observability/Errors/ErrorSinkExporterTest.php::testTheRedactorRunsBeforeTheEventIsQueued` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a message below the level or from an unlisted app stays home
 - GIVEN the minimum level error and an app list without `dossiq`

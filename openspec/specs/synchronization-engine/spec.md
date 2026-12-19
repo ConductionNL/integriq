@@ -378,6 +378,7 @@ strategy/health/enablement.
 - **GIVEN** a synchronization with configured `actions` (rules)
 - **WHEN** `processRules()` runs for a given timing
 - **THEN** rules whose timing matches and whose conditions pass are applied in `order`, each transforming the running data.
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceRulePipelineTest.php::testRulesRunInOrderAndOnlyWhenTimingAndConditionsMatch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: error rule short-circuits the pipeline
 
@@ -565,6 +566,7 @@ incomplete fetch by the caller catching it.
 - AND the objects successfully retrieved from page 1 are still returned to
   the caller (so the fetch failure is visible without discarding partial
   results)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testPartialPaginationMarksIncompleteAndBlocksDeletion` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a refused page closes the run as failed, not as a success that found nothing
 
@@ -575,6 +577,7 @@ incomplete fetch by the caller catching it.
 - AND the run's progress record finishes with status `failed`, so the run list offers Run again
 - AND when pages were read before the refused one, the message names how many and says nothing was deleted
 - AND a fetch stopped by the page cap, or a complete fetch, still closes as `Success`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRefusedFetchTest.php::testARefusedFirstPageFailsTheRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a natural end of pagination is marked complete
 @e2e exclude an external system (an api source ending pagination on an empty HTTP 200 page marking the fetch complete) with no screen of its own; asserted by PHPUnit
@@ -641,6 +644,7 @@ silently bypass this guard.
 - AND `deleteInvalidObjects()` is not invoked
 - AND the caller still receives the `TooManyRequestsHttpException` (429,
   with rate-limit headers) as before — only the deletion side-effect changes
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testRateLimit429BlocksDeletionAndStillThrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: deleting more than the default threshold aborts and is logged
 
@@ -650,6 +654,7 @@ silently bypass this guard.
 - THEN no objects are deleted
 - AND a warning-level log entry and a `SynchronizationDeletionGuardedEvent`
   are recorded with the computed ratio and threshold
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceDeletionRatioGuardTest.php::testDefaultThresholdAbortsLogsAndDispatches` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an explicit `forceDeletion` override proceeds past the ratio guard
 
@@ -888,6 +893,7 @@ impossible rather than merely reportable.
 - THEN it does not write the object and reports a conflict
 - AND the deletion pass keeps the target that run's contract names
 - AND a claim older than an hour is taken over
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testAnObjectAnotherRunIsWritingIsSkipped` and `tests/Unit/Service/SynchronizationContractFirstTest.php::testAStaleUnfinishedClaimIsTakenOver` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Batch-level approval gate before target writes (REQ-015)
 
@@ -1785,6 +1791,7 @@ object was written under.
 - THEN the contracts are committed one by one
 - AND each contract that still fails is stamped on its item with the reason
 - AND under `onError: stop` the step raises that failure; otherwise the run goes on
+- @e2e exclude covered by `tests/Unit/Flow/ContractCommitNodeTest.php::testAFailedBulkCommitRetriesPerContractAndContinues` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A contract is upserted on its own identity (REQ-025)
 
@@ -1814,6 +1821,7 @@ OpenRegister's `trim($object['id'])` upsert probe.
 - **WHEN** the synchronization runs again and that object takes the update path
 - **THEN** the existing contract is updated in place
 - **AND** the number of contracts for that `(synchronizationId, originId)` stays 1
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceOriginIdMatchingTest.php::testResyncSameOriginIdMatchesExistingContract` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a contract read back from OpenRegister is upserted on its `id`
 @e2e exclude a storage rule (a contract payload with a uuid id and no uuid upserted on that id) with no screen of its own; asserted by PHPUnit
