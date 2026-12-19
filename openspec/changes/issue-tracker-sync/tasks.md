@@ -12,7 +12,8 @@
 
 - [ ] 2.1 `IssueTrackerAdapter` and `GitHubIssueAdapter` (list since cursor, get, update, comment, parse event). Verify: PHPUnit against the recorded fixtures.
   - Read half done 19 Dec 2026: `IssueTrackerAdapter` (list since cursor, get, parse event), `GitHubIssueAdapter`, `TrackerIssue`, `TrackerEvent`; `tests/Unit/Service/IssueTrackerSync/GitHubIssueAdapterTest.php` (8 tests). A next-page `Link` off the API origin is not followed, so the token stays on GitHub. The write verbs (update, comment) land with their caller in 4.1.
-- [ ] 2.2 GitHub App installation token from the credential broker, the personal-token refusal and the budget floor (REQ-ITS-002). Verify: PHPUnit for both scenarios.
+- [x] 2.2 GitHub App installation token from the credential broker, the personal-token refusal and the budget floor (REQ-ITS-002). Verify: PHPUnit for both scenarios.
+  - 19 Dec 2026: `GitHubAppTokenProvider` (RS256 App JWT, `POST /app/installations/{id}/access_tokens`, token in memory only, renewed 2 minutes before expiry, personal-token and non-App credentials refused without echoing them) and `RequestBudget` (floor 500, pause until `X-RateLimit-Reset`); `tests/Unit/Service/IssueTrackerSync/GitHubAppAuthTest.php` (7 tests). Reading the App id, installation id and key from the credential broker joins the configuration in 3.x.
 
 ## 3. Inbound and polling
 
