@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The tracker and the configuration one polling run works against.
+ * The tracker, the configuration and the time of one polling run.
  *
  * @category Service
  * @package  OCA\Integriq\Service\IssueTrackerSync
@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\IssueTrackerSync;
 
 /**
- * Carries the adapter and the configuration of a poll together.
+ * Carries the adapter, the configuration and the run's time of a poll together.
  *
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
@@ -31,12 +31,14 @@ final class PollScope {
 	 *
 	 * @param IssueTrackerAdapter $adapter The tracker.
 	 * @param IssueSyncConfig     $config  The configuration.
+	 * @param integer             $now     The time of this run (Unix seconds).
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function __construct(
 		public readonly IssueTrackerAdapter $adapter,
 		public readonly IssueSyncConfig $config,
+		public readonly int $now,
 	) {
 	}//end __construct()
 }//end class

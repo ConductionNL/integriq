@@ -44,9 +44,8 @@ final class OutboundIssueSync {
 	/**
 	 * Write one detected change (CaseChangeDetector) to the issue.
 	 *
-	 * @param IssueTrackerAdapter                                                       $adapter The tracker adapter.
-	 * @param IssueSyncConfig                                                           $config  The sync configuration.
-	 * @param array{repository: string, number: int, changed: array<string, mixed>} $change  The change.
+	 * @param OutboundTarget                                                         $target The tracker adapter and the sync configuration.
+	 * @param array{repository: string, number: int, changed: array<string, mixed>} $change The change.
 	 *
 	 * @return array<string, mixed> The fields sent, or planned in a dry run.
 	 *
@@ -54,7 +53,8 @@ final class OutboundIssueSync {
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	public function writeBack(IssueTrackerAdapter $adapter, IssueSyncConfig $config, array $change): array {
+	public function writeBack(OutboundTarget $target, array $change): array {
+		$config = $target->config;
 		$fields = $this->fieldsFor(config: $config, change: $change);
 		if ($fields === [] || $config->inScope(repository: $change['repository']) === false) {
 			return [];
@@ -66,7 +66,7 @@ final class OutboundIssueSync {
 			return $fields;
 		}
 
-		$adapter->update(repository: $change['repository'], number: $change['number'], fields: $fields);
+		$target->adapter->update(issue: ['repository' => $change['repository'], 'number' => $change['number']], fields: $fields);
 
 		return $fields;
 	}//end writeBack()
@@ -74,9 +74,8 @@ final class OutboundIssueSync {
 	/**
 	 * Post a case note as an issue comment; a dry run logs it and calls nothing.
 	 *
-	 * @param IssueTrackerAdapter                                    $adapter The tracker adapter.
-	 * @param IssueSyncConfig                                        $config  The sync configuration.
-	 * @param array{repository: string, number: int, body: string}   $comment The comment.
+	 * @param OutboundTarget                                       $target  The tracker adapter and the sync configuration.
+	 * @param array{repository: string, number: int, body: string} $comment The comment.
 	 *
 	 * @return boolean True when the comment was posted or, in a dry run, planned.
 	 *
@@ -84,17 +83,17 @@ final class OutboundIssueSync {
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	public function postComment(IssueTrackerAdapter $adapter, IssueSyncConfig $config, array $comment): bool {
-		if ($config->inScope(repository: $comment['repository']) === false) {
+	public function postComment(OutboundTarget $target, array $comment): bool {
+		if ($target->config->inScope(repository: $comment['repository']) === false) {
 			return false;
 		}
 
-		if ($config->dryRun === true) {
+		if ($target->config->dryRun === true) {
 			$this->logger->info('Issue-tracker sync dry run: planned issue comment', ['repository' => $comment['repository'], 'number' => $comment['number']]);
 			return true;
 		}
 
-		$adapter->comment(repository: $comment['repository'], number: $comment['number'], body: $comment['body']);
+		$target->adapter->comment(issue: ['repository' => $comment['repository'], 'number' => $comment['number']], body: $comment['body']);
 
 		return true;
 	}//end postComment()

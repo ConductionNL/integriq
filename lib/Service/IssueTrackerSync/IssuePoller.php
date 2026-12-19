@@ -66,10 +66,10 @@ final class IssuePoller {
 	 */
 	public function pollAll(IssueTrackerAdapter $adapter, IssueSyncConfig $config): array {
 		$run    = $this->runFor();
-		$scope  = new PollScope(adapter: $adapter, config: $config);
+		$scope  = new PollScope(adapter: $adapter, config: $config, now: ($this->clock)());
 		$report = [];
 		foreach ($config->repositories as $repository) {
-			$report[$repository] = $run->run(scope: $scope, repository: $repository, now: ($this->clock)());
+			$report[$repository] = $run->run(scope: $scope, repository: $repository);
 			if ($report[$repository]['result'] === RepositoryPoll::PAUSED) {
 				break;
 			}

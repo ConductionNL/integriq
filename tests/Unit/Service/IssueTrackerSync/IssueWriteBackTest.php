@@ -31,6 +31,7 @@ use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssueNoteComment;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
+use OCA\Integriq\Service\IssueTrackerSync\IssueWriteBackEntries;
 use OCA\Integriq\Service\IssueTrackerSync\IssueWriteBackRunner;
 use OCA\Integriq\Service\IssueTrackerSync\OutboundIssueSync;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -161,13 +162,13 @@ final class IssueWriteBackTest extends TestCase {
 	public function testOnlyAPublicNoteIsDeferred(): void {
 		$deferral = $this->createMock(originalClassName: ListenerDeferralService::class);
 		$deferral->expects($this->once())->method('defer')->with(IssueWriteBackJob::class, ['caseId' => 'case-1', 'noteId' => '7']);
-		$listener = new IssueNoteWriteBackListener(settings: $this->settings(json: self::CONFIG), deferral: $deferral);
+		$listener = new IssueNoteWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: self::CONFIG), detector: new CaseChangeDetector()), deferral: $deferral);
 		$public   = new ObjectNoteAddedEvent(objectUuid: 'case-1', noteId: '7', actorType: 'users', actorId: 'jan', visibility: 'public');
 
 		$listener->handle(event: new ObjectNoteAddedEvent(objectUuid: 'case-1', noteId: '8', actorType: 'users', actorId: 'jan', visibility: 'internal'));
 		$listener->handle(event: new ObjectCreatedEvent(object: self::entity(data: self::caseOf())));
 		(new InboundWriteGuard())->during(write: static fn () => $listener->handle(event: $public));
-		(new IssueNoteWriteBackListener(settings: $this->settings(json: '{}'), deferral: $deferral))->handle(event: $public);
+		(new IssueNoteWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: '{}'), detector: new CaseChangeDetector()), deferral: $deferral))->handle(event: $public);
 		$listener->handle(event: $public);
 	}//end testOnlyAPublicNoteIsDeferred()
 
@@ -243,8 +244,7 @@ final class IssueWriteBackTest extends TestCase {
 	public function testDetectsTheChangedFields(): void {
 		$change = (new CaseChangeDetector())->detect(
 			config: self::config(),
-			before: self::caseOf(),
-			after: self::caseOf(values: ['status' => 'Afgehandeld', 'properties' => [['name' => 'labels', 'value' => '["bug","ready"]']]])
+			versions: ['before' => self::caseOf(), 'after' => self::caseOf(values: ['status' => 'Afgehandeld', 'properties' => [['name' => 'labels', 'value' => '["bug","ready"]']]])]
 		);
 
 		$this->assertSame(
@@ -262,11 +262,11 @@ final class IssueWriteBackTest extends TestCase {
 		$detector = new CaseChangeDetector();
 		$config   = self::config();
 
-		$this->assertNull(actual: $detector->detect(config: $config, before: self::caseOf(), after: self::caseOf(values: ['other' => 'x'])));
-		$this->assertNull(actual: $detector->detect(config: $config, before: [], after: ['title' => 'T']));
-		$this->assertNull(actual: $detector->detect(config: $config, before: [], after: self::caseOf(values: ['externalReference' => 'gitlab:example-org/example-repo#42'])));
-		$this->assertNull(actual: $detector->detect(config: $config, before: [], after: self::caseOf(values: ['externalReference' => 'github:example-org/other-repo#42'])));
-		$this->assertNull(actual: $detector->detect(config: $config, before: [], after: self::caseOf(values: ['externalReference' => 'github:example-org/example-repo#0'])));
+		$this->assertNull(actual: $detector->detect(config: $config, versions: ['before' => self::caseOf(), 'after' => self::caseOf(values: ['other' => 'x'])]));
+		$this->assertNull(actual: $detector->detect(config: $config, versions: ['before' => [], 'after' => ['title' => 'T']]));
+		$this->assertNull(actual: $detector->detect(config: $config, versions: ['before' => [], 'after' => self::caseOf(values: ['externalReference' => 'gitlab:example-org/example-repo#42'])]));
+		$this->assertNull(actual: $detector->detect(config: $config, versions: ['before' => [], 'after' => self::caseOf(values: ['externalReference' => 'github:example-org/other-repo#42'])]));
+		$this->assertNull(actual: $detector->detect(config: $config, versions: ['before' => [], 'after' => self::caseOf(values: ['externalReference' => 'github:example-org/example-repo#0'])]));
 	}//end testDetectsNothingWhenThereIsNothingToWrite()
 
 	/**
@@ -277,8 +277,7 @@ final class IssueWriteBackTest extends TestCase {
 	public function testNonScalarValuesCompareAsEmpty(): void {
 		$change = (new CaseChangeDetector())->detect(
 			config: self::config(),
-			before: self::caseOf(values: ['title' => ['not', 'text'], 'properties' => 'none']),
-			after: self::caseOf(values: ['title' => 'Now text', 'properties' => []])
+			versions: ['before' => self::caseOf(values: ['title' => ['not', 'text'], 'properties' => 'none']), 'after' => self::caseOf(values: ['title' => 'Now text', 'properties' => []])]
 		);
 
 		$this->assertSame(expected: ['title' => 'Now text'], actual: $change['changed'] ?? null);
@@ -295,7 +294,7 @@ final class IssueWriteBackTest extends TestCase {
 			IssueWriteBackJob::class,
 			['repository' => 'example-org/example-repo', 'number' => 42, 'changed' => ['title' => 'New']]
 		);
-		$listener = new IssueCaseWriteBackListener(settings: $this->settings(json: self::CONFIG), detector: new CaseChangeDetector(), deferral: $deferral);
+		$listener = new IssueCaseWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: self::CONFIG), detector: new CaseChangeDetector()), deferral: $deferral);
 
 		$listener->handle(event: new ObjectUpdatedEvent(newObject: self::entity(data: self::caseOf(values: ['title' => 'New'])), oldObject: self::entity(data: self::caseOf())));
 	}//end testTheListenerDefersAChangedCase()
@@ -311,13 +310,13 @@ final class IssueWriteBackTest extends TestCase {
 		$deferral = $this->createMock(originalClassName: ListenerDeferralService::class);
 		$deferral->expects($this->never())->method('defer');
 		$changed  = new ObjectUpdatedEvent(newObject: self::entity(data: self::caseOf(values: ['title' => 'New'])), oldObject: self::entity(data: self::caseOf()));
-		$listener = new IssueCaseWriteBackListener(settings: $this->settings(json: self::CONFIG), detector: new CaseChangeDetector(), deferral: $deferral);
+		$listener = new IssueCaseWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: self::CONFIG), detector: new CaseChangeDetector()), deferral: $deferral);
 
 		(new InboundWriteGuard())->during(write: static fn () => $listener->handle(event: $changed));
 		$listener->handle(event: new ObjectCreatedEvent(object: self::entity(data: self::caseOf())));
 		$listener->handle(event: new ObjectUpdatedEvent(newObject: self::entity(data: self::caseOf())));
 		$listener->handle(event: new ObjectUpdatedEvent(newObject: self::entity(data: self::caseOf()), oldObject: self::entity(data: self::caseOf())));
-		(new IssueCaseWriteBackListener(settings: $this->settings(json: '{}'), detector: new CaseChangeDetector(), deferral: $deferral))->handle(event: $changed);
+		(new IssueCaseWriteBackListener(entries: new IssueWriteBackEntries(settings: $this->settings(json: '{}'), detector: new CaseChangeDetector()), deferral: $deferral))->handle(event: $changed);
 	}//end testTheListenerSkipsWhatIsNotACaseWorkersChange()
 
 	/**

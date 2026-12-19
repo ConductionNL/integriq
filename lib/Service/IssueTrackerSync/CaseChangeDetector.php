@@ -37,22 +37,17 @@ final class CaseChangeDetector {
 	 * The change to write back, or null when the case is not a synced issue in scope or nothing
 	 * that writes back changed.
 	 *
-	 * @param IssueSyncConfig      $config The sync configuration.
-	 * @param array<string, mixed> $before The case before the update.
-	 * @param array<string, mixed> $after  The case after the update.
+	 * @param IssueSyncConfig                                                    $config   The sync configuration.
+	 * @param array{before: array<string, mixed>, after: array<string, mixed>} $versions The case before and after the update.
 	 *
 	 * @return array{repository: string, number: int, changed: array<string, mixed>}|null The change.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	public function detect(IssueSyncConfig $config, array $before, array $after): ?array {
-		$issue = $this->issueFor(config: $config, reference: ($after[IssueCaseMapper::REFERENCE_PROPERTY] ?? null));
-		if ($issue === null) {
-			return null;
-		}
-
-		$changed = array_diff_assoc(self::syncedValues(case: $after), self::syncedValues(case: $before));
-		if ($changed === []) {
+	public function detect(IssueSyncConfig $config, array $versions): ?array {
+		$issue   = $this->issueFor(config: $config, reference: self::referenceOf(record: $versions['after']));
+		$changed = array_diff_assoc(self::syncedValues(record: $versions['after']), self::syncedValues(record: $versions['before']));
+		if ($issue === null || $changed === []) {
 			return null;
 		}
 
@@ -70,32 +65,55 @@ final class CaseChangeDetector {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function issueFor(IssueSyncConfig $config, mixed $reference): ?array {
-		$match = [];
-		if (is_string($reference) === false
-			|| preg_match('/^([a-z]+):([^#\s]+\/[^#\s]+)#([1-9][0-9]*)$/', $reference, $match) !== 1
-			|| $match[1] !== $config->adapter
-			|| $config->inScope(repository: $match[2]) === false
-		) {
+		$parsed = self::parseReference(reference: $reference);
+		if ($parsed === null || $parsed['adapter'] !== $config->adapter || $config->inScope(repository: $parsed['repository']) === false) {
 			return null;
 		}
 
-		return ['repository' => $match[2], 'number' => (int) $match[3]];
-	}//end issueOf()
+		return ['repository' => $parsed['repository'], 'number' => $parsed['number']];
+	}//end issueFor()
+
+	/**
+	 * The case's external reference, or null when it has none.
+	 *
+	 * @param array<string, mixed> $record The case.
+	 *
+	 * @return mixed The reference.
+	 */
+	private static function referenceOf(array $record): mixed {
+		return $record[IssueCaseMapper::REFERENCE_PROPERTY] ?? null;
+	}//end referenceOf()
+
+	/**
+	 * The parts of an `adapter:owner/name#n` reference, else null.
+	 *
+	 * @param mixed $reference The case's external reference.
+	 *
+	 * @return array{adapter: string, repository: string, number: int}|null The parts.
+	 */
+	private static function parseReference(mixed $reference): ?array {
+		$match = [];
+		if (is_string($reference) === false || preg_match('/^([a-z]+):([^#\s]+\/[^#\s]+)#([1-9][0-9]*)$/', $reference, $match) !== 1) {
+			return null;
+		}
+
+		return ['adapter' => $match[1], 'repository' => $match[2], 'number' => (int) $match[3]];
+	}//end parseReference()
 
 	/**
 	 * The values that write back, as strings so two versions compare field by field.
 	 *
-	 * @param array<string, mixed> $case The case.
+	 * @param array<string, mixed> $record The case.
 	 *
 	 * @return array<string, string> The values.
 	 */
-	private static function syncedValues(array $case): array {
+	private static function syncedValues(array $record): array {
 		$values = [];
 		foreach (self::FIELDS as $field) {
-			$values[$field] = self::scalar(value: ($case[$field] ?? ''));
+			$values[$field] = self::scalar(value: ($record[$field] ?? ''));
 		}
 
-		$values['labels'] = self::labelsOf(properties: ($case['properties'] ?? []));
+		$values['labels'] = self::labelsOf(properties: ($record['properties'] ?? []));
 
 		return $values;
 	}//end syncedValues()

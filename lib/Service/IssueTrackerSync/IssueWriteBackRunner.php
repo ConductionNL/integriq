@@ -65,26 +65,26 @@ final class IssueWriteBackRunner {
 			return [];
 		}
 
+		$target = new OutboundTarget(adapter: $adapter, config: $config);
 		if (isset($change['noteId']) === true) {
-			return $this->postNote(adapter: $adapter, config: $config, entry: $change);
+			return $this->postNote(target: $target, entry: $change);
 		}
 
-		return $this->outbound->writeBack(adapter: $adapter, config: $config, change: $change);
+		return $this->outbound->writeBack(target: $target, change: $change);
 	}//end run()
 
 	/**
 	 * Post a deferred note as a comment.
 	 *
-	 * @param IssueTrackerAdapter  $adapter The tracker adapter.
-	 * @param IssueSyncConfig      $config  The sync configuration.
-	 * @param array<string, mixed> $entry   The case and the note.
+	 * @param OutboundTarget       $target The tracker adapter and the sync configuration.
+	 * @param array<string, mixed> $entry  The case and the note.
 	 *
 	 * @return array<string, mixed> `comment` with the body when posted or planned, else empty.
 	 */
-	private function postNote(IssueTrackerAdapter $adapter, IssueSyncConfig $config, array $entry): array {
+	private function postNote(OutboundTarget $target, array $entry): array {
 		$note    = ['caseId' => (string) ($entry['caseId'] ?? ''), 'noteId' => (string) $entry['noteId']];
-		$comment = $this->comments->commentFor(config: $config, entry: $note);
-		if ($comment === null || $this->outbound->postComment(adapter: $adapter, config: $config, comment: $comment) === false) {
+		$comment = $this->comments->commentFor(config: $target->config, entry: $note);
+		if ($comment === null || $this->outbound->postComment(target: $target, comment: $comment) === false) {
 			return [];
 		}
 

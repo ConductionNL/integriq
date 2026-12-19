@@ -39,6 +39,7 @@ use OCA\Integriq\Service\IssueTrackerSync\IssueWebhookReceiver;
 use OCA\Integriq\Service\IssueTrackerSync\OpenRegisterIssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\PollCursors;
 use OCA\Integriq\Service\IssueTrackerSync\ProcessedDeliveries;
+use OCA\Integriq\Tests\Helpers\PhpInputStream;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Notes\NoteWriterInterface;
 use OCA\OpenRegister\Service\ObjectService;
@@ -169,6 +170,32 @@ final class IssueWebhookPathTest extends TestCase {
 		$this->assertSame(expected: Http::STATUS_OK, actual: $response->getStatus());
 		$this->assertSame(expected: InboundOutcome::SKIPPED, actual: $response->getData()['result']);
 	}//end testTheControllerSkipsAnUnhandledEvent()
+
+	/**
+	 * A signed delivery is applied and its outcome answered; a failure to store it is the gate's 503.
+	 *
+	 * @return void
+	 */
+	public function testTheControllerAppliesADeliveryOrAnswersNotStored(): void {
+		$body = (string) file_get_contents(filename: __DIR__.'/../../../fixtures/github-issues/issues.opened.json');
+		$failingGate = $this->createMock(originalClassName: WebhookGateInterface::class);
+		$failingGate->method('identify')->willReturn(new DsoIdentity(account: $this->createMock(originalClassName: IUser::class), consumerUuid: 'c-1'));
+		$failingGate->method('deliver')->willThrowException(new RuntimeException('database gone'));
+		$failingGate->method('notStored')->willReturn(new JSONResponse(['error' => 'not stored'], Http::STATUS_SERVICE_UNAVAILABLE));
+
+		try {
+			PhpInputStream::serve(body: $body);
+			$applied = $this->controller(gate: $this->openGate(), receiver: $this->receiver())->github();
+			PhpInputStream::serve(body: $body);
+			$notSaved = $this->controller(gate: $failingGate, receiver: $this->receiver())->github();
+		} finally {
+			PhpInputStream::restore();
+		}
+
+		$this->assertSame(expected: Http::STATUS_OK, actual: $applied->getStatus());
+		$this->assertSame(expected: InboundOutcome::CREATED, actual: $applied->getData()['result']);
+		$this->assertSame(expected: Http::STATUS_SERVICE_UNAVAILABLE, actual: $notSaved->getStatus());
+	}//end testTheControllerAppliesADeliveryOrAnswersNotStored()
 
 	/**
 	 * The case store finds a case by its external reference, as an entity or a plain row.

@@ -25,6 +25,7 @@ use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubIssueAdapter;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
 use OCA\Integriq\Service\IssueTrackerSync\OutboundIssueSync;
+use OCA\Integriq\Service\IssueTrackerSync\OutboundTarget;
 use OCA\Integriq\Service\IssueTrackerSync\RequestBudget;
 use OCA\Integriq\Service\IssueTrackerSync\RequestBudgetPaused;
 use PHPUnit\Framework\TestCase;
@@ -103,7 +104,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	public function testClosingTheCaseClosesTheIssueAsCompleted(): void {
 		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
 
-		$fields = $sync->writeBack(adapter: $this->adapter(), config: $this->config(), change: self::change(changed: ['status' => 'Afgehandeld']));
+		$fields = $sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), change: self::change(changed: ['status' => 'Afgehandeld']));
 
 		$this->assertSame(expected: ['state' => 'closed', 'state_reason' => 'completed'], actual: $fields);
 		$this->assertSame(
@@ -121,8 +122,7 @@ final class OutboundIssueSyncTest extends TestCase {
 		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
 
 		$sync->writeBack(
-			adapter: $this->adapter(),
-			config: $this->config(),
+			target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()),
 			change: self::change(changed: ['title' => 'New title', 'description' => 'New body', 'labels' => '["bug", 7, {"x": 1}]'])
 		);
 
@@ -140,7 +140,7 @@ final class OutboundIssueSyncTest extends TestCase {
 		$logger->expects($this->once())->method('info')->with($this->stringContains('no issue state mapping'));
 		$sync = new OutboundIssueSync(logger: $logger);
 
-		$sync->writeBack(adapter: $this->adapter(), config: $this->config(), change: self::change(changed: ['status' => 'Onbekend', 'title' => 'T']));
+		$sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), change: self::change(changed: ['status' => 'Onbekend', 'title' => 'T']));
 
 		$this->assertSame(expected: ['title' => 'T'], actual: $this->sent[0][2]);
 	}//end testAnUnmappedStatusLeavesTheStateAloneAndIsLogged()
@@ -153,7 +153,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	public function testNothingIsSentWhenNoFieldMaps(): void {
 		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
 
-		$this->assertSame(expected: [], actual: $sync->writeBack(adapter: $this->adapter(), config: $this->config(), change: self::change(changed: ['status' => 'Kapot'])));
+		$this->assertSame(expected: [], actual: $sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), change: self::change(changed: ['status' => 'Kapot'])));
 		$this->assertSame(expected: [], actual: $this->sent);
 	}//end testNothingIsSentWhenNoFieldMaps()
 
@@ -165,7 +165,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	public function testAnInvalidReasonIsDroppedAndBadLabelsClear(): void {
 		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
 
-		$sync->writeBack(adapter: $this->adapter(), config: $this->config(), change: self::change(changed: ['status' => 'Raar', 'labels' => 'not json']));
+		$sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), change: self::change(changed: ['status' => 'Raar', 'labels' => 'not json']));
 
 		$this->assertSame(expected: ['labels' => [], 'state' => 'closed'], actual: $this->sent[0][2]);
 	}//end testAnInvalidReasonIsDroppedAndBadLabelsClear()
@@ -180,7 +180,7 @@ final class OutboundIssueSyncTest extends TestCase {
 		$logger->expects($this->once())->method('info')->with($this->stringContains('dry run'));
 		$sync = new OutboundIssueSync(logger: $logger);
 
-		$fields = $sync->writeBack(adapter: $this->adapter(), config: $this->config(extra: ['dryRun' => true]), change: self::change(changed: ['status' => 'In behandeling']));
+		$fields = $sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config(extra: ['dryRun' => true])), change: self::change(changed: ['status' => 'In behandeling']));
 
 		$this->assertSame(expected: ['state' => 'open'], actual: $fields);
 		$this->assertSame(expected: [], actual: $this->sent);
@@ -194,7 +194,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	public function testARepositoryOutOfScopeIsNotWritten(): void {
 		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
 
-		$sync->writeBack(adapter: $this->adapter(), config: $this->config(extra: ['repositories' => ['example-org/other-repo']]), change: self::change(changed: ['title' => 'T']));
+		$sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config(extra: ['repositories' => ['example-org/other-repo']])), change: self::change(changed: ['title' => 'T']));
 
 		$this->assertSame(expected: [], actual: $this->sent);
 	}//end testARepositoryOutOfScopeIsNotWritten()
@@ -207,8 +207,8 @@ final class OutboundIssueSyncTest extends TestCase {
 	public function testTheAdapterPostsACommentAndSkipsAnEmptyUpdate(): void {
 		$adapter = $this->adapter();
 
-		$adapter->update(repository: 'example-org/example-repo', number: 42, fields: []);
-		$adapter->comment(repository: 'example-org/example-repo', number: 42, body: 'Hello');
+		$adapter->update(issue: ['repository' => 'example-org/example-repo', 'number' => 42], fields: []);
+		$adapter->comment(issue: ['repository' => 'example-org/example-repo', 'number' => 42], body: 'Hello');
 
 		$this->assertSame(
 			expected: [['POST', 'https://api.github.com/repos/example-org/example-repo/issues/42/comments', ['body' => 'Hello'], 'Bearer installation-token']],
@@ -223,11 +223,11 @@ final class OutboundIssueSyncTest extends TestCase {
 	 */
 	public function testAWriteUnderTheBudgetFloorPausesTheNext(): void {
 		$adapter = $this->adapter(headers: ['X-RateLimit-Remaining' => '10', 'X-RateLimit-Reset' => (string) (time() + 600)]);
-		$adapter->update(repository: 'example-org/example-repo', number: 42, fields: ['title' => 'T']);
+		$adapter->update(issue: ['repository' => 'example-org/example-repo', 'number' => 42], fields: ['title' => 'T']);
 
 		$this->expectException(exception: RequestBudgetPaused::class);
 		try {
-			$adapter->comment(repository: 'example-org/example-repo', number: 42, body: 'Hello');
+			$adapter->comment(issue: ['repository' => 'example-org/example-repo', 'number' => 42], body: 'Hello');
 		} finally {
 			$this->assertCount(expectedCount: 1, haystack: $this->sent);
 		}
@@ -242,9 +242,9 @@ final class OutboundIssueSyncTest extends TestCase {
 		$sync    = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
 		$comment = ['repository' => 'example-org/example-repo', 'number' => 42, 'body' => 'Done.'];
 
-		$this->assertTrue(condition: $sync->postComment(adapter: $this->adapter(), config: $this->config(), comment: $comment));
-		$this->assertTrue(condition: $sync->postComment(adapter: $this->adapter(), config: $this->config(extra: ['dryRun' => true]), comment: $comment));
-		$this->assertFalse(condition: $sync->postComment(adapter: $this->adapter(), config: $this->config(extra: ['repositories' => ['example-org/other-repo']]), comment: $comment));
+		$this->assertTrue(condition: $sync->postComment(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), comment: $comment));
+		$this->assertTrue(condition: $sync->postComment(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config(extra: ['dryRun' => true])), comment: $comment));
+		$this->assertFalse(condition: $sync->postComment(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config(extra: ['repositories' => ['example-org/other-repo']])), comment: $comment));
 		$this->assertCount(expectedCount: 1, haystack: $this->sent);
 		$this->assertSame(expected: 'POST', actual: $this->sent[0][0]);
 	}//end testACommentIsPostedPlannedOrRefused()

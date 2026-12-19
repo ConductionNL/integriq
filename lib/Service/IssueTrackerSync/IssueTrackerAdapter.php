@@ -67,28 +67,26 @@ interface IssueTrackerAdapter {
 	/**
 	 * Write changed fields to one issue: title, body, state with its reason, labels.
 	 *
-	 * @param string               $repository The repository, owner/name.
-	 * @param int                  $number     The issue number.
-	 * @param array<string, mixed> $fields     The fields in the tracker's own names.
+	 * @param array{repository: string, number: int} $issue  The issue: repository (owner/name) and number.
+	 * @param array<string, mixed>                  $fields The fields in the tracker's own names.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	public function update(string $repository, int $number, array $fields): void;
+	public function update(array $issue, array $fields): void;
 
 	/**
 	 * Post a comment on one issue.
 	 *
-	 * @param string $repository The repository, owner/name.
-	 * @param int    $number     The issue number.
-	 * @param string $body       The comment text.
+	 * @param array{repository: string, number: int} $issue The issue: repository (owner/name) and number.
+	 * @param string                                $body  The comment text.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	public function comment(string $repository, int $number, string $body): void;
+	public function comment(array $issue, string $body): void;
 
 	/**
 	 * Parse a webhook delivery the caller has already verified (REQ-WHS-003).

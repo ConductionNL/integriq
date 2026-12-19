@@ -82,4 +82,31 @@ final class IssueWebhookReceiver {
 
 		return $outcome;
 	}//end apply()
+
+	/**
+	 * The answer to one delivery: 400 for a body that is not a GitHub event, 200 `skipped` for an
+	 * event type the sync does not handle, else the outcome of applying it through `$deliver`.
+	 *
+	 * @param array{headers: array<string, string>, body: string} $delivery The delivery's headers and raw body.
+	 * @param callable(callable(): InboundOutcome): mixed         $deliver  Runs the apply step under the gate's delivery accounting.
+	 *
+	 * @return array{status: int, data: array<string, mixed>} The HTTP status and the JSON body.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	public function answer(array $delivery, callable $deliver): array {
+		try {
+			$event = $this->parse(headers: $delivery['headers'], body: $delivery['body']);
+		} catch (InvalidArgumentException) {
+			return ['status' => 400, 'data' => ['error' => 'not a GitHub event']];
+		}
+
+		if ($event === null) {
+			return ['status' => 200, 'data' => ['result' => InboundOutcome::SKIPPED, 'reason' => 'event not synced']];
+		}
+
+		$outcome = $deliver(fn (): InboundOutcome => $this->apply(event: $event));
+
+		return ['status' => 200, 'data' => ['result' => $outcome->result, 'reason' => $outcome->reason]];
+	}//end answer()
 }//end class

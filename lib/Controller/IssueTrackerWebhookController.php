@@ -20,14 +20,11 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use InvalidArgumentException;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
-use OCA\Integriq\Service\IssueTrackerSync\InboundOutcome;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCA\Integriq\Service\IssueTrackerSync\IssueWebhookReceiver;
-use OCA\Integriq\Service\IssueTrackerSync\TrackerEvent;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
@@ -80,55 +77,41 @@ final class IssueTrackerWebhookController extends Controller {
 			return $identity;
 		}
 
-		$event = $this->eventOf(rawBody: $rawBody);
-		if ($event instanceof JSONResponse) {
-			return $event;
-		}
-
-		return $this->deliver(identity: $identity, event: $event);
-	}//end github()
-
-	/**
-	 * Apply the event under the gate's delivery accounting.
-	 *
-	 * @param mixed        $identity The identified sender, as the gate's identify() returned it.
-	 * @param TrackerEvent $event    The event.
-	 *
-	 * @return JSONResponse The outcome, or the gate's 503 when the change was not stored.
-	 */
-	private function deliver(mixed $identity, TrackerEvent $event): JSONResponse {
 		try {
-			$outcome = $this->gate->deliver(identity: $identity, operation: fn (): InboundOutcome => $this->receiver->apply(event: $event));
+			$answer = $this->receiver->answer(delivery: $this->delivery(rawBody: $rawBody), deliver: $this->deliverAs(identity: $identity));
 		} catch (Throwable $exception) {
 			return $this->gate->notStored(profile: WebhookProfilesInterface::GITHUB_ISSUES, reason: $exception->getMessage());
 		}
 
-		return new JSONResponse(['result' => $outcome->result, 'reason' => $outcome->reason]);
-	}//end deliver()
+		return new JSONResponse($answer['data'], $answer['status']);
+	}//end github()
 
 	/**
-	 * The event of a delivery, or the answer when there is none to apply: 400 for a body that is
-	 * not a GitHub event, 200 `skipped` for an event type the sync does not handle.
+	 * The delivery as the receiver reads it: GitHub's event and delivery headers and the raw body.
 	 *
 	 * @param string $rawBody The raw body.
 	 *
-	 * @return TrackerEvent|JSONResponse
+	 * @return array{headers: array<string, string>, body: string}
 	 */
-	private function eventOf(string $rawBody): TrackerEvent|JSONResponse {
-		try {
-			$event = $this->receiver->parse(
-				headers: [
-					'X-GitHub-Event' => (string) $this->request->getHeader('X-GitHub-Event'),
-					'X-GitHub-Delivery' => (string) $this->request->getHeader('X-GitHub-Delivery'),
-				],
-				body: $rawBody
-			);
-		} catch (InvalidArgumentException) {
-			return new JSONResponse(['error' => 'not a GitHub event'], 400);
-		}
+	private function delivery(string $rawBody): array {
+		$headers = [
+			'X-GitHub-Event' => (string) $this->request->getHeader('X-GitHub-Event'),
+			'X-GitHub-Delivery' => (string) $this->request->getHeader('X-GitHub-Delivery'),
+		];
 
-		return ($event ?? new JSONResponse(['result' => InboundOutcome::SKIPPED, 'reason' => 'event not synced']));
-	}//end eventOf()
+		return ['headers' => $headers, 'body' => $rawBody];
+	}//end delivery()
+
+	/**
+	 * Runs an apply step under the gate's delivery accounting for this sender.
+	 *
+	 * @param mixed $identity The identified sender, as the gate's identify() returned it.
+	 *
+	 * @return callable(callable): mixed
+	 */
+	private function deliverAs(mixed $identity): callable {
+		return fn (callable $operation): mixed => $this->gate->deliver(identity: $identity, operation: $operation);
+	}//end deliverAs()
 
 	/**
 	 * The raw request body, as signed.

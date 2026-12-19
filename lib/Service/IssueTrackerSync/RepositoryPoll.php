@@ -64,13 +64,6 @@ final class RepositoryPoll {
 	private ?PollScope $current = null;
 
 	/**
-	 * The time of the current run, for the cursor of an empty first backfill.
-	 *
-	 * @var integer
-	 */
-	private int $now = 0;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param InboundIssueSync    $inbound The inbound sync that writes a case.
@@ -87,18 +80,16 @@ final class RepositoryPoll {
 	/**
 	 * Poll one repository.
 	 *
-	 * @param PollScope $scope      The tracker and the configuration.
+	 * @param PollScope $scope      The tracker, the configuration and the time of this run.
 	 * @param string    $repository The repository, owner/name.
-	 * @param int       $now        The time of this run (Unix seconds).
 	 *
 	 * @return array{result: string, fetched: int, outcomes: array<string, int>, cursor: string|null, reason: string|null}
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
-	public function run(PollScope $scope, string $repository, int $now): array {
+	public function run(PollScope $scope, string $repository): array {
 		$this->current = $scope;
-		$this->now     = $now;
-		$since = $this->cursors->get(repository: $repository);
+		$since         = $this->cursors->get(repository: $repository);
 		try {
 			$issues = $this->fetch(repository: $repository, since: $since);
 		} catch (RequestBudgetPaused $paused) {
@@ -209,7 +200,7 @@ final class RepositoryPoll {
 		}
 
 		if ($applied['newest'] === null && $applied['failure'] === null) {
-			return gmdate('Y-m-d\TH:i:s\Z', $this->now);
+			return gmdate('Y-m-d\TH:i:s\Z', $this->scope()->now);
 		}
 
 		return $applied['newest'];

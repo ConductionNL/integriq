@@ -141,9 +141,8 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	/**
 	 * Write changed fields to one issue with `PATCH /repos/{owner}/{repo}/issues/{n}`.
 	 *
-	 * @param string               $repository The repository, owner/name.
-	 * @param int                  $number     The issue number.
-	 * @param array<string, mixed> $fields     GitHub's field names: title, body, state, state_reason, labels.
+	 * @param array{repository: string, number: int} $issue  The issue: repository (owner/name) and number.
+	 * @param array<string, mixed>                  $fields GitHub's field names: title, body, state, state_reason, labels.
 	 *
 	 * @return void
 	 *
@@ -151,20 +150,19 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	public function update(string $repository, int $number, array $fields): void {
+	public function update(array $issue, array $fields): void {
 		if ($fields === []) {
 			return;
 		}
 
-		$this->pager->send(method: 'PATCH', url: $this->repoUrl(repository: $repository).'/issues/'.$number, body: $fields);
+		$this->pager->send(url: $this->issueUrl(issue: $issue), request: ['method' => 'PATCH', 'json' => $fields]);
 	}//end update()
 
 	/**
 	 * Post a comment with `POST /repos/{owner}/{repo}/issues/{n}/comments`.
 	 *
-	 * @param string $repository The repository, owner/name.
-	 * @param int    $number     The issue number.
-	 * @param string $body       The comment text.
+	 * @param array{repository: string, number: int} $issue The issue: repository (owner/name) and number.
+	 * @param string                                $body  The comment text.
 	 *
 	 * @return void
 	 *
@@ -172,9 +170,20 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	public function comment(string $repository, int $number, string $body): void {
-		$this->pager->send(method: 'POST', url: $this->repoUrl(repository: $repository).'/issues/'.$number.'/comments', body: ['body' => $body]);
+	public function comment(array $issue, string $body): void {
+		$this->pager->send(url: $this->issueUrl(issue: $issue).'/comments', request: ['method' => 'POST', 'json' => ['body' => $body]]);
 	}//end comment()
+
+	/**
+	 * The API URL of one issue.
+	 *
+	 * @param array{repository: string, number: int} $issue The issue.
+	 *
+	 * @return string The URL.
+	 */
+	private function issueUrl(array $issue): string {
+		return $this->repoUrl(repository: $issue['repository']).'/issues/'.$issue['number'];
+	}//end issueUrl()
 
 	/**
 	 * Parse a webhook delivery the caller has already verified (REQ-WHS-003).

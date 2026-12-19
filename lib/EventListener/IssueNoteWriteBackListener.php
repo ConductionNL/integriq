@@ -21,8 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\EventListener;
 
 use OCA\Integriq\BackgroundJob\IssueWriteBackJob;
-use OCA\Integriq\Service\IssueTrackerSync\InboundWriteGuard;
-use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
+use OCA\Integriq\Service\IssueTrackerSync\IssueWriteBackEntries;
 use OCA\OpenRegister\Event\ObjectNoteAddedEvent;
 use OCA\OpenRegister\Service\Deferral\ListenerDeferralService;
 use OCP\EventDispatcher\Event;
@@ -47,33 +46,32 @@ final class IssueNoteWriteBackListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param IssueSyncSettings       $settings The stored configuration.
-	 * @param ListenerDeferralService $deferral Runs the write in a background job.
-	 * @param InboundWriteGuard       $guard    Tells a note of the inbound sync apart.
+	 * @param ListenerDeferralService $deferral Moves the comment's GitHub write out of the note's save.
+	 * @param IssueWriteBackEntries   $entries  Decides whether a note writes back.
 	 */
 	public function __construct(
-		private readonly IssueSyncSettings $settings,
 		private readonly ListenerDeferralService $deferral,
-		private readonly InboundWriteGuard $guard=new InboundWriteGuard(),
+		private readonly IssueWriteBackEntries $entries,
 	) {
 	}//end __construct()
 
 	/**
-	 * Handle a new note.
+	 * Handle a note added to an object.
 	 *
-	 * @param Event $event The event.
+	 * @param Event $event The event; only a public ObjectNoteAddedEvent counts.
 	 *
-	 * @return void
+	 * @return void Nothing; the comment is written by the deferred job.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function handle(Event $event): void {
-		if ($event instanceof ObjectNoteAddedEvent === false || $event->getVisibility() !== self::PUBLIC_VISIBILITY || $this->guard->active() === true) {
+		if ($event instanceof ObjectNoteAddedEvent === false || $event->getVisibility() !== self::PUBLIC_VISIBILITY) {
 			return;
 		}
 
-		if ($this->settings->current()->repositories !== []) {
-			$this->deferral->defer(jobClass: IssueWriteBackJob::class, entry: ['caseId' => $event->getObjectUuid(), 'noteId' => $event->getNoteId()]);
+		$entry = $this->entries->forNote(caseId: $event->getObjectUuid(), noteId: $event->getNoteId());
+		if ($entry !== null) {
+			$this->deferral->defer(jobClass: IssueWriteBackJob::class, entry: $entry);
 		}
 	}//end handle()
 }//end class

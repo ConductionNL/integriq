@@ -80,7 +80,7 @@ final class GitHubApiPager {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function getPage(string $url): array {
-		$response = $this->call(method: 'GET', url: $url, options: []);
+		$response = $this->call(url: $url, options: []);
 
 		return [self::decode(response: $response), $this->nextLink(link: $response->getHeaderLine('Link'))];
 	}//end getPage()
@@ -88,9 +88,8 @@ final class GitHubApiPager {
 	/**
 	 * Send one write (PATCH or POST) with a JSON body under the same token and budget as a read.
 	 *
-	 * @param string               $method The HTTP method.
-	 * @param string               $url    The API URL.
-	 * @param array<string, mixed> $body   The JSON body.
+	 * @param string                                       $url     The API URL.
+	 * @param array{method: string, json: array<mixed>}    $request The HTTP method and the JSON body.
 	 *
 	 * @return array<mixed> The decoded answer.
 	 *
@@ -98,26 +97,27 @@ final class GitHubApiPager {
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
-	public function send(string $method, string $url, array $body): array {
-		return self::decode(response: $this->call(method: $method, url: $url, options: ['json' => $body]));
+	public function send(string $url, array $request): array {
+		return self::decode(response: $this->call(url: $url, options: $request));
 	}//end send()
 
 	/**
 	 * One request after the budget check; the answer's rate-limit headers feed the budget.
 	 *
-	 * @param string               $method  The HTTP method.
 	 * @param string               $url     The API URL.
-	 * @param array<string, mixed> $options Extra Guzzle options.
+	 * @param array<string, mixed> $options Extra Guzzle options, plus `method` (default GET).
 	 *
 	 * @return ResponseInterface The answer.
 	 *
 	 * @throws RequestBudgetPaused When the budget is under its floor.
 	 */
-	private function call(string $method, string $url, array $options): ResponseInterface {
+	private function call(string $url, array $options): ResponseInterface {
 		if ($this->budget !== null && $this->budget->mayCall(now: time()) === false) {
 			throw new RequestBudgetPaused(message: (string) $this->pauseReason);
 		}
 
+		$method = (string) ($options['method'] ?? 'GET');
+		unset($options['method']);
 		$response          = $this->client->request($method, $url, ['headers' => $this->headers()] + $options);
 		$this->pauseReason = $this->budget?->observe(headers: $response->getHeaders()) ?? $this->pauseReason;
 

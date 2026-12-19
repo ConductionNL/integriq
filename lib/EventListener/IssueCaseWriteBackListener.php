@@ -21,9 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\EventListener;
 
 use OCA\Integriq\BackgroundJob\IssueWriteBackJob;
-use OCA\Integriq\Service\IssueTrackerSync\CaseChangeDetector;
-use OCA\Integriq\Service\IssueTrackerSync\InboundWriteGuard;
-use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
+use OCA\Integriq\Service\IssueTrackerSync\IssueWriteBackEntries;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Service\Deferral\ListenerDeferralService;
 use OCP\EventDispatcher\Event;
@@ -42,16 +40,12 @@ final class IssueCaseWriteBackListener implements IEventListener {
 	/**
 	 * Constructor.
 	 *
-	 * @param IssueSyncSettings       $settings The stored configuration.
-	 * @param CaseChangeDetector      $detector Finds the fields that write back.
-	 * @param ListenerDeferralService $deferral Runs the write in a background job.
-	 * @param InboundWriteGuard       $guard    Tells a save of the inbound sync apart.
+	 * @param IssueWriteBackEntries   $entries  Decides what of an update writes back.
+	 * @param ListenerDeferralService $deferral Moves the GitHub write out of the user's save.
 	 */
 	public function __construct(
-		private readonly IssueSyncSettings $settings,
-		private readonly CaseChangeDetector $detector,
+		private readonly IssueWriteBackEntries $entries,
 		private readonly ListenerDeferralService $deferral,
-		private readonly InboundWriteGuard $guard=new InboundWriteGuard(),
 	) {
 	}//end __construct()
 
@@ -65,17 +59,12 @@ final class IssueCaseWriteBackListener implements IEventListener {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function handle(Event $event): void {
-		if ($event instanceof ObjectUpdatedEvent === false || $event->getOldObject() === null || $this->guard->active() === true) {
+		if ($event instanceof ObjectUpdatedEvent === false || $event->getOldObject() === null) {
 			return;
 		}
 
-		$config = $this->settings->current();
-		if ($config->repositories === []) {
-			return;
-		}
-
-		$before = (array) $event->getOldObject()->getObject();
-		$change = $this->detector->detect(config: $config, before: $before, after: (array) $event->getNewObject()->getObject());
+		$versions = ['before' => (array) $event->getOldObject()->getObject(), 'after' => (array) $event->getNewObject()->getObject()];
+		$change   = $this->entries->forUpdate(versions: $versions);
 		if ($change !== null) {
 			$this->deferral->defer(jobClass: IssueWriteBackJob::class, entry: $change);
 		}
