@@ -93,6 +93,7 @@ class DecisionTranslatorTest extends TestCase {
 		unset($payload['besluittype']);
 
 		$this->expectException(ZgwLiteralLeakException::class);
+		$this->expectExceptionMessage('missing required field "besluittype"');
 		$this->translator->translateToV16(payload: $payload);
 	}//end testMissingRequiredFieldThrowsLiteralLeak()
 
