@@ -350,6 +350,7 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **WHEN** the synchronization runs
 - **THEN** it reads the two records from one page
 - **AND** no request is sent to the source's location
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testAMockSourceAnswersFromItsConfigurationWithoutACall` (phpunit); the canned records come back as one complete page and the call service is never reached
 
 #### Scenario: a mock source that stopped carrying a record
 
@@ -364,3 +365,4 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **GIVEN** a source whose `configuration.mock` is absent or false
 - **WHEN** a synchronization over it runs
 - **THEN** the source's location is called as before
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testALiveSourceStillCallsOut` (phpunit); a source with the flag off still reaches the call service
