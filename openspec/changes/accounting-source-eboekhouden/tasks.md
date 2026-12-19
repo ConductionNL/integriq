@@ -1,0 +1,26 @@
+# Tasks: accounting-source-eboekhouden
+
+## 1. Ground truth
+
+- [x] 1.1 Read the vendor's OpenAPI document and list the endpoints, auth, paging, filters and rate limit. Verify: the table in `proposal.md` cites <https://api.e-boekhouden.nl/openapi/v1.json>.
+  - Done 19 Dec 2026 from `e-Boekhouden API v1` (OpenAPI 3.1.1).
+- [ ] 1.2 Record real answers from a test administration (one of each mutation type, a 401, a 429) and pin the sign rules of D6. Verify: fixtures under `tests/fixtures/eboekhouden/recorded/` with no token and no real relation data.
+  - Needs an e-Boekhouden test administration and API token; Ruben's.
+
+## 2. Contract and adapter
+
+- [ ] 2.1 `AccountingSourceInterface`, `Cursor`, `UnsupportedBySource` under `lib/Service/Adapter/Saas/Accounting/`. Verify: PHPUnit on a fake source.
+- [ ] 2.2 `EBoekhoudenClient` with the method allowlist, session login/renew/revoke and `Retry-After` handling. Verify: PHPUnit for REQ-ACS-002 and both REQ-ACS-003 rate-limit cases with a mocked HTTP client.
+- [ ] 2.3 `EBoekhoudenSource`: mapping of ledgers, relations, mutations (D6) and balances, `sourceRef` and content hash. Verify: PHPUnit for REQ-ACS-001 and the re-run scenario of REQ-ACS-003 against `tests/fixtures/eboekhouden/documented/`.
+- [ ] 2.4 Credential handling and `withholdBodies` on the `eboekhouden` connection. Verify: PHPUnit for REQ-ACS-004.
+
+## 3. Template and screen
+
+- [ ] 3.1 Seed the `eboekhouden` source template (base URL, no organisation values, disabled). Verify: seed PHPUnit and the catalogue golden hashes.
+- [ ] 3.2 Draw the connection settings board on identity.conduction.nl/screens (API token, administration, cursor, last pull, re-pull a period). Verify: board link in this task.
+- [ ] 3.3 Build the screen from the board. Verify: Playwright against a mock-mode source.
+
+## 4. Close out
+
+- [ ] 4.1 Strings in every shipped locale. Verify: the l10n checks.
+- [ ] 4.2 Archive. Verify: `openspec validate accounting-source-eboekhouden --strict`.
