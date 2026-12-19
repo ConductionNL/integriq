@@ -23,12 +23,14 @@ pass runs it once.
 - WHEN learniq dispatches `ExchangeJobRequestedEvent` for target `bron-rod`, direction `export`
 - THEN a `job` row exists with `jobClass` `OCA\Integriq\Service\Job\ExchangeJobAction`, `exchangeTarget` `bron-rod`, `ownerApp` `learniq`, `singleRun` true, `isEnabled` true and `exchangeStatus` `queued`
 - AND the event's `getJobId()` returns that row's uuid
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testAnAppAsksIntegriqToCarryARodExport` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown target is refused
 - GIVEN integriq is installed
 - WHEN an app dispatches `ExchangeJobRequestedEvent` for target `fax`
 - THEN no job row is created
 - AND the event carries the refusal code `target-unknown`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testAnUnknownTargetIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a direction the target does not support is refused
 - GIVEN integriq is installed
@@ -146,6 +148,7 @@ direction MUST fail the job with `no-handler` without asking the gate.
 - GIVEN an exchange job for `surfconext`
 - WHEN the job runs
 - THEN `exchangeStatus` is `failed` with `no-handler` and no gate event is dispatched
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobRunnerTest.php::testATargetWithoutAnAdapter` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an SWV hand-off without a receiver
 - GIVEN an `swv` export job whose scope has no `receiverId`
@@ -168,6 +171,7 @@ from the generic dead letter screen MUST resubmit it.
 - WHEN an authorised user resubmits it
 - THEN a new enabled exchange job exists whose scope `recordIds` holds only that record
 - AND the rejection is `replayed`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeRejectionServiceTest.php::testResubmitARejection` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the resubmission is rejected again
 - GIVEN a resubmission job for rejection R
@@ -179,6 +183,7 @@ from the generic dead letter screen MUST resubmit it.
 - GIVEN a rejection in status `failed`
 - WHEN a user waives it with an empty reason
 - THEN the request is refused with 400 and the rejection stays `failed`
+- @e2e exclude covered by `tests/Unit/Controller/ExchangeControllerTest.php::testWaiveWithoutAReason` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-007: The vocabulary ships as integriq seed rows
 Integriq MUST seed, as `mapping` rows, the 23 learniq mapping profiles under the slugs listed in
@@ -215,6 +220,7 @@ with at most 200 rows per call. Resubmit and waive MUST require `exchange.resubm
 - GIVEN a job owned by `dossiq`
 - WHEN `GET /api/exchange/jobs/{id}?ownerApp=learniq` is called
 - THEN the response is 404
+- @e2e exclude covered by `tests/Unit/Controller/ExchangeControllerTest.php::testAnotherAppsJob` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-009: A terminal job raises a concluded event
 After a run ends `succeeded`, `partial`, `failed` or `refused`, integriq MUST dispatch
