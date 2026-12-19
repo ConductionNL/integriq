@@ -76,6 +76,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` runs
 - **THEN** the request is routed to that endpoint and a CORS-decorated response
   is returned.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testTheServedAnswerIsConvertedAndGetsItsHeaders` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no matching endpoint returns 404
 
@@ -83,6 +84,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` runs
 - **THEN** the response is HTTP 404 with a localised "No matching endpoint"
   message.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testNoMatchAndAnAmbiguousMatchAreRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ambiguous match returns 409
 
@@ -97,6 +99,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` finishes
 - **THEN** the response is converted to an `XMLResponse` preserving status and
   headers.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testTheServedAnswerIsConvertedAndGetsItsHeaders` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: OPTIONS preflight carries configured CORS headers
 
@@ -104,6 +107,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `preflightedCors` runs
 - **THEN** the response carries the configured Allow-Methods / Allow-Headers /
   Max-Age and `Access-Control-Allow-Credentials: false`.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testPreflightedCorsEchoesTheOriginAndAdvertisesTheConfiguredPolicy` (phpunit); backend behaviour with no browser surface
 
 **Notes:**
 - `getPathParameters` (controller) and `buildPaginationUrl` are helpers of this
@@ -131,6 +135,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
   `targetType` `register/schema`, and a standard method
 - **WHEN** `isSimpleEndpoint` is evaluated
 - **THEN** it returns true and the request bypasses `EndpointService`.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testASimpleEndpointTakesTheFastPath` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: simple GET collection is paginated
 
@@ -138,6 +143,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
 - **WHEN** `handleSimpleSchemaRequest` runs
 - **THEN** objects are returned paginated with `count`, `results`, and
   `next`/`previous` links where applicable.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testACollectionAnswersCountResultsAndPageLinks` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: simple POST creates and returns 201
 
@@ -151,6 +157,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
 - **WHEN** the fast path runs
 - **THEN** it logs the misconfiguration and returns HTTP 500 with a descriptive
   error.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testAMisconfiguredTargetAnswersFiveHundred` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: mutating request without id returns 400
 
