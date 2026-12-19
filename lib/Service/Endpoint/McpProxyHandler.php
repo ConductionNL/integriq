@@ -29,7 +29,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\Endpoint;
 
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\RateLimit\InboundRateLimitService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\IOutput;
@@ -92,12 +92,12 @@ class McpProxyHandler {
 	/**
 	 * Constructor.
 	 *
-	 * @param CallService             $calls      The outbound path, relaying the answer.
+	 * @param CallServiceInterface    $calls      The outbound path, relaying the answer.
 	 * @param InboundRateLimitService $limits     The limiter the consumer rate limit uses.
 	 * @param LoggerInterface         $logger     The logger.
 	 */
 	public function __construct(
-		private readonly CallService $calls,
+		private readonly CallServiceInterface $calls,
 		private readonly InboundRateLimitService $limits,
 		private readonly LoggerInterface $logger,
 	) {

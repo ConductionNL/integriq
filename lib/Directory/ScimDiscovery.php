@@ -90,6 +90,30 @@ final class ScimDiscovery {
 	}//end serviceProviderConfig()
 
 	/**
+	 * The SCIM ResourceTypes.
+	 *
+	 * @var array
+	 */
+	private const RESOURCE_TYPES = [
+		[
+			'schemas' => [self::RESOURCE_TYPE_SCHEMA],
+			'id' => 'User',
+			'name' => 'User',
+			'endpoint' => '/Users',
+			'schema' => ScimProvisioningService::USER_SCHEMA,
+			'meta' => ['resourceType' => 'ResourceType'],
+		],
+		[
+			'schemas' => [self::RESOURCE_TYPE_SCHEMA],
+			'id' => 'Group',
+			'name' => 'Group',
+			'endpoint' => '/Groups',
+			'schema' => ScimProvisioningService::GROUP_SCHEMA,
+			'meta' => ['resourceType' => 'ResourceType'],
+		],
+	];
+
+	/**
 	 * The resource types this server serves.
 	 *
 	 * @return array<int,array<string,mixed>> The ResourceTypes.
@@ -97,24 +121,7 @@ final class ScimDiscovery {
 	 * @spec openspec/changes/archive/2026-10-07-directory-and-group-sync/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
 	 */
 	public function resourceTypes(): array {
-		return [
-			[
-				'schemas' => [self::RESOURCE_TYPE_SCHEMA],
-				'id' => 'User',
-				'name' => 'User',
-				'endpoint' => '/Users',
-				'schema' => ScimProvisioningService::USER_SCHEMA,
-				'meta' => ['resourceType' => 'ResourceType'],
-			],
-			[
-				'schemas' => [self::RESOURCE_TYPE_SCHEMA],
-				'id' => 'Group',
-				'name' => 'Group',
-				'endpoint' => '/Groups',
-				'schema' => ScimProvisioningService::GROUP_SCHEMA,
-				'meta' => ['resourceType' => 'ResourceType'],
-			],
-		];
+		return self::RESOURCE_TYPES;
 
 	}//end resourceTypes()
 

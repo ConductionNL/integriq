@@ -52,6 +52,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
  * rejection reasons, credential-endpoint failures, and revocation failures.
  *
  * @covers \OCA\Integriq\Service\EudiCredentialOfferService
+ * @covers \OCA\Integriq\Service\EudiOfferInput
  * @uses   \OCA\Integriq\Service\EudiIssuerKeyService
  * @uses   \OCA\Integriq\Service\EudiStatusListService
  * @uses   \OCA\Integriq\Service\WebhookSignatureService

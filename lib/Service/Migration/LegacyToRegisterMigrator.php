@@ -728,16 +728,13 @@ class LegacyToRegisterMigrator implements LegacyToRegisterMigratorInterface {
 				continue;
 			}
 
-			// Detect JSON-typed columns by attempted decode (legacy mappers used $this->addType($field, 'json')).
-			if (is_string($value) === true && $value !== '' && ($value[0] === '{' || $value[0] === '[')) {
+			// JSON-typed columns are detected by attempted decode (legacy mappers used $this->addType($field, 'json')).
+			$decoded = null;
+			if (is_string($value) === true && in_array(substr($value, 0, 1), ['{', '['], true) === true) {
 				$decoded = json_decode($value, true);
-				if (json_last_error() === JSON_ERROR_NONE) {
-					$body[$this->toCamelCase(snake: $col)] = $decoded;
-					continue;
-				}
 			}
 
-			$body[$this->toCamelCase(snake: $col)] = $value;
+			$body[$this->toCamelCase(snake: $col)] = ($decoded ?? $value);
 		}
 
 		if ($hasSyncBranching === true) {

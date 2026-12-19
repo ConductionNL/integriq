@@ -68,6 +68,44 @@ class WebhookCtiProvider implements CtiProviderInterface {
 	}//end getProviderId()
 
 	/**
+	 * The JSON Schema fragment for the binding configuration.
+	 *
+	 * @var array
+	 */
+	private const CONFIG_SCHEMA = [
+		'type'       => 'object',
+		'properties' => [
+			'signatureSecret' => [
+				'type'        => 'string',
+				'title'       => 'Signature secret',
+				'description' => 'HMAC secret the phone system signs the request body with. '
+					.'Preferred over a shared secret, because a signature covers the body as well as the caller.',
+			],
+			'sharedSecret'    => [
+				'type'        => 'string',
+				'title'       => 'Shared secret',
+				'description' => 'Used when the phone system cannot sign: the value it must send in X-Api-Key. '
+					.'One of the two is required.',
+			],
+			'eventsPath'      => [
+				'type'        => 'string',
+				'title'       => 'Events path',
+				'description' => 'Dotted path to the list of events in the payload. Leave empty when the body is one event.',
+			],
+			'fieldMapping'    => [
+				'type'        => 'object',
+				'title'       => 'Field mapping',
+				'description' => 'Our field name to the vendor dotted path: kind, callId, callerNumber, agentId, at, durationSeconds.',
+			],
+			'kindMapping'     => [
+				'type'        => 'object',
+				'title'       => 'Kind mapping',
+				'description' => 'The vendor word for each call kind, such as alerting to ringing. A kind that maps to none of ours is dropped.',
+			],
+		],
+	];
+
+	/**
 	 * What this binding needs configured.
 	 *
 	 * @return array<string, mixed> The JSON Schema fragment.
@@ -75,38 +113,7 @@ class WebhookCtiProvider implements CtiProviderInterface {
 	 * @spec openspec/changes/archive/2026-11-24-kcc-cti-adapter/specs/kiss-kcc-bridge/spec.md#requirement-a-telephony-provider-seam-with-a-verified-webhook-req-005
 	 */
 	public function getConfigSchema(): array {
-		return [
-			'type'       => 'object',
-			'properties' => [
-				'signatureSecret' => [
-					'type'        => 'string',
-					'title'       => 'Signature secret',
-					'description' => 'HMAC secret the phone system signs the request body with. '
-						.'Preferred over a shared secret, because a signature covers the body as well as the caller.',
-				],
-				'sharedSecret'    => [
-					'type'        => 'string',
-					'title'       => 'Shared secret',
-					'description' => 'Used when the phone system cannot sign: the value it must send in X-Api-Key. '
-						.'One of the two is required.',
-				],
-				'eventsPath'      => [
-					'type'        => 'string',
-					'title'       => 'Events path',
-					'description' => 'Dotted path to the list of events in the payload. Leave empty when the body is one event.',
-				],
-				'fieldMapping'    => [
-					'type'        => 'object',
-					'title'       => 'Field mapping',
-					'description' => 'Our field name to the vendor dotted path: kind, callId, callerNumber, agentId, at, durationSeconds.',
-				],
-				'kindMapping'     => [
-					'type'        => 'object',
-					'title'       => 'Kind mapping',
-					'description' => 'The vendor word for each call kind, such as alerting to ringing. A kind that maps to none of ours is dropped.',
-				],
-			],
-		];
+		return self::CONFIG_SCHEMA;
 
 	}//end getConfigSchema()
 

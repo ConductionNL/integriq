@@ -36,7 +36,7 @@ namespace OCA\Integriq\Service\Tables;
 use OCA\Integriq\Exception\TablesNotFoundException;
 use OCA\Integriq\Exception\TablesPermissionDeniedException;
 use OCA\Integriq\Exception\TablesUpstreamException;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\Helper\OcsApi;
 use OCA\Integriq\Service\Helper\OcsApiDispatcher;
 use OCA\Integriq\Service\Helper\OcsPayload;
@@ -62,12 +62,12 @@ class TablesOcsClient implements TablesClientInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param CallService $callService The shared HTTP dispatcher (CallLog, rate-limit,
+	 * @param CallServiceInterface $callService The shared HTTP dispatcher (CallLog, rate-limit,
 	 *                                 brokered-credential resolution — all inherited).
 	 * @param LoggerInterface $logger Logger for upstream-failure diagnostics.
 	 */
 	public function __construct(
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
