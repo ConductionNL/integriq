@@ -267,6 +267,9 @@ class SamlServiceProviderAdapterTest extends TestCase {
 		}
 
 		$this->assertSame(expected: ['urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard'], actual: $classRefs);
+		$contexts = $request->getElementsByTagNameNS(SamlStubIdentityProvider::NS_SAMLP, 'RequestedAuthnContext');
+		$this->assertSame(expected: 1, actual: $contexts->length);
+		$this->assertSame(expected: 'minimum', actual: $contexts->item(0)->getAttribute('Comparison'), message: 'one floor spelling is asked as a minimum');
 	}
 
 	/**

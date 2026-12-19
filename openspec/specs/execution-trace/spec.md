@@ -69,6 +69,7 @@ call steps interleave between rule steps).
 - **WHEN** the pipeline reaches it during a traced execution
 - **THEN** a step with `status: 'skipped'` is appended, matching
   `rule-pipeline` REQ-RULE-001's existing skip behaviour (no data mutation)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesEmitsOrderedStepsIncludingSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: step order reflects real execution sequence
 
