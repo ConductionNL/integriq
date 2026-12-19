@@ -354,24 +354,35 @@ class JwksResolver {
 	 * @return ObjectEntity The source.
 	 */
 	private function adHocSource(array $parts, string $ownerUuid): ObjectEntity {
-		$location = $parts['scheme'] . '://' . $parts['host'];
-		if (isset($parts['port']) === true) {
-			$location .= ':' . $parts['port'];
-		}
-
 		$source = new ObjectEntity();
 		$source->setUuid($this->profile->sourceUuidPrefix . $ownerUuid);
 		$source->setObject(
 			[
 				'name' => $this->profile->sourceName,
 				'isEnabled' => true,
-				'location' => $location,
+				'location' => $this->locationOf(parts: $parts),
 			]
 		);
 
 		return $source;
 
 	}//end adHocSource()
+
+	/**
+	 * The scheme, host and optional port of a parsed URL.
+	 *
+	 * @param array<string,mixed> $parts The parsed URL
+	 *
+	 * @return string The location
+	 */
+	private function locationOf(array $parts): string {
+		$location = $parts['scheme'] . '://' . $parts['host'];
+		if (isset($parts['port']) === true) {
+			$location .= ':' . $parts['port'];
+		}
+
+		return $location;
+	}//end locationOf()
 
 	/**
 	 * The path and query of the address.

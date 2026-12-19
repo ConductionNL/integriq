@@ -102,7 +102,23 @@ final class HtmlSanitizer {
 	 * @spec openspec/specs/mail-intake/spec.md#requirement-a-mailbox-is-a-source-and-a-message-is-an-object-req-mail-001
 	 */
 	public static function isScriptUrl(string $value): bool {
-		$decoded = (string)preg_replace_callback(
+		$decoded = self::numericEntitiesDecoded(value: $value);
+		$decoded = html_entity_decode($decoded, (ENT_QUOTES | ENT_HTML5), 'UTF-8');
+		$decoded = strtolower((string)preg_replace('/[\x00-\x20\x7f]+/', '', $decoded));
+
+		return (preg_match('/^(javascript|vbscript|data):/', $decoded) === 1);
+
+	}//end isScriptUrl()
+
+	/**
+	 * Decode the numeric character references (decimal and hex) of a value.
+	 *
+	 * @param string $value The value
+	 *
+	 * @return string The value with each reference replaced by its character
+	 */
+	private static function numericEntitiesDecoded(string $value): string {
+		return (string)preg_replace_callback(
 			'/&#(x[0-9a-f]+|[0-9]+);?/i',
 			static function (array $match): string {
 				$code = (int)$match[1];
@@ -114,11 +130,6 @@ final class HtmlSanitizer {
 			},
 			$value
 		);
-		$decoded = html_entity_decode($decoded, (ENT_QUOTES | ENT_HTML5), 'UTF-8');
-		$decoded = strtolower((string)preg_replace('/[\x00-\x20\x7f]+/', '', $decoded));
-
-		return (preg_match('/^(javascript|vbscript|data):/', $decoded) === 1);
-
-	}//end isScriptUrl()
+	}//end numericEntitiesDecoded()
 
 }//end class
