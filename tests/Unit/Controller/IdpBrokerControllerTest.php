@@ -68,6 +68,26 @@ class IdpBrokerControllerTest extends TestCase {
 	}//end request()
 
 	/**
+	 * The controller under test, with mocked collaborators except those given.
+	 *
+	 * @param IRequest $request The request.
+	 * @param EnvelopeExchangeService $service The exchange service.
+	 * @param LoggerInterface $logger The logger.
+	 *
+	 * @return IdpBrokerController The controller.
+	 */
+	private function controllerWith(IRequest $request, EnvelopeExchangeService $service, LoggerInterface $logger): IdpBrokerController {
+		return new IdpBrokerController(
+			'integriq',
+			$request,
+			$service,
+			$this->createMock(IdpLoginService::class),
+			$this->createMock(IL10N::class),
+			$logger
+		);
+	}//end controllerWith()
+
+	/**
 	 * A successful exchange returns the envelope and nothing else.
 	 *
 	 * @return void
@@ -160,16 +180,9 @@ class IdpBrokerControllerTest extends TestCase {
 			)
 		);
 
-		$controller = new IdpBrokerController(
-			'integriq',
-			$this->request('Bearer s3cret', ['code' => 'one-time-code', 'consumer' => 'portaliq']),
-			$service,
-			$this->createMock(IdpLoginService::class),
-			$this->createMock(IL10N::class),
-			$logger
-		);
+		$request = $this->request('Bearer s3cret', ['code' => 'one-time-code', 'consumer' => 'portaliq']);
 
-		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->exchange()->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $this->controllerWith($request, $service, $logger)->exchange()->getStatus());
 
 	}//end testARefusedRedemptionIsAuditLoggedWithoutTheCode()
 
