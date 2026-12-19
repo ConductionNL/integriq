@@ -88,11 +88,13 @@ message.
 - GIVEN a DUO retour with `signaalcode: 0` (accepted) and a valid `kenmerk`
 - WHEN `RodAcknowledgementTranslator::translate()` is called
 - THEN `RodAcknowledgementReceivedEvent` SHALL be dispatched with `accepted: true`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodAcknowledgementTranslatorTest.php::testAcceptedAcknowledgementTranslatesAcceptedTrue` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a rejection signaalcode dispatches an event with accepted false and the reason
 - GIVEN a DUO retour with a non-zero `signaalcode` and a description
 - WHEN translated
 - THEN the event SHALL carry `accepted: false`, the `signaalcode`, and `signaalOmschrijving` unchanged
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodAcknowledgementTranslatorTest.php::testRejectionSignaalcodeTranslatesAcceptedFalse` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a retour with no kenmerk is rejected before any event
 - GIVEN a retour with an empty `kenmerk`
@@ -146,6 +148,7 @@ clean no-op.
 - GIVEN a complete inschrijving push against the `log` provider
 - WHEN `RodService::sendBericht()` completes
 - THEN a `rod_message` record SHALL be persisted with `direction: outbound`, `status: sent`, and the provider-returned `ref`
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testSuccessfulSendPersistsSentRecordWithHashedBsn` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed outbound send persists a failed record and is retried later
 - GIVEN an `edukoppeling` provider that raises `RodProviderException` on send
@@ -241,6 +244,7 @@ thrown or stored. Translation failures MUST name fields, never values.
 - GIVEN a `bron-rod` job whose send fails
 - WHEN the dispatcher records the rejection
 - THEN the rejection holds a code and field names only
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodPersonalNumberLeakTest.php::testAnExchangeRejectionCarriesNoNumber` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The retour acts as the ROD connection's account (REQ-020)
 

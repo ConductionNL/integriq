@@ -50,3 +50,4 @@ Integriq MUST ship a live `UwlrResultImportClient` and bind it when the supplier
 - GIVEN a live source whose credential the supplier refuses
 - WHEN the import runs
 - THEN no results are written and the source shows the refusal
+- @e2e exclude covered by `tests/Unit/Adapters/Lvs/UwlrResultImportClientHttpTest.php::testARefusedCredentialStopsTheBatch` (phpunit); backend behaviour with no browser surface

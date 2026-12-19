@@ -60,6 +60,7 @@ consumer, and the chosen tier. The chosen tier MUST exist in the product's
 - GIVEN an `api_product` with a `free` tier where `requiresApproval` is absent (falsy)
 - WHEN a Consumer subscribes at the `free` tier
 - THEN an `api_product_subscription` is created with `status: active` and HTTP 201 is returned
+- @e2e exclude covered by `tests/Unit/Controller/ProductSubscriptionsControllerTest.php::testSubscribeToNoApprovalTierActivatesImmediately` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: subscribing to an unknown tier is rejected
 
@@ -248,6 +249,7 @@ metadata address.
 - GIVEN a consumer with a push subscription on `publications`
 - WHEN an administrator revokes its product subscription and a publication is created
 - THEN no delivery is made to the consumer's sink
+- @e2e exclude covered by `tests/Unit/Service/EventServiceProductHoldTest.php::testARevokedConsumerStopsReceiving` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: over quota waits
 - GIVEN a consumer whose tier quota for the day is spent

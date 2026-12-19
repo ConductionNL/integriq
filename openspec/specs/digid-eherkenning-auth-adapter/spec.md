@@ -337,6 +337,7 @@ the envelope. A read followed by a separate delete SHALL NOT be used.
 - **WHEN** it is redeemed twice
 - **THEN** the first redemption SHALL return the envelope
 - **AND** the second SHALL be refused as unknown, expired or already redeemed
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testACodeRedeemsExactlyOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A jti is burnt on first verification
 
@@ -361,6 +362,7 @@ which looks like nothing at all.
 - **GIVEN** a tenant alias mapping its identity provider's level spelling onto `hoog`
 - **WHEN** an assertion carries that spelling
 - **THEN** the envelope's `trust` claim SHALL be `high`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testATenantAliasMapsAnUnknownSpelling` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unaliased unknown spelling is refused
 

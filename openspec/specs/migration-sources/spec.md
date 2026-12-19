@@ -93,6 +93,7 @@ consumes these and integriq draws no conclusion from them.
 - GIVEN a source that stops answering halfway through pagination
 - WHEN the pass ends
 - THEN it reports the read as incomplete, and the partial count is labelled as partial
+- @e2e exclude covered by `tests/Unit/Migration/MigrationSourceRegistryTest.php::testATruncatedReadSaysTruncatedNotSmall` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Every yielded record carries its foreign identity (REQ-MSA-005)
 

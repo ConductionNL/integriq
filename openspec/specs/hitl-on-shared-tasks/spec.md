@@ -107,6 +107,7 @@ left unnotified and never notified twice.
 - **GIVEN** a suspension whose mirror is created and offered to the approver group
 - **WHEN** the approval_request is announced
 - **THEN** integriq sends no notification of its own
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTaskFirstTest.php::testTheMirrorIsOfferedToThePoolAndTheImperativeNotificationIsSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a refused offer falls back to integriq's notification
 

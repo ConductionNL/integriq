@@ -29,6 +29,7 @@ Before integriq sends a message to a person, it MUST ask `OptOutRegistry` for a 
 - **WHEN** `DigitalPostSendRequestedEvent` arrives with category `case-update` and that case
 - **THEN** the provider is not called
 - **AND** the event is handled with refusal code `opted-out`
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testADigitalPostCaseUpdateToAnOptedOutRecipientIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A digital post besluit goes out despite an opt-out
 
@@ -36,6 +37,7 @@ Before integriq sends a message to a person, it MUST ask `OptOutRegistry` for a 
 - **WHEN** `DigitalPostSendRequestedEvent` arrives with category `besluit`
 - **THEN** the provider sends the letter without an unsubscribe link
 - **AND** the opt-out log holds an `override` entry
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testADigitalPostBesluitGoesOutDespiteAnOptOut` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Sibling apps ask through a public decision event (REQ-OOA-002)
 
@@ -47,6 +49,7 @@ integriq MUST publish `OCA\Integriq\Event\OutboundSendDecisionRequestedEvent` an
 - **WHEN** OpenRegister dispatches the event with the five addresses and category `service`
 - **THEN** the event is handled
 - **AND** two decisions read `send: false` with code `opted-out` and three read `send: true` with code `allowed`
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutRegistryTest.php::testABatchIsAnsweredPerRecipient` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The answer does not depend on who asks
 
@@ -60,6 +63,7 @@ integriq MUST publish `OCA\Integriq\Event\OutboundSendDecisionRequestedEvent` an
 - **GIVEN** the opt-out table cannot be read
 - **WHEN** a sibling app dispatches the event
 - **THEN** the event is not handled
+- @e2e exclude covered by `tests/Unit/EventListener/OutboundSendDecisionRequestedListenerTest.php::testAListenerFailureLeavesTheEventUnhandled` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Sibling apps record wishes through a public change event (REQ-OOA-003)
 
@@ -83,6 +87,7 @@ integriq MUST publish `OCA\Integriq\Event\OptOutChangeRequestedEvent` and MUST r
 - **GIVEN** a row recorded with `legacyRef` `pq-123`
 - **WHEN** the event arrives again with `legacyRef` `pq-123`
 - **THEN** the table gains no row and the event returns the existing id
+- @e2e exclude covered by `tests/Unit/EventListener/OutboundSendDecisionRequestedListenerTest.php::testOptOutChangeMigratedRecordIsWrittenOnce` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The exempt categories are a fixed floor (REQ-OOA-004)
 
@@ -112,6 +117,7 @@ When a request sets `requiresConsent`, integriq MUST allow a recipient only when
 - **GIVEN** an `opted-in` row on list `nieuws` for `jan@example.nl`
 - **WHEN** pipelinq asks for a `marketing` email to `jan@example.nl` with no list ref
 - **THEN** the decision reads `send: false` with code `no-consent`
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutRegistryTest.php::testAListConsentDoesNotOpenTheChannel` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An imported consent does not permit a send
 
@@ -136,6 +142,7 @@ For a non-exempt decision, integriq MUST return unsubscribe material: a link, a 
 - **WHEN** a mail provider posts `List-Unsubscribe=One-Click` to it
 - **THEN** the answer is 200 with no redirect
 - **AND** the table holds an `opted-out` row for that address and channel
+- @e2e exclude covered by `tests/Unit/Outbound/UnsubscribeLinkTest.php::testAOneClickPostIsRecordedAsOneClick` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The SMS text is short
 
@@ -175,6 +182,7 @@ When the channel is digital post and the recipient is a BSN, integriq MUST store
 - **GIVEN** a digital post `case-update` to BSN `999993653`
 - **WHEN** the recipient follows the link and confirms
 - **THEN** the table row's address starts with `bsn:` and does not contain `999993653`
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutRegistryTest.php::testADigitalPostOptOutHoldsNoBsn` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A direct reply to a citizen's message passes an opt-out (REQ-OOA-009)
 
@@ -242,6 +250,7 @@ integriq MUST store a purpose on every opt-out and consent row and MUST read it 
 - **WHEN** the same address opts out on the same channel with an empty purpose
 - **THEN** the table holds two rows for that address and channel
 - **AND** when pipelinq records a marketing opt-in for that address, only the marketing row changes
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutPurposeTest.php::testAMarketingAndAnEverythingOptOutAreTwoRows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The link in a marketing mail stops marketing
 
@@ -273,6 +282,7 @@ integriq MUST store a purpose on every opt-out and consent row and MUST read it 
 - **GIVEN** a channel opt-out for `+31612345678` on `sms`
 - **WHEN** the event is dispatched without `probe`
 - **THEN** the opt-out log holds one new `suppressed` entry
+- @e2e exclude covered by `tests/Unit/EventListener/OutboundSendDecisionRequestedListenerTest.php::testARealAskStillLogs` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An erasure redacts the earlier log entries (REQ-OOA-013)
 

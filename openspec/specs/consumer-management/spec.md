@@ -622,6 +622,7 @@ A `consumer` with `authorizationType` `open-formulieren` MUST authenticate a cal
 - GIVEN an `open-formulieren` consumer exists
 - WHEN an administrator saves another consumer with `authorizationType` `open-formulieren`
 - THEN the save is refused with an error saying only one Open Formulieren connection is allowed
+- @e2e exclude covered by `tests/Unit/EventListener/DsoStamConsumerListenerTest.php::testASecondOpenFormulierenConsumerIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A consumer can authenticate by DSO STAM signature (REQ-CON-DSO-001)
 
@@ -682,6 +683,7 @@ Integriq MUST store a list of scopes on a consumer and MUST let an endpoint rule
 - GIVEN an endpoint that requires `zaken:write` on POST and a consumer with only `zaken:read`
 - WHEN the consumer posts to it
 - THEN the answer is 403 and names `zaken:write`, and a GET from the same consumer passes
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRequiredScopesTest.php::testAReadOnlyConsumerCannotWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator sees who a new requirement locks out
 - GIVEN an administrator adding `zaken:write` to an endpoint's POST rule

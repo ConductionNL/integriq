@@ -73,6 +73,7 @@ path/template string as if it were resolved data (the known
 - GIVEN a form mapping whose `fieldMapping` has no `channel` key
 - WHEN the mapping config is validated
 - THEN it is rejected before any submission is processed against it
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testConfigMissingMandatoryFieldIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Unresolvable declared field errors, never leaks the literal
 
@@ -116,6 +117,7 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - WHEN a correctly signed submission arrives
 - THEN the endpoint answers 503 with error `openformulieren_account_lacks_rights`
 - AND nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testAnAccountWithoutCreateOnTheDestinationWritesNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A submission that was not stored is answered with 503
 
@@ -220,6 +222,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **GIVEN** a submission with three attachment refs, the second pointing at an unreachable URL
 - **WHEN** the job runs
 - **THEN** the first and third are stored on the case and the second is logged `failed`
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAFailedAttachmentDoesNotStopTheOthers` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A redelivered submission adds no second copy
 
@@ -232,6 +235,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **GIVEN** attachment refs with an `http`, a `file` and an `https` URL carrying a user and password
 - **WHEN** the job runs
 - **THEN** none is downloaded and each is logged `failed`
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testOnlyPlainHttpsUrlsAreFetched` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An attachment is scanned before it is stored
 

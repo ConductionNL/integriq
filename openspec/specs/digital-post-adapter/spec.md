@@ -33,6 +33,7 @@ integriq MUST store and update every `digitalPostMessage` as the account of the 
 - **THEN** the refusal reads code `no_service_account`
 - **AND** the provider is not called and nothing is stored
 - **AND** the reason is logged and the administrators get a notification
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceAccountTest.php::testAMissingAccountRefusesTheSendOutLoud` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The setup check names an unusable account
 

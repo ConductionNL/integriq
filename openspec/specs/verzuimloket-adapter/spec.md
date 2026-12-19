@@ -80,6 +80,7 @@ The system MUST translate a DUO acknowledgement/retour into a
 - GIVEN a DUO retour with `signaalcode: 0` and a valid `kenmerk`
 - WHEN `translate()` is called
 - THEN `VerzuimloketAcknowledgementReceivedEvent` SHALL be dispatched with `accepted: true`
+- @e2e exclude covered by `tests/Unit/Service/Verzuimloket/VerzuimloketAcknowledgementTranslatorTest.php::testAcceptedAcknowledgementTranslatesAcceptedTrue` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a retour with no kenmerk is rejected before any event
 - GIVEN a retour with an empty `kenmerk`
@@ -127,6 +128,7 @@ per-message isolation.
 - GIVEN a complete eerste-melding push against the `log` provider
 - WHEN `VerzuimloketService::sendMelding()` completes
 - THEN a `verzuim_message` record SHALL be persisted with `direction: outbound`, `status: sent`, and the provider-returned `ref`
+- @e2e exclude covered by `tests/Unit/Service/VerzuimloketServiceTest.php::testSuccessfulSendPersistsSentRecordWithHashedBsn` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: every record the adapter writes is one the register accepts
 - GIVEN a sent melding, a matched retour, a retour whose kenmerk matches nothing, and a retried melding

@@ -72,6 +72,7 @@ never depends on another.
 - GIVEN an `edu-v` export payload for each of the three data services
 - WHEN `EduVExportEnvelopeTranslator::translate()` is called for each
 - THEN each envelope names a distinct `targetSchema` matching its data service
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EduVExportEnvelopeTranslatorTest.php::testEachDataServiceNamesItsOwnTargetSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown data service is rejected before any envelope is built
 - GIVEN an `edu-v` export payload naming a data service outside the three qualified ones
@@ -108,6 +109,7 @@ authentication boundary.
 - GIVEN an `entree-content` sync payload with `eckId`, `schoolBrin` and `ssoAudience`
 - WHEN `EntreeContentSyncTranslator::translate()` is called
 - THEN the envelope carries all three fields
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EntreeContentSyncTranslatorTest.php::testCompletePayloadCarriesSsoAudience` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing schoolBrin never reaches the envelope
 - GIVEN an `entree-content` sync payload with no `schoolBrin`
@@ -127,6 +129,7 @@ dispatched.
 - GIVEN a retour envelope with `kenmerk` and an accepted status code
 - WHEN `UwlrEduVAcknowledgementTranslator::translate()` is called
 - THEN the resulting event reports `accepted: true`
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduVServiceTest.php::testReceiveReturnDispatchesAcceptedEvent` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a retour with no kenmerk is rejected before any dispatch
 - GIVEN a retour envelope missing `kenmerk`

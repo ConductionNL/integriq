@@ -43,6 +43,7 @@ go through the credential broker.
 - GIVEN a placement written by a course marketplace synchronization
 - WHEN a learner launches it
 - THEN the id_token carries the provider's course id in the LTI custom claim, under the parameter name the placement synchronization declares
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiPlatformLaunchTest.php::testAMarketplacePlacementTellsTheToolWhichCourseToOpen` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An administrator imports a selection, not the whole catalogue (REQ-CMKT-002)
 

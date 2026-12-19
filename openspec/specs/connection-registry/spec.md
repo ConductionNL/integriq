@@ -74,6 +74,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - GIVEN the declaring app is disabled
 - WHEN the resolver runs
 - THEN the status is `unavailable` with "The dossiq app is disabled."
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testRuleOneDisabledAppIsUnavailable` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an empty adapter key shows simulated
 
@@ -81,6 +82,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the app's config holds no value for that key
 - WHEN the resolver runs
 - THEN the status is `simulated` with the declared `simulatedMessage`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testRuleThreeEmptyAdapterKeyIsSimulated` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: simulated outranks a passing probe
 
@@ -88,6 +90,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND its adapter key is empty
 - WHEN the resolver runs
 - THEN the status is `simulated`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testSimulatedOutranksAPassingProbe` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a provider name selects simulated
 
@@ -103,6 +106,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the app config `llm` holds `{"provider": "openai"}`
 - WHEN the resolver runs
 - THEN rule 3 does not apply to the row
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testJsonPathReadsInsideASettingsBlob` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a reported-only row ignores filled settings
 
@@ -119,6 +123,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND its last probe says `ok` at 11:00
 - WHEN the resolver runs
 - THEN the status is `simulated` and `checkedAt` is 10:00
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testSimulatedReportStandsAgainstANewerProbe` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the newer observation wins
 
@@ -142,6 +147,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the row has no probe and no report
 - WHEN the resolver runs
 - THEN the status is `configured` with "Required settings are filled."
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testRuleFiveSavedSettingsShowConfigured` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an empty JSON list is not filled
 
@@ -167,6 +173,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND portaliq's app config holds no value for `traffic.geo.provider`
 - WHEN the resolver runs
 - THEN rule 2b does not apply to the row
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testOffValuesLeaveAWorkingDefaultAlone` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an off value switches the connection off
 
@@ -192,6 +199,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the row has no probe and no report
 - WHEN the resolver runs
 - THEN the status is `configured` with "Required settings are filled."
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testRequiredValueInsideAJsonSetting` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a dotted key is read as one key
 

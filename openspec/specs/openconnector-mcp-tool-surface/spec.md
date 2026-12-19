@@ -147,6 +147,7 @@ other.
 - **WHEN** an agent invokes `integriq.runSynchronization`
 - **THEN** `requireAction()` denies with the forbidden error and no proposal is staged
 - **AND** each tool checks its own action id: `synchronization.run`, `synchronization.test`, `source.test` (existing seeds), or `sync-dead-letter.replay` / `sync-dead-letter.discard` (new, seeded `["admin"]` in `lib/actions.seed.json`)
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testTheMatrixDeniesBeforeAnythingIsStagedAndTheDenialIsRecorded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: gate parity with the UI path
 - **GIVEN** a synchronization whose test run the UI path refuses for a fixture user

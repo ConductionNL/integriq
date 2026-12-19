@@ -63,6 +63,7 @@ and rejected if any survive.
 - GIVEN an OR case object with every required toewijzing field populated and `domain: wmo`
 - WHEN `OutboundBerichtTranslator::translate()` is called with `kind: toewijzing`
 - THEN a `Wmo303` envelope SHALL be returned carrying `bsn`, `productcode`, `ingangsdatum`, `omvang`, `leveringsvorm` in the body
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjw/OutboundMessageTranslatorTest.php::testToewijzingTranslatesToWmo303` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the same case object translates to Jw303 when domain is jw
 - GIVEN the same OR case object with `domain: jw`

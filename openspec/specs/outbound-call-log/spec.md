@@ -267,6 +267,7 @@ Integriq MUST mask the values of declared personal data fields in every request 
 - WHEN the call log record is written
 - THEN both values read `[afgeschermd]` in the stored request
 - AND the partner received the real values
+- @e2e exclude covered by `tests/Unit/Service/CallServicePersonalDataMaskingTest.php::testAStufCallIsLoggedWithoutItsBsnAndSurname` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator adds a field
 - GIVEN an administrator who adds `kenteken` to the personal data list
@@ -298,6 +299,7 @@ receive the full response.
 
 - **WHEN** a call made with `withholdBodies` is answered with an error status
 - **THEN** the record SHALL hold no replay request and no body expiry
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testAFailedCallKeepsNoReplayRequest` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Another option cannot put the bodies back
 

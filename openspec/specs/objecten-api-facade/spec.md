@@ -20,6 +20,7 @@ An objecttype uuid MUST survive a reseed of the register it points at.
 - GIVEN two registers that each hold a schema named `melding`
 - WHEN an objecttype is configured for one of them
 - THEN reads and writes for that objecttype reach only the configured register
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenFacadeTest.php::testTwoRegistersHoldingTheSameSchemaNameResolveSeparately` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a reseed does not change the published uuid
 - GIVEN a configured objecttype and a register that is reseeded
@@ -86,6 +87,7 @@ MUST NOT leak an OpenRegister field name a VNG consumer does not expect.
 - GIVEN two objects with a point geometry, one inside a 500 metre radius and one outside
 - WHEN a consumer posts that geometry to the search route
 - THEN only the object inside the radius is returned
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenRoutesTest.php::testAGeometrySearchFindsWhatIsInsideTheRadius` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A write lands in OpenRegister and announces (REQ-OAF-004)
 
@@ -129,6 +131,7 @@ and field-level rules MUST still apply.
 - GIVEN a token with read on objecttype A
 - WHEN it posts a record of objecttype A
 - THEN the response is 403 and nothing is created
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenFacadeTest.php::testAReadTokenCannotWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no request without a token
 - GIVEN a request with no `Authorization` header

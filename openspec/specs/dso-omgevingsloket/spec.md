@@ -109,6 +109,7 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 #### Scenario: The old integriq code field still parses
 - **WHEN** a payload carries an activiteit with only a `code` field
 - **THEN** the parser returns that value as `activityId`
+- @e2e exclude covered by `tests/Unit/Service/DSOParserServiceTest.php::testTheOldCodeFieldStillParses` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Projectbeschrijving stored with extracted references
 - **WHEN** a verzoek contains a `projectbeschrijving` free-text field with embedded references and the parser processes this field
@@ -150,6 +151,7 @@ The adapter MUST download every bijlage a DSO-verzoek references from DSO-LV in 
 - **GIVEN** the job stopped after storing 2 of 5 bijlagen
 - **WHEN** the job runs again
 - **THEN** it downloads only the 3 entries that are not `stored`, and stores no duplicate of the first 2
+- @e2e exclude covered by `tests/Unit/Service/Dso/DsoAttachmentFetcherTest.php::testRerunFinishesWhatACrashLeft` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Verzoek Schema Validation (REQ-DSO-006)
 
@@ -163,6 +165,7 @@ The adapter MUST validate the received verzoek against the DSO-LV STAM schema de
 #### Scenario: Invalid BSN check digit rejected
 - **WHEN** a verzoek contains a BSN with an invalid check digit and BSN validation runs (11-proef)
 - **THEN** the adapter rejects the verzoek with a specific BSN validation error
+- @e2e exclude covered by `tests/Unit/Rule/AvgBsnPolicyRuleTest.php::testInvalidBsnIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Invalid indieningsdatum format rejected
 - **WHEN** a verzoek contains an `indieningsdatum` in an invalid date format and date validation runs
@@ -188,6 +191,7 @@ The adapter MUST map DSO activiteiten to zaaktypen through a mapping table store
 #### Scenario: The onderliggende activiteit wins
 - **WHEN** a verzoek's activiteit has an onderliggende activiteit, and rows exist for both
 - **THEN** the row of the onderliggende activiteit decides the zaaktypen
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testTheUnderlyingActiviteitWins` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Empty mapping table seeds defaults
 - **WHEN** the mapping table is empty (fresh install) and an administrator opens the "DSO activities" section
@@ -398,6 +402,7 @@ browser test, or a reason-bearing `@e2e exclude <reason>` line — except the RE
 - THEN the account is a member of `dso-intake`
 - AND the account chosen before is no longer a member
 - AND an account the save refuses is not left in the group
+- @e2e exclude covered by `tests/Unit/Controller/DsoPkiSettingsControllerTest.php::testAChosenAccountJoinsTheIntakeGroup` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A case type entry of a mapping row may name its variant (REQ-DSO-013)
 

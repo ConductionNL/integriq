@@ -34,3 +34,4 @@ Integriq MUST offer `OCA\Integriq\Event\ExchangeRateRequestedEvent` with a base 
 - GIVEN no stored rate in the seven days before the date asked
 - WHEN a pair is asked
 - THEN the event is answered with refusal `no-rate` and the newest date available
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeRateRequestedListenerTest.php::testNoRecentRateIsRefusedNotThrown` (phpunit); backend behaviour with no browser surface

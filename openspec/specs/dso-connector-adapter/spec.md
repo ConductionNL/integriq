@@ -126,6 +126,7 @@ still read `handed_off`.
 - THEN a `dso_verzoek` record is persisted with `status=mapped` and the
   normalised `mappedTitle`/`mappedSummary`/`mappedChannel`/`mappedPriority`
   fields populated
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testIngestReachesMappedForValidVerzoek` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A translation failure isolates to one verzoek
 

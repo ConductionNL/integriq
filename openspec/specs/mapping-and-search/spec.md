@@ -351,6 +351,7 @@ Results MUST be cached for the duration of one mapping run.
 - GIVEN a schema that is not on the lookup allowlist
 - WHEN a mapping calls `lookup` on it
 - THEN the mapping fails with a message naming the schema and no object is read
+- @e2e exclude covered by `tests/Unit/Twig/MappingLookupTest.php::testASchemaOffTheAllowlistIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: two matches do not pick one
 - GIVEN two objects in an allowed schema matching the filters

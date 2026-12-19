@@ -13,6 +13,7 @@ The system MUST ship `lib/roster-mapping-presets.seed.json` with a preset for ea
 - WHEN the registry loads it
 - THEN it holds exactly the four rostering source ids
 - AND each preset names `externalRef`, `subject`, `startsAt` and `endsAt`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterMappingPresetRegistryTest.php::testEveryRosteringSourceHasAPlanninqPreset` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unknown source is refused
 - GIVEN the registry
@@ -27,6 +28,7 @@ The system MUST ship `lib/roster-mapping-presets.seed.json` with a preset for ea
 - GIVEN the Zermelo preset and an appointment with `start` in Unix seconds, `subjects` `["wi"]`, `groups` `["3a"]` and `cancelled` true
 - WHEN it is mapped with a group map `{"3a": "cohort-1"}`
 - THEN the session has `startsAt` in ISO 8601, `subject` `wi`, `groupReference` `3a`, `cohortId` `cohort-1` and `status` `cancelled`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterMappingPresetRegistryTest.php::testZermeloAppointmentBecomesAPlanninqSession` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Each mock source maps to the same session shape
 - GIVEN the mock client

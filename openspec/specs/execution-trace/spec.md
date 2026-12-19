@@ -190,6 +190,7 @@ trace.
 - **THEN** the resolved outbound request (URL, method, headers) is returned
   in the response
 - **AND** no HTTP request is dispatched to the sink
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testDryRunReplayOfEventTraceNeverDispatches` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a dry-run replay of an endpoint-entryPoint trace skips write rules
 
@@ -405,6 +406,7 @@ step.
 - GIVEN a consumer sending `traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01`
 - WHEN it calls an integriq endpoint
 - THEN the resulting execution trace has `otelTraceId` `4bf92f35-77b3-4da6-a3ce-929d0e0e4736`, its exported spans carry that trace id, and the exported root span has parent `00f067aa0ba902b7`
+- @e2e exclude covered by `tests/Unit/Observability/Otel/TraceContextPropagationTest.php::testACallersTraceContinuesIntoIntegriq` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a known trace id cannot overwrite a record
 - GIVEN two requests carrying the same valid `traceparent`

@@ -157,6 +157,7 @@ before any read and MUST be recorded as rejected.
 - GIVEN a submission with no valid signature
 - WHEN it arrives
 - THEN it is rejected before the body is read, and the rejection is recorded
+- @e2e exclude covered by `tests/Unit/Controller/IntakeChannelsControllerTest.php::testAnUnsignedDeliveryIsRefusedBeforeTheBodyIsRead` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a mapping onto a field that does not exist fails at configuration time
 - GIVEN a mapping naming a target field the case type does not have
