@@ -39,7 +39,7 @@ class ObjectExistsException extends Exception {
 	/**
 	 * Whether a soft-deleted object holds the identifier.
 	 *
-	 * @var bool
+	 * @var boolean
 	 */
 	private bool $deleted = false;
 
@@ -71,17 +71,14 @@ class ObjectExistsException extends Exception {
 	}
 
 	/**
-	 * The refusal of a claim on an identifier that a soft-deleted object still holds.
+	 * A refusal for an identifier a soft-deleted object holds.
 	 *
 	 * @param string $uuid The identifier the deleted object holds.
 	 *
 	 * @return self
 	 */
 	public static function heldByDeletedObject(string $uuid): self {
-		$refusal = new self(
-			message: sprintf('The identifier "%s" is held by a deleted object.', $uuid),
-			uuid: $uuid
-		);
+		$refusal          = new self(message: sprintf('The identifier "%s" is held by a deleted object.', $uuid), uuid: $uuid);
 		$refusal->deleted = true;
 
 		return $refusal;
