@@ -20,17 +20,20 @@ event, which creates another CloudEvent, without bound.
 - **WHEN** an object is created in the `openconnector` register under the `event` schema
 - **THEN** no further CloudEvent is created
 - **AND** no `event_message` rows are created for it
+- @e2e exclude covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testSkipsSelfReferenceEventSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A real object still generates exactly one CloudEvent
 - **GIVEN** an application creates an ordinary object in its own register
 - **WHEN** the object-created event is dispatched
 - **THEN** exactly ONE CloudEvent object is created for it
+- @e2e exclude covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testForwardsCreatedEventWhenSubscriptionsExist` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Provenance survives a register or schema rename
 - **GIVEN** a generated CloudEvent that carries the generated-by marker
 - **AND** it lives in a register other than `openconnector`
 - **WHEN** its creation raises an object-created event
 - **THEN** the listener suppresses it on the marker alone
+- @e2e exclude covered by `tests/Unit/EventListener/CloudEventListenerTest.php::testAMarkedEventIsSuppressedEvenOnAnUnrecognisedSchemaId` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Event fan-out SHALL NOT run inside the originating write request
 Subscription matching, `event_message` creation and delivery MUST happen in a
