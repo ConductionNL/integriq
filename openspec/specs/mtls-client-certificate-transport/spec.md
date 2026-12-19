@@ -101,6 +101,7 @@ unchanged.
 - WHEN `IStandaardenClient::send()` is called
 - THEN the request is dispatched via `MtlsTransportService` carrying the
   resolved certificate bundle, not the plain `Client::request()` call
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjw/IStandardsClientTest.php::testSendRoutesThroughMtlsTransportWhenConfigured` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: FscDirectoryClient routes through the mTLS transport when configured
 

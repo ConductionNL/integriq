@@ -181,6 +181,7 @@ Saving an `openformulieren_form_mapping` SHALL run OpenRegister's form destinati
 - **GIVEN** Open Formulieren retries a submit with the same submission id
 - **WHEN** it arrives again
 - **THEN** the first case's reference is returned and no second case exists
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testARepeatedDeliveryCreatesOneCase` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The Open Formulieren account MUST hold create on each active mapping's destination schema (REQ-011)
 

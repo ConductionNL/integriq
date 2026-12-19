@@ -294,6 +294,7 @@ receive the full response.
 - **WHEN** a call is made with `withholdBodies`
 - **THEN** one call log record SHALL be written with the source, the status and the asking user
 - **AND** the stored record, read as one string, SHALL hold no part of the request body or the response body
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testAnAnsweredCallIsARecordWithoutBodiesEvenInsideAWindow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A failed call keeps no replay request
 

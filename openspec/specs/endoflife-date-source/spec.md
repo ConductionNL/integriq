@@ -27,6 +27,7 @@ OpenRegister's `ImportHandler`.
 - THEN a `source` object with `@self.slug = "endoflife-date"` exists in
   register `integriq`, schema `source`, with `location =
   "https://endoflife.date/api"`, `auth = "none"`, and `isEnabled = true`
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testEndoflifeDateSourceIsEnabledAndCredentialFree` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: seed re-import is idempotent
 
@@ -69,6 +70,7 @@ shape as `eol`/`support`).
   exist in the merged register descriptor, both listed under register
   `integriq`'s `schemas` array
 - AND no second, separate OpenRegister register is created for them
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testSchemasFragmentDeclaresEolProductAndEolCycleWithRequiredFields` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: eol_cycle schema covers the brief's required fields
 

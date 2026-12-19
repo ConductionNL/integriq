@@ -375,6 +375,7 @@ recorded with the administrator and the time.
 - GIVEN a signed-in user who is not an administrator
 - WHEN they post to `/api/admin/mapping-lookups`
 - THEN the response is 403 and the allowlist is unchanged
+- @e2e exclude covered by `tests/Unit/Controller/MappingLookupControllerTest.php::testANonAdministratorCannotChangeTheList` (phpunit); backend behaviour with no browser surface
 
 ## Non-Functional Requirements
 

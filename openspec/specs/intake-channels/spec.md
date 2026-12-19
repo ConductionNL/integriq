@@ -66,6 +66,7 @@ every other channel.
 - GIVEN an `intake-channel-verdicts` consumer whose account may not create `verdict`
 - WHEN a correctly signed verdict arrives
 - THEN the answer is 503 `intakeverdicts_account_lacks_rights` and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testAVerdictAccountWithoutCreateAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Each channel has its own connection
 
@@ -248,6 +249,7 @@ The routing of an intake message MUST read the routing rules as the engine, with
 - **GIVEN** an account that is not an administrator, the intake account included
 - **WHEN** it lists, reads, creates, updates or deletes a rule
 - **THEN** it sees none and every write is refused
+- @e2e exclude covered by `tests/Unit/Controller/IntakeChannelsControllerTest.php::testAnOrdinaryAccountCannotSaveARule` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A delivery is routed once (REQ-IC-022)
 

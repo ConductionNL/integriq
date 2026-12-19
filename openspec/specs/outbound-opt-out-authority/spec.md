@@ -223,6 +223,7 @@ integriq MUST store a purpose on every opt-out and consent row and MUST read it 
 - **WHEN** a sender asks for a `marketing` email to that address
 - **THEN** the decision reads `send: false` with code `opted-out`
 - **AND** a `reminder` email to the same address reads `send: true` with code `allowed`
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/OptOutPurposeTest.php::testAMarketingOptOutLeavesRemindersRunning` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A service opt-out stops case updates and reminders, not marketing
 
@@ -269,6 +270,7 @@ integriq MUST store a purpose on every opt-out and consent row and MUST read it 
 - **WHEN** pipelinq dispatches the event with that address, category `service` and `probe: true`
 - **THEN** the decision reads `send: false` with code `opted-out`
 - **AND** the opt-out log holds no new entry
+- @e2e exclude covered by `tests/Unit/EventListener/OutboundSendDecisionRequestedListenerTest.php::testAProbeWritesNoLogRow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A probe on an allowed address mints nothing
 

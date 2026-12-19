@@ -128,6 +128,7 @@ NOT carry a credential. The Marketplace card MUST say the template is generated.
 - GIVEN an API in the snapshot that is not on the allow-list
 - WHEN the generator runs
 - THEN no template is written for it
+- @e2e exclude covered by `tests/Unit/Scripts/ConnectorTemplateGeneratorTest.php::testNothingOffTheAllowListIsWritten` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The Store counts only real connectors, once each (REQ-CCX-004)
 

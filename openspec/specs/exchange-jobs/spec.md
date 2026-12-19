@@ -151,6 +151,7 @@ direction MUST fail the job with `no-handler` without asking the gate.
 - GIVEN an `swv` export job whose scope has no `receiverId`
 - WHEN the job runs
 - THEN `exchangeStatus` is `failed` with `source-missing`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeTargetDispatcherTest.php::testAnSwvHandOffNeedsAReceiver` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-006: A rejected record is a dead letter with a correction loop
 Integriq MUST store each rejected record as a `sync_item_dead_letter` row with `exchangeJob`,
@@ -208,6 +209,7 @@ with at most 200 rows per call. Resubmit and waive MUST require `exchange.resubm
 - GIVEN a user who is not granted `exchange.read`
 - WHEN the user calls `GET /api/exchange/jobs?ownerApp=learniq`
 - THEN the response is 403
+- @e2e exclude covered by `tests/Unit/Controller/ExchangeControllerTest.php::testAUserWithoutTheAction` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: another app's job
 - GIVEN a job owned by `dossiq`
@@ -282,3 +284,4 @@ acknowledgement event MUST still fire.
 - GIVEN a ROD retour whose kenmerk was sent over the ROD route by another caller
 - WHEN it arrives
 - THEN no `ExchangeJobAcknowledgedEvent` is dispatched and no rejection is stored
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeAcknowledgementListenerTest.php::testARetourThatAnswersNoExchangeJobChangesNothing` (phpunit); backend behaviour with no browser surface

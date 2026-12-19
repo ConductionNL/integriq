@@ -12,6 +12,7 @@ The system MUST provide a `MigrationMappingPresetRegistry` that loads presets fr
 - GIVEN `lib/migration-mapping-presets.seed.json` as seeded by this change
 - WHEN `MigrationMappingPresetRegistry::describeAll()` is called
 - THEN it returns exactly four presets with ids `parnassys-export`, `esis-export`, `magister-export`, `somtoday-export`
+- @e2e exclude covered by `tests/Unit/Controller/MigrationSourcesControllerPresetsTest.php::testPresetsListsFourSeededPresetsForAnAuthenticatedNonAdmin` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A preset resolves to a usable ColumnMapping
 - GIVEN the `parnassys-export` preset

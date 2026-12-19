@@ -28,6 +28,7 @@ a call log for each like any other source.
 - GIVEN a case-system source
 - WHEN CallService posts to /case-system/delete-case
 - THEN the answer is 404 with a message naming the five operations
+- @e2e exclude covered by `tests/Unit/Service/CaseSystem/CaseSystemOperationsTest.php::testAnUnknownOperationIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Adding a document maps kind and confidentiality onto ZGW (REQ-CSO-002)
 

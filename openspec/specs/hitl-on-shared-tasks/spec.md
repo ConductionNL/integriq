@@ -45,6 +45,7 @@ missing or already-closed mirror SHALL NOT fail the decision.
 - **GIVEN** a pending approval_request with `onReject: dead_letter` and a `taskUuid`
 - **WHEN** an authorized approver rejects it with a comment
 - **THEN** the record and the mirrored task both end dead-lettered
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testADeadLetterRejectionDeadLettersTheMirror` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The shared sweep owns the mirror's expiry
 
@@ -114,6 +115,7 @@ left unnotified and never notified twice.
 - **GIVEN** a shared task service that refuses the offer
 - **WHEN** the approval_request is announced
 - **THEN** integriq notifies every member of the approver group itself
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTaskFirstTest.php::testARefusedOfferFallsBackToTheImperativeNotification` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The mirror speaks the user's language
 

@@ -432,6 +432,7 @@ strategy/health/enablement.
   `calculateMedian()`, `getSlowestStage()`, `calculateEfficiencyRatio()`,
   `list()`, `getId()`, `getLabel()`, `getIcon()`, `getGroup()`,
   `getRequiredApp()`, `getStorageStrategy()`, `health()`, `isEnabled()`.
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceRulePipelineTest.php::testAnUnsupportedRuleTypeBecomesA500` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: `nextcloud-table` source/target dispatch (REQ-014)
 
@@ -473,6 +474,7 @@ type that silently no-ops or bypasses the guard.
 - **WHEN** `updateTarget()` runs
 - **THEN** it still throws `Unsupported target type: some-future-type`,
   unchanged from the base spec's existing `default` branch behavior
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testUpdateTargetUnrecognisedTypeStillThrows` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Per-item isolation and dead-letter capture during extern-to-intern sync (REQ-008)
 
@@ -654,6 +656,7 @@ silently bypass this guard.
 - GIVEN the same 100-contract/15%-deletion scenario above
 - WHEN the run is invoked with `forceDeletion: true`
 - THEN the 15 objects are deleted as they would have been before this change
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceDeletionRatioGuardTest.php::testForceDeletionOverridesRatioGuard` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a per-synchronization threshold override changes the guard point
 @e2e exclude no screen exists yet for the per-synchronization sourceConfig.deletionRatioThreshold setting; asserted by PHPUnit
@@ -687,6 +690,7 @@ itself (including its `targetLastSynced` timestamp).
 - WHEN `POST .../synchronizations/{id}/test` is called
 - THEN 0 objects are deleted
 - AND all 50 pre-existing target objects and contracts remain unchanged
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTestRunNoWriteTest.php::testTestRunDeletesNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a test run does not persist the synchronization's own state
 @e2e exclude no screen exists yet for a synchronization's targetLastSynced timestamp; asserted by PHPUnit
@@ -1560,6 +1564,7 @@ target/write direction).
   in shape to any other unrecognised target type (unlike
   `nextcloud-table`, which REQ-014 explicitly carves out as a recognised
   target)
+- @e2e exclude covered by `tests/Integration/Forms/FormsSyncIntegrationTest.php::testTargetTypeNextcloudFormStillThrowsUnsupported` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unrecognised source type remains a silent no-op, unchanged
 
@@ -2003,6 +2008,7 @@ An object whose conditions do not hold SHALL be skipped, never withdrawn.
 - **WHEN** the synchronization is run
 - **THEN** the object SHALL be skipped
 - **AND** nothing SHALL be deleted at the target
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRegisterRunTest.php::testReadyObjectsArePushedAndDeliveredOnesAreLeftAlone` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: One full run of a synchronization at a time, and a failed run is recorded (REQ-027)
 

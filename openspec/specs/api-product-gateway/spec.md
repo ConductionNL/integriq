@@ -93,6 +93,7 @@ rate-limit/quota policy (`REQ-APG-005`); requests from a consumer with no
 - GIVEN a `pending_approval` subscription with its linked `pending` `approval_request`
 - WHEN an authorized approver approves the request
 - THEN the subscription's `status` becomes `active` with `activatedAt` set
+- @e2e exclude covered by `tests/Unit/Controller/ProductSubscriptionsControllerTest.php::testApproveActivatesSubscription` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a pending subscription grants no access
 
@@ -121,6 +122,7 @@ unchanged.
 - GIVEN an `active` subscription at the `free` tier (`rateLimit {requestsPerWindow: 2, windowSeconds: 60}`)
 - WHEN the subscribed consumer makes 3 requests to the product's endpoint within the same window
 - THEN the first 2 succeed and the 3rd receives HTTP 429 with `Retry-After`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testOverTierRequestReturns429WithRetryAfter` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: product-tier counters are independent of the consumer's own rateLimit
 
@@ -233,6 +235,7 @@ endpoint response.
 - GIVEN the existing tests for REQ-APG-004 and REQ-APG-005
 - WHEN they run against the moved policy code
 - THEN they pass without modification
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceMcpTargetTest.php::testAnApiEndpointIsUnchanged` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Push deliveries follow the product subscription (REQ-AAPI-003)
 
@@ -355,3 +358,4 @@ Integriq MUST let an administrator set an end date on a subscription. After that
 - GIVEN a subscription ending 2026-12-31
 - WHEN its consumer calls on 2027-01-02
 - THEN the answer is 403 and names 2026-12-31, and the subscription shows as expired
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testAnEndedSubscriptionIsRefusedNamingItsEndDate` (phpunit); backend behaviour with no browser surface

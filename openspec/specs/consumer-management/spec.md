@@ -159,6 +159,7 @@ requirement; it is specified by `REQ-CON-SCOPE-001`, which runs after this one.
 - **GIVEN** a consumer whose `authorizationType` is not `apiKey`
 - **WHEN** a request presents a key equal to a value in that consumer's config
 - **THEN** the apiKey path does not authenticate it
+- @e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testNonApiKeyConsumerIsIgnored` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: authorizationType none passes regardless of headers
 

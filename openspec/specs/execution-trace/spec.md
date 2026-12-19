@@ -232,6 +232,7 @@ the original trace's id.
   if the item had succeeded on first processing
 - **AND** a new `execution_trace` is persisted with `isReplay: true,
   dryRun: false, replayOf: '<original id>'`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testForcedReplayOfSyncTraceForwardsIsTestFalse` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: forced replay resolves live credentials, never the redacted snapshot
 
