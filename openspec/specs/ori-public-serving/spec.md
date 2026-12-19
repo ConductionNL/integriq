@@ -82,6 +82,7 @@ responses in the ORI envelope its scenario shows, not integriq's default
 - **WHEN** the event is projected
 - **THEN** the output carries `"name": "Raadsvergadering"`
 - **AND** the first-present-source rule matches `OriSerializer::FIELD_RULES`/`PAYLOAD_FIELD_RULES` semantics
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testAListAnswersInTheOriShape` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: email is present only for Organization/Person types
 
@@ -98,6 +99,7 @@ responses in the ORI envelope its scenario shows, not integriq's default
 - **WHEN** it is served through an ORI Endpoint
 - **THEN** the response is `{"@context": "https://argu.co/ns/core", "@type": "<resource type>", "count": <n>, "items": [...]}`
 - **AND** a single-item response is `{"@context", "@type", ...fields}`
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testAListAnswersInTheOriShape` and `tests/Unit/Service/OriPublicEndpointsTest.php::testOneObjectAnswersTheItemWithoutTheListEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Single-item 404 non-disclosure across discriminator, lifecycle, and publish-window gates (REQ-ORIPUB-004)
 

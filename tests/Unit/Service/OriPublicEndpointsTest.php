@@ -429,6 +429,8 @@ class OriPublicEndpointsTest extends TestCase {
 	public function testOneObjectAnswersTheItemWithoutTheListEnvelope(): void {
 		$body = $this->afterRules('events', $this->meeting());
 
+		$this->assertSame(['@context', '@type'], array_slice(array_keys($body), 0, 2));
+		$this->assertSame(self::CONTEXT, $body['@context']);
 		$this->assertSame('Event', $body['@type']);
 		$this->assertSame(self::MEETING_ID, $body['id']);
 		$this->assertArrayNotHasKey('items', $body);

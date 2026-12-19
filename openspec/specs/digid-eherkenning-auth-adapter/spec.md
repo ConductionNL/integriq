@@ -262,6 +262,7 @@ Integriq MUST offer a browser start address per provider that takes the organisa
 - GIVEN portaliq registered with the return address `https://portal.example.nl/portal/api/session/broker/callback`
 - WHEN the browser arrives at `/api/idp/digid/start` for organisation `gemeente-x`, trust `substantial`, with that address and a relay state
 - THEN a state is stored and the browser is sent to the identity provider
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerTest.php::testAnAcceptedStartRedirectsToTheIdentityProvider` and `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAStateAnswersOneCallback` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a return address that is not registered
 - GIVEN portaliq registered with one return address
