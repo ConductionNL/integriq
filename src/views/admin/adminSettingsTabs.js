@@ -70,6 +70,8 @@ function connectionsTab() {
 				t('integriq', 'Open Formulieren connection'),
 			),
 			section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
+			// Full width: three key-value maps and the run journal (board IqIssueTrackerSync).
+			section('IssueTrackerSyncSettings', t('integriq', 'Issue sync'), true),
 		],
 	}
 }

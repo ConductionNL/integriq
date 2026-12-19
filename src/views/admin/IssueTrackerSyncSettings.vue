@@ -2,25 +2,22 @@
 <!-- SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl> -->
 
 <!--
-  IssueTrackerSyncPage: "Issue sync" under Connections (manifest
-  `type: custom`, `component: IssueTrackerSyncPage`), drawn after board
-  integriq/IqIssueTrackerSync.
+  IssueTrackerSyncSettings: section "Issue sync" on the Connections tab of the
+  admin settings (ADR-079: app configuration lives in Nextcloud's settings
+  framework), the content of board integriq/IqIssueTrackerSync.
 
   The configuration of the two-way sync between GitHub issues and dossiq cases
   (which repositories, labels to case types, logins to users, case status to
   issue state, the GitHub App credential, dry run and closed-issue backfill),
   read from and written to GET / PUT /api/issue-tracker/settings, and the
   journal: the last poll run with its counts per repository, the latest
-  conflicts with both values and the logins no user maps. Admin only, as the
-  endpoints are. Not an index page: the configuration and journal live in app
-  config, not in OpenRegister objects.
+  conflicts with both values and the logins no user maps.
 
   @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 -->
 <template>
 	<div class="issueSync" data-testid="issue-sync-page">
 		<div class="issueSync__header">
-			<h2>{{ t('integriq', 'Sync issues with GitHub') }}</h2>
 			<NcButton
 				variant="primary"
 				data-testid="issue-sync-save"
@@ -234,7 +231,7 @@ import {
 const SETTINGS_URL = '/apps/integriq/api/issue-tracker/settings'
 
 export default {
-	name: 'IssueTrackerSyncPage',
+	name: 'IssueTrackerSyncSettings',
 
 	components: {
 		CnDataTable,

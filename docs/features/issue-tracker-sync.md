@@ -69,8 +69,9 @@ synced (app config `issue_sync_state_<hash of the reference>`).
 
 ## Configuration
 
-Administrators configure the sync under **Connections, Issue sync**. The
-page follows board `integriq/IqIssueTrackerSync` on
+Administrators configure the sync in the admin settings, tab **Connections**,
+section **Issue sync** (`/settings/admin/integriq#connections`). It has the
+content of board `integriq/IqIssueTrackerSync` on
 identity.conduction.nl/screens and also shows the journal (below).
 
 All settings are one JSON value in the app config key `issue_tracker_sync`:

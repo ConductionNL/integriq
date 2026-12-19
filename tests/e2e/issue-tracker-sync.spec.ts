@@ -5,10 +5,11 @@
  * Spec coverage: openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md
  * (REQ-ITS-009, the admin screen).
  *
- * Drives page IssueTrackerSync (src/views/IssueTrackerSync/IssueTrackerSyncPage.vue).
+ * Drives IssueTrackerSyncSettings (src/views/admin/IssueTrackerSyncSettings.vue),
+ * section Issue sync on the Connections tab of the admin settings.
  *
  * An administrator stores a dry-run configuration through the screen's API,
- * opens Issue sync and sees it back with the dry-run warning and the journal
+ * opens the Connections tab of the admin settings and sees it back with the dry-run warning and the journal
  * sections: the last run, the conflicts and the logins without a user. The
  * counts, the conflict values and the unmapped login themselves come from a
  * real poll run, which needs a GitHub App; the vitest spec
@@ -22,7 +23,7 @@ const SETTINGS = `${APP_BASE}/api/issue-tracker/settings`
 const RUN = Date.now().toString(36)
 const REPOSITORY = `example-org/e2e-${RUN}`
 
-test.describe('issue sync screen', () => {
+test.describe('issue sync settings', () => {
 	let previous: Record<string, unknown> = {}
 
 	test.beforeAll(async ({ playwright, baseURL }) => {
@@ -72,7 +73,7 @@ test.describe('issue sync screen', () => {
 	test('the screen shows the configuration and the journal of the last run', async ({
 		page,
 	}) => {
-		await page.goto(`${APP_BASE}/issue-sync`, {
+		await page.goto('/index.php/settings/admin/integriq#connections', {
 			waitUntil: 'domcontentloaded',
 		})
 		await expect(page.getByTestId('issue-sync-page')).toBeVisible({

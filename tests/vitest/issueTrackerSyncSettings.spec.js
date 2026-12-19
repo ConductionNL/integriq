@@ -13,7 +13,7 @@
  */
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import IssueTrackerSyncPage from '@/views/IssueTrackerSync/IssueTrackerSyncPage.vue'
+import IssueTrackerSyncSettings from '@/views/admin/IssueTrackerSyncSettings.vue'
 import {
 	configurationFrom,
 	formFrom,
@@ -23,7 +23,7 @@ import {
 	runRows,
 	statusRows,
 	toRows,
-} from '@/views/IssueTrackerSync/issueSyncForm.js'
+} from '@/views/admin/issueSyncForm.js'
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: { get, put } }))
@@ -191,7 +191,7 @@ describe('issue sync form helpers', () => {
 	})
 })
 
-describe('IssueTrackerSyncPage', () => {
+describe('IssueTrackerSyncSettings', () => {
 	beforeEach(() => {
 		get.mockReset()
 		put.mockReset()
@@ -199,7 +199,7 @@ describe('IssueTrackerSyncPage', () => {
 
 	it('shows the last run, the conflict with both values and the unmapped login', async () => {
 		get.mockResolvedValue({ data: { configuration: STORED, journal: JOURNAL } })
-		const wrapper = mount(IssueTrackerSyncPage)
+		const wrapper = mount(IssueTrackerSyncSettings)
 		await flushPromises()
 
 		expect(get).toHaveBeenCalledWith('/apps/integriq/api/issue-tracker/settings')
@@ -224,7 +224,7 @@ describe('IssueTrackerSyncPage', () => {
 				journal: { lastRun: { at: 'now', dryRun: true, repositories: {} } },
 			},
 		})
-		const wrapper = mount(IssueTrackerSyncPage)
+		const wrapper = mount(IssueTrackerSyncSettings)
 		await flushPromises()
 
 		expect(wrapper.find('[data-testid="issue-sync-last-run"]').text()).toContain(
@@ -243,7 +243,7 @@ describe('IssueTrackerSyncPage', () => {
 		put.mockResolvedValue({
 			data: { configuration: { ...STORED, dryRun: false } },
 		})
-		const wrapper = mount(IssueTrackerSyncPage)
+		const wrapper = mount(IssueTrackerSyncSettings)
 		await flushPromises()
 
 		await wrapper.find('[data-testid="issue-sync-users-add"]').trigger('click')
@@ -277,7 +277,7 @@ describe('IssueTrackerSyncPage', () => {
 
 	it('names a load or save failure', async () => {
 		get.mockRejectedValue({ response: { data: {} } })
-		const wrapper = mount(IssueTrackerSyncPage)
+		const wrapper = mount(IssueTrackerSyncSettings)
 		await flushPromises()
 		expect(wrapper.find('[data-testid="issue-sync-error"]').text()).toContain(
 			'could not be loaded',

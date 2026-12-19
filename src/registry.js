@@ -219,10 +219,6 @@ const EgressDestinationsPage = lazyComponent(
 	() => import('./views/EgressDestinations/EgressDestinationsPage.vue'),
 	'EgressDestinationsPage',
 )
-const IssueTrackerSyncPage = lazyComponent(
-	() => import('./views/IssueTrackerSync/IssueTrackerSyncPage.vue'),
-	'IssueTrackerSyncPage',
-)
 const EventDeliveriesPage = lazyComponent(
 	() => import('./views/EventDelivery/EventDeliveriesPage.vue'),
 	'EventDeliveriesPage',
@@ -548,10 +544,6 @@ export default {
 	// Outbound destinations (connections-declare-data-residency, custom page):
 	// every place integriq sends data, the verdict and the EU-only switch.
 	EgressDestinationsPage,
-
-	// Issue sync (issue-tracker-sync REQ-ITS-009, custom page): the GitHub
-	// issue sync configuration and the journal of its last run.
-	IssueTrackerSyncPage,
 
 	// Migrations index over column_mapping: the form-dialog slot checks a
 	// mapping before every save, and the below-header slot picks a migration
