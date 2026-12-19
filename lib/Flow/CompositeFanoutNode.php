@@ -72,17 +72,6 @@ class CompositeFanoutNode extends RuleItemNode {
 	}//end __construct()
 
 	/**
-	 * The step type.
-	 *
-	 * @return string The type identifier.
-	 *
-	 * @spec openspec/specs/rule-pipeline/spec.md
-	 */
-	public function getId(): string {
-		return self::NODE_ID;
-	}//end getId()
-
-	/**
 	 * The palette name.
 	 *
 	 * @return string The display name.
