@@ -87,10 +87,11 @@ class ScimProvisioningServiceTest extends TestCase {
 	 *                                         connections declare they manage. An
 	 *                                         empty array stands for an instance
 	 *                                         with no connection configured at all.
+	 * @param LoggerInterface|null $logger    The provisioning logger, or a silent double.
 	 *
 	 * @return ScimProvisioningService The service.
 	 */
-	private function service(array $managedGroups = ['vergunningen']): ScimProvisioningService {
+	private function service(array $managedGroups = ['vergunningen'], ?LoggerInterface $logger = null): ScimProvisioningService {
 		$random = $this->createMock(ISecureRandom::class);
 		$random->method('generate')->willReturn('a-throwaway-password');
 
@@ -102,7 +103,7 @@ class ScimProvisioningServiceTest extends TestCase {
 				eventDispatcher: $this->createMock(IEventDispatcher::class),
 				logger: $this->createMock(LoggerInterface::class)
 			),
-			logger: $this->createMock(LoggerInterface::class),
+			logger: ($logger ?? $this->createMock(LoggerInterface::class)),
 			directorySource: $this->directorySource(managedGroups: $managedGroups),
 			mappingResolver: $this->mappingResolver(managedGroups: $managedGroups),
 			accountGuard: new PrivilegedAccountGuard(
@@ -172,6 +173,29 @@ class ScimProvisioningServiceTest extends TestCase {
 		$this->assertSame(OpenWorkReporter::UNKNOWN, $report['dossiq']);
 
 	}//end testADeactivationDisablesAndNeverDeletes()
+
+	/**
+	 * A leaver's deactivation is recorded: the account stays present and the act is logged by account id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-leaver-is-deactivated-the-same-day
+	 */
+	public function testADeactivationIsRecorded(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('dana');
+		$user->expects($this->once())->method('setEnabled')->with(false);
+		$user->expects($this->never())->method('delete');
+
+		$this->userManager->method('get')->willReturn($user);
+		$this->groupManager->method('isInGroup')->willReturn(false);
+
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('info')->with('[Scim] account dana set to inactive');
+
+		$this->service(logger: $logger)->deactivateUser(userId: 'dana', consumerLabel: 'consumer-1');
+
+	}//end testADeactivationIsRecorded()
 
 	/**
 	 * An upsert that carries `active: false` disables rather than deletes.
