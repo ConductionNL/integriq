@@ -82,10 +82,32 @@ final class InboundIssueSync {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	private function applyEvent(TrackerEvent $event, IssueSyncConfig $config): InboundOutcome {
-		$issue = $event->issue;
-		$left  = $this->leftAlone(event: $event, config: $config);
-		if ($left !== null || $issue === null) {
-			return ($left ?? new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => 'event carries no issue']));
+		if ($event->issue === null) {
+			return new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => 'event carries no issue']);
+		}
+
+		$outcome = $this->applyIssue(issue: $event->issue, config: $config);
+		if ($event->kind !== 'comment' || $outcome->caseId === null || $outcome->result === InboundOutcome::PLANNED || (string) $event->comment === '') {
+			return $outcome;
+		}
+
+		return $this->note(event: $event, config: $config, written: $outcome);
+	}//end applyEvent()
+
+	/**
+	 * Bring the case of one issue up to date, from a webhook or from the polling job: scope check,
+	 * case type, then create or update (or, in a dry run, plan it).
+	 *
+	 * @param TrackerIssue    $issue  The issue as the tracker has it now.
+	 * @param IssueSyncConfig $config The configuration.
+	 *
+	 * @return InboundOutcome
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 */
+	public function applyIssue(TrackerIssue $issue, IssueSyncConfig $config): InboundOutcome {
+		if ($config->inScope(repository: $issue->repository) === false) {
+			return new InboundOutcome(values: ['result' => InboundOutcome::OUT_OF_SCOPE, 'reason' => 'repository not in scope']);
 		}
 
 		$reference = $this->mapper->referenceFor(adapter: $config->adapter, issue: $issue);
@@ -97,13 +119,8 @@ final class InboundIssueSync {
 
 		$mapped = $this->mapper->caseFor(issue: $issue, config: $config, caseType: $caseType, current: ($existing['properties'] ?? []));
 
-		$outcome = $this->write(config: $config, mapped: $mapped, caseId: $this->idOf(existing: $existing));
-		if ($event->kind !== 'comment' || $outcome->result === InboundOutcome::PLANNED || (string) $event->comment === '') {
-			return $outcome;
-		}
-
-		return $this->note(event: $event, config: $config, written: $outcome);
-	}//end applyEvent()
+		return $this->write(config: $config, mapped: $mapped, caseId: $this->idOf(existing: $existing));
+	}//end applyIssue()
 
 	/**
 	 * File a comment event's comment on the case just written.
@@ -136,28 +153,6 @@ final class InboundIssueSync {
 			]
 		);
 	}//end note()
-
-	/**
-	 * Why an event changes no case, or null when it may.
-	 *
-	 * @param TrackerEvent    $event  The verified event.
-	 * @param IssueSyncConfig $config The configuration.
-	 *
-	 * @return InboundOutcome|null
-	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
-	 */
-	private function leftAlone(TrackerEvent $event, IssueSyncConfig $config): ?InboundOutcome {
-		if ($event->issue === null) {
-			return new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => 'event carries no issue']);
-		}
-
-		if ($config->inScope(repository: $event->issue->repository) === false) {
-			return new InboundOutcome(values: ['result' => InboundOutcome::OUT_OF_SCOPE, 'reason' => 'repository not in scope']);
-		}
-
-		return null;
-	}//end leftAlone()
 
 	/**
 	 * The case type: an existing case keeps its own when a label changes; a new case takes the

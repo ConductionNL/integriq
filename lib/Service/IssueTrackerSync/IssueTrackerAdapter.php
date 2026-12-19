@@ -41,6 +41,18 @@ interface IssueTrackerAdapter {
 	public function listChangedSince(string $repository, ?string $since): array;
 
 	/**
+	 * Every issue of one repository, open and closed, oldest change first (a backfill that asks
+	 * for closed issues too).
+	 *
+	 * @param string $repository The repository, owner/name.
+	 *
+	 * @return list<TrackerIssue> The issues.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 */
+	public function listAll(string $repository): array;
+
+	/**
 	 * One issue.
 	 *
 	 * @param string $repository The repository, owner/name.

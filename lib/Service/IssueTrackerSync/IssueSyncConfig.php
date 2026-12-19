@@ -108,6 +108,20 @@ final class IssueSyncConfig {
 	public readonly array $propertyDefinitions;
 
 	/**
+	 * The credential broker id of the GitHub App credential, null when none is set.
+	 *
+	 * @var string|null
+	 */
+	public readonly ?string $credentialId;
+
+	/**
+	 * True to backfill closed issues as well on a repository's first poll.
+	 *
+	 * @var bool
+	 */
+	public readonly bool $backfillClosed;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
@@ -115,20 +129,17 @@ final class IssueSyncConfig {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public function __construct(array $values) {
-		$this->adapter = (string) ($values['adapter'] ?? '');
-		$this->repositories = (array) ($values['repositories'] ?? []);
-		$this->labelCaseTypes = (array) ($values['labelCaseTypes'] ?? []);
-		$defaultCaseType = null;
-		if (is_string($values['defaultCaseType'] ?? null) === true) {
-			$defaultCaseType = $values['defaultCaseType'];
-		}
-
-		$this->defaultCaseType = $defaultCaseType;
-		$this->userMap = (array) ($values['userMap'] ?? []);
-		$this->dryRun = (($values['dryRun'] ?? false) === true);
-		$this->register = (string) ($values['register'] ?? self::DEFAULT_REGISTER);
-		$this->schema = (string) ($values['schema'] ?? self::DEFAULT_SCHEMA);
+		$this->adapter             = (string) ($values['adapter'] ?? '');
+		$this->repositories        = (array) ($values['repositories'] ?? []);
+		$this->labelCaseTypes      = (array) ($values['labelCaseTypes'] ?? []);
+		$this->defaultCaseType     = self::text(value: ($values['defaultCaseType'] ?? null));
+		$this->userMap             = (array) ($values['userMap'] ?? []);
+		$this->dryRun              = (($values['dryRun'] ?? false) === true);
+		$this->register            = (string) ($values['register'] ?? self::DEFAULT_REGISTER);
+		$this->schema              = (string) ($values['schema'] ?? self::DEFAULT_SCHEMA);
 		$this->propertyDefinitions = (array) ($values['propertyDefinitions'] ?? []);
+		$this->credentialId        = self::text(value: ($values['credentialId'] ?? null));
+		$this->backfillClosed      = (($values['backfillClosed'] ?? false) === true);
 	}//end __construct()
 
 	/**
@@ -160,16 +171,14 @@ final class IssueSyncConfig {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public static function fromArray(array $data): self {
-		$default = self::text(value: ($data['defaultCaseType'] ?? null));
+		$asGiven = array_intersect_key($data, array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed']));
 
 		return new self(
-			values: [
+			values: $asGiven + [
 				'adapter' => (self::text(value: ($data['adapter'] ?? null)) ?? 'github'),
 				'repositories' => array_values(self::lowerKeys(map: array_flip(self::strings(value: ($data['repositories'] ?? []))))),
 				'labelCaseTypes' => self::lowerMap(value: ($data['labelCaseTypes'] ?? [])),
-				'defaultCaseType' => $default,
 				'userMap' => self::lowerMap(value: ($data['userMap'] ?? [])),
-				'dryRun' => (($data['dryRun'] ?? false) === true),
 				'register' => (self::text(value: ($data['register'] ?? null)) ?? self::DEFAULT_REGISTER),
 				'schema' => (self::text(value: ($data['schema'] ?? null)) ?? self::DEFAULT_SCHEMA),
 				'propertyDefinitions' => self::stringMap(value: ($data['propertyDefinitions'] ?? [])),

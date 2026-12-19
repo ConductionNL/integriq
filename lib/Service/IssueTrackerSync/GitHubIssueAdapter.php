@@ -57,6 +57,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 * @param ClientInterface    $client        The HTTP client.
 	 * @param callable(): string $tokenProvider Returns a GitHub App installation token.
 	 * @param string             $apiBase       The API root, https://api.github.com unless GitHub Enterprise.
+	 * @param RequestBudget|null $budget        The request budget; null calls without a floor.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
@@ -64,8 +65,9 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 		ClientInterface $client,
 		callable $tokenProvider,
 		private readonly string $apiBase = 'https://api.github.com',
+		?RequestBudget $budget=null,
 	) {
-		$this->pager  = new GitHubApiPager(client: $client, tokenProvider: $tokenProvider, apiBase: $apiBase);
+		$this->pager  = new GitHubApiPager(client: $client, tokenProvider: $tokenProvider, apiBase: $apiBase, budget: $budget);
 		$this->mapper = new GitHubIssueMapper();
 	}//end __construct()
 
@@ -77,10 +79,40 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @return list<TrackerIssue> The changed issues.
 	 *
+	 * @throws RequestBudgetPaused When the request budget stops the run before the last page.
+	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function listChangedSince(string $repository, ?string $since): array {
-		$url    = $this->repoUrl(repository: $repository).'/issues?'.http_build_query(data: $this->listQuery(since: $since));
+		return $this->listPages(repository: $repository, query: $this->listQuery(since: $since, includeClosed: false));
+	}//end listChangedSince()
+
+	/**
+	 * Every issue of one repository, open and closed, oldest change first: the backfill when the
+	 * configuration asks for closed issues too.
+	 *
+	 * @param string $repository The repository, owner/name.
+	 *
+	 * @return list<TrackerIssue> The issues.
+	 *
+	 * @throws RequestBudgetPaused When the request budget stops the run before the last page.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 */
+	public function listAll(string $repository): array {
+		return $this->listPages(repository: $repository, query: $this->listQuery(since: null, includeClosed: true));
+	}//end listAll()
+
+	/**
+	 * Follow the list pages of one repository.
+	 *
+	 * @param string                    $repository The repository, owner/name.
+	 * @param array<string, int|string> $query      The list query.
+	 *
+	 * @return list<TrackerIssue> The issues.
+	 */
+	private function listPages(string $repository, array $query): array {
+		$url    = $this->repoUrl(repository: $repository).'/issues?'.http_build_query(data: $query);
 		$issues = [];
 		for ($page = 0; $page < self::MAX_PAGES && $url !== null; $page++) {
 			[$rows, $url] = $this->pager->getPage(url: $url);
@@ -88,7 +120,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 		}
 
 		return $issues;
-	}//end listChangedSince()
+	}//end listPages()
 
 	/**
 	 * One issue.
@@ -123,16 +155,22 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	}//end parseEvent()
 
 	/**
-	 * The list query: open issues for the first backfill, else every issue changed since a time.
+	 * The list query: open issues for the first backfill (closed ones too when asked), else every
+	 * issue changed since a time.
 	 *
-	 * @param string|null $since ISO 8601 UTC, or null.
+	 * @param string|null $since         ISO 8601 UTC, or null.
+	 * @param bool        $includeClosed Closed issues too on the first backfill.
 	 *
 	 * @return array<string, int|string> The query parameters.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
-	private function listQuery(?string $since): array {
+	private function listQuery(?string $since, bool $includeClosed): array {
 		$query = ['state' => 'open', 'sort' => 'updated', 'direction' => 'asc', 'per_page' => 100];
+		if ($includeClosed === true) {
+			$query['state'] = 'all';
+		}
+
 		if ($since !== null) {
 			$query['state'] = 'all';
 			$query['since'] = $since;

@@ -42,11 +42,19 @@ final class GitHubApiPager {
 	private $tokenProvider;
 
 	/**
+	 * Why the budget paused the run, kept for the exception of the next call.
+	 *
+	 * @var string|null
+	 */
+	private ?string $pauseReason = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ClientInterface    $client        The HTTP client.
 	 * @param callable(): string $tokenProvider Returns a GitHub App installation token.
 	 * @param string             $apiBase       The API root.
+	 * @param RequestBudget|null $budget        The request budget; null calls without a floor.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
@@ -54,6 +62,7 @@ final class GitHubApiPager {
 		private readonly ClientInterface $client,
 		callable $tokenProvider,
 		private readonly string $apiBase,
+		private readonly ?RequestBudget $budget=null,
 	) {
 		$this->tokenProvider = $tokenProvider;
 	}//end __construct()
@@ -65,10 +74,17 @@ final class GitHubApiPager {
 	 *
 	 * @return array{0: array<mixed>, 1: string|null} The decoded body and the next page's URL, or null.
 	 *
+	 * @throws RequestBudgetPaused When an earlier answer took the budget under its floor and the reset has not passed.
+	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function getPage(string $url): array {
+		if ($this->budget !== null && $this->budget->mayCall(now: time()) === false) {
+			throw new RequestBudgetPaused(message: (string) $this->pauseReason);
+		}
+
 		$response = $this->client->request('GET', $url, ['headers' => $this->headers()]);
+		$this->pauseReason = $this->budget?->observe(headers: $response->getHeaders()) ?? $this->pauseReason;
 		$decoded  = json_decode(json: (string) $response->getBody(), associative: true, flags: JSON_THROW_ON_ERROR);
 		if (is_array(value: $decoded) === false) {
 			$decoded = [];
