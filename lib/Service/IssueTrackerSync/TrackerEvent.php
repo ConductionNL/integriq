@@ -88,23 +88,24 @@ final class TrackerEvent {
 		$this->kind = (string) ($values['kind'] ?? '');
 		$this->action = (string) ($values['action'] ?? '');
 		$this->sender = (string) ($values['sender'] ?? '');
-		$issue = null;
-		if (($values['issue'] ?? null) instanceof TrackerIssue === true) {
-			$issue = $values['issue'];
-		}
-
-		$this->issue = $issue;
-		$comment = null;
-		if (is_string($values['comment'] ?? null) === true) {
-			$comment = $values['comment'];
-		}
-
-		$this->comment = $comment;
-		$commentUrl = null;
-		if (is_string($values['commentUrl'] ?? null) === true) {
-			$commentUrl = $values['commentUrl'];
-		}
-
-		$this->commentUrl = $commentUrl;
+		$this->issue      = self::ofType(value: ($values['issue'] ?? null), type: TrackerIssue::class);
+		$this->comment    = self::ofType(value: ($values['comment'] ?? null), type: 'string');
+		$this->commentUrl = self::ofType(value: ($values['commentUrl'] ?? null), type: 'string');
 	}//end __construct()
+
+	/**
+	 * A value of the given type as given, anything else as null.
+	 *
+	 * @param mixed  $value The value.
+	 * @param string $type  The type, as get_debug_type() names it.
+	 *
+	 * @return mixed
+	 */
+	private static function ofType(mixed $value, string $type): mixed {
+		if (get_debug_type($value) === $type) {
+			return $value;
+		}
+
+		return null;
+	}//end ofType()
 }//end class

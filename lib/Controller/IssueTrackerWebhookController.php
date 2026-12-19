@@ -25,9 +25,9 @@ use OCA\Integriq\Service\Intake\WebhookGateInterface;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
 use OCA\Integriq\Service\IssueTrackerSync\InboundOutcome;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCA\Integriq\Service\IssueTrackerSync\IssueWebhookReceiver;
+use OCA\Integriq\Service\IssueTrackerSync\TrackerEvent;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
@@ -80,6 +80,41 @@ final class IssueTrackerWebhookController extends Controller {
 			return $identity;
 		}
 
+		$event = $this->eventOf(rawBody: $rawBody);
+		if ($event instanceof JSONResponse) {
+			return $event;
+		}
+
+		return $this->deliver(identity: $identity, event: $event);
+	}//end github()
+
+	/**
+	 * Apply the event under the gate's delivery accounting.
+	 *
+	 * @param mixed        $identity The identified sender, as the gate's identify() returned it.
+	 * @param TrackerEvent $event    The event.
+	 *
+	 * @return JSONResponse The outcome, or the gate's 503 when the change was not stored.
+	 */
+	private function deliver(mixed $identity, TrackerEvent $event): JSONResponse {
+		try {
+			$outcome = $this->gate->deliver(identity: $identity, operation: fn (): InboundOutcome => $this->receiver->apply(event: $event));
+		} catch (Throwable $exception) {
+			return $this->gate->notStored(profile: WebhookProfilesInterface::GITHUB_ISSUES, reason: $exception->getMessage());
+		}
+
+		return new JSONResponse(['result' => $outcome->result, 'reason' => $outcome->reason]);
+	}//end deliver()
+
+	/**
+	 * The event of a delivery, or the answer when there is none to apply: 400 for a body that is
+	 * not a GitHub event, 200 `skipped` for an event type the sync does not handle.
+	 *
+	 * @param string $rawBody The raw body.
+	 *
+	 * @return TrackerEvent|JSONResponse
+	 */
+	private function eventOf(string $rawBody): TrackerEvent|JSONResponse {
 		try {
 			$event = $this->receiver->parse(
 				headers: [
@@ -89,21 +124,11 @@ final class IssueTrackerWebhookController extends Controller {
 				body: $rawBody
 			);
 		} catch (InvalidArgumentException) {
-			return new JSONResponse(['error' => 'not a GitHub event'], Http::STATUS_BAD_REQUEST);
+			return new JSONResponse(['error' => 'not a GitHub event'], 400);
 		}
 
-		if ($event === null) {
-			return new JSONResponse(['result' => InboundOutcome::SKIPPED, 'reason' => 'event not synced']);
-		}
-
-		try {
-			$outcome = $this->gate->deliver(identity: $identity, operation: fn (): InboundOutcome => $this->receiver->apply(event: $event));
-		} catch (Throwable $exception) {
-			return $this->gate->notStored(profile: WebhookProfilesInterface::GITHUB_ISSUES, reason: $exception->getMessage());
-		}
-
-		return new JSONResponse(['result' => $outcome->result, 'reason' => $outcome->reason]);
-	}//end github()
+		return ($event ?? new JSONResponse(['result' => InboundOutcome::SKIPPED, 'reason' => 'event not synced']));
+	}//end eventOf()
 
 	/**
 	 * The raw request body, as signed.

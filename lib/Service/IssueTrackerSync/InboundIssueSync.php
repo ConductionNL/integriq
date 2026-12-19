@@ -87,12 +87,29 @@ final class InboundIssueSync {
 		}
 
 		$outcome = $this->applyIssue(issue: $event->issue, config: $config);
-		if ($event->kind !== 'comment' || $outcome->caseId === null || $outcome->result === InboundOutcome::PLANNED || (string) $event->comment === '') {
+		if (self::wantsNote(event: $event, outcome: $outcome) === false) {
 			return $outcome;
 		}
 
-		return $this->note(event: $event, config: $config, written: $outcome);
+		return $this->note(event: $event, written: ['outcome' => $outcome, 'userId' => $config->userFor(login: $event->sender)]);
 	}//end applyEvent()
+
+	/**
+	 * Whether the event's comment becomes a note: a comment event with text, on a case that was
+	 * written (not planned in a dry run).
+	 *
+	 * @param TrackerEvent   $event   The event.
+	 * @param InboundOutcome $outcome The case write.
+	 *
+	 * @return boolean
+	 */
+	private static function wantsNote(TrackerEvent $event, InboundOutcome $outcome): bool {
+		if ($event->kind !== 'comment' || (string) $event->comment === '') {
+			return false;
+		}
+
+		return ($outcome->caseId !== null && $outcome->result !== InboundOutcome::PLANNED);
+	}//end wantsNote()
 
 	/**
 	 * Bring the case of one issue up to date, from a webhook or from the polling job: scope check,
@@ -111,47 +128,42 @@ final class InboundIssueSync {
 		}
 
 		$reference = $this->mapper->referenceFor(adapter: $config->adapter, issue: $issue);
-		$existing  = $this->store->findByReference(register: $config->register, schema: $config->schema, reference: $reference);
-		$caseType  = $this->caseTypeOf(existing: $existing, config: $config, issue: $issue);
+		$existing  = $this->store->findByReference(config: $config, reference: $reference);
+		$caseType  = self::caseTypeOf(existing: $existing, fallback: $config->caseTypeFor(labels: $issue->labels));
 		if ($caseType === null) {
 			return new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => 'no case type for the labels and no default']);
 		}
 
-		$mapped = $this->mapper->caseFor(issue: $issue, config: $config, caseType: $caseType, current: ($existing['properties'] ?? []));
+		$context = new CaseContext(config: $config, caseType: $caseType, current: ($existing['properties'] ?? []));
+		$mapped  = $this->mapper->caseFor(issue: $issue, context: $context);
 
-		return $this->write(config: $config, mapped: $mapped, caseId: $this->idOf(existing: $existing));
+		return $this->write(config: $config, mapped: ($mapped + ['caseId' => $this->idOf(existing: $existing)]));
 	}//end applyIssue()
 
 	/**
-	 * File a comment event's comment on the case just written.
+	 * File the event's comment as a note on the written case, under the mapped user of its author,
+	 * or under the webhook's account with the login named and reported as unmapped.
 	 *
-	 * @param TrackerEvent    $event   The comment event.
-	 * @param IssueSyncConfig $config  The configuration (user map).
-	 * @param InboundOutcome  $written The case write.
+	 * @param TrackerEvent                                        $event   The comment event.
+	 * @param array{outcome: InboundOutcome, userId: string|null} $written The case write and the author's mapped user.
 	 *
 	 * @return InboundOutcome
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	private function note(TrackerEvent $event, IssueSyncConfig $config, InboundOutcome $written): InboundOutcome {
-		$userId   = $config->userFor(login: $event->sender);
-		$unmapped = $written->unmapped;
-		$message  = (string) $event->comment."\n\n".$event->sender.' on GitHub: '.(string) $event->commentUrl;
-		if ($userId === null) {
+	private function note(TrackerEvent $event, array $written): InboundOutcome {
+		$outcome  = $written['outcome'];
+		$unmapped = $outcome->unmapped;
+		if ($written['userId'] === null) {
 			$unmapped[] = $event->sender;
 		}
 
-		$this->store->addNote(caseId: (string) $written->caseId, message: $message, userId: $userId);
+		$message = (string) $event->comment."\n\n".$event->sender.' on GitHub: '.(string) $event->commentUrl;
+		$this->store->addNote(caseId: (string) $outcome->caseId, note: ['message' => $message, 'userId' => $written['userId']]);
 
-		return new InboundOutcome(
-			values: [
-				'result' => InboundOutcome::NOTED,
-				'reason' => 'comment filed as a note',
-				'caseId' => $written->caseId,
-				'fields' => $written->fields,
-				'unmapped' => array_values(array_unique($unmapped)),
-			]
-		);
+		$values = ['caseId' => $outcome->caseId, 'fields' => $outcome->fields, 'unmapped' => array_values(array_unique($unmapped))];
+
+		return new InboundOutcome(values: $values + ['result' => InboundOutcome::NOTED, 'reason' => 'comment filed as a note']);
 	}//end note()
 
 	/**
@@ -159,20 +171,19 @@ final class InboundIssueSync {
 	 * one its labels map to, or the default.
 	 *
 	 * @param array<string, mixed>|null $existing The existing case, if any.
-	 * @param IssueSyncConfig           $config   The configuration.
-	 * @param TrackerIssue              $issue    The issue.
+	 * @param string|null               $fallback The case type the issue's labels map to, or the default.
 	 *
 	 * @return string|null
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
-	private function caseTypeOf(?array $existing, IssueSyncConfig $config, TrackerIssue $issue): ?string {
+	private static function caseTypeOf(array|null $existing, string|null $fallback): string|null {
 		$kept = ($existing['caseType'] ?? null);
 		if (is_string($kept) === true && $kept !== '') {
 			return $kept;
 		}
 
-		return $config->caseTypeFor(labels: $issue->labels);
+		return $fallback;
 	}//end caseTypeOf()
 
 	/**
@@ -192,35 +203,28 @@ final class InboundIssueSync {
 	}//end idOf()
 
 	/**
-	 * Write the case, or plan the write in a dry run.
+	 * Create or update the case, or, in a dry run, only plan it.
 	 *
-	 * @param IssueSyncConfig                                               $config The configuration.
-	 * @param array{fields: array<string, mixed>, unmapped: list<string>}   $mapped The mapped case.
-	 * @param string|null                                                   $caseId The case to update, null to create.
+	 * @param IssueSyncConfig      $config The configuration.
+	 * @param array<string, mixed> $mapped The mapped case (fields, unmapped) and the id to update (caseId, null to create).
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
 	 */
-	private function write(IssueSyncConfig $config, array $mapped, ?string $caseId): InboundOutcome {
+	private function write(IssueSyncConfig $config, array $mapped): InboundOutcome {
+		$values = ['caseId' => $mapped['caseId'], 'fields' => $mapped['fields'], 'unmapped' => $mapped['unmapped']];
 		if ($config->dryRun === true) {
-			return new InboundOutcome(
-				values: [
-					'result' => InboundOutcome::PLANNED,
-					'reason' => 'dry run',
-					'caseId' => $caseId,
-					'fields' => $mapped['fields'],
-					'unmapped' => $mapped['unmapped'],
-				]
-			);
+			return new InboundOutcome(values: $values + ['result' => InboundOutcome::PLANNED, 'reason' => 'dry run']);
 		}
 
-		$savedId = $this->store->save(register: $config->register, schema: $config->schema, fields: $mapped['fields'], id: $caseId);
-		$result  = InboundOutcome::UPDATED;
-		if ($caseId === null) {
-			$result = InboundOutcome::CREATED;
+		$values['result'] = InboundOutcome::UPDATED;
+		if ($mapped['caseId'] === null) {
+			$values['result'] = InboundOutcome::CREATED;
 		}
 
-		return new InboundOutcome(values: ['result' => $result, 'caseId' => $savedId, 'fields' => $mapped['fields'], 'unmapped' => $mapped['unmapped']]);
+		$values['caseId'] = $this->store->save(config: $config, case: ['fields' => $mapped['fields'], 'id' => $mapped['caseId']]);
+
+		return new InboundOutcome(values: $values);
 	}//end write()
 }//end class

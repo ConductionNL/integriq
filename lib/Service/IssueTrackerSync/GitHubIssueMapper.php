@@ -31,6 +31,11 @@ use JsonException;
 final class GitHubIssueMapper {
 
 	/**
+	 * The issue fields taken as given from a REST row (TrackerIssue casts them), by tracker field.
+	 */
+	private const ROW_FIELDS = ['number' => 'number', 'url' => 'html_url', 'title' => 'title', 'body' => 'body', 'updatedAt' => 'updated_at'];
+
+	/**
 	 * GitHub event names to tracker-neutral kinds.
 	 */
 	private const KINDS = [
@@ -58,7 +63,9 @@ final class GitHubIssueMapper {
 			return null;
 		}
 
-		return $this->event(headers: $headers, kind: $kind, payload: $this->decode(body: $body));
+		$envelope = ['deliveryId' => (string) ($headers['x-github-delivery'] ?? ''), 'kind' => $kind];
+
+		return $this->event(payload: $this->decode(body: $body), envelope: $envelope);
 	}//end parseEvent()
 
 	/**
@@ -89,21 +96,20 @@ final class GitHubIssueMapper {
 	/**
 	 * A parsed delivery as a tracker event.
 	 *
-	 * @param array<string, string> $headers The delivery's headers, names in lower case.
-	 * @param string                $kind    The event kind.
-	 * @param array<mixed>          $payload The decoded payload.
+	 * @param array<mixed>                               $payload  The decoded payload.
+	 * @param array{deliveryId: string, kind: string}    $envelope The delivery id and the event kind.
 	 *
 	 * @return TrackerEvent The event.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
-	public function event(array $headers, string $kind, array $payload): TrackerEvent {
-		[$comment, $link] = $this->commentOf(kind: $kind, payload: $payload);
+	public function event(array $payload, array $envelope): TrackerEvent {
+		[$comment, $link] = $this->commentOf(kind: $envelope['kind'], payload: $payload);
 
 		return new TrackerEvent(
 			values: [
-				'deliveryId' => (string) ($headers['x-github-delivery'] ?? ''),
-				'kind' => $kind,
+				'deliveryId' => $envelope['deliveryId'],
+				'kind' => $envelope['kind'],
 				'action' => (string) ($payload['action'] ?? ''),
 				'sender' => (string) ($payload['sender']['login'] ?? ''),
 				'issue' => $this->eventIssue(payload: $payload),
@@ -160,21 +166,19 @@ final class GitHubIssueMapper {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function toIssue(string $repository, array $row): TrackerIssue {
-		return new TrackerIssue(
-			values: [
-				'repository' => $repository,
-				'number' => (int) ($row['number'] ?? 0),
-				'url' => (string) ($row['html_url'] ?? ''),
-				'title' => (string) ($row['title'] ?? ''),
-				'body' => (string) ($row['body'] ?? ''),
-				'state' => (string) ($row['state'] ?? 'open'),
-				'stateReason' => $this->optional(value: $row['state_reason'] ?? null),
-				'labels' => $this->names(items: $row['labels'] ?? [], key: 'name'),
-				'assignees' => $this->names(items: $row['assignees'] ?? [], key: 'login'),
-				'milestone' => $this->optional(value: $row['milestone']['title'] ?? null),
-				'updatedAt' => (string) ($row['updated_at'] ?? ''),
-			]
-		);
+		$values = [
+			'repository' => $repository,
+			'state' => (string) ($row['state'] ?? 'open'),
+			'stateReason' => $this->optional(value: $row['state_reason'] ?? null),
+			'labels' => $this->names(items: $row['labels'] ?? [], key: 'name'),
+			'assignees' => $this->names(items: $row['assignees'] ?? [], key: 'login'),
+			'milestone' => $this->optional(value: $row['milestone']['title'] ?? null),
+		];
+		foreach (self::ROW_FIELDS as $field => $key) {
+			$values[$field] = ($row[$key] ?? null);
+		}
+
+		return new TrackerIssue(values: $values);
 	}//end toIssue()
 
 	/**

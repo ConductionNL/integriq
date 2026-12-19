@@ -59,7 +59,7 @@ final class GitHubAppAuthTest extends TestCase {
 	public function testPersonalAccessTokenIsRefused(): void {
 		$pat = 'github_pat_'.str_repeat('A', 30);
 		try {
-			GitHubAppTokenProvider::assertAppCredential(appId: '1', installationId: '2', privateKeyPem: $pat);
+			GitHubAppTokenProvider::assertAppCredential(credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => $pat]);
 			$this->fail(message: 'a personal token was accepted');
 		} catch (InvalidArgumentException $e) {
 			$this->assertStringContainsString(needle: 'GitHub App installation', haystack: $e->getMessage());
@@ -74,7 +74,7 @@ final class GitHubAppAuthTest extends TestCase {
 	 */
 	public function testIdsAndKeyAreChecked(): void {
 		$this->expectException(exception: InvalidArgumentException::class);
-		GitHubAppTokenProvider::assertAppCredential(appId: 'abc', installationId: '2', privateKeyPem: self::$pem);
+		GitHubAppTokenProvider::assertAppCredential(credential: ['appId' => 'abc', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
 	}//end testIdsAndKeyAreChecked()
 
 	/**
@@ -162,7 +162,7 @@ final class GitHubAppAuthTest extends TestCase {
 
 		$this->expectException(exception: InvalidArgumentException::class);
 		$this->expectExceptionMessage(message: 'private key (PEM)');
-		GitHubAppTokenProvider::assertAppCredential(appId: '1', installationId: '2', privateKeyPem: 'not a key');
+		GitHubAppTokenProvider::assertAppCredential(credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => 'not a key']);
 	}//end testABrokenTokenAnswerAndABadKeyAreRefused()
 
 	/**

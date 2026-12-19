@@ -52,34 +52,17 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	/**
 	 * The case with this external key.
 	 *
-	 * @param string $register  The register.
-	 * @param string $schema    The schema.
-	 * @param string $reference The external key.
+	 * @param IssueSyncConfig $config    The configuration (register and schema of a case).
+	 * @param string          $reference The external key.
 	 *
-	 * @return array<string, mixed>|null
+	 * @return array<string, mixed>|null The case, with its `id`, or null when none exists.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function findByReference(string $register, string $schema, string $reference): ?array {
-		$found = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => $register,
-					'schema' => $schema,
-					IssueCaseMapper::REFERENCE_PROPERTY => $reference,
-				],
-				'limit' => 1,
-			],
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		$rows = $found;
-		if (is_array($found) === true && isset($found['results']) === true) {
-			$rows = $found['results'];
-		}
-
-		foreach ((array) $rows as $row) {
+	public function findByReference(IssueSyncConfig $config, string $reference): ?array {
+		$filters = ['register' => $config->register, 'schema' => $config->schema, IssueCaseMapper::REFERENCE_PROPERTY => $reference];
+		$found   = $this->objectService->findAll(config: ['filters' => $filters, 'limit' => 1], _rbac: false, _multitenancy: false);
+		foreach (self::rowsOf(found: $found) as $row) {
 			$case = self::asArray(row: $row);
 			if (($case[IssueCaseMapper::REFERENCE_PROPERTY] ?? null) === $reference) {
 				return $case;
@@ -92,21 +75,19 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	/**
 	 * Create or update a case.
 	 *
-	 * @param string               $register The register.
-	 * @param string               $schema   The schema.
-	 * @param array<string, mixed> $fields   The case fields.
-	 * @param string|null          $id       The case id to update, null to create.
+	 * @param IssueSyncConfig                                       $config The configuration (register and schema of a case).
+	 * @param array{fields: array<string, mixed>, id: string|null} $case   The case fields, and the id to update (null to create).
 	 *
 	 * @return string The case id.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function save(string $register, string $schema, array $fields, ?string $id): string {
+	public function save(IssueSyncConfig $config, array $case): string {
 		$saved = $this->objectService->saveObject(
-			object: $fields,
+			object: $case['fields'],
 			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $register, schema: $schema),
-				uuid: $id
+				target: new ObjectFindTarget(register: $config->register, schema: $config->schema),
+				uuid: $case['id']
 			),
 			_rbac: false,
 			_multitenancy: false
@@ -116,25 +97,39 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	}//end save()
 
 	/**
-	 * File a note on a case, under the mapped user or else the acting account.
+	 * File a note on a case, under the mapped user or as the acting account.
 	 *
-	 * @param string      $caseId  The case id.
-	 * @param string      $message The note text.
-	 * @param string|null $userId  The Nextcloud user, null for the acting account.
+	 * @param string                                       $caseId The case id.
+	 * @param array{message: string, userId: string|null} $note   The text and the user it is filed under.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function addNote(string $caseId, string $message, ?string $userId): void {
-		$draft = new NoteDraft(objectUuid: $caseId, message: $message);
-		if ($userId === null) {
+	public function addNote(string $caseId, array $note): void {
+		$draft = new NoteDraft(objectUuid: $caseId, message: $note['message']);
+		if ($note['userId'] === null) {
 			$this->notes->createNote(draft: $draft);
 			return;
 		}
 
-		$this->notes->postNote(draft: $draft, author: new NoteAuthor(type: 'users', id: $userId));
+		$this->notes->postNote(draft: $draft, author: new NoteAuthor(type: 'users', id: $note['userId']));
 	}//end addNote()
+
+	/**
+	 * The rows of a findAll answer, paged (`results`) or plain.
+	 *
+	 * @param mixed $found The answer.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function rowsOf(mixed $found): array {
+		if (is_array($found) === true && isset($found['results']) === true) {
+			return (array) $found['results'];
+		}
+
+		return (array) $found;
+	}//end rowsOf()
 
 	/**
 	 * A found row as an array with its `id`.

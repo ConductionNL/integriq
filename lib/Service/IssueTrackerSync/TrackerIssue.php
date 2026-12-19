@@ -118,20 +118,25 @@ final class TrackerIssue {
 		$this->title = (string) ($values['title'] ?? '');
 		$this->body = (string) ($values['body'] ?? '');
 		$this->state = (string) ($values['state'] ?? '');
-		$stateReason = null;
-		if (is_string($values['stateReason'] ?? null) === true) {
-			$stateReason = $values['stateReason'];
-		}
-
-		$this->stateReason = $stateReason;
+		$this->stateReason = self::stringOrNull(value: ($values['stateReason'] ?? null));
 		$this->labels = (array) ($values['labels'] ?? []);
 		$this->assignees = (array) ($values['assignees'] ?? []);
-		$milestone = null;
-		if (is_string($values['milestone'] ?? null) === true) {
-			$milestone = $values['milestone'];
-		}
-
-		$this->milestone = $milestone;
+		$this->milestone = self::stringOrNull(value: ($values['milestone'] ?? null));
 		$this->updatedAt = (string) ($values['updatedAt'] ?? '');
 	}//end __construct()
+
+	/**
+	 * A string as given, anything else as null.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string|null
+	 */
+	private static function stringOrNull(mixed $value): ?string {
+		if (is_string($value) === true) {
+			return $value;
+		}
+
+		return null;
+	}//end stringOrNull()
 }//end class

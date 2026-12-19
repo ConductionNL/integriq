@@ -294,20 +294,9 @@ final class IssueSyncConfig {
 	 * @return array<string, string>
 	 */
 	private static function lowerMap(mixed $value): array {
-		if (is_array($value) === false) {
-			return [];
-		}
-
-		$result = [];
-		foreach ($value as $key => $target) {
-			$text = self::text(value: $target);
-			if (is_string($key) === true && trim($key) !== '' && $text !== null) {
-				$result[strtolower(trim($key))] = $text;
-			}
-		}
-
-		return $result;
+		return self::pairs(value: $value, lower: true);
 	}//end lowerMap()
+
 	/**
 	 * A string-to-string map with its keys as given; other entries are dropped.
 	 *
@@ -316,18 +305,51 @@ final class IssueSyncConfig {
 	 * @return array<string, string>
 	 */
 	private static function stringMap(mixed $value): array {
-		if (is_array($value) === false) {
-			return [];
-		}
+		return self::pairs(value: $value, lower: false);
+	}//end stringMap()
 
+	/**
+	 * The string-to-string entries of a map, keys trimmed and lower-cased when asked.
+	 *
+	 * @param mixed $value The map.
+	 * @param bool  $lower True to trim and lower-case the keys.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function pairs(mixed $value, bool $lower): array {
 		$result = [];
-		foreach ($value as $key => $target) {
+		foreach ((array) $value as $key => $target) {
+			$name = self::mapKey(key: $key, lower: $lower);
 			$text = self::text(value: $target);
-			if (is_string($key) === true && $key !== '' && $text !== null) {
-				$result[$key] = $text;
+			if ($name !== null && $text !== null) {
+				$result[$name] = $text;
 			}
 		}
 
 		return $result;
-	}//end stringMap()
+	}//end pairs()
+
+	/**
+	 * A usable map key, or null.
+	 *
+	 * @param mixed $key   The key.
+	 * @param bool  $lower True to trim and lower-case it.
+	 *
+	 * @return string|null
+	 */
+	private static function mapKey(mixed $key, bool $lower): ?string {
+		if (is_string($key) === false) {
+			return null;
+		}
+
+		if ($lower === true) {
+			$key = strtolower(trim($key));
+		}
+
+		if ($key === '') {
+			return null;
+		}
+
+		return $key;
+	}//end mapKey()
 }//end class

@@ -110,7 +110,7 @@ final class InboundIssueSyncTest extends TestCase {
 	private function sync(): InboundIssueSync {
 		$store = $this->createMock(originalClassName: IssueCaseStore::class);
 		$store->method('findByReference')->willReturnCallback(
-			function (string $register, string $schema, string $reference): ?array {
+			function (IssueSyncConfig $config, string $reference): ?array {
 				foreach ($this->cases as $id => $case) {
 					if ($case['externalReference'] === $reference) {
 						return array_merge($case, ['id' => $id]);
@@ -121,7 +121,8 @@ final class InboundIssueSyncTest extends TestCase {
 			}
 		);
 		$store->method('save')->willReturnCallback(
-			function (string $register, string $schema, array $fields, ?string $id): string {
+			function (IssueSyncConfig $config, array $case): string {
+				[$fields, $id] = [$case['fields'], $case['id']];
 				$id = ($id ?? 'case-'.(count($this->cases) + 1));
 				$this->cases[$id] = $fields;
 				return $id;
@@ -129,7 +130,8 @@ final class InboundIssueSyncTest extends TestCase {
 		);
 
 		$store->method('addNote')->willReturnCallback(
-			function (string $caseId, string $message, ?string $userId): void {
+			function (string $caseId, array $note): void {
+				[$message, $userId] = [$note['message'], $note['userId']];
 				$this->notes[] = [$caseId, $message, $userId];
 			}
 		);

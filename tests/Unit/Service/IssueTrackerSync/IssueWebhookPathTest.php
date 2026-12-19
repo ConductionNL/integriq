@@ -32,6 +32,7 @@ use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssuePoller;
 use OCA\Integriq\Service\IssueTrackerSync\IssuePollRunner;
+use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
 use OCA\Integriq\Service\IssueTrackerSync\IssueWebhookReceiver;
 use OCA\Integriq\Service\IssueTrackerSync\OpenRegisterIssueCaseStore;
@@ -183,13 +184,14 @@ final class IssueWebhookPathTest extends TestCase {
 			[['externalReference' => 'github:example-org/example-repo#43', 'id' => 'uuid-43'], 'not a row'],
 			['results' => []]
 		);
-		$store = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(originalClassName: NoteWriterInterface::class));
+		$store  = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(originalClassName: NoteWriterInterface::class));
+		$config = IssueSyncConfig::fromArray(data: []);
 
-		$found = $store->findByReference(register: 'dossiq', schema: 'case', reference: 'github:example-org/example-repo#42');
+		$found = $store->findByReference(config: $config, reference: 'github:example-org/example-repo#42');
 		$this->assertSame(expected: 'uuid-42', actual: $found['id']);
-		$found = $store->findByReference(register: 'dossiq', schema: 'case', reference: 'github:example-org/example-repo#43');
+		$found = $store->findByReference(config: $config, reference: 'github:example-org/example-repo#43');
 		$this->assertSame(expected: 'uuid-43', actual: $found['id']);
-		$this->assertNull(actual: $store->findByReference(register: 'dossiq', schema: 'case', reference: 'github:example-org/example-repo#44'));
+		$this->assertNull(actual: $store->findByReference(config: $config, reference: 'github:example-org/example-repo#44'));
 	}//end testTheCaseStoreFindsACaseByItsReference()
 
 	/**
@@ -208,9 +210,10 @@ final class IssueWebhookPathTest extends TestCase {
 		$notes->expects($this->once())->method('postNote');
 		$store = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $notes);
 
-		$this->assertSame(expected: 'uuid-new', actual: $store->save(register: 'dossiq', schema: 'case', fields: ['title' => 'T'], id: null));
-		$store->addNote(caseId: 'uuid-new', message: 'm', userId: null);
-		$store->addNote(caseId: 'uuid-new', message: 'm', userId: 'admin');
+		$savedId = $store->save(config: IssueSyncConfig::fromArray(data: []), case: ['fields' => ['title' => 'T'], 'id' => null]);
+		$this->assertSame(expected: 'uuid-new', actual: $savedId);
+		$store->addNote(caseId: 'uuid-new', note: ['message' => 'm', 'userId' => null]);
+		$store->addNote(caseId: 'uuid-new', note: ['message' => 'm', 'userId' => 'admin']);
 	}//end testTheCaseStoreSavesAndFilesNotes()
 
 	/**

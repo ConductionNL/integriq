@@ -58,16 +58,39 @@ final class IssueCaseMapper {
 	 * The case fields for an issue: title, description, case type, the external key and the
 	 * tracker entries of `properties`, merged over the case's other entries.
 	 *
-	 * @param TrackerIssue                     $issue    The issue.
-	 * @param IssueSyncConfig                  $config   The configuration (user map, adapter, definitions).
-	 * @param string                           $caseType The case type id.
-	 * @param list<array<string, mixed>>|mixed $current  The case's current `properties`, if any.
+	 * @param TrackerIssue $issue   The issue.
+	 * @param CaseContext  $context The configuration, case type and current entries.
 	 *
 	 * @return array{fields: array<string, mixed>, unmapped: list<string>} The fields, and the logins no user maps.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function caseFor(TrackerIssue $issue, IssueSyncConfig $config, string $caseType, mixed $current=[]): array {
+	public function caseFor(TrackerIssue $issue, CaseContext $context): array {
+		[$assignees, $unmapped] = self::assigneesOf(issue: $issue, config: $context->config);
+		$reference = $this->referenceFor(adapter: $context->config->adapter, issue: $issue);
+		$values    = $this->trackerValues(issue: $issue, keyed: ['externeSleutel' => $reference, 'toegewezen' => (string) json_encode($assignees)]);
+
+		return [
+			'fields' => [
+				'title' => $issue->title,
+				'description' => $issue->body,
+				'caseType' => $context->caseType,
+				self::REFERENCE_PROPERTY => $reference,
+				'properties' => self::properties(values: $values, context: $context),
+			],
+			'unmapped' => $unmapped,
+		];
+	}//end caseFor()
+
+	/**
+	 * The assignees as Nextcloud users where the user map knows them, else as their logins.
+	 *
+	 * @param TrackerIssue    $issue  The issue.
+	 * @param IssueSyncConfig $config The configuration (user map).
+	 *
+	 * @return array{0: list<string>, 1: list<string>} The assignees, and the logins no user maps.
+	 */
+	private static function assigneesOf(TrackerIssue $issue, IssueSyncConfig $config): array {
 		$assignees = [];
 		$unmapped  = [];
 		foreach ($issue->assignees as $login) {
@@ -80,64 +103,82 @@ final class IssueCaseMapper {
 			$assignees[] = $user;
 		}
 
-		$reference = $this->referenceFor(adapter: $config->adapter, issue: $issue);
-		$values    = [
-			'externeSleutel' => $reference,
+		return [$assignees, $unmapped];
+	}//end assigneesOf()
+
+	/**
+	 * The tracker values by property name, in the package's order.
+	 *
+	 * @param TrackerIssue          $issue The issue.
+	 * @param array<string, string> $keyed The external key (`externeSleutel`) and assignees (`toegewezen`).
+	 *
+	 * @return array<string, string>
+	 */
+	private function trackerValues(TrackerIssue $issue, array $keyed): array {
+		return [
+			'externeSleutel' => $keyed['externeSleutel'],
 			'repository' => $issue->repository,
 			'issueNummer' => (string) $issue->number,
 			'issueUrl' => $issue->url,
 			'trackerStatus' => $this->trackerStatus(issue: $issue),
 			'labels' => (string) json_encode(array_values($issue->labels)),
-			'toegewezen' => (string) json_encode($assignees),
+			'toegewezen' => $keyed['toegewezen'],
 			'mijlpaal' => (string) $issue->milestone,
 		];
-
-		return [
-			'fields' => [
-				'title' => $issue->title,
-				'description' => $issue->body,
-				'caseType' => $caseType,
-				self::REFERENCE_PROPERTY => $reference,
-				'properties' => $this->properties(values: $values, config: $config, current: $current),
-			],
-			'unmapped' => $unmapped,
-		];
-	}//end caseFor()
+	}//end trackerValues()
 
 	/**
 	 * The case's `properties`: its own entries kept, the tracker entries replaced.
 	 *
 	 * @param array<string, string> $values  The tracker values by property name.
-	 * @param IssueSyncConfig       $config  The configuration (definition ids).
-	 * @param mixed                 $current The case's current entries.
+	 * @param CaseContext           $context The configuration (definition ids) and current entries.
 	 *
 	 * @return list<array<string, string>>
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	private function properties(array $values, IssueSyncConfig $config, mixed $current): array {
-		$kept = [];
-		if (is_array($current) === false) {
-			$current = [];
+	private static function properties(array $values, CaseContext $context): array {
+		$kept = self::ownEntries(current: $context->current);
+		foreach ($values as $name => $value) {
+			$kept[] = self::withDefinition(entry: ['name' => $name, 'value' => $value], definitions: $context->config->propertyDefinitions);
 		}
 
-		foreach ($current as $entry) {
+		return $kept;
+	}//end properties()
+
+	/**
+	 * The case's own entries: every entry that is not a tracker entry.
+	 *
+	 * @param mixed $current The case's current entries.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function ownEntries(mixed $current): array {
+		$kept = [];
+		foreach ((array) $current as $entry) {
 			if (is_array($entry) === true && in_array(($entry['name'] ?? null), self::TRACKER_PROPERTIES, true) === false) {
 				$kept[] = $entry;
 			}
 		}
 
-		foreach ($values as $name => $value) {
-			$entry = ['name' => $name, 'value' => $value];
-			if (isset($config->propertyDefinitions[$name]) === true) {
-				$entry = ['propertyDefinition' => $config->propertyDefinitions[$name]] + $entry;
-			}
+		return $kept;
+	}//end ownEntries()
 
-			$kept[] = $entry;
+	/**
+	 * An entry with its property definition id, when the configuration names one.
+	 *
+	 * @param array{name: string, value: string} $entry       The entry.
+	 * @param array<string, string>              $definitions The definition ids by property name.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function withDefinition(array $entry, array $definitions): array {
+		if (isset($definitions[$entry['name']]) === true) {
+			return ['propertyDefinition' => $definitions[$entry['name']]] + $entry;
 		}
 
-		return $kept;
-	}//end properties()
+		return $entry;
+	}//end withDefinition()
 
 	/**
 	 * The remote state in the Issue case type's terms: `open` or `gesloten`.

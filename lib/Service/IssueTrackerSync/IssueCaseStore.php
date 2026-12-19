@@ -30,40 +30,36 @@ interface IssueCaseStore {
 	/**
 	 * The case with this external key.
 	 *
-	 * @param string $register  The register.
-	 * @param string $schema    The schema.
-	 * @param string $reference The external key.
+	 * @param IssueSyncConfig $config    The configuration (register and schema of a case).
+	 * @param string          $reference The external key.
 	 *
 	 * @return array<string, mixed>|null The case, with its `id`, or null when none exists.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function findByReference(string $register, string $schema, string $reference): ?array;
+	public function findByReference(IssueSyncConfig $config, string $reference): ?array;
 
 	/**
 	 * Create or update a case.
 	 *
-	 * @param string               $register The register.
-	 * @param string               $schema   The schema.
-	 * @param array<string, mixed> $fields   The case fields.
-	 * @param string|null          $id       The case id to update, null to create.
+	 * @param IssueSyncConfig                                          $config The configuration (register and schema of a case).
+	 * @param array{fields: array<string, mixed>, id: string|null}    $case   The case fields, and the id to update (null to create).
 	 *
 	 * @return string The case id.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function save(string $register, string $schema, array $fields, ?string $id): string;
+	public function save(IssueSyncConfig $config, array $case): string;
 
 	/**
 	 * File a note on a case.
 	 *
-	 * @param string      $caseId  The case id.
-	 * @param string      $message The note text.
-	 * @param string|null $userId  The Nextcloud user the note is filed under, null for the acting account.
+	 * @param string                                     $caseId The case id.
+	 * @param array{message: string, userId: string|null} $note   The text, and the Nextcloud user it is filed under (null for the acting account).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function addNote(string $caseId, string $message, ?string $userId): void;
+	public function addNote(string $caseId, array $note): void;
 }//end interface

@@ -155,7 +155,7 @@ final class IssuePollerTest extends TestCase {
 	private function poller(): IssuePoller {
 		$store = $this->createMock(originalClassName: IssueCaseStore::class);
 		$store->method('findByReference')->willReturnCallback(
-			function (string $register, string $schema, string $reference): ?array {
+			function (IssueSyncConfig $config, string $reference): ?array {
 				foreach ($this->cases as $id => $case) {
 					if ($case['externalReference'] === $reference) {
 						return array_merge($case, ['id' => $id]);
@@ -166,7 +166,8 @@ final class IssuePollerTest extends TestCase {
 			}
 		);
 		$store->method('save')->willReturnCallback(
-			function (string $register, string $schema, array $fields, ?string $id): string {
+			function (IssueSyncConfig $config, array $case): string {
+				[$fields, $id] = [$case['fields'], $case['id']];
 				if ($this->failWrites === true) {
 					throw new RuntimeException('store down');
 				}

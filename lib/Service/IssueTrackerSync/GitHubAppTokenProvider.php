@@ -23,6 +23,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
 use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
 use JsonException;
+use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
 /**
@@ -105,16 +106,16 @@ final class GitHubAppTokenProvider {
 		$this->appId          = (string) ($credential['appId'] ?? '');
 		$this->installationId = (string) ($credential['installationId'] ?? '');
 		$this->privateKeyPem  = (string) ($credential['privateKeyPem'] ?? '');
-		self::assertAppCredential(appId: $this->appId, installationId: $this->installationId, privateKeyPem: $this->privateKeyPem);
+		self::assertAppCredential(
+			credential: ['appId' => $this->appId, 'installationId' => $this->installationId, 'privateKeyPem' => $this->privateKeyPem]
+		);
 		$this->clock = $clock ?? static fn (): int => time();
 	}//end __construct()
 
 	/**
 	 * Refuse anything that is not a GitHub App credential, a personal access token above all.
 	 *
-	 * @param string $appId          The App id.
-	 * @param string $installationId The installation id.
-	 * @param string $privateKeyPem  The private key.
+	 * @param array{appId: string, installationId: string, privateKeyPem: string} $credential The App id, installation id and private key.
 	 *
 	 * @return void
 	 *
@@ -122,15 +123,10 @@ final class GitHubAppTokenProvider {
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
-	public static function assertAppCredential(string $appId, string $installationId, string $privateKeyPem): void {
-		$key = trim($privateKeyPem);
-		foreach (self::PERSONAL_TOKEN_PREFIXES as $prefix) {
-			if (str_starts_with($key, $prefix) === true) {
-				throw new InvalidArgumentException('The issue-tracker sync needs a GitHub App installation; a personal access token is not accepted.');
-			}
-		}
-
-		if (preg_match('/^\d+$/', $appId) !== 1 || preg_match('/^\d+$/', $installationId) !== 1) {
+	public static function assertAppCredential(array $credential): void {
+		$key = trim($credential['privateKeyPem']);
+		self::refusePersonalToken(key: $key);
+		if (preg_match('/^\d+$/', $credential['appId']) !== 1 || preg_match('/^\d+$/', $credential['installationId']) !== 1) {
 			throw new InvalidArgumentException('The issue-tracker sync needs a GitHub App id and installation id (numbers).');
 		}
 
@@ -138,6 +134,23 @@ final class GitHubAppTokenProvider {
 			throw new InvalidArgumentException('The issue-tracker sync needs the GitHub App private key (PEM).');
 		}
 	}//end assertAppCredential()
+
+	/**
+	 * Refuse a personal access token, without echoing it.
+	 *
+	 * @param string $key The value given as the private key.
+	 *
+	 * @return void
+	 *
+	 * @throws InvalidArgumentException When the value is a personal access token.
+	 */
+	private static function refusePersonalToken(string $key): void {
+		foreach (self::PERSONAL_TOKEN_PREFIXES as $prefix) {
+			if (str_starts_with($key, $prefix) === true) {
+				throw new InvalidArgumentException('The issue-tracker sync needs a GitHub App installation; a personal access token is not accepted.');
+			}
+		}
+	}//end refusePersonalToken()
 
 	/**
 	 * The installation token, minted when there is none or it is about to expire.
@@ -148,11 +161,46 @@ final class GitHubAppTokenProvider {
 	 */
 	public function __invoke(): string {
 		$now = ($this->clock)();
-		if ($this->token !== null && $now < ($this->expiresAt - self::RENEW_MARGIN)) {
-			return $this->token;
+		if ($this->token === null || $now >= ($this->expiresAt - self::RENEW_MARGIN)) {
+			$this->mint(now: $now);
 		}
 
-		$response = $this->http->request(
+		return (string) $this->token;
+	}//end __invoke()
+
+	/**
+	 * Mint a new installation token and keep it in memory.
+	 *
+	 * @param int $now The current Unix time.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When GitHub refuses or answers without a token.
+	 */
+	private function mint(int $now): void {
+		$response = $this->tokenRequest(now: $now);
+		if ($response->getStatusCode() !== 201) {
+			throw new RuntimeException('GitHub refused the installation token request (HTTP '.$response->getStatusCode().').');
+		}
+
+		$data            = self::tokenAnswer(body: (string) $response->getBody());
+		$expires         = strtotime((string) ($data['expires_at'] ?? ''));
+		$this->token     = $data['token'];
+		$this->expiresAt = ($now + 3600);
+		if ($expires !== false) {
+			$this->expiresAt = $expires;
+		}
+	}//end mint()
+
+	/**
+	 * POST the token request, signed with a fresh App JWT.
+	 *
+	 * @param int $now The current Unix time.
+	 *
+	 * @return ResponseInterface
+	 */
+	private function tokenRequest(int $now): ResponseInterface {
+		return $this->http->request(
 			'POST',
 			rtrim($this->apiBase, '/').'/app/installations/'.$this->installationId.'/access_tokens',
 			[
@@ -164,12 +212,20 @@ final class GitHubAppTokenProvider {
 				'http_errors' => false,
 			]
 		);
-		if ($response->getStatusCode() !== 201) {
-			throw new RuntimeException('GitHub refused the installation token request (HTTP '.$response->getStatusCode().').');
-		}
+	}//end tokenRequest()
 
+	/**
+	 * Decode GitHub's token answer.
+	 *
+	 * @param string $body The response body.
+	 *
+	 * @return array{token: string, expires_at?: mixed}
+	 *
+	 * @throws RuntimeException When the body is not JSON or carries no token.
+	 */
+	private static function tokenAnswer(string $body): array {
 		try {
-			$data = json_decode((string) $response->getBody(), true, 8, JSON_THROW_ON_ERROR);
+			$data = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
 		} catch (JsonException) {
 			throw new RuntimeException('GitHub answered the installation token request with invalid JSON.');
 		}
@@ -178,15 +234,8 @@ final class GitHubAppTokenProvider {
 			throw new RuntimeException('GitHub answered the installation token request without a token.');
 		}
 
-		$expires = strtotime((string) ($data['expires_at'] ?? ''));
-		$this->token     = $data['token'];
-		$this->expiresAt = $now + 3600;
-		if ($expires !== false) {
-			$this->expiresAt = $expires;
-		}
-
-		return $this->token;
-	}//end __invoke()
+		return $data;
+	}//end tokenAnswer()
 
 	/**
 	 * The App's JWT: RS256, issued 60 s in the past against clock drift, valid 9 minutes.

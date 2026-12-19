@@ -45,7 +45,28 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public static function all(): array {
-		$profiles = [
+		$profiles = self::fixed();
+		foreach (self::INTAKE_CHANNELS as $channelId) {
+			$profiles[] = self::intakeChannel(channelId: $channelId);
+		}
+
+		$keyed = [];
+		foreach ($profiles as $profile) {
+			$keyed[$profile->authorizationType] = $profile;
+		}
+
+		return $keyed;
+	}//end all()
+
+	/**
+	 * The profiles of the fixed (non-intake-channel) webhooks.
+	 *
+	 * @return list<WebhookProfile>
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
+	 */
+	private static function fixed(): array {
+		return [
 			self::peppol(),
 			self::notifyNl(),
 			self::smsStatus(),
@@ -57,18 +78,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			self::stufZkn(),
 			self::githubIssues(),
 		];
-		foreach (self::INTAKE_CHANNELS as $channelId) {
-			$profiles[] = self::intakeChannel(channelId: $channelId);
-		}
-
-		$keyed = [];
-		foreach ($profiles as $profile) {
-			$keyed[$profile->authorizationType] = $profile;
-		}
-
-		return $keyed;
-
-	}//end all()
+	}//end fixed()
 
 	/**
 	 * The profile of an authorization type, or null when none runs on it.
