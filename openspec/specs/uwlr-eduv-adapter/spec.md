@@ -152,6 +152,7 @@ in the same sweep.
 - GIVEN two failed `uwlr_eduv_message` rows across different targets, one of which raises again on retry
 - WHEN `UwlrEduVRetryJob::run()` executes
 - THEN the failing row is logged and skipped while the other row is retried
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduVServiceTest.php::testRetryFailedRetriesOnlyFailedRows` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-008: Push/sync endpoints and a shared signed retour endpoint
 

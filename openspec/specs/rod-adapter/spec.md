@@ -120,6 +120,7 @@ even when translation fails internally (logged, never a 500).
 - GIVEN an authenticated session and a configured `log` or `edukoppeling` ROD source
 - WHEN `POST /api/rod/berichten` is called with a complete inschrijving payload
 - THEN HTTP 200 SHALL be returned with `{ref, berichtsoort: "inschrijving", status: "sent"}`
+- @e2e exclude covered by `tests/Unit/Controller/RodControllerTest.php::testBerichtenReturnsResult` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a push request with no active source returns not_configured
 - GIVEN no active `type=rod` source
@@ -238,6 +239,7 @@ job without a mapping slug and with scope `berichtsoort: schooladvies` MUST use 
 - GIVEN learniq requests a `bron-rod` export with scope `berichtsoort: schooladvies` and no mapping
 - WHEN the job is created
 - THEN its mapping is `learniq-bron-rod-export-schooladvies`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testARodJobWithoutAMappingGetsTheDefaultRow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-009: the persoonsgebonden nummer never reaches a log or a stored error
 The ROD path MUST NOT write the persoonsgebonden nummer to a log line, an exception message,

@@ -236,6 +236,7 @@ reference, scope and the mapped records. It MUST NOT end these jobs with `no-han
 - GIVEN a queued `lvs-results` import job owned by `learniq` and a gate that allows two records
 - WHEN the job runs
 - THEN `ExchangeRecordsReceivedEvent` is dispatched with `ownerApp` `learniq` and both records
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeImportLandingTest.php::testTheRecordsAreHandedToTheOwningApp` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-011: the owning app's answer ends the job
 The first `accept(acceptedCount, rejected)` MUST count; later calls MUST be ignored. Each
@@ -249,6 +250,7 @@ dropped, and the accepted count MUST be clamped to the records not rejected.
 - WHEN the owning app calls `accept(1, [{recordId: b, errorCode: LVS-DUPLICATE}])`
 - THEN the job ends `partial` with 1 of 2 accepted
 - AND a rejection for `b` with code `LVS-DUPLICATE` is stored
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeImportLandingTest.php::testTheAnswerEndsTheJob` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-012: an unanswered import ends with no-owner-answer
 When no listener calls `accept()`, or a listener throws, the job MUST end `failed` with
@@ -258,6 +260,7 @@ When no listener calls `accept()`, or a listener throws, the job MUST end `faile
 - GIVEN an `oso` import job and no listener
 - WHEN the job runs
 - THEN the job ends `failed` with `no-owner-answer`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeImportLandingTest.php::testAnUnansweredImportEndsNoOwnerAnswer` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-013: the authority acknowledgement for a record is reported against its job
 When a ROD, Verzuimloket, OSO or UWLR and Edu-V acknowledgement arrives whose kenmerk is

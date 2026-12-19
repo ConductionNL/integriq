@@ -21,6 +21,7 @@ Integriq MUST expose `POST /api/open-formulieren/submissions` as a `#[PublicPage
 - GIVEN an `open-formulieren` consumer with a configured secret
 - WHEN a submission POST arrives with a signature computed against a different secret
 - THEN the endpoint returns HTTP 401 with no state change and no submission record is created
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testABadSignatureAnswers401AndWritesNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Missing signature is rejected
 
@@ -167,6 +168,7 @@ Saving an `openformulieren_form_mapping` SHALL run OpenRegister's form destinati
 - **GIVEN** a mapping into dossiq `case` with no source and no fixed value for `caseType`
 - **WHEN** an administrator activates it
 - **THEN** activation is refused with `required-unmapped` on `caseType`
+- @e2e exclude covered by `tests/Unit/EventListener/OpenFormulierenMappingGuardListenerTest.php::testActivatingAMappingWithFindingsIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An Open Formulieren submit MUST create its case in the inbound request (REQ-010)
 
@@ -176,6 +178,7 @@ Saving an `openformulieren_form_mapping` SHALL run OpenRegister's form destinati
 - **GIVEN** an active mapping and a valid Open Formulieren payload
 - **WHEN** it arrives
 - **THEN** the response is 201 with the dossiq case reference, and no `openformulieren_submission` object exists
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testASignedSubmissionCreatesItsCaseAsTheConnectionAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A redelivered submit creates one case
 - **GIVEN** Open Formulieren retries a submit with the same submission id
@@ -230,6 +233,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **GIVEN** a case that already has `foto.jpg` from the first delivery
 - **WHEN** Open Formulieren delivers the same submission again and the job runs
 - **THEN** `foto.jpg` is skipped and not downloaded again
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAFileTheObjectAlreadyHasIsSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Only https attachment URLs are fetched
 
