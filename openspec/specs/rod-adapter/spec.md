@@ -180,6 +180,7 @@ MUST be SHA-256-hashed before the record is saved, consistent with
 - WHEN `sendBericht()` runs
 - THEN the envelope handed to the provider SHALL contain the raw BSN
 - AND the persisted `rod_message` record SHALL contain only a SHA-256 hash of it, never the raw value
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-007: the persoonsgebonden nummer goes in DUO's choice element
 Every ROD message MUST carry `persoonsgebondenNummer` with exactly one child named by

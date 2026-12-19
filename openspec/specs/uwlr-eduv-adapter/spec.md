@@ -51,6 +51,7 @@ the field before any envelope is built (literal-leak guard).
 - GIVEN a `uwlr` export payload with subtype `pupil`, `eckId` and `schoolBrin`
 - WHEN `UwlrExportEnvelopeTranslator::translate()` is called
 - THEN the envelope carries `eckId` and `schoolBrin`
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/UwlrExportEnvelopeTranslatorTest.php::testEachSubtypeCarriesEckId` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing eckId never reaches the envelope
 - GIVEN a `uwlr` export payload for any subtype with no `eckId`
