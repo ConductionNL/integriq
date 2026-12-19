@@ -38,4 +38,5 @@
 
 - [ ] 5.1 Admin screen after the board (REQ-ITS-009). Verify: Playwright; drop the `@e2e exclude` line.
 - [ ] 5.2 Admin docs, plus the GitHub App setup steps for Ruben in the state branch's FOR-RUBEN.
+  - Admin docs done 19 Dec 2026: `docs/features/issue-tracker-sync.md` (what lands on the case, write-back, conflicts and loops, every `issue_tracker_sync` key, GitHub App setup, request budget, first run as a dry run), linked from `docs/features/README.md`. Tick when the FOR-RUBEN steps are final and the screen (5.1) is documented there.
 - [ ] 5.3 Archive the change.
