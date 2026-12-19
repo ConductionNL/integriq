@@ -31,7 +31,8 @@
 - [ ] 4.3 Echo, delivery-id and own-account guards (REQ-ITS-007). Verify: Newman.
   - Echo-hash half done 19 Dec 2026: `OutboundIssueSync` records the hashes of the title, body and labels it writes before it calls the tracker (`IssueSyncState::recordWrite`), the inbound leg records what it saves before the save, and an inbound event that would change nothing on the case saves nothing (`skipped`, "nothing changed"), so no audit trail entry and no write-back follow (`IssueSyncStateTest::testTheEchoOfAnOutboundWriteChangesNothing`). Still open: the Newman run of the echo scenario on a stack with dossiq.
   - Delivery-id guard done 19 Dec 2026: `ProcessedDeliveries` keeps processed `X-GitHub-Delivery` ids in the distributed cache for a week; a repeat answers `duplicate` and changes nothing; a dry run does not use the id up (`InboundIssueSyncTest`, Newman IT.6). The echo-hash and own-account guards land with the outbound writer (4.1, 4.2).
-- [ ] 4.4 Dry run (REQ-ITS-008). Verify: PHPUnit.
+- [x] 4.4 Dry run (REQ-ITS-008). Verify: PHPUnit.
+  - Done 19 Dec 2026, built with the legs it covers: with `dryRun: true` every leg computes its change and logs it as planned, and writes nothing. Inbound: `InboundIssueSync` answers `planned`, saves no case and files no note, and does not use up the delivery id (`InboundIssueSyncTest::testADryRunPlansAndWritesNothing`, `testADryRunFilesNoNote`). Backfill: planned creations in the log, no case, only `GET` calls to GitHub, cursor unset (`IssuePollerTest::testADryRunBackfillOnlyLogs`, scenario "A dry-run backfill only logs" over the recorded list pages). Outbound: the planned `PATCH` fields and the comment are logged and nothing is sent (`OutboundIssueSyncTest::testADryRunPlansButSendsNothing` and the dry-run `postComment` case). Sync state: a dry run records no hashes (`IssueSyncStateTest::testADryRunRecordsNothing`, `testADryRunOverAnUnchangedCaseKeepsNothing`).
 
 ## 5. Screen and close out
 
