@@ -33,7 +33,7 @@ interface IssueCaseStore {
 	 * @param IssueSyncConfig $config    The configuration (register and schema of a case).
 	 * @param string          $reference The external key.
 	 *
-	 * @return array<string, mixed>|null The case, with its `id`, or null when none exists.
+	 * @return array<string, mixed>|null The case, with its `id` and `_updated` (the epoch of its last change; 0 when unknown), or null when none exists.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */

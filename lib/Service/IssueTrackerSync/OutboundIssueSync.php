@@ -35,9 +35,11 @@ final class OutboundIssueSync {
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger The logger.
+	 * @param IssueSyncState  $state  The last synced hashes, recorded before each write.
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
+		private readonly IssueSyncState $state,
 	) {
 	}//end __construct()
 
@@ -66,10 +68,25 @@ final class OutboundIssueSync {
 			return $fields;
 		}
 
-		$target->adapter->update(issue: ['repository' => $change['repository'], 'number' => $change['number']], fields: $fields);
+		$this->send(target: $target, write: ['issue' => ['repository' => $change['repository'], 'number' => $change['number']], 'fields' => $fields]);
 
 		return $fields;
 	}//end writeBack()
+
+	/**
+	 * Record the hashes of what is about to be written, then write it (REQ-ITS-007).
+	 *
+	 * @param OutboundTarget       $target The tracker adapter and the sync configuration.
+	 * @param array<string, mixed> $write  The issue (repository, number) and the fields.
+	 *
+	 * @return void
+	 *
+	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 */
+	private function send(OutboundTarget $target, array $write): void {
+		$this->state->recordWrite(issue: $write['issue'] + ['adapter' => $target->config->adapter], written: $write['fields']);
+		$target->adapter->update(issue: $write['issue'], fields: $write['fields']);
+	}//end send()
 
 	/**
 	 * Post a case note as an issue comment; a dry run logs it and calls nothing.

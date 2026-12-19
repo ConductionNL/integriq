@@ -14,6 +14,8 @@ A GitHub issue and a dossiq case describe the same piece of work. Either side ma
 
 The sync tracks these fields: title, body, state, labels, assignees, milestone and comments. For each case and field it stores the last synced value's SHA-256 and the time of the change that produced it, in an OpenRegister object `issueSyncState` keyed on `(adapter, repository, issueNumber)`.
 
+  As built (19 Dec 2026): the hashes live in one lazy app-config entry per issue reference (`issue_sync_state_<sha1 of github:owner/name#n>`, a JSON map field to hash), not in an OpenRegister object. They are sync bookkeeping, never shown or searched, and an app-config entry needs no schema, no RBAC and no extra object write per event. The change time of the case side is the case object's `updated`; the issue side is the issue's `updated_at`. The synced fields are title, body and labels: state has no inbound counterpart on the case (the issue state lands in the `trackerStatus` property, not the case status), and assignees, milestone and comments only flow one way.
+
 - A side changed a field when its current hash differs from the stored hash.
 - Only one side changed: copy it to the other side.
 - Both changed: the later change wins (the remote `updated_at` against the case's audit trail time). The losing value is written to the case's audit trail as an `issue-sync.conflict` entry with the field, both values and both times. It is never dropped silently.

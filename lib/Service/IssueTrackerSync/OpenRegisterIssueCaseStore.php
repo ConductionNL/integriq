@@ -57,7 +57,7 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 * @param IssueSyncConfig $config    The configuration (register and schema of a case).
 	 * @param string          $reference The external key.
 	 *
-	 * @return array<string, mixed>|null The case, with its `id`, or null when none exists.
+	 * @return array<string, mixed>|null The case, with its `id` and `_updated` (the epoch of its last change), or null when none exists.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
@@ -150,7 +150,7 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	}//end rowsOf()
 
 	/**
-	 * A found row as an array with its `id`.
+	 * A found row as an array with its `id` and `_updated`.
 	 *
 	 * @param mixed $row The row.
 	 *
@@ -158,8 +158,9 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 */
 	private static function asArray(mixed $row): array {
 		if ($row instanceof ObjectEntity) {
-			$data       = (array) $row->getObject();
-			$data['id'] = (string) $row->getUuid();
+			$data             = (array) $row->getObject();
+			$data['id']       = (string) $row->getUuid();
+			$data['_updated'] = (int) $row->getUpdated()?->getTimestamp();
 			return $data;
 		}
 

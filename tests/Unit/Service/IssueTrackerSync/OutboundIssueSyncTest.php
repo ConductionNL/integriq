@@ -37,6 +37,8 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class OutboundIssueSyncTest extends TestCase {
+	use SyncStateDoubles;
+
 	/**
 	 * The requests the recorded API received: method, URL and JSON body.
 	 *
@@ -102,7 +104,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	 * @return void
 	 */
 	public function testClosingTheCaseClosesTheIssueAsCompleted(): void {
-		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState());
 
 		$fields = $sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), change: self::change(changed: ['status' => 'Afgehandeld']));
 
@@ -119,7 +121,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	 * @return void
 	 */
 	public function testTitleBodyAndLabelsWriteBackInOnePatch(): void {
-		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState());
 
 		$sync->writeBack(
 			target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()),
@@ -138,7 +140,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	public function testAnUnmappedStatusLeavesTheStateAloneAndIsLogged(): void {
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with($this->stringContains('no issue state mapping'));
-		$sync = new OutboundIssueSync(logger: $logger);
+		$sync = new OutboundIssueSync(logger: $logger, state: $this->syncState());
 
 		$sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), change: self::change(changed: ['status' => 'Onbekend', 'title' => 'T']));
 
@@ -151,7 +153,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	 * @return void
 	 */
 	public function testNothingIsSentWhenNoFieldMaps(): void {
-		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState());
 
 		$this->assertSame(expected: [], actual: $sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), change: self::change(changed: ['status' => 'Kapot'])));
 		$this->assertSame(expected: [], actual: $this->sent);
@@ -163,7 +165,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnInvalidReasonIsDroppedAndBadLabelsClear(): void {
-		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState());
 
 		$sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), change: self::change(changed: ['status' => 'Raar', 'labels' => 'not json']));
 
@@ -178,7 +180,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	public function testADryRunPlansButSendsNothing(): void {
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('info')->with($this->stringContains('dry run'));
-		$sync = new OutboundIssueSync(logger: $logger);
+		$sync = new OutboundIssueSync(logger: $logger, state: $this->syncState());
 
 		$fields = $sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config(extra: ['dryRun' => true])), change: self::change(changed: ['status' => 'In behandeling']));
 
@@ -192,7 +194,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	 * @return void
 	 */
 	public function testARepositoryOutOfScopeIsNotWritten(): void {
-		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$sync = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState());
 
 		$sync->writeBack(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config(extra: ['repositories' => ['example-org/other-repo']])), change: self::change(changed: ['title' => 'T']));
 
@@ -239,7 +241,7 @@ final class OutboundIssueSyncTest extends TestCase {
 	 * @return void
 	 */
 	public function testACommentIsPostedPlannedOrRefused(): void {
-		$sync    = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$sync    = new OutboundIssueSync(logger: $this->createMock(originalClassName: LoggerInterface::class), state: $this->syncState());
 		$comment = ['repository' => 'example-org/example-repo', 'number' => 42, 'body' => 'Done.'];
 
 		$this->assertTrue(condition: $sync->postComment(target: new OutboundTarget(adapter: $this->adapter(), config: $this->config()), comment: $comment));
