@@ -45,31 +45,90 @@ final class IssueSyncConfig {
 	public const DEFAULT_SCHEMA = 'case';
 
 	/**
+	 * The adapter id, `github`.
+	 *
+	 * @var string
+	 */
+	public readonly string $adapter;
+
+	/**
+	 * The repositories in scope, `owner/name`, lower case.
+	 *
+	 * @var list<string>
+	 */
+	public readonly array $repositories;
+
+	/**
+	 * labelCaseTypes.
+	 *
+	 * @var array
+	 */
+	public readonly array $labelCaseTypes;
+
+	/**
+	 * The case type for an issue no label maps, null to skip it.
+	 *
+	 * @var string|null
+	 */
+	public readonly ?string $defaultCaseType;
+
+	/**
+	 * userMap.
+	 *
+	 * @var array
+	 */
+	public readonly array $userMap;
+
+	/**
+	 * True to plan writes without making them.
+	 *
+	 * @var bool
+	 */
+	public readonly bool $dryRun;
+
+	/**
+	 * The register the cases live in.
+	 *
+	 * @var string
+	 */
+	public readonly string $register;
+
+	/**
+	 * The schema of a case.
+	 *
+	 * @var string
+	 */
+	public readonly string $schema;
+
+	/**
+	 * propertyDefinitions.
+	 *
+	 * @var array
+	 */
+	public readonly array $propertyDefinitions;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param string                $adapter         The adapter id, `github`.
-	 * @param list<string>          $repositories    The repositories in scope, `owner/name`, lower case.
-	 * @param array<string, string> $labelCaseTypes  Issue label (lower case) to case type id (uuid).
-	 * @param string|null           $defaultCaseType The case type for an issue no label maps, null to skip it.
-	 * @param array<string, string> $userMap         GitHub login or e-mail (lower case) to Nextcloud user id.
-	 * @param boolean               $dryRun          True to plan writes without making them.
-	 * @param string                $register        The register the cases live in.
-	 * @param string                $schema          The schema of a case.
-	 * @param array<string, string> $propertyDefinitions Case property name to its propertyDefinition id, where known.
+	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
-	public function __construct(
-		public readonly string $adapter,
-		public readonly array $repositories,
-		public readonly array $labelCaseTypes,
-		public readonly ?string $defaultCaseType,
-		public readonly array $userMap,
-		public readonly bool $dryRun,
-		public readonly string $register=self::DEFAULT_REGISTER,
-		public readonly string $schema=self::DEFAULT_SCHEMA,
-		public readonly array $propertyDefinitions=[],
-	) {
+	public function __construct(array $values) {
+		$this->adapter = (string) ($values['adapter'] ?? '');
+		$this->repositories = (array) ($values['repositories'] ?? []);
+		$this->labelCaseTypes = (array) ($values['labelCaseTypes'] ?? []);
+		$defaultCaseType = null;
+		if (is_string($values['defaultCaseType'] ?? null) === true) {
+			$defaultCaseType = $values['defaultCaseType'];
+		}
+
+		$this->defaultCaseType = $defaultCaseType;
+		$this->userMap = (array) ($values['userMap'] ?? []);
+		$this->dryRun = (($values['dryRun'] ?? false) === true);
+		$this->register = (string) ($values['register'] ?? self::DEFAULT_REGISTER);
+		$this->schema = (string) ($values['schema'] ?? self::DEFAULT_SCHEMA);
+		$this->propertyDefinitions = (array) ($values['propertyDefinitions'] ?? []);
 	}//end __construct()
 
 	/**
@@ -104,15 +163,17 @@ final class IssueSyncConfig {
 		$default = self::text(value: ($data['defaultCaseType'] ?? null));
 
 		return new self(
-			adapter: (self::text(value: ($data['adapter'] ?? null)) ?? 'github'),
-			repositories: array_values(self::lowerKeys(map: array_flip(self::strings(value: ($data['repositories'] ?? []))))),
-			labelCaseTypes: self::lowerMap(value: ($data['labelCaseTypes'] ?? [])),
-			defaultCaseType: $default,
-			userMap: self::lowerMap(value: ($data['userMap'] ?? [])),
-			dryRun: (($data['dryRun'] ?? false) === true),
-			register: (self::text(value: ($data['register'] ?? null)) ?? self::DEFAULT_REGISTER),
-			schema: (self::text(value: ($data['schema'] ?? null)) ?? self::DEFAULT_SCHEMA),
-			propertyDefinitions: self::stringMap(value: ($data['propertyDefinitions'] ?? []))
+			values: [
+				'adapter' => (self::text(value: ($data['adapter'] ?? null)) ?? 'github'),
+				'repositories' => array_values(self::lowerKeys(map: array_flip(self::strings(value: ($data['repositories'] ?? []))))),
+				'labelCaseTypes' => self::lowerMap(value: ($data['labelCaseTypes'] ?? [])),
+				'defaultCaseType' => $default,
+				'userMap' => self::lowerMap(value: ($data['userMap'] ?? [])),
+				'dryRun' => (($data['dryRun'] ?? false) === true),
+				'register' => (self::text(value: ($data['register'] ?? null)) ?? self::DEFAULT_REGISTER),
+				'schema' => (self::text(value: ($data['schema'] ?? null)) ?? self::DEFAULT_SCHEMA),
+				'propertyDefinitions' => self::stringMap(value: ($data['propertyDefinitions'] ?? [])),
+			]
 		);
 	}//end fromArray()
 

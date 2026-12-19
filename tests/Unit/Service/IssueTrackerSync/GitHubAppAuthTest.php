@@ -85,9 +85,7 @@ final class GitHubAppAuthTest extends TestCase {
 	public function testAppJwtIsSignedAndShortLived(): void {
 		$provider = new GitHubAppTokenProvider(
 			http: $this->createMock(originalClassName: ClientInterface::class),
-			appId: '123',
-			installationId: '456',
-			privateKeyPem: self::$pem
+			credential: ['appId' => '123', 'installationId' => '456', 'privateKeyPem' => self::$pem]
 		);
 		[$h, $p, $s] = explode('.', $provider->appJwt(now: 1000));
 		$claims = json_decode(base64_decode(strtr($p, '-_', '+/')), true);
@@ -117,7 +115,11 @@ final class GitHubAppAuthTest extends TestCase {
 		$clock    = static function () use (&$now): int {
 			return $now;
 		};
-		$provider = new GitHubAppTokenProvider(http: $http, appId: '123', installationId: '456', privateKeyPem: self::$pem, clock: $clock);
+		$provider = new GitHubAppTokenProvider(
+			http: $http,
+			credential: ['appId' => '123', 'installationId' => '456', 'privateKeyPem' => self::$pem],
+			clock: $clock
+		);
 		$this->assertSame(expected: 'inst-token', actual: $provider());
 		$now += 3000;
 		$this->assertSame(expected: 'inst-token', actual: $provider());
@@ -133,7 +135,7 @@ final class GitHubAppAuthTest extends TestCase {
 	public function testRefusalThrows(): void {
 		$http = $this->createMock(originalClassName: ClientInterface::class);
 		$http->method('request')->willReturn(new Response(401, [], '{}'));
-		$provider = new GitHubAppTokenProvider(http: $http, appId: '1', installationId: '2', privateKeyPem: self::$pem);
+		$provider = new GitHubAppTokenProvider(http: $http, credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'HTTP 401');
 		$provider();

@@ -59,6 +59,27 @@ final class GitHubAppTokenProvider {
 	private int $expiresAt = 0;
 
 	/**
+	 * The GitHub App id.
+	 *
+	 * @var string
+	 */
+	private readonly string $appId;
+
+	/**
+	 * The installation id.
+	 *
+	 * @var string
+	 */
+	private readonly string $installationId;
+
+	/**
+	 * The App's private key, PEM.
+	 *
+	 * @var string
+	 */
+	private readonly string $privateKeyPem;
+
+	/**
 	 * The clock, injectable for tests.
 	 *
 	 * @var callable(): int
@@ -68,10 +89,8 @@ final class GitHubAppTokenProvider {
 	/**
 	 * Constructor.
 	 *
-	 * @param ClientInterface $http           The HTTP client.
-	 * @param string          $appId          The GitHub App id (numeric).
-	 * @param string          $installationId The installation id (numeric).
-	 * @param string          $privateKeyPem  The App's private key, PEM, from the credential broker.
+	 * @param ClientInterface $http       The HTTP client.
+	 * @param array<string, string> $credential appId and installationId (numbers) and privateKeyPem (PEM, from the credential broker).
 	 * @param string          $apiBase        The API origin.
 	 * @param callable|null   $clock          Returns the current Unix time.
 	 *
@@ -79,13 +98,14 @@ final class GitHubAppTokenProvider {
 	 */
 	public function __construct(
 		private readonly ClientInterface $http,
-		private readonly string $appId,
-		private readonly string $installationId,
-		private readonly string $privateKeyPem,
+		array $credential,
 		private readonly string $apiBase='https://api.github.com',
 		?callable $clock=null,
 	) {
-		self::assertAppCredential(appId: $appId, installationId: $installationId, privateKeyPem: $privateKeyPem);
+		$this->appId          = (string) ($credential['appId'] ?? '');
+		$this->installationId = (string) ($credential['installationId'] ?? '');
+		$this->privateKeyPem  = (string) ($credential['privateKeyPem'] ?? '');
+		self::assertAppCredential(appId: $this->appId, installationId: $this->installationId, privateKeyPem: $this->privateKeyPem);
 		$this->clock = $clock ?? static fn (): int => time();
 	}//end __construct()
 

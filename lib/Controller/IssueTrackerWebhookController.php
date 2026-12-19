@@ -21,22 +21,17 @@ declare(strict_types=1);
 namespace OCA\Integriq\Controller;
 
 use InvalidArgumentException;
-use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
-use OCA\Integriq\Service\IssueTrackerSync\GitHubIssueMapper;
-use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
 use OCA\Integriq\Service\IssueTrackerSync\InboundOutcome;
-use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
-use OCA\Integriq\Service\IssueTrackerSync\TrackerEvent;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
+use OCA\Integriq\Service\IssueTrackerSync\IssueWebhookReceiver;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
-use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -45,20 +40,15 @@ use Throwable;
  * that consumer's account, and a write that fails answers 503 so GitHub delivers again.
  *
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
- *
- * @SuppressWarnings(PHPMD.CouplingBetweenObjects) -- a webhook controller wires its gate, parser, sync, settings and attributes
  */
 final class IssueTrackerWebhookController extends Controller {
 	/**
 	 * Constructor.
 	 *
-	 * @param string             $appName   The app name.
-	 * @param IRequest           $request   The request.
-	 * @param WebhookGateInterface $gate    The consumer model: signature, account and refusals.
-	 * @param GitHubIssueMapper  $mapper    Parses GitHub deliveries.
-	 * @param InboundIssueSync   $sync      Applies an event to its case.
-	 * @param IssueSyncSettings  $settings  The stored sync configuration.
-	 * @param LoggerInterface    $logger    The logger.
+	 * @param string               $appName  The app name.
+	 * @param IRequest             $request  The request.
+	 * @param WebhookGateInterface $gate     The consumer model: signature, account and refusals.
+	 * @param IssueWebhookReceiver $receiver Parses, applies and logs a delivery.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
@@ -66,10 +56,7 @@ final class IssueTrackerWebhookController extends Controller {
 		string $appName,
 		IRequest $request,
 		private readonly WebhookGateInterface $gate,
-		private readonly GitHubIssueMapper $mapper,
-		private readonly InboundIssueSync $sync,
-		private readonly IssueSyncSettings $settings,
-		private readonly LoggerInterface $logger,
+		private readonly IssueWebhookReceiver $receiver,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -94,7 +81,7 @@ final class IssueTrackerWebhookController extends Controller {
 		}
 
 		try {
-			$event = $this->mapper->parseEvent(
+			$event = $this->receiver->parse(
 				headers: [
 					'X-GitHub-Event' => (string) $this->request->getHeader('X-GitHub-Event'),
 					'X-GitHub-Delivery' => (string) $this->request->getHeader('X-GitHub-Delivery'),
@@ -109,35 +96,14 @@ final class IssueTrackerWebhookController extends Controller {
 			return new JSONResponse(['result' => InboundOutcome::SKIPPED, 'reason' => 'event not synced']);
 		}
 
-		return $this->deliver(identity: $identity, event: $event);
-	}//end github()
-
-	/**
-	 * Apply the event as the consumer's account and log what it did.
-	 *
-	 * @param DsoIdentity  $identity The consumer the delivery authenticated as.
-	 * @param TrackerEvent $event    The parsed event.
-	 *
-	 * @return JSONResponse
-	 */
-	private function deliver(DsoIdentity $identity, TrackerEvent $event): JSONResponse {
-		$config = $this->settings->current();
 		try {
-			$outcome = $this->gate->deliver(
-				identity: $identity,
-				operation: fn (): InboundOutcome => $this->sync->apply(event: $event, config: $config)
-			);
+			$outcome = $this->gate->deliver(identity: $identity, operation: fn (): InboundOutcome => $this->receiver->apply(event: $event));
 		} catch (Throwable $exception) {
 			return $this->gate->notStored(profile: WebhookProfilesInterface::GITHUB_ISSUES, reason: $exception->getMessage());
 		}
 
-		$this->logger->info(
-			'[IssueTrackerSync] delivery '.$event->deliveryId.': '.$outcome->result,
-			['reason' => $outcome->reason, 'case' => $outcome->caseId, 'unmappedLogins' => $outcome->unmapped]
-		);
-
 		return new JSONResponse(['result' => $outcome->result, 'reason' => $outcome->reason]);
-	}//end deliver()
+	}//end github()
 
 	/**
 	 * The raw request body, as signed.

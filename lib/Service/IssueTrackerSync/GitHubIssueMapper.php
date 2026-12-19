@@ -101,13 +101,15 @@ final class GitHubIssueMapper {
 		[$comment, $link] = $this->commentOf(kind: $kind, payload: $payload);
 
 		return new TrackerEvent(
-			deliveryId: (string) ($headers['x-github-delivery'] ?? ''),
-			kind: $kind,
-			action: (string) ($payload['action'] ?? ''),
-			sender: (string) ($payload['sender']['login'] ?? ''),
-			issue: $this->eventIssue(payload: $payload),
-			comment: $comment,
-			commentUrl: $link,
+			values: [
+				'deliveryId' => (string) ($headers['x-github-delivery'] ?? ''),
+				'kind' => $kind,
+				'action' => (string) ($payload['action'] ?? ''),
+				'sender' => (string) ($payload['sender']['login'] ?? ''),
+				'issue' => $this->eventIssue(payload: $payload),
+				'comment' => $comment,
+				'commentUrl' => $link,
+			]
 		);
 	}//end event()
 
@@ -159,17 +161,19 @@ final class GitHubIssueMapper {
 	 */
 	public function toIssue(string $repository, array $row): TrackerIssue {
 		return new TrackerIssue(
-			repository: $repository,
-			number: (int) ($row['number'] ?? 0),
-			url: (string) ($row['html_url'] ?? ''),
-			title: (string) ($row['title'] ?? ''),
-			body: (string) ($row['body'] ?? ''),
-			state: (string) ($row['state'] ?? 'open'),
-			stateReason: $this->optional(value: $row['state_reason'] ?? null),
-			labels: $this->names(items: $row['labels'] ?? [], key: 'name'),
-			assignees: $this->names(items: $row['assignees'] ?? [], key: 'login'),
-			milestone: $this->optional(value: $row['milestone']['title'] ?? null),
-			updatedAt: (string) ($row['updated_at'] ?? ''),
+			values: [
+				'repository' => $repository,
+				'number' => (int) ($row['number'] ?? 0),
+				'url' => (string) ($row['html_url'] ?? ''),
+				'title' => (string) ($row['title'] ?? ''),
+				'body' => (string) ($row['body'] ?? ''),
+				'state' => (string) ($row['state'] ?? 'open'),
+				'stateReason' => $this->optional(value: $row['state_reason'] ?? null),
+				'labels' => $this->names(items: $row['labels'] ?? [], key: 'name'),
+				'assignees' => $this->names(items: $row['assignees'] ?? [], key: 'login'),
+				'milestone' => $this->optional(value: $row['milestone']['title'] ?? null),
+				'updatedAt' => (string) ($row['updated_at'] ?? ''),
+			]
 		);
 	}//end toIssue()
 

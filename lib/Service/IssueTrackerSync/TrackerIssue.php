@@ -28,37 +28,110 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  */
 final class TrackerIssue {
 	/**
+	 * The repository, owner/name.
+	 *
+	 * @var string
+	 */
+	public readonly string $repository;
+
+	/**
+	 * The issue number in the repository.
+	 *
+	 * @var int
+	 */
+	public readonly int $number;
+
+	/**
+	 * The issue's web link.
+	 *
+	 * @var string
+	 */
+	public readonly string $url;
+
+	/**
+	 * The title.
+	 *
+	 * @var string
+	 */
+	public readonly string $title;
+
+	/**
+	 * The body, empty when the issue has none.
+	 *
+	 * @var string
+	 */
+	public readonly string $body;
+
+	/**
+	 * open or closed.
+	 *
+	 * @var string
+	 */
+	public readonly string $state;
+
+	/**
+	 * Why it closed (completed, not_planned), or null.
+	 *
+	 * @var string|null
+	 */
+	public readonly ?string $stateReason;
+
+	/**
+	 * The label names.
+	 *
+	 * @var list<string>
+	 */
+	public readonly array $labels;
+
+	/**
+	 * The assignee logins.
+	 *
+	 * @var list<string>
+	 */
+	public readonly array $assignees;
+
+	/**
+	 * The milestone title, or null.
+	 *
+	 * @var string|null
+	 */
+	public readonly ?string $milestone;
+
+	/**
+	 * The tracker's last change time, ISO 8601 UTC.
+	 *
+	 * @var string
+	 */
+	public readonly string $updatedAt;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param string        $repository  The repository, owner/name.
-	 * @param int           $number      The issue number in the repository.
-	 * @param string        $url         The issue's web link.
-	 * @param string        $title       The title.
-	 * @param string        $body        The body, empty when the issue has none.
-	 * @param string        $state       open or closed.
-	 * @param string|null   $stateReason Why it closed (completed, not_planned), or null.
-	 * @param list<string>  $labels      The label names.
-	 * @param list<string>  $assignees   The assignee logins.
-	 * @param string|null   $milestone   The milestone title, or null.
-	 * @param string        $updatedAt   The tracker's last change time, ISO 8601 UTC.
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) A value object: one promoted, readonly
-	 * parameter per synced field (design D2), named at every call site.
+	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function __construct(
-		public readonly string $repository,
-		public readonly int $number,
-		public readonly string $url,
-		public readonly string $title,
-		public readonly string $body,
-		public readonly string $state,
-		public readonly ?string $stateReason,
-		public readonly array $labels,
-		public readonly array $assignees,
-		public readonly ?string $milestone,
-		public readonly string $updatedAt,
-	) {
+	public function __construct(array $values) {
+		$this->repository = (string) ($values['repository'] ?? '');
+		$this->number = (int) ($values['number'] ?? 0);
+		$this->url = (string) ($values['url'] ?? '');
+		$this->title = (string) ($values['title'] ?? '');
+		$this->body = (string) ($values['body'] ?? '');
+		$this->state = (string) ($values['state'] ?? '');
+		$stateReason = null;
+		if (is_string($values['stateReason'] ?? null) === true) {
+			$stateReason = $values['stateReason'];
+		}
+
+		$this->stateReason = $stateReason;
+		$this->labels = (array) ($values['labels'] ?? []);
+		$this->assignees = (array) ($values['assignees'] ?? []);
+		$milestone = null;
+		if (is_string($values['milestone'] ?? null) === true) {
+			$milestone = $values['milestone'];
+		}
+
+		$this->milestone = $milestone;
+		$this->updatedAt = (string) ($values['updatedAt'] ?? '');
 	}//end __construct()
 }//end class

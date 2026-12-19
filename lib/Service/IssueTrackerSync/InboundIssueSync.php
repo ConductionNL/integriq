@@ -60,7 +60,7 @@ final class InboundIssueSync {
 	 */
 	public function apply(TrackerEvent $event, IssueSyncConfig $config): InboundOutcome {
 		if ($this->deliveries->seen(deliveryId: $event->deliveryId) === true) {
-			return new InboundOutcome(result: InboundOutcome::DUPLICATE, reason: 'delivery already processed');
+			return new InboundOutcome(values: ['result' => InboundOutcome::DUPLICATE, 'reason' => 'delivery already processed']);
 		}
 
 		$outcome = $this->applyEvent(event: $event, config: $config);
@@ -85,14 +85,14 @@ final class InboundIssueSync {
 		$issue = $event->issue;
 		$left  = $this->leftAlone(event: $event, config: $config);
 		if ($left !== null || $issue === null) {
-			return ($left ?? new InboundOutcome(result: InboundOutcome::SKIPPED, reason: 'event carries no issue'));
+			return ($left ?? new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => 'event carries no issue']));
 		}
 
 		$reference = $this->mapper->referenceFor(adapter: $config->adapter, issue: $issue);
 		$existing  = $this->store->findByReference(register: $config->register, schema: $config->schema, reference: $reference);
 		$caseType  = $this->caseTypeOf(existing: $existing, config: $config, issue: $issue);
 		if ($caseType === null) {
-			return new InboundOutcome(result: InboundOutcome::SKIPPED, reason: 'no case type for the labels and no default');
+			return new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => 'no case type for the labels and no default']);
 		}
 
 		$mapped = $this->mapper->caseFor(issue: $issue, config: $config, caseType: $caseType, current: ($existing['properties'] ?? []));
@@ -127,11 +127,13 @@ final class InboundIssueSync {
 		$this->store->addNote(caseId: (string) $written->caseId, message: $message, userId: $userId);
 
 		return new InboundOutcome(
-			result: InboundOutcome::NOTED,
-			reason: 'comment filed as a note',
-			caseId: $written->caseId,
-			fields: $written->fields,
-			unmapped: array_values(array_unique($unmapped))
+			values: [
+				'result' => InboundOutcome::NOTED,
+				'reason' => 'comment filed as a note',
+				'caseId' => $written->caseId,
+				'fields' => $written->fields,
+				'unmapped' => array_values(array_unique($unmapped)),
+			]
 		);
 	}//end note()
 
@@ -147,11 +149,11 @@ final class InboundIssueSync {
 	 */
 	private function leftAlone(TrackerEvent $event, IssueSyncConfig $config): ?InboundOutcome {
 		if ($event->issue === null) {
-			return new InboundOutcome(result: InboundOutcome::SKIPPED, reason: 'event carries no issue');
+			return new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => 'event carries no issue']);
 		}
 
 		if ($config->inScope(repository: $event->issue->repository) === false) {
-			return new InboundOutcome(result: InboundOutcome::OUT_OF_SCOPE, reason: 'repository not in scope');
+			return new InboundOutcome(values: ['result' => InboundOutcome::OUT_OF_SCOPE, 'reason' => 'repository not in scope']);
 		}
 
 		return null;
@@ -208,11 +210,13 @@ final class InboundIssueSync {
 	private function write(IssueSyncConfig $config, array $mapped, ?string $caseId): InboundOutcome {
 		if ($config->dryRun === true) {
 			return new InboundOutcome(
-				result: InboundOutcome::PLANNED,
-				reason: 'dry run',
-				caseId: $caseId,
-				fields: $mapped['fields'],
-				unmapped: $mapped['unmapped']
+				values: [
+					'result' => InboundOutcome::PLANNED,
+					'reason' => 'dry run',
+					'caseId' => $caseId,
+					'fields' => $mapped['fields'],
+					'unmapped' => $mapped['unmapped'],
+				]
 			);
 		}
 
@@ -222,6 +226,6 @@ final class InboundIssueSync {
 			$result = InboundOutcome::CREATED;
 		}
 
-		return new InboundOutcome(result: $result, caseId: $savedId, fields: $mapped['fields'], unmapped: $mapped['unmapped']);
+		return new InboundOutcome(values: ['result' => $result, 'caseId' => $savedId, 'fields' => $mapped['fields'], 'unmapped' => $mapped['unmapped']]);
 	}//end write()
 }//end class
