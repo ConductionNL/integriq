@@ -55,7 +55,11 @@ trait LogPageListing {
 			$offset  = (($page - 1) * $limit);
 			unset($filters['_limit'], $filters['_page']);
 
-			$filters = array_merge(['register' => 'integriq', 'schema' => $schema], $searchService->unsetSpecialQueryParams(filters: $filters));
+			// The fixed register and schema come last so a request parameter can
+			// never point the listing at another register or schema; the first
+			// array keeps them at the front of the filter list.
+			$fixed   = ['register' => 'integriq', 'schema' => $schema];
+			$filters = array_merge($fixed, $searchService->unsetSpecialQueryParams(filters: $filters), $fixed);
 			$matches = $this->orObjectService->findAll(config: ['filters' => $filters, 'limit' => $limit, 'offset' => $offset]);
 			$logs      = ($matches['results'] ?? $matches);
 			$total     = ($matches['total'] ?? count($logs));

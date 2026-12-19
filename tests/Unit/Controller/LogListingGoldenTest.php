@@ -130,6 +130,26 @@ class LogListingGoldenTest extends TestCase {
 	}//end listing()
 
 	/**
+	 * A request cannot point a log listing at another register or schema: the
+	 * listing's own register and schema win over `register` and `schema`
+	 * request parameters, and the other filters still pass through.
+	 *
+	 * @return void
+	 */
+	public function testARequestCannotOverrideTheRegisterOrSchema(): void {
+		$page = ['results' => [], 'total' => 0];
+		foreach (['jobs', 'synchronizations'] as $controller) {
+			$own     = $this->listing(controller: $controller, params: [], answer: $page)['queries'][0]['filters'];
+			$filters = $this->listing(controller: $controller, params: ['register' => 'other', 'schema' => 'secret', 'name' => 'n'], answer: $page)['queries'][0]['filters'];
+
+			$this->assertSame('integriq', $filters['register'], $controller);
+			$this->assertSame($own['schema'], $filters['schema'], $controller);
+			$this->assertNotSame('secret', $filters['schema'], $controller);
+			$this->assertSame('n', $filters['name'], $controller);
+		}
+	}//end testARequestCannotOverrideTheRegisterOrSchema()
+
+	/**
 	 * Every listing behaves as the golden file records.
 	 *
 	 * @return void
