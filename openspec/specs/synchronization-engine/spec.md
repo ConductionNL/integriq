@@ -2143,6 +2143,7 @@ with its own.
   answers `{"id": "only", "name": "The one object"}`
 - **WHEN** the generated flow's fetch step runs
 - **THEN** the page's results are that one object
+- @e2e exclude covered by `tests/Unit/Flow/SourcePaginateNodeTest.php::testASingleObjectSourceYieldsTheObjectNotItsFields` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A message schema is refused
 
