@@ -53,3 +53,19 @@ The source MUST deliver ledger balances per period from `GET /v1/ledger/balances
 - **GIVEN** source balances for 2026-11 where code 8000 is 1000.00 and the consumer holds 990.00
 - **WHEN** the report runs for 2026-11
 - **THEN** 2026-11 is not reconciled and code 8000 shows a difference of 10.00
+
+### Requirement: A sibling app reads an accounting source through a typed command (REQ-ACS-006)
+
+A sibling app MUST read an accounting source only by dispatching `AccountingSourcePullRequestedEvent` with its app id, its declared connection key, the cursor it stored and, optionally, a period (ADR-041: no direct call into integriq's classes). integriq MUST answer in the event with the ledger accounts, relations, one page of mutations after the cursor, the next cursor, whether the pull is complete and the findings, plus the ledger balances when a period is given. A connection the app did not declare or link, a source that is disabled or not an accounting source, and a failed login MUST be answered with a structured refusal; the event MUST never be left unanswered and MUST never carry the API token.
+
+#### Scenario: A pull is answered in the event
+@e2e exclude a cross-app command with no screen of its own; covered by PHPUnit with a fake source
+- **GIVEN** shillinq declared the connection `eboekhouden`, linked to the enabled e-Boekhouden source
+- **WHEN** shillinq dispatches the pull with cursor 0 and period 2026-11-01 to 2026-11-30
+- **THEN** the result holds the ledger accounts, relations, the first page of mutations with `sourceRef` and `hash`, the next cursor, `complete` and the balances for 2026-11
+
+#### Scenario: A disabled source is refused
+@e2e exclude covered by PHPUnit
+- **GIVEN** the linked e-Boekhouden source is disabled
+- **WHEN** shillinq dispatches the pull
+- **THEN** the event is refused with code `source-disabled` and no request reaches the vendor
