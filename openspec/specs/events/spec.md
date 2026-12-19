@@ -42,6 +42,7 @@ application's write.
 - **WHEN** an object is created through the API
 - **THEN** the response completes without creating `event_message` rows
 - **AND** exactly one processing job is enqueued
+- @e2e exclude covered by `tests/Unit/Service/EventServiceFanOutOffRequestTest.php::testAnObjectWriteQueuesOneJobAndCreatesNoMessages` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unreachable subscriber does not block the writer
 - **GIVEN** an active push subscription whose endpoint never responds
