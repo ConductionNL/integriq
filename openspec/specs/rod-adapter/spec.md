@@ -36,6 +36,7 @@ PEM by value — and MUST refuse closed, naming what is missing, when no
 - GIVEN a source with `configuration.provider: edukoppeling` and no `certificateRef`
 - WHEN `send()` is called
 - THEN `RodProviderException` SHALL be raised naming the missing certificate reference, and no envelope SHALL be built
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEdukoppelingClientTest.php::testSendRefusesClosedWhenSigningMaterialUnresolvable` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a future alternative DUO-compatible transport is a drop-in binding
 - GIVEN a future transport implementing `RodProviderInterface`

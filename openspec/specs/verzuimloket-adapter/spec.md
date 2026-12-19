@@ -38,6 +38,7 @@ resolves.
 - GIVEN a source with `configuration.provider: edukoppeling` and no `certificateRef`
 - WHEN `send()` is called
 - THEN `VerzuimloketProviderException` SHALL be raised naming the missing certificate reference, and no envelope SHALL be built
+- @e2e exclude covered by `tests/Unit/Service/Verzuimloket/VerzuimloketEdukoppelingClientTest.php::testSendRefusesClosedWhenSigningMaterialUnresolvable` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-002: Outbound envelope translation with a literal-leak guard
 

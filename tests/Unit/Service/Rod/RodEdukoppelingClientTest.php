@@ -122,6 +122,7 @@ class RodEdukoppelingClientTest extends TestCase {
 
 		$this->expectException(RodProviderException::class);
 		$this->expectExceptionMessage('DUO ROD send refused');
+		$this->expectExceptionMessageMatches('/certificateRef/');
 
 		$this->buildClient()->send(
 			['endpoint' => 'https://rod.duo.example.nl/berichten'],
