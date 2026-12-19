@@ -22,7 +22,6 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
-use JsonException;
 
 /**
  * Design D1 of issue-tracker-sync, first adapter. Endpoints: `GET /repos/{owner}/{repo}/issues`
@@ -33,11 +32,6 @@ use JsonException;
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class GitHubIssueAdapter implements IssueTrackerAdapter {
-	/**
-	 * GitHub's REST API version header value.
-	 */
-	private const API_VERSION = '2022-11-28';
-
 	/**
 	 * The most pages one listing reads; a backfill beyond it continues on the next run.
 	 */
@@ -53,11 +47,18 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	];
 
 	/**
-	 * The provider of an installation token, called once per request.
+	 * Reads API pages with the installation token.
 	 *
-	 * @var callable(): string
+	 * @var GitHubApiPager
 	 */
-	private $tokenProvider;
+	private readonly GitHubApiPager $pager;
+
+	/**
+	 * Maps GitHub payloads onto tracker issues and events.
+	 *
+	 * @var GitHubIssueMapper
+	 */
+	private readonly GitHubIssueMapper $mapper;
 
 	/**
 	 * Constructor.
@@ -69,11 +70,12 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function __construct(
-		private readonly ClientInterface $client,
+		ClientInterface $client,
 		callable $tokenProvider,
 		private readonly string $apiBase = 'https://api.github.com',
 	) {
-		$this->tokenProvider = $tokenProvider;
+		$this->pager  = new GitHubApiPager(client: $client, tokenProvider: $tokenProvider, apiBase: $apiBase);
+		$this->mapper = new GitHubIssueMapper();
 	}//end __construct()
 
 	/**
@@ -87,23 +89,11 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function listChangedSince(string $repository, ?string $since): array {
-		$query = ['state' => 'open', 'sort' => 'updated', 'direction' => 'asc', 'per_page' => 100];
-		if ($since !== null) {
-			$query['state'] = 'all';
-			$query['since'] = $since;
-		}
-
-		$url    = $this->repoUrl(repository: $repository).'/issues?'.http_build_query(data: $query);
+		$url    = $this->repoUrl(repository: $repository).'/issues?'.http_build_query(data: $this->listQuery(since: $since));
 		$issues = [];
 		for ($page = 0; $page < self::MAX_PAGES && $url !== null; $page++) {
-			[$rows, $url] = $this->getPage(url: $url);
-			foreach ($rows as $row) {
-				if (is_array(value: $row) === false || isset($row['pull_request']) === true) {
-					continue;
-				}
-
-				$issues[] = $this->toIssue(repository: $repository, row: $row);
-			}
+			[$rows, $url] = $this->pager->getPage(url: $url);
+			$issues       = array_merge($issues, $this->issuesFrom(repository: $repository, rows: $rows));
 		}
 
 		return $issues;
@@ -120,9 +110,9 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function get(string $repository, int $number): TrackerIssue {
-		[$row] = $this->getPage(url: $this->repoUrl(repository: $repository).'/issues/'.$number);
+		[$row] = $this->pager->getPage(url: $this->repoUrl(repository: $repository).'/issues/'.$number);
 
-		return $this->toIssue(repository: $repository, row: $row);
+		return $this->mapper->toIssue(repository: $repository, row: $row);
 	}//end get()
 
 	/**
@@ -144,39 +134,48 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 			return null;
 		}
 
-		try {
-			$payload = json_decode(json: $body, associative: true, flags: JSON_THROW_ON_ERROR);
-		} catch (JsonException $e) {
-			throw new InvalidArgumentException(message: 'The delivery body is not JSON.', previous: $e);
-		}
-
-		if (is_array(value: $payload) === false) {
-			throw new InvalidArgumentException(message: 'The delivery body is not an object.');
-		}
-
-		$repository = (string) ($payload['repository']['full_name'] ?? '');
-		$issue      = null;
-		if (is_array(value: $payload['issue'] ?? null) === true && $repository !== '') {
-			$issue = $this->toIssue(repository: $repository, row: $payload['issue']);
-		}
-
-		$comment = null;
-		$link    = null;
-		if ($kind === 'comment' && is_array(value: $payload['comment'] ?? null) === true) {
-			$comment = (string) ($payload['comment']['body'] ?? '');
-			$link    = (string) ($payload['comment']['html_url'] ?? '');
-		}
-
-		return new TrackerEvent(
-			deliveryId: (string) ($headers['x-github-delivery'] ?? ''),
-			kind: $kind,
-			action: (string) ($payload['action'] ?? ''),
-			sender: (string) ($payload['sender']['login'] ?? ''),
-			issue: $issue,
-			comment: $comment,
-			commentUrl: $link,
-		);
+		return $this->mapper->event(headers: $headers, kind: $kind, payload: $this->mapper->decode(body: $body));
 	}//end parseEvent()
+
+	/**
+	 * The list query: open issues for the first backfill, else every issue changed since a time.
+	 *
+	 * @param string|null $since ISO 8601 UTC, or null.
+	 *
+	 * @return array<string, int|string> The query parameters.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 */
+	private function listQuery(?string $since): array {
+		$query = ['state' => 'open', 'sort' => 'updated', 'direction' => 'asc', 'per_page' => 100];
+		if ($since !== null) {
+			$query['state'] = 'all';
+			$query['since'] = $since;
+		}
+
+		return $query;
+	}//end listQuery()
+
+	/**
+	 * The issues on one page, without pull requests.
+	 *
+	 * @param string       $repository The repository, owner/name.
+	 * @param array<mixed> $rows       The page's rows.
+	 *
+	 * @return list<TrackerIssue> The issues.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 */
+	private function issuesFrom(string $repository, array $rows): array {
+		$issues = [];
+		foreach ($rows as $row) {
+			if (is_array(value: $row) === true && isset($row['pull_request']) === false) {
+				$issues[] = $this->mapper->toIssue(repository: $repository, row: $row);
+			}
+		}
+
+		return $issues;
+	}//end issuesFrom()
 
 	/**
 	 * The API URL of a repository.
@@ -197,120 +196,4 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 		return rtrim(string: $this->apiBase, characters: '/').'/repos/'.$repository;
 	}//end repoUrl()
 
-	/**
-	 * GET one page and the URL of the next one.
-	 *
-	 * @param string $url The page URL.
-	 *
-	 * @return array{0: array<mixed>, 1: string|null} The decoded body and the next page's URL, or null.
-	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
-	 */
-	private function getPage(string $url): array {
-		$response = $this->client->request(
-			'GET',
-			$url,
-			[
-				'headers' => [
-					'Accept'               => 'application/vnd.github+json',
-					'Authorization'        => 'Bearer '.($this->tokenProvider)(),
-					'X-GitHub-Api-Version' => self::API_VERSION,
-				],
-			]
-		);
-
-		$decoded = json_decode(json: (string) $response->getBody(), associative: true, flags: JSON_THROW_ON_ERROR);
-		$next    = null;
-		$match   = [];
-		if (preg_match(pattern: '/<([^>]+)>;\s*rel="next"/', subject: $response->getHeaderLine('Link'), matches: $match) === 1) {
-			$next = $this->onApiOrigin(url: $match[1]);
-		}
-
-		if (is_array(value: $decoded) === false) {
-			$decoded = [];
-		}
-
-		return [$decoded, $next];
-	}//end getPage()
-
-	/**
-	 * A next-page URL only when it stays on the API's own origin, so a tampered `Link` header
-	 * cannot send the installation token to another host.
-	 *
-	 * @param string $url The URL from the `Link` header.
-	 *
-	 * @return string|null The URL, or null when it leaves the API origin.
-	 *
-	 * @psalm-taint-escape ssrf
-	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
-	 */
-	private function onApiOrigin(string $url): ?string {
-		$api  = parse_url(url: $this->apiBase);
-		$page = parse_url(url: $url);
-		if (is_array(value: $api) === false || is_array(value: $page) === false) {
-			return null;
-		}
-
-		$same = ($page['scheme'] ?? '') === 'https'
-			&& strtolower(string: $page['scheme'] ?? '') === strtolower(string: $api['scheme'] ?? '')
-			&& strtolower(string: $page['host'] ?? '') === strtolower(string: $api['host'] ?? '')
-			&& ($page['port'] ?? null) === ($api['port'] ?? null)
-			&& isset($page['user']) === false;
-		if ($same === false) {
-			return null;
-		}
-
-		return $url;
-	}//end onApiOrigin()
-
-	/**
-	 * One GitHub issue object as a tracker issue.
-	 *
-	 * @param string       $repository The repository, owner/name.
-	 * @param array<mixed> $row        GitHub's issue object.
-	 *
-	 * @return TrackerIssue The issue.
-	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
-	 */
-	private function toIssue(string $repository, array $row): TrackerIssue {
-		$labels = [];
-		foreach ((array) ($row['labels'] ?? []) as $label) {
-			if (is_array(value: $label) === true) {
-				$label = $label['name'] ?? '';
-			}
-
-			$labels[] = (string) $label;
-		}
-
-		$assignees = [];
-		foreach ((array) ($row['assignees'] ?? []) as $assignee) {
-			$assignees[] = (string) ($assignee['login'] ?? '');
-		}
-
-		$milestone = null;
-		if (is_array(value: $row['milestone'] ?? null) === true) {
-			$milestone = (string) ($row['milestone']['title'] ?? '');
-		}
-
-		$reason = null;
-		if (isset($row['state_reason']) === true) {
-			$reason = (string) $row['state_reason'];
-		}
-
-		return new TrackerIssue(
-			repository: $repository,
-			number: (int) ($row['number'] ?? 0),
-			url: (string) ($row['html_url'] ?? ''),
-			title: (string) ($row['title'] ?? ''),
-			body: (string) ($row['body'] ?? ''),
-			state: (string) ($row['state'] ?? 'open'),
-			stateReason: $reason,
-			labels: array_values(array: array_filter(array: $labels, callback: static fn (string $name): bool => $name !== '')),
-			assignees: array_values(array: array_filter(array: $assignees, callback: static fn (string $login): bool => $login !== '')),
-			milestone: $milestone,
-			updatedAt: (string) ($row['updated_at'] ?? ''),
-		);
-	}//end toIssue()
 }//end class
