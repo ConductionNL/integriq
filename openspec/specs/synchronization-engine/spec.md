@@ -1058,6 +1058,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **AND** the deletion pass does not run, its guard reads `batch_run`, and no
   fetch-incomplete warning is logged
 - **AND** the run result carries `resume: {page, reason}`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testJsonlBatchRunBlocksDeletionAndPersistsTheNextBatch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a file larger than one batch never runs the disappearance pass
 @e2e exclude a background job rule (a multi-batch JSONL cycle never running the disappearance pass) with no screen of its own; asserted by PHPUnit
