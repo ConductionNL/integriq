@@ -167,15 +167,26 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 				continue;
 			}
 
-			$this->tokens[] = [
-				'credential' => trim((string)$declaration['credential']),
-				'principal' => trim((string)$declaration['principal']),
-				'permissions' => $this->permissionsOf(declaration: $declaration),
-			];
+			$this->tokens[] = $this->tokenOf(declaration: $declaration);
 		}
 
 		return $refusals;
 	}//end load()
+
+	/**
+	 * The stored token of one accepted declaration.
+	 *
+	 * @param array<string,mixed> $declaration The accepted declaration
+	 *
+	 * @return array<string,mixed> The token
+	 */
+	private function tokenOf(array $declaration): array {
+		return [
+			'credential' => trim((string)$declaration['credential']),
+			'principal' => trim((string)$declaration['principal']),
+			'permissions' => $this->permissionsOf(declaration: $declaration),
+		];
+	}//end tokenOf()
 
 	/**
 	 * Why a token declaration is refused, or null when it loads.

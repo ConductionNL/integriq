@@ -99,13 +99,8 @@ class JamfProAdapter extends AbstractWorkspaceAdapter {
 		$general = self::arrayOf(value: ($row['general'] ?? null));
 		$user = self::arrayOf(value: ($row['userAndLocation'] ?? null));
 
-		$id = ($row['id'] ?? null);
-		if (is_int($id) === true) {
-			$id = (string)$id;
-		}
-
 		return [
-			'id' => self::stringOrNull(value: $id),
+			'id' => self::stringOrNull(value: self::idOf(row: $row)),
 			'name' => self::stringOrNull(value: ($general['name'] ?? null)),
 			'remoteUser' => self::stringOrNull(value: ($user['username'] ?? null)),
 			'email' => self::stringOrNull(value: ($user['email'] ?? null)),
@@ -113,4 +108,20 @@ class JamfProAdapter extends AbstractWorkspaceAdapter {
 			'state' => null,
 		];
 	}//end entryOf()
+
+	/**
+	 * The row id, an integer id as text.
+	 *
+	 * @param array<string,mixed> $row The row
+	 *
+	 * @return mixed The id
+	 */
+	private static function idOf(array $row): mixed {
+		$id = ($row['id'] ?? null);
+		if (is_int($id) === true) {
+			return (string)$id;
+		}
+
+		return $id;
+	}//end idOf()
 }//end class

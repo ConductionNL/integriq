@@ -262,11 +262,22 @@ class WatchedFolders {
 			return [];
 		}
 
+		return $this->entitiesOf(found: $found);
+	}//end find()
+
+	/**
+	 * The object entities of a findAll answer.
+	 *
+	 * @param mixed $found The answer
+	 *
+	 * @return array<int,ObjectEntity> The entities, none when the answer has no list
+	 */
+	private function entitiesOf(mixed $found): array {
 		$results = ($found['results'] ?? $found);
 		if (is_array($results) === false) {
 			return [];
 		}
 
 		return array_values(array_filter($results, static fn ($row): bool => $row instanceof ObjectEntity));
-	}//end find()
+	}//end entitiesOf()
 }//end class
