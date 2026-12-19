@@ -1,0 +1,5 @@
+{"items": [
+  {"code": "1100", "type": "FIN", "balance": -50.0},
+  {"code": "4000", "type": "VW", "balance": 50.0},
+  {"code": "8000", "type": "VW", "balance": -121.0}
+], "count": 3}

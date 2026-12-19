@@ -9,9 +9,12 @@
 
 ## 2. Contract and adapter
 
-- [ ] 2.1 `AccountingSourceInterface`, `Cursor`, `UnsupportedBySource` under `lib/Service/Adapter/Saas/Accounting/`. Verify: PHPUnit on a fake source.
-- [ ] 2.2 `EBoekhoudenClient` with the method allowlist, session login/renew/revoke and `Retry-After` handling. Verify: PHPUnit for REQ-ACS-002 and both REQ-ACS-003 rate-limit cases with a mocked HTTP client.
+- [x] 2.1 `AccountingSourceInterface`, `Cursor`, `UnsupportedBySource` under `lib/Service/Adapter/Saas/Accounting/`. Verify: PHPUnit on a fake source.
+  - 19 Dec 2026: plus `MutationPage` and `AccountingSourceException`; exercised through `EBoekhoudenSourceTest`.
+- [x] 2.2 `EBoekhoudenClient` with the method allowlist, session login/renew/revoke and `Retry-After` handling. Verify: PHPUnit for REQ-ACS-002 and both REQ-ACS-003 rate-limit cases with a mocked HTTP client.
+  - 19 Dec 2026: `EBoekhoudenClient`, the `EBoekhoudenTransport` seam and `NextcloudEBoekhoudenTransport`; `tests/Unit/Service/Adapter/Saas/Accounting/EBoekhoudenClientTest.php` (allowlist, refused write sends nothing, token only in the session body, one 429 waits, a second ends the pull, 401 renews once, refused login fails closed).
 - [ ] 2.3 `EBoekhoudenSource`: mapping of ledgers, relations, mutations (D6) and balances, `sourceRef` and content hash. Verify: PHPUnit for REQ-ACS-001 and the re-run scenario of REQ-ACS-003 against `tests/fixtures/eboekhouden/documented/`.
+  - 19 Dec 2026: built and tested against the documented fixtures (`EBoekhoudenSourceTest`: ledgers, relations, balanced mutations in id order, cursor as `id[gt]`, re-run gives identical refs and hashes, balances). Stays open until 1.2: the type 1–6 sides and the VAT split onto a VAT ledger are provisional and raise `sign-rule-unverified`.
 - [ ] 2.4 Credential handling and `withholdBodies` on the `eboekhouden` connection. Verify: PHPUnit for REQ-ACS-004.
 
 ## 3. Template and screen
