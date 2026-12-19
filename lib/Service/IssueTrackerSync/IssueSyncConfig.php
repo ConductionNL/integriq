@@ -49,12 +49,13 @@ final class IssueSyncConfig {
 	 *
 	 * @param string                $adapter         The adapter id, `github`.
 	 * @param list<string>          $repositories    The repositories in scope, `owner/name`, lower case.
-	 * @param array<string, string> $labelCaseTypes  Issue label (lower case) to case type identifier.
+	 * @param array<string, string> $labelCaseTypes  Issue label (lower case) to case type id (uuid).
 	 * @param string|null           $defaultCaseType The case type for an issue no label maps, null to skip it.
 	 * @param array<string, string> $userMap         GitHub login or e-mail (lower case) to Nextcloud user id.
 	 * @param boolean               $dryRun          True to plan writes without making them.
 	 * @param string                $register        The register the cases live in.
 	 * @param string                $schema          The schema of a case.
+	 * @param array<string, string> $propertyDefinitions Case property name to its propertyDefinition id, where known.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
@@ -67,6 +68,7 @@ final class IssueSyncConfig {
 		public readonly bool $dryRun,
 		public readonly string $register=self::DEFAULT_REGISTER,
 		public readonly string $schema=self::DEFAULT_SCHEMA,
+		public readonly array $propertyDefinitions=[],
 	) {
 	}//end __construct()
 
@@ -109,7 +111,8 @@ final class IssueSyncConfig {
 			userMap: self::lowerMap(value: ($data['userMap'] ?? [])),
 			dryRun: (($data['dryRun'] ?? false) === true),
 			register: (self::text(value: ($data['register'] ?? null)) ?? self::DEFAULT_REGISTER),
-			schema: (self::text(value: ($data['schema'] ?? null)) ?? self::DEFAULT_SCHEMA)
+			schema: (self::text(value: ($data['schema'] ?? null)) ?? self::DEFAULT_SCHEMA),
+			propertyDefinitions: self::stringMap(value: ($data['propertyDefinitions'] ?? []))
 		);
 	}//end fromArray()
 
@@ -235,4 +238,26 @@ final class IssueSyncConfig {
 
 		return $result;
 	}//end lowerMap()
+	/**
+	 * A string-to-string map with its keys as given; other entries are dropped.
+	 *
+	 * @param mixed $value The map.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function stringMap(mixed $value): array {
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		$result = [];
+		foreach ($value as $key => $target) {
+			$text = self::text(value: $target);
+			if (is_string($key) === true && $key !== '' && $text !== null) {
+				$result[$key] = $text;
+			}
+		}
+
+		return $result;
+	}//end stringMap()
 }//end class

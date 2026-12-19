@@ -49,17 +49,25 @@ final class IssueCaseMapper {
 	}//end referenceFor()
 
 	/**
-	 * The case fields for an issue.
+	 * The case properties the sync owns. Every other entry of a case's `properties` is the case
+	 * system's own and is kept as it is.
+	 */
+	public const TRACKER_PROPERTIES = ['externeSleutel', 'repository', 'issueNummer', 'issueUrl', 'trackerStatus', 'labels', 'toegewezen', 'mijlpaal'];
+
+	/**
+	 * The case fields for an issue: title, description, case type, the external key and the
+	 * tracker entries of `properties`, merged over the case's other entries.
 	 *
-	 * @param TrackerIssue    $issue    The issue.
-	 * @param IssueSyncConfig $config   The configuration (user map, adapter).
-	 * @param string          $caseType The case type identifier.
+	 * @param TrackerIssue                     $issue    The issue.
+	 * @param IssueSyncConfig                  $config   The configuration (user map, adapter, definitions).
+	 * @param string                           $caseType The case type id.
+	 * @param list<array<string, mixed>>|mixed $current  The case's current `properties`, if any.
 	 *
 	 * @return array{fields: array<string, mixed>, unmapped: list<string>} The fields, and the logins no user maps.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
-	public function caseFor(TrackerIssue $issue, IssueSyncConfig $config, string $caseType): array {
+	public function caseFor(TrackerIssue $issue, IssueSyncConfig $config, string $caseType, mixed $current=[]): array {
 		$assignees = [];
 		$unmapped  = [];
 		foreach ($issue->assignees as $login) {
@@ -73,6 +81,16 @@ final class IssueCaseMapper {
 		}
 
 		$reference = $this->referenceFor(adapter: $config->adapter, issue: $issue);
+		$values    = [
+			'externeSleutel' => $reference,
+			'repository' => $issue->repository,
+			'issueNummer' => (string) $issue->number,
+			'issueUrl' => $issue->url,
+			'trackerStatus' => $this->trackerStatus(issue: $issue),
+			'labels' => (string) json_encode(array_values($issue->labels)),
+			'toegewezen' => (string) json_encode($assignees),
+			'mijlpaal' => (string) $issue->milestone,
+		];
 
 		return [
 			'fields' => [
@@ -80,33 +98,61 @@ final class IssueCaseMapper {
 				'description' => $issue->body,
 				'caseType' => $caseType,
 				self::REFERENCE_PROPERTY => $reference,
-				'externeSleutel' => $reference,
-				'repository' => $issue->repository,
-				'issueNummer' => $issue->number,
-				'issueUrl' => $issue->url,
-				'trackerStatus' => $this->trackerStatus(issue: $issue),
-				'labels' => array_values($issue->labels),
-				'toegewezen' => $assignees,
-				'mijlpaal' => $issue->milestone,
+				'properties' => $this->properties(values: $values, config: $config, current: $current),
 			],
 			'unmapped' => $unmapped,
 		];
 	}//end caseFor()
 
 	/**
-	 * The remote state as one value: `open`, or `closed` with its reason.
+	 * The case's `properties`: its own entries kept, the tracker entries replaced.
+	 *
+	 * @param array<string, string> $values  The tracker values by property name.
+	 * @param IssueSyncConfig       $config  The configuration (definition ids).
+	 * @param mixed                 $current The case's current entries.
+	 *
+	 * @return list<array<string, string>>
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	private function properties(array $values, IssueSyncConfig $config, mixed $current): array {
+		$kept = [];
+		if (is_array($current) === false) {
+			$current = [];
+		}
+
+		foreach ($current as $entry) {
+			if (is_array($entry) === true && in_array(($entry['name'] ?? null), self::TRACKER_PROPERTIES, true) === false) {
+				$kept[] = $entry;
+			}
+		}
+
+		foreach ($values as $name => $value) {
+			$entry = ['name' => $name, 'value' => $value];
+			if (isset($config->propertyDefinitions[$name]) === true) {
+				$entry = ['propertyDefinition' => $config->propertyDefinitions[$name]] + $entry;
+			}
+
+			$kept[] = $entry;
+		}
+
+		return $kept;
+	}//end properties()
+
+	/**
+	 * The remote state in the Issue case type's terms: `open` or `gesloten`.
 	 *
 	 * @param TrackerIssue $issue The issue.
 	 *
-	 * @return string Such as `open`, `closed:completed` or `closed:not_planned`.
+	 * @return string
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function trackerStatus(TrackerIssue $issue): string {
-		if ($issue->state !== 'closed' || $issue->stateReason === null || $issue->stateReason === '') {
-			return $issue->state;
+		if ($issue->state === 'closed') {
+			return 'gesloten';
 		}
 
-		return $issue->state.':'.$issue->stateReason;
+		return 'open';
 	}//end trackerStatus()
 }//end class

@@ -69,7 +69,7 @@ final class InboundIssueSync {
 			return new InboundOutcome(result: InboundOutcome::SKIPPED, reason: 'no case type for the labels and no default');
 		}
 
-		$mapped = $this->mapper->caseFor(issue: $issue, config: $config, caseType: $caseType);
+		$mapped = $this->mapper->caseFor(issue: $issue, config: $config, caseType: $caseType, current: ($existing['properties'] ?? []));
 
 		return $this->write(config: $config, mapped: $mapped, caseId: $this->idOf(existing: $existing));
 	}//end apply()

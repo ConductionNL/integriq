@@ -114,6 +114,24 @@ final class InboundIssueSyncTest extends TestCase {
 	}//end sync()
 
 	/**
+	 * The value of one entry of a case's `properties`.
+	 *
+	 * @param array<string, mixed> $case The case fields.
+	 * @param string               $name The property name.
+	 *
+	 * @return string|null
+	 */
+	private function property(array $case, string $name): ?string {
+		foreach (($case['properties'] ?? []) as $entry) {
+			if (($entry['name'] ?? null) === $name) {
+				return $entry['value'];
+			}
+		}
+
+		return null;
+	}//end property()
+
+	/**
 	 * An issue in scope becomes a case of the mapped case type.
 	 *
 	 * @return void
@@ -125,9 +143,9 @@ final class InboundIssueSyncTest extends TestCase {
 		$case = $this->cases[$outcome->caseId];
 		$this->assertSame(expected: 'conduction-issue', actual: $case['caseType']);
 		$this->assertSame(expected: 'github:example-org/example-repo#42', actual: $case['externalReference']);
-		$this->assertSame(expected: 42, actual: $case['issueNummer']);
-		$this->assertSame(expected: ['admin'], actual: $case['toegewezen']);
-		$this->assertSame(expected: 'open', actual: $case['trackerStatus']);
+		$this->assertSame(expected: '42', actual: $this->property(case: $case, name: 'issueNummer'));
+		$this->assertSame(expected: '["admin"]', actual: $this->property(case: $case, name: 'toegewezen'));
+		$this->assertSame(expected: 'open', actual: $this->property(case: $case, name: 'trackerStatus'));
 		$this->assertSame(expected: [], actual: $outcome->unmapped);
 	}//end testAnIssueInScopeBecomesACase()
 
@@ -140,6 +158,7 @@ final class InboundIssueSyncTest extends TestCase {
 		$sync  = $this->sync();
 		$first = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json'), config: $this->config());
 		$this->cases[$first->caseId]['caseType'] = 'kept-type';
+		$this->cases[$first->caseId]['properties'][] = ['name' => 'prioriteit', 'value' => 'hoog'];
 
 		$closed = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.closed.json'), config: $this->config());
 
@@ -147,7 +166,10 @@ final class InboundIssueSyncTest extends TestCase {
 		$this->assertSame(expected: $first->caseId, actual: $closed->caseId);
 		$this->assertCount(expectedCount: 1, haystack: $this->cases);
 		$this->assertSame(expected: 'kept-type', actual: $this->cases[$first->caseId]['caseType']);
-		$this->assertStringStartsWith(prefix: 'closed', string: $this->cases[$first->caseId]['trackerStatus']);
+		$kept = $this->property(case: $this->cases[$first->caseId], name: 'prioriteit');
+		$this->assertSame(expected: 'hoog', actual: $kept, message: 'the case keeps its own properties');
+		$this->assertCount(expectedCount: 9, haystack: $this->cases[$first->caseId]['properties']);
+		$this->assertSame(expected: 'gesloten', actual: $this->property(case: $this->cases[$first->caseId], name: 'trackerStatus'));
 	}//end testALaterEventUpdatesTheSameCase()
 
 	/**
@@ -197,7 +219,7 @@ final class InboundIssueSyncTest extends TestCase {
 		);
 
 		$this->assertSame(expected: ['hubot'], actual: $outcome->unmapped);
-		$this->assertSame(expected: ['hubot'], actual: $this->cases[$outcome->caseId]['toegewezen']);
+		$this->assertSame(expected: '["hubot"]', actual: $this->property(case: $this->cases[$outcome->caseId], name: 'toegewezen'));
 	}//end testAnUnmappedLoginIsKeptAndReported()
 
 	/**
@@ -212,7 +234,7 @@ final class InboundIssueSyncTest extends TestCase {
 		);
 
 		$this->assertSame(expected: InboundOutcome::PLANNED, actual: $outcome->result);
-		$this->assertSame(expected: 'Example milestone', actual: $outcome->fields['mijlpaal']);
+		$this->assertSame(expected: 'Example milestone', actual: $this->property(case: $outcome->fields, name: 'mijlpaal'));
 		$this->assertSame(expected: [], actual: $this->cases);
 	}//end testADryRunPlansAndWritesNothing()
 
@@ -247,4 +269,21 @@ final class InboundIssueSyncTest extends TestCase {
 		$this->assertNull(actual: $config->caseTypeFor(labels: ['bug']));
 		$this->assertSame(expected: 'dossiq', actual: $config->register);
 	}//end testABrokenConfigurationSyncsNothing()
+
+	/**
+	 * A known property definition id is written beside the name.
+	 *
+	 * @return void
+	 */
+	public function testAKnownPropertyDefinitionIsWritten(): void {
+		$outcome = $this->sync()->apply(
+			event: $this->event(event: 'issues', fixture: 'issues.opened.json'),
+			config: $this->config(overrides: ['propertyDefinitions' => ['issueNummer' => 'def-1']])
+		);
+
+		$entries = array_values(
+			array_filter($this->cases[$outcome->caseId]['properties'], static fn (array $entry): bool => $entry['name'] === 'issueNummer')
+		);
+		$this->assertSame(expected: [['propertyDefinition' => 'def-1', 'name' => 'issueNummer', 'value' => '42']], actual: $entries);
+	}//end testAKnownPropertyDefinitionIsWritten()
 }//end class
