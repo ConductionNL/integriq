@@ -139,11 +139,6 @@ class GraphMailboxTransport implements MailboxTransportInterface {
 	 * @return ParsedMessage The message.
 	 */
 	private function toMessage(array $raw, GraphMessagesRun $run): ParsedMessage {
-		$attachments = [];
-		if (($raw['hasAttachments'] ?? false) === true) {
-			$attachments = $this->fetchAttachments(run: $run, messageId: (string)($raw['id'] ?? ''));
-		}
-
 		$bodies = self::bodies(raw: $raw);
 
 		return new ParsedMessage(
@@ -154,9 +149,25 @@ class GraphMailboxTransport implements MailboxTransportInterface {
 			receivedAt: self::receivedAt(raw: $raw),
 			bodyText: $bodies['text'],
 			bodyHtml: $bodies['html'],
-			attachments: $attachments);
+			attachments: $this->attachmentsOf(raw: $raw, run: $run));
 
 	}//end toMessage()
+
+	/**
+	 * The attachments of a raw message, none fetched when it has none.
+	 *
+	 * @param array<string,mixed> $raw The raw message
+	 * @param GraphMessagesRun    $run The run
+	 *
+	 * @return array<int,array<string,mixed>> The attachments
+	 */
+	private function attachmentsOf(array $raw, GraphMessagesRun $run): array {
+		if (($raw['hasAttachments'] ?? false) !== true) {
+			return [];
+		}
+
+		return $this->fetchAttachments(run: $run, messageId: (string)($raw['id'] ?? ''));
+	}//end attachmentsOf()
 
 	/**
 	 * The recipient addresses of a Graph message, without the empty ones.

@@ -235,15 +235,7 @@ class ZgwCaseSystem {
 	 * @throws CaseSystemRefusal When the Documenten API refuses or answers no address.
 	 */
 	private function createDocument(DocumentAdditionRun $run): string {
-		$created = (array)self::accepted(
-			answer: $this->transport->send(
-				sourceId: $run->documenten,
-				method: 'POST',
-				address: '/enkelvoudiginformatieobjecten',
-				options: ['json' => $this->documentPayload(run: $run)]
-			),
-			api: 'Documenten API'
-		);
+		$created = $this->postDocument(run: $run);
 		$url = (string)($created['url'] ?? '');
 		if ($url === '') {
 			throw new CaseSystemRefusal(status: 502, message: 'The Documenten API created the document without an address.');
@@ -252,6 +244,27 @@ class ZgwCaseSystem {
 		return $url;
 
 	}//end createDocument()
+
+	/**
+	 * POST the document to the Documenten API.
+	 *
+	 * @param DocumentAdditionRun $run The addition
+	 *
+	 * @return array<string,mixed> The created document
+	 *
+	 * @throws CaseSystemRefusal When the API refuses the document.
+	 */
+	private function postDocument(DocumentAdditionRun $run): array {
+		return (array)self::accepted(
+			answer: $this->transport->send(
+				sourceId: $run->documenten,
+				method: 'POST',
+				address: '/enkelvoudiginformatieobjecten',
+				options: ['json' => $this->documentPayload(run: $run)]
+			),
+			api: 'Documenten API'
+		);
+	}//end postDocument()
 
 	/**
 	 * Link the document to its case; a refused link removes the document so no orphan stays behind.

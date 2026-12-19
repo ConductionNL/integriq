@@ -246,11 +246,7 @@ class FormFieldMapper {
 		$submittedValues = $resolution->submittedValues;
 		$missing = self::missingPlaceholders(template: $template, submittedValues: $submittedValues);
 		if ($missing !== []) {
-			throw new MappingResolutionException(
-				message: 'Form mapping field "' . $resolution->field . '" template references placeholder(s) "'
-				. implode('", "', $missing) . '" which are absent from this submission — '
-				. 'refusing to leak the unexpanded template as the resolved value.'
-			);
+			throw new MappingResolutionException(message: self::absentMessage(field: $resolution->field, missing: $missing));
 		}
 
 		return (string)preg_replace_callback(
@@ -259,6 +255,20 @@ class FormFieldMapper {
 			$template
 		);
 	}//end interpolateTemplate()
+
+	/**
+	 * The refusal message for a template whose placeholders the submission lacks.
+	 *
+	 * @param string            $field   The mapping field
+	 * @param list<string> $missing The absent placeholders
+	 *
+	 * @return string The message
+	 */
+	private static function absentMessage(string $field, array $missing): string {
+		return 'Form mapping field "' . $field . '" template references placeholder(s) "'
+			. implode('", "', $missing) . '" which are absent from this submission — '
+			. 'refusing to leak the unexpanded template as the resolved value.';
+	}//end absentMessage()
 
 	/**
 	 * The template's placeholder keys the submission lacks, in order (a repeated key repeats).

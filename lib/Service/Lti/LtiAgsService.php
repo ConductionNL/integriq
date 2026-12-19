@@ -655,14 +655,23 @@ class LtiAgsService implements LtiAgsServiceInterface {
 			persistLog: false
 		);
 
-		$logData = $callLog->getObject();
+		return $this->answerOf(logData: $callLog->getObject());
 
+	}//end dispatchAgsCall()
+
+	/**
+	 * The status code and body a call log recorded.
+	 *
+	 * @param array<string,mixed> $logData The call log data
+	 *
+	 * @return array<string,mixed> The status code and body
+	 */
+	private function answerOf(array $logData): array {
 		return [
 			'statusCode' => ($logData['response']['statusCode'] ?? $logData['statusCode'] ?? 0),
 			'body' => ($logData['response']['body'] ?? null),
 		];
-
-	}//end dispatchAgsCall()
+	}//end answerOf()
 
 	/**
 	 * The ad-hoc, never-persisted source for the URL's scheme, host and port.
