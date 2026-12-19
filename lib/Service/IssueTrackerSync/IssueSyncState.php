@@ -120,18 +120,33 @@ final class IssueSyncState {
 			'issue' => ['values' => $issueValues, 'at' => (int) strtotime($pair['issue']->updatedAt)],
 		];
 		foreach ($this->decide(reference: $pair['reference'], sides: $sides) as $field => $decision) {
-			if ($decision['conflict'] !== null) {
-				$settled['conflicts'][] = $decision['conflict'];
-			}
-
-			if ($decision['action'] === FieldReconciler::TO_ISSUE) {
-				$settled['fields'] = $this->fields->keep(fields: $settled['fields'], kept: ['field' => (string) $field, 'value' => $decision['value']]);
-				unset($settled['synced'][$field]);
-			}
+			$settled = $this->apply(settled: $settled, decision: ['field' => (string) $field] + $decision);
 		}
 
 		return $settled;
 	}//end settle()
+
+	/**
+	 * Apply one field's decision to a settled case: a conflict is collected, and a field the
+	 * case wins keeps the case's value and is not recorded as synced.
+	 *
+	 * @param array<string, mixed> $settled  The settled case so far.
+	 * @param array<string, mixed> $decision The field and its FieldReconciler decision.
+	 *
+	 * @return array<string, mixed> The settled case.
+	 */
+	private function apply(array $settled, array $decision): array {
+		if ($decision['conflict'] !== null) {
+			$settled['conflicts'][] = $decision['conflict'];
+		}
+
+		if ($decision['action'] === FieldReconciler::TO_ISSUE) {
+			$settled['fields'] = $this->fields->keep(fields: $settled['fields'], kept: ['field' => $decision['field'], 'value' => $decision['value']]);
+			unset($settled['synced'][$decision['field']]);
+		}
+
+		return $settled;
+	}//end apply()
 
 	/**
 	 * Whether saving the mapped fields would change nothing on the stored case (REQ-ITS-007).
@@ -150,16 +165,15 @@ final class IssueSyncState {
 	/**
 	 * Record what the outbound leg is about to write to an issue, before it writes (REQ-ITS-007).
 	 *
-	 * @param string                                       $adapter The adapter id.
-	 * @param array{repository: string, number: int|string} $issue   The issue.
-	 * @param array<string, mixed>                         $written The fields about to be written, in the issue's names.
+	 * @param array{adapter: string, repository: string, number: int|string} $issue   The adapter id and the issue.
+	 * @param array<string, mixed>                                          $written The fields about to be written, in the issue's names.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
-	public function recordWrite(string $adapter, array $issue, array $written): void {
-		$reference = $adapter.':'.strtolower((string) $issue['repository']).'#'.$issue['number'];
+	public function recordWrite(array $issue, array $written): void {
+		$reference = $issue['adapter'].':'.strtolower((string) $issue['repository']).'#'.$issue['number'];
 		$this->record(reference: $reference, values: array_intersect_key($written, array_flip(self::FIELDS)));
 	}//end recordWrite()
 

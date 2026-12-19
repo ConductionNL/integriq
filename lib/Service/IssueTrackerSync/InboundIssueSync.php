@@ -139,15 +139,32 @@ final class InboundIssueSync {
 		$context = new CaseContext(config: $config, caseType: $caseType, current: ($existing['properties'] ?? []));
 		$mapped  = $this->mapper->caseFor(issue: $issue, context: $context);
 		$settled = $this->state->settle(pair: ['reference' => $reference, 'existing' => $existing, 'issue' => $issue], mapped: $mapped);
-		$caseId  = $this->idOf(existing: $existing);
-		if ($existing !== null && $this->state->unchanged(stored: $existing, fields: $settled['fields']) === true) {
-			$this->keep(config: $config, settled: $settled + ['caseId' => $caseId]);
-			$values = ['caseId' => $caseId, 'fields' => [], 'unmapped' => $mapped['unmapped']];
-			return new InboundOutcome(values: $values + ['result' => InboundOutcome::SKIPPED, 'reason' => 'nothing changed']);
+
+		return $this->writeChanged(config: $config, settled: $settled + ['caseId' => $this->idOf(existing: $existing), 'existing' => $existing]);
+	}//end applyIssue()
+
+	/**
+	 * Write a settled case, unless saving it would change nothing on the stored case: then only
+	 * the hashes and conflicts are kept and the outcome is `skipped` (REQ-ITS-007).
+	 *
+	 * @param IssueSyncConfig      $config  The configuration.
+	 * @param array<string, mixed> $settled The settled case plus caseId and the stored case (existing, or null).
+	 *
+	 * @return InboundOutcome
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 */
+	private function writeChanged(IssueSyncConfig $config, array $settled): InboundOutcome {
+		$existing = $settled['existing'];
+		if ($existing === null || $this->state->unchanged(stored: $existing, fields: $settled['fields']) === false) {
+			return $this->write(config: $config, mapped: $settled);
 		}
 
-		return $this->write(config: $config, mapped: ($settled + ['caseId' => $caseId]));
-	}//end applyIssue()
+		$this->keep(config: $config, settled: $settled);
+		$values = ['caseId' => $settled['caseId'], 'fields' => [], 'unmapped' => $settled['unmapped']];
+
+		return new InboundOutcome(values: $values + ['result' => InboundOutcome::SKIPPED, 'reason' => 'nothing changed']);
+	}//end writeChanged()
 
 	/**
 	 * File the event's comment as a note on the written case, under the mapped user of its author,

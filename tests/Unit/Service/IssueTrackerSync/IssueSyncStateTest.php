@@ -294,4 +294,20 @@ final class IssueSyncStateTest extends TestCase {
 		$this->assertSame(expected: [], actual: $this->values);
 		$this->assertNull(actual: $this->case);
 	}//end testADryRunRecordsNothing()
+
+	/**
+	 * A dry run over an unchanged case plans nothing and keeps no conflict on the audit trail.
+	 *
+	 * @return void
+	 */
+	public function testADryRunOverAnUnchangedCaseKeepsNothing(): void {
+		$this->syncedAtNine(caseTitle: 'Case title', time: '10:10');
+		$values = $this->values;
+
+		$outcome = $this->inbound()->applyIssue(issue: $this->issue(title: 'Issue title', time: '10:05'), config: $this->config(dryRun: true));
+
+		$this->assertSame(expected: InboundOutcome::SKIPPED, actual: $outcome->result);
+		$this->assertSame(expected: $values, actual: $this->values);
+		$this->assertSame(expected: [], actual: $this->audits);
+	}//end testADryRunOverAnUnchangedCaseKeepsNothing()
 }//end class
