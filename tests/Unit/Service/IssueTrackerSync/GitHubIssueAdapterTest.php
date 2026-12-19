@@ -197,4 +197,36 @@ final class GitHubIssueAdapterTest extends TestCase {
 			}
 		}
 	}//end testBackfillReadsOpenIssuesAndRefusesABadName()
+	/**
+	 * Write verbs: an edit sends only the editable fields; a comment posts its body; a bad
+	 * reference is refused before any call.
+	 *
+	 * @return void
+	 */
+	public function testWriteVerbsSendOnlyTheirFields(): void {
+		$client = $this->createMock(originalClassName: ClientInterface::class);
+		$calls  = [];
+		$client->method('request')->willReturnCallback(
+			function (string $method, string $url, array $options) use (&$calls): Response {
+				$calls[] = [$method, $url, $options['json']];
+				return new Response(status: 200, body: '{}');
+			}
+		);
+		$adapter = new GitHubIssueAdapter(client: $client, tokenProvider: static fn (): string => 'installation-token');
+
+		$adapter->update(reference: 'example-org/example-repo#42', fields: ['state' => 'closed', 'state_reason' => 'completed', 'milestone' => 3]);
+		$adapter->update(reference: 'example-org/example-repo#42', fields: ['milestone' => 3]);
+		$adapter->addComment(reference: 'example-org/example-repo#42', text: 'Done');
+
+		$this->assertSame(
+			expected: [
+				['PATCH', 'https://api.github.com/repos/example-org/example-repo/issues/42', ['state' => 'closed', 'state_reason' => 'completed']],
+				['POST', 'https://api.github.com/repos/example-org/example-repo/issues/42/comments', ['body' => 'Done']],
+			],
+			actual: $calls
+		);
+
+		$this->expectException(exception: \InvalidArgumentException::class);
+		$adapter->addComment(reference: 'example-org/example-repo', text: 'x');
+	}//end testWriteVerbsSendOnlyTheirFields()
 }//end class

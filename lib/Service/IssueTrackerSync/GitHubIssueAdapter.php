@@ -123,6 +123,60 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	}//end listPages()
 
 	/**
+	 * Edit an issue: any of title, body, state, state_reason and labels (REQ-ITS-005). Fields
+	 * outside that set are not sent.
+	 *
+	 * @param string               $reference The issue, owner/name#number.
+	 * @param array<string, mixed> $fields    The fields to change, in GitHub's names.
+	 *
+	 * @return void
+	 *
+	 * @throws RequestBudgetPaused When the request budget forbids the call.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function update(string $reference, array $fields): void {
+		$body = array_intersect_key($fields, array_flip(['title', 'body', 'state', 'state_reason', 'labels']));
+		if ($body !== []) {
+			$this->pager->send(method: 'PATCH', request: ['url' => $this->issueUrl(reference: $reference), 'json' => $body]);
+		}
+	}//end update()
+
+	/**
+	 * Post a comment on an issue: a case note that is not internal (REQ-ITS-005).
+	 *
+	 * @param string $reference The issue, owner/name#number.
+	 * @param string $text      The comment.
+	 *
+	 * @return void
+	 *
+	 * @throws RequestBudgetPaused When the request budget forbids the call.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function addComment(string $reference, string $text): void {
+		$this->pager->send(method: 'POST', request: ['url' => $this->issueUrl(reference: $reference).'/comments', 'json' => ['body' => $text]]);
+	}//end addComment()
+
+	/**
+	 * The API URL of an issue reference.
+	 *
+	 * @param string $reference The issue, owner/name#number.
+	 *
+	 * @return string
+	 *
+	 * @throws InvalidArgumentException When the reference is not owner/name#number.
+	 */
+	private function issueUrl(string $reference): string {
+		$parts = explode('#', $reference);
+		if (count($parts) !== 2 || ctype_digit($parts[1]) === false) {
+			throw new InvalidArgumentException(message: 'An issue is named owner/name#number.');
+		}
+
+		return $this->repoUrl(repository: $parts[0]).'/issues/'.$parts[1];
+	}//end issueUrl()
+
+	/**
 	 * One issue.
 	 *
 	 * @param string $repository The repository, owner/name.

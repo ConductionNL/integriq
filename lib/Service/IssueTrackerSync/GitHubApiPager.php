@@ -94,6 +94,30 @@ final class GitHubApiPager {
 	}//end getPage()
 
 	/**
+	 * Send one write (PATCH or POST) with a JSON body, under the same budget as the reads.
+	 *
+	 * @param string                                 $method  The HTTP method.
+	 * @param array{url: string, json: array<mixed>} $request The URL and the JSON body.
+	 *
+	 * @return array<mixed> The decoded answer.
+	 *
+	 * @throws RequestBudgetPaused When an earlier answer took the budget under its floor and the reset has not passed.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function send(string $method, array $request): array {
+		if ($this->budget !== null && $this->budget->mayCall(now: time()) === false) {
+			throw new RequestBudgetPaused(message: (string) $this->pauseReason);
+		}
+
+		$response = $this->client->request($method, $request['url'], ['headers' => $this->headers(), 'json' => $request['json']]);
+		$this->pauseReason = $this->budget?->observe(headers: $response->getHeaders()) ?? $this->pauseReason;
+		$decoded = json_decode(json: (string) $response->getBody(), associative: true, flags: JSON_THROW_ON_ERROR);
+
+		return (array) $decoded;
+	}//end send()
+
+	/**
 	 * The request headers, with a fresh installation token.
 	 *
 	 * @return array<string, string> The headers.
