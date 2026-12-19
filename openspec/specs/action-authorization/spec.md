@@ -120,6 +120,7 @@ Editing the matrix is the only supported way to broaden an action.
 - **WHEN** either action-matrix route is called
 - **THEN** the framework MUST reject the request on the attribute, before the
   controller body runs
+- @e2e exclude covered by `tests/Unit/Controller/ActionMatrixControllerTest.php::testANonAdminCannotReachEitherMatrixRoute` (phpunit); backend behaviour with no browser surface
   `tests/integration/integriq.postman_collection.json`
 
 ### Requirement: REQ-001: exchange.read defaults to admin, coordinators and compliance officers

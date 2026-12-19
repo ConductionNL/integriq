@@ -292,4 +292,35 @@ class ActionMatrixControllerTest extends TestCase {
 		$this->assertSame([], $data['labels']);
 		$this->assertSame([], $data['areas']);
 	}//end testGetMatrixWithoutASeedFileListsOnlyTheStoredActions()
+	/**
+	 * Both action-matrix routes are guarded by the framework attribute (admin
+	 * setting) and are not opened to non-admins, so a non-admin is refused
+	 * before the controller body runs.
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-non-admin-cannot-read-or-write-the-matrix
+	 *
+	 * @return void
+	 */
+	public function testANonAdminCannotReachEitherMatrixRoute(): void {
+		$routes = require __DIR__.'/../../../appinfo/routes.php';
+		$matrixRoutes = array_filter(
+			$routes['routes'],
+			static fn (array $route): bool => str_starts_with($route['name'], 'actionMatrix#')
+		);
+		$names = array_values(array_unique(array_column($matrixRoutes, 'name')));
+		sort($names);
+		$this->assertSame(['actionMatrix#getMatrix', 'actionMatrix#setMatrix'], $names);
+
+		foreach ($names as $name) {
+			$route  = ['name' => $name];
+			$method = new \ReflectionMethod(ActionMatrixController::class, explode('#', $name)[1]);
+			$guard  = $method->getAttributes(\OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting::class);
+			$open   = $method->getAttributes(\OCP\AppFramework\Http\Attribute\NoAdminRequired::class);
+
+			$this->assertCount(1, $guard, $route['name'].' must carry AuthorizedAdminSetting');
+			$this->assertCount(0, $open, $route['name'].' must not be opened to non-admins');
+		}
+
+	}//end testANonAdminCannotReachEitherMatrixRoute()
+
 }//end class
