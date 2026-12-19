@@ -132,8 +132,10 @@ final class ExecutionTraceServiceTest extends TestCase {
 		$orObjectService->method('find')->willReturn($originalTrace);
 
 		$savedNewTrace = null;
+		$saves = 0;
 		$orObjectService->method('saveObject')->willReturnCallback(
-			function (array $payload) use (&$savedNewTrace) {
+			function (array $payload) use (&$savedNewTrace, &$saves) {
+				$saves++;
 				$savedNewTrace = $payload;
 				return ObjectServiceMockBuilder::objectEntity($this, $payload, ($payload['traceId'] ?? 'new-trace'));
 			}
@@ -171,6 +173,9 @@ final class ExecutionTraceServiceTest extends TestCase {
 		$this->assertTrue($savedNewTrace['dryRun']);
 		$this->assertSame('orig-1', $savedNewTrace['replayOf']);
 		$this->assertSame('success', $savedNewTrace['status']);
+		// The only object written is the replay trace itself: no contract or target.
+		$this->assertSame(1, $saves);
+		$this->assertArrayHasKey('traceId', $savedNewTrace);
 	}//end testDryRunReplayOfSyncTraceForwardsIsTestTrue()
 
 	/**
