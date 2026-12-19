@@ -111,6 +111,26 @@ final class SourcesControllerConnectionTestTest extends TestCase {
 	}//end testTheRequestBecomesTheCall()
 
 	/**
+	 * A reachable source's test answers the upstream status code and body.
+	 *
+	 * @spec openspec/specs/source-management/spec.md#scenario-reachable-source-returns-status-and-body
+	 *
+	 * @return void
+	 */
+	public function testAReachableSourceAnswersTheUpstreamStatusAndBody(): void {
+		$this->objects->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://api'], 'src-1'));
+		$this->tester->method('run')->willReturn(
+			['outcome' => 'ok', 'result' => ['response' => ['statusCode' => 201, 'body' => '{"zaken":[]}']]]
+		);
+
+		$response = $this->controller()->test($this->tester, 'src-1');
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(201, $response->getData()['response']['statusCode']);
+		$this->assertSame('{"zaken":[]}', $response->getData()['response']['body']);
+	}//end testAReachableSourceAnswersTheUpstreamStatusAndBody()
+
+	/**
 	 * Without parameters the test is a GET of the source's root with no options.
 	 *
 	 * @return void

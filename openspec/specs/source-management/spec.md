@@ -59,6 +59,7 @@ persisted as `call_log` objects in OpenRegister.
 - **GIVEN** a source whose rate-limit remaining reaches zero
 - **WHEN** a call is attempted
 - **THEN** a 429 exception is raised and the call is not dispatched.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTailBranchesTest.php::testExhaustedRateLimitIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dispatched call is logged
 
@@ -79,12 +80,14 @@ status code without persisting a log record.
 - **GIVEN** a source with a reachable URL
 - **WHEN** the test endpoint is called
 - **THEN** the response contains the upstream status code and body.
+- @e2e exclude covered by `tests/Unit/Controller/SourcesControllerConnectionTestTest.php::testAReachableSourceAnswersTheUpstreamStatusAndBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: unreachable source returns a descriptive error
 
 - **GIVEN** a source with an unreachable URL
 - **WHEN** the test endpoint is called
 - **THEN** a descriptive error response is returned rather than a 500 crash.
+- @e2e exclude covered by `tests/Unit/Controller/SourcesControllerConnectionTestTest.php::testFailedOutcomesAnswer502` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: External integration sources SHALL support mock-mode fixtures
 
