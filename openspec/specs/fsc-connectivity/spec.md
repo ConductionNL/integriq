@@ -33,6 +33,7 @@ persisted decrypted.
 - GIVEN a source with `configuration.provider: rest` and a valid `encryptedToken`
 - WHEN `call()` is dispatched against an already-resolved endpoint
 - THEN the request SHALL carry `Authorization: Bearer <decrypted-token>`
+- @e2e exclude covered by `tests/Unit/Service/Fsc/FscDirectoryClientTest.php::testCallSendsBearerAuthorizationHeader` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Directory resolution (REQ-002)
 
@@ -51,6 +52,7 @@ FSC Directory.
 - GIVEN a directory configuration with `organisation: "00000001823288444000"` publishing service `"brp-bevragen"`
 - WHEN `resolveService()` is called with that organisation and service
 - THEN a resolution SHALL be returned carrying a non-empty `endpoint`
+- @e2e exclude covered by `tests/Unit/Service/Fsc/LogFscConnectivityProviderTest.php::testResolveServiceResolvesKnownEntry` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown organisation is rejected before any call is attempted
 - GIVEN a directory configuration with no entry for organisation `"unknown-org"`
@@ -120,6 +122,7 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session and a configured `fsc` source with cached resolutions
 - WHEN `GET /api/fsc/services` is called
 - THEN the current `fsc_service` cache SHALL be returned
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testListResolvableServicesReturnsCache` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: listing services when unconfigured returns an empty list, not an error
 - GIVEN no active `type=fsc` source

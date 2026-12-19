@@ -697,6 +697,7 @@ single object without the id-fetch guard.
 - **GIVEN** an Endpoint with `isPublic: true`, no rules and `fixedFilters` `{decisionType: "motion"}`
 - **WHEN** a GET reaches it
 - **THEN** it is handled by the full endpoint pipeline, where the id-fetch guard runs
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testAnEndpointWithFixedFiltersNeverTakesTheFastPath` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A public endpoint may declare its own anonymous rate limit (REQ-EP-013)
 

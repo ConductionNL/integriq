@@ -29,6 +29,7 @@ Integriq MUST offer `OCA\Integriq\Event\ExchangeRateRequestedEvent` with a base 
 - GIVEN stored USD and GBP rates for 2026-09-25
 - WHEN USD to GBP is asked for that date
 - THEN the answer is derived through the euro and says so
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeRateRequestedListenerTest.php::testAPairWithoutTheEuroIsDerived` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no recent rate
 - GIVEN no stored rate in the seven days before the date asked

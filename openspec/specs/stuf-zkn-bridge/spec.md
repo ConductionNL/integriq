@@ -82,11 +82,13 @@ value. Parsing MUST be XXE-hardened via the shared `StufXmlParser`.
 - GIVEN a `zakLk01` envelope with `verwerkingssoort` set to each of `T`, `W`, `I`, `V` in turn
 - WHEN translated
 - THEN each SHALL be accepted and echoed back on the normalised result, and an unrecognised code SHALL raise `StufZknTranslationException`
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/InboundMessageTranslatorTest.php::testEachVerwerkingssoortIsAccepted` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a noValue/nil field is read as null, never an empty-string literal
 - GIVEN an object field marked `StUF:noValue="geenWaarde" xsi:nil="true"`
 - WHEN translated
 - THEN the corresponding normalised field SHALL be `null`, distinct from a present-but-empty value
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/InboundMessageTranslatorTest.php::testNoValueNilFieldReadsAsNull` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing referentienummer or identificatie never reaches an OR mapping — literal-leak guard
 - GIVEN a `zakLk01` envelope missing `stuurgegevens.referentienummer` (or, separately, `object.identificatie`)
@@ -147,6 +149,7 @@ caught exception's own message text.
 - GIVEN an inbound message that fails translation or OR upsert with an exception carrying sensitive detail
 - WHEN the fault reply is built
 - THEN the `Fo03Bericht`'s `omschrijving` SHALL be the fixed catalogue text only — the raw exception message SHALL NEVER appear anywhere in the reply XML
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/StufZknAcknowledgementBuilderTest.php::testFo03NeverLeaksInternalDetail` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Inbound SOAP endpoint with Bv03/Fo03 shaping (REQ-005)
 
@@ -240,6 +243,7 @@ exception MUST be logged and skipped, never aborting the sweep.
 - GIVEN two failed `stuf_message` rows, one of which fails again on retry
 - WHEN `StufZknRetryJob::run()` executes
 - THEN the other row SHALL still be retried and marked `sent` — the sweep SHALL NOT abort on the first failure
+- @e2e exclude covered by `tests/Unit/Service/StufZknSyncServiceTest.php::testRetryFailedIsIsolatedPerRow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Idempotent redelivery and OR upsert-by-identificatie (REQ-007)
 
@@ -260,6 +264,7 @@ A redelivered inbound message (identical `stuurgegevens.referentienummer`, previ
 - GIVEN no active `type=stuf-zkn` source exists
 - WHEN a signature-verified `zakLk01` is received (signature verified against a source that DOES exist but is not `isEnabled`, or against a fallback path)
 - THEN the message SHALL still translate, upsert into the default target register/schema, and receive a `Bv03` — inbound receipt never depends on outbound configuration
+- @e2e exclude covered by `tests/Unit/Service/StufZknSyncServiceTest.php::testReceiveInboundWorksWithoutAnyConfiguredSource` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: stuf_message OR schema and orphaned-capability-proof routing (REQ-008)
 

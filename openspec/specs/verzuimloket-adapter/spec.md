@@ -139,6 +139,7 @@ per-message isolation.
 - GIVEN two failed `verzuim_message` rows, one of which raises on retry
 - WHEN `retryFailed()` runs
 - THEN the failing row SHALL be logged and skipped while the other row is still retried
+- @e2e exclude covered by `tests/Unit/Service/VerzuimloketServiceTest.php::testRetryFailedIsolatesAFailingRow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-006: BSN hygiene — raw on the wire, hashed at rest
 

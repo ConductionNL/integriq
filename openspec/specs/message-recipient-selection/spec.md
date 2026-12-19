@@ -105,6 +105,7 @@ their reasons. The preview MUST run the same resolution as the send.
 - WHEN the handler opens the send screen
 - THEN the standing, added and suppressed recipients are listed with the suppression's reason, before anything is sent
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Controller/OutboundRecipientsControllerTest.php::testAPreviewListsWhoWillReceiveIt` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a preview leaves no trace
 - GIVEN a preview of a message

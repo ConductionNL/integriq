@@ -406,6 +406,7 @@ Guzzle/SOAP path, since both converge on `buildResponseData()` /
 - WHEN the call fails and `logBody = true` causes the response body to be persisted
 - THEN the persisted `call_log.response.body` SHALL NOT contain the substring `super-secret-value`
 - AND occurrences of that value SHALL be replaced with `***REDACTED***`
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathScrubsSecretEchoedInResponseBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a secret-bearing query-string parameter is redacted from the persisted URL
 

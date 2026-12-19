@@ -123,6 +123,7 @@ contract v2 A6).
 - GIVEN a one-time code or envelope older than its TTL (60 seconds)
 - WHEN redemption or verification is attempted
 - THEN the artefact is rejected and no session can be derived from it
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testAnExpiredEnvelopeIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Envelope cannot be replayed as a portal session
 
@@ -191,6 +192,7 @@ leak one from.
 - WHEN any broker endpoint or adapter is invoked
 - THEN the Log-adapter logs the attempt and throws "broker not configured"
 - AND no authentication, envelope, or session results
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testTheFlagOffRefusesEverything` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Portaliq dev-login keeps working until the flip
 

@@ -197,6 +197,7 @@ made) and MUST NOT apply `webhook-signing`.
   data-shape problem in a specific submission does not permanently
   misconfigure the subscription, so it remains retryable exactly like a
   webhook delivery failure
+- @e2e exclude covered by `tests/Integration/Forms/FormsOutboundMappingIntegrationTest.php::testAmbiguousQuestionTextFollowsStandardRetryBackoff` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unresolvable mappingId or sourceId fails without a Forms call
 

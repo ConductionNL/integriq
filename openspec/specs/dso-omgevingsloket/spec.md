@@ -18,6 +18,7 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 - **GIVEN** a request arrives at the STAM endpoint with an `X-DSO-Signature` header that does not verify against the consumer's trust (forged, expired certificate, or untrusted issuer)
 - **WHEN** the adapter validates the signature
 - **THEN** the adapter returns HTTP 401 Unauthorized with a descriptive error message, logs the failed attempt, and does NOT call `DSOParserService::parseRequest()`
+- @e2e exclude covered by `tests/Unit/Controller/DSOControllerTest.php::testInvalidSignatureReturns401` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Missing signature header rejected
 - **GIVEN** a request arrives at the STAM endpoint with no `X-DSO-Signature` header
@@ -203,6 +204,7 @@ The adapter MUST map DSO activiteiten to zaaktypen through a mapping table store
 - **THEN** the verzoek's `mappedCaseTypes` is stored as an empty list `[]`, not `null`
 - **AND** `activityUnmapped` is true and no `samenloopStrategy` is set
 - **AND** a read through OpenRegister's object API shows the empty list only with `_empty=true`, because OpenRegister leaves empty values out of a read by default
+- @e2e exclude covered by `tests/Unit/Settings/DsoActivityMappingFragmentTest.php::testAnUnmappedVerzoekValidatesWithAnEmptyCaseTypeList` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A fresh install ships no activity codes
 - **WHEN** Integriq is installed on a new instance

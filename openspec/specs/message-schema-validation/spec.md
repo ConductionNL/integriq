@@ -53,6 +53,7 @@ and the errors MUST be written to the call log.
 - GIVEN the same endpoint in mode `record`
 - WHEN a consumer posts a body without `bsn`
 - THEN the request is dispatched and the call log carries the validation error
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testRecordModeDispatchesAndWritesTheErrorToTheCallLog` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an OpenAPI operation checks the body
 - GIVEN an endpoint whose request schema is an OpenAPI description with operation `createZaak`
@@ -79,6 +80,7 @@ MUST continue.
 - GIVEN a synchronization in mode `refuse` whose target schema is an XSD
 - WHEN the rendered body does not match it
 - THEN no call is made to the target and the item is dead-lettered
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMessageValidationTest.php::testAnInvalidTargetBodyIsNotSentAndIsDeadLettered` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: XML is validated without network access (REQ-MSV-004)
 
@@ -90,3 +92,4 @@ MUST fail to load with a message that names the location.
 - GIVEN an XSD with `xs:import schemaLocation="https://example.org/other.xsd"`
 - WHEN it is used to validate a message
 - THEN no request is made to example.org and the validation reports the unresolved import
+- @e2e exclude covered by `tests/Unit/Service/MessageValidation/MessageValidationServiceTest.php::testARemoteImportIsNotFetchedAndIsReported` (phpunit); backend behaviour with no browser surface

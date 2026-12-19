@@ -90,6 +90,7 @@ of a rotated-out keypair MUST be discarded, not archived.
 - **WHEN** an issuer key is generated or resolved for signing
 - **THEN** the system SHALL use a single default-organisation-scoped key
   rather than failing the request or falling back to an unencrypted key
+- @e2e exclude covered by `tests/Unit/Service/EudiIssuerKeyServiceTest.php::testNullOrganisationFallsBackToDefaultScope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Issuer metadata endpoint (REQ-EUDI-003)
 

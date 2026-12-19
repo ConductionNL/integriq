@@ -139,6 +139,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the row has no probe, no report and no required settings
 - WHEN the resolver runs
 - THEN the status is `unconfigured` with the declared message
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testRuleSixUsesDeclaredUnconfiguredMessage` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: saved settings show configured
 

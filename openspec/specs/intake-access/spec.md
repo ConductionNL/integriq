@@ -48,6 +48,7 @@ The webhook settings MUST return `handlerGroup: {id, empty}` for every webhook w
 - WHEN an administrator opens the webhook settings
 - THEN the form-submission row warns and names `intakekanalen-behandelaars`
 - AND the ROD row carries `handlerGroup: null` and no warning
+- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testGetSaysWhetherTheHandlerGroupIsEmpty` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The connection settings say when nobody can read the intake records (REQ-IAC-001)
 

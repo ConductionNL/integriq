@@ -263,6 +263,7 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
 - **GIVEN** an entry with `status='replayed'`
 - **WHEN** an admin calls replay on it again
 - **THEN** the response SHALL be HTTP 409 and the entry SHALL be unchanged
+- @e2e exclude covered by `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testReplayOnAlreadyReplayedEntryThrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a repeat failure on replay is recorded without abandoning
 

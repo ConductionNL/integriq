@@ -82,6 +82,7 @@ unreadable, so the leaf never fails on name resolution.
 - **GIVEN** an object with more contracts than one page holds
 - **WHEN** the sidebar asks for `_limit=10` and `_page=3`
 - **THEN** the query asks for 10 rows starting at row 20.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testAPageOfItsOwnSizeStartsAfterThePreviousPage` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Availability gated on storage migration (REQ-OCIP-004)
 

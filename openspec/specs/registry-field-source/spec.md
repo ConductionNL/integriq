@@ -93,6 +93,7 @@ budget.
 - GIVEN a cached value older than the provider's budget
 - WHEN it is resolved
 - THEN the source is read and the cache is replaced
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testAStaleEntryTriggersASourceRead` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a caller demands a fresh read
 - GIVEN a cached value inside the budget
@@ -181,6 +182,7 @@ not 16 digits, or whose type code does not match the asked type, SHALL NOT be se
 - **GIVEN** PDOK cannot be reached, or answers something that is not JSON
 - **WHEN** the object is read
 - **THEN** the answer SHALL say it was not answered, with the reason `unreachable`
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpRelationReaderTest.php::testARegistryThatDoesNotAnswerIsNotAvailable` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A mock answer says it is one
 

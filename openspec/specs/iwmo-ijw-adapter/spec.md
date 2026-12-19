@@ -74,6 +74,7 @@ and rejected if any survive.
 - GIVEN an OR case object with every required declaratie field populated (`toewijzingReferentie`, `factuurnummer`, `bedrag`, `periodeStart`, `periodeEind`)
 - WHEN `OutboundBerichtTranslator::translate()` is called with `kind: declaratie`
 - THEN a `Wmo321`/`Jw321` envelope SHALL be returned carrying every declaratie field
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjw/OutboundMessageTranslatorTest.php::testDeclaratieTranslatesToWmo321` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing required field never reaches the XML — literal-leak guard
 - GIVEN an OR case object missing `productcode`
@@ -99,6 +100,7 @@ system MUST NEVER guess or fall back to an unrelated case.
 - GIVEN a Wmo302 retour with no `resultaat` field
 - WHEN translated
 - THEN the returned update SHALL carry `status: rejected` (never silently accepted)
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjw/InboundReturnTranslatorTest.php::testWmo302WithNoResultaatDefaultsToRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Wmo305/Wmo307 map to care_started/care_stopped with their timestamps
 - GIVEN a Wmo305 retour with `startdatumWerkelijk` and a Wmo307 retour with `einddatumWerkelijk`

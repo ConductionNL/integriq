@@ -53,6 +53,7 @@ another version.
 - GIVEN an objecttype whose configuration allows version 1 only
 - WHEN a consumer reads version 2
 - THEN the response is 404 and no schema is returned
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenRoutesTest.php::testAnUnlistedVersionIsA404NotTheNewestOne` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The Objecten API reads objects in the standard's shape (REQ-OAF-003)
 

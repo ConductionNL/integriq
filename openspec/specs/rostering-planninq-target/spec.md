@@ -65,6 +65,7 @@ Integriq MUST publish `OCA\Integriq\Event\RosterImportRequestedEvent` (contract 
 - GIVEN planninq is installed
 - WHEN learniq dispatches `RosterImportRequestedEvent` for `roster-zermelo`
 - THEN the result has `status: delivered`, `target: planninq`, `flavour: mock` and planninq's counts
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterDeliveryServiceTest.php::testLearniqRequestLandsInPlanninq` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unknown source is answered, not dropped
 - GIVEN any instance

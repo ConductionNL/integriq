@@ -55,6 +55,7 @@ recorded.
 - GIVEN a principal holding the read-body permission
 - WHEN they open the stored body
 - THEN the read is recorded with the principal and the message id
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundLogServicesTest.php::testReadingABodyIsRecorded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: secrets never reach the stored body
 - GIVEN a message whose render context carries a credential

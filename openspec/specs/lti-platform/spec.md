@@ -365,6 +365,7 @@ machinery.
   `contextmembership.readonly` scope
 - **WHEN** it is presented against a roster endpoint
 - **THEN** the response SHALL be HTTP 403
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiNrpsServiceTest.php::testMissingScopeRejected` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Consuming-app placement contract (REQ-LTI-010)
 

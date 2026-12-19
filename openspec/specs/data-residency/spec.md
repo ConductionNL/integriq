@@ -104,9 +104,11 @@ SHALL be refused while the destinations verdict is `not-proven`.
 - GIVEN the settings read fails, and a source without residency
 - WHEN a synchronization calls that source
 - THEN the call is treated as if EU-only mode were on: no HTTP request is sent and the call log holds a `refused-residency` record
+- @e2e exclude covered by `tests/Unit/Service/CallServiceResidencyTest.php::testABrokenSettingsReadRefuses` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the mode cannot be switched on over a gap
 - GIVEN one source without residency
 - WHEN an administrator switches EU-only mode on
 - THEN the save is refused, naming that source as a blocking destination, so the switch cannot silently stop live traffic
 - e2e: `tests/e2e/data-residency.spec.ts`
+- @e2e exclude covered by `tests/Unit/Service/Residency/EgressDestinationServiceTest.php::testEuOnlyCannotBeSwitchedOnOverAGap` (phpunit); backend behaviour with no browser surface

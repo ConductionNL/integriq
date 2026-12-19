@@ -52,6 +52,7 @@ membership.
 - GIVEN a mapping onto a Nextcloud group that does not exist and creation turned off
 - WHEN the sync runs
 - THEN the run fails naming the group, and no membership is dropped
+- @e2e exclude covered by `tests/Unit/Directory/GroupMappingResolverTest.php::testUnknownTargetGroupRefusesNamingTheGroup` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: SCIM provisioning creates, changes and deactivates accounts (REQ-DS-003)
 
