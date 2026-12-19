@@ -24,6 +24,7 @@ attribute not projected into the envelope.
 - WHEN a user completes eHerkenning authentication at level EH3 for a portal initiated by portaliq
 - THEN integriq verifies the assertion and issues a subject envelope with `sub` = the KvK number, `subType` = `kvk`, `provider` = `eherkenning`, `organisation` = `gemeente-x`, and `trust` = `substantial`
 - AND portaliq receives only the envelope, never the SAML assertion
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); sub, subType, provider, organisation and trust are asserted on the redeemed envelope and nothing of the assertion is in it
 
 #### Scenario: DigiD login never exposes the BSN downstream
 
