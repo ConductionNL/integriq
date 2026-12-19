@@ -330,15 +330,24 @@ class RuleService {
 			data: [
 				'message' => 'Invalid Input',
 				'error' => $error,
-				'errors' => [
-					[
-						'name' => $field,
-						'code' => 'invalid-resource',
-						'reason' => 'The resource is not valid',
-					],
-				],
+				'errors' => [$this->invalidResource(field: $field)],
 			],
 			statusCode: 400
 		);
 	}//end invalidInput()
+
+	/**
+	 * One invalid-resource entry of an invalid-input answer.
+	 *
+	 * @param string $field The refused field
+	 *
+	 * @return array<string,string> The entry
+	 */
+	private function invalidResource(string $field): array {
+		return [
+			'name' => $field,
+			'code' => 'invalid-resource',
+			'reason' => 'The resource is not valid',
+		];
+	}//end invalidResource()
 }//end class

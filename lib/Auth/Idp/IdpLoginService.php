@@ -220,22 +220,29 @@ class IdpLoginService implements IdpLoginServiceInterface {
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	private function storeState(IdpLoginStart $login, string $requestId): void {
-		$this->states->store(
-			requestId: $requestId,
-			state: [
-				'nonce' => $login->nonce,
-				'organisation' => $login->organisation,
-				'consumer' => $login->consumer,
-				'provider' => $login->provider,
-				'trust' => $login->trust,
-				'returnUrl' => $login->returnUrl,
-				'relayState' => $login->relayState,
-				'attributes' => ($login->disclosure?->stateValue() ?? ''),
-			],
-			signingKey: $this->config->signingKey()
-		);
+		$this->states->store(requestId: $requestId, state: $this->stateOf(login: $login), signingKey: $this->config->signingKey());
 
 	}//end storeState()
+
+	/**
+	 * The login state kept between the start and the callback.
+	 *
+	 * @param IdpLoginStart $login The started login
+	 *
+	 * @return array<string,mixed> The state
+	 */
+	private function stateOf(IdpLoginStart $login): array {
+		return [
+			'nonce' => $login->nonce,
+			'organisation' => $login->organisation,
+			'consumer' => $login->consumer,
+			'provider' => $login->provider,
+			'trust' => $login->trust,
+			'returnUrl' => $login->returnUrl,
+			'relayState' => $login->relayState,
+			'attributes' => ($login->disclosure?->stateValue() ?? ''),
+		];
+	}//end stateOf()
 
 	/**
 	 * Finish a login and answer where to send the browser.

@@ -179,19 +179,16 @@ final class PdokWmsSourceAdapter {
 	 * @return array<string,mixed>
 	 */
 	public static function sourceDescriptor(): array {
-		return [
-			'id' => self::SOURCE_ID,
-			'name' => 'PDOK WMS',
-			'description' => 'Publieke Dienstverlening Op de Kaart — Web Map Service (raster tile endpoints).',
-			'category' => self::SOURCE_CATEGORY,
-			'subCategory' => 'gis-raster',
-			'adapterClass' => self::class,
-			'location' => 'https://service.pdok.nl/{collection}/{dataset}/wms/v1_0',
-			'type' => 'wms',
-			'auth' => 'none',
-			'isEnabled' => false,
-			'documentation' => 'https://www.pdok.nl/over-pdok/services/web-map-service-wms',
-			'reference' => 'pdok.feature_flag',
-		];
+		return (new PdokSourceDescriptor(
+			id: self::SOURCE_ID,
+			category: self::SOURCE_CATEGORY,
+			adapterClass: self::class,
+			name: 'PDOK WMS',
+			description: 'Publieke Dienstverlening Op de Kaart — Web Map Service (raster tile endpoints).',
+			subCategory: 'gis-raster',
+			location: 'https://service.pdok.nl/{collection}/{dataset}/wms/v1_0',
+			type: 'wms',
+			documentation: 'https://www.pdok.nl/over-pdok/services/web-map-service-wms'
+		))->toArray();
 	}//end sourceDescriptor()
 }//end class

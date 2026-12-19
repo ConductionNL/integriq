@@ -166,19 +166,16 @@ final class PdokWfsSourceAdapter {
 	 * @return array<string,mixed>
 	 */
 	public static function sourceDescriptor(): array {
-		return [
-			'id' => self::SOURCE_ID,
-			'name' => 'PDOK WFS',
-			'description' => 'Publieke Dienstverlening Op de Kaart — Web Feature Service (vector feature endpoints).',
-			'category' => self::SOURCE_CATEGORY,
-			'subCategory' => 'gis-vector',
-			'adapterClass' => self::class,
-			'location' => 'https://service.pdok.nl/{collection}/{dataset}/wfs/v1_0',
-			'type' => 'wfs',
-			'auth' => 'none',
-			'isEnabled' => false,
-			'documentation' => 'https://www.pdok.nl/over-pdok/services/web-feature-service-wfs',
-			'reference' => 'pdok.feature_flag',
-		];
+		return (new PdokSourceDescriptor(
+			id: self::SOURCE_ID,
+			category: self::SOURCE_CATEGORY,
+			adapterClass: self::class,
+			name: 'PDOK WFS',
+			description: 'Publieke Dienstverlening Op de Kaart — Web Feature Service (vector feature endpoints).',
+			subCategory: 'gis-vector',
+			location: 'https://service.pdok.nl/{collection}/{dataset}/wfs/v1_0',
+			type: 'wfs',
+			documentation: 'https://www.pdok.nl/over-pdok/services/web-feature-service-wfs'
+		))->toArray();
 	}//end sourceDescriptor()
 }//end class
