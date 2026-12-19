@@ -114,13 +114,21 @@ test.describe.serial('accounting source on the source page', () => {
 		).toBeVisible({ timeout: 30_000 })
 
 		// The dashboard widgets render as groups named after their manifest id.
-		const state = page.getByRole('group', { name: 'src-accounting-pull' })
+		const state = page.getByRole('group', {
+			name: 'src-accounting-pull',
+			exact: true,
+		})
 		await expect(state).toBeVisible({ timeout: 30_000 })
+		await state.scrollIntoViewIfNeeded()
 		await expect(state).toContainText(/Cursor \(last mutation taken\)\s*120/)
 		await expect(state).toContainText('Last pull')
 		await expect(state).toContainText(`e2e-credential-${stamp}`)
 
-		const pulls = page.getByRole('group', { name: 'src-accounting-pulls' })
+		const pulls = page.getByRole('group', {
+			name: 'src-accounting-pulls',
+			exact: true,
+		})
+		await pulls.scrollIntoViewIfNeeded()
 		await expect(pulls).toBeVisible()
 		const rows = pulls.getByTestId('cn-record-list-item')
 		await expect(rows).toHaveCount(2)
@@ -148,10 +156,10 @@ test.describe.serial('accounting source on the source page', () => {
 			timeout: 30_000,
 		})
 		await expect(
-			page.getByRole('group', { name: 'src-accounting-pull' }),
+			page.getByRole('group', { name: 'src-accounting-pull', exact: true }),
 		).toHaveCount(0)
 		await expect(
-			page.getByRole('group', { name: 'src-accounting-pulls' }),
+			page.getByRole('group', { name: 'src-accounting-pulls', exact: true }),
 		).toHaveCount(0)
 	})
 })
