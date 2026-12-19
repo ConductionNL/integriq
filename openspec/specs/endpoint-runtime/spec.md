@@ -641,6 +641,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **AND** the object at the requested id has `lifecycle: "draft"`
 - **WHEN** `getObjects()`'s id-branch resolves the object
 - **THEN** the response is HTTP 404, not the draft object
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testADraftAnswersTheSameNotFoundAsAMissingObject` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An Endpoint with no declared fixed filter set is unaffected
 
@@ -657,6 +658,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **WHEN** the fetched object's own `decisionType` field is `"amendment"`
 - **THEN** the response is HTTP 404, regardless of what (if anything) the
   caller supplied in the request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testTheGuardIgnoresTheCallersOwnDiscriminator` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint may name its target register and schema by slug (REQ-EP-011)
 
@@ -673,18 +675,21 @@ hold, MUST NOT resolve to any other register's schema.
 - **AND** an Endpoint with `targetId: "decidiq/meeting"`
 - **WHEN** a request reaches the endpoint
 - **THEN** it reads decidiq's `meeting` schema
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testATargetNamedBySlugReachesTheRegistersOwnSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A schema outside the register does not resolve
 
 - **GIVEN** an Endpoint with `targetId: "decidiq/vote"` and decidiq's register holds no `vote` schema
 - **WHEN** the target is resolved
 - **THEN** it is not found, even when another register holds a `vote` schema
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testASchemaOutsideTheRegisterDoesNotResolve` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A target of two ids is unchanged
 
 - **GIVEN** an Endpoint with `targetId: "20/111"`
 - **WHEN** the target is resolved
 - **THEN** it is register 20 and schema 111, used as it is, with no lookup
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testATargetOfTwoIdsIsUsedWithoutALookup` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint's fixed filters narrow its collection, and no path skips them (REQ-EP-012)
 

@@ -1346,10 +1346,11 @@ class EndpointServiceTest extends TestCase {
 	 * @param array<string, mixed> $endpointData The endpoint configuration.
 	 * @param array<string, mixed> $object       The object the mapper finds.
 	 * @param string               $path         The requested path.
+	 * @param array<string, mixed> $parameters   The caller's query parameters.
 	 *
 	 * @return \OCP\AppFramework\Http\JSONResponse The response.
 	 */
-	private function singleObjectGet(array $endpointData, array $object, string $path): \OCP\AppFramework\Http\JSONResponse {
+	private function singleObjectGet(array $endpointData, array $object, string $path, array $parameters = []): \OCP\AppFramework\Http\JSONResponse {
 		$mapper = $this->createMock(\OCA\OpenRegister\Service\ObjectServiceMapperAdapter::class);
 		$mapper->method('find')->willReturn(ObjectServiceMockBuilder::objectEntity($this, $object, 'obj-1'));
 		$this->objectService->method('getMapper')->willReturn($mapper);
@@ -1357,7 +1358,7 @@ class EndpointServiceTest extends TestCase {
 		// A double, because a real FlowToken serialises the response through
 		// Response::getHeaders(), which needs a booted Nextcloud.
 		$flowToken = $this->createMock(\OCA\Integriq\Service\Helper\FlowToken::class);
-		$flowToken->method('getRequestAmended')->willReturn(['method' => 'GET', 'parameters' => [], 'headers' => []]);
+		$flowToken->method('getRequestAmended')->willReturn(['method' => 'GET', 'parameters' => $parameters, 'headers' => []]);
 
 		$handle = new \ReflectionMethod(EndpointService::class, 'handleSchemaRequest');
 
@@ -1410,6 +1411,29 @@ class EndpointServiceTest extends TestCase {
 		$this->assertSame(404, $response->getStatus());
 		$this->assertSame(['error' => 'not found', 'message' => 'the object with id obj-1 does not exist'], $response->getData());
 	}//end testADraftAnswersTheSameNotFoundAsAMissingObject()
+
+	/**
+	 * REQ-EP-010: the guard reads the object's own field; a request parameter naming the right value changes nothing.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-guard-checks-the-objects-own-field-not-a-request-parameter
+	 *
+	 * @return void
+	 */
+	public function testTheGuardIgnoresTheCallersOwnDiscriminator(): void {
+		$response = $this->singleObjectGet(
+			endpointData: [
+				'targetId' => '1/2',
+				'endpointArray' => ['motions', '{{id}}'],
+				'fixedFilters' => ['decisionType' => 'motion'],
+			],
+			object: ['decisionType' => 'amendment'],
+			path: 'motions/obj-1',
+			parameters: ['decisionType' => 'motion']
+		);
+
+		$this->assertSame(404, $response->getStatus());
+		$this->assertSame(['error' => 'not found', 'message' => 'the object with id obj-1 does not exist'], $response->getData());
+	}//end testTheGuardIgnoresTheCallersOwnDiscriminator()
 
 	/**
 	 * REQ-EP-012: a sub-resource path reads through its main object, and a
