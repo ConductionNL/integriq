@@ -94,11 +94,13 @@ value. Parsing MUST be XXE-hardened via the shared `StufXmlParser`.
 - GIVEN a `zakLk01` envelope missing `stuurgegevens.referentienummer` (or, separately, `object.identificatie`)
 - WHEN `InboundBerichtTranslator::translate()` is called
 - THEN `StufZknTranslationException` SHALL be raised before any mapping is returned — no guessed correlation reference or business key
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/InboundMessageTranslatorTest.php::testMissingReferentienummerThrows` and `::testMissingIdentificatieThrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an XXE payload in an inbound envelope is rejected or left unexpanded
 - GIVEN an inbound envelope carrying an external entity reference
 - WHEN translated
 - THEN the entity SHALL never be resolved into the translation result — proven by the translator either raising `StufZknTranslationException` (malformed after the DOCTYPE-carrying parse) or, if parsed, the result never surfacing external file content
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/InboundMessageTranslatorTest.php::testXxePayloadIsRejectedOrNeverResolved` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Outbound zakLk01 kennisgeving translation with a literal-leak guard (REQ-003)
 
@@ -117,11 +119,13 @@ shared `StufLiteralLeakGuard` as defense in depth.
 - GIVEN an OR/ZGW zaak object with every required field populated
 - WHEN `OutboundKennisgevingTranslator::translate()` is called with `verwerkingssoort: "T"`
 - THEN a well-formed `zakLk01` envelope SHALL be returned with `StUF:verwerkingssoort="T"` and every populated field present
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/OutboundNotificationTranslatorTest.php::testCompleteZaakCreateTranslatesToValidZakLk01` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing required field never reaches the XML — literal-leak guard
 - GIVEN an OR/ZGW zaak object missing `zaaktypeCode`
 - WHEN `OutboundKennisgevingTranslator::translate()` is called
 - THEN `StufZknTranslationException` SHALL be raised before any XML is built
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/OutboundNotificationTranslatorTest.php::testMissingRequiredFieldThrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the rendered envelope round-trips structurally through the inbound translator
 - GIVEN a zaak translated outbound to a `zakLk01` envelope
@@ -144,6 +148,7 @@ caught exception's own message text.
 - GIVEN an inbound `zakLk01` that translates and upserts successfully
 - WHEN the reply is built
 - THEN a well-formed `Bv03Bericht` SHALL be returned carrying `StUF:crossRefnummer` equal to the inbound message's `referentienummer`
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/StufZknAcknowledgementBuilderTest.php::testBv03CorrelatesViaCrossRefnummer` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unprocessable message replies with a Fo03 and leaks no internal detail
 - GIVEN an inbound message that fails translation or OR upsert with an exception carrying sensitive detail
@@ -198,11 +203,13 @@ implementing a new/bespoke TLS layer.
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `send()` is called
 - THEN a synthetic `MOCK-STUFZKN-<n>` ref SHALL be returned with no outbound HTTP call
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/LogStufZknProviderTest.php::testSendReturnsSyntheticReference` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the REST provider sends the expected content-type and mTLS routing
 - GIVEN a source with `configuration.provider: rest`
 - WHEN `send()` is dispatched with `authentication.mode=mtls` configured
 - THEN the request SHALL route through `MtlsTransportService` (not the plain Guzzle client) carrying `Content-Type: text/xml; charset=utf-8` and the envelope XML verbatim as the raw body
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/StufZknClientTest.php::testSendRoutesThroughMtlsTransportWhenConfigured` and `::testSendPostsSoapShapedHeadersAndEnvelopeVerbatim` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: token mode never routes through the mTLS transport
 - GIVEN a source with `authentication.mode` absent or `token`
@@ -227,6 +234,7 @@ exception MUST be logged and skipped, never aborting the sweep.
 - GIVEN a valid zaak and an active source (log provider)
 - WHEN `sendKennisgeving()` is called
 - THEN a `stuf_message` row SHALL be persisted with `direction: outbound`, `status: sent`
+- @e2e exclude covered by `tests/Unit/Service/StufZknSyncServiceTest.php::testSendKennisgevingPersistsSentRecordOnSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed outbound send persists a failed record and rethrows
 - GIVEN an active source whose provider transport fails
@@ -238,6 +246,7 @@ exception MUST be logged and skipped, never aborting the sweep.
 - GIVEN no active `type=stuf-zkn` source
 - WHEN the outbound endpoint is called
 - THEN the response SHALL be 503 with `error: "not_configured"`, not an unhandled exception
+- @e2e exclude covered by `tests/Unit/Controller/StufZknControllerTest.php::testOutboundReportsNotConfiguredCleanly` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed `stuf_message` rows, one of which fails again on retry
@@ -253,6 +262,7 @@ A redelivered inbound message (identical `stuurgegevens.referentienummer`, previ
 - GIVEN a `zakLk01` already processed once (its `stuf_message` row has `status: processed`)
 - WHEN the identical envelope (same `referentienummer`) is received again
 - THEN a `Bv03` SHALL still be returned, but no new `stuf_message` row and no new OR upsert SHALL occur
+- @e2e exclude covered by `tests/Unit/Service/StufZknSyncServiceTest.php::testRedeliveredInboundMessageDoesNotDuplicate` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: vervallen marks an existing zaak vervallen rather than deleting it
 - GIVEN an existing OR zaak matching the inbound `identificatie`
@@ -287,6 +297,7 @@ invocation, not merely declared.
 - GIVEN `StufZknRetryJob::run()`
 - WHEN executed
 - THEN `StufZknSyncService::retryFailed()` SHALL be invoked exactly once per run — proving wiring, not just declaration
+- @e2e exclude covered by `tests/Unit/BackgroundJob/StufZknRetryJobTest.php::testRunInvokesRetryFailed` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The inbound endpoint acts as the StUF-ZKN connection's account (REQ-020)
 
