@@ -1880,11 +1880,13 @@ A job whose `jobClass` is `SynchronizationAction` MUST run the synchronization n
 - GIVEN the same job with `isEnabled` false
 - WHEN the cron pass runs
 - THEN the synchronization does not run
+- @e2e exclude covered by `tests/Unit/Service/JobServiceExecuteJobTest.php::testADisabledSynchronizationJobDoesNotRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a job without a synchronization says so
 - GIVEN a `SynchronizationAction` job without a `synchronizationId` argument
 - WHEN the job runs
 - THEN the job log reads "No synchronization ID provided" and nothing is synchronised
+- @e2e exclude covered by `tests/Unit/Service/Job/SynchronizationActionTest.php::testAJobWithoutASynchronizationIdSaysSoAndRunsNothing` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A push can carry the objects that point at the pushed object (REQ-HRX-003)
 
