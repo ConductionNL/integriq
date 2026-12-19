@@ -36,6 +36,14 @@ The GitHub App's private key and installation id live in OpenRegister's credenti
 
 With `dryRun: true` both directions compute their changes and write them to the run log as planned writes. They call neither the case system nor GitHub to write (REQ-011).
 
+### D7. Polling
+
+`IssueTrackerPollJob` runs every 15 minutes, one run at a time. For each repository in scope it lists the issues changed since that repository's cursor (app config `issue_tracker_sync_cursors`), oldest change first, and applies each through the webhook's own case write. The cursor moves to the newest `updated_at` applied, so a run that stops part way loses nothing. A repository without a cursor gets its first backfill: open issues, or every issue through the adapter's `listAll` verb when `backfillClosed` is set. The App credential is the broker credential named by `credentialId` in the configuration: a JSON object with `appId`, `installationId` and `privateKeyPem`. Without one the job logs why and makes no call. A budget pause ends the whole run, because every repository draws on the same quota.
+
+### D8. Which case notes leave the case
+
+OpenRegister gives every note a visibility: `internal` (the default, "behind the counter") or `public`. Only a note the case worker set to `public` becomes an issue comment. An `internal` note stays in the case, so the scenario "An internal note stays in the case" holds without a new flag, and nothing written for colleagues reaches a repository that may be public. The note's text is read in the deferred job, not in the listener, so saving a note does no extra read.
+
 ## Risks
 
 - **Clock skew** between GitHub and Nextcloud could pick the wrong winner. Mitigation: compare GitHub's `updated_at` against the audit trail time of the case change, both in UTC, and keep the loser in history so nothing is lost.
