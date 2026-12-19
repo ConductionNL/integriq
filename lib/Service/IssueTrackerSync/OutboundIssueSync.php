@@ -35,9 +35,11 @@ final class OutboundIssueSync {
 	 * Constructor.
 	 *
 	 * @param LoggerInterface $logger The logger.
+	 * @param IssueSyncState  $state  The last synced hashes, recorded before each write.
 	 */
 	public function __construct(
 		private readonly LoggerInterface $logger,
+		private readonly IssueSyncState $state,
 	) {
 	}//end __construct()
 
@@ -66,7 +68,9 @@ final class OutboundIssueSync {
 			return $fields;
 		}
 
-		$target->adapter->update(issue: ['repository' => $change['repository'], 'number' => $change['number']], fields: $fields);
+		$issue = ['repository' => $change['repository'], 'number' => $change['number']];
+		$this->state->recordWrite(adapter: $config->adapter, issue: $issue, written: $fields);
+		$target->adapter->update(issue: $issue, fields: $fields);
 
 		return $fields;
 	}//end writeBack()

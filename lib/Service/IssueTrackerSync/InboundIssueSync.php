@@ -38,6 +38,7 @@ final class InboundIssueSync {
 	 * @param IssueCaseStore      $store      The case store.
 	 * @param IssueCaseMapper     $mapper     Maps an issue onto its case fields.
 	 * @param ProcessedDeliveries $deliveries The delivery ids already processed.
+	 * @param IssueSyncState      $state      The last synced hashes and the conflict audit.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
@@ -45,6 +46,7 @@ final class InboundIssueSync {
 		private readonly IssueCaseStore $store,
 		private readonly IssueCaseMapper $mapper,
 		private readonly ProcessedDeliveries $deliveries,
+		private readonly IssueSyncState $state,
 	) {
 	}//end __construct()
 
@@ -136,8 +138,15 @@ final class InboundIssueSync {
 
 		$context = new CaseContext(config: $config, caseType: $caseType, current: ($existing['properties'] ?? []));
 		$mapped  = $this->mapper->caseFor(issue: $issue, context: $context);
+		$settled = $this->state->settle(pair: ['reference' => $reference, 'existing' => $existing, 'issue' => $issue], mapped: $mapped);
+		$caseId  = $this->idOf(existing: $existing);
+		if ($existing !== null && $this->state->unchanged(stored: $existing, fields: $settled['fields']) === true) {
+			$this->keep(config: $config, settled: $settled + ['caseId' => $caseId]);
+			$values = ['caseId' => $caseId, 'fields' => [], 'unmapped' => $mapped['unmapped']];
+			return new InboundOutcome(values: $values + ['result' => InboundOutcome::SKIPPED, 'reason' => 'nothing changed']);
+		}
 
-		return $this->write(config: $config, mapped: ($mapped + ['caseId' => $this->idOf(existing: $existing)]));
+		return $this->write(config: $config, mapped: ($settled + ['caseId' => $caseId]));
 	}//end applyIssue()
 
 	/**
@@ -203,10 +212,32 @@ final class InboundIssueSync {
 	}//end idOf()
 
 	/**
+	 * Record a settled pair's synced hashes and put its conflicts on the case's audit trail; a dry
+	 * run keeps neither.
+	 *
+	 * @param IssueSyncConfig      $config  The configuration.
+	 * @param array<string, mixed> $settled The settled pair: reference, synced, conflicts and caseId.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 */
+	private function keep(IssueSyncConfig $config, array $settled): void {
+		if ($config->dryRun === true) {
+			return;
+		}
+
+		$this->state->record(reference: $settled['reference'], values: $settled['synced']);
+		foreach ($settled['conflicts'] as $conflict) {
+			$this->state->conflict(caseId: (string) $settled['caseId'], conflict: $conflict);
+		}
+	}//end keep()
+
+	/**
 	 * Create or update the case, or, in a dry run, only plan it.
 	 *
 	 * @param IssueSyncConfig      $config The configuration.
-	 * @param array<string, mixed> $mapped The mapped case (fields, unmapped) and the id to update (caseId, null to create).
+	 * @param array<string, mixed> $mapped The settled case (fields, unmapped, reference, synced, conflicts) and caseId (null to create).
 	 *
 	 * @return InboundOutcome
 	 *
@@ -223,7 +254,10 @@ final class InboundIssueSync {
 			$values['result'] = InboundOutcome::CREATED;
 		}
 
+		$this->state->record(reference: $mapped['reference'], values: $mapped['synced']);
 		$values['caseId'] = $this->store->save(config: $config, case: ['fields' => $mapped['fields'], 'id' => $mapped['caseId']]);
+		$settled = ['conflicts' => $mapped['conflicts'], 'caseId' => $values['caseId'], 'reference' => $mapped['reference'], 'synced' => []];
+		$this->keep(config: $config, settled: $settled);
 
 		return new InboundOutcome(values: $values);
 	}//end write()
