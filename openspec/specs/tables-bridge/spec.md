@@ -58,6 +58,7 @@ contract's `targetId` exactly like every other target type.
 - **THEN** the system SHALL fail that row's write with a config-error log
   entry naming the ambiguous title and the match count
 - **AND** SHALL NOT guess by picking the first match
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesSyncAdapterWriteGoldenTest.php::testWrites` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Nextcloud Table as a synchronization source (REQ-002)
 
@@ -108,6 +109,7 @@ MUST be logged and skipped without aborting the rest of the run.
 - **WHEN** the row is written
 - **THEN** the value is coerced to the float `19.999` rounded/represented
   per `numberDecimals` before being sent to the Tables API
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesColumnCoercerTest.php::testNumberRoundsToDecimals` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: non-numeric value fails only that row
 
@@ -127,6 +129,7 @@ MUST be logged and skipped without aborting the rest of the run.
 - **WHEN** that row is written
 - **THEN** the write is skipped with a logged entry naming the column, the
   offending value, and the allowed options
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesSyncAdapterWriteGoldenTest.php::testAnUnmatchedSelectionSkipsTheRowAndNamesColumnValueAndOptions` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Feature detection — Tables app absence hides the type entirely (REQ-004)
 
