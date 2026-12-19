@@ -113,6 +113,8 @@ test.describe('source circuit breaker (REQ-009)', () => {
 			'Circuit closed',
 		)
 
+		// Let the detail page finish its own reads before the source is written.
+		await page.waitForLoadState('networkidle')
 		await badge.getByRole('button', { name: 'Trip breaker' }).click()
 
 		await expect(page.locator('.circuitBreaker__badge')).toHaveText(
@@ -150,6 +152,8 @@ test.describe('source circuit breaker (REQ-009)', () => {
 			'Circuit open',
 		)
 
+		// Let the detail page finish its own reads before the source is written.
+		await page.waitForLoadState('networkidle')
 		await badge.getByRole('button', { name: 'Reset breaker' }).click()
 
 		await expect(page.locator('.circuitBreaker__badge')).toHaveText(
