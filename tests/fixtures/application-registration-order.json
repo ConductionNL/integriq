@@ -168,6 +168,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\DigitalPost\\DigitalPostProviderRegistryInterface, OCA\\Integriq\\Service\\DigitalPost\\DigitalPostProviderRegistry)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Extension\\ConnectorExtensionsInterface, OCA\\Integriq\\Service\\Extension\\ConnectorExtensionCollector)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Adapter\\Saas\\DocumentConnectionGuardInterface, OCA\\Integriq\\Service\\Adapter\\Saas\\DocumentConnectionGuard)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\Adapter\\Saas\\Accounting\\EBoekhouden\\EBoekhoudenTransport, OCA\\Integriq\\Service\\Adapter\\Saas\\Accounting\\EBoekhouden\\NextcloudEBoekhoudenTransport)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Registry\\SubscriptionRegistryInterface, OCA\\Integriq\\Service\\Registry\\SubscriptionRegistry)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\DocumentGeneration\\DocumentProviderRegistryInterface, OCA\\Integriq\\Service\\DocumentGeneration\\DocumentGenerationProviderRegistry)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Lti\\ToolPlatformDetailsInterface, OCA\\Integriq\\Service\\Lti\\LtiPlatformDetailsService)",

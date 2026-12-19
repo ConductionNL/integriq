@@ -19,7 +19,8 @@
 
 ## 3. Template and screen
 
-- [ ] 3.1 Seed the `eboekhouden` source template (base URL, no organisation values, disabled). Verify: seed PHPUnit and the catalogue golden hashes.
+- [x] 3.1 Seed the `eboekhouden` source template (base URL, no organisation values, disabled). Verify: seed PHPUnit and the catalogue golden hashes.
+  - 19 Dec 2026: `lib/Settings/register.d/eboekhouden-source-template.json` (slug `eboekhouden`, `auth: eboekhouden-session`, `withholdBodies`, empty `credentialId`, disabled), `tests/Unit/Settings/EBoekhoudenSourceTemplateFragmentTest.php`, both `CatalogRegistrySeedGoldenTest` hashes (the template adds one catalogue entry; checked that without it the old hashes still pass). The transport seam is bound in `ServiceBindings` (registration-order fixture and `ServiceRegistrarTest` updated).
 - [ ] 3.2 Draw the connection settings board on identity.conduction.nl/screens (API token, administration, cursor, last pull, re-pull a period). Verify: board link in this task.
 - [ ] 3.3 Build the screen from the board. Verify: Playwright against a mock-mode source.
 
