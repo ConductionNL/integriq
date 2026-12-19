@@ -226,6 +226,7 @@ reads a verb missing from a block as admin only.
 - GIVEN an upgraded instance where no administrator changed an object action
 - WHEN the object rights are applied
 - THEN every schema's authorization answers the same requests as before
+- @e2e exclude covered by `tests/Unit/Service/ObjectRightsServiceTest.php::testTheSeedHoldsTheRegistersPostureForEveryObjectRight` and `::testAnUntouchedOpenSchemaKeepsNoBlock` (phpunit); the seed equals the register's posture and applying it writes no schema
 
 ### Requirement: Object rights survive a register import (REQ-ARC-004)
 
