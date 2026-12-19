@@ -177,6 +177,7 @@ consumed beyond a generic "not found or expired" message.
   a row
 - **THEN** the first fetch SHALL return HTTP 200 with the offer object
 - **AND** the second fetch SHALL return HTTP 404/410
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testOfferResolvesExactlyOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an expired offer is unresolvable even if never fetched
 
@@ -254,6 +255,7 @@ A request with a missing/invalid Bearer token, an expired session, a
 - **WHEN** the wallet presents a valid access token and a fresh proof
 - **THEN** the response's credential SHALL be byte-identical to the
   `credentialPayload` handed over at offer creation
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testJwtVcJsonIsReturnedVerbatim` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dc+sd-jwt is minted and signed with the issuer's active key
 
@@ -261,6 +263,7 @@ A request with a missing/invalid Bearer token, an expired session, a
 - **WHEN** the wallet presents a valid access token and a fresh proof
 - **THEN** the response SHALL be a fresh SD-JWT VC whose signature
   verifies against the resolved organisation's active issuer public key
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testDcSdJwtIsMintedAndSignedWithIssuerKey` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a replayed proof is rejected
 

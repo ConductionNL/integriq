@@ -131,6 +131,7 @@ and after every save or delete of a mailbox source.
 - GIVEN mailbox source `S` with `configuration.handlerGroup` `post-burgerzaken`
 - WHEN a member of `post-burgerzaken` lists `mail_message`
 - THEN the messages with `sourceId` `S` are returned, and no message of another mailbox
+- @e2e exclude covered by `tests/Unit/Service/Mail/MailHandlerAccessTest.php::testHandlerGroupReadsOnlyItsOwnMailbox` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a mailbox without a handler group stays administrator-only
 - GIVEN a mailbox source without `handlerGroup`

@@ -36,6 +36,7 @@ the record.
 - GIVEN a suppressed recipient on a sent message
 - WHEN the record is read
 - THEN that recipient reads `suppressed` and carries no delivery state, and it is not reported as `not reported`
+- @e2e exclude covered by `tests/Unit/Service/Recipients/RecipientResolverTest.php::testASuppressedRecipientHasNoDeliveryState` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An addition applies to one message only (REQ-MRS-002)
 

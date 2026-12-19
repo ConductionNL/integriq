@@ -70,11 +70,13 @@ value. Parsing MUST be XXE-hardened via the shared `StufXmlParser`.
 - GIVEN a well-formed `zakLk01` SOAP envelope with `verwerkingssoort="T"` and every zaak field populated
 - WHEN `InboundBerichtTranslator::translate()` is called
 - THEN a normalised `{kind: "zaak", berichttype: "zakLk01", referentienummer, verwerkingssoort: "T", fields: {...}}` array SHALL be returned
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/InboundMessageTranslatorTest.php::testCompleteZakLk01ToevoegingTranslatesToNormalisedZaak` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a complete edcLk01 translates to a normalised document representation
 - GIVEN a well-formed `edcLk01` SOAP envelope carrying `isRelevantVoor.gerelateerde.identificatie`
 - WHEN `InboundBerichtTranslator::translate()` is called
 - THEN a normalised `{kind: "document", ...}` array SHALL be returned, including the related zaak's `zaakIdentificatie`
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/InboundMessageTranslatorTest.php::testCompleteEdcLk01TranslatesToNormalisedDocument` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: each recognised verwerkingssoort (T/W/I/V) is accepted
 - GIVEN a `zakLk01` envelope with `verwerkingssoort` set to each of `T`, `W`, `I`, `V` in turn
@@ -203,6 +205,7 @@ implementing a new/bespoke TLS layer.
 - GIVEN a source with `authentication.mode` absent or `token`
 - WHEN `send()` is dispatched
 - THEN `MtlsTransportService::request()` SHALL never be invoked — token mode is unchanged
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjw/IStandardsClientTest.php::testSendNeverRoutesThroughMtlsTransportInTokenMode` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Outbound kennisgeving dispatch with per-message audit (REQ-006)
 
@@ -226,6 +229,7 @@ exception MUST be logged and skipped, never aborting the sweep.
 - GIVEN an active source whose provider transport fails
 - WHEN `sendKennisgeving()` is called
 - THEN a `stuf_message` row SHALL be persisted with `status: failed` and the error detail BEFORE `StufZknProviderException` is rethrown
+- @e2e exclude covered by `tests/Unit/Service/StufZknSyncServiceTest.php::testSendKennisgevingPersistsFailedRecordAndRethrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a request with no active source returns not_configured
 - GIVEN no active `type=stuf-zkn` source
@@ -338,3 +342,4 @@ relation from a `zaaktype` element, so a peer that still writes the old element 
 - GIVEN an inbound zakLk01 whose object has a `zaaktype` element and no `isVan`
 - WHEN it is translated
 - THEN the zaaktypeCode and zaaktypeOmschrijving are read from that element
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/InboundMessageTranslatorTest.php::testALegacyZaaktypeElementIsStillRead` (phpunit); backend behaviour with no browser surface

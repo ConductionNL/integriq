@@ -32,6 +32,7 @@ teacher. Every Untis call MUST go through the credential broker.
 - GIVEN a teacher whose assignment ends on 30 June
 - WHEN the end date is saved
 - THEN Untis marks the teacher inactive from 30 June, and lessons they gave before keep their teacher
+- @e2e exclude covered by `tests/Unit/Settings/StaffToUntisSetTest.php::testALeaverIsMadeInactiveNotDeleted` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Only approved leave becomes an Untis teacher absence (REQ-HRS-002)
 
@@ -80,3 +81,4 @@ unmatched Untis teachers in the run log instead of creating duplicates.
 - GIVEN a nightly run whose read of Untis stopped halfway
 - WHEN the run finishes
 - THEN no teacher is made inactive, and the log says the read was incomplete
+- @e2e exclude covered by `tests/Unit/Service/Synchronization/OutboundReconciliationServiceTest.php::testAnIncompleteReadChangesNothing` (phpunit); backend behaviour with no browser surface

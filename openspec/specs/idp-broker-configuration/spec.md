@@ -89,6 +89,7 @@ MUST no longer be read.
 - **GIVEN** a DigiD registration for `gemeente-x`
 - **WHEN** an administrator saves a second DigiD registration for `gemeente-x`
 - **THEN** the save SHALL be refused with a message naming the existing registration
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpRegistrationServiceTest.php::testADuplicateRegistrationIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A non-administrator cannot read a registration
 

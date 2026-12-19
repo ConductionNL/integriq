@@ -305,6 +305,7 @@ remaining ids. Requests with more than 100 ids SHALL be rejected with 400.
 - **THEN** the response SHALL report `A: ok`, `B: invalid-state`,
   `C: not-found`
 - **AND** entry `A` SHALL be replayed despite B and C failing
+- @e2e exclude covered by `tests/Unit/Controller/EventsControllerTest.php::testBulkReplayReportsMixedOutcomes` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Sync-item dead-letter UI in the Synchronizations section (REQ-DLR-012)
 

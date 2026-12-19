@@ -45,6 +45,7 @@ than forward the unresolved/malformed value.
 - GIVEN a `zaak` payload where `vertrouwelijkheidaanduiding` is `"top-secret"` (not one of the 8 documented values)
 - WHEN `ZaakTranslator::translateToV16()` is called
 - THEN `ZgwLiteralLeakException` SHALL be raised
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersion/AbstractZgwResourceTranslatorTest.php::testOutOfSetEnumValueIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a payload missing a required field is rejected, never forwarded
 - GIVEN a `besluit` payload missing `besluittype`
@@ -76,6 +77,7 @@ input payload unchanged, without invoking any translator or its guards.
 - GIVEN a request with body `fromVersion: "1.0", toVersion: "1.6"` and header `X-ZGW-Version: 1.0`
 - WHEN version negotiation resolves
 - THEN the resolved `toVersion` SHALL be `"1.6"` (the body field wins)
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersionNegotiationServiceTest.php::testExplicitValueTakesPrecedenceOverHeaders` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown version is rejected before any translator runs
 - GIVEN a request with `toVersion: "0.9"`
@@ -112,6 +114,7 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session
 - WHEN `POST /api/zgw-translate` is called with `{resource: "status", fromVersion: "1.0", toVersion: "1.6", payload: {...conformant status...}}`
 - THEN HTTP 200 SHALL be returned with the translated payload under `payload`
+- @e2e exclude covered by `tests/Unit/Controller/ZgwVersionTranslateControllerTest.php::testTranslateReturnsTranslatedPayload` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing resource field returns 400
 - GIVEN an authenticated session
@@ -122,6 +125,7 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session
 - WHEN `POST /api/zgw-translate` is called with `resource: "besluittype"` (not one of the 7 supported)
 - THEN HTTP 400 `unknown_resource` SHALL be returned
+- @e2e exclude covered by `tests/Unit/Controller/ZgwVersionTranslateControllerTest.php::testTranslateReturnsUnknownResourceAs400` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unauthenticated request is rejected
 - GIVEN no authenticated session

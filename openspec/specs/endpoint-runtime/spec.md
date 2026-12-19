@@ -207,6 +207,7 @@ with neither a schema nor a source target MUST raise an error.
 - **WHEN** `handleRequest` runs
 - **THEN** it answers HTTP 200 with `{"status": "completed"}` instead of
   the no-target error (a webhook that starts a flow, buildiq REQ-BQTR-003)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAnEndpointThatOnlyStartsAFlowAnswersTheRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: GET for missing object id returns 404
 
@@ -775,6 +776,7 @@ back on afterwards is not overruled.
 - **GIVEN** the Endpoint `ori-parity/v1/persons/{{id}}` with `enabled: false`
 - **WHEN** an anonymous caller requests `/api/endpoint/ori-parity/v1/persons`
 - **THEN** the answer is the same 404 as for a path no endpoint is registered for
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testASwitchedOffEndpointAnswersLikeAnUnknownPath` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An endpoint without the setting is served
 

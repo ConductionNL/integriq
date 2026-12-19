@@ -131,6 +131,7 @@ unlogged HTTP client call.
 - **WHEN** A's JWKS is resolved and cached
 - **THEN** B's cache lookup SHALL be a separate miss (namespaced by
   registration id, not by `jwks_uri`)
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiJwksResolverServiceTest.php::testTwoRegistrationsSharingJwksUriDoNotSharesCacheEntry` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: OIDC third-party-initiated login (Tool role) (REQ-LTI-004)
 
@@ -278,6 +279,7 @@ write the score directly into any consuming-app-owned register.
 - **WHEN** `POST /api/lti/token` runs
 - **THEN** an access token SHALL be issued scoped to that tool's specific
   `lti_deployment`(s) and the requested scope only
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testValidAssertionIssuesDeploymentScopedToken` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a received score is published as a CloudEvent, not written directly
 
@@ -289,6 +291,7 @@ write the score directly into any consuming-app-owned register.
   originating user/line-item identifiers
 - **AND** no direct write SHALL occur to the `lti_deployment.gradeSink`
   register/schema
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testReceivedScorePublishedAsCloudEvent` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an access token scoped to one deployment cannot read another deployment's line items
 
@@ -318,6 +321,7 @@ introduced for this flow.
   `client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`
 - **AND** the resulting access token SHALL be used as the AGS score-POST's
   bearer token
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testPublishScoreReusesJwtBearerGrant` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a token-endpoint failure surfaces as a CallLog error, not a silent drop
 
@@ -353,6 +357,7 @@ machinery.
 - **THEN** the response SHALL be built by reading register 20 / schema 111
   through the existing OR mapper read path
 - **AND** the response SHALL be synchronous (no CloudEvent published)
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiNrpsServiceTest.php::testRosterServedFromConfiguredRegisterSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unauthorized NRPS request (missing/wrong scope) is rejected
 
@@ -593,11 +598,13 @@ check and MUST NOT post anything.
 - WHEN a different signed-in user's browser presents it
 - THEN the endpoint shows an error naming the user mismatch and posts nothing
 - e2e: `tests/e2e/lti-platform-launch.spec.ts`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiPlatformLaunchTest.php::testLaunchForAnotherUserIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unregistered redirect URI is refused
 - GIVEN a tool registration with one redirect URI
 - WHEN the authorization request names another
 - THEN the endpoint shows an error naming the redirect URI and posts nothing
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiPlatformLaunchTest.php::testAuthorizeRefusesUnregisteredRedirectUri` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A launched tool can send a grade back to the placement (REQ-LTIL-003)
 

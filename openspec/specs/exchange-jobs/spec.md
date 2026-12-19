@@ -34,6 +34,7 @@ pass runs it once.
 - GIVEN integriq is installed
 - WHEN an app requests target `leerplicht` with direction `import`
 - THEN the event carries the refusal code `direction-unsupported`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testADirectionTheTargetDoesNotSupportIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-002: A migrated job keeps its history
 When `ExchangeJobRequestedEvent` carries a `history` block, integriq MUST store the recorded
@@ -54,6 +55,7 @@ never runs. A job that was still waiting (`queued`, `pending-parent-review`) MUS
 - GIVEN a learniq OSO job in `pending-parent-review`
 - WHEN it is migrated
 - THEN the job is enabled with `exchangeStatus` `queued`, so the next pass asks learniq's gate
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testAJobThatWasWaitingForParentReviewIsMigratedQueued` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the migration runs twice
 - GIVEN a job was migrated from legacy id L
@@ -131,6 +133,7 @@ direction MUST fail the job with `no-handler` without asking the gate.
 - WHEN the job runs
 - THEN `RodService::sendBericht()` is called twice with berichtsoort `inschrijving`
 - AND the job's `exchangeResult` shows 2 processed and 2 accepted and `exchangeStatus` is `succeeded`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeTargetDispatcherTest.php::testARodExportSendsOneBerichtPerRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: one record fails translation
 - GIVEN a `leerplicht` export job with two records, one missing its `bsn`
@@ -187,6 +190,7 @@ and fall back to the bare code when it is not catalogued.
 - GIVEN a rejection with code `BRON-102` on a `bron-rod` job
 - WHEN the read model lists it
 - THEN `errorLabel` is the catalogue's Dutch label and `severity` is `blocking`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeErrorCodeCatalogueTest.php::testACataloguedCodeGetsItsLabel` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an uncatalogued code falls back
 - GIVEN a rejection with code `BRON-999`

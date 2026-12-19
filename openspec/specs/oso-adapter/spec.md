@@ -52,6 +52,7 @@ pending-parent-review — a dispatched job already cleared
 - GIVEN a payload with `learnerEckId`, `targetSchoolBrin`, and at least one `categories` entry
 - WHEN `translate()` is called
 - THEN an envelope SHALL be returned carrying the learner id, target school, and every category
+- @e2e exclude covered by `tests/Unit/Service/Oso/OsoExportEnvelopeTranslatorTest.php::testCompletePayloadTranslatesToValidEnvelope` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing required field never reaches the envelope
 - GIVEN a payload missing `targetSchoolBrin`
@@ -120,6 +121,7 @@ isolation.
 - GIVEN a complete export payload pushed against the `log` provider
 - WHEN `OsoService::sendExport()` completes
 - THEN an `oso_message` record SHALL be persisted with `direction: export`, `status: sent`, and the provider-returned `ref`
+- @e2e exclude covered by `tests/Unit/Service/OsoServiceTest.php::testSuccessfulExportPersistsSentRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed export `oso_message` rows, one of which raises on retry

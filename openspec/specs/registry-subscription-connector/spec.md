@@ -86,3 +86,4 @@ A provider whose source names fields differently from a requesting schema MUST d
 - GIVEN a change whose fields the target schema's map does not list
 - WHEN the change is mapped to that schema
 - THEN nothing is posted for that schema
+- @e2e exclude covered by `tests/Unit/BackgroundJob/RegistrySubscriptionPollJobTest.php::testAMappedChangeThatKeepsNothingPostsNothing` (phpunit); backend behaviour with no browser surface

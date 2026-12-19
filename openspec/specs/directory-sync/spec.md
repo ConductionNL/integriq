@@ -72,6 +72,7 @@ account and MUST NOT delete it.
 - GIVEN a SCIM request with no valid credential
 - WHEN it arrives
 - THEN it is rejected before any user is read and the rejection is logged
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAnUnauthenticatedCallReadsNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a valid credential is not by itself permission to write a group
 - GIVEN a SCIM request presenting the valid API key of a registered consumer

@@ -136,6 +136,7 @@ Each part of `configuration.authentication.mtls` (certificate, private key, pass
 - **GIVEN** a source whose certificate and key are keepiq references
 - **WHEN** a call is made
 - **THEN** the resolver SHALL fetch both through the broker, validate them and build the TLS options
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsConfigResolverReferenceTest.php::testReferencedCertificateAndKeyResolveAtCallTime` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A reference that does not resolve fails closed
 

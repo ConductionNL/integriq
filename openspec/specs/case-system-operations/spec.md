@@ -22,6 +22,7 @@ a call log for each like any other source.
 - WHEN CallService posts {reference: "ZAAK-2026-0001"} to /case-system/read-case
 - THEN the answer is 200 with its url, identification and title
 - AND a call log names the source
+- @e2e exclude covered by `tests/Unit/Service/CaseSystem/CaseSystemOperationsTest.php::testReadingACaseByItsNumber` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unknown operation is refused
 - GIVEN a case-system source

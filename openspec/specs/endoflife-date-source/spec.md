@@ -99,6 +99,7 @@ see this change's design.md discovery notes for the underlying finding).
 - THEN `eol_product` objects with `@self.slug` of `php`, `nodejs`, `python`,
   `postgresql`, `mysql`, `nextcloud`, `wordpress`, and `laravel` all exist
   in register `integriq`, schema `eol_product`
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testAllEightCuratedEolProductObjectsAreSeeded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: extending the tracked set requires no code change
 

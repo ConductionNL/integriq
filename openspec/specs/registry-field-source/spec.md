@@ -79,6 +79,7 @@ a note or a log line only.
 - GIVEN a value served from cache
 - WHEN the value is read
 - THEN it says it came from cache and how old the entry is
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testACachedAnswerReportsItsAge` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Live means a stated staleness budget (REQ-RFS-004)
 
@@ -151,6 +152,7 @@ last resync ran, and MUST report what changed.
 - GIVEN a list-shaped provider whose source fails mid-resync
 - WHEN the resync runs
 - THEN the previous list is still served and the failure is reported
+- @e2e exclude covered by `tests/Unit/PropertySource/ListResyncServiceTest.php::testAFailedResyncLeavesThePreviousListInPlace` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A BAG object is read by its identificatie, and an unanswered read is not a missing object
 

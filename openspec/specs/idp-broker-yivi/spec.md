@@ -23,6 +23,7 @@ Integriq MUST accept `yivi` as a provider on an `idpRegistration`, and MUST refu
 #### Scenario: Yivi over SAML is refused
 - **WHEN** an administrator saves a `yivi` registration with kind `saml-sp`
 - **THEN** the save is refused with a message that Yivi needs an OIDC bridge
+- @e2e exclude covered by `tests/Unit/EventListener/IdpRegistrationGuardListenerTest.php::testAYiviRegistrationOverSamlIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A login asks for exactly the attributes the consumer names (REQ-YIVI-002)
 

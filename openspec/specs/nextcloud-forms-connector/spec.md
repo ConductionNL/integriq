@@ -115,6 +115,7 @@ questions):
 - **GIVEN** a submission with an answer `{questionId: 7, text: "Acme BV"}`
 - **WHEN** the resolver is asked to resolve question reference `7`
 - **THEN** it returns `"Acme BV"`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testResolveByNumericQuestionId` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: resolution by unambiguous question text
 
@@ -122,6 +123,7 @@ questions):
   `id: 7`, and a submission with an answer `{questionId: 7, text: "Acme BV"}`
 - **WHEN** the resolver is asked to resolve question reference `"Company name"`
 - **THEN** it returns `"Acme BV"`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testResolveByUnambiguousQuestionText` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ambiguous question text is a hard config error, never a guess
 
@@ -138,6 +140,7 @@ questions):
   answer rows: `{questionId: 4, text: "Red"}` and `{questionId: 4, text: "Blue"}`
 - **WHEN** the resolver resolves question reference `4`
 - **THEN** it returns `["Red", "Blue"]`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testMultipleTypeQuestionResolvesToArray` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unanswered optional question resolves to null
 
@@ -145,6 +148,7 @@ questions):
   submission
 - **WHEN** the resolver resolves question reference `9`
 - **THEN** it returns `null`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testUnansweredQuestionResolvesToNull` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Outbound submission-to-call mapping dispatch (REQ-004)
 

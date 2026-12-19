@@ -384,6 +384,7 @@ strategy/health/enablement.
 - **GIVEN** a rule of type `error` whose conditions pass
 - **WHEN** the pipeline reaches it
 - **THEN** `processErrorRule()` returns a `JSONResponse` and the pipeline returns that error immediately.
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceRulePipelineTest.php::testAnErrorRuleShortCircuitsWithItsResponse` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: run endpoint executes a synchronization by id
 
@@ -873,6 +874,7 @@ impossible rather than merely reportable.
 - AND the run continues with the next object
 - AND the deletion pass of that run does not delete the written object
 - AND the next run updates that same object, because the claimed contract names it
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testAContractThatCannotBeSavedFailsTheItemWithItsReason` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a concurrently claimed object is skipped
 
@@ -909,6 +911,7 @@ synchronization, the write loop MUST proceed normally and the
   the approver group is notified, the `synchronization_log` records a
   `pending_approval` outcome, and no target objects are written or
   garbage-collected
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceApprovalGateTest.php::testGatedSyncPausesBeforeWrites` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: approval resumes the batch write via a bypass token, not a re-serialized payload
 
@@ -1329,6 +1332,7 @@ permanently skips sibling records on every subsequent run.
   `"2026-07-01T00:00:00Z"` after the run, unchanged
 - AND the next run requests records with `cursor` still resolving to
   `"2026-07-01T00:00:00Z"`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalCursorTest.php::testWatermarkDoesNotAdvanceAfterIncompleteFetch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: watermark does not advance after a 429 rate-limit
 
@@ -1348,6 +1352,7 @@ permanently skips sibling records on every subsequent run.
   successfully
 - THEN the Synchronization's persisted `cursorWatermark` is unchanged
   (REQ-011: test runs persist no Synchronization state)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalCursorTest.php::testWatermarkDoesNotAdvanceForTestRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a record missing the configured cursorField throws rather than silently computing a wrong watermark
 @e2e exclude an external system (a fetched record missing the configured cursorField making the run throw) with no screen of its own; asserted by PHPUnit
@@ -1476,6 +1481,7 @@ state, and a reset-cursor call does not change `syncMode`.
 - THEN the Synchronization's `cursorWatermark` is persisted as
   `null`/absent
 - AND `syncMode` remains `incremental`, unchanged
+- @e2e exclude covered by `tests/Unit/Controller/SynchronizationsControllerResetCursorTest.php::testResetCursorClearsWatermarkAndReturnsUpdatedPayload` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the next run after a reset requests an unfiltered fetch
 @e2e exclude a PHP service call (getAllObjectsFromApi() rendering an empty cursor after a reset) with no screen of its own; asserted by PHPUnit
@@ -1925,6 +1931,7 @@ on an incomplete fetch, or past the deletion ratio.
 - GIVEN a `purge` synchronization whose fetch stopped halfway
 - WHEN the run finishes
 - THEN no object is purged, and the run log gives the incomplete fetch as the reason
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServicePurgeTest.php::testAnIncompleteFetchPurgesNothing` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A destruction notice purges one object without a full run (REQ-SDP-002)
 
