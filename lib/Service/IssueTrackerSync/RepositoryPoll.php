@@ -56,6 +56,13 @@ final class RepositoryPoll {
 	private const NOTHING = ['fetched' => 0, 'outcomes' => []];
 
 	/**
+	 * The time of this run, for the cursor of an empty first backfill.
+	 *
+	 * @var integer
+	 */
+	private int $now = 0;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IssueTrackerAdapter $adapter The tracker.
@@ -63,7 +70,6 @@ final class RepositoryPoll {
 	 * @param InboundIssueSync    $inbound The inbound sync that writes a case.
 	 * @param PollCursors         $cursors The cursor store.
 	 * @param LoggerInterface     $logger  The run log.
-	 * @param int                 $now     The run's Unix time.
 	 */
 	public function __construct(
 		private readonly IssueTrackerAdapter $adapter,
@@ -71,7 +77,6 @@ final class RepositoryPoll {
 		private readonly InboundIssueSync $inbound,
 		private readonly PollCursors $cursors,
 		private readonly LoggerInterface $logger,
-		private readonly int $now,
 	) {
 	}//end __construct()
 
@@ -79,12 +84,14 @@ final class RepositoryPoll {
 	 * Poll one repository.
 	 *
 	 * @param string $repository The repository, owner/name.
+	 * @param int    $now        The time of this run (Unix seconds).
 	 *
 	 * @return array{result: string, fetched: int, outcomes: array<string, int>, cursor: string|null, reason: string|null}
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
-	public function run(string $repository): array {
+	public function run(string $repository, int $now): array {
+		$this->now = $now;
 		$since = $this->cursors->get(repository: $repository);
 		try {
 			$issues = $this->fetch(repository: $repository, since: $since);

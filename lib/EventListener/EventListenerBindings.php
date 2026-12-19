@@ -441,6 +441,9 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: CloudEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: CloudEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: CloudEventListener::class);
+		// Issue-tracker sync: a synced case's title, description, status or labels write back to
+		// its issue, deferred to IssueWriteBackJob (issue-tracker-sync REQ-ITS-005).
+		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: IssueCaseWriteBackListener::class);
 	}//end registerOutboundEventListeners()
 
 	/**

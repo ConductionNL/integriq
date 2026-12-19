@@ -40,12 +40,14 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 *
 	 * @param ObjectService       $objectService OpenRegister's object service.
 	 * @param NoteWriterInterface $notes         OpenRegister's note writer.
+	 * @param InboundWriteGuard   $guard         Marks the saves as inbound, so they are not written back.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly NoteWriterInterface $notes,
+		private readonly InboundWriteGuard $guard=new InboundWriteGuard(),
 	) {
 	}//end __construct()
 
@@ -83,14 +85,9 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function save(IssueSyncConfig $config, array $case): string {
-		$saved = $this->objectService->saveObject(
-			object: $case['fields'],
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: $config->register, schema: $config->schema),
-				uuid: $case['id']
-			),
-			_rbac: false,
-			_multitenancy: false
+		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $config->register, schema: $config->schema), uuid: $case['id']);
+		$saved   = $this->guard->during(
+			write: fn () => $this->objectService->saveObject(object: $case['fields'], options: $options, _rbac: false, _multitenancy: false)
 		);
 
 		return (string) $saved->getUuid();

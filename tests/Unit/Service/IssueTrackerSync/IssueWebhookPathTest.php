@@ -24,6 +24,7 @@ use OCA\Integriq\BackgroundJob\IssueTrackerPollJob;
 use OCA\Integriq\Controller\IssueTrackerWebhookController;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
+use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAppCredentialReader;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubIssueMapper;
 use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
@@ -229,7 +230,7 @@ final class IssueWebhookPathTest extends TestCase {
 		$logger->expects($this->never())->method('error');
 		$runner = new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)),
+			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
 			poller: new IssuePoller(
 				inbound: new InboundIssueSync(
 					store: $this->createMock(originalClassName: IssueCaseStore::class),
@@ -238,8 +239,7 @@ final class IssueWebhookPathTest extends TestCase {
 				),
 				cursors: new PollCursors(appConfig: $appConfig),
 				logger: $logger
-			),
-			logger: $logger
+			)
 		);
 		$job = new IssueTrackerPollJob(time: $this->createMock(originalClassName: ITimeFactory::class), runner: $runner, logger: $logger);
 
@@ -258,7 +258,7 @@ final class IssueWebhookPathTest extends TestCase {
 		$logger->expects($this->once())->method('error')->with($this->stringContains(string: 'RuntimeException'));
 		$runner = new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)),
+			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger),
 			poller: new IssuePoller(
 				inbound: new InboundIssueSync(
 					store: $this->createMock(originalClassName: IssueCaseStore::class),
@@ -267,8 +267,7 @@ final class IssueWebhookPathTest extends TestCase {
 				),
 				cursors: new PollCursors(appConfig: $appConfig),
 				logger: $logger
-			),
-			logger: $logger
+			)
 		);
 
 		(new IssueTrackerPollJob(time: $this->createMock(originalClassName: ITimeFactory::class), runner: $runner, logger: $logger))->run(argument: null);

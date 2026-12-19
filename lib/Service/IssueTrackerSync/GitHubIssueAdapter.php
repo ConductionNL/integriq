@@ -139,6 +139,44 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	}//end get()
 
 	/**
+	 * Write changed fields to one issue with `PATCH /repos/{owner}/{repo}/issues/{n}`.
+	 *
+	 * @param string               $repository The repository, owner/name.
+	 * @param int                  $number     The issue number.
+	 * @param array<string, mixed> $fields     GitHub's field names: title, body, state, state_reason, labels.
+	 *
+	 * @return void
+	 *
+	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function update(string $repository, int $number, array $fields): void {
+		if ($fields === []) {
+			return;
+		}
+
+		$this->pager->send(method: 'PATCH', url: $this->repoUrl(repository: $repository).'/issues/'.$number, body: $fields);
+	}//end update()
+
+	/**
+	 * Post a comment with `POST /repos/{owner}/{repo}/issues/{n}/comments`.
+	 *
+	 * @param string $repository The repository, owner/name.
+	 * @param int    $number     The issue number.
+	 * @param string $body       The comment text.
+	 *
+	 * @return void
+	 *
+	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function comment(string $repository, int $number, string $body): void {
+		$this->pager->send(method: 'POST', url: $this->repoUrl(repository: $repository).'/issues/'.$number.'/comments', body: ['body' => $body]);
+	}//end comment()
+
+	/**
 	 * Parse a webhook delivery the caller has already verified (REQ-WHS-003).
 	 *
 	 * @param array<string, string> $headers The delivery's headers, names in any case.

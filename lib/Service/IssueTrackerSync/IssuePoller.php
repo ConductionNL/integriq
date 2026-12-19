@@ -68,7 +68,7 @@ final class IssuePoller {
 		$run    = $this->runFor(adapter: $adapter, config: $config);
 		$report = [];
 		foreach ($config->repositories as $repository) {
-			$report[$repository] = $run->run(repository: $repository);
+			$report[$repository] = $run->run(repository: $repository, now: ($this->clock)());
 			if ($report[$repository]['result'] === RepositoryPoll::PAUSED) {
 				break;
 			}
@@ -91,8 +91,7 @@ final class IssuePoller {
 			config: $config,
 			inbound: $this->inbound,
 			cursors: $this->cursors,
-			logger: $this->logger,
-			now: ($this->clock)()
+			logger: $this->logger
 		);
 	}//end runFor()
 }//end class

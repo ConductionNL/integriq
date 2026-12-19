@@ -65,6 +65,32 @@ interface IssueTrackerAdapter {
 	public function get(string $repository, int $number): TrackerIssue;
 
 	/**
+	 * Write changed fields to one issue: title, body, state with its reason, labels.
+	 *
+	 * @param string               $repository The repository, owner/name.
+	 * @param int                  $number     The issue number.
+	 * @param array<string, mixed> $fields     The fields in the tracker's own names.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function update(string $repository, int $number, array $fields): void;
+
+	/**
+	 * Post a comment on one issue.
+	 *
+	 * @param string $repository The repository, owner/name.
+	 * @param int    $number     The issue number.
+	 * @param string $body       The comment text.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function comment(string $repository, int $number, string $body): void;
+
+	/**
 	 * Parse a webhook delivery the caller has already verified (REQ-WHS-003).
 	 *
 	 * @param array<string, string> $headers The delivery's headers, names in any case.

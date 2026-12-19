@@ -318,6 +318,12 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Notes/NoteWriterInterface.php';
 		}
 
+		// OpenRegister's actor-forwarded run (copied from openregister cbcab7cd4); the
+		// issue-tracker write-back job runs its deferred entries through it.
+		if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Core\\ActorForwardedRunInterface') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Core/ActorForwardedRunInterface.php';
+		}
+
 		// OpenRegister main's PermissionHandler::hasPermission() takes one
 		// PermissionAsk; DsoAccountRights builds it when the handler asks for it.
 		if (class_exists('OCA\\OpenRegister\\Service\\Object\\PermissionAsk') === false) {

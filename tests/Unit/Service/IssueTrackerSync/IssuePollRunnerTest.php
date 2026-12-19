@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
+use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAppCredentialReader;
 use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
@@ -70,9 +71,8 @@ final class IssuePollRunnerTest extends TestCase {
 
 		return new IssuePollRunner(
 			settings: new IssueSyncSettings(appConfig: $appConfig),
-			credentials: new GitHubAppCredentialReader(container: $this->container(secret: $secret)),
-			poller: $poller,
-			logger: $logger
+			adapters: new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->container(secret: $secret)), logger: $logger),
+			poller: $poller
 		);
 	}//end runner()
 

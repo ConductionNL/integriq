@@ -122,6 +122,13 @@ final class IssueSyncConfig {
 	public readonly bool $backfillClosed;
 
 	/**
+	 * Case status to issue state: `state` (open or closed) and, for closed, `state_reason`.
+	 *
+	 * @var array<string, array{state: string, state_reason?: string}>
+	 */
+	public readonly array $statusMap;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
@@ -140,6 +147,7 @@ final class IssueSyncConfig {
 		$this->propertyDefinitions = (array) ($values['propertyDefinitions'] ?? []);
 		$this->credentialId        = self::text(value: ($values['credentialId'] ?? null));
 		$this->backfillClosed      = (($values['backfillClosed'] ?? false) === true);
+		$this->statusMap           = self::states(value: ($values['statusMap'] ?? []));
 	}//end __construct()
 
 	/**
@@ -171,7 +179,7 @@ final class IssueSyncConfig {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public static function fromArray(array $data): self {
-		$asGiven = array_intersect_key($data, array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed']));
+		$asGiven = array_intersect_key($data, array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed', 'statusMap']));
 
 		return new self(
 			values: $asGiven + [
@@ -185,6 +193,55 @@ final class IssueSyncConfig {
 			]
 		);
 	}//end fromArray()
+
+	/**
+	 * The issue state for a case status, or null when the status has no mapping (REQ-ITS-005).
+	 *
+	 * @param string $status The case status.
+	 *
+	 * @return array{state: string, state_reason?: string}|null The state, or null.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function stateFor(string $status): ?array {
+		return ($this->statusMap[$status] ?? null);
+	}//end stateFor()
+
+	/**
+	 * Keep the status map entries with a valid state: open, or closed with an optional reason.
+	 *
+	 * @param mixed $value The configured map.
+	 *
+	 * @return array<string, array{state: string, state_reason?: string}> The map.
+	 */
+	private static function states(mixed $value): array {
+		$result = [];
+		foreach ((array) $value as $status => $target) {
+			$state = self::text(value: (((array) $target)['state'] ?? null));
+			if (is_string($status) === true && in_array($state, ['open', 'closed'], true) === true) {
+				$result[$status] = self::withReason(state: (string) $state, target: (array) $target);
+			}
+		}
+
+		return $result;
+	}//end states()
+
+	/**
+	 * A state with its reason when one is configured; GitHub takes completed, not_planned or reopened.
+	 *
+	 * @param string       $state  The state.
+	 * @param array<mixed> $target The configured entry.
+	 *
+	 * @return array{state: string, state_reason?: string} The state.
+	 */
+	private static function withReason(string $state, array $target): array {
+		$reason = self::text(value: ($target['state_reason'] ?? null));
+		if (in_array($reason, ['completed', 'not_planned', 'reopened'], true) === false) {
+			return ['state' => $state];
+		}
+
+		return ['state' => $state, 'state_reason' => (string) $reason];
+	}//end withReason()
 
 	/**
 	 * Whether a repository is in scope. Matching ignores case, as GitHub does.
