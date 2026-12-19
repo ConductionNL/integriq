@@ -84,6 +84,7 @@ approval request regardless of its specific approver group.
 - **THEN** every member of the `woo-approvers` NC group receives an NC
   notification with approve/reject actions deep-linking to
   `/apps/integriq/approvals/{id}`
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTest.php::testNotifyApproversNotifiesEachGroupMemberWithActionableDeepLinks` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ops group receives a passive visibility notification
 
@@ -240,6 +241,7 @@ mutating the request.
 - **WHEN** that admin calls `POST /api/approvals/{id}/approve`
 - **THEN** the approval succeeds (admin break-glass, per `ActionAuthService`'s
   existing admin-always-passes behavior)
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTest.php::testAuthorizedApproverAdminAlwaysPasses` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Pending Approvals UI (REQ-007)
 
