@@ -40,6 +40,7 @@ use PHPUnit\Framework\TestCase;
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class InboundIssueSyncTest extends TestCase {
+	use SyncStateDoubles;
 
 	/**
 	 * The in-memory cases, keyed on id.
@@ -147,7 +148,7 @@ final class InboundIssueSyncTest extends TestCase {
 		$factory = $this->createMock(originalClassName: ICacheFactory::class);
 		$factory->method('createDistributed')->willReturn($cache);
 
-		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory));
+		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory), state: $this->syncState());
 	}//end sync()
 
 	/**

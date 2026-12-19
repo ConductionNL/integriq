@@ -44,6 +44,7 @@ use RuntimeException;
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  */
 final class IssuePollRunnerTest extends TestCase {
+	use SyncStateDoubles;
 
 	/**
 	 * A runner over a stored configuration and a container whose broker answers with a secret.
@@ -63,7 +64,8 @@ final class IssuePollRunnerTest extends TestCase {
 			inbound: new InboundIssueSync(
 				store: $this->createMock(originalClassName: IssueCaseStore::class),
 				mapper: new IssueCaseMapper(),
-				deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class))
+				deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+				state: $this->syncState(),
 			),
 			cursors: new PollCursors(appConfig: $appConfig),
 			logger: $logger

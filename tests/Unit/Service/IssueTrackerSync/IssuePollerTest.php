@@ -45,6 +45,7 @@ use RuntimeException;
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class IssuePollerTest extends TestCase {
+	use SyncStateDoubles;
 
 	/**
 	 * The stored cases, by id.
@@ -201,7 +202,8 @@ final class IssuePollerTest extends TestCase {
 		$inbound = new InboundIssueSync(
 			store: $store,
 			mapper: new IssueCaseMapper(),
-			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class))
+			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+			state: $this->syncState(),
 		);
 
 		return new IssuePoller(

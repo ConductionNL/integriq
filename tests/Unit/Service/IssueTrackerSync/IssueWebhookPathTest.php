@@ -62,6 +62,7 @@ use RuntimeException;
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class IssueWebhookPathTest extends TestCase {
+	use SyncStateDoubles;
 
 	/**
 	 * A receiver over an in-memory store and the given configuration.
@@ -78,7 +79,8 @@ final class IssueWebhookPathTest extends TestCase {
 		$sync = new InboundIssueSync(
 			store: $store,
 			mapper: new IssueCaseMapper(),
-			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class))
+			deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+			state: $this->syncState(),
 		);
 
 		return new IssueWebhookReceiver(
@@ -262,7 +264,8 @@ final class IssueWebhookPathTest extends TestCase {
 				inbound: new InboundIssueSync(
 					store: $this->createMock(originalClassName: IssueCaseStore::class),
 					mapper: new IssueCaseMapper(),
-					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class))
+					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+					state: $this->syncState(),
 				),
 				cursors: new PollCursors(appConfig: $appConfig),
 				logger: $logger
@@ -290,7 +293,8 @@ final class IssueWebhookPathTest extends TestCase {
 				inbound: new InboundIssueSync(
 					store: $this->createMock(originalClassName: IssueCaseStore::class),
 					mapper: new IssueCaseMapper(),
-					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class))
+					deliveries: new ProcessedDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
+					state: $this->syncState(),
 				),
 				cursors: new PollCursors(appConfig: $appConfig),
 				logger: $logger
