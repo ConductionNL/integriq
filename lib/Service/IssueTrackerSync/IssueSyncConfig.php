@@ -1,0 +1,238 @@
+<?php
+
+/**
+ * The issue-tracker sync configuration: scope, case types, users and dry run.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\IssueTrackerSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @link https://www.integriq.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\IssueTrackerSync;
+
+/**
+ * The administrator's `issueTrackerSync` configuration (REQ-ITS-001), read from one JSON
+ * app-config value. Everything that decides whether and where an issue lands lives here, so the
+ * inbound and outbound legs share one reading of it.
+ *
+ * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ */
+final class IssueSyncConfig {
+
+	/**
+	 * The app-config key holding the JSON configuration.
+	 */
+	public const APP_CONFIG_KEY = 'issue_tracker_sync';
+
+	/**
+	 * The register the cases live in.
+	 */
+	public const DEFAULT_REGISTER = 'dossiq';
+
+	/**
+	 * The schema of a case.
+	 */
+	public const DEFAULT_SCHEMA = 'case';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string                $adapter         The adapter id, `github`.
+	 * @param list<string>          $repositories    The repositories in scope, `owner/name`, lower case.
+	 * @param array<string, string> $labelCaseTypes  Issue label (lower case) to case type identifier.
+	 * @param string|null           $defaultCaseType The case type for an issue no label maps, null to skip it.
+	 * @param array<string, string> $userMap         GitHub login or e-mail (lower case) to Nextcloud user id.
+	 * @param boolean               $dryRun          True to plan writes without making them.
+	 * @param string                $register        The register the cases live in.
+	 * @param string                $schema          The schema of a case.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 */
+	public function __construct(
+		public readonly string $adapter,
+		public readonly array $repositories,
+		public readonly array $labelCaseTypes,
+		public readonly ?string $defaultCaseType,
+		public readonly array $userMap,
+		public readonly bool $dryRun,
+		public readonly string $register=self::DEFAULT_REGISTER,
+		public readonly string $schema=self::DEFAULT_SCHEMA,
+	) {
+	}//end __construct()
+
+	/**
+	 * Read the configuration from its stored JSON. A missing or broken value is an empty scope,
+	 * so nothing syncs until an administrator says what may.
+	 *
+	 * @param string $json The stored JSON.
+	 *
+	 * @return self
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 */
+	public static function fromJson(string $json): self {
+		$data = json_decode($json, true);
+		if (is_array($data) === false) {
+			$data = [];
+		}
+
+		return self::fromArray(data: $data);
+	}//end fromJson()
+
+	/**
+	 * Read the configuration from its decoded form.
+	 *
+	 * @param array<string, mixed> $data The decoded configuration.
+	 *
+	 * @return self
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 */
+	public static function fromArray(array $data): self {
+		$default = self::text(value: ($data['defaultCaseType'] ?? null));
+
+		return new self(
+			adapter: (self::text(value: ($data['adapter'] ?? null)) ?? 'github'),
+			repositories: array_values(self::lowerKeys(map: array_flip(self::strings(value: ($data['repositories'] ?? []))))),
+			labelCaseTypes: self::lowerMap(value: ($data['labelCaseTypes'] ?? [])),
+			defaultCaseType: $default,
+			userMap: self::lowerMap(value: ($data['userMap'] ?? [])),
+			dryRun: (($data['dryRun'] ?? false) === true),
+			register: (self::text(value: ($data['register'] ?? null)) ?? self::DEFAULT_REGISTER),
+			schema: (self::text(value: ($data['schema'] ?? null)) ?? self::DEFAULT_SCHEMA)
+		);
+	}//end fromArray()
+
+	/**
+	 * Whether a repository is in scope. Matching ignores case, as GitHub does.
+	 *
+	 * @param string $repository The repository, `owner/name`.
+	 *
+	 * @return boolean
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 */
+	public function inScope(string $repository): bool {
+		return in_array(strtolower($repository), $this->repositories, true);
+	}//end inScope()
+
+	/**
+	 * The case type for an issue's labels: the first label with a mapping, else the default.
+	 *
+	 * @param list<string> $labels The issue's labels.
+	 *
+	 * @return string|null The case type identifier, or null when the issue is skipped.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 */
+	public function caseTypeFor(array $labels): ?string {
+		foreach ($labels as $label) {
+			$key = strtolower((string) $label);
+			if (isset($this->labelCaseTypes[$key]) === true) {
+				return $this->labelCaseTypes[$key];
+			}
+		}
+
+		return $this->defaultCaseType;
+	}//end caseTypeFor()
+
+	/**
+	 * The Nextcloud user for a GitHub login or e-mail address.
+	 *
+	 * @param string $login The login or e-mail address.
+	 *
+	 * @return string|null The user id, or null when the login is unmapped.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	public function userFor(string $login): ?string {
+		return ($this->userMap[strtolower($login)] ?? null);
+	}//end userFor()
+
+	/**
+	 * A trimmed, non-empty string, or null.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string|null
+	 */
+	private static function text(mixed $value): ?string {
+		if (is_string($value) === false || trim($value) === '') {
+			return null;
+		}
+
+		return trim($value);
+	}//end text()
+
+	/**
+	 * The non-empty strings of a list.
+	 *
+	 * @param mixed $value The list.
+	 *
+	 * @return list<string>
+	 */
+	private static function strings(mixed $value): array {
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		$result = [];
+		foreach ($value as $item) {
+			$text = self::text(value: $item);
+			if ($text !== null) {
+				$result[] = $text;
+			}
+		}
+
+		return $result;
+	}//end strings()
+
+	/**
+	 * A map's keys in lower case, as the values of a list.
+	 *
+	 * @param array<string, int> $map The map.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function lowerKeys(array $map): array {
+		$result = [];
+		foreach (array_keys($map) as $key) {
+			$result[strtolower((string) $key)] = strtolower((string) $key);
+		}
+
+		return $result;
+	}//end lowerKeys()
+
+	/**
+	 * A string-to-string map with lower-case keys; other entries are dropped.
+	 *
+	 * @param mixed $value The map.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function lowerMap(mixed $value): array {
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		$result = [];
+		foreach ($value as $key => $target) {
+			$text = self::text(value: $target);
+			if (is_string($key) === true && trim($key) !== '' && $text !== null) {
+				$result[strtolower(trim($key))] = $text;
+			}
+		}
+
+		return $result;
+	}//end lowerMap()
+}//end class

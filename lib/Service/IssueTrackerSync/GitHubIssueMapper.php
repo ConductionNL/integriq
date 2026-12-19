@@ -29,6 +29,38 @@ use JsonException;
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class GitHubIssueMapper {
+
+	/**
+	 * GitHub event names to tracker-neutral kinds.
+	 */
+	private const KINDS = [
+		'issues'        => 'issue',
+		'issue_comment' => 'comment',
+		'label'         => 'label',
+	];
+
+	/**
+	 * Parse a webhook delivery, or null for an event the sync does not read.
+	 *
+	 * @param array<string, string> $headers The delivery's headers.
+	 * @param string                $body    The raw body.
+	 *
+	 * @return TrackerEvent|null
+	 *
+	 * @throws InvalidArgumentException When the body is not a GitHub event object.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	public function parseEvent(array $headers, string $body): ?TrackerEvent {
+		$headers = array_change_key_case(array: $headers, case: CASE_LOWER);
+		$kind    = (self::KINDS[($headers['x-github-event'] ?? '')] ?? null);
+		if ($kind === null) {
+			return null;
+		}
+
+		return $this->event(headers: $headers, kind: $kind, payload: $this->decode(body: $body));
+	}//end parseEvent()
+
 	/**
 	 * Decode a delivery body into an object.
 	 *

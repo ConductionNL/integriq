@@ -55,6 +55,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 			self::verzuimloket(),
 			self::iwmoIjw(),
 			self::stufZkn(),
+			self::githubIssues(),
 		];
 		foreach (self::INTAKE_CHANNELS as $channelId) {
 			$profiles[] = self::intakeChannel(channelId: $channelId);
@@ -151,6 +152,29 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		return self::byChannel(channel: $channel);
 
 	}//end forChannel()
+
+	/**
+	 * GitHub issue events of the issue-tracker sync.
+	 *
+	 * GitHub signs the raw body with `X-Hub-Signature-256: sha256=<hex>` (the `github` scheme). The
+	 * account reads, creates and updates the cases the sync keeps; the case schema is dossiq's `case`.
+	 *
+	 * @return WebhookProfile
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	public static function githubIssues(): WebhookProfile {
+		return new WebhookProfile(
+			authorizationType: self::GITHUB_ISSUES,
+			channel: 'githubissues',
+			label: 'GitHub issues',
+			schema: 'case',
+			requiredActions: ['read', 'create', 'update'],
+			defaultHeader: 'X-Hub-Signature-256',
+			defaultScheme: 'github'
+		);
+
+	}//end githubIssues()
 
 	/**
 	 * Peppol access point callbacks.

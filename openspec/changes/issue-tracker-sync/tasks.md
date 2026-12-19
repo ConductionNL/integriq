@@ -18,6 +18,7 @@
 ## 3. Inbound and polling
 
 - [ ] 3.1 Webhook endpoint with the `github` signature rule, scope check and case create or update (REQ-ITS-001, REQ-ITS-003). Verify: Newman collection `tests/newman/issue-tracker-sync`.
+  - Endpoint, scope and case write done 19 Dec 2026: `POST /api/issue-tracker/github/webhook` (`IssueTrackerWebhookController`) on the `github-issues-webhook` consumer (`X-Hub-Signature-256`, scheme `github`), `IssueSyncConfig` (app-config `issue_tracker_sync`), `IssueCaseMapper`, `InboundIssueSync` and `OpenRegisterIssueCaseStore` (register `dossiq`, schema `case`, found again by `externalReference`); `tests/Unit/Service/IssueTrackerSync/InboundIssueSyncTest.php` (8 tests) and the Newman collection `tests/postman/integriq-issue-tracker-sync.postman_collection.json` (in `tests/postman`, where CI runs Newman). Open: a comment becomes a case note (skipped with that reason until then), assignee fields beyond `toegewezen`.
 - [ ] 3.2 Polling job with cursor and backfill (REQ-ITS-004). Verify: PHPUnit.
 
 ## 4. Outbound, conflicts and loops

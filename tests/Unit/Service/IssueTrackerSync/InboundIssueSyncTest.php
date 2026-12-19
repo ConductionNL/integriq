@@ -1,0 +1,250 @@
+<?php
+
+/**
+ * Tests for the inbound leg of the issue-tracker sync: scope, case type, user map and dry run.
+ *
+ * @category Tests
+ * @package  OCA\Integriq\Tests\Unit\Service\IssueTrackerSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @link https://www.integriq.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
+
+use GuzzleHttp\ClientInterface;
+use OCA\Integriq\Service\IssueTrackerSync\GitHubIssueAdapter;
+use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
+use OCA\Integriq\Service\IssueTrackerSync\InboundOutcome;
+use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
+use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
+use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
+use OCA\Integriq\Service\IssueTrackerSync\TrackerEvent;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Inbound events against an in-memory case store, with the recorded GitHub payloads.
+ *
+ * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ */
+final class InboundIssueSyncTest extends TestCase {
+
+	/**
+	 * The in-memory cases, keyed on id.
+	 *
+	 * @var array<string, array<string, mixed>>
+	 */
+	private array $cases = [];
+
+	/**
+	 * Parse one recorded payload.
+	 *
+	 * @param string $event   The X-GitHub-Event header.
+	 * @param string $fixture The fixture file name.
+	 *
+	 * @return TrackerEvent
+	 */
+	private function event(string $event, string $fixture): TrackerEvent {
+		$adapter = new GitHubIssueAdapter(client: $this->createMock(originalClassName: ClientInterface::class), tokenProvider: static fn (): string => 't');
+		$parsed  = $adapter->parseEvent(
+			headers: ['X-GitHub-Event' => $event, 'X-GitHub-Delivery' => 'd-1'],
+			body: (string) file_get_contents(filename: __DIR__.'/../../../fixtures/github-issues/'.$fixture)
+		);
+		$this->assertNotNull(actual: $parsed);
+
+		return $parsed;
+	}//end event()
+
+	/**
+	 * A configuration with the example repository in scope.
+	 *
+	 * @param array<string, mixed> $overrides Values to replace.
+	 *
+	 * @return IssueSyncConfig
+	 */
+	private function config(array $overrides=[]): IssueSyncConfig {
+		return IssueSyncConfig::fromArray(
+			data: array_merge(
+				[
+					'repositories' => ['Example-Org/Example-Repo'],
+					'labelCaseTypes' => ['Bug' => 'conduction-issue'],
+					'userMap' => ['hubot' => 'admin'],
+				],
+				$overrides
+			)
+		);
+	}//end config()
+
+	/**
+	 * A sync over an in-memory store.
+	 *
+	 * @return InboundIssueSync
+	 */
+	private function sync(): InboundIssueSync {
+		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store->method('findByReference')->willReturnCallback(
+			function (string $register, string $schema, string $reference): ?array {
+				foreach ($this->cases as $id => $case) {
+					if ($case['externalReference'] === $reference) {
+						return array_merge($case, ['id' => $id]);
+					}
+				}
+
+				return null;
+			}
+		);
+		$store->method('save')->willReturnCallback(
+			function (string $register, string $schema, array $fields, ?string $id): string {
+				$id = ($id ?? 'case-'.(count($this->cases) + 1));
+				$this->cases[$id] = $fields;
+				return $id;
+			}
+		);
+
+		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper());
+	}//end sync()
+
+	/**
+	 * An issue in scope becomes a case of the mapped case type.
+	 *
+	 * @return void
+	 */
+	public function testAnIssueInScopeBecomesACase(): void {
+		$outcome = $this->sync()->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::CREATED, actual: $outcome->result);
+		$case = $this->cases[$outcome->caseId];
+		$this->assertSame(expected: 'conduction-issue', actual: $case['caseType']);
+		$this->assertSame(expected: 'github:example-org/example-repo#42', actual: $case['externalReference']);
+		$this->assertSame(expected: 42, actual: $case['issueNummer']);
+		$this->assertSame(expected: ['admin'], actual: $case['toegewezen']);
+		$this->assertSame(expected: 'open', actual: $case['trackerStatus']);
+		$this->assertSame(expected: [], actual: $outcome->unmapped);
+	}//end testAnIssueInScopeBecomesACase()
+
+	/**
+	 * A later event updates the same case, keeping its case type.
+	 *
+	 * @return void
+	 */
+	public function testALaterEventUpdatesTheSameCase(): void {
+		$sync  = $this->sync();
+		$first = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json'), config: $this->config());
+		$this->cases[$first->caseId]['caseType'] = 'kept-type';
+
+		$closed = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.closed.json'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::UPDATED, actual: $closed->result);
+		$this->assertSame(expected: $first->caseId, actual: $closed->caseId);
+		$this->assertCount(expectedCount: 1, haystack: $this->cases);
+		$this->assertSame(expected: 'kept-type', actual: $this->cases[$first->caseId]['caseType']);
+		$this->assertStringStartsWith(prefix: 'closed', string: $this->cases[$first->caseId]['trackerStatus']);
+	}//end testALaterEventUpdatesTheSameCase()
+
+	/**
+	 * An issue outside the scope is left alone.
+	 *
+	 * @return void
+	 */
+	public function testAnIssueOutsideTheScopeIsLeftAlone(): void {
+		$outcome = $this->sync()->apply(
+			event: $this->event(event: 'issues', fixture: 'issues.opened.json'),
+			config: $this->config(overrides: ['repositories' => ['example-org/other-repo']])
+		);
+
+		$this->assertSame(expected: InboundOutcome::OUT_OF_SCOPE, actual: $outcome->result);
+		$this->assertSame(expected: [], actual: $this->cases);
+	}//end testAnIssueOutsideTheScopeIsLeftAlone()
+
+	/**
+	 * An issue no label maps is skipped without a default, and takes the default when there is one.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmappedLabelUsesTheDefaultOrIsSkipped(): void {
+		$skipped = $this->sync()->apply(
+			event: $this->event(event: 'issues', fixture: 'issues.opened.json'),
+			config: $this->config(overrides: ['labelCaseTypes' => []])
+		);
+		$this->assertSame(expected: InboundOutcome::SKIPPED, actual: $skipped->result);
+		$this->assertSame(expected: [], actual: $this->cases);
+
+		$defaulted = $this->sync()->apply(
+			event: $this->event(event: 'issues', fixture: 'issues.opened.json'),
+			config: $this->config(overrides: ['labelCaseTypes' => [], 'defaultCaseType' => 'fallback'])
+		);
+		$this->assertSame(expected: 'fallback', actual: $this->cases[$defaulted->caseId]['caseType']);
+	}//end testAnUnmappedLabelUsesTheDefaultOrIsSkipped()
+
+	/**
+	 * An unmapped login is kept as the login and reported.
+	 *
+	 * @return void
+	 */
+	public function testAnUnmappedLoginIsKeptAndReported(): void {
+		$outcome = $this->sync()->apply(
+			event: $this->event(event: 'issues', fixture: 'issues.opened.json'),
+			config: $this->config(overrides: ['userMap' => []])
+		);
+
+		$this->assertSame(expected: ['hubot'], actual: $outcome->unmapped);
+		$this->assertSame(expected: ['hubot'], actual: $this->cases[$outcome->caseId]['toegewezen']);
+	}//end testAnUnmappedLoginIsKeptAndReported()
+
+	/**
+	 * A dry run plans the write and makes none.
+	 *
+	 * @return void
+	 */
+	public function testADryRunPlansAndWritesNothing(): void {
+		$outcome = $this->sync()->apply(
+			event: $this->event(event: 'issues', fixture: 'issues.opened.json'),
+			config: $this->config(overrides: ['dryRun' => true])
+		);
+
+		$this->assertSame(expected: InboundOutcome::PLANNED, actual: $outcome->result);
+		$this->assertSame(expected: 'Example milestone', actual: $outcome->fields['mijlpaal']);
+		$this->assertSame(expected: [], actual: $this->cases);
+	}//end testADryRunPlansAndWritesNothing()
+
+	/**
+	 * Events with no issue, and comment events until the note write lands, change nothing.
+	 *
+	 * @return void
+	 */
+	public function testLabelAndCommentEventsChangeNoCase(): void {
+		$sync = $this->sync();
+		$this->assertSame(
+			expected: InboundOutcome::SKIPPED,
+			actual: $sync->apply(event: $this->event(event: 'label', fixture: 'label.created.json'), config: $this->config())->result
+		);
+		$this->assertSame(
+			expected: InboundOutcome::SKIPPED,
+			actual: $sync->apply(event: $this->event(event: 'issue_comment', fixture: 'issue_comment.created.json'), config: $this->config())->result
+		);
+		$this->assertSame(expected: [], actual: $this->cases);
+	}//end testLabelAndCommentEventsChangeNoCase()
+
+	/**
+	 * A broken stored configuration is an empty scope.
+	 *
+	 * @return void
+	 */
+	public function testABrokenConfigurationSyncsNothing(): void {
+		$config = IssueSyncConfig::fromJson(json: '{not json');
+
+		$this->assertSame(expected: [], actual: $config->repositories);
+		$this->assertFalse(condition: $config->inScope(repository: 'example-org/example-repo'));
+		$this->assertNull(actual: $config->caseTypeFor(labels: ['bug']));
+		$this->assertSame(expected: 'dossiq', actual: $config->register);
+	}//end testABrokenConfigurationSyncsNothing()
+}//end class

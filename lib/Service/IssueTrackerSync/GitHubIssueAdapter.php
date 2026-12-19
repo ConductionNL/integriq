@@ -38,15 +38,6 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	private const MAX_PAGES = 50;
 
 	/**
-	 * The webhook events the sync handles, mapped to the event kind.
-	 */
-	private const KINDS = [
-		'issues'        => 'issue',
-		'issue_comment' => 'comment',
-		'label'         => 'label',
-	];
-
-	/**
 	 * Reads API pages with the installation token.
 	 *
 	 * @var GitHubApiPager
@@ -128,13 +119,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function parseEvent(array $headers, string $body): ?TrackerEvent {
-		$headers = array_change_key_case(array: $headers, case: CASE_LOWER);
-		$kind    = self::KINDS[$headers['x-github-event'] ?? ''] ?? null;
-		if ($kind === null) {
-			return null;
-		}
-
-		return $this->mapper->event(headers: $headers, kind: $kind, payload: $this->mapper->decode(body: $body));
+		return $this->mapper->parseEvent(headers: $headers, body: $body);
 	}//end parseEvent()
 
 	/**
