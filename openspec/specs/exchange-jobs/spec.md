@@ -59,6 +59,7 @@ never runs. A job that was still waiting (`queued`, `pending-parent-review`) MUS
 - GIVEN a job was migrated from legacy id L
 - WHEN the event is dispatched again with `history.legacyId` L
 - THEN the event returns the first job's id and no new row is written
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testTheMigrationRunsTwice` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-003: Integriq asks the owning app before a job runs, and fails closed
 Before an exchange job runs, integriq MUST dispatch `ExchangeGateRequestedEvent` and MUST run
@@ -72,6 +73,7 @@ app answered `refuse`. Integriq MUST NOT call the owning app over HTTP.
 - WHEN the scheduler runs the job
 - THEN the job's `gateDecision.decision` is `allow`
 - AND both records are handed to the target's handler
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobRunnerTest.php::testTheOwningAppAllowsTheJob` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the owning app refuses
 - GIVEN learniq answers `refuse` with code `teldatum-unconfirmed` and a reason
@@ -79,21 +81,25 @@ app answered `refuse`. Integriq MUST NOT call the owning app over HTTP.
 - THEN no record reaches the handler
 - AND `exchangeStatus` is `refused` and `gateDecision` holds that code and reason
 - AND an `ExchangeJobConcludedEvent` with status `refused` is dispatched
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobRunnerTest.php::testTheOwningAppRefuses` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the owning app is absent
 - GIVEN the job's `ownerApp` is not enabled
 - WHEN the scheduler runs the job
 - THEN the job is refused with code `gate-app-absent` without dispatching the gate event
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeGateClientTest.php::testTheOwningAppIsAbsent` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: nobody answers the gate
 - GIVEN the owning app is enabled but registers no gate listener
 - WHEN the scheduler runs the job
 - THEN the job is refused with code `gate-unanswered`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeGateClientTest.php::testNobodyAnswersTheGate` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the gate listener throws
 - GIVEN the owning app's gate listener throws
 - WHEN the scheduler runs the job
 - THEN the job is refused with code `gate-error` and the exception does not escape the run
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeGateClientTest.php::testTheGateListenerThrows` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-004: The job's mapping transforms each allowed record
 When a job names `exchangeMapping`, integriq MUST apply that `mapping` row to each allowed
@@ -110,6 +116,7 @@ mapping slug that does not exist MUST fail with `mapping-missing` before the gat
 - GIVEN the job names the mapping slug `learniq-nonexistent`
 - WHEN the job runs
 - THEN `exchangeStatus` is `failed` with the message naming `mapping-missing`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobRunnerTest.php::testTheMappingSlugDoesNotExist` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-005: Export handlers hand records to the existing adapters
 For `bron-rod`, `leerplicht`, `oso` export, `swv`, `uwlr` export, `edu-v`, `basispoort` and
@@ -130,6 +137,7 @@ direction MUST fail the job with `no-handler` without asking the gate.
 - WHEN the job runs
 - THEN one melding is sent and one rejection with code `translation-failed` exists
 - AND `exchangeStatus` is `partial`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeTargetDispatcherTest.php::testOneRecordFailsTranslation` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a target without an adapter
 - GIVEN an exchange job for `surfconext`
@@ -161,6 +169,7 @@ from the generic dead letter screen MUST resubmit it.
 - GIVEN a resubmission job for rejection R
 - WHEN that job's handler rejects the record again
 - THEN rejection R is `failed` again with a second attempt, and no second rejection row exists
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeRejectionServiceTest.php::testTheResubmissionIsRejectedAgain` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: waive without a reason
 - GIVEN a rejection in status `failed`

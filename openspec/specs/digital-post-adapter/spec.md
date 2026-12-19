@@ -24,6 +24,7 @@ integriq MUST store and update every `digitalPostMessage` as the account of the 
 - **WHEN** dossiq sends a letter for `behandelaar1`
 - **THEN** the letter is stored as `digitalepost` with `requestedBy` `behandelaar1`
 - **AND** `behandelaar1` is signed in again afterwards
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceAccountTest.php::testAnInteractiveSendKeepsThePersonWhoAsked` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A missing or disabled account refuses the send out loud
 

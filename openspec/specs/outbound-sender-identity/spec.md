@@ -32,6 +32,7 @@ znuny).
 - **WHEN** a case handled by Belastingen sends a letter
 - **THEN** the recipient sees the Belastingen display name, address and signature
 - **AND** the outbound log row names the identity
+- @e2e exclude covered by `tests/Unit/Outbound/SenderIdentityTest.php::testTwoTeamsSendUnderTheirOwnAddress` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A message without an identity falls back
 

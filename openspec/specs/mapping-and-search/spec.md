@@ -356,6 +356,7 @@ Results MUST be cached for the duration of one mapping run.
 - GIVEN two objects in an allowed schema matching the filters
 - WHEN `lookup` runs
 - THEN it returns the default and the trace step carries a warning naming the filters
+- @e2e exclude covered by `tests/Unit/Twig/MappingLookupTest.php::testTwoMatchesDoNotPickOne` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The lookup allowlist is administered and every change is recorded (REQ-MFL-005)
 

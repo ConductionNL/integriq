@@ -123,6 +123,7 @@ shared `StufLiteralLeakGuard` as defense in depth.
 - GIVEN a zaak translated outbound to a `zakLk01` envelope
 - WHEN that envelope is fed back through `InboundBerichtTranslator::translate()`
 - THEN the same `kind`, `verwerkingssoort`, `identificatie`, and `referentienummer` SHALL be recovered — proving both directions agree on the same wire shape
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/OutboundNotificationTranslatorTest.php::testRenderedEnvelopeRoundTripsThroughInboundTranslator` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Bv03/Fo03 acknowledgement shaping (REQ-004)
 
@@ -249,6 +250,7 @@ A redelivered inbound message (identical `stuurgegevens.referentienummer`, previ
 - GIVEN an existing OR zaak matching the inbound `identificatie`
 - WHEN a `zakLk01` with `verwerkingssoort="V"` is received
 - THEN the OR record's `status` SHALL be set to `vervallen`, and no other fields SHALL be wiped
+- @e2e exclude covered by `tests/Unit/Service/StufZknSyncServiceTest.php::testVervallenMarksExistingZaakVervallenRatherThanDeleting` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: inbound receipt works even with no active source configured
 - GIVEN no active `type=stuf-zkn` source exists

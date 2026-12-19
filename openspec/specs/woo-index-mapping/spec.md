@@ -26,6 +26,7 @@ and MUST NOT set an output.
 - GIVEN no mapping with slug `does-not-exist`
 - WHEN a sibling app dispatches the event with it
 - THEN the event is refused with code `not-found` and carries no output
+- @e2e exclude covered by `tests/Unit/EventListener/MappingExecutionRequestedListenerTest.php::testAnUnknownSlugIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A mapping names the apps allowed to run it by event (REQ-WOOM-002)
 

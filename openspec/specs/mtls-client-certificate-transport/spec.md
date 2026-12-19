@@ -143,3 +143,4 @@ Each part of `configuration.authentication.mtls` (certificate, private key, pass
 - **GIVEN** a source whose certificate reference points at a deleted keepiq secret
 - **WHEN** a call is attempted
 - **THEN** `MtlsConfigurationException` SHALL be raised and no request SHALL be sent
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsConfigResolverReferenceTest.php::testReferenceThatDoesNotResolveFailsClosed` (phpunit); backend behaviour with no browser surface

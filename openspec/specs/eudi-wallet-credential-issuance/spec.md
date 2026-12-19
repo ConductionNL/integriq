@@ -183,6 +183,7 @@ consumed beyond a generic "not found or expired" message.
 - **GIVEN** an offer created 20 minutes ago (TTL 15 minutes), never fetched
 - **WHEN** a wallet fetches it
 - **THEN** the response SHALL be HTTP 404/410
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testExpiredOfferIsUnresolvableEvenIfNeverFetched` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Token endpoint issues a single-use pre-authorized_code grant (REQ-EUDI-006)
 
@@ -267,6 +268,7 @@ A request with a missing/invalid Bearer token, an expired session, a
 - **WHEN** it is presented again (same session, same proof)
 - **THEN** the response SHALL be HTTP 400 and no credential SHALL be
   issued
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testReplayedProofIsRejected` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Status list publishes single-bit revocation only (REQ-EUDI-008)
 

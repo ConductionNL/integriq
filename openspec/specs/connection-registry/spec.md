@@ -95,6 +95,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the app config holds `null`
 - WHEN the resolver runs
 - THEN the row's status is `simulated`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testProviderNameSelectsSimulated` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a JSON path reads inside a settings blob
 
@@ -110,6 +111,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the row has no report and no probe
 - WHEN the resolver runs
 - THEN the status is `unconfigured`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testReportedOnlyRowIgnoresFilledSettings` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a simulated report stands against a newer probe
 
@@ -124,6 +126,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND its last probe says `error` at 11:00
 - WHEN the resolver runs
 - THEN the status is `error` and `checkedAt` is 11:00
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testNewerObservationWins` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a declared unconfigured message replaces the default
 
@@ -147,6 +150,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the row has no probe and no report
 - WHEN the resolver runs
 - THEN the status is `unconfigured`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testEmptyJsonListIsNotFilled` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a connection switched off reads disabled
 
@@ -155,6 +159,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the row's last report says `error` at 10:00
 - WHEN the resolver runs
 - THEN the status is `disabled` with "Switched off in keepiq's settings."
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testConnectionSwitchedOffReadsDisabled` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: off values leave a working default alone
 
@@ -169,6 +174,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the app config holds `None` for `traffic.geo.provider`
 - WHEN the resolver runs
 - THEN the status is `disabled`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testAnOffValueSwitchesTheConnectionOff` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a switch stored as false is not filled
 
@@ -177,6 +183,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the row has no probe and no report
 - WHEN the resolver runs
 - THEN the status is `unconfigured`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testSwitchStoredAsFalseIsNotFilled` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a required value inside a JSON setting
 
@@ -192,6 +199,7 @@ Rules 4a and 4b SHALL count only a `lastReport` or `lastProbe` whose `at` is not
 - AND the app config holds `live` under the key `integration.brp.mode`
 - WHEN the resolver runs
 - THEN that entry counts as filled
+- @e2e exclude covered by `tests/Unit/Service/ConnectionStatusResolverTest.php::testDottedKeyIsReadAsOneKey` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Apps report and refresh through two typed events (REQ-CONN-004)
 

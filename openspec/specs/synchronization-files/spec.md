@@ -147,6 +147,7 @@ that throttling occurred.
 - WHEN the files are fetched concurrently
 - THEN the number of simultaneously in-flight requests never exceeds the configured cap
 - AND remaining files are started only as in-flight requests complete
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testInFlightFetchesNeverExceedTheConfiguredCap` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Throttling is logged
 - GIVEN more files than the concurrency cap are queued for one object

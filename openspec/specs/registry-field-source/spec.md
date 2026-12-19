@@ -115,6 +115,7 @@ source could not be reached.
 - GIVEN a `brp` provider that is unreachable and no cached value
 - WHEN the value is resolved
 - THEN no value is returned and the unreachable state is reported
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testAnUnreachableSourceWithNothingCachedReturnsNoValueAndSaysSo` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: BAG, BRP and KvK bind to sources that already exist (REQ-RFS-006)
 

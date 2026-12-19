@@ -220,6 +220,7 @@ endpoint response.
 - GIVEN a consumer with a valid API key and no subscription to `woo-publications`
 - WHEN it pulls the `publications` channel
 - THEN the response is 403 with error `subscription_required`
+- @e2e exclude covered by `tests/Unit/Controller/ProductChannelsControllerChannelTest.php::testNoSubscriptionNoEvents` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: endpoints and channels share one tier budget
 - GIVEN a consumer on the `free` tier with 2 requests per 60 seconds
@@ -257,6 +258,7 @@ metadata address.
 - GIVEN a consumer registering a push subscription with sink `http://169.254.169.254/latest`
 - WHEN it posts the registration
 - THEN the response is 400 and no subscription is created
+- @e2e exclude covered by `tests/Unit/Controller/ProductChannelsControllerChannelTest.php::testAnInternalSinkIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The product publishes an AsyncAPI document of its channels (REQ-AAPI-004)
 

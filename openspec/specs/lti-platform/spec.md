@@ -92,6 +92,7 @@ window) public keys as a JWKS document; `retired` keys MUST NOT appear.
   elapsed
 - **WHEN** its JWKS endpoint is fetched
 - **THEN** the retired key SHALL NOT appear in the response
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiKeyServiceTest.php::testRetiredKeyIsRemovedFromPublishedSet` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: External JWKS resolution with kid lookup, per-registration caching, and rate-limited refetch (REQ-LTI-003)
 
@@ -121,6 +122,7 @@ unlogged HTTP client call.
 - **THEN** the resolver SHALL issue exactly one outbound JWKS fetch
 - **AND** all three launches SHALL be rejected if the fetched set still does
   not contain that `kid`
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiJwksResolverServiceTest.php::testUnknownKidTriggersExactlyOneRefetchWithinGuardWindow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: two registrations sharing a jwks_uri do not share a cache entry
 

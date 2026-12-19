@@ -57,6 +57,7 @@ pending-parent-review — a dispatched job already cleared
 - GIVEN a payload missing `targetSchoolBrin`
 - WHEN `translate()` is called
 - THEN `OsoTranslationException` SHALL be raised naming `targetSchoolBrin`, and no envelope SHALL be returned or sent
+- @e2e exclude covered by `tests/Unit/Service/Oso/OsoExportEnvelopeTranslatorTest.php::testMissingRequiredFieldNeverReachesEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-003: Import parsing into learniq's OsoImportDossier field shape
 
@@ -137,6 +138,7 @@ per `M3-integrations.md` row I3.
 - GIVEN an export payload with a category marked `included: false`
 - WHEN the envelope is built
 - THEN the envelope SHALL still reference that category with its excluded state, never silently drop it
+- @e2e exclude covered by `tests/Unit/Service/Oso/OsoExportEnvelopeTranslatorTest.php::testExcludedCategoryTransmittedNotOmitted` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The import and the retour act as the OSO connection's account (REQ-020)
 

@@ -114,6 +114,7 @@ from a delivery. A channel that cannot report a state MUST render
 - GIVEN a channel that reports nothing after a successful handover
 - WHEN the record is read
 - THEN the delivery state reads `not reported`, never `delivered`
+- @e2e exclude covered by `tests/Unit/Outbound/MessageRecorderTest.php::testSilenceIsNotDelivery` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a channel without read receipts says so
 - GIVEN a channel with no read reporting at all

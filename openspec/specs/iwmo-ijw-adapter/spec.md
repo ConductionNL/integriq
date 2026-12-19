@@ -175,6 +175,7 @@ with no eligible rows MUST be a clean no-op — no exception, no error log.
 - GIVEN two failed `iwmo_ijw_message` rows, one of which raises on retry
 - WHEN `retryFailed()` runs
 - THEN the failing row SHALL be logged and skipped while the other row is still retried
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjwSyncServiceTest.php::testOneFailingRetryDoesNotAbortSweep` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: AVG/BSN hygiene — raw on the wire, hashed at rest (REQ-006)
 

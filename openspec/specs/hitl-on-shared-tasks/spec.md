@@ -38,6 +38,7 @@ missing or already-closed mirror SHALL NOT fail the decision.
 - **GIVEN** a pending approval_request carrying a `taskUuid`
 - **WHEN** an authorized approver approves it
 - **THEN** the mirrored task is closed with outcome `approved`, attributed to the deciding user
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testAnApprovalClosesTheMirrorAsApproved` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a dead-letter rejection routes the mirror the same way
 
@@ -85,6 +86,7 @@ cancelled mirror SHALL change nothing.
 - **GIVEN** a pending approval_request with a mirrored task
 - **WHEN** a member of its approver group claims the task and completes it as `approved`
 - **THEN** the suspended run resumes and the record is `approved`, attributed to that member
+- @e2e exclude covered by `tests/Unit/EventListener/SharedApprovalTaskListenerTest.php::testAnApprovalInTheSharedInboxResumesTheRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a completer outside the approver group decides nothing
 
