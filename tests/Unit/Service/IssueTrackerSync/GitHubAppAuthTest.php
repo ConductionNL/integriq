@@ -142,6 +142,30 @@ final class GitHubAppAuthTest extends TestCase {
 	}//end testRefusalThrows()
 
 	/**
+	 * A token answer that is not JSON, or JSON without a token, fails without echoing the body;
+	 * a key that is not a PEM is refused before any call.
+	 *
+	 * @return void
+	 */
+	public function testABrokenTokenAnswerAndABadKeyAreRefused(): void {
+		foreach (['not json' => 'invalid JSON', '{"expires_at":"x"}' => 'without a token'] as $body => $message) {
+			$http = $this->createMock(originalClassName: ClientInterface::class);
+			$http->method('request')->willReturn(new Response(201, [], $body));
+			$provider = new GitHubAppTokenProvider(http: $http, credential: ['appId' => '1', 'installationId' => '2', 'privateKeyPem' => self::$pem]);
+			try {
+				$provider();
+				$this->fail(message: 'expected a refusal');
+			} catch (RuntimeException $refusal) {
+				$this->assertStringContainsString(needle: $message, haystack: $refusal->getMessage());
+			}
+		}
+
+		$this->expectException(exception: InvalidArgumentException::class);
+		$this->expectExceptionMessage(message: 'private key (PEM)');
+		GitHubAppTokenProvider::assertAppCredential(appId: '1', installationId: '2', privateKeyPem: 'not a key');
+	}//end testABrokenTokenAnswerAndABadKeyAreRefused()
+
+	/**
 	 * Remaining below the floor pauses until the reset; no call is allowed before it.
 	 *
 	 * @return void

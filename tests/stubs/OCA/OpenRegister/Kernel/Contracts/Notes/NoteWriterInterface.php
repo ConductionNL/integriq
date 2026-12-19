@@ -46,7 +46,7 @@ interface NoteWriterInterface {
 	 *
 	 * @throws Exception If no user is logged in
 	 *
-	 * @spec openspec/changes/timeline-entry-visibility/specs/object-interactions/spec.md
+	 * @see   OpenRegister openspec/changes/timeline-entry-visibility/specs/object-interactions/spec.md
 	 */
 	public function createNote(NoteDraft $draft): array;
 
@@ -65,7 +65,7 @@ interface NoteWriterInterface {
 	 *
 	 * @return array<string, mixed> The created note.
 	 *
-	 * @spec openspec/specs/object-interactions/spec.md
+	 * @see   OpenRegister openspec/specs/object-interactions/spec.md
 	 */
 	public function createEntryNote(NoteDraft $draft): array;
 
@@ -85,7 +85,7 @@ interface NoteWriterInterface {
 	 *
 	 * @return array<string, mixed> The created note.
 	 *
-	 * @spec openspec/specs/public-access-links/spec.md#requirement-a-link-declares-its-capabilities-carries-an-expiry-and-may-carry-a-password-req-abl-002
+	 * @see   OpenRegister openspec/specs/public-access-links/spec.md#requirement-a-link-declares-its-capabilities-carries-an-expiry-and-may-carry-a-password-req-abl-002
 	 */
 	public function postNote(NoteDraft $draft, NoteAuthor $author): array;
 
@@ -112,7 +112,7 @@ interface NoteWriterInterface {
 	 *
 	 * @return array<string, mixed> The updated note.
 	 *
-	 * @spec openspec/specs/file-actions/spec.md
+	 * @see   OpenRegister openspec/specs/file-actions/spec.md
 	 */
 	public function editNote(int $noteId, NoteEdit $edit): array;
 }//end interface

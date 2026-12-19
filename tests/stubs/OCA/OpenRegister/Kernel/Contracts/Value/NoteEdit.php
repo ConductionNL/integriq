@@ -27,7 +27,7 @@ namespace OCA\OpenRegister\Kernel\Contracts\Value;
 /**
  * One edit of an existing note: the new text, the new visibility and whether the editor manages the object.
  *
- * @spec openspec/specs/file-actions/spec.md
+ * @see   OpenRegister openspec/specs/file-actions/spec.md
  */
 final class NoteEdit {
 	/**
@@ -37,7 +37,7 @@ final class NoteEdit {
 	 * @param string|null $visibility New visibility; null keeps the visibility.
 	 * @param bool        $mayManage  Whether the editor may rewrite another user's note.
 	 *
-	 * @spec openspec/specs/file-actions/spec.md
+	 * @see   OpenRegister openspec/specs/file-actions/spec.md
 	 *
 	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag) Parameter object: each flag is a named readonly field, the remedy this rule asks for.
 	 */

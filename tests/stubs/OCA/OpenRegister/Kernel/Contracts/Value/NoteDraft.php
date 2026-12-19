@@ -27,7 +27,7 @@ namespace OCA\OpenRegister\Kernel\Contracts\Value;
 /**
  * A note about to be written on an object: the object, the text and the requested visibility.
  *
- * @spec openspec/specs/file-actions/spec.md
+ * @see   OpenRegister openspec/specs/file-actions/spec.md
  */
 final class NoteDraft {
 	/**
@@ -48,7 +48,7 @@ final class NoteDraft {
 	 *                                who may not manage the object); null when they may read every note.
 	 * @param array<int, string> $audienceGroups The groups the note is restricted to, checked by the caller; empty for none.
 	 *
-	 * @spec openspec/specs/file-actions/spec.md
+	 * @see   OpenRegister openspec/specs/file-actions/spec.md
 	 */
 	public function __construct(
 		public readonly string $objectUuid,

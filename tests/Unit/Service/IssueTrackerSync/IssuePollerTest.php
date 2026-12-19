@@ -75,6 +75,13 @@ final class IssuePollerTest extends TestCase {
 	private array $log = [];
 
 	/**
+	 * True to make every case write fail.
+	 *
+	 * @var bool
+	 */
+	private bool $failWrites = false;
+
+	/**
 	 * A recorded fixture.
 	 *
 	 * @param string $name The file name.
@@ -160,6 +167,10 @@ final class IssuePollerTest extends TestCase {
 		);
 		$store->method('save')->willReturnCallback(
 			function (string $register, string $schema, array $fields, ?string $id): string {
+				if ($this->failWrites === true) {
+					throw new RuntimeException('store down');
+				}
+
 				$id = ($id ?? 'case-'.(count($this->cases) + 1));
 				$this->cases[$id] = $fields;
 				return $id;
@@ -303,4 +314,21 @@ final class IssuePollerTest extends TestCase {
 		$this->assertSame(expected: RuntimeException::class, actual: $report['example-org/example-repo']['reason']);
 		$this->assertSame(expected: '2026-12-19T00:00:00Z', actual: $this->cursor());
 	}//end testAFailedListKeepsTheCursor()
+	/**
+	 * A case write that fails stops the run, names the failure and keeps the cursor; a broken
+	 * cursor store reads as no cursor, so the poll is a first backfill.
+	 *
+	 * @return void
+	 */
+	public function testAFailedWriteKeepsTheCursor(): void {
+		$this->appConfig[PollCursors::APP_CONFIG_KEY] = 'not json';
+		$this->failWrites = true;
+
+		$report = $this->poller()->pollAll(adapter: $this->adapter(responses: $this->pages()), config: $this->config());
+
+		$this->assertSame(expected: 'failed', actual: $report['example-org/example-repo']['result']);
+		$this->assertSame(expected: RuntimeException::class, actual: $report['example-org/example-repo']['reason']);
+		$this->assertStringContainsString(needle: 'state=open', haystack: $this->calls[0]);
+		$this->assertSame(expected: 'not json', actual: $this->appConfig[PollCursors::APP_CONFIG_KEY]);
+	}//end testAFailedWriteKeepsTheCursor()
 }//end class

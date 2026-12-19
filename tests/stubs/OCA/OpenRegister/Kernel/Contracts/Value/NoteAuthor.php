@@ -27,7 +27,7 @@ namespace OCA\OpenRegister\Kernel\Contracts\Value;
 /**
  * The actor a note is filed under, as the comments manager stores it.
  *
- * @spec openspec/specs/file-actions/spec.md
+ * @see   OpenRegister openspec/specs/file-actions/spec.md
  */
 final class NoteAuthor {
 	/**
@@ -36,7 +36,7 @@ final class NoteAuthor {
 	 * @param string $type The actor type, for example 'users' or 'guests'.
 	 * @param string $id   The actor id.
 	 *
-	 * @spec openspec/specs/file-actions/spec.md
+	 * @see   OpenRegister openspec/specs/file-actions/spec.md
 	 */
 	public function __construct(
 		public readonly string $type,

@@ -21,7 +21,7 @@
  *
  * @link https://OpenRegister.app
  *
- * @spec openspec/specs/object-interactions/spec.md
+ * @see   OpenRegister openspec/specs/object-interactions/spec.md
  */
 
 declare(strict_types=1);
@@ -38,7 +38,7 @@ use Throwable;
  * @category Exception
  * @package  OCA\OpenRegister\Exception
  *
- * @spec openspec/specs/object-interactions/spec.md
+ * @see   OpenRegister openspec/specs/object-interactions/spec.md
  */
 class NoteEditForbiddenException extends NoteWriteRefusedException {
 
