@@ -209,9 +209,7 @@
 
 <script>
 import { CnDataTable } from '@conduction/nextcloud-vue'
-import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
 import {
 	NcButton,
 	NcCheckboxRadioSwitch,
@@ -221,14 +219,14 @@ import {
 	NcTextField,
 } from '@nextcloud/vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
+import { configurationFrom, formFrom, runRows } from './issueSyncForm.js'
 import {
-	configurationFrom,
-	formFrom,
-	runRows,
-	STATE_OPTIONS,
-} from './issueSyncForm.js'
-
-const SETTINGS_URL = '/apps/integriq/api/issue-tracker/settings'
+	failureText,
+	fetchIssueSync,
+	mapSections,
+	stateOptions,
+	storeIssueSync,
+} from './issueSyncSections.js'
 
 export default {
 	name: 'IssueTrackerSyncSettings',
@@ -259,54 +257,12 @@ export default {
 	computed: {
 		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001 */
 		maps() {
-			return [
-				{
-					id: 'labels',
-					title: t('integriq', 'Labels and case types'),
-					help: t(
-						'integriq',
-						'The first label of an issue with a rule sets the case type.',
-					),
-
-					keyLabel: t('integriq', 'Label'),
-					valueLabel: t('integriq', 'Case type'),
-					addLabel: t('integriq', 'Add label'),
-				},
-				{
-					id: 'statuses',
-					title: t('integriq', 'Status to GitHub'),
-					help: t(
-						'integriq',
-						'A case status without a rule leaves the issue as it is.',
-					),
-
-					keyLabel: t('integriq', 'Case status'),
-					valueLabel: t('integriq', 'Issue in GitHub'),
-					addLabel: t('integriq', 'Add status'),
-				},
-				{
-					id: 'users',
-					title: t('integriq', 'Users'),
-					help: t(
-						'integriq',
-						'A GitHub login or e-mail address and the Nextcloud user it belongs to.',
-					),
-
-					keyLabel: t('integriq', 'GitHub login or e-mail'),
-					valueLabel: t('integriq', 'User'),
-					addLabel: t('integriq', 'Add user'),
-				},
-			]
+			return mapSections()
 		},
 
 		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005 */
 		stateOptions() {
-			const labels = {
-				open: t('integriq', 'Open'),
-				'closed:completed': t('integriq', 'Closed, completed'),
-				'closed:not_planned': t('integriq', 'Closed, not planned'),
-			}
-			return STATE_OPTIONS.map((id) => ({ id, label: labels[id] }))
+			return stateOptions()
 		},
 
 		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
@@ -389,19 +345,20 @@ export default {
 			this.loading = true
 			this.error = ''
 			try {
-				const { data } = await axios.get(generateUrl(SETTINGS_URL))
-				this.form = formFrom(data?.configuration)
+				const { configuration, journal } = await fetchIssueSync()
+				this.form = formFrom(configuration)
 				this.journal = {
 					lastRun: null,
 					conflicts: [],
 					unmapped: {},
-					...(data?.journal ?? {}),
+					...journal,
 				}
 				this.loaded = true
 			} catch (exception) {
-				this.error =
-					exception?.response?.data?.message
-					|| t('integriq', 'The issue sync could not be loaded.')
+				this.error = failureText(
+					exception,
+					t('integriq', 'The issue sync could not be loaded.'),
+				)
 			} finally {
 				this.loading = false
 			}
@@ -418,15 +375,15 @@ export default {
 			this.saved = false
 			this.error = ''
 			try {
-				const { data } = await axios.put(generateUrl(SETTINGS_URL), {
-					configuration: configurationFrom(this.form),
-				})
-				this.form = formFrom(data?.configuration)
+				this.form = formFrom(
+					await storeIssueSync(configurationFrom(this.form)),
+				)
 				this.saved = true
 			} catch (exception) {
-				this.error =
-					exception?.response?.data?.message
-					|| t('integriq', 'The configuration could not be saved.')
+				this.error = failureText(
+					exception,
+					t('integriq', 'The configuration could not be saved.'),
+				)
 			} finally {
 				this.saving = false
 			}

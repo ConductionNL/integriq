@@ -9,8 +9,17 @@
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 
-/** The issue states a case status can map to, as `state` or `state:reason`. */
-export const STATE_OPTIONS = ['open', 'closed:completed', 'closed:not_planned']
+/** A run line with nothing in it, and no outcomes. */
+const RUN_LINE = { result: '', reason: '', fetched: 0, outcomes: {} }
+const NO_OUTCOMES = { created: 0, updated: 0, skipped: 0, planned: 0 }
+
+/** A configuration with nothing stored yet. */
+const NOTHING_STORED = {
+	repositories: [],
+	statusMap: {},
+	defaultCaseType: '',
+	credentialId: '',
+}
 
 /**
  * An object map as editable rows.
@@ -37,15 +46,19 @@ export function toRows(map) {
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function fromRows(rows) {
-	const map = {}
-	for (const row of rows) {
-		const key = String(row.key ?? '').trim()
-		const value = String(row.value ?? '').trim()
-		if (key !== '' && value !== '') {
-			map[key] = value
-		}
-	}
-	return map
+	const pairs = rows.map((row) => [trimmed(row.key), trimmed(row.value)])
+	return Object.fromEntries(pairs.filter(([key, value]) => key && value))
+}
+
+/**
+ * A value as trimmed text; nothing becomes the empty string.
+ *
+ * @param {string|number|null|undefined} value The value.
+ * @return {string} The text.
+ * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ */
+export function trimmed(value) {
+	return String(value ?? '').trim()
 }
 
 /**
@@ -109,19 +122,23 @@ export function repositoriesFrom(text) {
  */
 export function runRows(lastRun) {
 	const repositories = lastRun?.repositories ?? {}
-	return Object.entries(repositories).map(([repository, line]) => {
-		const outcomes = line?.outcomes ?? {}
-		return {
-			repository,
-			result: line?.result ?? '',
-			reason: line?.reason ?? '',
-			fetched: line?.fetched ?? 0,
-			created: outcomes.created ?? 0,
-			updated: outcomes.updated ?? 0,
-			skipped: outcomes.skipped ?? 0,
-			planned: outcomes.planned ?? 0,
-		}
-	})
+	return Object.entries(repositories).map(([repository, line]) =>
+		runRow(repository, { ...RUN_LINE, ...line }),
+	)
+}
+
+/**
+ * One repository's line of the last run with its outcome counts.
+ *
+ * @param {string} repository The repository.
+ * @param {object} line The journal line, with its defaults filled in.
+ * @return {object} The row.
+ * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ */
+function runRow(repository, line) {
+	const { result, fetched } = line
+	const reason = line.reason ?? ''
+	return { repository, result, reason, fetched, ...NO_OUTCOMES, ...line.outcomes }
 }
 
 /**
@@ -141,18 +158,26 @@ export function configurationFrom(form) {
 		dryRun: form.dryRun === true,
 		backfillClosed: form.backfillClosed === true,
 	}
-	const optional = {
-		defaultCaseType: form.defaultCaseType,
-		credentialId: form.credentialId,
-	}
-	for (const [key, value] of Object.entries(optional)) {
-		if (String(value ?? '').trim() === '') {
-			delete configuration[key]
-		} else {
-			configuration[key] = String(value).trim()
+	return withOptional(configuration, form)
+}
+
+/**
+ * The default case type and the credential, only when they are filled in.
+ *
+ * @param {object} configuration The configuration so far.
+ * @param {object} form The form state.
+ * @return {object} The configuration.
+ * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ */
+function withOptional(configuration, form) {
+	const result = { ...configuration }
+	for (const key of ['defaultCaseType', 'credentialId']) {
+		delete result[key]
+		if (trimmed(form[key]) !== '') {
+			result[key] = trimmed(form[key])
 		}
 	}
-	return configuration
+	return result
 }
 
 /**
@@ -164,25 +189,32 @@ export function configurationFrom(form) {
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function formFrom(configuration) {
-	const stored = configuration ?? {}
-	const { adapter, register, schema, propertyDefinitions } = stored
-	const kept = Object.fromEntries(
-		Object.entries({ adapter, register, schema, propertyDefinitions }).filter(
-			([, value]) => value !== undefined,
-		),
-	)
+	const stored = { ...NOTHING_STORED, ...configuration }
 	return {
-		kept,
-		repositories: (Array.isArray(stored.repositories)
-			? stored.repositories
-			: []
-		).join('\n'),
+		kept: keptOf(stored),
+		repositories: [].concat(stored.repositories).join('\n'),
 		labels: toRows(stored.labelCaseTypes),
 		users: toRows(stored.userMap),
-		statuses: statusRows(stored.statusMap ?? {}),
-		defaultCaseType: stored.defaultCaseType ?? '',
-		credentialId: stored.credentialId ?? '',
+		statuses: statusRows(stored.statusMap),
+		defaultCaseType: stored.defaultCaseType,
+		credentialId: stored.credentialId,
 		dryRun: stored.dryRun === true,
 		backfillClosed: stored.backfillClosed === true,
 	}
+}
+
+/**
+ * The stored keys the screen does not edit, kept as they are.
+ *
+ * @param {object} stored The stored configuration.
+ * @return {object} adapter, register, schema and propertyDefinitions, where set.
+ * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ */
+function keptOf(stored) {
+	const keys = ['adapter', 'register', 'schema', 'propertyDefinitions']
+	return Object.fromEntries(
+		keys
+			.filter((key) => stored[key] !== undefined)
+			.map((key) => [key, stored[key]]),
+	)
 }
