@@ -26,6 +26,7 @@ leaf app.
 - GIVEN a property declaring provider `bag` and an identifier
 - WHEN the value is resolved
 - THEN the `bag` provider answers it
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceRegistryTest.php::testDeclaredProviderIsReturnedById` and `tests/Unit/PropertySource/PropertySourceResolverTest.php::testAResolvedValueCarriesItsProvenance` (phpunit); the declared provider is looked up by id and is the one asked to resolve
 
 #### Scenario: an unknown provider fails loudly
 - GIVEN a property declaring a provider id no binding answers to
@@ -55,6 +56,7 @@ result, and MUST NOT treat a suggestion as an authoritative value.
 - GIVEN a suggestion returned for a partial query
 - WHEN the field is saved
 - THEN the value is resolved by its identifier before it is stored
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testASuggestionIsResolvedByItsIdentifierBeforeItIsStored` (phpunit); the suggestion's own payload is discarded
 
 ### Requirement: A resolved value carries its provenance (REQ-RFS-003)
 
@@ -69,11 +71,13 @@ a note or a log line only.
 - GIVEN an address resolved through the `bag` provider
 - WHEN the value is read
 - THEN it carries provider `bag`, the BAG object id and the read timestamp
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testAResolvedValueCarriesItsProvenance` (phpunit); provider id, source identifier and read time are asserted for a resolved value
 
 #### Scenario: a hand-typed address says nobody looked it up
 - GIVEN an address a handler typed
 - WHEN the value is read
 - THEN it carries `manual` and no provider id
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testAManualValueCarriesNoProviderId` (phpunit)
 
 #### Scenario: a cached answer reports its age
 - GIVEN a value served from cache
@@ -99,6 +103,7 @@ budget.
 - GIVEN a cached value inside the budget
 - WHEN a caller requests a fresh read
 - THEN the source is read
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testACallerCanDemandAFreshRead` (phpunit); a cached value inside the budget is bypassed
 
 ### Requirement: An unreachable source degrades to a labelled last value (REQ-RFS-005)
 
