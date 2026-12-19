@@ -1,0 +1,4 @@
+{"items": [
+  {"id": 302, "type": "2", "date": "2026-11-05", "invoiceNumber": "F2026-001", "ledgerId": 102, "amount": 121.0, "entryNumber": "302"},
+  {"id": 301, "type": "7", "date": "2026-11-01", "invoiceNumber": "", "ledgerId": 0, "amount": 0, "entryNumber": "301"}
+], "count": 2}

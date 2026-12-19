@@ -29,6 +29,7 @@ use OCA\DAV\Events\CachedCalendarObjectDeletedEvent;
 use OCA\DAV\Events\CachedCalendarObjectUpdatedEvent;
 use OCA\Forms\Events\FormSubmittedEvent;
 use OCA\Integriq\BackgroundJob\ViewDeletedEventListener;
+use OCA\Integriq\Event\AccountingSourcePullRequestedEvent;
 use OCA\Integriq\Event\ConnectionCallRequestedEvent;
 use OCA\Integriq\Event\ConnectionRefreshRequestedEvent;
 use OCA\Integriq\Event\ConnectionStatusReportedEvent;
@@ -483,6 +484,8 @@ final class EventListenerBindings {
 		// Sources-route-distance-and-rdw-lookup: a sibling app calls a connection it declared, and asks a road distance.
 		$dispatcher->addServiceListener(eventName: ConnectionCallRequestedEvent::class, className: ConnectionCallRequestedListener::class);
 		$dispatcher->addServiceListener(eventName: RouteDistanceRequestedEvent::class, className: RouteDistanceRequestedListener::class);
+		// Accounting-source-eboekhouden REQ-ACS-006: a sibling app (shillinq) reads a page of its accounting source.
+		$dispatcher->addServiceListener(eventName: AccountingSourcePullRequestedEvent::class, className: AccountingSourcePullRequestedListener::class);
 		// Form-submission-registration-targets D2: portaliq registers a form submission at an outside system.
 		$dispatcher->addServiceListener(eventName: SubmissionRegistrationRequestedEvent::class, className: SubmissionRegistrationListener::class);
 	}//end registerSiblingRequestListeners()

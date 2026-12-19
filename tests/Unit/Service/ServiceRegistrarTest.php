@@ -34,6 +34,8 @@ use OCA\Integriq\Service\Adapter\EndpointWorkspace\EndpointWorkspaceListing;
 use OCA\Integriq\Service\Adapter\EndpointWorkspace\EndpointWorkspaceListingInterface;
 use OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuard;
 use OCA\Integriq\Service\Adapter\Saas\DocumentConnectionGuardInterface;
+use OCA\Integriq\Service\Adapter\Saas\Accounting\EBoekhouden\EBoekhoudenTransport;
+use OCA\Integriq\Service\Adapter\Saas\Accounting\EBoekhouden\NextcloudEBoekhoudenTransport;
 use OCA\Integriq\Service\Adapter\Saas\Microsoft365Adapter;
 use OCA\Integriq\Service\Adapter\Saas\Microsoft365AdapterInterface;
 use OCA\Integriq\Service\ApiDesign\ApiDesignRuleService;
@@ -555,6 +557,7 @@ class ServiceRegistrarTest extends TestCase {
 		DigitalPostProviderRegistryInterface::class => DigitalPostProviderRegistry::class,
 		ConnectorExtensionsInterface::class => ConnectorExtensionCollector::class,
 		DocumentConnectionGuardInterface::class => DocumentConnectionGuard::class,
+		EBoekhoudenTransport::class => NextcloudEBoekhoudenTransport::class,
 		SubscriptionRegistryInterface::class => SubscriptionRegistry::class,
 		DocumentProviderRegistryInterface::class => DocumentGenerationProviderRegistry::class,
 		ToolPlatformDetailsInterface::class => LtiPlatformDetailsService::class,

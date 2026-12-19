@@ -1,0 +1,31 @@
+{
+  "$comment": "ADR-037 register fragment (accounting-source-eboekhouden, task 3.1, REQ-ACS-002/REQ-ACS-004). Seeds the `eboekhouden` source template for the read-only e-Boekhouden.nl accounting source. The API root is the vendor's documented server (https://api.e-boekhouden.nl/openapi/v1.json); it holds no token or other value of any organisation. The administrator creates an API token in e-Boekhouden, registers it with the OpenRegister credential broker as an inject-only credential, and puts that credential's id in `configuration.authentication.credentialId`. `auth` is `eboekhouden-session`: the accounting-source adapter (EBoekhoudenClient) sends the token only in the body of POST /v1/session and uses the short-lived session token for its GET calls; the generic call engine does not call this source. `withholdBodies` keeps mutation and relation data out of the call log. Ships disabled until the administrator has filled it in.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "eboekhouden"
+        },
+        "name": "e-Boekhouden.nl",
+        "description": "Read-only e-Boekhouden.nl accounting source (REST API v1). Register your e-Boekhouden API token with the credential broker and reference it from `configuration.authentication.credentialId`, then enable the source. An API token written into this source is refused.",
+        "type": "api",
+        "location": "https://api.e-boekhouden.nl",
+        "auth": "eboekhouden-session",
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0",
+        "configuration": {
+          "headers": {
+            "Accept": "application/json"
+          },
+          "withholdBodies": true,
+          "authentication": {
+            "credentialId": ""
+          }
+        }
+      }
+    ]
+  }
+}

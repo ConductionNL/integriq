@@ -1319,6 +1319,94 @@
             }
           },
           {
+            "id": "src-accounting-pull",
+            "type": "data",
+            "icon": "DatabaseOutline",
+            "title": "Accounting source",
+            "_note": "accounting-source-eboekhouden task 3.3, from board integriq/IqAccountingSource (https://identity.conduction.nl/screens/board.html?id=integriq/IqAccountingSource). Shown only on an accounting source (auth eboekhouden-session). Reads configuration.pullState, which AccountingSourcePullLog writes after every pull: the cursor (the highest mutation id taken; it only moves up) and the time of the last pull. Those two fields are declared by register.d/sources-zz-accounting-source-pull-state.json, because the data widget shows only declared dotted fields. The API token is never shown, and neither is the credential reference (configuration.authentication.credentialId, the same custom-session convention as passwork-session; the generic engine's credentialRef is not used because that engine never calls this source).",
+            "visibleWhen": {
+              "field": "auth",
+              "op": "eq",
+              "value": "eboekhouden-session"
+            },
+            "content": {
+              "columns": 3,
+              "include": [
+                "configuration.pullState.cursor",
+                "configuration.pullState.lastPullAt"
+              ],
+              "editable": false,
+              "overrides": {
+                "configuration.pullState.cursor": {
+                  "label": "Cursor (last mutation taken)",
+                  "emptyValue": "Nothing pulled yet"
+                },
+                "configuration.pullState.lastPullAt": {
+                  "label": "Last pull",
+                  "widget": "datetime",
+                  "emptyValue": "Never"
+                }
+              }
+            }
+          },
+          {
+            "id": "src-accounting-pulls",
+            "type": "record-list",
+            "icon": "Timeline",
+            "title": "Latest pulls",
+            "_note": "accounting-source-eboekhouden task 3.3, from board integriq/IqAccountingSource (https://identity.conduction.nl/screens/board.html?id=integriq/IqAccountingSource). The last ten pulls, newest first, read from configuration.pullState.history on the source itself (objectRows): the adapter calls the vendor through its own transport and writes no call log. Shillinq asks for a pull through AccountingSourcePullRequestedEvent; re-pulling a period is a new accounting-source import batch in shillinq, so the footer links there instead of offering a button here (ADR-041).",
+            "visibleWhen": {
+              "field": "auth",
+              "op": "eq",
+              "value": "eboekhouden-session"
+            },
+            "content": {
+              "objectRows": {
+                "path": "configuration.pullState.history"
+              },
+              "presentation": "table",
+              "tableLook": "data",
+              "columns": [
+                {
+                  "label": "When",
+                  "value": "{at|datetime}"
+                },
+                {
+                  "label": "App",
+                  "value": "{app}"
+                },
+                {
+                  "label": "Outcome",
+                  "value": "{outcome}"
+                },
+                {
+                  "label": "Refusal",
+                  "value": "{code}"
+                },
+                {
+                  "label": "From cursor",
+                  "value": "{cursor}",
+                  "align": "end"
+                },
+                {
+                  "label": "Mutations",
+                  "value": "{mutations}",
+                  "align": "end"
+                },
+                {
+                  "label": "Findings",
+                  "value": "{findings}",
+                  "align": "end"
+                }
+              ],
+              "emptyText": "No pulls yet. Shillinq pulls from this source when an accounting-source import runs.",
+              "footerLink": {
+                "label": "Re-pull or reconcile a period in Shillinq",
+                "href": "/index.php/apps/shillinq/import/accounting-source-reconciliation"
+              }
+            }
+          },
+          {
             "id": "src-related",
             "type": "related",
             "icon": "LinkVariant",
@@ -1581,6 +1669,22 @@
             "widgetId": "src-workspace-sessions",
             "gridX": 0,
             "gridY": 37,
+            "gridWidth": 12,
+            "gridHeight": 6
+          },
+          {
+            "id": "11",
+            "widgetId": "src-accounting-pull",
+            "gridX": 0,
+            "gridY": 43,
+            "gridWidth": 12,
+            "gridHeight": 3
+          },
+          {
+            "id": "12",
+            "widgetId": "src-accounting-pulls",
+            "gridX": 0,
+            "gridY": 46,
             "gridWidth": 12,
             "gridHeight": 6
           }
