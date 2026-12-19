@@ -256,3 +256,4 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** the job runs
 - **THEN** the first 50 are stored and the 51st is logged `skipped`, and the oversized attachment is logged `failed` and not written
 - **AND** the files live in the created object's own folder, since the `ns#Case` contract has no attachment field
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testTheCountAndSizeLimitsTogether` (phpunit); backend behaviour with no browser surface
