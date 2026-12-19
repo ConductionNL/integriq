@@ -70,14 +70,16 @@ class AccountingSourcePullService {
 	/**
 	 * Constructor.
 	 *
-	 * @param ConnectionCallService    $connections Resolves an app's declared connection to its linked source.
-	 * @param EBoekhoudenSourceFactory $eBoekhouden Opens an e-Boekhouden source through the credential broker.
+	 * @param ConnectionCallService        $connections Resolves an app's declared connection to its linked source.
+	 * @param EBoekhoudenSourceFactory     $eBoekhouden Opens an e-Boekhouden source through the credential broker.
+	 * @param AccountingSourcePullLog|null $pullLog     Keeps the cursor and the latest pulls on the source.
 	 *
 	 * @spec openspec/changes/accounting-source-eboekhouden/specs/accounting-source/spec.md#requirement-a-sibling-app-reads-an-accounting-source-through-a-typed-command-req-acs-006
 	 */
 	public function __construct(
 		private readonly ConnectionCallService $connections,
 		private readonly EBoekhoudenSourceFactory $eBoekhouden,
+		private readonly ?AccountingSourcePullLog $pullLog=null,
 	) {
 	}//end __construct()
 
@@ -107,13 +109,49 @@ class AccountingSourcePullService {
 		}
 
 		try {
-			return $this->read(data: $data, cursor: max(0, $cursor), periodFrom: $periodFrom, periodTo: $periodTo);
+			$answer = $this->read(data: $data, cursor: max(0, $cursor), periodFrom: $periodFrom, periodTo: $periodTo);
 		} catch (AccountingSourceException $e) {
-			return self::refusal(code: $e->reason, reason: $e->getMessage());
+			$answer = self::refusal(code: $e->reason, reason: $e->getMessage());
 		} catch (UnsupportedBySource $e) {
-			return self::refusal(code: self::UNSUPPORTED, reason: $e->getMessage());
+			$answer = self::refusal(code: self::UNSUPPORTED, reason: $e->getMessage());
 		}
+
+		$this->pullLog?->record(source: $linked['source'], data: $data, entry: self::logEntry(app: $app, cursor: $cursor, answer: $answer));
+
+		return $answer;
 	}//end pull()
+
+	/**
+	 * What the source keeps of one pull. A balances-only read (cursor past every id) moves no cursor.
+	 *
+	 * @param string              $app    The calling app id.
+	 * @param int                 $cursor The cursor asked for.
+	 * @param array<string,mixed> $answer The page or the refusal.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function logEntry(string $app, int $cursor, array $answer): array {
+		if (isset($answer['refusal']) === true) {
+			return ['app' => $app, 'cursor' => $cursor, 'outcome' => 'refused', 'code' => (string) $answer['refusal']['code']];
+		}
+
+		// A balances-only read asks past every id; it reads no mutations and moves no cursor.
+		$asked = $cursor;
+		$next  = (int) $answer['nextCursor'];
+		if ($cursor === PHP_INT_MAX) {
+			$asked = null;
+			$next  = null;
+		}
+
+		return [
+			'app'        => $app,
+			'cursor'     => $asked,
+			'nextCursor' => $next,
+			'mutations'  => count((array) $answer['mutations']),
+			'findings'   => count((array) $answer['findings']),
+			'outcome'    => 'ok',
+		];
+	}//end logEntry()
 
 	/**
 	 * Open the source and read one page.
