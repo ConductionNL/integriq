@@ -9,7 +9,9 @@
  * follow.
  */
 
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import type { APIRequestContext } from '@playwright/test'
+
+import { expect, test } from '@playwright/test'
 
 const OBJECTS = '/index.php/apps/openregister/api/objects/integriq'
 const SOURCES_API = '/index.php/apps/integriq/api/sources'
