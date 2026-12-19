@@ -306,6 +306,18 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			}
 		}
 
+		// OpenRegister's note writer and its value objects (copied from openregister
+		// 441133f13); the issue-tracker sync files a GitHub comment as a case note.
+		if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Notes\\NoteWriterInterface') === false) {
+			foreach (['NoteDraft', 'NoteAuthor', 'NoteEdit'] as $noteValue) {
+				if (class_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Value\\' . $noteValue) === false) {
+					require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Value/' . $noteValue . '.php';
+				}
+			}
+
+			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Notes/NoteWriterInterface.php';
+		}
+
 		// OpenRegister main's PermissionHandler::hasPermission() takes one
 		// PermissionAsk; DsoAccountRights builds it when the handler asks for it.
 		if (class_exists('OCA\\OpenRegister\\Service\\Object\\PermissionAsk') === false) {

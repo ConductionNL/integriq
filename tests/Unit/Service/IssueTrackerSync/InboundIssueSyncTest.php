@@ -46,6 +46,13 @@ final class InboundIssueSyncTest extends TestCase {
 	private array $cases = [];
 
 	/**
+	 * The filed notes: case id, message and user.
+	 *
+	 * @var list<array{0: string, 1: string, 2: string|null}>
+	 */
+	private array $notes = [];
+
+	/**
 	 * Parse one recorded payload.
 	 *
 	 * @param string $event   The X-GitHub-Event header.
@@ -107,6 +114,12 @@ final class InboundIssueSyncTest extends TestCase {
 				$id = ($id ?? 'case-'.(count($this->cases) + 1));
 				$this->cases[$id] = $fields;
 				return $id;
+			}
+		);
+
+		$store->method('addNote')->willReturnCallback(
+			function (string $caseId, string $message, ?string $userId): void {
+				$this->notes[] = [$caseId, $message, $userId];
 			}
 		);
 
@@ -239,22 +252,65 @@ final class InboundIssueSyncTest extends TestCase {
 	}//end testADryRunPlansAndWritesNothing()
 
 	/**
-	 * Events with no issue, and comment events until the note write lands, change nothing.
+	 * An event about a label definition carries no issue and changes no case.
 	 *
 	 * @return void
 	 */
-	public function testLabelAndCommentEventsChangeNoCase(): void {
-		$sync = $this->sync();
-		$this->assertSame(
-			expected: InboundOutcome::SKIPPED,
-			actual: $sync->apply(event: $this->event(event: 'label', fixture: 'label.created.json'), config: $this->config())->result
-		);
-		$this->assertSame(
-			expected: InboundOutcome::SKIPPED,
-			actual: $sync->apply(event: $this->event(event: 'issue_comment', fixture: 'issue_comment.created.json'), config: $this->config())->result
-		);
+	public function testALabelDefinitionEventChangesNoCase(): void {
+		$outcome = $this->sync()->apply(event: $this->event(event: 'label', fixture: 'label.created.json'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::SKIPPED, actual: $outcome->result);
 		$this->assertSame(expected: [], actual: $this->cases);
-	}//end testLabelAndCommentEventsChangeNoCase()
+	}//end testALabelDefinitionEventChangesNoCase()
+
+	/**
+	 * A comment from a mapped user becomes a case note authored by that user, with the link.
+	 *
+	 * @return void
+	 */
+	public function testACommentBecomesACaseNote(): void {
+		$outcome = $this->sync()->apply(
+			event: $this->event(event: 'issue_comment', fixture: 'issue_comment.created.json'),
+			config: $this->config(overrides: ['userMap' => ['hubot' => 'admin', 'octocat' => 'alice']])
+		);
+
+		$this->assertSame(expected: InboundOutcome::NOTED, actual: $outcome->result);
+		$this->assertCount(expectedCount: 1, haystack: $this->notes);
+		[$caseId, $message, $userId] = $this->notes[0];
+		$this->assertSame(expected: $outcome->caseId, actual: $caseId);
+		$this->assertSame(expected: 'alice', actual: $userId);
+		$this->assertStringContainsString(needle: 'Example comment text.', haystack: $message);
+		$this->assertStringContainsString(needle: 'https://github.com/example-org/example-repo/issues/42#issuecomment-5001', haystack: $message);
+		$this->assertSame(expected: [], actual: $outcome->unmapped);
+	}//end testACommentBecomesACaseNote()
+
+	/**
+	 * A comment from an unmapped login is filed under the acting account, names the login and is reported.
+	 *
+	 * @return void
+	 */
+	public function testACommentFromAnUnmappedLoginIsKeptAndReported(): void {
+		$outcome = $this->sync()->apply(event: $this->event(event: 'issue_comment', fixture: 'issue_comment.created.json'), config: $this->config());
+
+		$this->assertNull(actual: $this->notes[0][2]);
+		$this->assertStringContainsString(needle: 'octocat on GitHub', haystack: $this->notes[0][1]);
+		$this->assertSame(expected: ['octocat'], actual: $outcome->unmapped);
+	}//end testACommentFromAnUnmappedLoginIsKeptAndReported()
+
+	/**
+	 * A dry run files no note.
+	 *
+	 * @return void
+	 */
+	public function testADryRunFilesNoNote(): void {
+		$outcome = $this->sync()->apply(
+			event: $this->event(event: 'issue_comment', fixture: 'issue_comment.created.json'),
+			config: $this->config(overrides: ['dryRun' => true])
+		);
+
+		$this->assertSame(expected: InboundOutcome::PLANNED, actual: $outcome->result);
+		$this->assertSame(expected: [], actual: $this->notes);
+	}//end testADryRunFilesNoNote()
 
 	/**
 	 * A broken stored configuration is an empty scope.

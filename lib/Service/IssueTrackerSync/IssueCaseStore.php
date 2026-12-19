@@ -53,4 +53,17 @@ interface IssueCaseStore {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function save(string $register, string $schema, array $fields, ?string $id): string;
+
+	/**
+	 * File a note on a case.
+	 *
+	 * @param string      $caseId  The case id.
+	 * @param string      $message The note text.
+	 * @param string|null $userId  The Nextcloud user the note is filed under, null for the acting account.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	public function addNote(string $caseId, string $message, ?string $userId): void;
 }//end interface

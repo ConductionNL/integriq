@@ -21,6 +21,9 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Notes\NoteWriterInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\NoteAuthor;
+use OCA\OpenRegister\Kernel\Contracts\Value\NoteDraft;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -35,12 +38,14 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService $objectService OpenRegister's object service.
+	 * @param ObjectService       $objectService OpenRegister's object service.
+	 * @param NoteWriterInterface $notes         OpenRegister's note writer.
 	 *
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
+		private readonly NoteWriterInterface $notes,
 	) {
 	}//end __construct()
 
@@ -109,6 +114,27 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 
 		return (string) $saved->getUuid();
 	}//end save()
+
+	/**
+	 * File a note on a case, under the mapped user or else the acting account.
+	 *
+	 * @param string      $caseId  The case id.
+	 * @param string      $message The note text.
+	 * @param string|null $userId  The Nextcloud user, null for the acting account.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	public function addNote(string $caseId, string $message, ?string $userId): void {
+		$draft = new NoteDraft(objectUuid: $caseId, message: $message);
+		if ($userId === null) {
+			$this->notes->createNote(draft: $draft);
+			return;
+		}
+
+		$this->notes->postNote(draft: $draft, author: new NoteAuthor(type: 'users', id: $userId));
+	}//end addNote()
 
 	/**
 	 * A found row as an array with its `id`.

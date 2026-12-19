@@ -32,6 +32,7 @@ final class InboundOutcome {
 	public const OUT_OF_SCOPE = 'out-of-scope';
 	public const SKIPPED      = 'skipped';
 	public const PLANNED      = 'planned';
+	public const NOTED        = 'noted';
 
 	/**
 	 * Constructor.

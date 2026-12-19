@@ -25,8 +25,9 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * the configured scope is never read further (REQ-ITS-001); an issue no label maps and no
  * default covers is skipped; with dry run on, the write is planned and not made (REQ-ITS-008).
  *
- * Comment events reach the case as notes in a later step (tasks.md 3.1, the note write); until
- * then they are skipped with that reason, never dropped silently.
+ * A comment event brings the case up to date with its issue and files the comment as a note,
+ * under the mapped user of the comment's author or, for an unmapped login, under the webhook's
+ * account with the login named in the note.
  *
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
@@ -71,8 +72,43 @@ final class InboundIssueSync {
 
 		$mapped = $this->mapper->caseFor(issue: $issue, config: $config, caseType: $caseType, current: ($existing['properties'] ?? []));
 
-		return $this->write(config: $config, mapped: $mapped, caseId: $this->idOf(existing: $existing));
+		$outcome = $this->write(config: $config, mapped: $mapped, caseId: $this->idOf(existing: $existing));
+		if ($event->kind !== 'comment' || $outcome->result === InboundOutcome::PLANNED || (string) $event->comment === '') {
+			return $outcome;
+		}
+
+		return $this->note(event: $event, config: $config, written: $outcome);
 	}//end apply()
+
+	/**
+	 * File a comment event's comment on the case just written.
+	 *
+	 * @param TrackerEvent    $event   The comment event.
+	 * @param IssueSyncConfig $config  The configuration (user map).
+	 * @param InboundOutcome  $written The case write.
+	 *
+	 * @return InboundOutcome
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	private function note(TrackerEvent $event, IssueSyncConfig $config, InboundOutcome $written): InboundOutcome {
+		$userId   = $config->userFor(login: $event->sender);
+		$unmapped = $written->unmapped;
+		$message  = (string) $event->comment."\n\n".$event->sender.' on GitHub: '.(string) $event->commentUrl;
+		if ($userId === null) {
+			$unmapped[] = $event->sender;
+		}
+
+		$this->store->addNote(caseId: (string) $written->caseId, message: $message, userId: $userId);
+
+		return new InboundOutcome(
+			result: InboundOutcome::NOTED,
+			reason: 'comment filed as a note',
+			caseId: $written->caseId,
+			fields: $written->fields,
+			unmapped: array_values(array_unique($unmapped))
+		);
+	}//end note()
 
 	/**
 	 * Why an event changes no case, or null when it may.
@@ -91,10 +127,6 @@ final class InboundIssueSync {
 
 		if ($config->inScope(repository: $event->issue->repository) === false) {
 			return new InboundOutcome(result: InboundOutcome::OUT_OF_SCOPE, reason: 'repository not in scope');
-		}
-
-		if ($event->kind === 'comment') {
-			return new InboundOutcome(result: InboundOutcome::SKIPPED, reason: 'comment notes are not written yet');
 		}
 
 		return null;
