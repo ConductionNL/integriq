@@ -27,10 +27,18 @@ test.describe('sources pages', () => {
 	})
 
 	// @e2e source-management::sources-list-page-mounts-and-shows-content
-	test('the Sources page shows a seeded source in its list', async ({ page, request }) => {
+	test('the Sources page shows a seeded source in its list', async ({
+		page,
+		request,
+	}) => {
 		const name = `E2E sources page ${Date.now()}`
 		const resp = await request.post(`${OBJECTS}/source`, {
-			data: { name, version: '1.0.0', location: 'https://pages.example.org/api', type: 'api' },
+			data: {
+				name,
+				version: '1.0.0',
+				location: 'https://pages.example.org/api',
+				type: 'api',
+			},
 			failOnStatusCode: false,
 		})
 		expect(resp.status(), 'seeding a source must succeed').toBeLessThan(300)
@@ -38,8 +46,14 @@ test.describe('sources pages', () => {
 		sourceId = String(body.id ?? body.uuid ?? body['@self']?.id)
 
 		await page.goto('/index.php/apps/integriq/sources')
-		await expect(page.getByRole('heading', { name: 'Sources', exact: true }).first()).toBeVisible({ timeout: 30_000 })
-		await page.getByRole('columnheader', { name: /Name/ }).getByRole('button').last().click()
+		await expect(
+			page.getByRole('heading', { name: 'Sources', exact: true }).first(),
+		).toBeVisible({ timeout: 30_000 })
+		await page
+			.getByRole('columnheader', { name: /Name/ })
+			.getByRole('button')
+			.last()
+			.click()
 		await page.getByLabel('Contains').fill(name)
 		await page.getByRole('button', { name: 'Apply' }).click()
 		await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(1)
@@ -59,6 +73,8 @@ test.describe('sources pages', () => {
 	test('the source logs page mounts under Sources', async ({ page }) => {
 		await page.goto('/index.php/apps/integriq/sources/logs')
 		await expect(page).toHaveURL(/\/sources\/logs/)
-		await expect(page.getByRole('heading', { name: /logs/i }).first()).toBeVisible({ timeout: 30_000 })
+		await expect(
+			page.getByRole('heading', { name: /logs/i }).first(),
+		).toBeVisible({ timeout: 30_000 })
 	})
 })

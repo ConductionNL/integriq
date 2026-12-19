@@ -27,8 +27,20 @@ function flowBody(name: string): Record<string, unknown> {
 		enabled: true,
 		trigger: 'manual',
 		nodes: [
-			{ id: 'start', name: 'Start by hand', type: 'openregister.trigger-manual', config: [], position: { x: 80, y: 160 } },
-			{ id: 'end', name: 'Finish', type: 'openregister.end', config: [], position: { x: 560, y: 160 } },
+			{
+				id: 'start',
+				name: 'Start by hand',
+				type: 'openregister.trigger-manual',
+				config: [],
+				position: { x: 80, y: 160 },
+			},
+			{
+				id: 'end',
+				name: 'Finish',
+				type: 'openregister.end',
+				config: [],
+				position: { x: 560, y: 160 },
+			},
 		],
 		edges: [{ id: 'e1', from: 'start', to: 'end', title: 'start' }],
 	}
@@ -45,42 +57,62 @@ test.describe('Flow detail: undo restores the loaded flow', () => {
 		await page.getByTestId('flow-add-step').click()
 		const picker = page.getByRole('dialog', { name: 'Add a step' })
 		await expect(picker).toBeVisible({ timeout: 15_000 })
-		await picker.getByTestId('flow-step-picker-item').filter({ hasText: label }).first().click()
+		await picker
+			.getByTestId('flow-step-picker-item')
+			.filter({ hasText: label })
+			.first()
+			.click()
 	}
 
 	async function storedNodeCount(): Promise<number> {
-		const resp = await api.request.get(`${FLOWS_API}/${flowId}`, { failOnStatusCode: false })
+		const resp = await api.request.get(`${FLOWS_API}/${flowId}`, {
+			failOnStatusCode: false,
+		})
 		expect(resp.ok()).toBeTruthy()
 		return ((await resp.json()).nodes ?? []).length
 	}
 
 	test.beforeAll(async ({ browser, baseURL }) => {
 		api = await makeApiClient(browser, baseURL!)
-		const resp = await api.request.post(FLOWS_API, { data: flowBody(flowName), failOnStatusCode: false })
-		expect(resp.ok(), `create flow: ${resp.status()} ${await resp.text()}`).toBeTruthy()
+		const resp = await api.request.post(FLOWS_API, {
+			data: flowBody(flowName),
+			failOnStatusCode: false,
+		})
+		expect(
+			resp.ok(),
+			`create flow: ${resp.status()} ${await resp.text()}`,
+		).toBeTruthy()
 		const flow = await resp.json()
 		flowId = flow.id ?? flow.uuid
 	})
 
 	test.afterAll(async () => {
 		if (flowId) {
-			await api.request.delete(`${FLOWS_API}/${flowId}`, { failOnStatusCode: false })
+			await api.request.delete(`${FLOWS_API}/${flowId}`, {
+				failOnStatusCode: false,
+			})
 		}
 		await api?.dispose()
 	})
 
 	// @e2e flow-orchestration::undo-restores-the-loaded-flow
-	test('a step added without saving disappears on Undo, with nothing stored', async ({ page }) => {
+	test('a step added without saving disappears on Undo, with nothing stored', async ({
+		page,
+	}) => {
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/flows/${flowId}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByRole('heading', { name: flowName })).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByRole('heading', { name: flowName })).toBeVisible({
+			timeout: 30_000,
+		})
 
 		const undo = page.getByRole('button', { name: 'Undo the last change' })
 		await expect(undo).toBeDisabled()
 		await expect(page.getByText('This flow has unsaved changes.')).toHaveCount(0)
 
 		await addStep(page, 'Wait for an answer')
-		await expect(page.getByText('This flow has unsaved changes.').first()).toBeVisible({ timeout: 15_000 })
+		await expect(
+			page.getByText('This flow has unsaved changes.').first(),
+		).toBeVisible({ timeout: 15_000 })
 		await expect(page.getByText('Wait for an answer').first()).toBeVisible()
 
 		await expect(undo).toBeEnabled()
