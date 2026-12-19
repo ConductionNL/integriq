@@ -38,24 +38,23 @@ use OCP\AppFramework\Http\JSONResponse;
 trait LogPageListing {
 
 	/**
-	 * The query filters of a log page: the request filters without the special
-	 * query parameters, always in register `integriq` and the given schema.
+	 * The query filters of a log page: the request filters (special query
+	 * parameters already stripped), always in register `integriq` and the given schema.
 	 *
-	 * @param SearchServiceInterface $searchService Strips the special query parameters.
-	 * @param array<string, mixed>   $filters       The request filters.
-	 * @param string                 $schema        The log schema in register `integriq`.
+	 * @param array<string, mixed> $filters The request filters.
+	 * @param string               $schema  The log schema in register `integriq`.
 	 *
 	 * @return array<string, mixed> The filters handed to OpenRegister.
 	 *
 	 * @spec openspec/specs/logs-and-statistics/spec.md
 	 */
-	private function logFilters(SearchServiceInterface $searchService, array $filters, string $schema): array {
+	private function logFilters(array $filters, string $schema): array {
 		// The fixed register and schema come last so a request parameter can
 		// never point the listing at another register or schema; the first
 		// array keeps them at the front of the filter list.
 		$fixed = ['register' => 'integriq', 'schema' => $schema];
 
-		return array_merge($fixed, $searchService->unsetSpecialQueryParams(filters: $filters), $fixed);
+		return array_merge($fixed, $filters, $fixed);
 	}//end logFilters()
 
 	/**
@@ -76,7 +75,7 @@ trait LogPageListing {
 			$offset  = (($page - 1) * $limit);
 			unset($filters['_limit'], $filters['_page']);
 
-			$filters = $this->logFilters(searchService: $searchService, filters: $filters, schema: $schema);
+			$filters = $this->logFilters(filters: $searchService->unsetSpecialQueryParams(filters: $filters), schema: $schema);
 			$matches = $this->orObjectService->findAll(config: ['filters' => $filters, 'limit' => $limit, 'offset' => $offset]);
 			$logs      = ($matches['results'] ?? $matches);
 			$total     = ($matches['total'] ?? count($logs));
