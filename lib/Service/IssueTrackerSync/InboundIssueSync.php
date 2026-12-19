@@ -182,6 +182,7 @@ final class InboundIssueSync {
 		$unmapped = $outcome->unmapped;
 		if ($written['userId'] === null) {
 			$unmapped[] = $event->sender;
+			$this->state->unmapped(logins: [$event->sender]);
 		}
 
 		$message = (string) $event->comment."\n\n".$event->sender.' on GitHub: '.(string) $event->commentUrl;
@@ -229,8 +230,8 @@ final class InboundIssueSync {
 	}//end idOf()
 
 	/**
-	 * Record a settled pair's synced hashes and put its conflicts on the case's audit trail; a dry
-	 * run keeps neither.
+	 * Record a settled pair's synced hashes, its unmapped logins and put its conflicts on the case's
+	 * audit trail; a dry run keeps none of them.
 	 *
 	 * @param IssueSyncConfig      $config  The configuration.
 	 * @param array<string, mixed> $settled The settled pair: reference, synced, conflicts and caseId.
@@ -245,6 +246,7 @@ final class InboundIssueSync {
 		}
 
 		$this->state->record(reference: $settled['reference'], values: $settled['synced']);
+		$this->state->unmapped(logins: ($settled['unmapped'] ?? []));
 		foreach ($settled['conflicts'] as $conflict) {
 			$this->state->conflict(caseId: (string) $settled['caseId'], conflict: $conflict);
 		}
@@ -273,7 +275,7 @@ final class InboundIssueSync {
 
 		$this->state->record(reference: $mapped['reference'], values: $mapped['synced']);
 		$values['caseId'] = $this->store->save(config: $config, case: ['fields' => $mapped['fields'], 'id' => $mapped['caseId']]);
-		$settled = ['conflicts' => $mapped['conflicts'], 'caseId' => $values['caseId'], 'reference' => $mapped['reference'], 'synced' => []];
+		$settled = ['conflicts' => $mapped['conflicts'], 'caseId' => $values['caseId'], 'reference' => $mapped['reference'], 'synced' => [], 'unmapped' => $mapped['unmapped']];
 		$this->keep(config: $config, settled: $settled);
 
 		return new InboundOutcome(values: $values);
