@@ -23,6 +23,7 @@ Before integriq sends a message to a person, it MUST ask `OptOutRegistry` for a 
 - **WHEN** a handler replies to that message
 - **THEN** integriq decides with category `reply` and the intake message as `inReplyTo`
 - **AND** the reply is sent, because an opt-out does not stop a direct reply (REQ-OOA-009)
+- @e2e exclude covered by `tests/Unit/Intake/IntakeReplyServiceGateTest.php::testAnIntakeReplyPassesTheSendersOwnOptOut` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A digital post case update to an opted-out recipient is refused
 
