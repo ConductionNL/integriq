@@ -103,7 +103,8 @@ test.describe('source circuit breaker (REQ-009)', () => {
 		page,
 		request,
 	}) => {
-		sourceId = await seedSource(request, `E2E breaker trip ${Date.now()}`)
+		const name = `E2E breaker trip ${Date.now()}`
+		sourceId = await seedSource(request, name)
 		expect(await testCall(request, sourceId)).toContain(DISPATCHED)
 
 		await page.goto(`/index.php/apps/integriq/sources/${sourceId}`)
@@ -113,8 +114,10 @@ test.describe('source circuit breaker (REQ-009)', () => {
 			'Circuit closed',
 		)
 
-		// Let the detail page finish its own reads before the source is written.
-		await page.waitForLoadState('networkidle')
+		// Let the detail page load the source before it is written: its name
+		// renders only once the object read is back (ADR-074 rule 4: networkidle
+		// never settles on Nextcloud).
+		await expect(page.getByText(name).first()).toBeVisible({ timeout: 30_000 })
 		await badge.getByRole('button', { name: 'Trip breaker' }).click()
 
 		await expect(page.locator('.circuitBreaker__badge')).toHaveText(
@@ -138,7 +141,8 @@ test.describe('source circuit breaker (REQ-009)', () => {
 		page,
 		request,
 	}) => {
-		sourceId = await seedSource(request, `E2E breaker reset ${Date.now()}`)
+		const name = `E2E breaker reset ${Date.now()}`
+		sourceId = await seedSource(request, name)
 		const trip = await request.post(
 			`${SOURCES_API}/${sourceId}/circuit-breaker/trip`,
 		)
@@ -152,8 +156,10 @@ test.describe('source circuit breaker (REQ-009)', () => {
 			'Circuit open',
 		)
 
-		// Let the detail page finish its own reads before the source is written.
-		await page.waitForLoadState('networkidle')
+		// Let the detail page load the source before it is written: its name
+		// renders only once the object read is back (ADR-074 rule 4: networkidle
+		// never settles on Nextcloud).
+		await expect(page.getByText(name).first()).toBeVisible({ timeout: 30_000 })
 		await badge.getByRole('button', { name: 'Reset breaker' }).click()
 
 		await expect(page.locator('.circuitBreaker__badge')).toHaveText(
