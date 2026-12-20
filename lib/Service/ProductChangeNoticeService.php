@@ -367,13 +367,24 @@ class ProductChangeNoticeService {
 			return [];
 		}
 
-		$results = ($matches['results'] ?? $matches);
+		return $this->entitiesOf(results: ($matches['results'] ?? $matches));
+	}//end findObjects()
+
+	/**
+	 * The object entities among a read's results.
+	 *
+	 * @param mixed $results The read's results.
+	 *
+	 * @return array<int,ObjectEntity> The entities only.
+	 */
+	private function entitiesOf(mixed $results): array {
 		if (is_array($results) === false) {
 			return [];
 		}
 
 		return array_values(array_filter($results, static fn (mixed $row): bool => $row instanceof ObjectEntity));
-	}//end findObjects()
+
+	}//end entitiesOf()
 
 	/**
 	 * A product's name, or its uuid when it has none.
