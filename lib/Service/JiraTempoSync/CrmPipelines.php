@@ -38,9 +38,8 @@ final class CrmPipelines {
 	/**
 	 * The uuid of the one pipeline with this title and every stage.
 	 *
-	 * @param array<int, array<string, mixed>> $pipelines The pipelinq pipelines found by title.
-	 * @param string                           $title     The pipeline title (Sales, Service).
-	 * @param array<int, string>               $stages    The stage names the mapping uses.
+	 * @param array<int, array<string, mixed>>            $pipelines The pipelinq pipelines found by title.
+	 * @param array{title: string, stages: array<string>} $wanted    The pipeline title (Sales, Service) and the stage names the mapping uses.
 	 *
 	 * @return string The uuid.
 	 *
@@ -48,27 +47,38 @@ final class CrmPipelines {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function resolve(array $pipelines, string $title, array $stages): string {
-		$wanted = array_values(array_unique($stages));
+	public function resolve(array $pipelines, array $wanted): string {
+		$stages = array_values(array_unique($wanted['stages']));
 		$found  = array_values(
 			array_filter(
 				$pipelines,
-				fn (array $pipeline): bool => ($pipeline['title'] ?? null) === $title
-					&& array_diff($wanted, $this->stageNames(pipeline: $pipeline)) === []
+				fn (array $pipeline): bool => ($pipeline['title'] ?? null) === $wanted['title']
+					&& array_diff($stages, $this->stageNames(pipeline: $pipeline)) === []
 			)
 		);
 		if (count($found) !== 1) {
-			sort($wanted, SORT_STRING);
-			throw new RuntimeException(
-				'expected exactly one pipelinq pipeline titled ' . var_export($title, true) . ' with the stages '
-				. implode(', ', $wanted) . '; found ' . count($found) . '. Install pipelinq\'s '
-				. 'crm-sales-and-service example set first (occ openregister:example-set:install).'
-			);
+			throw new RuntimeException(self::notOne(wanted: ['stages' => $stages] + $wanted, found: count($found)));
 		}
 
 		$pipeline = $found[0];
 		return (string)($pipeline['@self']['id'] ?? $pipeline['id'] ?? $pipeline['uuid'] ?? '');
 	}//end resolve()
+
+	/**
+	 * Why no single pipeline matched, with the step that fixes it.
+	 *
+	 * @param array{title: string, stages: array<string>} $wanted The pipeline title and the stage names wanted.
+	 * @param int                                         $found  How many matched.
+	 *
+	 * @return string The message.
+	 */
+	private static function notOne(array $wanted, int $found): string {
+		$stages = $wanted['stages'];
+		sort($stages, SORT_STRING);
+		return 'expected exactly one pipelinq pipeline titled ' . var_export($wanted['title'], true) . ' with the stages '
+			. implode(', ', $stages) . '; found ' . $found . '. Install pipelinq\'s '
+			. 'crm-sales-and-service example set first (occ openregister:example-set:install).';
+	}//end notOne()
 
 	/**
 	 * The stage names of the Sales pipeline the lead mapping uses.

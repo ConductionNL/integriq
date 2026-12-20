@@ -44,7 +44,8 @@ class CrmPipelinesTest extends TestCase {
 			['id' => 'other', 'title' => 'Service', 'stages' => $set],
 		];
 
-		self::assertSame(expected: 'set-sales', actual: $crm->resolve(pipelines: $pipelines, title: 'Sales', stages: $crm->salesStages()));
+		$sales = $crm->resolve(pipelines: $pipelines, wanted: ['title' => 'Sales', 'stages' => $crm->salesStages()]);
+		self::assertSame(expected: 'set-sales', actual: $sales);
 		self::assertSame(
 			expected: ['Nieuw', 'In behandeling', 'Wacht op klant', 'Opgelost', 'Gesloten'],
 			actual: $crm->serviceStages()
@@ -62,7 +63,7 @@ class CrmPipelinesTest extends TestCase {
 		$refused = 0;
 		foreach ([[], [$service + ['id' => 'a'], $service + ['id' => 'b']]] as $pipelines) {
 			try {
-				$crm->resolve(pipelines: $pipelines, title: 'Service', stages: $crm->serviceStages());
+				$crm->resolve(pipelines: $pipelines, wanted: ['title' => 'Service', 'stages' => $crm->serviceStages()]);
 			} catch (RuntimeException $e) {
 				self::assertStringContainsString(needle: 'crm-sales-and-service', haystack: $e->getMessage());
 				$refused++;
