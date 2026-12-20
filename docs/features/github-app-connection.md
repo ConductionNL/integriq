@@ -9,6 +9,50 @@ Why an App and not a personal access token: an App's rights are limited to
 the repositories you pick, its tokens live one hour, and nothing stops working
 when a colleague leaves. integriq refuses a personal access token outright.
 
+## Quick route: Create GitHub App
+
+This is the route to take. integriq creates the App for you, so you do not
+copy any value by hand.
+
+1. In Nextcloud, open **Administration settings**, **integriq**, tab
+   **Connections**, section **GitHub App connection**.
+2. Under **Who owns the App**, pick **A GitHub organisation** and type its
+   name as it appears in the GitHub address (for example `ConductionNL`), or
+   pick **My personal GitHub account**.
+3. Check **App name**. It starts as `<your Nextcloud's name> integriq`. App
+   names are unique on all of GitHub: if GitHub says the name is taken, come
+   back, change it and press the button again.
+4. Click **Create GitHub App**. GitHub opens its own page with every setting
+   already filled in. Click **Create GitHub App** there too.
+5. GitHub sends you back to integriq, which stores the private key, the
+   webhook secret and the client secret straight in the OpenRegister
+   credential broker. You never see them. integriq then opens the App's
+   **Install** page in GitHub.
+6. Choose **Only select repositories**, pick the repositories integriq may
+   touch, and click **Install**.
+7. GitHub sends you back to the Connections tab. integriq records the
+   installation and runs the connection test. A green note means you are done.
+
+Good to know:
+
+- The start of a creation is valid for one hour and works once, and only for
+  the administrator who pressed the button. A stale or someone else's start
+  is refused with "Start again with Create GitHub App".
+- If your Nextcloud is not reachable from the internet (`localhost`, a private
+  address or a `.local` name), the App is created with its webhook switched
+  off. integriq says so. Creating, installing and polling still work; turn the
+  webhook on in GitHub once the instance has a public address.
+- Every address GitHub sends your browser to is an integriq address, never
+  the root of your Nextcloud, so it does not matter which app your Nextcloud
+  opens by default. If you are logged out on the way back, Nextcloud asks you
+  to log in and then continues.
+- **I already have an App** takes the App id, the installation id, the
+  webhook secret and the `.pem` file of an App you made before, stores them in
+  the broker and runs the test.
+
+The sections below are the manual route, and explain what the quick route
+does for you.
+
 ## What you need
 
 - Owner rights in the GitHub organisation.

@@ -21,8 +21,11 @@ import {
 	warningLines,
 } from '@/views/admin/githubAppConnection.js'
 
-const { post } = vi.hoisted(() => ({ post: vi.fn() }))
-vi.mock('@nextcloud/axios', () => ({ default: { post } }))
+const { post, get } = vi.hoisted(() => ({
+	post: vi.fn(),
+	get: vi.fn(() => Promise.resolve({ data: { connection: {}, defaultName: '' } })),
+}))
+vi.mock('@nextcloud/axios', () => ({ default: { post, get } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 
 vi.mock('@nextcloud/vue', async () => {
@@ -44,6 +47,13 @@ vi.mock('@nextcloud/vue', async () => {
 		NcButton: stub('NcButton', ['variant', 'disabled']),
 		NcNoteCard: stub('NcNoteCard', ['type']),
 		NcTextField: stub('NcTextField', ['modelValue', 'label', 'helperText']),
+		NcPasswordField: stub('NcPasswordField', ['modelValue', 'label']),
+		NcCheckboxRadioSwitch: stub('NcCheckboxRadioSwitch', [
+			'modelValue',
+			'type',
+			'value',
+			'name',
+		]),
 	}
 })
 
