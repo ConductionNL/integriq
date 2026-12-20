@@ -67,6 +67,7 @@ final class StandardProtocolPaths {
 		'Peppol inbound'                                                        => '#^/api/peppol/inbound$#',
 		'NotifyNL inbound'                                                      => '#^/api/notifynl/inbound$#',
 		'GitHub issue webhooks'                                                 => '#^/api/issue-tracker/github/webhook$#',
+		'Jira Cloud webhooks'                                                   => '#^/api/jira-tempo-sync/webhook$#',
 		'SMS provider delivery callbacks'                                       => '#^/api/sms/[^/]+/status/[^/]+$#',
 		'Open Formulieren submissions'                                          => '#^/api/open-formulieren/submissions$#',
 		'Inbound intake channels'                                               => '#^/api/intake/channels/[^/]+/inbound$#',

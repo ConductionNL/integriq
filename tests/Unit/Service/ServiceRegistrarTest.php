@@ -180,6 +180,8 @@ use OCA\Integriq\Service\JiraTempoSync\OpenRegisterCaseIndex;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterNoteSink;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\PipelineIndex;
+use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSecret;
+use OCA\Integriq\Service\JiraTempoSync\BrokerJiraWebhookSecret;
 use OCA\Integriq\Service\JiraTempoSync\SourceReader;
 use OCA\Integriq\Service\Intake\WebhookProfiles;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
@@ -527,6 +529,7 @@ class ServiceRegistrarTest extends TestCase {
 		NoteSink::class => OpenRegisterNoteSink::class,
 		CaseIndex::class => OpenRegisterCaseIndex::class,
 		PipelineIndex::class => OpenRegisterCaseIndex::class,
+		JiraWebhookSecret::class => BrokerJiraWebhookSecret::class,
 		EnvironmentServiceInterface::class => EnvironmentService::class,
 		FormsSyncAdapterInterface::class => FormsSyncAdapter::class,
 		PortalConnectionAlertsInterface::class => DsoConnectionAlerts::class,

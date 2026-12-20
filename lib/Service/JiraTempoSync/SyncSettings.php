@@ -60,6 +60,7 @@ final class SyncSettings {
 		'timeEntries'   => ['register' => 'humaniq', 'schema' => 'timeEntry'],
 		'leaveRequests' => ['register' => 'humaniq', 'schema' => 'leaveRequest'],
 		'crm'           => self::CRM_DEFAULTS,
+		'webhookSecret' => '',
 	];
 
 	/**

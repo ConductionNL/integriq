@@ -138,10 +138,7 @@ final class JiraReconcile {
 	 * @return string `marked` or `failed`.
 	 */
 	private function mark(array $target, array $case, bool $dryRun): string {
-		$payload = [
-			'@self'      => ['id' => (string)$case['id']],
-			'properties' => self::marked(properties: (array)($case['properties'] ?? [])),
-		];
+		$payload = (new RemovedInJiraMark())->payload(case: $case);
 		try {
 			$this->upserter->upsert(
 				register: (string)($target['register'] ?? ''),
@@ -205,23 +202,4 @@ final class JiraReconcile {
 
 		return ($values[self::STATUS_FIELD] ?? null) !== self::REMOVED;
 	}//end gone()
-
-	/**
-	 * The properties with the tracker status set to removed.
-	 *
-	 * @param list<array<string, mixed>> $properties The stored properties.
-	 *
-	 * @return list<array<string, mixed>> The marked properties.
-	 */
-	private static function marked(array $properties): array {
-		foreach ($properties as $index => $property) {
-			if (($property['name'] ?? null) === self::STATUS_FIELD) {
-				$properties[$index]['value'] = self::REMOVED;
-				return array_values($properties);
-			}
-		}
-
-		$properties[] = ['name' => self::STATUS_FIELD, 'value' => self::REMOVED];
-		return array_values($properties);
-	}//end marked()
 }//end class

@@ -24,6 +24,7 @@ namespace OCA\Integriq\Service\JiraTempoSync;
 
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use Throwable;
 
 /**
  * A {@see CaseIndex} and {@see PipelineIndex} over OpenRegister's ObjectService, page by page.
@@ -75,6 +76,29 @@ final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex {
 	public function pipelines(string $register, string $schema, string $title): array {
 		return $this->rows(filters: ['register' => $register, 'schema' => $schema, 'title' => $title]);
 	}//end pipelines()
+
+	/**
+	 * One stored case by its uuid.
+	 *
+	 * @param string $uuid The case uuid.
+	 *
+	 * @return array<string, mixed>|null The case with its `id`, or null when it is not stored.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
+	 */
+	public function find(string $uuid): ?array {
+		try {
+			$found = $this->objectService->find(id: $uuid, _rbac: false, _multitenancy: false);
+		} catch (Throwable) {
+			return null;
+		}
+
+		if ($found === null) {
+			return null;
+		}
+
+		return self::asArray(row: $found);
+	}//end find()
 
 	/**
 	 * Every object matching the filters, page by page.

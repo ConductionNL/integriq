@@ -40,4 +40,15 @@ interface CaseIndex {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function cases(string $register, string $schema, string $caseType): array;
+
+	/**
+	 * One stored case by its uuid.
+	 *
+	 * @param string $uuid The case uuid.
+	 *
+	 * @return array<string, mixed>|null The case with its `id`, or null when it is not stored.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
+	 */
+	public function find(string $uuid): ?array;
 }//end interface

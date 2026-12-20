@@ -45,12 +45,14 @@ final class JiraWebhookEvent {
 	/**
 	 * Constructor.
 	 *
+	 * Built empty to read a delivery with {@see read()}, or by that method with the event's values.
+	 *
 	 * @param string $kind    One of issue, issue-deleted, comment, worklog.
 	 * @param string $issueId The Jira issue id, '' when the delivery names none.
 	 */
-	private function __construct(
-		public readonly string $kind,
-		public readonly string $issueId,
+	public function __construct(
+		public readonly string $kind='',
+		public readonly string $issueId='',
 	) {
 	}//end __construct()
 
@@ -64,13 +66,26 @@ final class JiraWebhookEvent {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
 	public static function fromPayload(array $payload): ?self {
+		return (new self())->read(payload: $payload);
+	}//end fromPayload()
+
+	/**
+	 * The event of a decoded delivery, or null for an event the sync ignores (the instance form of {@see fromPayload()}).
+	 *
+	 * @param array<string, mixed> $payload The decoded delivery body.
+	 *
+	 * @return self|null The event.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
+	 */
+	public function read(array $payload): ?self {
 		$kind = self::kindOf(event: (string) ($payload['webhookEvent'] ?? ''));
 		if ($kind === null) {
 			return null;
 		}
 
 		return new self(kind: $kind, issueId: self::issueIdOf(payload: $payload));
-	}//end fromPayload()
+	}//end read()
 
 	/**
 	 * The kind an event name maps to, the first matching prefix winning.

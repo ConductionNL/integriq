@@ -70,6 +70,7 @@ occ config:app:set integriq jira_tempo_sync --value '{
 | `timeZone` | `Europe/Amsterdam` | The time zone of the Jira account, which Jira uses to compare `updated`. |
 | `caseType` | empty | The Issue case type of the conduction-issues package in dossiq. |
 | `userMap` | empty | Atlassian account id to Nextcloud user id, for reporter and assignee. |
+| `webhookSecret` | empty | The credential id of the Jira webhook secret in the credential broker. Empty refuses every webhook delivery. |
 | `cases`, `timeEntries`, `leaveRequests` | `dossiq`/`case`, `humaniq`/`timeEntry`, `humaniq`/`leaveRequest` | Where cases, hours and leave are written. |
 
 No token goes in here: the tokens stay in the credential broker.
@@ -79,6 +80,21 @@ Each run first checks the Jira credential, then reads the issues changed since t
 Check the counts in the Nextcloud log (`jira-tempo-sync.run`: created, updated, unchanged and failed per read; never values). When they look right, set `dryRun` to `false`.
 
 The sync never deletes anything in Nextcloud. Once a week a second job lists every issue of the configured `projects` and gives the case of an issue that is gone from Jira the tracker status *removed in Jira*; the case keeps everything else. It only runs with `projects` set, and it marks nothing when the Jira credential is refused or Jira lists no issue at all.
+
+### Jira webhook deliveries
+
+Between runs, Jira can tell integriq about a change as it happens. Integriq answers Jira's webhook deliveries at:
+
+```
+POST https://<your-nextcloud>/apps/integriq/api/jira-tempo-sync/webhook
+```
+
+1. Make a webhook secret (a long random string) and store it in the credential broker as an inject-only credential with `allowedApps` integriq, the same way as the tokens. Put its credential id in the settings as `"webhookSecret": "<credential id>"`. The secret itself never goes into the settings.
+2. Register the webhook in Jira with that secret, for the issue, comment, worklog and issue-link events, filtered on your `projects`. (Integriq will do this itself when the source is enabled; until then, register it by hand under *Jira settings → System → WebHooks*.)
+
+Every delivery must carry a valid `X-Hub-Signature` over its body under that secret, or integriq refuses it (401) without reading anything. A delivery is handled once per `X-Atlassian-Webhook-Identifier`; a retry is acknowledged and skipped. Integriq takes only the event and the issue id from the body. It then reads the issue again through the Jira API and maps it exactly as the background job does, so a forged or stale body never becomes data. A deleted issue gives its case the tracker status *removed in Jira*; nothing is deleted. Comments still arrive with the background job, not with the delivery, so they are never posted twice.
+
+The answer says what happened, never what was in it: `refused`, `repeat`, `ignored` (an event the sync does not read), `out-of-scope` (a project not in `projects`), `created`, `updated`, `unchanged`, `removed-in-jira`, `jira-unreadable` (503, Jira retries) or `failed`. The log line is `jira-tempo-sync.webhook`.
 
 ### CRM projects into pipelinq
 

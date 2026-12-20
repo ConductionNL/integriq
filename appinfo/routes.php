@@ -247,6 +247,9 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// Issue-tracker sync (openspec/changes/issue-tracker-sync): GitHub issue events, gated by the
 		// github-issues-webhook consumer's signature (X-Hub-Signature-256), not an NC session.
 		['name' => 'issueTrackerWebhook#github', 'url' => '/api/issue-tracker/github/webhook', 'verb' => 'POST'],
+		// Jira Cloud webhook deliveries for the Jira and Tempo sync (openspec/changes/jira-tempo-sync, REQ-JTS-008):
+		// public, gated by the HMAC signature under the broker-held secret, not an NC session.
+		['name' => 'jiraWebhook#receive', 'url' => '/api/jira-tempo-sync/webhook', 'verb' => 'POST'],
 		// Its admin screen (REQ-ITS-009): the configuration and the journal of the last run.
 		['name' => 'issueTrackerSettings#show', 'url' => '/api/issue-tracker/settings', 'verb' => 'GET'],
 		['name' => 'issueTrackerSettings#update', 'url' => '/api/issue-tracker/settings', 'verb' => 'PUT'],

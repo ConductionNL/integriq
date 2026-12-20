@@ -3351,6 +3351,77 @@
                 },
                 "security": []
             }
+        },
+        "/jira-tempo-sync/webhook": {
+            "post": {
+                "operationId": "jira-tempo-sync-webhook",
+                "summary": "Receive a Jira Cloud webhook delivery for the Jira and Tempo sync",
+                "description": "Receive a Jira Cloud admin webhook delivery (issue, comment, worklog or issue-link event). `X-Hub-Signature` (HMAC-SHA256 over the raw body, under the webhook secret held in the credential broker) is checked before the body is read; an unsigned or wrongly signed delivery is refused 401. Each `X-Atlassian-Webhook-Identifier` is handled once. Only the event kind and the issue id are taken from the body: the issue is read again through the Jira API and its case upserted, and a deleted issue marks its case removed-in-jira. Not enabled answers 404.",
+                "tags": [
+                    "jira-tempo-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{outcome}`: created, updated, unchanged, removed-in-jira or repeat.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "`{outcome}`: ignored, out-of-scope, not-visible or unknown-case; nothing was written.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "description": "`{outcome: disabled}`: the sync is not enabled.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "`{outcome: failed}`: the case could not be written.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Problem503"
+                    }
+                },
+                "security": []
+            }
         }
     },
     "components": {
@@ -3633,6 +3704,10 @@
         {
             "name": "verzuimloket",
             "description": "Push (register a Verzuimloket melding) + signed inbound DUO retour receiver"
+        },
+        {
+            "name": "jira-tempo-sync",
+            "description": "Keep Nextcloud in step with Jira Cloud and Tempo, one way."
         }
     ]
 }
