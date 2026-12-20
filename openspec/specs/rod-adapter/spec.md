@@ -127,6 +127,7 @@ even when translation fails internally (logged, never a 500).
 - GIVEN no active `type=rod` source
 - WHEN `POST /api/rod/berichten` is called
 - THEN HTTP 503 `not_configured` SHALL be returned, no envelope built
+- @e2e exclude covered by `tests/Unit/Controller/RodControllerTest.php::testBerichtenReportsNotConfiguredCleanly` (phpunit); POST berichten with no active rod source answers 503 not_configured; RodServiceTest::testResolveActiveSourceThrowsWhenNoneConfigured pins that resolution fails before any envelope is translated
 
 #### Scenario: an unsigned retour is rejected before any processing
 - GIVEN a `POST /api/rod/retour` request with a missing or invalid signature header
@@ -161,6 +162,7 @@ clean no-op.
 - WHEN `sendBericht()` is called
 - THEN a `rod_message` record SHALL be persisted with `status: failed` and `error` set
 - AND WHEN `RodRetryJob` next runs THEN `retryFailed()` SHALL re-attempt that record
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testAFailedSendIsPersistedFailedAndRetriedLater` (phpunit); a provider that throws RodProviderException leaves one rod_message with status failed, its error and kenmerk; the next retryFailed() sends the same kenmerk again and saves that record as sent
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed `rod_message` rows, one of which raises on retry
