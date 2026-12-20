@@ -41,6 +41,7 @@ existing behaviour for untraced call paths.
 - **WHEN** `CallService::call()` dispatches the test request
 - **THEN** no `ExecutionTraceContext` is present
 - **AND** no `execution_trace` object is created for that call
+- @e2e exclude covered by `tests/Unit/Service/SourceTestServiceTest.php::testResponseOutcome` (phpunit); the source test (what SourcesController::test runs) calls CallService::call exactly once with a null trace argument; SourceTestService holds no trace service, so no execution_trace can be written for it
 
 #### Notes
 
@@ -133,6 +134,7 @@ disconnected trace for the same logical execution.
 - **WHEN** the response is returned
 - **THEN** exactly one `execution_trace` object exists with `status:
   'success'` and every step recorded during the request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceBookkeepingTest.php::testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps` (phpunit); finalizeTrace on a 200 answer persists the trace exactly once, as success, carrying its rule, mapping and call steps
 
 #### Scenario: an approval-suspended execution's resume appends to the same trace
 

@@ -139,6 +139,7 @@ The status job MUST collect results and transport events once per live Berichten
 - WHEN the status job runs
 - THEN the result is not marked processed at the adapter
 - AND the next run applies it
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testAStatusIsAcknowledgedOnlyOnceStored` (phpunit); with the letter save failing, pollStatuses stores nothing, acknowledges nothing to the provider and dispatches nothing; the next run stores the status and acknowledges ref-1
 
 ### Requirement: A live Berichtenbox source has no inbound post (REQ-DPA-012)
 
