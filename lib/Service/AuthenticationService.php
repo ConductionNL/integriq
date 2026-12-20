@@ -320,10 +320,7 @@ class AuthenticationService implements AuthenticationServiceInterface {
 			$callConfig['form_params']['password'] = $configuration['password'];
 		} elseif ($configuration['authentication'] === 'basic_auth') {
 			// Guzzle reads the auth option positionally: [username, password].
-			$callConfig['auth'] = [
-				(string)$configuration['username'],
-				(string)$configuration['password'],
-			];
+			$callConfig['auth'] = [(string)$configuration['username'], (string)$configuration['password']];
 		}
 
 		return $callConfig;

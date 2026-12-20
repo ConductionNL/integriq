@@ -208,11 +208,7 @@ class DSOStatusService {
 
 		$this->logger->warning(
 			'DSO: status push returned non-2xx',
-			[
-				'verzoekId' => $run->requestId(),
-				'statusCode' => $statusCode,
-				'attempt' => $run->attempt,
-			]
+			['verzoekId' => $run->requestId(), 'statusCode' => $statusCode, 'attempt' => $run->attempt]
 		);
 
 		return false;

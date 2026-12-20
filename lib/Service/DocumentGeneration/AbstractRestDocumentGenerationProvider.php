@@ -430,9 +430,7 @@ abstract class AbstractRestDocumentGenerationProvider implements DocumentGenerat
 
 		$decoded = json_decode($raw, true);
 		if (is_array($decoded) === false) {
-			throw new DocumentGenerationException(
-				message: 'The ' . $this->getProviderId() . ' vendor answered something that is not JSON.'
-			);
+			throw new DocumentGenerationException(message: 'The ' . $this->getProviderId() . ' vendor answered something that is not JSON.');
 		}
 
 		return $decoded;

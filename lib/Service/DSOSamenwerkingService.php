@@ -193,11 +193,7 @@ class DSOSamenwerkingService {
 	private function failed(AdviesverzoekRun $run, \Exception $exception): array {
 		$this->logger->error(
 			'DSO-SWF: failed to send adviesverzoek',
-			[
-				'adviesverzoekId' => $run->adviesverzoekId,
-				'partnerOin' => $run->partnerOin(),
-				'error' => $exception->getMessage(),
-			]
+			['adviesverzoekId' => $run->adviesverzoekId, 'partnerOin' => $run->partnerOin(), 'error' => $exception->getMessage()]
 		);
 
 		return [
@@ -251,11 +247,7 @@ class DSOSamenwerkingService {
 	private function accepted(AdviesverzoekRun $run): array {
 		$this->logger->info(
 			'DSO-SWF: adviesverzoek sent successfully',
-			[
-				'adviesverzoekId' => $run->adviesverzoekId,
-				'partnerOin' => $run->partnerOin(),
-				'caseId' => $run->caseId(),
-			]
+			['adviesverzoekId' => $run->adviesverzoekId, 'partnerOin' => $run->partnerOin(), 'caseId' => $run->caseId()]
 		);
 
 		return [
@@ -320,13 +312,7 @@ class DSOSamenwerkingService {
 	 * @spec openspec/changes/archive/2026-06-14-dso-omgevingsloket/tasks.md#task-10
 	 */
 	private function refuseAdvies(string $caseId, string $field): array {
-		$this->logger->warning(
-			'DSO-SWF: received advies missing required field',
-			[
-				'caseId' => $caseId,
-				'field' => $field,
-			]
-		);
+		$this->logger->warning('DSO-SWF: received advies missing required field', [ 'caseId' => $caseId, 'field' => $field, ]);
 
 		return [
 			'stored' => false,

@@ -165,10 +165,7 @@ class LogDocumentGenerationProvider implements DocumentGenerationProviderInterfa
 		if (array_key_exists($providerJobId, $this->documents) === false) {
 			// Deliberately `failed`, not `unreachable`: this binding always
 			// answers, so "I have no such job" is an answer.
-			return RenderOutcome::failed(
-				detail: 'The log binding holds no render called ' . $providerJobId,
-				providerJobId: $providerJobId
-			);
+			return RenderOutcome::failed(detail: 'The log binding holds no render called ' . $providerJobId, providerJobId: $providerJobId);
 		}
 
 		return RenderOutcome::rendered(

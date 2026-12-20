@@ -95,10 +95,7 @@ class ConnectionHandoverEventHandler {
 			return $this->container->get(ConnectionHandoverService::class)->takeOver(sourceSlug: $slug, settings: $settings);
 		} catch (Throwable $e) {
 			// Only the class: a message could carry a handed-over value.
-			$this->logger->error(
-				'[integriq] connection handover failed',
-				['app' => 'integriq', 'errorClass' => get_class($e)]
-			);
+			$this->logger->error('[integriq] connection handover failed', ['app' => 'integriq', 'errorClass' => get_class($e)]);
 			return array_fill_keys(
 				array_keys(array_intersect_key($settings, ConnectionHandoverService::PLAIN_PARTS + ConnectionHandoverService::SECRET_PARTS)),
 				ConnectionHandoverService::FAILED

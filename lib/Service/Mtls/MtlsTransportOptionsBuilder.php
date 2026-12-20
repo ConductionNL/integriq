@@ -68,11 +68,7 @@ class MtlsTransportOptionsBuilder {
 			$caBundlePath = $this->writeSecureTempFile(baseFileName: 'mtls_caBundle', contents: $bundle->caBundlePem);
 		}
 
-		return new MtlsMaterializedFiles(
-			certificatePath: $certificatePath,
-			privateKeyPath: $privateKeyPath,
-			caBundlePath: $caBundlePath
-		);
+		return new MtlsMaterializedFiles(certificatePath: $certificatePath, privateKeyPath: $privateKeyPath, caBundlePath: $caBundlePath);
 
 	}//end materialize()
 

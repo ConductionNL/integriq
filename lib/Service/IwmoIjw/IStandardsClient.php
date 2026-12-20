@@ -207,11 +207,7 @@ class IStandardsClient implements IwmoIjwProviderInterface {
 		$request = new BerichtRequest(url: $this->baseUrl(sourceConfiguration: $sourceConfiguration) . self::DEFAULT_PATH);
 		$request->authConfig = (array)($sourceConfiguration['authentication'] ?? []);
 		$request->useMtls = $this->mtlsConfigResolver->isMtlsConfigured(authConfig: $request->authConfig);
-		$request->headers = [
-			'Content-Type' => 'application/xml',
-			'Accept' => 'application/xml, application/json',
-			'X-Berichttype' => $berichttype,
-		];
+		$request->headers = ['Content-Type' => 'application/xml', 'Accept' => 'application/xml, application/json', 'X-Berichttype' => $berichttype];
 		if ($request->useMtls === false) {
 			// Token mode (default) — unchanged from before this change.
 			$request->headers['Authorization'] = $this->buildAuthorizationHeader(sourceConfiguration: $sourceConfiguration);

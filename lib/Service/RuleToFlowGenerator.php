@@ -188,12 +188,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 		);
 
 		$rule = $this->reader->read(reference: $ruleReference, schema: 'rule', subject: 'rule', hint: $hint);
-		$endpoint = $this->reader->read(
-			reference: $endpointReference,
-			schema: 'endpoint',
-			subject: 'rule',
-			hint: $hint
-		);
+		$endpoint = $this->reader->read(reference: $endpointReference, schema: 'endpoint', subject: 'rule', hint: $hint);
 
 		return $this->generateFrom(rule: $rule, endpoint: $endpoint);
 	}//end generateFor()
@@ -399,10 +394,7 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 			$this->l10n->t(
 				'The endpoint\'s method is "%1$s": it changes no object, so no object event ever fires and '
 				. 'the generated flow would never start. Object triggers exist for %2$s.',
-				[
-					$this->scope->methodOf(endpoint: $endpoint),
-					implode(', ', $this->scope->writeMethods()),
-				]
+				[$this->scope->methodOf(endpoint: $endpoint), implode(', ', $this->scope->writeMethods())]
 			),
 		];
 	}//end eventRefusals()
