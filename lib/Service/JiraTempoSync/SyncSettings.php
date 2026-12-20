@@ -122,7 +122,7 @@ final class SyncSettings {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function cursor(string $read): ?string {
+	public function cursor(string $read): string|null {
 		$cursor = ($this->cursors()[$read] ?? null);
 		if (is_string($cursor) === false || $cursor === '') {
 			return null;
@@ -185,7 +185,7 @@ final class SyncSettings {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function polledAt(string $read=JiraTempoSyncRun::READ_ISSUES): ?int {
+	public function polledAt(string $read=JiraTempoSyncRun::READ_ISSUES): int|null {
 		$value = $this->appConfig->getValueString(AppIdentity::APP_ID, self::polledKey(read: $read), '');
 		if (ctype_digit($value) === false) {
 			return null;

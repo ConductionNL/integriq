@@ -50,5 +50,5 @@ interface CaseIndex {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function find(string $uuid): ?array;
+	public function find(string $uuid): array|null;
 }//end interface

@@ -257,7 +257,7 @@ final class TempoWorklogMapper {
 	 *
 	 * @return string|null The project key.
 	 */
-	private static function projectKeyOf(?string $issueKey): ?string {
+	private static function projectKeyOf(string|null $issueKey): string|null {
 		if ($issueKey === null || str_contains($issueKey, '-') === false) {
 			return null;
 		}
@@ -272,7 +272,7 @@ final class TempoWorklogMapper {
 	 *
 	 * @return string|null The timestamp, null when empty.
 	 */
-	private static function rfc3339(mixed $value): ?string {
+	private static function rfc3339(mixed $value): string|null {
 		if (is_string($value) === false || trim($value) === '') {
 			return null;
 		}

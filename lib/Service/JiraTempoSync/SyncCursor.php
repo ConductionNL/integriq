@@ -58,7 +58,7 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function start(?string $cursor): DateTimeImmutable {
+	public function start(string|null $cursor): DateTimeImmutable {
 		$moment = $this->parse(value: $cursor);
 		if ($moment === null) {
 			return new DateTimeImmutable(self::BACKFILL_FROM);
@@ -76,7 +76,7 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function seenUntil(?string $cursor): DateTimeImmutable {
+	public function seenUntil(string|null $cursor): DateTimeImmutable {
 		return ($this->parse(value: $cursor) ?? new DateTimeImmutable(self::BACKFILL_FROM));
 	}//end seenUntil()
 
@@ -94,7 +94,7 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function jql(?string $cursor, array $scope): string {
+	public function jql(string|null $cursor, array $scope): string {
 		$start  = $this->start(cursor: $cursor)->setTimezone(new DateTimeZone($scope['timeZone']));
 		$clause = sprintf('updated >= "%s"', $start->format('Y/m/d H:i'));
 		$keys   = array_values(array_filter($scope['projects'], static fn ($key): bool => preg_match('/^[A-Z][A-Z0-9_]*$/', (string)$key) === 1));
@@ -114,7 +114,7 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function tempoFrom(?string $cursor): string {
+	public function tempoFrom(string|null $cursor): string {
 		return $this->start(cursor: $cursor)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
 	}//end tempoFrom()
 
@@ -128,7 +128,7 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function later(?string $current, mixed $candidate): ?string {
+	public function later(string|null $current, mixed $candidate): string|null {
 		if (is_string($candidate) === false) {
 			return $current;
 		}
@@ -149,7 +149,7 @@ final class SyncCursor {
 	 *
 	 * @return bool True when the candidate does not move the cursor.
 	 */
-	private function notBefore(?string $current, DateTimeImmutable $next): bool {
+	private function notBefore(string|null $current, DateTimeImmutable $next): bool {
 		$now = $this->parse(value: $current);
 
 		return $now !== null && $now >= $next;
@@ -162,7 +162,7 @@ final class SyncCursor {
 	 *
 	 * @return DateTimeImmutable|null The parsed moment.
 	 */
-	private function parse(?string $value): ?DateTimeImmutable {
+	private function parse(string|null $value): DateTimeImmutable|null {
 		if (trim((string) $value) === '') {
 			return null;
 		}

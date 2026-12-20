@@ -147,7 +147,7 @@ final class HumaniqTimeEntryUpserter implements ObjectUpserter {
 	 *
 	 * @throws RuntimeException When humaniq refused or did not answer.
 	 */
-	private function outcome(?array $refusal, ?array $result): string {
+	private function outcome(array|null $refusal, array|null $result): string {
 		if ($refusal !== null) {
 			throw new RuntimeException('humaniq refused the time entry: ' . (string) ($refusal['code'] ?? 'unknown'));
 		}

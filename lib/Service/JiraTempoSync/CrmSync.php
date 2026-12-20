@@ -125,7 +125,7 @@ final class CrmSync {
 	 *
 	 * @return array<int, array<string, mixed>>|null The accounts.
 	 */
-	private function accounts(): ?array {
+	private function accounts(): array|null {
 		$accounts = [];
 		$offset   = 0;
 		do {
@@ -154,7 +154,7 @@ final class CrmSync {
 	 *
 	 * @return array<string, array<int, array<string, mixed>>>|null The comments.
 	 */
-	private function comments(array $issues): ?array {
+	private function comments(array $issues): array|null {
 		$reader   = new CaseNotes(reader: $this->reader, sink: $this->notes);
 		$comments = [];
 		foreach ($issues as $issue) {

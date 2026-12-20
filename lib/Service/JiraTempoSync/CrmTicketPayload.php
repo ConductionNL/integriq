@@ -95,7 +95,7 @@ final class CrmTicketPayload {
 		private readonly string $pipeline,
 		private readonly array $epics,
 		private readonly array $userMap,
-		private readonly ?CrmAssignees $assignees=null,
+		private readonly CrmAssignees|null $assignees=null,
 	) {
 		$this->values = new CrmValues();
 	}//end __construct()
@@ -176,7 +176,7 @@ final class CrmTicketPayload {
 	 *
 	 * @return array<string, mixed> The metadata.
 	 */
-	private function metadata(array $fields, string $key, string $project, ?string $slaPolicy): array {
+	private function metadata(array $fields, string $key, string $project, string|null $slaPolicy): array {
 		$metadata = ['externalKey' => $key, 'project' => $project, 'issueType' => (string)($fields['issuetype']['name'] ?? '')];
 		$wbso     = ($fields[self::F_WBSO] ?? null);
 		if ($this->values->falsy(value: $wbso) === false) {

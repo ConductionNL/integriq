@@ -297,7 +297,7 @@ final class JiraCaseTypes {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function status(string $slug, array $status): ?string {
+	public function status(string $slug, array $status): string|null {
 		$profile = $this->profile(slug: $slug);
 		$name    = ($status['name'] ?? null);
 		$dutch   = null;

@@ -42,7 +42,7 @@ final class PayloadDiff {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function change(?array $stored, array $fields): string {
+	public function change(array|null $stored, array $fields): string {
 		if ($stored === null) {
 			return self::CREATED;
 		}

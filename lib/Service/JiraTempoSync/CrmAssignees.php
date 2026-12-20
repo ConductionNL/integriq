@@ -90,7 +90,7 @@ final class CrmAssignees {
 	 * @param array<int, array<string, mixed>>      $jiraUsers     Jira users (`accountId`, `displayName`, `emailAddress`).
 	 * @param array<int, array<string, mixed>>|null $instanceUsers Instance accounts (`uid`, `email`, `displayName`), or null.
 	 */
-	public function __construct(array $jiraUsers, ?array $instanceUsers) {
+	public function __construct(array $jiraUsers, array|null $instanceUsers) {
 		foreach ($jiraUsers as $user) {
 			$accountId = (string)($user['accountId'] ?? '');
 			if ($accountId === '') {
@@ -134,7 +134,7 @@ final class CrmAssignees {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function uid(mixed $actor): ?string {
+	public function uid(mixed $actor): string|null {
 		if (is_array($actor) === false || $actor === []) {
 			return null;
 		}
@@ -177,7 +177,7 @@ final class CrmAssignees {
 	 *
 	 * @return string|null The uid.
 	 */
-	private function lookup(array $actor, string $accountId): ?string {
+	private function lookup(array $actor, string $accountId): string|null {
 		$email = trim((string)($actor['emailAddress'] ?? ''));
 		if ($email === '') {
 			$email = trim($this->emailOf[$accountId] ?? '');

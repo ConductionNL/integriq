@@ -66,7 +66,7 @@ final class OpenRegisterNoteSink implements NoteSink {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function post(string $caseUuid, string $message, ?string $userId): void {
+	public function post(string $caseUuid, string $message, string|null $userId): void {
 		$draft = new NoteDraft(objectUuid: $caseUuid, message: $message);
 		if ($userId === null) {
 			$this->notes->createNote(draft: $draft);
@@ -85,7 +85,7 @@ final class OpenRegisterNoteSink implements NoteSink {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-deliveries-only-name-what-changed-req-jts-010
 	 */
-	public function messages(string $caseUuid): ?array {
+	public function messages(string $caseUuid): array|null {
 		$messages = [];
 		$offset   = 0;
 		do {
@@ -109,7 +109,7 @@ final class OpenRegisterNoteSink implements NoteSink {
 	 *
 	 * @return list<array<string, mixed>>|null The notes, or null when the page cannot be read.
 	 */
-	private function page(string $caseUuid, int $offset): ?array {
+	private function page(string $caseUuid, int $offset): array|null {
 		try {
 			$query = new ObjectNotesQuery(objectUuid: $caseUuid, page: new ListQuery(limit: self::PAGE, offset: $offset));
 

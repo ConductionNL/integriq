@@ -83,7 +83,7 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 	 *
 	 * @return array<string, mixed>|null The stored fields.
 	 */
-	private function stored(string $uuid): ?array {
+	private function stored(string $uuid): array|null {
 		try {
 			$found = $this->objectService->find(id: $uuid, _rbac: false, _multitenancy: false);
 		} catch (Throwable) {

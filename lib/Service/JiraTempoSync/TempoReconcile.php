@@ -157,7 +157,7 @@ final class TempoReconcile {
 	 *
 	 * @return string|null `marked`, `restored` or `failed`; null when nothing changes.
 	 */
-	private function settle(array $entry): ?string {
+	private function settle(array $entry): string|null {
 		$wanted = self::REMOVED;
 		if (isset($this->pass['listed'][(string)$entry['id']]) === true) {
 			$wanted = self::ACTIVE;
@@ -204,7 +204,7 @@ final class TempoReconcile {
 	 *
 	 * @return array<string, true>|null Entry uuid => true.
 	 */
-	private function listedEntryIds(string $today): ?array {
+	private function listedEntryIds(string $today): array|null {
 		$read = (new TempoWorklogPager(reader: $this->reader, maxPages: 1000))->fetchAll(today: $today);
 		if ($read->complete === false) {
 			return null;

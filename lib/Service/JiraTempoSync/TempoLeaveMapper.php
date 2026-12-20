@@ -153,7 +153,7 @@ final class TempoLeaveMapper {
 	 *
 	 * @return string|null The leave type.
 	 */
-	private static function leaveType(array $worklog): ?string {
+	private static function leaveType(array $worklog): string|null {
 		foreach (($worklog['attributes']['values'] ?? []) as $value) {
 			if (is_array($value) === true && ($value['key'] ?? null) === '_Acount_' && is_string($value['value'] ?? null) === true) {
 				return self::LEAVE_ACCOUNTS[strtoupper($value['value'])] ?? null;

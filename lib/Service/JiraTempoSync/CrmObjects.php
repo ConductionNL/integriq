@@ -61,7 +61,7 @@ final class CrmObjects {
 		private readonly array $userMap,
 		private readonly array $customers,
 		private readonly array $pipelines,
-		private readonly ?CrmAssignees $assignees=null,
+		private readonly CrmAssignees|null $assignees=null,
 	) {
 	}//end __construct()
 
@@ -148,7 +148,7 @@ final class CrmObjects {
 	 *
 	 * @return string|null The kind.
 	 */
-	private function kindOf(string $project, string $type): ?string {
+	private function kindOf(string $project, string $type): string|null {
 		if ($project === self::LEAD_PROJECT && $type === 'Lead') {
 			return 'lead';
 		}
@@ -191,7 +191,7 @@ final class CrmObjects {
 	 *
 	 * @return string|null The name.
 	 */
-	private function organisationFor(array $issue): ?string {
+	private function organisationFor(array $issue): string|null {
 		$account = ($issue['fields'][self::F_ACCOUNT] ?? null);
 		if (is_array($account) === false || isset($account['id']) === false) {
 			return null;

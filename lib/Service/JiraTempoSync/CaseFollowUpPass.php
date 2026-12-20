@@ -55,8 +55,8 @@ final class CaseFollowUpPass {
 	 */
 	public function __construct(
 		private readonly CaseNotes $notes,
-		private readonly ?CaseWatchers $watchers,
-		private readonly ?DateTimeImmutable $after,
+		private readonly CaseWatchers|null $watchers,
+		private readonly DateTimeImmutable|null $after,
 		private readonly array $settings,
 	) {
 	}//end __construct()

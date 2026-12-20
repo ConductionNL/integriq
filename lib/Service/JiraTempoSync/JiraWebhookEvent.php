@@ -65,7 +65,7 @@ final class JiraWebhookEvent {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public static function fromPayload(array $payload): ?self {
+	public static function fromPayload(array $payload): self|null {
 		return (new self())->read(payload: $payload);
 	}//end fromPayload()
 
@@ -78,7 +78,7 @@ final class JiraWebhookEvent {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function read(array $payload): ?self {
+	public function read(array $payload): self|null {
 		$kind = self::kindOf(event: (string) ($payload['webhookEvent'] ?? ''));
 		if ($kind === null) {
 			return null;
@@ -94,7 +94,7 @@ final class JiraWebhookEvent {
 	 *
 	 * @return string|null The kind.
 	 */
-	private static function kindOf(string $event): ?string {
+	private static function kindOf(string $event): string|null {
 		foreach (self::KINDS as $prefix => $kind) {
 			if (str_starts_with($event, $prefix) === true) {
 				return $kind;

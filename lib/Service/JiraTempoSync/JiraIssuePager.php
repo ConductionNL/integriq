@@ -89,7 +89,7 @@ final class JiraIssuePager {
 	 *
 	 * @return PagedRead The read.
 	 */
-	private function pages(array $query, ?string $cursor): PagedRead {
+	private function pages(array $query, string|null $cursor): PagedRead {
 		[$items, $token] = [[], null];
 		for ($calls = 1; $calls <= $this->maxPages; $calls++) {
 			$answer = $this->reader->get(slug: self::SOURCE, endpoint: self::ENDPOINT, query: $query + array_filter(['nextPageToken' => $token]));
@@ -148,7 +148,7 @@ final class JiraIssuePager {
 	 *
 	 * @return string|null The token.
 	 */
-	private static function nextToken(array $body): ?string {
+	private static function nextToken(array $body): string|null {
 		$token = ($body['nextPageToken'] ?? null);
 		if (($body['isLast'] ?? false) === true || is_string($token) === false || $token === '') {
 			return null;
@@ -165,7 +165,7 @@ final class JiraIssuePager {
 	 *
 	 * @return string|null The new cursor.
 	 */
-	private static function latest(array $items, ?string $cursor): ?string {
+	private static function latest(array $items, string|null $cursor): string|null {
 		foreach ($items as $issue) {
 			$cursor = (new SyncCursor())->later(current: $cursor, candidate: ($issue['fields']['updated'] ?? null));
 		}

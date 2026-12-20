@@ -73,7 +73,7 @@ final class JiraCaseResult {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-closed-issue-gives-its-case-a-result-req-jts-014
 	 */
-	public function resultFor(array $issue, string $caseId): ?array {
+	public function resultFor(array $issue, string $caseId): array|null {
 		$fields = (array) ($issue['fields'] ?? []);
 		if (($fields['status']['statusCategory']['key'] ?? null) !== 'done') {
 			return null;

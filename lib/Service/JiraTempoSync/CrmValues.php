@@ -63,7 +63,7 @@ final class CrmValues {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function date(mixed $value): ?string {
+	public function date(mixed $value): string|null {
 		if ($this->falsy(value: $value) === true) {
 			return null;
 		}
@@ -80,7 +80,7 @@ final class CrmValues {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function datetime(mixed $value): ?string {
+	public function datetime(mixed $value): string|null {
 		if ($this->falsy(value: $value) === true || is_string($value) === false) {
 			return null;
 		}
@@ -176,7 +176,7 @@ final class CrmValues {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function actorUid(?CrmAssignees $assignees, array $userMap, mixed $actor): ?string {
+	public function actorUid(CrmAssignees|null $assignees, array $userMap, mixed $actor): string|null {
 		if ($assignees !== null) {
 			return $assignees->uid(actor: $actor);
 		}
@@ -211,7 +211,7 @@ final class CrmValues {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function orNull(mixed $value): ?string {
+	public function orNull(mixed $value): string|null {
 		if ((string)$value === '') {
 			return null;
 		}

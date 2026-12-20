@@ -265,7 +265,7 @@ final class JiraIssueCaseMapper {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public static function user(array $userMap, mixed $actor): ?string {
+	public static function user(array $userMap, mixed $actor): string|null {
 		if (is_array($actor) === false || $actor === []) {
 			return null;
 		}

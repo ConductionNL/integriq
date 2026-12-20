@@ -91,7 +91,7 @@ final class CrmLeadPayload {
 		private readonly array $channels,
 		private readonly array $epics,
 		private readonly array $userMap,
-		private readonly ?CrmAssignees $assignees=null,
+		private readonly CrmAssignees|null $assignees=null,
 	) {
 		$this->values = new CrmValues();
 	}//end __construct()
@@ -110,7 +110,7 @@ final class CrmLeadPayload {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function payload(array $issue, array $text, ?string $organisation, array $commentAuthors): array {
+	public function payload(array $issue, array $text, string|null $organisation, array $commentAuthors): array {
 		$fields = (array)($issue['fields'] ?? []);
 		$key    = (string)$issue['key'];
 		$status = (string)($fields['status']['name'] ?? '');
@@ -217,7 +217,7 @@ final class CrmLeadPayload {
 	 *
 	 * @return string|null The category.
 	 */
-	private function category(mixed $product): ?string {
+	private function category(mixed $product): string|null {
 		if (is_array($product) === false) {
 			return null;
 		}
@@ -255,7 +255,7 @@ final class CrmLeadPayload {
 	 *
 	 * @return string|null The name.
 	 */
-	private function source(mixed $channel): ?string {
+	private function source(mixed $channel): string|null {
 		$keys = $channel;
 		if (is_array($channel) === false) {
 			$keys = [];

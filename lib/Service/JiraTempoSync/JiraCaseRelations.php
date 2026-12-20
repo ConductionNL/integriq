@@ -158,7 +158,7 @@ final class JiraCaseRelations {
 	 *
 	 * @return string|null The case uuid, or null.
 	 */
-	private function caseOf(mixed $issueId, string $here, array $pending): ?string {
+	private function caseOf(mixed $issueId, string $here, array $pending): string|null {
 		if (is_scalar($issueId) === false || (string) $issueId === '') {
 			return null;
 		}

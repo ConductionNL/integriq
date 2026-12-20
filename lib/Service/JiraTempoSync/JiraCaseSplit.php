@@ -215,7 +215,7 @@ final class JiraCaseSplit {
 	 *
 	 * @return string|null The date, or null.
 	 */
-	private static function day(mixed $value): ?string {
+	private static function day(mixed $value): string|null {
 		if (is_string($value) === false || strlen($value) < 10) {
 			return null;
 		}

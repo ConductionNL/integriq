@@ -95,7 +95,7 @@ final class JiraCaseStatus {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-follows-the-jira-status-and-keeps-its-history-req-jts-012
 	 */
-	public static function packageStatus(mixed $name, mixed $category): ?string {
+	public static function packageStatus(mixed $name, mixed $category): string|null {
 		if (is_string($name) === true) {
 			$lower = strtolower(trim($name));
 			if (isset(self::BY_NAME[$lower]) === true) {

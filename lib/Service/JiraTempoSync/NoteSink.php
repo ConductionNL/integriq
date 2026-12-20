@@ -39,7 +39,7 @@ interface NoteSink {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function post(string $caseUuid, string $message, ?string $userId): void;
+	public function post(string $caseUuid, string $message, string|null $userId): void;
 
 	/**
 	 * The messages of the notes already on the case, oldest first.
@@ -54,5 +54,5 @@ interface NoteSink {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-deliveries-only-name-what-changed-req-jts-010
 	 */
-	public function messages(string $caseUuid): ?array;
+	public function messages(string $caseUuid): array|null;
 }//end interface

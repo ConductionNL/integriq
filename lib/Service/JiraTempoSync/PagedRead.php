@@ -45,9 +45,9 @@ final class PagedRead {
 	public function __construct(
 		public readonly array $items,
 		public readonly bool $complete,
-		public readonly ?string $cursor,
+		public readonly string|null $cursor,
 		public readonly int $calls,
-		public readonly ?int $retryAfter=null,
+		public readonly int|null $retryAfter=null,
 		public readonly string $error='',
 	) {
 	}//end __construct()

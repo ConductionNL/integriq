@@ -196,7 +196,7 @@ final class JiraTempoSyncRun {
 	 *
 	 * @return bool True when due.
 	 */
-	private static function due(bool $registered, ?int $polled): bool {
+	private static function due(bool $registered, int|null $polled): bool {
 		if ($registered === false || $polled === null) {
 			return true;
 		}
@@ -212,7 +212,7 @@ final class JiraTempoSyncRun {
 	 *
 	 * @return string|null The reason, or null.
 	 */
-	private function jiraRefuses(): ?string {
+	private function jiraRefuses(): string|null {
 		$answer = $this->reader->get(slug: JiraIssuePager::SOURCE, endpoint: self::JIRA_PROBE);
 		if ($answer['error'] !== '') {
 			return $answer['error'];
@@ -299,7 +299,7 @@ final class JiraTempoSyncRun {
 	 *
 	 * @return void
 	 */
-	private function advance(string $read, bool $complete, ?string $cursor, bool $dryRun): void {
+	private function advance(string $read, bool $complete, string|null $cursor, bool $dryRun): void {
 		if ($dryRun === true || $complete === false || $cursor === null) {
 			return;
 		}

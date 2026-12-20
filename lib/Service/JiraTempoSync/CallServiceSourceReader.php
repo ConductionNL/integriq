@@ -170,7 +170,7 @@ final class CallServiceSourceReader implements SourceReader, SourceWriter {
 	 *
 	 * @return integer|null Seconds, or null when the header is absent or a date.
 	 */
-	private static function retryAfter(array $headers): ?int {
+	private static function retryAfter(array $headers): int|null {
 		foreach ($headers as $name => $value) {
 			if (strtolower((string)$name) !== 'retry-after') {
 				continue;

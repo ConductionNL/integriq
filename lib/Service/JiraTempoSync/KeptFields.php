@@ -46,7 +46,7 @@ final class KeptFields {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function apply(?array $stored, array $fields, array $keep): array {
+	public function apply(array|null $stored, array $fields, array $keep): array {
 		if ($stored === null) {
 			return $fields;
 		}

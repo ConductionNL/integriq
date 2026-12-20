@@ -89,7 +89,7 @@ final class CaseWatchers {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-watchers-follow-the-case-req-jts-015
 	 */
-	public function users(array $issue): ?array {
+	public function users(array $issue): array|null {
 		if ((int) ($issue['fields']['watches']['watchCount'] ?? 0) === 0) {
 			return [];
 		}

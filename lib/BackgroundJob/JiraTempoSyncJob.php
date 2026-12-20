@@ -68,9 +68,9 @@ class JiraTempoSyncJob extends TimedJob {
 		ITimeFactory $time,
 		private readonly JiraTempoSyncRun $run,
 		private readonly LoggerInterface $logger,
-		private readonly ?CrmRead $crm=null,
-		private readonly ?JiraWebhookRegistration $webhook=null,
-		private readonly ?TempoWebhookRegistration $tempoWebhook=null,
+		private readonly CrmRead|null $crm=null,
+		private readonly JiraWebhookRegistration|null $webhook=null,
+		private readonly TempoWebhookRegistration|null $tempoWebhook=null,
 	) {
 		parent::__construct(time: $time);
 

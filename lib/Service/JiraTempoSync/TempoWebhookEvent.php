@@ -49,7 +49,7 @@ final class TempoWebhookEvent {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-arrive-by-webhook-req-jts-016
 	 */
-	public function read(string $body): ?array {
+	public function read(string $body): array|null {
 		$decoded = json_decode($body, true);
 		if (is_array($decoded) === false) {
 			return null;

@@ -117,7 +117,7 @@ final class CrmPayloads {
 	 *
 	 * @return array<string, mixed>|null The customer with a name, or null.
 	 */
-	private function customerOf(array $account): ?array {
+	private function customerOf(array $account): array|null {
 		$customer = $this->decoded(customer: ($account['customer'] ?? null));
 		if (is_array($customer) === false || (string)($customer['name'] ?? '') === '') {
 			return null;

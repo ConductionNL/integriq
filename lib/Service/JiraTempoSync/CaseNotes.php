@@ -165,7 +165,7 @@ final class CaseNotes {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function comments(array $issue): ?array {
+	public function comments(array $issue): array|null {
 		$embedded = (array)($issue['fields']['comment'] ?? []);
 		$comments = array_values(array_filter((array)($embedded['comments'] ?? []), 'is_array'));
 		$total    = (int)($embedded['total'] ?? count($comments));
@@ -183,7 +183,7 @@ final class CaseNotes {
 	 *
 	 * @return list<array<string, mixed>>|null The comments, or null on a failed page.
 	 */
-	private function paged(string $issueId): ?array {
+	private function paged(string $issueId): array|null {
 		$comments = [];
 		$read     = 0;
 		do {

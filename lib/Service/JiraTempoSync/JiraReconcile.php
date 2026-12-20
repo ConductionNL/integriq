@@ -160,7 +160,7 @@ final class JiraReconcile {
 	 *
 	 * @return array<string, true>|null Case uuid => true.
 	 */
-	private function listedCaseIds(array $projects): ?array {
+	private function listedCaseIds(array $projects): array|null {
 		$probe = $this->reader->get(slug: JiraIssuePager::SOURCE, endpoint: JiraTempoSyncRun::JIRA_PROBE);
 		if ($probe['error'] !== '' || is_string($probe['body']['accountId'] ?? null) === false) {
 			return null;

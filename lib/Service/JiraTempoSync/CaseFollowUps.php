@@ -55,7 +55,7 @@ final class CaseFollowUps {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-watchers-follow-the-case-req-jts-015
 	 */
-	public function pass(SourceReader $reader, array $settings, ?DateTimeImmutable $after=null): CaseFollowUpPass {
+	public function pass(SourceReader $reader, array $settings, DateTimeImmutable|null $after=null): CaseFollowUpPass {
 		$dryRun   = (($settings['dryRun'] ?? true) !== false);
 		$watchers = null;
 		if (($settings['watchers'] ?? true) !== false) {
