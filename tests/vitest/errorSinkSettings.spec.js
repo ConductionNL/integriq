@@ -165,6 +165,48 @@ describe('ErrorSinkSettings', () => {
 		expect(wrapper.vm.busy).toBe(false)
 	})
 
+	it('saves what is typed and picked in the form itself', async () => {
+		get.mockResolvedValue({ data: {} })
+		put.mockResolvedValue({ data: {} })
+		const wrapper = mount(ErrorSinkSettings)
+		await flushPromises()
+
+		const set = async (id, value) => {
+			byTestId(wrapper, id).vm.$emit('update:modelValue', value)
+			await flushPromises()
+		}
+		const kind = byTestId(wrapper, 'admin-errorsink-kind')
+		expect(kind.props('reduce')({ value: 'otlp-logs' })).toBe('otlp-logs')
+		expect(
+			byTestId(wrapper, 'admin-errorsink-level').props('reduce')({ value: 3 }),
+		).toBe(3)
+		await set('admin-errorsink-enabled', true)
+		await set('admin-errorsink-kind', 'otlp-logs')
+		await set('admin-errorsink-endpoint', 'https://collector.example/v1/logs')
+		await set('admin-errorsink-allow-local', true)
+		await set('admin-errorsink-level', 2)
+		await set('admin-errorsink-apps', ' integriq ,, keepiq ')
+		await set('admin-errorsink-credential', 'collector-login')
+		await set('admin-errorsink-header', 'X-Api-Key')
+
+		await byTestId(wrapper, 'admin-errorsink-save').trigger('click')
+		await flushPromises()
+
+		expect(put).toHaveBeenCalledWith(
+			'/apps/integriq/api/admin/errorsink',
+			expect.objectContaining({
+				enabled: true,
+				kind: 'otlp-logs',
+				endpoint: 'https://collector.example/v1/logs',
+				allowLocal: true,
+				minLevel: 2,
+				apps: ['integriq', 'keepiq'],
+				credentialName: 'collector-login',
+				headerName: 'X-Api-Key',
+			}),
+		)
+	})
+
 	it('shows the server reason when reading or saving fails', async () => {
 		get.mockRejectedValue({ response: { data: { error: 'Not allowed.' } } })
 		const wrapper = mount(ErrorSinkSettings)
