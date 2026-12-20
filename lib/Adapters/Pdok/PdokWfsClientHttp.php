@@ -225,12 +225,7 @@ final class PdokWfsClientHttp extends PdokWfsClient {
 	private function buildOgcFilter(array $filterFields): string {
 		$parts = [];
 		foreach ($filterFields as $name => $value) {
-			$safeName = htmlspecialchars((string)$name, ENT_XML1 | ENT_COMPAT, 'UTF-8');
-			$safeValue = htmlspecialchars((string)$value, ENT_XML1 | ENT_COMPAT, 'UTF-8');
-			$parts[] = '<fes:PropertyIsEqualTo xmlns:fes="http://www.opengis.net/fes/2.0">'
-				. '<fes:ValueReference>' . $safeName . '</fes:ValueReference>'
-				. '<fes:Literal>' . $safeValue . '</fes:Literal>'
-				. '</fes:PropertyIsEqualTo>';
+			$parts[] = $this->equalityTerm(name: (string)$name, value: (string)$value);
 		}
 
 		if (count($parts) === 1) {
@@ -239,5 +234,24 @@ final class PdokWfsClientHttp extends PdokWfsClient {
 
 		return '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:And>' . implode('', $parts) . '</fes:And></fes:Filter>';
 	}//end buildOgcFilter()
+
+	/**
+	 * One OGC property-equals term with both sides XML-escaped.
+	 *
+	 * @param string $name The property name.
+	 * @param string $value The literal to compare with.
+	 *
+	 * @return string The fes:PropertyIsEqualTo element.
+	 */
+	private function equalityTerm(string $name, string $value): string {
+		$safeName = htmlspecialchars($name, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+		$safeValue = htmlspecialchars($value, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+
+		return '<fes:PropertyIsEqualTo xmlns:fes="http://www.opengis.net/fes/2.0">'
+			. '<fes:ValueReference>' . $safeName . '</fes:ValueReference>'
+			. '<fes:Literal>' . $safeValue . '</fes:Literal>'
+			. '</fes:PropertyIsEqualTo>';
+
+	}//end equalityTerm()
 
 }//end class
