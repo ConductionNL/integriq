@@ -78,6 +78,7 @@ Before a letter is offered, the binding MUST ask `ValidateAbonnementen` for the 
 - WHEN dossiq sends a besluit to that BSN
 - THEN the event carries refusal code `not_subscribed`
 - AND the fake records no `POST messages`
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testANotSubscribedCitizenIsRefusedBeforeSending` (phpunit); with the subscription check answering false for the BSN the send is refused with CODE_NOT_SUBSCRIBED and deliver is never called
 
 #### Scenario: A WUS fault is a refusal, not a send
 - GIVEN the fake answers `ValidateAbonnementen` with an `ApplicationFault`

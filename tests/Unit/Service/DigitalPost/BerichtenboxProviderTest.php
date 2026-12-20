@@ -199,6 +199,8 @@ class BerichtenboxProviderTest extends TestCase {
 	/**
 	 * A citizen who is not subscribed is refused before anything is delivered.
 	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-citizen-who-is-not-subscribed-is-refused-before-sending
+	 *
 	 * @return void
 	 */
 	public function testANotSubscribedCitizenIsRefusedBeforeSending(): void {

@@ -332,6 +332,8 @@ class DigitalPostServiceTest extends TestCase {
 	 * A failed send keeps the letter, with its attachments, and reports the
 	 * provider's reason.
 	 *
+	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md#scenario-a-failed-send-keeps-the-letter
+	 *
 	 * @return void
 	 */
 	public function testAFailedSendKeepsTheLetterAndItsAttachments(): void {

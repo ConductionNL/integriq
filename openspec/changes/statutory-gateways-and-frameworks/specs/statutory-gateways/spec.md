@@ -76,6 +76,7 @@ routing through the existing delivery machinery rather than its own client.
 - GIVEN a GGK message missing a required element
 - WHEN it is sent
 - THEN validation refuses it, the failure names the element, and nothing is transmitted
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAnInvalidGgkMessageNeverLeaves` (phpunit); a GGK toewijzing without productCode is not delivered, not transmitted (transport send never called), and the reason names productCode
 
 ### Requirement: An electronic route declares the Wmebv obligations it meets (REQ-SG-004)
 
@@ -171,6 +172,7 @@ MUST NOT render as a default.
 - GIVEN a gateway entry with no jurisdiction declared
 - WHEN the overview renders
 - THEN the row reads `unknown` and is not silently shown as local
+- @e2e exclude covered by `tests/Unit/Gateway/GatewayRegistryTest.php::testAnUndeclaredJurisdictionReadsUnknown` (phpunit); an entry without jurisdiction renders in the overview as unknown with jurisdictionDeclared false
 
 ### Requirement: A WKPB restriction is registered through a gateway (REQ-SG-009)
 

@@ -139,6 +139,8 @@ class GatewayRegistryTest extends TestCase {
 	 * An undeclared jurisdiction reads `unknown`, and says it was never
 	 * declared, so it cannot be read as a checked answer.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-an-undeclared-jurisdiction-says-unknown
+	 *
 	 * @return void
 	 */
 	public function testAnUndeclaredJurisdictionReadsUnknown(): void {

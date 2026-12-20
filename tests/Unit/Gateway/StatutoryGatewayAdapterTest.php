@@ -84,6 +84,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	 * A GGK message missing a required element never leaves, and the refusal
 	 * names the element.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-an-invalid-message-never-leaves
+	 *
 	 * @return void
 	 */
 	public function testAnInvalidGgkMessageNeverLeaves(): void {
