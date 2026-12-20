@@ -36,6 +36,7 @@ use OCA\Integriq\Service\IssueTrackerSync\PublishCandidate;
 use OCA\Integriq\Service\IssueTrackerSync\RequestBudget;
 use OCA\Integriq\Service\OutboundContentGuard\DenylistSource;
 use OCA\Integriq\Service\OutboundContentGuard\OutboundContentGuard;
+use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IConfig;
@@ -245,4 +246,84 @@ final class CasePublisherTest extends TestCase {
 			$this->assertSame(expected: [], actual: $runner->run(caseIds: ['c-1']), message: $json);
 		}
 	}//end testTheRunnerDoesNothingWithoutAnAdapter()
+
+	/**
+	 * The runner end to end: App credential from the broker, an installation token, one issue
+	 * created for a ready case and its link saved; a case under review sends nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheRunnerPublishesAReadyCaseWithTheAppToken(): void {
+		$key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+		openssl_pkey_export($key, $pem);
+		$broker = new class((string) json_encode(['appId' => '123', 'installationId' => '456', 'privateKeyPem' => $pem])) {
+			/**
+			 * Constructor.
+			 *
+			 * @param string $secret The answer.
+			 */
+			public function __construct(private readonly string $secret) {
+			}//end __construct()
+
+			/**
+			 * The broker's resolve call.
+			 *
+			 * @param string $id    The credential id.
+			 * @param string $appId The calling app.
+			 *
+			 * @return string
+			 */
+			public function resolveInjectable(string $id, string $appId): string {
+				return $this->secret;
+			}//end resolveInjectable()
+		};
+		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+		$sent = [];
+		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$http->method('request')->willReturnCallback(
+			static function (string $method, string $url, array $options) use (&$sent): Response {
+				if (str_ends_with($url, '/access_tokens') === true) {
+					return new Response(status: 201, body: (string) json_encode(['token' => 'inst-token', 'expires_at' => gmdate('Y-m-d\TH:i:s\Z', (time() + 3600))]));
+				}
+
+				$sent[] = [$method, $url, $options['headers']['Authorization'] ?? null];
+				return new Response(status: 201, body: '{"number": 7, "html_url": "https://github.com/example-org/example-repo/issues/7", "state": "open"}');
+			}
+		);
+		$cases = [
+			'c-1' => ['title' => 'Export fails', 'description' => 'Clean body.', 'properties' => [['name' => 'publishTarget', 'value' => 'example-org/example-repo'], ['name' => 'publicatieStatus', 'value' => 'klaar']]],
+			'c-2' => ['title' => 'Login', 'description' => 'BSN 111222333', 'properties' => [['name' => 'publishTarget', 'value' => 'example-org/example-repo'], ['name' => 'publicatieStatus', 'value' => 'klaar']]],
+		];
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willReturnCallback(
+			static function (string $id) use ($cases): ObjectEntity {
+				$entity = new ObjectEntity();
+				$entity->setObject(object: $cases[$id]);
+				return $entity;
+			}
+		);
+		$saved = [];
+		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store->method('save')->willReturnCallback(
+			static function ($config, array $case) use (&$saved): string {
+				$saved[$case['id']] = $case['fields'];
+				return $case['id'];
+			}
+		);
+		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('{"repositories": ["example-org/example-repo"], "credentialId": "cred-1"}');
+		$logger   = $this->createMock(originalClassName: LoggerInterface::class);
+		$adapters = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $container), logger: $logger);
+		$runner   = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects);
+
+		$outcomes = $runner->run(caseIds: ['c-1', 'c-2'], http: $http);
+
+		$this->assertSame(expected: [CasePublisher::PUBLISHED, CasePublisher::NEEDS_REVIEW], actual: array_column($outcomes, 'outcome'));
+		$this->assertSame(expected: [['POST', 'https://api.github.com/repos/example-org/example-repo/issues', 'Bearer inst-token']], actual: $sent);
+		$this->assertSame(expected: 'github:example-org/example-repo#7', actual: $saved['c-1']['externalReference']);
+		$review = array_column($saved['c-2']['properties'], 'value', 'name');
+		$this->assertSame(expected: 'review-nodig', actual: $review['publicatieStatus']);
+		$this->assertSame(expected: 'BSN [REDACTED:bsn]', actual: $review['publicatieVoorstel']['body']);
+	}//end testTheRunnerPublishesAReadyCaseWithTheAppToken()
 }//end class
