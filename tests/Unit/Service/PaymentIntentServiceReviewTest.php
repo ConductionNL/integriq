@@ -251,6 +251,8 @@ class PaymentIntentServiceReviewTest extends TestCase {
 	 * A second refresh of an already captured payment emits nothing (REQ-PRV-002).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/live-payment-providers/spec.md#scenario-a-second-refresh-changes-nothing
 	 */
 	public function testASecondRefreshEmitsNothing(): void {
 		$record = $this->entity(

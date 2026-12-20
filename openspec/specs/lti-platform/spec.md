@@ -85,6 +85,7 @@ window) public keys as a JWKS document; `retired` keys MUST NOT appear.
   `previous` key
 - **AND** a token signed with the `previous` key before rotation SHALL still
   verify successfully against the published set
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiKeyServiceTest.php::testATokenSignedBeforeRotationVerifiesAgainstThePublishedSet` (phpunit); after rotation the published set holds both keys and a token signed with the old active key verifies (jose JWSVerifier) against its kid, not the new one
 
 #### Scenario: a retired key is removed from the published set
 
@@ -299,6 +300,7 @@ write the score directly into any consuming-app-owned register.
 - **WHEN** it is presented against a line-item endpoint under
   `lti_deployment` B (same `lti_tool` registration, different deployment)
 - **THEN** the request SHALL be rejected (HTTP 403)
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testCrossDeploymentAccessRejected` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: AGS outbound score publish and result read (Tool role) (REQ-LTI-008)
 
@@ -406,6 +408,7 @@ and `source` matching its own deployment.
   behaviour: zero matching subscriptions produces zero messages, not an
   error) and the consuming app SHALL simply not have received it until it
   subscribes
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testScoreReceivedSucceedsWithZeroSubscribers` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Registration trust gate — a Platform/Tool is unusable until an admin approves it (REQ-LTI-011)
 

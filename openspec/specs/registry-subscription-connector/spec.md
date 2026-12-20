@@ -75,6 +75,7 @@ A provider whose source names fields differently from a requesting schema MUST d
 - GIVEN a BRP change carrying `naam` and a field the `brpPerson` map does not list
 - WHEN the change is mapped to `brpPerson`
 - THEN only `name` is posted
+- @e2e exclude covered by `tests/Unit/Service/Registry/SourceFieldMapTest.php::testAMappedChangeRenamesAndDropsUnlistedFields` (phpunit); a BRP change mapped to brpPerson posts naam as name and drops aNummer, which the map does not list
 
 #### Scenario: An identity with no recorded target is posted once, unchanged
 - GIVEN an active subscription whose identity has no recorded target schema

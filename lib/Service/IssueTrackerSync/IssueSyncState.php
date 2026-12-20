@@ -41,6 +41,25 @@ final class IssueSyncState {
 	public const APP_CONFIG_PREFIX = 'issue_sync_state_';
 
 	/**
+	 * The app-config prefix of the case a just-published issue belongs to (REQ-ITS-010). With the
+	 * 40-character sha1 after it the key must stay within Nextcloud's 64-character app-config key
+	 * limit: the earlier `issue_sync_published_case_` made 66 and every real publish failed after
+	 * GitHub had created the issue, leaving the case unlinked.
+	 */
+	public const PUBLISHED_CASE_PREFIX = 'issue_sync_published_';
+
+	/**
+	 * The app-config prefix of the issue a case was published as, keyed by the case id, so a publish
+	 * retried after a failed case save links the case instead of creating a second issue.
+	 */
+	public const CASE_ISSUE_PREFIX = 'issue_sync_case_issue_';
+
+	/**
+	 * Nextcloud's maximum app-config key length.
+	 */
+	public const MAX_KEY_LENGTH = 64;
+
+	/**
 	 * The fields both directions carry (IssueCaseFields), in the issue's names.
 	 */
 	public const FIELDS = ['title', 'body', 'labels'];
@@ -199,6 +218,17 @@ final class IssueSyncState {
 
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::keyOf(reference: $reference), (string) json_encode($hashes), lazy: true);
 	}//end record()
+
+	/**
+	 * The links between published cases and the issues created from them (REQ-ITS-010).
+	 *
+	 * @return PublishedLinks
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function published(): PublishedLinks {
+		return new PublishedLinks(appConfig: $this->appConfig);
+	}//end published()
 
 	/**
 	 * Put a lost value on the case's audit trail.

@@ -63,14 +63,17 @@ The connector MUST create or update an agendapunt in iBabs linked to the uploade
 #### Scenario: Auto-select next collegevergadering
 - **WHEN** a voorstel is pushed to iBabs, the source configuration specifies auto-select for the next collegevergadering, and the connector creates the agendapunt
 - **THEN** the iBabs API is queried for upcoming vergaderingen, the next one is selected, and the agendapunt is created with the voorstel linked
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testAgendaItemGoesToTheNextUpcomingVergadering` (phpunit); the vergaderingen list is read, a past one skipped, and the agendapunt POSTed to the next upcoming one with the vergaderstuk id
 
 #### Scenario: Use behandelaar-selected vergadering
 - **WHEN** the behandelaar selects a specific vergadering for the voorstel and the connector creates the agendapunt
 - **THEN** it uses the selected vergadering ID from the zaak-eigenschap
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testAChosenVergaderingIsUsedWithoutReadingTheList` (phpunit); the given vergadering id is used for the agendapunt and the list is never read
 
 #### Scenario: No upcoming vergadering available
 - **WHEN** no upcoming vergadering exists in iBabs and the connector attempts to create an agendapunt
 - **THEN** a warning is logged and the sync record is set to "pending" until a vergadering becomes available
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testCreateAgendapuntNoVergaderingAvailable` (phpunit); with an empty vergaderingen list createAgendaItem logs the warning 'no upcoming vergadering found', creates no agendapunt and answers that the sync is set to pending
 
 ### Requirement: Besluit Retrieval from iBabs (REQ-RIS-004)
 

@@ -276,6 +276,7 @@ changed.
 - GIVEN a payment whose last outcome is already `captured`
 - WHEN it is refreshed again
 - THEN no second status event is emitted
+- @e2e exclude covered by `tests/Unit/Service/PaymentIntentServiceReviewTest.php::testASecondRefreshEmitsNothing` (phpunit); refreshing a payment whose lastOutcome is already captured answers noop and emits no CloudEvent
 
 #### Scenario: a user without the review action cannot refresh
 @e2e exclude an HTTP contract (POST /api/payments/{id}/refresh refused without payments.review, no provider call) with no screen of its own; the API check is Newman's job
@@ -337,11 +338,13 @@ The log provider MUST give each payment a checkout address on integriq's own san
 - THEN the payment is stored with status `paid` and outcome `captured`
 - AND one `nl.conduction.payment.status` event with outcome `captured` is emitted
 - AND the payer is redirected to `https://portal.example/done`
+- @e2e exclude covered by `tests/Unit/Service/Payment/SandboxPaymentSettlerTest.php::testAnOpenLogPaymentIsSettledAsPaid` (phpunit); settle stores paid/captured, emits one captured status event and answers the return address, without asking the provider
 
 #### Scenario: A second visit changes nothing
 - GIVEN a log-provider payment already settled through its checkout
 - WHEN the checkout is opened again
 - THEN no second status event is emitted and the payer is redirected again
+- @e2e exclude covered by `tests/Unit/Service/Payment/SandboxPaymentSettlerTest.php::testASecondVisitEmitsNoSecondEvent` (phpunit); a settled payment answers noop with no status event and the same return address
 
 #### Scenario: A live payment is never settled by the sandbox checkout
 @e2e exclude an HTTP contract (404 on the sandbox checkout route for a mollie payment, which stays unchanged) with no screen of its own; the API check is Newman's job

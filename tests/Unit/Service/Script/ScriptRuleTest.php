@@ -69,6 +69,9 @@ class ScriptRuleTest extends TestCase {
 		$this->assertSame(hash('sha256', 'return item'), $result['sourceHash']);
 	}
 
+	/**
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-script-never-sees-a-credential
+	 */
 	public function testTheRunnerGetsNoCredentialAndNoNetwork(): void {
 		$runner = $this->runner(fn (array $item) => $item);
 		(new ScriptRule($runner))->run('return item', $this->request(), 200, 16);
@@ -79,6 +82,9 @@ class ScriptRuleTest extends TestCase {
 		$this->assertSame('perItem', $sent['mode']);
 	}
 
+	/**
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-script-never-sees-a-credential
+	 */
 	public function testAScriptCannotAddACredentialOrChangeTheRoute(): void {
 		$runner = $this->runner(fn (array $item) => ['headers' => ['authorization' => 'Bearer other', 'x-a' => 'b'], 'method' => 'DELETE', 'path' => '/x', 'status' => 201] + $item);
 		$result = (new ScriptRule($runner))->run('return item', $this->request());

@@ -43,6 +43,9 @@ class SetupControllerTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-the-status-ids-match-the-manifest
+	 */
 	public function testStatusReportsEveryManifestStepId(): void {
 		$this->appConfig->method('getValueString')->willReturn('');
 		$this->demoData->method('listChoices')->willReturn([]);
@@ -266,6 +269,9 @@ class SetupControllerTest extends TestCase {
 		$this->assertFalse($response->getData()['success']);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-call-without-a-body-keeps-working
+	 */
 	public function testLoadReportsHowMuchLanded(): void {
 		$this->appConfig->method('getValueString')->willReturn('demo');
 		$this->demoData->method('install')
@@ -323,6 +329,9 @@ class SetupControllerTest extends TestCase {
 		return new SetupController($request, $this->appConfig, $this->logger, $this->demoData);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-the-operator-loads-a-dataset-from-its-card
+	 */
 	public function testTheCardPostsItsDatasetAndTheLoadRecordsTheChoice(): void {
 		// The card's Load button posts `{ dataset }` to the step's
 		// `loadAction`. Nothing was stored before: the card IS the choice.
@@ -349,6 +358,9 @@ class SetupControllerTest extends TestCase {
 		$this->assertSame(['demo_dataset' => 'demo', 'demo_data_decided' => 'installed'], $written);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-an-unknown-dataset-is-refused
+	 */
 	public function testAnUnknownPostedDatasetIsRefusedAndNothingLoads(): void {
 		$this->appConfig->method('getValueString')->willReturn('demo');
 		$this->demoData->method('listChoices')->willReturn([
@@ -361,9 +373,13 @@ class SetupControllerTest extends TestCase {
 		$response = $this->controllerPosting(['dataset' => 'atlantis'])->runAction('load-demo-data');
 
 		$this->assertSame(400, $response->getStatus());
+		$this->assertFalse($response->getData()['success']);
 		$this->assertStringContainsString('atlantis', $response->getData()['message']);
 	}
 
+	/**
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-failed-load-leaves-the-step-open
+	 */
 	public function testAFailedCardLoadStoresNothing(): void {
 		// The pick is recorded only after a successful load, so a failed card
 		// leaves the step open for an operator who asked for data.
@@ -377,6 +393,7 @@ class SetupControllerTest extends TestCase {
 		$response = $this->controllerPosting(['dataset' => 'demo'])->runAction('load-demo-data');
 
 		$this->assertSame(500, $response->getStatus());
+		$this->assertFalse($response->getData()['success']);
 	}
 
 	public function testTheAdr042ActionIdsAreAnswered(): void {

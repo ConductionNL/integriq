@@ -199,6 +199,8 @@ class BerichtenboxProviderTest extends TestCase {
 	/**
 	 * A citizen who is not subscribed is refused before anything is delivered.
 	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-citizen-who-is-not-subscribed-is-refused-before-sending
+	 *
 	 * @return void
 	 */
 	public function testANotSubscribedCitizenIsRefusedBeforeSending(): void {
@@ -214,6 +216,8 @@ class BerichtenboxProviderTest extends TestCase {
 
 	/**
 	 * A WUS fault is a refusal with the fault text, and nothing is delivered.
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-wus-fault-is-a-refusal-not-a-send
 	 *
 	 * @return void
 	 */
@@ -247,6 +251,8 @@ class BerichtenboxProviderTest extends TestCase {
 	/**
 	 * A category with no BerichtType is refused, naming the category.
 	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-category-with-no-berichttype-is-refused
+	 *
 	 * @return void
 	 */
 	public function testACategoryWithNoBerichtTypeIsRefused(): void {
@@ -261,6 +267,8 @@ class BerichtenboxProviderTest extends TestCase {
 
 	/**
 	 * A flagged instance with an incomplete source refuses, naming each missing value, and simulates nothing.
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-flagged-source-without-an-adapter-refuses-and-says-why
 	 *
 	 * @return void
 	 */

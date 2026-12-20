@@ -35,6 +35,8 @@ class EndpointIdFetchGuardTest extends TestCase {
 	 * A matching object passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-fetched-object-matching-the-fixed-filter-set-is-returned-normally
 	 */
 	public function testAnObjectMatchingTheFixedFiltersPasses(): void {
 		$this->assertTrue((new EndpointIdFetchGuard())->admits(['lifecycle' => 'published', 'title' => 'x'], ['lifecycle' => 'published']));
@@ -53,6 +55,8 @@ class EndpointIdFetchGuardTest extends TestCase {
 	 * No fixed filters admits everything.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-an-endpoint-with-no-declared-fixed-filter-set-is-unaffected
 	 */
 	public function testNoFixedFiltersAdmitsEverything(): void {
 		$this->assertTrue((new EndpointIdFetchGuard())->admits(['lifecycle' => 'draft'], []));

@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Mints GitHub App installation tokens for the issue-tracker sync.
+ * Mints GitHub App installation tokens for every consumer of a GitHub App connection.
  *
  * @category Service
- * @package  OCA\Integriq\Service\IssueTrackerSync
+ * @package  OCA\Integriq\Service\GitHubApp
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -18,7 +18,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\IssueTrackerSync;
+namespace OCA\Integriq\Service\GitHubApp;
 
 use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
@@ -33,6 +33,7 @@ use RuntimeException;
  * this object's memory until shortly before it expires; it is never stored or logged.
  *
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-a-github-app-connection-is-one-shared-credential-req-gha-001
  */
 final class GitHubAppTokenProvider {
 	/**

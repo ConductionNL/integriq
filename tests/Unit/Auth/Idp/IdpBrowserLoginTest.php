@@ -596,6 +596,12 @@ class IdpBrowserLoginTest extends TestCase {
 		$this->assertSame('12345678', $claims['sub']);
 		$this->assertSame('kvk', $claims['subType']);
 		$this->assertSame('000012345678', $claims['branch']);
+		$this->assertSame('gemeente-x', $claims['organisation']);
+		$this->assertSame('substantial', $claims['trust']);
+		$this->assertSame('eherkenning', $claims['provider']);
+		// Only the envelope reaches the consumer: nothing of the assertion does.
+		$this->assertStringNotContainsString('_eh1', $token);
+		$this->assertStringNotContainsString('urn:etoegang', $token);
 	}//end testAnEherkenningLoginCarriesItsBranch()
 
 	/**

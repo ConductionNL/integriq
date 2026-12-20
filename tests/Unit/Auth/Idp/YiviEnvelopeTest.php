@@ -515,6 +515,7 @@ class YiviEnvelopeTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#scenario-a-low-trust-yivi-login-does-not-open-a-substantial-form
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-the-assurance-floor-applies-to-the-government-providers-a-yivi-login-carries-its-registrations-trust-req-yivi-004
 	 */
 	public function testAYiviLoginCarriesItsRegistrationsTrust(): void {

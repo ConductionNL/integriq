@@ -89,6 +89,18 @@ interface IssueTrackerAdapter {
 	public function comment(array $issue, string $body): void;
 
 	/**
+	 * Create a new issue in a repository.
+	 *
+	 * @param string               $repository The repository, owner/name.
+	 * @param array<string, mixed> $fields     The tracker's field names: title, body, labels.
+	 *
+	 * @return TrackerIssue The created issue, with its number and URL.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function create(string $repository, array $fields): TrackerIssue;
+
+	/**
 	 * Parse a webhook delivery the caller has already verified (REQ-WHS-003).
 	 *
 	 * @param array<string, string> $headers The delivery's headers, names in any case.

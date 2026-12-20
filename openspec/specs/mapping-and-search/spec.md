@@ -167,12 +167,14 @@ registers via `RegisterMapper::findAll()`.
 - GIVEN a valid `inputObject`, `mapping`, a resolvable `schema` id, and `validation` true
 - WHEN `test()` runs with OpenRegister installed
 - THEN the response includes the mapped `resultObject`, `isValid`, and any `validationErrors`
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testAnInvalidResultReportsTheSchemaErrors` (phpunit); with a schema and validation true the answer carries the mapped resultObject, isValid false and the schema's validationErrors
 
 #### Scenario: Persist requires OpenRegister and an object field
 
 - GIVEN OpenRegister is not installed, OR the `object` field is missing
 - WHEN `saveObject()` runs
 - THEN it returns HTTP 412 (no OpenRegister) or HTTP 400 (missing object) respectively
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testSaveObjectWithoutOpenRegisterIs412` and `tests/Unit/Controller/MappingsControllerTest.php::testSaveObjectWithoutAnObjectIs400` (phpunit); 412 'OpenRegister is not installed' and 400 'Missing required `object` field'
 
 ### Requirement: Compile request filters into search queries and merge facets (REQ-005)
 
@@ -202,6 +204,7 @@ envelope.
 - GIVEN filters containing `_limit`, `_page`, and a domain field
 - WHEN `unsetSpecialQueryParams()` runs
 - THEN every `_`-prefixed key is removed and the domain field remains
+- @e2e exclude covered by `tests/Unit/Service/SearchServiceGoldenTest.php::testSpecialQueryParamsAreStrippedAndTheDomainFieldStays` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Facet counts are summed across sources
 
@@ -281,6 +284,7 @@ A mapping MAY list fields to unset. Integriq MUST remove every listed field from
 - GIVEN a pass-through mapping that unsets `interneNotitie`
 - WHEN a record with `interneNotitie` is mapped
 - THEN the output carries every other field and no `interneNotitie`
+- @e2e exclude covered by `tests/Unit/Service/MappingServiceExecuteGoldenTest.php::testAPassThroughMappingDropsTheUnsetInternalField` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A synchronization reads a CSV source response (REQ-MFL-001)
 
@@ -300,6 +304,7 @@ as a select of `json`, `jsonl`, `xml` and `csv`.
 - GIVEN a CSV row whose address field is quoted and holds a line break
 - WHEN it is decoded
 - THEN the row has one address value containing the line break
+- @e2e exclude covered by `tests/Unit/Service/Format/CsvCodecTest.php::testAQuotedLineBreakStaysOneField` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A mapping declares its output format (REQ-MFL-002)
 
@@ -319,6 +324,7 @@ next to the array, and the mapping detail page MUST show it.
 - GIVEN a mapping with `outputFormat: csv`, delimiter `;` and header on
 - WHEN it is rendered for two rows
 - THEN the text has a header line and two data lines separated by `;`
+- @e2e exclude covered by `tests/Unit/Service/Format/MappingOutputTest.php::testCsvWritesAHeaderAndOneLinePerRow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A synchronization sends the mapping's output format to an API target (REQ-MFL-003)
 

@@ -46,11 +46,13 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 - **THEN** the endpoint answers HTTP 503 with error `verzoek_not_stored` and no `status: ontvangen`
 - **AND** the reason is logged at error level with the verzoekId
 - **AND** no attachment job is queued
+- @e2e exclude covered by `tests/Unit/Controller/DSOControllerTest.php::testRefusedCreateAnswers503AndQueuesNothing` (phpunit); OpenRegister refuses the create: 503 verzoek_not_stored, no status, one error log naming the verzoekId, no job queued
 
 #### Scenario: No DSO connection configured
 - **GIVEN** no `dso-stam` consumer exists
 - **WHEN** a push arrives at the STAM endpoint
 - **THEN** the endpoint answers HTTP 503 with error `dso_connection_not_configured`, stores nothing, and notifies the administrators
+- @e2e exclude covered by `tests/Unit/Controller/DSOControllerTest.php::testAnUnusableConnectionAnswers503AndWritesNothing` (phpunit); data set 'no dso-stam consumer': 503 dso_connection_not_configured, nothing written, one administrator alert
 
 #### Scenario: A repeated delivery creates no second record
 - **GIVEN** a verzoek with verzoekId "dso-123" is stored with status `mapped`
@@ -109,6 +111,7 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 #### Scenario: Activiteiten array tagged with zaaktypen
 - **WHEN** a verzoek payload contains multiple activiteiten and the parser processes the activiteiten array
 - **THEN** each activiteit keeps its imowId, activityId, activityName and volgnr, is looked up in the `dso_activity_mapping` table, and is tagged with its zaaktypen
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testIngestMapsAnActiviteitOnItsImowId` (phpunit); an activiteit keeps its imowId, activityName and volgnr, is matched in the dso_activity_mapping table (matchedOn imowId, mappingRow) and gains that row's caseTypes; testIngestFallsBackOnTheActivityId covers a match on activityId
 
 #### Scenario: The old integriq code field still parses
 - **WHEN** a payload carries an activiteit with only a `code` field
@@ -139,6 +142,7 @@ The adapter MUST download every bijlage a DSO-verzoek references from DSO-LV in 
 - **WHEN** DSO-LV pushes a verzoek with bijlagen to the STAM endpoint
 - **THEN** the endpoint answers 202 once the request is saved
 - **AND** every entry in the request's `attachments` has status `pending` until the job has run
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testIngestQueuesTheDownloadOnlyWhenThereAreBijlagen` (phpunit); intake stores the verzoek with every bijlage as a pending attachment and only queues the download job, carrying the request's uuid; DSOControllerTest::testReceiveVerzoekPersistsViaIngestService pins the 202 once ingest has stored it
 
 #### Scenario: Bijlage download retried and flagged on failure
 - **WHEN** a bijlage download fails due to a network timeout and the job retries (up to 3 attempts with exponential backoff)
@@ -178,6 +182,7 @@ The adapter MUST validate the received verzoek against the DSO-LV STAM schema de
 #### Scenario: Invalid indieningsdatum format rejected
 - **WHEN** a verzoek contains an `indieningsdatum` in an invalid date format and date validation runs
 - **THEN** the adapter returns a format error specifying the expected ISO 8601 format
+- @e2e exclude covered by `tests/Unit/Service/DSOParserServiceTest.php::testAnInvalidIndieningsdatumIsAFormatErrorNamingIso8601` (phpunit); an otherwise valid verzoek with indieningsdatum 15-06-2024 validates to exactly one error: field indieningsdatum, error invalid_date_format, a message naming ISO 8601
 
 ### Requirement: Activiteiten-to-Zaaktype Mapping (REQ-DSO-010)
 

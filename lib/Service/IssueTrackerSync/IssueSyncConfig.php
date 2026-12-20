@@ -129,6 +129,13 @@ final class IssueSyncConfig {
 	public readonly array $statusMap;
 
 	/**
+	 * The owner of the private repositories a `private:<repo>` publish target names, null when none is set.
+	 *
+	 * @var string|null
+	 */
+	public readonly ?string $privateOwner;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
@@ -148,6 +155,7 @@ final class IssueSyncConfig {
 		$this->credentialId        = self::text(value: ($values['credentialId'] ?? null));
 		$this->backfillClosed      = (($values['backfillClosed'] ?? false) === true);
 		$this->statusMap           = self::states(value: ($values['statusMap'] ?? []));
+		$this->privateOwner        = self::text(value: ($values['privateOwner'] ?? null));
 	}//end __construct()
 
 	/**
@@ -179,7 +187,7 @@ final class IssueSyncConfig {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public static function fromArray(array $data): self {
-		$asGiven = array_intersect_key($data, array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed', 'statusMap']));
+		$asGiven = array_intersect_key($data, array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed', 'statusMap', 'privateOwner']));
 
 		return new self(
 			values: $asGiven + [

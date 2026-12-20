@@ -18,6 +18,7 @@ Integriq MUST store a service fetch as a `serviceFetch` object holding a source,
 #### Scenario: a non-admin cannot read a fetch's source
 - **WHEN** a user outside the admin group lists `serviceFetch` objects
 - **THEN** nothing is returned
+- @e2e exclude covered by `tests/Unit/Settings/ServiceFetchLockdownTest.php::testEveryVerbOnTheServiceFetchSchemaGrantsNoGroup` (phpunit); every verb on `serviceFetch` grants no group (OpenRegister admits administrators and refuses a verb with an empty rule list, and a non-admin cannot create, so cannot own, a fetch), so a non-admin listing returns nothing
 
 ### Requirement: An app calls a service fetch with inputs and gets mapped outputs (REQ-SF-002)
 
@@ -27,18 +28,22 @@ Integriq MUST offer `OCA\Integriq\Event\ServiceFetchRequestedEvent` carrying the
 - **WHEN** portaliq dispatches the command for `kadaster-eigenaar` with a BSN and a nummeraanduiding
 - **THEN** the result is `{ ok: true, outputs: { isEigenaar: true } }`
 - **AND** the call log line names app `portaliq` and fetch `kadaster-eigenaar` with the BSN redacted
+- @e2e exclude covered by `tests/Unit/Service/ServiceFetch/ServiceFetchServiceTest.php::testPortaliqChecksOwnershipAndGetsOnlyTheDeclaredOutputs` and `::testTheCallLogNamesAppAndFetchWithTheBsnRedacted` (phpunit); portaliq's command for kadaster-eigenaar answers ok true with only the declared outputs (isEigenaar true), and the call log line carries context app portaliq / fetch kadaster-eigenaar with neither the BSN nor the nummeraanduiding in it
 
 #### Scenario: an app that is not allowed
 - **WHEN** an app outside the fetch's `allowedApps` dispatches the command
 - **THEN** the refusal is `not-allowed` and no outside call is made
+- @e2e exclude covered by `tests/Unit/Service/ServiceFetch/ServiceFetchServiceTest.php::testRefusalsBeforeTheCallMakeNoOutsideCall` (phpunit); refusal not-allowed; the call service is never called
 
 #### Scenario: the outside service is down
 - **WHEN** the source answers 503 or its circuit breaker is open
 - **THEN** the refusal is `source-unavailable`, which portaliq shows as situation 4 of FormNotAvailable
+- @e2e exclude covered by `tests/Unit/Service/ServiceFetch/ServiceFetchServiceTest.php::testAnUnavailableOrSlowSourceIsRefused` (phpunit); refusal source-unavailable
 
 #### Scenario: a required input is missing
 - **WHEN** the command arrives without the required input `bsn`
 - **THEN** the refusal is `invalid-input` naming `bsn` and no outside call is made
+- @e2e exclude covered by `tests/Unit/Service/ServiceFetch/ServiceFetchServiceTest.php::testRefusalsBeforeTheCallMakeNoOutsideCall` (phpunit); refusal invalid-input with detail bsn; the call service is never called
 
 ### Requirement: A form designer can list the fetches an app may call (REQ-SF-003)
 

@@ -45,6 +45,7 @@ request as superseded, and open a new request with the new change set.
 - GIVEN an approval request whose source changed between preview and accept
 - WHEN the approver accepts
 - THEN no case type is written, the request shows superseded, and a new request shows the new changes
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceApprovalGateTest.php::testAnAcceptAfterTheSourceChangedWritesNothingAndAsksAgain` (phpunit); an accept whose previewed fingerprint no longer matches never calls updateTarget (0 created), marks the accepted request superseded by the new one, opens one new pending approval request for the current change set, and answers approval_superseded
 - e2e: `tests/e2e/inavigator-case-types.spec.ts`
 
 #### Scenario: an unchanged source is written as previewed

@@ -24,6 +24,7 @@ attribute not projected into the envelope.
 - WHEN a user completes eHerkenning authentication at level EH3 for a portal initiated by portaliq
 - THEN integriq verifies the assertion and issues a subject envelope with `sub` = the KvK number, `subType` = `kvk`, `provider` = `eherkenning`, `organisation` = `gemeente-x`, and `trust` = `substantial`
 - AND portaliq receives only the envelope, never the SAML assertion
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); sub, subType, provider, organisation and trust are asserted on the redeemed envelope and nothing of the assertion is in it
 
 #### Scenario: DigiD login never exposes the BSN downstream
 
@@ -60,6 +61,7 @@ different organisations.
 - WHEN a DigiD assertion containing a BSN is processed for organisation `gemeente-x`
 - THEN the envelope `sub` is `HMAC-SHA256(salt_gemeente-x, bsn)` computed in memory during that callback only
 - AND a later login by the same citizen for `gemeente-x` yields the same `sub`, while a login for `gemeente-y` yields a different `sub`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePseudonymIsStableWithinOneOrganisation` (phpunit); the salted HMAC-SHA256 pseudonym (64 hex, no BSN in it) is the same for one citizen in gemeente-x twice and different for gemeente-y
 
 ### Requirement: Trust levels map to the eIDAS-aligned vocabulary
 
@@ -206,6 +208,7 @@ leak one from.
 - GIVEN a callback carrying a raw assertion
 - WHEN the dormant adapter refuses it
 - THEN the logged context carries the provider, the call and the tenant, and no part of the payload
+- @e2e exclude covered by `tests/Unit/Auth/Idp/LogGovernmentIdpAdapterTest.php::testARefusedCallbackLogsWhoAskedAndNothingOfThePayload` and `::testARefusedStartLogsTheTenantAndConsumerOnly` (phpunit); the warning context is exactly provider, call, organisation, consumer; no BSN, NameID or encoded body in message or context
 
 ### Requirement: Configuration placement follows ADR-017 (Rules 1, 3, 7)
 
@@ -262,11 +265,13 @@ Integriq MUST offer a browser start address per provider that takes the organisa
 - GIVEN portaliq registered with the return address `https://portal.example.nl/portal/api/session/broker/callback`
 - WHEN the browser arrives at `/api/idp/digid/start` for organisation `gemeente-x`, trust `substantial`, with that address and a relay state
 - THEN a state is stored and the browser is sent to the identity provider
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerTest.php::testAnAcceptedStartRedirectsToTheIdentityProvider` and `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAStateAnswersOneCallback` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a return address that is not registered
 - GIVEN portaliq registered with one return address
 - WHEN the start is called with another address
 - THEN integriq's error page shows and the browser is not redirected
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerTest.php::testARefusedStartShowsTheErrorPageAndRedirectsNowhere` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The callback returns the browser with a one-time code (REQ-IDP-002)
 
@@ -282,12 +287,14 @@ The callback MUST read the assertion through the adapter bound to the registrati
 - GIVEN an assertion that answers no stored state
 - WHEN it reaches the callback
 - THEN it is refused and no code is issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnIdentityProviderInitiatedResponseIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a login below the floor is explained, not hidden
 - GIVEN a stored state for portaliq and a DigiD assertion at level Basis answering it
 - WHEN the callback runs
 - THEN no code is issued and integriq's refusal page names the level used and the level needed
 - AND its one action leads to portaliq's return address with `error=assurance_below_floor` and the relay state
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testEveryLevelBelowTheFloorIsRefusedWithTheWayBack` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A consuming app is registered with its return addresses (REQ-IDP-003)
 
@@ -307,6 +314,7 @@ When an eHerkenning assertion restricts the login to a branch, the envelope MUST
 - GIVEN an eHerkenning assertion for KvK 12345678 restricted to branch 000012345678
 - WHEN integriq mints the envelope
 - THEN the envelope carries `sub` 12345678, `subType` kvk and `branch` 000012345678
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Single-use artefacts refuse rather than degrade
 
@@ -333,6 +341,7 @@ the envelope. A read followed by a separate delete SHALL NOT be used.
 - **WHEN** a code issue is attempted
 - **THEN** it SHALL be refused with a reason naming the missing cache
 - **AND** no code SHALL be returned
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeCodeStoreTest.php::testWithoutACacheNoCodeIsIssued` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A code redeems exactly once
 
@@ -347,6 +356,7 @@ the envelope. A read followed by a separate delete SHALL NOT be used.
 - **GIVEN** an envelope that has been verified once
 - **WHEN** the same envelope is verified again
 - **THEN** it SHALL be refused
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testAnEnvelopeVerifiesExactlyOnce` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An unverifiable assurance level is configured, never guessed
 
@@ -373,3 +383,4 @@ which looks like nothing at all.
 - **WHEN** an assertion carries it
 - **THEN** no envelope SHALL be issued
 - **AND** the reason SHALL name the provider and the level, and nothing else off the assertion
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testAnUnknownLevelIsRefusedRatherThanLowered` (phpunit); backend behaviour with no browser surface

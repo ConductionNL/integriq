@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\Exchange;
 
 use InvalidArgumentException;
+use OCA\Integriq\Event\ExchangeJobRequestedEvent;
+use OCA\Integriq\EventListener\ExchangeJobRequestedListener;
 use OCA\Integriq\Exception\InvalidMessageStateException;
 use OCA\Integriq\Service\Exchange\ExchangeErrorCodeCatalogue;
 use OCA\Integriq\Service\Exchange\ExchangeJobService;
@@ -60,6 +62,13 @@ class ExchangeRejectionServiceTest extends TestCase {
 	private ExchangeRejectionService $service;
 
 	/**
+	 * The job service sharing the store with the rejection service.
+	 *
+	 * @var ExchangeJobService
+	 */
+	private ExchangeJobService $jobs;
+
+	/**
 	 * Set up an in-memory store.
 	 *
 	 * @return void
@@ -92,8 +101,8 @@ class ExchangeRejectionServiceTest extends TestCase {
 		$objects->method('findAll')->willReturn(['results' => [], 'total' => 0]);
 
 		$logger = $this->createMock(LoggerInterface::class);
-		$jobs = new ExchangeJobService($objects, new ExchangeTargetCatalogue(), $logger);
-		$this->service = new ExchangeRejectionService($objects, new ExchangeErrorCodeCatalogue($objects, $logger), $jobs);
+		$this->jobs    = new ExchangeJobService($objects, new ExchangeTargetCatalogue(), $logger);
+		$this->service = new ExchangeRejectionService($objects, new ExchangeErrorCodeCatalogue($objects, $logger), $this->jobs);
 
 	}//end setUp()
 
@@ -271,6 +280,60 @@ class ExchangeRejectionServiceTest extends TestCase {
 		$this->assertSame('failed', $this->service->translateStatus('something-else'));
 
 	}//end testAMigratedRejectionTranslatesItsStatus()
+
+	/**
+	 * A finished learniq job dispatched with its history lands as a disabled
+	 * job and one discarded dead letter pointing at it, through the listener
+	 * with the real job and rejection services on one store.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/exchange-jobs/spec.md#scenario-a-finished-learniq-job-is-migrated
+	 */
+	public function testAFinishedLearniqJobIsMigratedWithItsRejection(): void {
+		$event = new ExchangeJobRequestedEvent(
+			ownerApp: 'learniq',
+			target: 'bron-rod',
+			direction: 'export',
+			history: [
+				'legacyId' => 'legacy-7',
+				'status' => 'succeeded',
+				'finishedAt' => '2026-09-01T08:05:00+02:00',
+				'rejections' => [
+					[
+						'recordId' => 'lp-1',
+						'sourceKind' => 'learner-profile',
+						'errorCode' => 'BRON-201',
+						'status' => 'waived',
+						'waivedBy' => 'admin',
+						'waiveReason' => 'Double enrolment corrected at the other school.',
+					],
+				],
+			]
+		);
+
+		$listener = new ExchangeJobRequestedListener(
+			jobs: $this->jobs,
+			rejections: $this->service,
+			logger: $this->createMock(LoggerInterface::class)
+		);
+		$listener->handle($event);
+
+		$jobIds = array_keys(array_filter($this->schemaOf, fn (string $schema): bool => $schema === ExchangeJobService::SCHEMA_JOB));
+		$letters = array_keys(array_filter($this->schemaOf, fn (string $schema): bool => $schema === ExchangeRejectionService::SCHEMA));
+		$this->assertCount(1, $jobIds);
+		$this->assertCount(1, $letters);
+
+		$job = $this->store[$jobIds[0]];
+		$this->assertFalse($job['isEnabled'], 'A finished migrated job never runs.');
+		$this->assertSame('succeeded', $job['exchangeStatus']);
+		$this->assertSame('legacy-7', $job['migratedFrom']);
+
+		$letter = $this->store[$letters[0]];
+		$this->assertSame($jobIds[0], $letter['exchangeJob']);
+		$this->assertSame('discarded', $letter['status']);
+
+	}//end testAFinishedLearniqJobIsMigratedWithItsRejection()
 
 	/**
 	 * A rejection that is not an exchange rejection is not found.

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
 # SPDX-License-Identifier: EUPL-1.2
 
-"""A mock of GitHub code search for integriq's live tests.
+"""A mock of GitHub code search and issue creation for integriq's live tests.
 
 Replays the shapes GitHub's REST API really sends for
 `GET /search/code` (as of API version 2022-11-28): the JSON body
@@ -11,10 +11,26 @@ RFC 5988 `Link` header with `rel="next"` and `rel="last"`, and the
 does: HTTP 403 with `X-RateLimit-Remaining: 0` and a `X-RateLimit-Reset`
 in epoch seconds.
 
+For publishing a case as a new issue (case-publish-to-github, REQ-ITS-010) it
+also answers the two calls a GitHub App installation makes:
+`POST /app/installations/{id}/access_tokens` (201, a `ghs_` token that
+expires in an hour) and `POST /repos/{owner}/{repo}/issues` (201, the
+created issue in the shape GitHub returns, numbered from ISSUE_START).
+Nothing is sent anywhere: the mock only records what it received. Point
+integriq at it with the test-only system value
+`occ config:system:set integriq.github_api_base_override --value=http://127.0.0.1:8080`
+(honoured for a loopback host only).
+
 Standard library only. Control endpoints (not part of GitHub):
 
-  POST /__reset?limit=N   reset the quota to N requests (default LIMIT)
+  POST /__reset?limit=N   reset the quota to N requests (default LIMIT),
+                          the request log and the created issues
   GET  /__requests        the requests served so far, as JSON
+  GET  /__issues          the issues created so far, with the body received
+  GET  /__app-key         a throwaway GitHub App credential (appId,
+                          installationId, privateKeyPem) generated with
+                          openssl when the mock starts, so a test can store
+                          it in the credential broker; no key is committed
 
 Environment: PORT (8080), LIMIT (10, GitHub's code search per minute),
 TOTAL (25 repositories in the corpus), WINDOW (60 seconds until reset).
@@ -22,6 +38,7 @@ TOTAL (25 repositories in the corpus), WINDOW (60 seconds until reset).
 
 import json
 import os
+import subprocess
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -30,6 +47,7 @@ PORT = int(os.environ.get("PORT", "8080"))
 LIMIT = int(os.environ.get("LIMIT", "10"))
 TOTAL = int(os.environ.get("TOTAL", "25"))
 WINDOW = int(os.environ.get("WINDOW", "60"))
+ISSUE_START = int(os.environ.get("ISSUE_START", "1001"))
 
 # Real repositories that publish a publiccode.yml, so a follow-up fetch from
 # raw.githubusercontent.com finds an actual file for the first two.
@@ -39,7 +57,49 @@ KNOWN = [
     ("italia", "publiccode-editor", "master"),
 ]
 
-state = {"remaining": LIMIT, "reset": int(time.time()) + WINDOW, "log": []}
+state = {"remaining": LIMIT, "reset": int(time.time()) + WINDOW, "log": [], "issues": []}
+
+
+def app_key():
+    """A throwaway App credential; the mock never checks the JWT it signs."""
+    if "app_key" not in state:
+        pem = subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"],
+                             check=True, capture_output=True, text=True).stdout
+        state["app_key"] = {"appId": "123456", "installationId": "7890123", "privateKeyPem": pem}
+    return state["app_key"]
+
+
+def iso(epoch):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(epoch))
+
+
+def created_issue(owner, repo, fields, number):
+    """The 201 body GitHub returns for `POST /repos/{owner}/{repo}/issues`."""
+    full = "%s/%s" % (owner, repo)
+    now = iso(int(time.time()))
+    labels = []
+    for i, label in enumerate(fields.get("labels") or []):
+        name = label.get("name") if isinstance(label, dict) else str(label)
+        labels.append({"id": 7000 + i, "name": name, "color": "ededed", "default": False})
+    return {
+        "url": "https://api.github.com/repos/%s/issues/%d" % (full, number),
+        "html_url": "https://github.com/%s/issues/%d" % (full, number),
+        "id": 900000 + number,
+        "node_id": "I_kwDOmock%06d" % number,
+        "number": number,
+        "title": fields.get("title", ""),
+        "user": {"login": "integriq-mock[bot]", "id": 4242, "type": "Bot"},
+        "labels": labels,
+        "state": "open",
+        "state_reason": None,
+        "assignees": [],
+        "milestone": None,
+        "comments": 0,
+        "created_at": now,
+        "updated_at": now,
+        "closed_at": None,
+        "body": fields.get("body"),
+    }
 
 
 def corpus():
@@ -109,17 +169,56 @@ class Handler(BaseHTTPRequestHandler):
             state["remaining"] = limit
             state["reset"] = int(time.time()) + WINDOW
             state["log"] = []
+            state["issues"] = []
             return self.send_json(200, {"remaining": limit, "reset": state["reset"]})
-        return self.send_json(404, {"message": "Not Found"})
+
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length > 0 else b""
+        self.record()
+        parts = [p for p in url.path.split("/") if p]
+
+        if self.headers.get("Authorization") is None:
+            return self.send_json(401, {"message": "Requires authentication",
+                                        "documentation_url": "https://docs.github.com/rest"})
+
+        # POST /app/installations/{id}/access_tokens
+        if len(parts) == 4 and parts[0] == "app" and parts[1] == "installations" and parts[3] == "access_tokens":
+            expires = int(time.time()) + 3600
+            return self.send_json(201, {"token": "ghs_mock%s" % parts[2], "expires_at": iso(expires),
+                                        "permissions": {"issues": "write", "metadata": "read"},
+                                        "repository_selection": "selected"})
+
+        # POST /repos/{owner}/{repo}/issues
+        if len(parts) == 4 and parts[0] == "repos" and parts[3] == "issues":
+            try:
+                fields = json.loads(raw or b"{}")
+            except ValueError:
+                return self.send_json(400, {"message": "Problems parsing JSON"})
+            if not isinstance(fields, dict) or not str(fields.get("title") or "").strip():
+                return self.send_json(422, {"message": "Validation Failed",
+                                            "errors": [{"resource": "Issue", "code": "missing_field", "field": "title"}]})
+            issue = created_issue(parts[1], parts[2], fields, ISSUE_START + len(state["issues"]))
+            state["issues"].append({"repository": "%s/%s" % (parts[1], parts[2]), "number": issue["number"],
+                                    "title": issue["title"], "body": issue["body"], "labels": fields.get("labels") or []})
+            return self.send_json(201, issue, {"Location": issue["url"]})
+
+        return self.send_json(404, {"message": "Not Found", "documentation_url": "https://docs.github.com/rest"})
+
+    def record(self):
+        state["log"].append({"method": self.command, "path": self.path, "at": int(time.time()),
+                             "authorization": "present" if self.headers.get("Authorization") else "absent",
+                             "apiVersion": self.headers.get("X-GitHub-Api-Version")})
 
     def do_GET(self):
         url = urlparse(self.path)
         if url.path == "/__requests":
             return self.send_json(200, state["log"])
+        if url.path == "/__issues":
+            return self.send_json(200, state["issues"])
+        if url.path == "/__app-key":
+            return self.send_json(200, app_key())
 
-        state["log"].append({"path": self.path, "at": int(time.time()),
-                             "authorization": "present" if self.headers.get("Authorization") else "absent",
-                             "apiVersion": self.headers.get("X-GitHub-Api-Version")})
+        self.record()
 
         # GitHub refills the quota when the window ends.
         if int(time.time()) >= state["reset"]:
@@ -168,4 +267,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    ThreadingHTTPServer((os.environ.get("HOST", "0.0.0.0"), PORT), Handler).serve_forever()
