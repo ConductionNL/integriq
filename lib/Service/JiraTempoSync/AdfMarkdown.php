@@ -61,32 +61,36 @@ final class AdfMarkdown {
 	 * @return string The Markdown.
 	 */
 	private function render(mixed $node, int $depth): string {
-		if ($node === null) {
-			return '';
-		}
-
-		if (is_string($node) === true) {
-			return $node;
-		}
-
 		if (is_array($node) === false) {
 			return $this->scalar(node: $node);
 		}
 
 		if (array_is_list($node) === true) {
-			$out = '';
-			foreach ($node as $child) {
-				$out .= $this->render(node: $child, depth: $depth);
-			}
-
-			return $out;
+			return $this->renderAll(nodes: $node, depth: $depth);
 		}
 
 		return $this->element(node: $node, depth: $depth);
 	}//end render()
 
 	/**
-	 * A scalar as text; anything else as ''.
+	 * Nodes as Markdown, concatenated.
+	 *
+	 * @param array<int,mixed> $nodes The nodes.
+	 * @param int              $depth The list depth.
+	 *
+	 * @return string The Markdown.
+	 */
+	private function renderAll(array $nodes, int $depth): string {
+		$out = '';
+		foreach ($nodes as $child) {
+			$out .= $this->render(node: $child, depth: $depth);
+		}
+
+		return $out;
+	}//end renderAll()
+
+	/**
+	 * A string or other scalar as text; null and anything else as ''.
 	 *
 	 * @param mixed $node The value.
 	 *
@@ -109,11 +113,20 @@ final class AdfMarkdown {
 	 * @return string The Markdown.
 	 */
 	private function element(array $node, int $depth): string {
-		$type    = (string)($node['type'] ?? '');
-		$attrs   = (array)($node['attrs'] ?? []);
-		$content = (array)($node['content'] ?? []);
+		return $this->inline(node: $node) ?? $this->block(node: $node, depth: $depth);
+	}//end element()
 
-		return match ($type) {
+	/**
+	 * An element that renders without its children, or null for any other.
+	 *
+	 * @param array<string,mixed> $node The element.
+	 *
+	 * @return string|null The Markdown, or null.
+	 */
+	private function inline(array $node): string|null {
+		$attrs = (array)($node['attrs'] ?? []);
+
+		return match ((string)($node['type'] ?? '')) {
 			'text' => $this->marks(text: (string)($node['text'] ?? ''), marks: (array)($node['marks'] ?? [])),
 			'hardBreak' => "  \n",
 			'mention' => '@' . ltrim((string)($attrs['text'] ?? ''), '@'),
@@ -121,17 +134,33 @@ final class AdfMarkdown {
 			'inlineCard' => (string)($attrs['url'] ?? ''),
 			'blockCard', 'embedCard' => (string)($attrs['url'] ?? '') . "\n\n",
 			'media', 'mediaInline' => '[attachment: ' . $this->mediaName(attrs: $attrs) . ']',
-			'mediaSingle', 'mediaGroup', 'paragraph' => $this->render(node: $content, depth: $depth) . "\n\n",
-			'heading' => $this->heading(attrs: $attrs, content: $content, depth: $depth),
-			'bulletList', 'orderedList' => $this->listing(ordered: ($type === 'orderedList'), attrs: $attrs, content: $content, depth: $depth),
-			'listItem' => '- ' . trim($this->render(node: $content, depth: $depth)) . "\n",
-			'codeBlock' => $this->code(attrs: $attrs, content: $content),
-			'blockquote', 'panel' => $this->quote(inner: trim($this->render(node: $content, depth: $depth))),
 			'rule' => "---\n\n",
+			default => null,
+		};
+	}//end inline()
+
+	/**
+	 * An element drawn from its children.
+	 *
+	 * @param array<string,mixed> $node  The element.
+	 * @param int                 $depth The list depth.
+	 *
+	 * @return string The Markdown.
+	 */
+	private function block(array $node, int $depth): string {
+		$content = $this->contentOf(node: $node);
+
+		return match ((string)($node['type'] ?? '')) {
+			'mediaSingle', 'mediaGroup', 'paragraph' => $this->render(node: $content, depth: $depth) . "\n\n",
+			'heading' => $this->heading(node: $node, depth: $depth),
+			'bulletList', 'orderedList' => $this->listing(node: $node, depth: $depth),
+			'listItem' => '- ' . trim($this->render(node: $content, depth: $depth)) . "\n",
+			'codeBlock' => $this->code(attrs: (array)($node['attrs'] ?? []), content: $content),
+			'blockquote', 'panel' => $this->quote(inner: trim($this->render(node: $content, depth: $depth))),
 			'table' => $this->table(content: $content),
 			default => $this->render(node: $content, depth: $depth),
 		};
-	}//end element()
+	}//end block()
 
 	/**
 	 * Inline marks as Markdown; colour, underline and sub/sup stay plain.
@@ -147,27 +176,51 @@ final class AdfMarkdown {
 		}
 
 		$link = null;
-		foreach ($marks as $mark) {
-			if (is_array($mark) === false) {
+		foreach (array_filter($marks, 'is_array') as $mark) {
+			if (($mark['type'] ?? null) === 'link') {
+				$link = ($mark['attrs']['href'] ?? null);
 				continue;
 			}
 
-			match ($mark['type'] ?? null) {
-				'code' => $text = '`' . $text . '`',
-				'strong' => $text = '**' . $text . '**',
-				'em' => $text = '*' . $text . '*',
-				'strike' => $text = '~~' . $text . '~~',
-				'link' => $link = ($mark['attrs']['href'] ?? null),
-				default => null,
-			};
+			$text = $this->wrap(text: $text, type: ($mark['type'] ?? null));
 		}
 
+		return $this->linked(text: $text, link: $link);
+	}//end marks()
+
+	/**
+	 * Text wrapped in the Markdown of one inline mark; other marks leave it plain.
+	 *
+	 * @param string $text The text.
+	 * @param mixed  $type The mark type.
+	 *
+	 * @return string The wrapped text.
+	 */
+	private function wrap(string $text, mixed $type): string {
+		return match ($type) {
+			'code' => '`' . $text . '`',
+			'strong' => '**' . $text . '**',
+			'em' => '*' . $text . '*',
+			'strike' => '~~' . $text . '~~',
+			default => $text,
+		};
+	}//end wrap()
+
+	/**
+	 * Text as a Markdown link, or as is without a usable href.
+	 *
+	 * @param string $text The text.
+	 * @param mixed  $link The href.
+	 *
+	 * @return string The text or link.
+	 */
+	private function linked(string $text, mixed $link): string {
 		if (is_string($link) === false || $link === '') {
 			return $text;
 		}
 
 		return '[' . $text . '](' . $link . ')';
-	}//end marks()
+	}//end linked()
 
 	/**
 	 * An emoji as its text, else its short name.
@@ -204,58 +257,80 @@ final class AdfMarkdown {
 	/**
 	 * A heading, level 1 to 6.
 	 *
-	 * @param array<string,mixed> $attrs   The heading attributes.
-	 * @param array<int,mixed>    $content The heading content.
-	 * @param int                 $depth   The list depth.
+	 * @param array<string,mixed> $node  The heading element.
+	 * @param int                 $depth The list depth.
 	 *
 	 * @return string The Markdown heading.
 	 */
-	private function heading(array $attrs, array $content, int $depth): string {
+	private function heading(array $node, int $depth): string {
+		$attrs = (array)($node['attrs'] ?? []);
 		$level = min(max((int)($attrs['level'] ?? 1), 1), 6);
 
-		return str_repeat('#', $level) . ' ' . trim($this->render(node: $content, depth: $depth)) . "\n\n";
+		return str_repeat('#', $level) . ' ' . trim($this->render(node: $this->contentOf(node: $node), depth: $depth)) . "\n\n";
 	}//end heading()
 
 	/**
 	 * A bullet or numbered list; nested lists indent three spaces.
 	 *
-	 * @param bool                $ordered Whether the list is numbered.
-	 * @param array<string,mixed> $attrs   The list attributes (`order`).
-	 * @param array<int,mixed>    $content The list items.
-	 * @param int                 $depth   The list depth.
+	 * @param array<string,mixed> $node  The list element.
+	 * @param int                 $depth The list depth.
 	 *
 	 * @return string The Markdown list.
 	 */
-	private function listing(bool $ordered, array $attrs, array $content, int $depth): string {
-		$start = (int)($attrs['order'] ?? 1);
+	private function listing(array $node, int $depth): string {
+		$items   = array_values($this->contentOf(node: $node));
+		$markers = $this->markers(node: $node, count: count($items));
+		$lines   = [];
+		foreach ($items as $index => $item) {
+			$lines[] = $markers[$index] . ' ' . $this->listBody(item: $item, depth: ($depth + 1));
+		}
+
+		if ($depth === 0) {
+			return implode("\n", $lines) . "\n\n";
+		}
+
+		return implode("\n", $lines) . "\n";
+	}//end listing()
+
+	/**
+	 * The item markers of a list: `-`, or numbers from its `order` (0 counts as 1).
+	 *
+	 * @param array<string,mixed> $node  The list element.
+	 * @param int                 $count The number of items.
+	 *
+	 * @return array<int,string> One marker per item.
+	 */
+	private function markers(array $node, int $count): array {
+		if (($node['type'] ?? '') !== 'orderedList') {
+			return array_fill(0, $count, '-');
+		}
+
+		$start = (int)(((array)($node['attrs'] ?? []))['order'] ?? 1);
 		if ($start === 0) {
 			$start = 1;
 		}
 
-		$lines = [];
-		foreach (array_values($content) as $index => $item) {
-			$marker = '-';
-			if ($ordered === true) {
-				$marker = ($start + $index) . '.';
-			}
-
-			$items = [];
-			if (is_array($item) === true) {
-				$items = (array)($item['content'] ?? []);
-			}
-
-			$body    = trim($this->render(node: $items, depth: ($depth + 1)), "\n");
-			$body    = str_replace("\n", "\n   ", str_replace("\n\n", "\n", $body));
-			$lines[] = $marker . ' ' . $body;
+		$markers = [];
+		for ($index = 0; $index < $count; $index++) {
+			$markers[] = ($start + $index) . '.';
 		}
 
-		$end = "\n";
-		if ($depth === 0) {
-			$end = "\n\n";
-		}
+		return $markers;
+	}//end markers()
 
-		return implode("\n", $lines) . $end;
-	}//end listing()
+	/**
+	 * A list item's body, its lines indented under the marker.
+	 *
+	 * @param mixed $item  The list item.
+	 * @param int   $depth The depth of its own content.
+	 *
+	 * @return string The body.
+	 */
+	private function listBody(mixed $item, int $depth): string {
+		$body = trim($this->render(node: $this->contentOf(node: $item), depth: $depth), "\n");
+
+		return str_replace("\n", "\n   ", str_replace("\n\n", "\n", $body));
+	}//end listBody()
 
 	/**
 	 * A fenced code block with its language.
@@ -305,18 +380,7 @@ final class AdfMarkdown {
 	 * @return string The Markdown table, or '' without cells.
 	 */
 	private function table(array $content): string {
-		$rows = [];
-		foreach ($content as $row) {
-			$cells = [];
-			foreach ($this->contentOf(node: $row) as $cell) {
-				$cells[] = $this->cell(content: $this->contentOf(node: $cell));
-			}
-
-			if ($cells !== []) {
-				$rows[] = $cells;
-			}
-		}
-
+		$rows = $this->tableRows(content: $content);
 		if ($rows === []) {
 			return '';
 		}
@@ -331,6 +395,29 @@ final class AdfMarkdown {
 
 		return implode("\n", $out) . "\n\n";
 	}//end table()
+
+	/**
+	 * The rows of a table as cell texts; rows without cells dropped.
+	 *
+	 * @param array<int,mixed> $content The table rows.
+	 *
+	 * @return array<int,array<int,string>> The rows.
+	 */
+	private function tableRows(array $content): array {
+		$rows = [];
+		foreach ($content as $row) {
+			$cells = [];
+			foreach ($this->contentOf(node: $row) as $cell) {
+				$cells[] = $this->cell(content: $this->contentOf(node: $cell));
+			}
+
+			if ($cells !== []) {
+				$rows[] = $cells;
+			}
+		}
+
+		return $rows;
+	}//end tableRows()
 
 	/**
 	 * The content list of a node, or [] when it is no node.

@@ -35,6 +35,16 @@ final class AdfText {
 	private const LINE_NODES = ['paragraph', 'heading'];
 
 	/**
+	 * Node types whose items render one list level deeper.
+	 */
+	private const LIST_NODES = ['bulletList', 'orderedList'];
+
+	/**
+	 * Node types that are one table cell.
+	 */
+	private const CELL_NODES = ['tableCell', 'tableHeader'];
+
+	/**
 	 * A document as trimmed plain text.
 	 *
 	 * @param mixed $node An ADF document, node or list of nodes.
@@ -56,36 +66,31 @@ final class AdfText {
 	 * @return string The text.
 	 */
 	private function text(mixed $node, int $depth): string {
-		if ($node === null) {
-			return '';
+		if (is_array($node) === false) {
+			return $this->scalar(node: $node);
 		}
 
-		if (is_string($node) === true) {
-			return $node;
-		}
-
-		if (is_array($node) === true && array_is_list($node) === true) {
+		if (array_is_list($node) === true) {
 			return $this->children(nodes: $node, depth: $depth);
 		}
 
-		if (is_array($node) === false) {
-			if (is_scalar($node) === true) {
-				return (string)$node;
-			}
-
-			return '';
-		}
-
-		$type  = (string)($node['type'] ?? '');
-		$inner = $depth;
-		if ($type === 'bulletList' || $type === 'orderedList') {
-			$inner = ($depth + 1);
-		}
-
-		$kids = $this->children(nodes: (array)($node['content'] ?? []), depth: $inner);
-
-		return $this->render(type: $type, node: $node, kids: $kids, depth: $depth);
+		return $this->leaf(node: $node) ?? $this->branch(node: $node, depth: $depth);
 	}//end text()
+
+	/**
+	 * A string or other scalar as text; null and anything else as ''.
+	 *
+	 * @param mixed $node The value.
+	 *
+	 * @return string The text.
+	 */
+	private function scalar(mixed $node): string {
+		if (is_scalar($node) === true) {
+			return (string)$node;
+		}
+
+		return '';
+	}//end scalar()
 
 	/**
 	 * Nodes as text, concatenated.
@@ -105,33 +110,63 @@ final class AdfText {
 	}//end children()
 
 	/**
-	 * A node of a known type as text.
+	 * A node whose text does not come from its children, or null for any other.
 	 *
-	 * @param string              $type  The node type.
+	 * @param array<string,mixed> $node The node.
+	 *
+	 * @return string|null The text, or null.
+	 */
+	private function leaf(array $node): string|null {
+		$attrs = (array)($node['attrs'] ?? []);
+
+		return match ((string)($node['type'] ?? '')) {
+			'text' => (string)($node['text'] ?? ''),
+			'hardBreak' => "\n",
+			'mention' => '@' . ltrim((string)($attrs['text'] ?? ''), '@'),
+			'emoji' => (string)($attrs['shortName'] ?? ''),
+			'rule' => "---\n",
+			'inlineCard', 'blockCard' => (string)($attrs['url'] ?? ''),
+			'media' => '[media:' . (string)($attrs['id'] ?? $attrs['url'] ?? 'attachment') . ']',
+			default => null,
+		};
+	}//end leaf()
+
+	/**
+	 * A node drawn from its children; lists render their items one level deeper.
+	 *
 	 * @param array<string,mixed> $node  The node.
-	 * @param string              $kids  Its children as text.
 	 * @param int                 $depth The list depth.
 	 *
 	 * @return string The text.
 	 */
-	private function render(string $type, array $node, string $kids, int $depth): string {
-		$attrs = (array)($node['attrs'] ?? []);
+	private function branch(array $node, int $depth): string {
+		$type = (string)($node['type'] ?? '');
+		$kids = $this->children(nodes: (array)($node['content'] ?? []), depth: $this->innerDepth(type: $type, depth: $depth));
 
 		return match (true) {
-			$type === 'text' => (string)($node['text'] ?? ''),
-			$type === 'hardBreak' => "\n",
-			$type === 'mention' => '@' . ltrim((string)($attrs['text'] ?? ''), '@'),
-			$type === 'emoji' => (string)($attrs['shortName'] ?? ''),
 			in_array($type, self::LINE_NODES, true) => $kids . "\n",
 			$type === 'listItem' => str_repeat('  ', max($depth - 1, 0)) . '- ' . $kids,
 			$type === 'codeBlock' => "```\n" . $kids . "```\n",
 			$type === 'blockquote' => '> ' . $kids,
-			$type === 'rule' => "---\n",
-			$type === 'inlineCard' || $type === 'blockCard' => (string)($attrs['url'] ?? ''),
-			$type === 'media' => '[media:' . (string)($attrs['id'] ?? $attrs['url'] ?? 'attachment') . ']',
 			$type === 'tableRow' => rtrim($kids, ' |') . "\n",
-			$type === 'tableCell' || $type === 'tableHeader' => trim($kids) . ' | ',
+			in_array($type, self::CELL_NODES, true) => trim($kids) . ' | ',
 			default => $kids,
 		};
-	}//end render()
+	}//end branch()
+
+	/**
+	 * The list depth of a node's children: one deeper inside a list.
+	 *
+	 * @param string $type  The node type.
+	 * @param int    $depth The node's list depth.
+	 *
+	 * @return int The children's depth.
+	 */
+	private function innerDepth(string $type, int $depth): int {
+		if (in_array($type, self::LIST_NODES, true) === true) {
+			return ($depth + 1);
+		}
+
+		return $depth;
+	}//end innerDepth()
 }//end class
