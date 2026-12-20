@@ -23,3 +23,4 @@ The system MUST seed a configuration that, when passed to the existing `LogPayme
 - THEN the returned envelope's `extras['method']` is `ideal`
 - AND `paymentStatus` is `open`
 - AND no exception is thrown and no network call is attempted
+- @e2e exclude covered by `tests/Unit/Settings/IdealOuderbijdrageSourceTemplateTest.php::testSeededConfigurationProducesAWorkingIdealMockPayment` (phpunit); the seeded configuration through LogPaymentProvider::createPayment gives extras.method ideal and paymentStatus open, with a mock id and sandbox checkout url and no HTTP client involved
