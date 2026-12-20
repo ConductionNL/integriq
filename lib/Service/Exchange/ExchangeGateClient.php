@@ -251,6 +251,18 @@ class ExchangeGateClient {
 			return $this->ownersRefusal(event: $event);
 		}
 
+		return $this->allowance(event: $event);
+
+	}//end decisionOf()
+
+	/**
+	 * The decision recorded when the owning app lets the exchange through.
+	 *
+	 * @param ExchangeGateRequestedEvent $event The answered gate event.
+	 *
+	 * @return array<string,mixed> The allow decision.
+	 */
+	private function allowance(ExchangeGateRequestedEvent $event): array {
 		return [
 			'decision' => self::DECISION_ALLOW,
 			'code' => '',
@@ -259,7 +271,7 @@ class ExchangeGateClient {
 			'records' => $event->getRecords(),
 		];
 
-	}//end decisionOf()
+	}//end allowance()
 
 	/**
 	 * The owning app's own refusal, with the generic code when it gave none.
