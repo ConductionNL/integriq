@@ -207,11 +207,7 @@ class MessageBirdSmsProvider extends BrokeredSmsProvider {
 	public function readStatusCallback(array $sourceConfiguration, SmsStatusCallback $callback): DeliveryResult {
 		$this->verifySignature(callback: $callback);
 
-		$id = self::callbackField(params: $callback->params, names: ['id']);
-		if ($id === '') {
-			throw $this->unreadableCallback();
-		}
-
+		$id = $this->callbackId(callback: $callback);
 		$vendorStatus = strtolower(self::callbackField(params: $callback->params, names: ['status']));
 
 		return new DeliveryResult(
@@ -220,6 +216,24 @@ class MessageBirdSmsProvider extends BrokeredSmsProvider {
 			detail: 'MessageBird status: ' . $vendorStatus
 		);
 	}//end readStatusCallback()
+
+	/**
+	 * The message id a status callback names; a callback without one is unreadable.
+	 *
+	 * @param SmsStatusCallback $callback The callback.
+	 *
+	 * @return string The message id.
+	 *
+	 * @throws SmsProviderException When the callback names no id.
+	 */
+	private function callbackId(SmsStatusCallback $callback): string {
+		$id = self::callbackField(params: $callback->params, names: ['id']);
+		if ($id === '') {
+			throw $this->unreadableCallback();
+		}
+
+		return $id;
+	}//end callbackId()
 
 	/**
 	 * Verify the `MessageBird-Signature-JWT` header of a callback.
