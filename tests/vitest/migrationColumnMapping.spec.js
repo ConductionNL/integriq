@@ -468,4 +468,70 @@ describe('the migration test run panel', () => {
 		expect(result).toContain('2')
 		expect(result).toContain('incomplete')
 	})
+
+	it('runs a non-file source through the source typed in the form, and says why a run failed', async () => {
+		post.mockRejectedValueOnce({
+			response: { data: { error: 'No Redmine key.' } },
+		})
+		const wrapper = mount(MigrationTestRunPanel)
+		await flushPromises()
+		const pick = (name, label, value) =>
+			wrapper
+				.findAllComponents({ name })
+				.find((c) => (c.props('label') || c.props('inputLabel')) === label)
+				.vm.$emit('update:modelValue', value)
+
+		pick('NcSelect', 'Migrate from', wrapper.vm.sourceOptions[1])
+		await flushPromises()
+		expect(wrapper.find('[data-testid="migration-file-path"]').exists()).toBe(
+			false,
+		)
+		pick(
+			'NcTextField',
+			'Source to read (leave empty for the default)',
+			'redmine-prod',
+		)
+		await flushPromises()
+		await wrapper.find('[data-testid="migration-preview"]').trigger('click')
+		await flushPromises()
+
+		expect(post.mock.calls[0][1]).toMatchObject({
+			source: 'redmine',
+			config: { source: 'redmine-prod' },
+		})
+		expect(wrapper.text()).toContain('No Redmine key.')
+		expect(wrapper.vm.previewing).toBe(false)
+
+		post.mockRejectedValueOnce(new Error('down'))
+		await wrapper.vm.runPreview()
+		expect(wrapper.vm.previewError).toBe('The test run failed.')
+	})
+
+	it('picks the file and the saved mapping through the form', async () => {
+		const wrapper = mount(MigrationTestRunPanel)
+		await flushPromises()
+		const pick = (name, label, value) =>
+			wrapper
+				.findAllComponents({ name })
+				.find((c) => (c.props('label') || c.props('inputLabel')) === label)
+				.vm.$emit('update:modelValue', value)
+
+		pick('NcSelect', 'Migrate from', wrapper.vm.sourceOptions[0])
+		await flushPromises()
+		pick('NcSelect', 'Saved mapping', wrapper.vm.storedOptions[0])
+		pick('NcTextField', 'Path of the delivered file in your Files', 'a.csv')
+		await flushPromises()
+
+		expect(wrapper.vm.selectedStored).toEqual(wrapper.vm.storedOptions[0])
+		expect(wrapper.vm.filePath).toBe('a.csv')
+	})
+
+	it('offers no sources or saved mappings when they cannot be read', async () => {
+		get.mockRejectedValue(new Error('down'))
+		const wrapper = mount(MigrationTestRunPanel)
+		await flushPromises()
+
+		expect(wrapper.vm.sourceOptions).toEqual([])
+		expect(wrapper.vm.storedOptions).toEqual([])
+	})
 })
