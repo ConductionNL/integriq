@@ -90,6 +90,7 @@ order-independent `hashObject()` primitive against each row's `data`.
 - **WHEN** the synchronization runs again
 - **THEN** `hashObject()` on the row's `data` matches the contract's
   `sourceHash`, and no downstream target write occurs for that row
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAnUnchangedSourceRowIsNotWrittenAgain` (phpunit); rows of a nextcloud-table source in fetchAllRows() shape run twice: the second run hashes each row to the origin hash its contract holds, skips it, and makes no Tables write and no contract save
 
 ### Requirement: Column-type coercion (REQ-003)
 
