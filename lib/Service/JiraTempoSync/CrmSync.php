@@ -167,12 +167,32 @@ final class CrmSync {
 		];
 		foreach (['leads', 'tickets'] as $kind) {
 			foreach ($built[$kind] as $payload) {
-				$changes[$kind][] = $this->write(target: $dryRun + (array)($settings[$kind] ?? []), payload: $payload);
+				$changes[$kind][] = $this->write(target: $dryRun + (array)($settings[$kind] ?? []), payload: self::owned(kind: $kind, payload: $payload));
 			}
 		}
 
 		return array_map(fn (array $list): array => array_count_values($list), $changes);
 	}//end writeAll()
+
+	/**
+	 * Mark what pipelinq owns after the create: a ticket's `agreement` clock is
+	 * pipelinq's SLA engine's (it empties it without an SLA policy), so an update
+	 * keeps the stored value instead of writing the importer's back every run.
+	 *
+	 * @param string               $kind    `leads` or `tickets`.
+	 * @param array<string, mixed> $payload The payload.
+	 *
+	 * @return array<string, mixed> The payload.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	private static function owned(string $kind, array $payload): array {
+		if ($kind === 'tickets') {
+			$payload['@self']['keep']['fields'] = ['agreement'];
+		}
+
+		return $payload;
+	}//end owned()
 
 	/**
 	 * The build's report, secret-free.

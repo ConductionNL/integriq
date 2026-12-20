@@ -38,7 +38,8 @@ final class KeptFields {
 	/**
 	 * What is kept on update.
 	 *
-	 * @param array{tagPrefixes?: list<string>, properties?: list<string>} $keep The kept tag prefixes and property names.
+	 * @param array{tagPrefixes?: list<string>, properties?: list<string>, fields?: list<string>} $keep The kept tag prefixes,
+	 *                                                                                                  property names and top-level fields.
 	 */
 	public function __construct(
 		private readonly array $keep=[],
@@ -60,8 +61,31 @@ final class KeptFields {
 			return $fields;
 		}
 
-		return $this->keepProperties(stored: $stored, fields: $this->keepTags(stored: $stored, fields: $fields));
+		$fields = $this->keepProperties(stored: $stored, fields: $this->keepTags(stored: $stored, fields: $fields));
+
+		return $this->keepFields(stored: $stored, fields: $fields);
 	}//end apply()
+
+	/**
+	 * Top-level fields the target owns after the create: the stored value stands, and an absent one stays absent.
+	 *
+	 * @param array<string, mixed> $stored The stored object.
+	 * @param array<string, mixed> $fields The payload's fields.
+	 *
+	 * @return array<string, mixed> The fields.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	private function keepFields(array $stored, array $fields): array {
+		foreach ((array)($this->keep['fields'] ?? []) as $name) {
+			unset($fields[$name]);
+			if (array_key_exists($name, $stored) === true) {
+				$fields[$name] = $stored[$name];
+			}
+		}
+
+		return $fields;
+	}//end keepFields()
 
 	/**
 	 * Mapped tags without the kept prefixes, then the stored tags with them.

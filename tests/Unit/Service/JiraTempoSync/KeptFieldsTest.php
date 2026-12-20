@@ -49,6 +49,23 @@ class KeptFieldsTest extends TestCase {
 	}//end mapped()
 
 	/**
+	 * A kept top-level field takes the stored value on update, and stays absent when the target dropped it.
+	 *
+	 * @return void
+	 */
+	public function testAKeptFieldIsTheTargets(): void {
+		$keep   = new KeptFields(keep: ['fields' => ['agreement']]);
+		$fields = ['title' => 'Storing', 'agreement' => ['kind' => 'resolution', 'state' => 'met']];
+
+		$this->assertSame(expected: ['title' => 'Storing'], actual: $keep->apply(stored: ['title' => 'Storing'], fields: $fields));
+		$this->assertSame(
+			expected: ['title' => 'Storing', 'agreement' => ['state' => 'breached']],
+			actual: $keep->apply(stored: ['agreement' => ['state' => 'breached']], fields: $fields)
+		);
+		$this->assertSame(expected: $fields, actual: $keep->apply(stored: null, fields: $fields));
+	}//end testAKeptFieldIsTheTargets()
+
+	/**
 	 * A new case gets the mapped publication state.
 	 *
 	 * @return void
