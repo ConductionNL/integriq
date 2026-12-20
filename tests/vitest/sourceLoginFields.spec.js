@@ -143,6 +143,36 @@ describe('SourceLoginFields', () => {
 		expect(lastConfiguration(wrapper).authentication.scope).toBe('read')
 	})
 
+	it('writes each OAuth field typed, and username and password for the password grant', () => {
+		const wrapper = fields({
+			authentication: { grant_type: 'password', tokenUrl: 'https://a' },
+		})
+
+		for (const [label, key, value] of [
+			['Token URL', 'tokenUrl', 'https://idp.example/token'],
+			['Client ID', 'client_id', 'client-7'],
+			['Client secret', 'client_secret', 's3cret'],
+			['Username', 'username', 'svc'],
+			['Password', 'password', 'pw'],
+		]) {
+			field(wrapper, label).vm.$emit('update:modelValue', value)
+			expect(lastConfiguration(wrapper).authentication[key], label).toBe(value)
+		}
+	})
+
+	it('writes the JWT shared secret typed', () => {
+		const wrapper = fields({ authentication: { algorithm: 'HS256' } })
+		field(wrapper, 'Shared secret').vm.$emit('update:modelValue', 'k')
+		expect(lastConfiguration(wrapper).authentication.secret).toBe('k')
+	})
+
+	it('reads a missing configuration as no login', () => {
+		const wrapper = mount(SourceLoginFields)
+		expect(
+			field(wrapper, 'How this source logs in').props('modelValue').id,
+		).toBe('none')
+	})
+
 	it('drops the token field when it is cleared', async () => {
 		const wrapper = fields({
 			authentication: { grant_type: 'password', tokenLocation: 'jwt' },
