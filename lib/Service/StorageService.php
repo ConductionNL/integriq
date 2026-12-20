@@ -160,12 +160,7 @@ class StorageService {
 		$remainingSize = $size;
 		$sizes = [];
 		for ($i = 0; $i < $numParts; $i++) {
-			$reportedPartSize = $partSize;
-			if ($partSize >= $remainingSize) {
-				$reportedPartSize = $remainingSize;
-			}
-
-			$sizes[] = $reportedPartSize;
+			$sizes[] = min($partSize, $remainingSize);
 			$remainingSize -= $partSize;
 		}
 
