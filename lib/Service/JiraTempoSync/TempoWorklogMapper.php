@@ -93,17 +93,29 @@ final class TempoWorklogMapper {
 		$hours = (float)$entry['hours'];
 		$out   = [];
 		foreach (self::centsPerPart(hours: $hours, parts: self::partsOf(hours: $hours)) as $index => $cents) {
-			$part          = $entry;
-			$part['hours'] = (max($cents, 1) / 100);
-			if ($index > 0) {
-				$part['@self'] = ['id' => self::partId(entry: $entry, index: $index)];
-			}
-
-			$out[] = $part;
+			$out[] = self::part(entry: $entry, split: ['index' => $index, 'cents' => $cents]);
 		}
 
 		return $out;
 	}//end entries()
+
+	/**
+	 * One booking of a split worklog; part 0 keeps the worklog's own id.
+	 *
+	 * @param array<string,mixed>            $entry The whole entry.
+	 * @param array{index: int, cents: int} $split The part's index and its hours in cents.
+	 *
+	 * @return array<string,mixed> The part.
+	 */
+	private static function part(array $entry, array $split): array {
+		$part          = $entry;
+		$part['hours'] = (max($split['cents'], 1) / 100);
+		if ($split['index'] > 0) {
+			$part['@self'] = ['id' => self::partId(entry: $entry, index: $split['index'])];
+		}
+
+		return $part;
+	}//end part()
 
 	/**
 	 * The number of bookings the hours need: one per started 24 hours.
