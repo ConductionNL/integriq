@@ -94,6 +94,10 @@ final class JiraTempoSyncRun {
 
 		$worklogs = ['skipped' => 'jira-refused'];
 		if (isset($issues['probe']) === false) {
+			$worklogs = ['skipped' => 'webhook'];
+		}
+
+		if (isset($issues['probe']) === false && $this->tempoPollDue() === true) {
 			$worklogs = $this->syncWorklogs(settings: $settings, dryRun: $dryRun, issueKeys: $issues['issueKeys']);
 		}
 
@@ -164,17 +168,36 @@ final class JiraTempoSyncRun {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
 	private function pollDue(): bool {
-		if ($this->settings->webhookRegistered() === false) {
-			return true;
-		}
+		return self::due(registered: $this->settings->webhookRegistered(), polled: $this->settings->polledAt());
+	}//end pollDue()
 
-		$polled = $this->settings->polledAt();
-		if ($polled === null) {
+	/**
+	 * Whether the polled Tempo read runs now: every pass until its webhook
+	 * subscriptions are registered, then once a day as the safety net.
+	 *
+	 * @return bool True when the worklogs are read in this pass.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-arrive-by-webhook-req-jts-016
+	 */
+	private function tempoPollDue(): bool {
+		return self::due(registered: $this->settings->tempoWebhookRegistered(), polled: $this->settings->polledAt(read: self::READ_WORKLOGS));
+	}//end tempoPollDue()
+
+	/**
+	 * Whether a polled read is due: always without a webhook, else once per safety-net period.
+	 *
+	 * @param bool     $registered Whether the webhook is registered.
+	 * @param int|null $polled     When the last complete poll ended.
+	 *
+	 * @return bool True when due.
+	 */
+	private static function due(bool $registered, ?int $polled): bool {
+		if ($registered === false || $polled === null) {
 			return true;
 		}
 
 		return (time() - $polled) >= self::SAFETY_NET_SECONDS;
-	}//end pollDue()
+	}//end due()
 
 	/**
 	 * Why the Jira credential is not accepted, or null when it is (design D2).
@@ -231,6 +254,9 @@ final class JiraTempoSyncRun {
 			dryRun: $dryRun
 		);
 		$this->advance(read: self::READ_WORKLOGS, complete: ($read->complete && $leave['complete']), cursor: $read->cursor, dryRun: $dryRun);
+		if ($dryRun === false && $read->complete === true && $leave['complete'] === true) {
+			$this->settings->setPolledAt(time: time(), read: self::READ_WORKLOGS);
+		}
 
 		return $read->counts() + self::tally(changes: $changes) + ['leave' => $leave];
 	}//end syncWorklogs()

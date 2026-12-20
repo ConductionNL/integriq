@@ -47,6 +47,7 @@ final class SyncSettings {
 	public const SETTINGS_KEY = 'jira_tempo_sync';
 	public const CURSORS_KEY  = 'jira_tempo_sync_cursors';
 	public const POLLED_KEY   = 'jira_tempo_sync_polled_at';
+	public const TEMPO_POLLED_KEY = 'jira_tempo_sync_tempo_polled_at';
 
 	/**
 	 * The defaults.
@@ -157,14 +158,32 @@ final class SyncSettings {
 	}//end webhookRegistered()
 
 	/**
-	 * When the last complete polled Jira read ended, as a Unix time, or null.
+	 * Whether every Tempo worklog subscription is registered (task 3.4d-3 keeps the url and the ids).
+	 *
+	 * @return bool True when the url and one id per worklog event are kept.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-arrive-by-webhook-req-jts-016
+	 */
+	public function tempoWebhookRegistered(): bool {
+		$state = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, TempoWebhookRegistration::STATE_KEY, '{}'), true);
+		if (is_array($state) === false || ($state['url'] ?? '') === '') {
+			return false;
+		}
+
+		return count((array) ($state['ids'] ?? [])) === count(TempoWebhookEvent::WORKLOG_EVENTS);
+	}//end tempoWebhookRegistered()
+
+	/**
+	 * When the last complete polled read ended, as a Unix time, or null.
+	 *
+	 * @param string $read The read: Jira issues (default) or Tempo worklogs.
 	 *
 	 * @return int|null The time.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function polledAt(): ?int {
-		$value = $this->appConfig->getValueString(AppIdentity::APP_ID, self::POLLED_KEY, '');
+	public function polledAt(string $read=JiraTempoSyncRun::READ_ISSUES): ?int {
+		$value = $this->appConfig->getValueString(AppIdentity::APP_ID, self::polledKey(read: $read), '');
 		if (ctype_digit($value) === false) {
 			return null;
 		}
@@ -173,17 +192,33 @@ final class SyncSettings {
 	}//end polledAt()
 
 	/**
-	 * Record a complete polled Jira read.
+	 * Record a complete polled read.
 	 *
-	 * @param int $time The Unix time it ended.
+	 * @param int    $time The Unix time it ended.
+	 * @param string $read The read: Jira issues (default) or Tempo worklogs.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function setPolledAt(int $time): void {
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::POLLED_KEY, (string) $time);
+	public function setPolledAt(int $time, string $read=JiraTempoSyncRun::READ_ISSUES): void {
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::polledKey(read: $read), (string) $time);
 	}//end setPolledAt()
+
+	/**
+	 * The app config key of a read's last complete poll.
+	 *
+	 * @param string $read The read.
+	 *
+	 * @return string The key.
+	 */
+	private static function polledKey(string $read): string {
+		if ($read === JiraTempoSyncRun::READ_WORKLOGS) {
+			return self::TEMPO_POLLED_KEY;
+		}
+
+		return self::POLLED_KEY;
+	}//end polledKey()
 
 	/**
 	 * Every stored cursor.

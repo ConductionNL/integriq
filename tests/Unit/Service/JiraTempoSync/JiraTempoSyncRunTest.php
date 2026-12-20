@@ -33,6 +33,7 @@ use OCA\Integriq\Service\JiraTempoSync\NoteSink;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\PayloadDiff;
 use OCA\Integriq\Service\JiraTempoSync\SyncSettings;
+use OCA\Integriq\Service\JiraTempoSync\TempoWebhookRegistration;
 use OCP\IAppConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -187,6 +188,28 @@ class JiraTempoSyncRunTest extends TestCase {
 		self::assertSame(expected: 1, actual: $due['jira-issues']['created']);
 		self::assertGreaterThan(expected: time() - 60, actual: (int)$this->config[SyncSettings::POLLED_KEY]);
 	}//end testARegisteredWebhookMakesTheJiraPollDaily()
+
+	/**
+	 * REQ-JTS-016: with the Tempo subscriptions registered the Tempo read runs once a day; the Jira read is untouched.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-arrive-by-webhook-req-jts-016
+	 */
+	public function testRegisteredTempoSubscriptionsMakeTheTempoPollDaily(): void {
+		$this->settings(dryRun: false);
+		$this->config[TempoWebhookRegistration::STATE_KEY] = '{"url":"https://cloud.example/hook","ids":{"worklog.created":"1","worklog.updated":"2","worklog.deleted":"3"}}';
+		$this->config[SyncSettings::TEMPO_POLLED_KEY]      = (string)(time() - 3600);
+
+		$skipped = $this->syncRun(reader: self::recorded())->run();
+		self::assertSame(expected: ['skipped' => 'webhook'], actual: $skipped['tempo-worklogs']);
+		self::assertSame(expected: 1, actual: $skipped['jira-issues']['created']);
+
+		$this->config[SyncSettings::TEMPO_POLLED_KEY] = (string)(time() - 90000);
+		$due = $this->syncRun(reader: self::recorded())->run();
+		self::assertSame(expected: 1, actual: $due['tempo-worklogs']['created']);
+		self::assertGreaterThan(expected: time() - 60, actual: (int)$this->config[SyncSettings::TEMPO_POLLED_KEY]);
+	}//end testRegisteredTempoSubscriptionsMakeTheTempoPollDaily()
 
 	/**
 	 * A leave year that cannot be read holds the worklog cursor back.

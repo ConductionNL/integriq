@@ -190,3 +190,9 @@ Tempo Cloud v4 offers webhook subscriptions, so Tempo MUST NOT stay a polled sou
 - **GIVEN** a `worklog.updated` delivery for worklog 38, signed over body and timestamp
 - **WHEN** integriq checks it
 - **THEN** it verifies and names worklog 38, and the same delivery with another timestamp, another secret or a plan event is not read
+
+#### Scenario: Registered subscriptions make the Tempo poll a daily safety net
+@e2e exclude a background job with no screen; covered by PHPUnit (JiraTempoSyncRunTest, TempoWebhookRegistrationTest)
+- **GIVEN** the sync is enabled, not a dry run, and its three Tempo subscriptions are registered
+- **WHEN** the 15-minute job runs an hour after the last complete Tempo read
+- **THEN** it skips the Tempo read, and a day after that read it reads Tempo again
