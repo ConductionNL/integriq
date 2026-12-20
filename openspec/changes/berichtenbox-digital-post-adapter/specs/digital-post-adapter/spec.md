@@ -34,6 +34,7 @@ PKIoverheid certificate and a sender OIN and MUST say which is missing.
 - GIVEN a source with `providerId = log`
 - WHEN a message is sent
 - THEN the provider logs it and the message reaches `delivered`
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostProviderTest.php::testTheLogBindingAnswersDeliveredAndSaysSimulated` (phpunit); the log provider writes one digital-post.log.send line (subject, no recipient or body) and answers delivered, marked simulated
 
 ### Requirement: A send is a typed command with a tracked message (REQ-DPA-002)
 
