@@ -54,6 +54,25 @@ The Jira synchronisations MUST select by `updated >= <cursor>` through `/rest/ap
 - **WHEN** the sync creates its case
 - **THEN** the create runs in OpenRegister's historic-import scope (`LifecycleStatesKeeperInterface::keepingStates`), so the case starts in the package status for Done instead of being refused for not starting in the lifecycle's initial state; an update runs outside that scope and meets the lifecycle's transitions
 
+#### Scenario: A status moved back in Jira is mirrored
+@e2e exclude a background job; covered by PHPUnit (OpenRegisterAdaptersTest)
+- **GIVEN** a case In Progress whose issue Jira moved back to To Do
+- **WHEN** the sync updates the case and the lifecycle refuses that move as a transition
+- **THEN** the status is moved through OpenRegister's off-edge move (`LifecycleOffEdgeMoveInterface`) on behalf of integriq, with the reason recorded, and the other fields are saved after it
+- **AND** a refusal of an update that keeps its status still counts as failed
+
+#### Scenario: A failed write is read again
+@e2e exclude a background job; covered by PHPUnit (JiraTempoSyncRunTest, SyncCursorTest)
+- **GIVEN** a complete pass in which one case write failed
+- **WHEN** the pass ends
+- **THEN** the cursor advances as usual, the failed issue's id is stored (at most 200), and the next pass reads it again by id beside its incremental clause, so one permanent failure never re-reads the backfill
+
+#### Scenario: A ticket's agreement is pipelinq's
+@e2e exclude a background job; covered by PHPUnit (KeptFieldsTest)
+- **GIVEN** a ticket created with the importer's `agreement`, which pipelinq's SLA engine empties without an SLA policy
+- **WHEN** a later pass maps the same ticket
+- **THEN** the stored `agreement` (or its absence) stands and the ticket counts unchanged
+
 #### Scenario: The store's own shape is no change
 @e2e exclude a background job; covered by PHPUnit and the live run of 3.1
 - **GIVEN** a case the sync wrote with an empty description and its tags in its own order
