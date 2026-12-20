@@ -85,6 +85,7 @@ enforced on save and would make existing rows unsaveable.
   `"example.com, example.org"` — a value that matched nothing at run time
 - WHEN the operator opens that consumer and saves it
 - THEN `domains` persists as `["example.com", "example.org"]`
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::splits a legacy comma-joined string` (vitest); normaliseList splits the pre-cutover string into trimmed entries; consumerDraftFromItem and buildConsumerPayload both pass domains through it, so the next save persists the array
 
 #### Scenario: the type select preserves an off-list value
 
@@ -524,6 +525,7 @@ retired rather than left unreachable at rest.
 - GIVEN a consumer with a stored credential
 - WHEN the operator uses the clear control and saves
 - THEN the payload carries `authorizationConfiguration: null` and the stored credential is removed
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::sends an explicit null to clear the credential` (vitest); buildConsumerPayload with the clear control's null sends authorizationConfiguration: null, which OpenRegister stores as the removed credential; an untouched credential is omitted instead (OMITS the credential when it was not touched)
 
 #### Scenario: switching to a credential-less type retires the credential
 
