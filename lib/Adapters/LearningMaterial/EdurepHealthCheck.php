@@ -42,6 +42,19 @@ class EdurepHealthCheck {
 	];
 
 	/**
+	 * The smallest search Edurep answers.
+	 *
+	 * @var array<string,string>
+	 */
+	private const PROBE_PARAMETERS = [
+		'operation' => 'searchRetrieve',
+		'version' => '1.2',
+		'recordSchema' => 'lom',
+		'query' => 'lom.general.language=nl',
+		'maximumRecords' => '1',
+	];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SruTransport $transport The live transport.
@@ -85,15 +98,8 @@ class EdurepHealthCheck {
 	 * @return bool True when Edurep answered with an SRU response.
 	 */
 	private function probe(): bool {
-		$parameters = [
-			'operation' => 'searchRetrieve',
-			'version' => '1.2',
-			'recordSchema' => 'lom',
-			'query' => 'lom.general.language=nl',
-			'maximumRecords' => '1',
-		];
 		try {
-			$body = $this->transport->fetch(parameters: $parameters);
+			$body = $this->transport->fetch(parameters: self::PROBE_PARAMETERS);
 		} catch (SourceUnavailableException) {
 			return false;
 		}
