@@ -140,9 +140,7 @@ final class TempoWebhookReceiver {
 		$outcome = $this->writeAll(target: (array) $settings['timeEntries'], payloads: $entries, dryRun: $dryRun);
 		$leave   = (new LeaveSync(pager: new TempoWorklogPager(reader: $this->reader), upserter: $this->upserter))->sync(
 			changed: [$answer['body']],
-			target: (array) $settings['leaveRequests'],
-			userMap: (array) $settings['userMap'],
-			dryRun: $dryRun
+			options: ['target' => (array) $settings['leaveRequests'], 'userMap' => (array) $settings['userMap'], 'dryRun' => $dryRun]
 		);
 		if ($outcome === 'failed' || $leave['complete'] !== true || $leave['failed'] > 0) {
 			return ['status' => 500, 'outcome' => 'failed'];

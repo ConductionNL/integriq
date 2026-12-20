@@ -254,9 +254,7 @@ final class JiraTempoSyncRun {
 
 		$leave = (new LeaveSync(pager: $pager, upserter: $this->upserter))->sync(
 			changed: $read->items,
-			target: (array)$settings['leaveRequests'],
-			userMap: (array)$settings['userMap'],
-			dryRun: $dryRun
+			options: ['target' => (array)$settings['leaveRequests'], 'userMap' => (array)$settings['userMap'], 'dryRun' => $dryRun]
 		);
 		$this->advance(read: self::READ_WORKLOGS, complete: ($read->complete && $leave['complete']), cursor: $read->cursor, dryRun: $dryRun);
 		if ($dryRun === false && $read->complete === true && $leave['complete'] === true) {

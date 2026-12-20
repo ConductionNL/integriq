@@ -52,16 +52,16 @@ final class LeaveSync {
 	/**
 	 * Sync the leave of the people with changed leave bookings.
 	 *
-	 * @param list<array<string, mixed>> $changed The worklogs read in this run.
-	 * @param array<string, mixed>       $target  `{register, schema}` of leave requests.
-	 * @param array<string, string>      $userMap Atlassian account id => Nextcloud user id.
-	 * @param bool                       $dryRun  Compare only.
+	 * @param list<array<string, mixed>>                                                         $changed The worklogs read in this run.
+	 * @param array{target: array<string, mixed>, userMap: array<string, string>, dryRun: bool} $options `{register, schema}` of leave requests,
+	 *                                                                                              Atlassian account id => Nextcloud user id,
+	 *                                                                                              and compare only.
 	 *
 	 * @return array{complete: bool, years: int, created: int, updated: int, unchanged: int, failed: int} Counts.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-leave-becomes-humaniq-leave-requests-req-jts-006
 	 */
-	public function sync(array $changed, array $target, array $userMap, bool $dryRun): array {
+	public function sync(array $changed, array $options): array {
 		$counts = ['complete' => true, 'years' => 0, 'created' => 0, 'updated' => 0, 'unchanged' => 0, 'failed' => 0];
 		foreach (self::personYears(worklogs: $changed) as [$accountId, $year]) {
 			$read = $this->pager->fetchUserYear(accountId: $accountId, year: $year);
@@ -71,9 +71,8 @@ final class LeaveSync {
 				continue;
 			}
 
-			foreach ((new TempoLeaveMapper())->requests(worklogs: $read->items, userMap: $userMap) as $request) {
-				$change = $this->write(target: $target, payload: $request, dryRun: $dryRun);
-				$counts[$change]++;
+			foreach ((new TempoLeaveMapper())->requests(worklogs: $read->items, userMap: $options['userMap']) as $request) {
+				$counts[$this->write(options: $options, payload: $request)]++;
 			}
 		}
 
@@ -89,39 +88,48 @@ final class LeaveSync {
 	 */
 	private static function personYears(array $worklogs): array {
 		$found = [];
-		foreach ($worklogs as $worklog) {
-			$accountId = ($worklog['author']['accountId'] ?? null);
-			$date      = (string)($worklog['startDate'] ?? '');
-			if ((new TempoLeaveMapper())->isLeave(worklog: $worklog) === false || is_string($accountId) === false || $accountId === '') {
-				continue;
-			}
-
-			if (preg_match('/^(\d{4})-\d{2}-\d{2}$/', $date, $match) !== 1) {
-				continue;
-			}
-
-			$found[$accountId . "\0" . $match[1]] = [$accountId, (int)$match[1]];
+		foreach (array_filter(array_map(static fn (array $worklog): array|null => self::personYear(worklog: $worklog), $worklogs)) as [$accountId, $year]) {
+			$found[$accountId . "\0" . $year] = [$accountId, $year];
 		}
 
 		return array_values($found);
 	}//end personYears()
 
 	/**
+	 * The person and year of one leave booking, or null for anything else.
+	 *
+	 * @param array<string, mixed> $worklog The worklog.
+	 *
+	 * @return array{0: string, 1: int}|null Account id and year.
+	 */
+	private static function personYear(array $worklog): array|null {
+		$accountId = ($worklog['author']['accountId'] ?? null);
+		if ((new TempoLeaveMapper())->isLeave(worklog: $worklog) === false || is_string($accountId) === false || $accountId === '') {
+			return null;
+		}
+
+		if (preg_match('/^(\d{4})-\d{2}-\d{2}$/', (string)($worklog['startDate'] ?? ''), $match) !== 1) {
+			return null;
+		}
+
+		return [$accountId, (int)$match[1]];
+	}//end personYear()
+
+	/**
 	 * Upsert one request, counting a failure instead of stopping.
 	 *
-	 * @param array<string, mixed> $target  `{register, schema}`.
-	 * @param array<string, mixed> $payload The request.
-	 * @param bool                 $dryRun  Compare only.
+	 * @param array{target: array<string, mixed>, dryRun: bool} $options `{register, schema}` and compare only.
+	 * @param array<string, mixed>                              $payload The request.
 	 *
 	 * @return string The change, or `failed`.
 	 */
-	private function write(array $target, array $payload, bool $dryRun): string {
+	private function write(array $options, array $payload): string {
 		try {
 			return $this->upserter->upsert(
-				register: (string)($target['register'] ?? ''),
-				schema: (string)($target['schema'] ?? ''),
+				register: (string)($options['target']['register'] ?? ''),
+				schema: (string)($options['target']['schema'] ?? ''),
 				payload: $payload,
-				dryRun: $dryRun
+				dryRun: $options['dryRun']
 			);
 		} catch (Throwable) {
 			return 'failed';

@@ -55,9 +55,7 @@ class LeaveSyncTest extends TestCase {
 
 		$counts = (new LeaveSync(pager: new TempoWorklogPager(reader: $reader), upserter: $upserter))->sync(
 			changed: $changed,
-			target: ['register' => 'humaniq', 'schema' => 'leaveRequest'],
-			userMap: ['acc-1' => 'alice'],
-			dryRun: false
+			options: ['target' => ['register' => 'humaniq', 'schema' => 'leaveRequest'], 'userMap' => ['acc-1' => 'alice'], 'dryRun' => false]
 		);
 
 		self::assertSame(expected: ['complete' => true, 'years' => 1, 'created' => 1, 'updated' => 0, 'unchanged' => 0, 'failed' => 0], actual: $counts);
@@ -81,9 +79,7 @@ class LeaveSyncTest extends TestCase {
 
 		$counts = (new LeaveSync(pager: new TempoWorklogPager(reader: $reader), upserter: $upserter))->sync(
 			changed: [self::leave(date: '2026-03-02')],
-			target: [],
-			userMap: [],
-			dryRun: false
+			options: ['target' => [], 'userMap' => [], 'dryRun' => false]
 		);
 
 		self::assertFalse(condition: $counts['complete']);
