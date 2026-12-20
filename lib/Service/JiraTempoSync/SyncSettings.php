@@ -1,0 +1,136 @@
+<?php
+
+/**
+ * The settings of the Jira and Tempo synchronisation.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+use OCA\Integriq\Kernel\AppIdentity;
+use OCP\IAppConfig;
+
+/**
+ * The sync's settings and cursors, kept in integriq's app config.
+ *
+ * `jira_tempo_sync` holds a JSON object; every key is optional:
+ * - `enabled` (false): the 15-minute job does nothing until it is true.
+ * - `dryRun` (true): read, map and compare, write nothing, keep the cursor.
+ * - `site`: `https://<site>.atlassian.net`, for the case's issue URL.
+ * - `projects`: Jira project keys; empty reads every project the account sees.
+ * - `timeZone` (Europe/Amsterdam): the Jira account's time zone, for JQL.
+ * - `caseType`: the uuid of the conduction-issues Issue case type.
+ * - `userMap`: Atlassian account id => Nextcloud user id.
+ * - `cases`, `timeEntries`: `{register, schema}` targets.
+ * Settings hold no token: the credentials are broker credentials of the sources.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+ */
+final class SyncSettings {
+	public const SETTINGS_KEY = 'jira_tempo_sync';
+	public const CURSORS_KEY  = 'jira_tempo_sync_cursors';
+
+	/**
+	 * The defaults.
+	 */
+	private const DEFAULTS = [
+		'enabled'     => false,
+		'dryRun'      => true,
+		'site'        => '',
+		'projects'    => [],
+		'timeZone'    => 'Europe/Amsterdam',
+		'caseType'    => '',
+		'userMap'     => [],
+		'cases'       => ['register' => 'dossiq', 'schema' => 'case'],
+		'timeEntries' => ['register' => 'humaniq', 'schema' => 'timeEntry'],
+	];
+
+	/**
+	 * Constructor.
+	 *
+	 * @param IAppConfig $appConfig integriq's app config.
+	 */
+	public function __construct(
+		private readonly IAppConfig $appConfig,
+	) {
+	}//end __construct()
+
+	/**
+	 * The settings, defaults filled in.
+	 *
+	 * @return array<string, mixed> The settings.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function settings(): array {
+		$stored = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, self::SETTINGS_KEY, '{}'), true);
+		if (is_array($stored) === false) {
+			$stored = [];
+		}
+
+		return array_replace(self::DEFAULTS, array_intersect_key($stored, self::DEFAULTS));
+	}//end settings()
+
+	/**
+	 * The stored cursor of one read.
+	 *
+	 * @param string $read `jira-issues` or `tempo-worklogs`.
+	 *
+	 * @return string|null The cursor.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function cursor(string $read): ?string {
+		$cursor = ($this->cursors()[$read] ?? null);
+		if (is_string($cursor) === false || $cursor === '') {
+			return null;
+		}
+
+		return $cursor;
+	}//end cursor()
+
+	/**
+	 * Store the cursor of one read.
+	 *
+	 * @param string $read   The read.
+	 * @param string $cursor The cursor.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function setCursor(string $read, string $cursor): void {
+		$cursors        = $this->cursors();
+		$cursors[$read] = $cursor;
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::CURSORS_KEY, (string)json_encode($cursors));
+	}//end setCursor()
+
+	/**
+	 * Every stored cursor.
+	 *
+	 * @return array<string, mixed> Read => cursor.
+	 */
+	private function cursors(): array {
+		$cursors = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, self::CURSORS_KEY, '{}'), true);
+		if (is_array($cursors) === false) {
+			return [];
+		}
+
+		return $cursors;
+	}//end cursors()
+}//end class

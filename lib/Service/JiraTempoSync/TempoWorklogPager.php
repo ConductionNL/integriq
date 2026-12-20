@@ -1,0 +1,115 @@
+<?php
+
+/**
+ * Reads the Tempo worklogs changed since a cursor.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+/**
+ * Pages Tempo `/worklogs?updatedFrom=` by offset until `metadata.next` is gone.
+ *
+ * Worklogs and leave both come from this read: leave is a worklog on a leave
+ * account ({@see TempoLeaveMapper::LEAVE_ACCOUNTS}), split out by the run.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+ */
+final class TempoWorklogPager {
+	/**
+	 * The source slug.
+	 */
+	public const SOURCE = 'tempo-cloud';
+
+	/**
+	 * The worklog endpoint, relative to the source's `https://api.tempo.io/4`.
+	 */
+	public const ENDPOINT = '/worklogs';
+
+	/**
+	 * Worklogs per page.
+	 */
+	public const PAGE_SIZE = 1000;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param SourceReader $reader   Reads the source.
+	 * @param int          $maxPages Pages per run; a longer read continues next run.
+	 */
+	public function __construct(
+		private readonly SourceReader $reader,
+		private readonly int $maxPages=200,
+	) {
+	}//end __construct()
+
+	/**
+	 * Read every worklog updated since the cursor (minus the overlap).
+	 *
+	 * @param string|null $cursor The stored cursor.
+	 *
+	 * @return PagedRead The read.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function fetch(?string $cursor): PagedRead {
+		$items  = [];
+		$calls  = 0;
+		$offset = 0;
+		$from   = SyncCursor::tempoFrom(cursor: $cursor);
+
+		while ($calls < $this->maxPages) {
+			$answer = $this->reader->get(
+				slug: self::SOURCE,
+				endpoint: self::ENDPOINT,
+				query: ['updatedFrom' => $from, 'limit' => self::PAGE_SIZE, 'offset' => $offset]
+			);
+			$calls++;
+			if ($answer['error'] !== '') {
+				return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, retryAfter: $answer['retryAfter'], error: $answer['error']);
+			}
+
+			$results = array_values(array_filter((array)($answer['body']['results'] ?? []), 'is_array'));
+			array_push($items, ...$results);
+			$offset += count($results);
+
+			$next = ($answer['body']['metadata']['next'] ?? null);
+			if (is_string($next) === false || $next === '' || $results === []) {
+				return new PagedRead(items: $items, complete: true, cursor: self::latest(items: $items, cursor: $cursor), calls: $calls);
+			}
+		}//end while
+
+		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, error: 'The page cap was reached; the next run continues.');
+	}//end fetch()
+
+	/**
+	 * The latest `updatedAt` of the worklogs read.
+	 *
+	 * @param list<array<string, mixed>> $items  The worklogs.
+	 * @param string|null                $cursor The stored cursor.
+	 *
+	 * @return string|null The new cursor.
+	 */
+	private static function latest(array $items, ?string $cursor): ?string {
+		foreach ($items as $worklog) {
+			$cursor = SyncCursor::later(current: $cursor, candidate: ($worklog['updatedAt'] ?? null));
+		}
+
+		return $cursor;
+	}//end latest()
+}//end class

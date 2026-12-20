@@ -1,0 +1,150 @@
+<?php
+
+/**
+ * The incremental cursor of the Jira and Tempo synchronisations.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+use DateInterval;
+use DateTimeImmutable;
+use DateTimeZone;
+use Exception;
+
+/**
+ * Turns a stored cursor into the remote's own selection (design D4).
+ *
+ * The cursor is the latest `updated` (Jira) or `updatedAt` (Tempo) of a complete
+ * fetch, as an ISO 8601 string with its offset. Without one the sync starts at the
+ * end of the dump the historical load came from (backfill, task 3.3). Each read
+ * starts one minute before the cursor; the overlap re-reads a few objects, which
+ * the upsert then skips as unchanged.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+ */
+final class SyncCursor {
+	/**
+	 * The end of the dump the historical load came from.
+	 */
+	public const BACKFILL_FROM = '2026-08-24T00:00:00+00:00';
+
+	/**
+	 * Overlap before the cursor.
+	 */
+	public const OVERLAP = 'PT1M';
+
+	/**
+	 * The moment a read starts from: the cursor minus the overlap.
+	 *
+	 * @param string|null $cursor The stored cursor, or null before the first run.
+	 *
+	 * @return DateTimeImmutable The start.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public static function start(?string $cursor): DateTimeImmutable {
+		$moment = self::parse(value: $cursor);
+		if ($moment === null) {
+			return new DateTimeImmutable(self::BACKFILL_FROM);
+		}
+
+		return $moment->sub(new DateInterval(self::OVERLAP));
+	}//end start()
+
+	/**
+	 * The JQL of an incremental Jira read.
+	 *
+	 * JQL compares `updated` in the Jira account's time zone at minute precision, so
+	 * the start is rendered in that zone.
+	 *
+	 * @param string|null  $cursor   The stored cursor.
+	 * @param list<string> $projects Project keys to read; empty reads every project the account sees.
+	 * @param string       $timeZone The Jira account's time zone.
+	 *
+	 * @return string The JQL.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public static function jql(?string $cursor, array $projects, string $timeZone): string {
+		$start  = self::start(cursor: $cursor)->setTimezone(new DateTimeZone($timeZone));
+		$clause = sprintf('updated >= "%s"', $start->format('Y/m/d H:i'));
+		$keys   = array_values(array_filter($projects, static fn ($key): bool => preg_match('/^[A-Z][A-Z0-9_]*$/', (string)$key) === 1));
+		if ($keys !== []) {
+			$clause = sprintf('project in (%s) AND %s', implode(', ', $keys), $clause);
+		}
+
+		return $clause . ' ORDER BY updated ASC';
+	}//end jql()
+
+	/**
+	 * The `updatedFrom` of an incremental Tempo read, in UTC.
+	 *
+	 * @param string|null $cursor The stored cursor.
+	 *
+	 * @return string `yyyy-MM-ddTHH:mm:ssZ`.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public static function tempoFrom(?string $cursor): string {
+		return self::start(cursor: $cursor)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+	}//end tempoFrom()
+
+	/**
+	 * The later of two moments, as the cursor after a page.
+	 *
+	 * @param string|null $current   The latest moment so far.
+	 * @param mixed       $candidate An object's `updated` value.
+	 *
+	 * @return string|null The later one, normalised to ISO 8601.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public static function later(?string $current, mixed $candidate): ?string {
+		$next = self::parse(value: is_string($candidate) === true ? $candidate : null);
+		if ($next === null) {
+			return $current;
+		}
+
+		$now = self::parse(value: $current);
+		if ($now !== null && $now >= $next) {
+			return $current;
+		}
+
+		return $next->format(DATE_ATOM);
+	}//end later()
+
+	/**
+	 * Parse a moment, or null when it is absent or unreadable.
+	 *
+	 * @param string|null $value The moment.
+	 *
+	 * @return DateTimeImmutable|null The parsed moment.
+	 */
+	private static function parse(?string $value): ?DateTimeImmutable {
+		if ($value === null || trim($value) === '') {
+			return null;
+		}
+
+		try {
+			return new DateTimeImmutable($value);
+		} catch (Exception) {
+			return null;
+		}
+	}//end parse()
+}//end class

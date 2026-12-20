@@ -1,0 +1,78 @@
+<?php
+
+/**
+ * The cursor of the Jira and Tempo synchronisations.
+ *
+ * @category Test
+ * @package  OCA\Integriq\Tests\Unit\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
+
+use OCA\Integriq\Service\JiraTempoSync\SyncCursor;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * REQ-JTS-004: incremental by the remote's own clock, one minute of overlap,
+ * the backfill from the end of the dump on a first run.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+ */
+class SyncCursorTest extends TestCase {
+	/**
+	 * Without a cursor a read starts at the end of the dump.
+	 *
+	 * @return void
+	 */
+	public function testAFirstRunBackfillsFromTheEndOfTheDump(): void {
+		self::assertSame('2026-08-24T00:00:00Z', SyncCursor::tempoFrom(cursor: null));
+		self::assertSame('updated >= "2026/08/24 02:00" ORDER BY updated ASC', SyncCursor::jql(cursor: null, projects: [], timeZone: 'Europe/Amsterdam'));
+	}//end testAFirstRunBackfillsFromTheEndOfTheDump()
+
+	/**
+	 * The read starts one minute before the cursor, in the Jira account's time zone.
+	 *
+	 * @return void
+	 */
+	public function testTheReadOverlapsTheCursorByOneMinute(): void {
+		$jql = SyncCursor::jql(cursor: '2026-12-20T09:15:30+00:00', projects: ['ABC', 'DEF'], timeZone: 'Europe/Amsterdam');
+
+		self::assertSame('project in (ABC, DEF) AND updated >= "2026/12/20 10:14" ORDER BY updated ASC', $jql);
+		self::assertSame('2026-12-20T09:14:30Z', SyncCursor::tempoFrom(cursor: '2026-12-20T10:15:30+01:00'));
+	}//end testTheReadOverlapsTheCursorByOneMinute()
+
+	/**
+	 * A project key that is not a key never reaches the JQL.
+	 *
+	 * @return void
+	 */
+	public function testOnlyProjectKeysReachTheJql(): void {
+		$jql = SyncCursor::jql(cursor: null, projects: ['ABC', 'x) OR (1=1', ''], timeZone: 'UTC');
+
+		self::assertStringStartsWith('project in (ABC) AND ', $jql);
+	}//end testOnlyProjectKeysReachTheJql()
+
+	/**
+	 * The cursor only moves forward, and ignores what it cannot read.
+	 *
+	 * @return void
+	 */
+	public function testTheCursorOnlyMovesForward(): void {
+		self::assertSame('2026-12-20T10:00:00+01:00', SyncCursor::later(current: null, candidate: '2026-12-20T10:00:00.000+0100'));
+		self::assertSame('2026-12-20T10:00:00+01:00', SyncCursor::later(current: '2026-12-20T10:00:00+01:00', candidate: '2026-12-20T08:59:00Z'));
+		self::assertSame('2026-12-20T09:01:00+00:00', SyncCursor::later(current: '2026-12-20T10:00:00+01:00', candidate: '2026-12-20T09:01:00Z'));
+		self::assertSame('2026-12-20T10:00:00+01:00', SyncCursor::later(current: '2026-12-20T10:00:00+01:00', candidate: 'not a date'));
+		self::assertNull(SyncCursor::later(current: null, candidate: null));
+	}//end testTheCursorOnlyMovesForward()
+}//end class
