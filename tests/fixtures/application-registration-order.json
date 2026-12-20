@@ -125,7 +125,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Intake\\WebhookGateInterface, OCA\\Integriq\\Service\\Intake\\WebhookGate)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\IssueTrackerSync\\IssueCaseStore, OCA\\Integriq\\Service\\IssueTrackerSync\\OpenRegisterIssueCaseStore)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\SourceReader, OCA\\Integriq\\Service\\JiraTempoSync\\CallServiceSourceReader)",
-	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\ObjectUpserter, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterObjectUpserter)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\ObjectUpserter, OCA\\Integriq\\Service\\JiraTempoSync\\HumaniqTimeEntryUpserter)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\NoteSink, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterNoteSink)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\CaseIndex, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterCaseIndex)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\PipelineIndex, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterCaseIndex)",

@@ -212,3 +212,14 @@ An issue with a non-empty `fields.issuerestriction.issuerestrictions` MUST NOT b
 - **GIVEN** a signed delivery whose issue, re-read from Jira, carries a group restriction
 - **WHEN** integriq handles it
 - **THEN** it answers 202 `restricted` and writes no case
+
+### Requirement: Hours are booked through humaniq's command (REQ-JTS-018)
+
+A time entry the sync writes for real MUST be booked by dispatching humaniq's `TimeEntryRequestedEvent` under the sync's id (humaniq REQ-TEC-013..015), never into humaniq's register, once the installed humaniq keeps entries in step by id. A refusal MUST count as a failed write. Until then, and in a dry run, the sync MUST write as before.
+
+#### Scenario: A worklog becomes a booking request
+@e2e exclude a server-side command between apps; covered by PHPUnit (HumaniqTimeEntryUpserterTest)
+- **GIVEN** a humaniq that keeps entries in step by id
+- **WHEN** the sync writes a mapped worklog for real
+- **THEN** integriq dispatches the command with the entry's id, Employee, date, hours and details, and humaniq's answer becomes created, updated or unchanged
+- **AND** a dry run, a `sourceStatus` mark without a date, or an older humaniq writes through OpenRegister instead

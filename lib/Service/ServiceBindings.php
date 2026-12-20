@@ -135,7 +135,7 @@ use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterCaseIndex;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterFollowSink;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterNoteSink;
-use OCA\Integriq\Service\JiraTempoSync\OpenRegisterObjectUpserter;
+use OCA\Integriq\Service\JiraTempoSync\HumaniqTimeEntryUpserter;
 use OCA\Integriq\Service\JiraTempoSync\PipelineIndex;
 use OCA\Integriq\Service\JiraTempoSync\TimeEntryIndex;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSecret;
@@ -470,7 +470,7 @@ final class ServiceBindings {
 		WebhookGateInterface::class => WebhookGate::class,
 		IssueCaseStore::class => OpenRegisterIssueCaseStore::class,
 		SourceReader::class => CallServiceSourceReader::class,
-		ObjectUpserter::class => OpenRegisterObjectUpserter::class,
+		ObjectUpserter::class => HumaniqTimeEntryUpserter::class,
 		NoteSink::class => OpenRegisterNoteSink::class,
 		CaseIndex::class => OpenRegisterCaseIndex::class,
 		PipelineIndex::class => OpenRegisterCaseIndex::class,
