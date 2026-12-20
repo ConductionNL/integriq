@@ -311,10 +311,9 @@ class JobService implements JobServiceInterface {
 	 */
 	public function getJobListId(IJob|string $job): ?int {
 		// Extract the class name from either string or object.
+		$class = $job;
 		if ($job instanceof IJob) {
 			$class = get_class($job);
-		} else {
-			$class = $job;
 		}
 
 		// Build query to find the most recent job of this class.

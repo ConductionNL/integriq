@@ -382,12 +382,7 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 	 */
 	private function uniqueFileName(string $name, array &$taken): string {
 		$candidate = $name;
-		$extension = pathinfo($name, PATHINFO_EXTENSION);
-		$stem = $name;
-		if ($extension !== '') {
-			$stem = substr($name, 0, -(strlen($extension) + 1));
-			$extension = '.' . $extension;
-		}
+		[$stem, $extension] = $this->stemAndExtension(name: $name);
 
 		$counter = 1;
 		while (isset($taken[strtolower($candidate)]) === true) {
@@ -399,6 +394,23 @@ class DsoIngestService implements PortalRequestIntakeInterface {
 
 		return $candidate;
 	}//end uniqueFileName()
+
+	/**
+	 * Split a file name into its stem and its dotted extension.
+	 *
+	 * @param string $name The file name.
+	 *
+	 * @return array{0:string,1:string} The stem and the extension (with its dot, or empty).
+	 */
+	private function stemAndExtension(string $name): array {
+		$extension = pathinfo($name, PATHINFO_EXTENSION);
+		if ($extension === '') {
+			return [$name, ''];
+		}
+
+		return [substr($name, 0, -(strlen($extension) + 1)), '.' . $extension];
+
+	}//end stemAndExtension()
 
 	/**
 	 * Read one dso_verzoek's current state.

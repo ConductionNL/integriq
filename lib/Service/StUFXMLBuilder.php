@@ -78,6 +78,18 @@ class StUFXMLBuilder {
 	private const NS_XMLNS = 'http://www.w3.org/2000/xmlns/';
 
 	/**
+	 * The verblijfsadres fields copied to the BG element, keyed by input key.
+	 *
+	 * @var array<string,string>
+	 */
+	private const ADRES_FIELDS = [
+		'gor.straatnaam' => 'gor.straatnaam',
+		'aoa.huisnummer' => 'aoa.huisnummer',
+		'aoa.postcode' => 'aoa.postcode',
+		'wpl.woonplaatsNaam' => 'wpl.woonplaatsNaam',
+	];
+
+	/**
 	 * StUFXMLBuilder constructor.
 	 */
 	public function __construct() {
@@ -240,14 +252,7 @@ class StUFXMLBuilder {
 	private function buildVerblijfsadresElement(DOMDocument $doc, array $adres): DOMElement {
 		$adresEl = $doc->createElementNS(self::NS_BG, 'BG:verblijfsadres');
 
-		$adresFields = [
-			'gor.straatnaam' => 'gor.straatnaam',
-			'aoa.huisnummer' => 'aoa.huisnummer',
-			'aoa.postcode' => 'aoa.postcode',
-			'wpl.woonplaatsNaam' => 'wpl.woonplaatsNaam',
-		];
-
-		foreach ($adresFields as $key => $xmlName) {
+		foreach (self::ADRES_FIELDS as $key => $xmlName) {
 			if (isset($adres[$key]) === true) {
 				$el = $doc->createElementNS(self::NS_BG, 'BG:' . $xmlName);
 				$el->nodeValue = (string)$adres[$key];

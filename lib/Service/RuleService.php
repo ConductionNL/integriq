@@ -118,18 +118,30 @@ class RuleService {
 
 		$plugin = $this->pluginRegistry->pluginFor(pluginId: $pluginId);
 		if ($plugin === null) {
-			$installed = implode(', ', $this->pluginRegistry->ids());
-			if ($installed === '') {
-				$installed = 'none';
-			}
-
-			throw new Exception(
-				sprintf("No rule plug-in '%s' is installed. Installed plug-ins: %s.", $pluginId, $installed)
-			);
+			throw $this->missingPlugin(pluginId: $pluginId);
 		}
 
 		return $plugin->process(rule: $ruleData, data: $data);
 	}//end processCustomRule()
+
+	/**
+	 * The error for a rule whose plug-in is not installed.
+	 *
+	 * @param string $pluginId The plug-in the rule names.
+	 *
+	 * @return Exception The error naming the installed plug-ins.
+	 */
+	private function missingPlugin(string $pluginId): Exception {
+		$installed = implode(', ', $this->pluginRegistry->ids());
+		if ($installed === '') {
+			$installed = 'none';
+		}
+
+		return new Exception(
+			sprintf("No rule plug-in '%s' is installed. Installed plug-ins: %s.", $pluginId, $installed)
+		);
+
+	}//end missingPlugin()
 
 	/**
 	 * Fetches an external object and if requested, validate it.
