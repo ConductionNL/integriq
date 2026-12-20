@@ -28,5 +28,5 @@
 
 ## 5. Close out
 
-- [ ] 5.1 Admin docs (`docs/features/issue-tracker-sync.md`, a section on publishing and the guard).
+- [x] 5.1 Admin docs (`docs/features/issue-tracker-sync.md`, a section on publishing and the guard).
 - [ ] 5.2 Archive the change.

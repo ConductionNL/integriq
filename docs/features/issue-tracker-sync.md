@@ -168,6 +168,56 @@ loses nothing.
    GitHub write; nothing is written and no cursor is kept.
 3. When the plan looks right, set `"dryRun": false`.
 
+## Publishing a case as a new issue
+
+The sync above only writes to issues that already exist. An administrator can
+also publish a case that has no issue yet, for example an Issue case loaded
+from Jira, with **Publish to GitHub**: a bulk action on dossiq's Cases list, or
+`POST /apps/integriq/api/issue-tracker/publish` with `{"caseIds": [...]}` (at
+most 100 per call, admin only; `429` when the request budget is paused).
+
+A case is published when:
+
+- its `publishTarget` is `<owner>/<repo>`, or `private:<repo>`, which resolves
+  to the configuration key `privateOwner` (`"privateOwner": "example-org"`).
+  `archive` is never published;
+- its `publicatieStatus` is `klaar`;
+- it has no issue yet. A case that is already linked is never published twice.
+
+Anything else comes back as `skipped` with a reason, so a mixed selection is
+safe. The issue gets the case's title, its description with the case's
+**public** notes folded in (oldest first, internal notes never), the mapped
+labels and a footer with the external key (`Imported from WOO-589.`). The case
+then carries `issueNummer`, `issueUrl`, `publicatieStatus` `gepubliceerd` and
+the sync's reference, and the two-way sync applies from then on. The issue's
+own `issues.opened` webhook can arrive before that link is saved; the sync
+records the case the moment GitHub answers, so it never becomes a second case.
+
+With `"dryRun": true` every case comes back as `planned` and nothing is sent or
+written.
+
+### The outbound content guard
+
+Every title and body passes the outbound content guard before anything leaves
+the instance. It looks for:
+
+- secrets: provider tokens, password assignments, connection strings,
+  Basic-auth URLs, JWTs and high-entropy tokens;
+- key material: PEM, SSH and DER keys and certificates;
+- personal data: BSN (with the 11-proef), IBAN (with mod-97), e-mail, phone,
+  postcode with house number and birthdate;
+- the denylist: client and person names an administrator keeps as objects of
+  schema `outbound_denylist_entry` in the integriq register (`name`, `type`
+  `client_name` or `person_name`, `active`, `note`). Names are matched whole
+  word and case-insensitive; they live in the register, never in code.
+
+On a hit nothing is sent. Each match is replaced with `[REDACTED:<type>]`, the
+redacted title and body are stored on the case as `publicatieVoorstel`, and
+the case goes to `review-nodig`. A reviewer reads the proposal, edits it if
+needed and sets `publicatieGoedgekeurd`; the next publish sends that approved
+version as it is. The guard logs only the type of each hit and a fingerprint
+keyed to this instance, never the matched value.
+
 ## Not yet there
 
 - Assignees, milestone and comments flow from GitHub to the case only.
