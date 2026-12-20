@@ -357,3 +357,4 @@ cannot be read SHALL still be probed, so its probe reports it missing.
 - **GIVEN** a signed-in user who is not an administrator
 - **WHEN** they post to `/api/connections/probe`
 - **THEN** Nextcloud SHALL refuse the request before the controller runs
+- @e2e exclude covered by `tests/Unit/AppInfo/AdminOnlyRoutesTest.php::testTheConnectionProbeIsAdminOnly` (phpunit); POST /api/connections/probe goes to a method without NoAdminRequired or PublicPage, so Nextcloud refuses a non-admin before the controller runs

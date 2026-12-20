@@ -218,6 +218,7 @@ and a truncated `error` preview. The endpoint MUST NOT carry
 - **GIVEN** an authenticated non-admin user
 - **WHEN** they call any `/api/sync-dead-letter*` endpoint
 - **THEN** the request SHALL be rejected by NC's admin requirement
+- @e2e exclude covered by `tests/Unit/AppInfo/AdminOnlyRoutesTest.php::testEverySyncDeadLetterEndpointIsAdminOnly` (phpunit); all six /api/sync-dead-letter routes go to methods without NoAdminRequired or PublicPage and with AuthorizedAdminSetting(IntegriqAdmin), which Nextcloud's middleware refuses to a non-admin
 
 ### Requirement: Sync-item dead-letter inspection (REQ-DLR-008)
 
