@@ -121,13 +121,15 @@ final class PublishCaseMapperTest extends TestCase {
 	 * @return void
 	 */
 	public function testThePublicationTagMirrorsTheStatus(): void {
-		$case    = self::storedCase(values: ['publicatieStatus' => 'klaar'], extra: ['tags' => ['spoed', 'publicatie:klaar', 'wijk-noord']]);
+		$tags    = ['spoed', 'publicatie:klaar', 'wijk-noord'];
+		$case    = self::storedCase(values: ['publicatieStatus' => 'klaar'], extra: ['tags' => $tags]);
 		$outcome = ['outcome' => CasePublisher::NEEDS_REVIEW, 'proposal' => ['title' => 't', 'body' => 'b'], 'findings' => []];
 		$fields  = (new PublishCaseMapper())->fieldsFor(case: $case, outcome: $outcome);
 
 		$this->assertSame(expected: ['spoed', 'wijk-noord', 'publicatie:review-nodig'], actual: $fields['tags']);
 		$this->assertSame(expected: ['publicatie:klaar'], actual: PublishCaseMapper::tagged(tags: null, status: 'klaar'));
-		$this->assertSame(expected: ['a', 'publicatie:gepubliceerd'], actual: PublishCaseMapper::tagged(tags: ['a', 7, 'publicatie:x'], status: 'gepubliceerd'));
+		$mixed = PublishCaseMapper::tagged(tags: ['a', 7, 'publicatie:x'], status: 'gepubliceerd');
+		$this->assertSame(expected: ['a', 'publicatie:gepubliceerd'], actual: $mixed);
 	}//end testThePublicationTagMirrorsTheStatus()
 
 	/**
