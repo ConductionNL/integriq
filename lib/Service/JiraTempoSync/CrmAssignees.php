@@ -92,20 +92,7 @@ final class CrmAssignees {
 	 */
 	public function __construct(array $jiraUsers, array|null $instanceUsers) {
 		foreach ($jiraUsers as $user) {
-			$accountId = (string)($user['accountId'] ?? '');
-			if ($accountId === '') {
-				continue;
-			}
-
-			$slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower((string)($user['displayName'] ?? ''))), '-');
-			$this->userMap[$accountId] = $slug;
-			if ($slug === '') {
-				$this->userMap[$accountId] = $accountId;
-			}
-
-			if ((string)($user['emailAddress'] ?? '') !== '') {
-				$this->emailOf[$accountId] = (string)$user['emailAddress'];
-			}
+			$this->indexJiraUser(user: $user);
 		}
 
 		$this->verified = ($instanceUsers !== null);
@@ -113,6 +100,30 @@ final class CrmAssignees {
 			$this->indexAccount(account: $account);
 		}
 	}//end __construct()
+
+	/**
+	 * Index one Jira user: its uid slug (the account id without a display name) and e-mail.
+	 *
+	 * @param array<string, mixed> $user The Jira user.
+	 *
+	 * @return void
+	 */
+	private function indexJiraUser(array $user): void {
+		$accountId = (string)($user['accountId'] ?? '');
+		if ($accountId === '') {
+			return;
+		}
+
+		$slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower((string)($user['displayName'] ?? ''))), '-');
+		$this->userMap[$accountId] = $slug;
+		if ($slug === '') {
+			$this->userMap[$accountId] = $accountId;
+		}
+
+		if ((string)($user['emailAddress'] ?? '') !== '') {
+			$this->emailOf[$accountId] = (string)$user['emailAddress'];
+		}
+	}//end indexJiraUser()
 
 	/**
 	 * The importer's account id => uid map.
