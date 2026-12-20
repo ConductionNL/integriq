@@ -41,7 +41,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
-use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -118,7 +117,7 @@ final class SystemWrite {
 	 * @spec exclude no openspec change describes this; pinned by tests/Unit/Service/SystemWriteTest.php
 	 */
 	public function isAvailable(): bool {
-		return $this->runner() !== null;
+		return (new OpenRegisterScope(container: $this->container))->runner() !== null;
 	}//end isAvailable()
 
 	/**
@@ -135,63 +134,9 @@ final class SystemWrite {
 	 * sweep and its rule is pinned by tests/Unit/Service/SystemWriteTest.php
 	 */
 	public function run(string $what, callable $operation): mixed {
-		$runner = $this->runner();
+		$runner = (new OpenRegisterScope(container: $this->container))->runner();
 		self::refuseWhenUnavailable(available: $runner !== null, what: $what);
 
 		return $runner($operation);
 	}//end run()
-
-	/**
-	 * The callable that runs an operation inside OpenRegister's scope, or null when there is none.
-	 *
-	 * @return callable|null The runner.
-	 */
-	private function runner(): ?callable {
-		$context = $this->contract();
-		if ($context !== null) {
-			return [$context, 'run'];
-		}
-
-		// OpenRegister from before the contract: its run() is static there. Where
-		// run() is an instance method the pair is not callable, and only the
-		// contract above can elevate.
-		$legacy = [self::CONTEXT, 'run'];
-		$usable = class_exists(self::CONTEXT) === true && is_callable($legacy) === true;
-
-		return match ($usable) {
-			true => $legacy,
-			false => null,
-		};
-	}//end runner()
-
-	/**
-	 * OpenRegister's scope service, when OpenRegister publishes the contract.
-	 *
-	 * @return object|null The service, or null.
-	 */
-	private function contract(): ?object {
-		if ($this->canResolveContract() === false) {
-			return null;
-		}
-
-		try {
-			$context = $this->container->get(self::CONTRACT);
-		} catch (ContainerExceptionInterface) {
-			return null;
-		}
-
-		return match (is_a($context, self::CONTRACT)) {
-			true => $context,
-			false => null,
-		};
-	}//end contract()
-
-	/**
-	 * Whether there is a container to ask and OpenRegister publishes the contract.
-	 *
-	 * @return bool True when the contract can be looked up.
-	 */
-	private function canResolveContract(): bool {
-		return $this->container !== null && interface_exists(self::CONTRACT) === true;
-	}//end canResolveContract()
 }//end class
