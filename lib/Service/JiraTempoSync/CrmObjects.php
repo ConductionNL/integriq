@@ -107,7 +107,7 @@ final class CrmObjects {
 
 			$organisation = $this->organisationFor(issue: $issue);
 			if ($kind === 'lead') {
-				$out['leads'][] = $leads->payload(issue: $issue, text: $prepared['text'], organisation: $organisation, commentAuthors: $prepared['authors']);
+				$out['leads'][] = $leads->payload(issue: $issue, prepared: $prepared + ['organisation' => $organisation]);
 				continue;
 			}
 

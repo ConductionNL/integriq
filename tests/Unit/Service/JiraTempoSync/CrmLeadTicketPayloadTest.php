@@ -100,7 +100,7 @@ class CrmLeadTicketPayloadTest extends TestCase {
 				}
 
 				$text   = $this->fixture['text'];
-				$actual = $leads->payload(issue: $case['issue'], text: $text, organisation: $organisation, commentAuthors: ['anna', null]);
+				$actual = $leads->payload(issue: $case['issue'], prepared: ['text' => $text, 'authors' => ['anna', null], 'organisation' => $organisation]);
 				self::assertSame(expected: $case['expected'], actual: $actual, message: $case['issue']['key']);
 			}
 
@@ -142,7 +142,7 @@ class CrmLeadTicketPayloadTest extends TestCase {
 		$case  = $this->fixture['leadNoAssignees'];
 		$leads = new CrmLeadPayload(pipeline: 'p', channels: [], epics: [], userMap: $this->fixture['userMap']);
 
-		$actual = $leads->payload(issue: $case['issue'], text: $this->fixture['text'], organisation: null, commentAuthors: []);
+		$actual = $leads->payload(issue: $case['issue'], prepared: ['text' => $this->fixture['text'], 'authors' => [], 'organisation' => null]);
 		self::assertSame(expected: $case['expected'], actual: $actual);
 	}//end testALeadWithoutAssigneesUsesTheSlug()
 
@@ -165,7 +165,10 @@ class CrmLeadTicketPayloadTest extends TestCase {
 			commentAuthors: []
 		);
 		$calls   = [
-			fn () => $leads->payload(issue: ['key' => 'AQ-1', 'fields' => ['status' => ['name' => '?']]], text: [], organisation: null, commentAuthors: []),
+			fn () => $leads->payload(
+				issue: ['key' => 'AQ-1', 'fields' => ['status' => ['name' => '?']]],
+				prepared: ['text' => [], 'authors' => [], 'organisation' => null]
+			),
 			fn () => $ticket(['status' => ['name' => 'Raar'], 'issuetype' => ['name' => 'Bug']]),
 			fn () => $ticket(['status' => ['name' => 'Actief'], 'issuetype' => ['name' => 'Epic']]),
 		];

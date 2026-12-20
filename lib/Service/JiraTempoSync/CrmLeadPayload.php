@@ -78,6 +78,13 @@ final class CrmLeadPayload {
 	private CrmValues $values;
 
 	/**
+	 * The lead being mapped (see lead()).
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $lead;
+
+	/**
 	 * Set up a run.
 	 *
 	 * @param string                $pipeline  The uuid of the set's Sales pipeline.
@@ -99,10 +106,10 @@ final class CrmLeadPayload {
 	/**
 	 * The lead of one AQ issue.
 	 *
-	 * @param array<string, mixed>    $issue          The Jira issue.
-	 * @param array<string, mixed>    $text           The scrubbed `summary`, `description` and `comments`.
-	 * @param string|null             $organisation   The Tempo customer's name.
-	 * @param array<int, string|null> $commentAuthors The author of each comment, by position.
+	 * @param array<string, mixed> $issue    The Jira issue.
+	 * @param array<string, mixed> $prepared `text` (the scrubbed `summary`, `description` and `comments`),
+	 *                                       `authors` (each comment's author, by position) and
+	 *                                       `organisation` (the Tempo customer's name, or null).
 	 *
 	 * @return array<string, mixed> The payload, without null values.
 	 *
@@ -110,7 +117,33 @@ final class CrmLeadPayload {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function payload(array $issue, array $text, string|null $organisation, array $commentAuthors): array {
+	public function payload(array $issue, array $prepared): array {
+		$this->lead = $this->lead(issue: $issue, prepared: $prepared);
+		$fields     = $this->lead['fields'];
+		$payload    = array_merge(
+			$this->identity(),
+			$this->state(),
+			$this->notes(),
+			$this->organisation(),
+			$this->salesFields(fields: $fields, closeDates: $this->lead['closeDates']),
+			$this->people(fields: $fields),
+			$this->closing()
+		);
+
+		return array_filter($payload, fn (mixed $value): bool => $value !== null);
+	}//end payload()
+
+	/**
+	 * What the parts of one lead read: key, fields, prepared text, stage and close dates.
+	 *
+	 * @param array<string, mixed> $issue    The Jira issue.
+	 * @param array<string, mixed> $prepared The prepared text, authors and organisation.
+	 *
+	 * @return array<string, mixed> The lead: key, fields, prepared, stage and closeDates.
+	 *
+	 * @throws InvalidArgumentException When the status has no Sales stage.
+	 */
+	private function lead(array $issue, array $prepared): array {
 		$fields = (array)($issue['fields'] ?? []);
 		$key    = (string)$issue['key'];
 		$status = (string)($fields['status']['name'] ?? '');
@@ -118,44 +151,112 @@ final class CrmLeadPayload {
 			throw new InvalidArgumentException($key . ': no Sales stage for Jira status ' . var_export($status, true));
 		}
 
-		[$stage, $leadStatus] = self::STAGES[$status];
-		$closeDates           = $this->closeDates(fields: $fields);
-		$reporter = (new JiraIssueCaseMapper())->user(userMap: $this->userMap, actor: ($fields['reporter'] ?? null));
-		$extra    = ['Aangemaakt door ' . ($reporter ?? 'onbekend') . ' in Jira (' . $key . ').'];
-		if (count($closeDates) === 2 && $closeDates[0] !== $closeDates[1]) {
-			$extra[] = 'Andere einddatum in Jira: ' . $closeDates[1] . '.';
-		}
-
-		$payload = [
-			'@self'          => ['id' => (new CrmPayloads())->uuid(kind: 'lead', key: $key)],
-			'title'          => $this->values->orKey(value: ($text['summary'] ?? ''), key: $key),
-			'description'    => $this->values->orNull(value: ($text['description'] ?? '')),
-			'pipeline'       => $this->pipeline,
-			'stage'          => $stage,
-			'status'         => $leadStatus,
-			'priority'       => (self::PRIORITY[(string)($fields['priority']['name'] ?? '')] ?? 'normal'),
-			'externalSystem' => 'jira',
-			'externalKey'    => $key,
-			'notes'          => $this->values->foldNotes(comments: (array)($text['comments'] ?? []), authors: $commentAuthors, extra: $extra),
+		return [
+			'key'        => $key,
+			'fields'     => $fields,
+			'prepared'   => $prepared,
+			'stage'      => self::STAGES[$status],
+			'closeDates' => $this->closeDates(fields: $fields),
 		];
-		if ((string)$organisation !== '') {
-			$payload['submitterOrganisation'] = $organisation;
+	}//end lead()
+
+	/**
+	 * Id, title, description and pipeline.
+	 *
+	 * @return array<string, mixed> The fields.
+	 */
+	private function identity(): array {
+		$key  = $this->lead['key'];
+		$text = (array)($this->lead['prepared']['text'] ?? []);
+
+		return [
+			'@self'       => ['id' => (new CrmPayloads())->uuid(kind: 'lead', key: $key)],
+			'title'       => $this->values->orKey(value: ($text['summary'] ?? ''), key: $key),
+			'description' => $this->values->orNull(value: ($text['description'] ?? '')),
+			'pipeline'    => $this->pipeline,
+		];
+	}//end identity()
+
+	/**
+	 * Stage, status, priority and the Jira reference.
+	 *
+	 * @return array<string, mixed> The fields.
+	 */
+	private function state(): array {
+		return [
+			'stage'          => $this->lead['stage'][0],
+			'status'         => $this->lead['stage'][1],
+			'priority'       => (self::PRIORITY[(string)($this->lead['fields']['priority']['name'] ?? '')] ?? 'normal'),
+			'externalSystem' => 'jira',
+			'externalKey'    => $this->lead['key'],
+		];
+	}//end state()
+
+	/**
+	 * The comments folded into notes, with the closing lines.
+	 *
+	 * @return array<string, mixed> notes.
+	 */
+	private function notes(): array {
+		$prepared = $this->lead['prepared'];
+
+		return [
+			'notes' => $this->values->foldNotes(
+				comments: (array)($prepared['text']['comments'] ?? []),
+				authors: (array)($prepared['authors'] ?? []),
+				extra: $this->extra()
+			),
+		];
+	}//end notes()
+
+	/**
+	 * The lines the notes end with: who made the lead in Jira, and a second end date.
+	 *
+	 * @return list<string> The lines.
+	 */
+	private function extra(): array {
+		$reporter = (new JiraIssueCaseMapper())->user(userMap: $this->userMap, actor: ($this->lead['fields']['reporter'] ?? null));
+		$extra    = ['Aangemaakt door ' . ($reporter ?? 'onbekend') . ' in Jira (' . $this->lead['key'] . ').'];
+		$dates    = $this->lead['closeDates'];
+		if (count($dates) === 2 && $dates[0] !== $dates[1]) {
+			$extra[] = 'Andere einddatum in Jira: ' . $dates[1] . '.';
 		}
 
-		$payload = array_merge($payload, $this->salesFields(fields: $fields, closeDates: $closeDates));
-		$payload = array_merge($payload, $this->people(fields: $fields));
+		return $extra;
+	}//end extra()
 
-		$resolved = $this->values->datetime(value: ($fields['resolutiondate'] ?? null));
-		if ($leadStatus === 'won' && $resolved !== null) {
-			$payload['wonAt'] = $resolved;
+	/**
+	 * The submitting organisation, when the Tempo customer has a name.
+	 *
+	 * @return array<string, mixed> The field, or none.
+	 */
+	private function organisation(): array {
+		$organisation = ($this->lead['prepared']['organisation'] ?? null);
+		if ((string)$organisation === '') {
+			return [];
 		}
 
-		if ($leadStatus === 'lost' && $resolved !== null) {
-			$payload['closedAt'] = $resolved;
+		return ['submitterOrganisation' => $organisation];
+	}//end organisation()
+
+	/**
+	 * When a won or lost lead was resolved.
+	 *
+	 * @return array<string, string> wonAt or closedAt, or none.
+	 */
+	private function closing(): array {
+		$resolved = $this->values->datetime(value: ($this->lead['fields']['resolutiondate'] ?? null));
+		$field    = match ($this->lead['stage'][1]) {
+			'won' => 'wonAt',
+			'lost' => 'closedAt',
+			default => null,
+		};
+		if ($resolved === null || $field === null) {
+			return [];
 		}
 
-		return array_filter($payload, fn (mixed $value): bool => $value !== null);
-	}//end payload()
+		return [$field => $resolved];
+	}//end closing()
 
 	/**
 	 * The target end and deadline dates, sorted.
@@ -202,13 +303,24 @@ final class CrmLeadPayload {
 			$out['source'] = $source;
 		}
 
+		return array_merge($out, $this->signals(fields: $fields));
+	}//end salesFields()
+
+	/**
+	 * The meeting source as an info signal.
+	 *
+	 * @param array<string, mixed> $fields The issue fields.
+	 *
+	 * @return array<string, mixed> signals, or none.
+	 */
+	private function signals(array $fields): array {
 		$meeting = ($fields[self::F_MEETING_SOURCE] ?? null);
-		if (is_array($meeting) === true && $this->values->falsy(value: ($meeting['value'] ?? null)) === false) {
-			$out['signals'] = [['text' => 'bron: ' . (string)$meeting['value'], 'tone' => 'info']];
+		if (is_array($meeting) === false || $this->values->falsy(value: ($meeting['value'] ?? null)) === true) {
+			return [];
 		}
 
-		return $out;
-	}//end salesFields()
+		return ['signals' => [['text' => 'bron: ' . (string)$meeting['value'], 'tone' => 'info']]];
+	}//end signals()
 
 	/**
 	 * The lead category of a Product Type option.
@@ -256,14 +368,7 @@ final class CrmLeadPayload {
 	 * @return string|null The name.
 	 */
 	private function source(mixed $channel): string|null {
-		$keys = $channel;
-		if (is_array($channel) === false) {
-			$keys = [];
-			if ($this->values->falsy(value: $channel) === false) {
-				$keys = [$channel];
-			}
-		}
-
+		$keys = $this->channelKeys(channel: $channel);
 		foreach ($keys as $channelKey) {
 			if (is_scalar($channelKey) === true && isset($this->channels[(string)$channelKey]) === true) {
 				return $this->channels[(string)$channelKey];
@@ -272,6 +377,25 @@ final class CrmLeadPayload {
 
 		return null;
 	}//end source()
+
+	/**
+	 * A channel field as a list of keys: a list as is, one set key as a list of one.
+	 *
+	 * @param mixed $channel One channel key or a list of them.
+	 *
+	 * @return array<mixed> The keys.
+	 */
+	private function channelKeys(mixed $channel): array {
+		if (is_array($channel) === true) {
+			return $channel;
+		}
+
+		if ($this->values->falsy(value: $channel) === true) {
+			return [];
+		}
+
+		return [$channel];
+	}//end channelKeys()
 
 	/**
 	 * Assignee and labels (the issue's own plus its epic's).
@@ -287,16 +411,27 @@ final class CrmLeadPayload {
 			$out['assignee'] = $assignee;
 		}
 
+		return array_merge($out, $this->labels(fields: $fields));
+	}//end people()
+
+	/**
+	 * The issue's labels plus its epic's.
+	 *
+	 * @param array<string, mixed> $fields The issue fields.
+	 *
+	 * @return array<string, mixed> labels, or none.
+	 */
+	private function labels(array $fields): array {
 		$labels = array_values((array)($fields['labels'] ?? []));
 		$parent = (string)($fields['parent']['key'] ?? '');
 		if (isset($this->epics[$parent]) === true) {
 			$labels[] = $this->epics[$parent];
 		}
 
-		if ($labels !== []) {
-			$out['labels'] = $labels;
+		if ($labels === []) {
+			return [];
 		}
 
-		return $out;
-	}//end people()
+		return ['labels' => $labels];
+	}//end labels()
 }//end class
