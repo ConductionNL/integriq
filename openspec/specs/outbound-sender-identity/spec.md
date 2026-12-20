@@ -32,12 +32,14 @@ znuny).
 - **WHEN** a case handled by Belastingen sends a letter
 - **THEN** the recipient sees the Belastingen display name, address and signature
 - **AND** the outbound log row names the identity
+- @e2e exclude covered by `tests/Unit/Outbound/SenderIdentityTest.php::testTwoTeamsSendUnderTheirOwnAddress` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A message without an identity falls back
 
 - **GIVEN** an instance default identity
 - **WHEN** a message is sent naming no identity
 - **THEN** it leaves under the default, and the log records the fallback
+- @e2e exclude covered by `tests/Unit/Outbound/SenderIdentityTest.php::testAMessageWithoutAnIdentityFallsBack` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-002 Domain alignment is checked and reported
 
@@ -86,6 +88,7 @@ otobo, request-tracker, zammad, znuny).
 - **GIVEN** an identity configured to sign, and a recipient with no key
 - **WHEN** a message is sent
 - **THEN** it is signed, not encrypted, and the log says exactly that
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundSecurityCryptoTest.php::testAnUnusableRecipientKeyLeavesTheMessageSigned` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A signed reply is verified
 
@@ -120,6 +123,7 @@ Candidate C-communication-24, `should`, one driven passer (odoo).
 - **GIVEN** the same address and a message in the protected category `besluit`
 - **WHEN** it is sent
 - **THEN** it is delivered, and the log records the override
+- @e2e exclude covered by `tests/Unit/Outbound/OptOutAndHoldTest.php::testABesluitIsStillDelivered` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-005 The recipient can stop case updates from the message
 
@@ -181,6 +185,7 @@ one documented (youtrack).
 - **GIVEN** the same message 40 seconds later
 - **WHEN** the sender asks to withdraw it
 - **THEN** the request is refused and says the message has left
+- @e2e exclude covered by `tests/Unit/Outbound/OptOutAndHoldTest.php::testAfterTheWindowNothingIsRecalled` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-008 Mail to a no-reply address is handled
 
@@ -202,6 +207,7 @@ Candidate C-communication-45, `could`, one driven passer (freescout).
 - **GIVEN** a no-reply identity configured to refuse
 - **WHEN** a citizen replies
 - **THEN** the sender receives a refusal naming the address to use
+- @e2e exclude covered by `tests/Unit/Outbound/OptOutAndHoldTest.php::testARefusalSaysWhereToWrite` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-009 Signature and disclaimer are stripped from the timeline
 
@@ -289,10 +295,12 @@ beneficiary is a developer who can already use the broker locally.
 - WHEN a write places PEM private key material in the reference field
 - THEN the write is refused by schema validation
 - AND the refusal names `smimePrivateKeyRef` as the property that failed
+- @e2e exclude covered by `tests/Unit/Settings/SenderIdentityRefPatternTest.php::testPastingAKeyWhereAReferenceBelongsIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a legitimate reference is never refused
 - WHEN a write places a credential reference in the reference field
 - THEN the write is accepted
+- @e2e exclude covered by `tests/Unit/Settings/SenderIdentityRefPatternTest.php::testALegitimateReferenceIsNeverRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an empty reference is accepted
 - WHEN a write leaves the reference field empty

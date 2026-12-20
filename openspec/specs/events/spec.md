@@ -55,6 +55,7 @@ Matching MUST NOT re-query the subscription set for every event.
 #### Scenario: Batch of events queries subscriptions once
 - **WHEN** a processing run handles multiple queued events
 - **THEN** the active subscription set is fetched once and reused
+- @e2e exclude covered by `tests/Unit/Service/EventServiceFanOutOffRequestTest.php::testAQueuedRunQueriesTheSubscriptionsOnce` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The storm's rows SHALL be removable without touching genuine events
 An administrator MUST be able to delete the CloudEvents generated from other

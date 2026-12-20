@@ -246,6 +246,7 @@ there SHALL be no configuration that lets it be.
 - **GIVEN** an endpoint with a `webhook_signature` rule (`scheme: teams`) and the secret Teams was configured with
 - **WHEN** Teams posts a message signed `HMAC <base64>` over the raw body
 - **THEN** the rule SHALL pass and the intake pipeline SHALL run
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testTeamsSchemeAcceptsACorrectlySignedPost` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The secret is used base64-decoded
 

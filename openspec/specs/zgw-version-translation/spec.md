@@ -45,6 +45,7 @@ than forward the unresolved/malformed value.
 - GIVEN a `zaak` payload where `vertrouwelijkheidaanduiding` is `"top-secret"` (not one of the 8 documented values)
 - WHEN `ZaakTranslator::translateToV16()` is called
 - THEN `ZgwLiteralLeakException` SHALL be raised
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersion/AbstractZgwResourceTranslatorTest.php::testOutOfSetEnumValueIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a payload missing a required field is rejected, never forwarded
 - GIVEN a `besluit` payload missing `besluittype`
@@ -55,6 +56,7 @@ than forward the unresolved/malformed value.
 - GIVEN a conformant `status` payload in `1.0` shape
 - WHEN it is translated `translateToV16()` then the result is translated `translateToV1x()`
 - THEN the final payload SHALL equal the original payload
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersion/CaseTranslatorTest.php::testRoundTripIsLossless` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Version negotiation with passthrough default (REQ-002)
 
@@ -76,16 +78,19 @@ input payload unchanged, without invoking any translator or its guards.
 - GIVEN a request with body `fromVersion: "1.0", toVersion: "1.6"` and header `X-ZGW-Version: 1.0`
 - WHEN version negotiation resolves
 - THEN the resolved `toVersion` SHALL be `"1.6"` (the body field wins)
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersionNegotiationServiceTest.php::testExplicitValueTakesPrecedenceOverHeaders` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown version is rejected before any translator runs
 - GIVEN a request with `toVersion: "0.9"`
 - WHEN `ZgwVersionTranslationService::translate()` is called
 - THEN `ZgwUnknownVersionException` SHALL be raised, and no translator SHALL be invoked
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersionTranslationServiceTest.php::testUnknownVersionThrowsBeforeAnyPersistence` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the next-generation placeholder version is recognised but not implemented
 - GIVEN a request with `toVersion: "2.0"`
 - WHEN `ZgwVersionTranslationService::translate()` is called
 - THEN `ZgwVersionNotImplementedException` SHALL be raised, distinguishable from an unknown-version error
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersionNegotiationServiceTest.php::testAssertImplementedVersionRejectsNextGenPlaceholder` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unresolvable expand hint is stripped, not silently honoured
 - GIVEN a query parameter set containing `expand=hoofdzaak`
@@ -112,6 +117,7 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session
 - WHEN `POST /api/zgw-translate` is called with `{resource: "status", fromVersion: "1.0", toVersion: "1.6", payload: {...conformant status...}}`
 - THEN HTTP 200 SHALL be returned with the translated payload under `payload`
+- @e2e exclude covered by `tests/Unit/Controller/ZgwVersionTranslateControllerTest.php::testTranslateReturnsTranslatedPayload` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing resource field returns 400
 - GIVEN an authenticated session
@@ -122,6 +128,7 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session
 - WHEN `POST /api/zgw-translate` is called with `resource: "besluittype"` (not one of the 7 supported)
 - THEN HTTP 400 `unknown_resource` SHALL be returned
+- @e2e exclude covered by `tests/Unit/Controller/ZgwVersionTranslateControllerTest.php::testTranslateReturnsUnknownResourceAs400` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unauthenticated request is rejected
 - GIVEN no authenticated session
@@ -144,6 +151,7 @@ Every `ZgwVersionTranslationService::translate()` attempt MUST persist one
 - GIVEN a conformant `status` payload translated `1.0` → `1.6`
 - WHEN the translation completes
 - THEN a `zgw_version_translation_log` record SHALL exist with `status: "success"`
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersionTranslationServiceTest.php::testSuccessfulTranslationPersistsSuccessLog` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a passthrough call logs status passthrough
 - GIVEN a request with `fromVersion === toVersion`

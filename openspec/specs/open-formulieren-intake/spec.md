@@ -58,6 +58,7 @@ path/template string as if it were resolved data (the known
   `priority`, each resolvable against the submitted values
 - WHEN `FormFieldMapper` runs
 - THEN all four normalised fields are populated with no error
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testFullMappingResolvesEveryDeclaredField` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Partial mapping omits an undeclared optional field
 
@@ -65,12 +66,14 @@ path/template string as if it were resolved data (the known
   `priority` key)
 - WHEN `FormFieldMapper` runs
 - THEN `mappedPriority` is omitted (null) with no error
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testPartialMappingOmitsUndeclaredOptionalField` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Mapping config missing a mandatory field is rejected
 
 - GIVEN a form mapping whose `fieldMapping` has no `channel` key
 - WHEN the mapping config is validated
 - THEN it is rejected before any submission is processed against it
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testConfigMissingMandatoryFieldIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Unresolvable declared field errors, never leaks the literal
 
@@ -114,6 +117,7 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - WHEN a correctly signed submission arrives
 - THEN the endpoint answers 503 with error `openformulieren_account_lacks_rights`
 - AND nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testAnAccountWithoutCreateOnTheDestinationWritesNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A submission that was not stored is answered with 503
 
@@ -177,6 +181,7 @@ Saving an `openformulieren_form_mapping` SHALL run OpenRegister's form destinati
 - **GIVEN** Open Formulieren retries a submit with the same submission id
 - **WHEN** it arrives again
 - **THEN** the first case's reference is returned and no second case exists
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testARepeatedDeliveryCreatesOneCase` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The Open Formulieren account MUST hold create on each active mapping's destination schema (REQ-011)
 
@@ -187,6 +192,7 @@ Before the first write, the intake SHALL check that the account of the `open-for
 - **WHEN** a correctly signed submission arrives
 - **THEN** the endpoint answers 503 with error `openformulieren_account_lacks_rights`
 - **AND** no case is created
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testAnAccountWithoutCreateOnTheDestinationWritesNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The settings name each missing right
 - **GIVEN** enabled mappings into `case` and `permit`, and a disabled mapping into `archive`
@@ -217,6 +223,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **GIVEN** a submission with three attachment refs, the second pointing at an unreachable URL
 - **WHEN** the job runs
 - **THEN** the first and third are stored on the case and the second is logged `failed`
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAFailedAttachmentDoesNotStopTheOthers` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A redelivered submission adds no second copy
 
@@ -229,6 +236,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **GIVEN** attachment refs with an `http`, a `file` and an `https` URL carrying a user and password
 - **WHEN** the job runs
 - **THEN** none is downloaded and each is logged `failed`
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testOnlyPlainHttpsUrlsAreFetched` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An attachment is scanned before it is stored
 
@@ -236,6 +244,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** the job runs
 - **THEN** the first is stored on the case with its clean verdict recorded and the second is logged `failed` and not written
 - **AND** when OpenRegister offers no malware check, or `files_antivirus` has no working scanner, no attachment is written and each is logged `failed`
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAnAttachmentIsScannedBeforeItIsStored` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Attachments beyond the limits are not stored
 

@@ -48,6 +48,7 @@ contract's `targetId` exactly like every other target type.
 - **THEN** the write payload's `data` object uses `{"7": <mapped value>}`
   (numeric column id key), resolved from the cached column list for this
   run
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesSyncAdapterTest.php::testWriteRowResolvesTitleToColumnIdAndCoerces` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ambiguous column title is a hard config error, never a guess
 
@@ -117,6 +118,7 @@ MUST be logged and skipped without aborting the rest of the run.
 - **THEN** that row's write is skipped with a logged coercion-failure entry
   naming the column and the offending value
 - **AND** the run continues and writes the other rows
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesSyncAdapterTest.php::testWriteRowNonNumericValueSkipsRow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: selection value with no matching option fails that row
 

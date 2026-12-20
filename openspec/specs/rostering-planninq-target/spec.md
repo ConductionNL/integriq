@@ -13,11 +13,13 @@ The system MUST ship `lib/roster-mapping-presets.seed.json` with a preset for ea
 - WHEN the registry loads it
 - THEN it holds exactly the four rostering source ids
 - AND each preset names `externalRef`, `subject`, `startsAt` and `endsAt`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterMappingPresetRegistryTest.php::testEveryRosteringSourceHasAPlanninqPreset` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unknown source is refused
 - GIVEN the registry
 - WHEN a preset for `roster-unknown` is requested
 - THEN it throws
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterMappingPresetRegistryTest.php::testUnknownSourceIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The mapper turns a vendor lesson into a planninq session (REQ-002)
 `RosterSessionMapper` MUST apply a preset to one vendor record: `text` takes a scalar or the first element of a list, `datetime` turns Unix seconds or a parseable date into ISO 8601, `status` yields `cancelled` for a value in `cancelledValues` and `scheduled` otherwise. It MUST fill `cohortId` and `teacherUserId` only from the target configuration's maps, never from the vendor record. The adapter's output MUST NOT carry the former learniq payload names `startTime` or `endTime`.
@@ -26,6 +28,7 @@ The system MUST ship `lib/roster-mapping-presets.seed.json` with a preset for ea
 - GIVEN the Zermelo preset and an appointment with `start` in Unix seconds, `subjects` `["wi"]`, `groups` `["3a"]` and `cancelled` true
 - WHEN it is mapped with a group map `{"3a": "cohort-1"}`
 - THEN the session has `startsAt` in ISO 8601, `subject` `wi`, `groupReference` `3a`, `cohortId` `cohort-1` and `status` `cancelled`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterMappingPresetRegistryTest.php::testZermeloAppointmentBecomesAPlanninqSession` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Each mock source maps to the same session shape
 - GIVEN the mock client
@@ -40,6 +43,7 @@ The system MUST ship `lib/roster-mapping-presets.seed.json` with a preset for ea
 - GIVEN a stored group map `{"3a": "old", "3b": "b"}`
 - WHEN a delivery passes `{"3a": "new"}`
 - THEN the effective map is `{"3a": "new", "3b": "b"}`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterTargetConfigurationTest.php::testDeliveryMapWinsOverTheStoredOne` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Delivery goes to planninq through planninq's typed event (REQ-004)
 `PlanninqTimetableTarget` MUST look `OCA\Planninq\Event\TimetableUpsertRequestedEvent` up by name, construct it with `sourceApp: integriq`, the source id, the sessions and a correlation id, dispatch it, and return planninq's result. When the class is absent or the event comes back unhandled it MUST fail closed with `planninq-absent`, never reporting a delivered timetable.
@@ -61,11 +65,13 @@ Integriq MUST publish `OCA\Integriq\Event\RosterImportRequestedEvent` (contract 
 - GIVEN planninq is installed
 - WHEN learniq dispatches `RosterImportRequestedEvent` for `roster-zermelo`
 - THEN the result has `status: delivered`, `target: planninq`, `flavour: mock` and planninq's counts
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterDeliveryServiceTest.php::testLearniqRequestLandsInPlanninq` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unknown source is answered, not dropped
 - GIVEN any instance
 - WHEN the event names `roster-unknown`
 - THEN it is handled with `status: failed` and `errorCode: unknown-source`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterDeliveryServiceTest.php::testUnknownSourceIsAnsweredNotDropped` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The adapter can be constructed on an instance (REQ-006)
 `Application` MUST bind the abstract `RosterImportClient` so `RosterImportSourceAdapter` and `RosterDeliveryService` resolve from the container. Until a live binding exists it MUST resolve to `RosterImportClientMock`, whatever `roster.import.feature_flag` says.

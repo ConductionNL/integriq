@@ -338,6 +338,7 @@ the same grant as the hit.
 - GIVEN a chat whose neighbouring messages include a member-added event and a deleted message
 - WHEN the hit is fetched
 - THEN neither appears in `messages`: system messages and deleted messages are never part of a thread
+- @e2e exclude covered by `tests/Unit/Service/Adapter/Microsoft365AdapterThreadTest.php::testSystemAndDeletedMessagesAreDropped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an oversized context is refused
 - GIVEN a fetch with context 100

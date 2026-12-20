@@ -351,11 +351,13 @@ Results MUST be cached for the duration of one mapping run.
 - GIVEN a schema that is not on the lookup allowlist
 - WHEN a mapping calls `lookup` on it
 - THEN the mapping fails with a message naming the schema and no object is read
+- @e2e exclude covered by `tests/Unit/Twig/MappingLookupTest.php::testASchemaOffTheAllowlistIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: two matches do not pick one
 - GIVEN two objects in an allowed schema matching the filters
 - WHEN `lookup` runs
 - THEN it returns the default and the trace step carries a warning naming the filters
+- @e2e exclude covered by `tests/Unit/Twig/MappingLookupTest.php::testTwoMatchesDoNotPickOne` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The lookup allowlist is administered and every change is recorded (REQ-MFL-005)
 
@@ -373,6 +375,7 @@ recorded with the administrator and the time.
 - GIVEN a signed-in user who is not an administrator
 - WHEN they post to `/api/admin/mapping-lookups`
 - THEN the response is 403 and the allowlist is unchanged
+- @e2e exclude covered by `tests/Unit/Controller/MappingLookupControllerTest.php::testANonAdministratorCannotChangeTheList` (phpunit); backend behaviour with no browser surface
 
 ## Non-Functional Requirements
 

@@ -25,6 +25,7 @@ use OCA\Integriq\Exception\RodProviderException;
 use OCA\Integriq\Service\Rod\LogRodProvider;
 use OCA\Integriq\Service\Rod\RodAcknowledgementTranslator;
 use OCA\Integriq\Service\Rod\RodEnvelopeTranslator;
+use OCA\Integriq\Service\Rod\RodProviderInterface;
 use OCA\Integriq\Service\Rod\RodProviderRegistry;
 use OCA\Integriq\Service\RodService;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -417,4 +418,60 @@ class RodServiceTest extends TestCase {
 		);
 		$this->assertSame([], $this->saved);
 	}//end testAFailingRetryIsLoggedAndNotCounted()
+
+	/**
+	 * With a source configured, one row whose retry raises is logged and skipped
+	 * while the other failed row is still retried and marked sent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/rod-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 */
+	public function testOneFailingRetryDoesNotStopTheOtherRow(): void {
+		$this->sources[] = $this->sourceEntity(['provider' => 'flaky']);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'berichtsoort' => 'inschrijving', 'kenmerk' => 'k-down', 'status' => 'failed', 'ref' => 'REF-DOWN'],
+			'msg-down'
+		);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'outbound', 'berichtsoort' => 'inschrijving', 'kenmerk' => 'k-up', 'status' => 'failed', 'ref' => 'REF-UP'],
+			'msg-up'
+		);
+		$provider = $this->createMock(RodProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('flaky');
+		$provider->method('send')->willReturnCallback(
+			static function (array $sourceConfiguration, string $berichtsoort, string $kenmerk): string {
+				if ($kenmerk === 'k-down') {
+					throw new RodProviderException('still down');
+				}
+
+				return 'ROD-OK';
+			}
+		);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'ROD retry failed for one message; skipped, sweep continues',
+			$this->callback(static fn (array $context): bool => $context['ref'] === 'REF-DOWN')
+		);
+		$service = new RodService(
+			$this->objectService,
+			new RodProviderRegistry([$provider]),
+			new RodEnvelopeTranslator(),
+			new RodAcknowledgementTranslator(),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+
+		$this->assertSame(1, $service->retryFailed());
+		$this->assertCount(1, $this->saved[RodService::SCHEMA_MESSAGE]);
+		$this->assertSame('msg-up', $this->saved[RodService::SCHEMA_MESSAGE][0]['uuid']);
+		$this->assertSame('sent', $this->saved[RodService::SCHEMA_MESSAGE][0]['object']['status']);
+
+	}//end testOneFailingRetryDoesNotStopTheOtherRow()
 }//end class

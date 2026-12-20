@@ -101,6 +101,7 @@ unchanged.
 - WHEN `IStandaardenClient::send()` is called
 - THEN the request is dispatched via `MtlsTransportService` carrying the
   resolved certificate bundle, not the plain `Client::request()` call
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjw/IStandardsClientTest.php::testSendRoutesThroughMtlsTransportWhenConfigured` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: FscDirectoryClient routes through the mTLS transport when configured
 
@@ -136,6 +137,7 @@ Each part of `configuration.authentication.mtls` (certificate, private key, pass
 - **GIVEN** a source whose certificate and key are keepiq references
 - **WHEN** a call is made
 - **THEN** the resolver SHALL fetch both through the broker, validate them and build the TLS options
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsConfigResolverReferenceTest.php::testReferencedCertificateAndKeyResolveAtCallTime` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A reference that does not resolve fails closed
 
@@ -143,3 +145,4 @@ Each part of `configuration.authentication.mtls` (certificate, private key, pass
 - **GIVEN** a source whose certificate reference points at a deleted keepiq secret
 - **WHEN** a call is attempted
 - **THEN** `MtlsConfigurationException` SHALL be raised and no request SHALL be sent
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsConfigResolverReferenceTest.php::testReferenceThatDoesNotResolveFailsClosed` (phpunit); backend behaviour with no browser surface

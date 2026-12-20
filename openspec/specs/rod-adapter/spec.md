@@ -30,6 +30,7 @@ PEM by value — and MUST refuse closed, naming what is missing, when no
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `send()` is called with `berichtsoort: inschrijving`
 - THEN a synthetic `MOCK-ROD-<n>` ref SHALL be returned with no outbound HTTP call
+- @e2e exclude covered by `tests/Unit/Service/Rod/LogRodProviderTest.php::testSendReturnsSyntheticRef` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the Edukoppeling provider refuses closed without a certificate reference
 - GIVEN a source with `configuration.provider: edukoppeling` and no `certificateRef`
@@ -60,16 +61,19 @@ translator so a future correction is localized.
 - GIVEN a payload with `bsn`, `inschrijvingsdatum`, `leerjaar`, `groep` all populated
 - WHEN `RodEnvelopeTranslator::translate()` is called with `berichtsoort: inschrijving`
 - THEN an envelope SHALL be returned carrying all four fields in its body
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testCompleteInschrijvingTranslatesToValidEnvelope` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing required field never reaches the envelope
 - GIVEN a payload missing `leerjaar` for `berichtsoort: inschrijving`
 - WHEN `translate()` is called
 - THEN `RodTranslationException` SHALL be raised naming `leerjaar`, and no envelope SHALL be returned or sent
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testMissingRequiredFieldNeverReachesEnvelope` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: schooladvies carries no leerjaar/groep fields
 - GIVEN a payload with only `schooladviesWaarde` and `schooladviesDatum` for `berichtsoort: schooladvies`
 - WHEN translated
 - THEN the envelope SHALL carry those two fields and MUST NOT require `leerjaar` or `groep`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testSchooladviesRendersAanleverenAdviesVoRequest` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-003: DUO acknowledgement and signaalcode translation to a typed event
 
@@ -86,16 +90,19 @@ message.
 - GIVEN a DUO retour with `signaalcode: 0` (accepted) and a valid `kenmerk`
 - WHEN `RodAcknowledgementTranslator::translate()` is called
 - THEN `RodAcknowledgementReceivedEvent` SHALL be dispatched with `accepted: true`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodAcknowledgementTranslatorTest.php::testAcceptedAcknowledgementTranslatesAcceptedTrue` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a rejection signaalcode dispatches an event with accepted false and the reason
 - GIVEN a DUO retour with a non-zero `signaalcode` and a description
 - WHEN translated
 - THEN the event SHALL carry `accepted: false`, the `signaalcode`, and `signaalOmschrijving` unchanged
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodAcknowledgementTranslatorTest.php::testRejectionSignaalcodeTranslatesAcceptedFalse` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a retour with no kenmerk is rejected before any event
 - GIVEN a retour with an empty `kenmerk`
 - WHEN translated
 - THEN `RodTranslationException` SHALL be raised and no event SHALL be dispatched
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodAcknowledgementTranslatorTest.php::testMissingKenmerkRaisesBeforeAnyUpdate` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-004: Push endpoint and signed retour receiver
 
@@ -144,6 +151,7 @@ clean no-op.
 - GIVEN a complete inschrijving push against the `log` provider
 - WHEN `RodService::sendBericht()` completes
 - THEN a `rod_message` record SHALL be persisted with `direction: outbound`, `status: sent`, and the provider-returned `ref`
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testSuccessfulSendPersistsSentRecordWithHashedBsn` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed outbound send persists a failed record and is retried later
 - GIVEN an `edukoppeling` provider that raises `RodProviderException` on send
@@ -155,6 +163,7 @@ clean no-op.
 - GIVEN two failed `rod_message` rows, one of which raises on retry
 - WHEN `retryFailed()` runs
 - THEN the failing row SHALL be logged and skipped while the other row is still retried
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testOneFailingRetryDoesNotStopTheOtherRow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-006: BSN hygiene — raw on the wire, hashed at rest
 
@@ -182,16 +191,19 @@ is built.
 - WHEN an inschrijving is translated
 - THEN the body holds `<persoonsgebondenNummer><onderwijsnummer>` with the number
 - AND no `bsn` element
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testALearnerWithAnOnderwijsnummerUsesTheOnderwijsnummerElement` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown type
 - GIVEN `persoonsgebondenNummerType` `paspoort`
 - WHEN any message is translated
 - THEN translation fails naming `persoonsgebondenNummerType`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testMalformedAdviesFieldsAreRefusedByName` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the learner mapping maps the number, not the ECK iD
 - GIVEN the seeded mapping `learniq-bron-rod-export-learner`
 - THEN it maps `persoonsgebondenNummer` and `persoonsgebondenNummerType` from the same input keys
 - AND it still maps `eckId`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodSeededMappingTest.php::testTheLearnerRowFeedsTheChoiceElement` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-008: the school advice is sent as AanleverenAdviesVO_Request
 A `bron-rod` message with berichtsoort `schooladvies` MUST render an
@@ -208,16 +220,19 @@ job without a mapping slug and with scope `berichtsoort: schooladvies` MUST use 
 - GIVEN `advies1` `VMBO_KB` on 2026-01-20 and `advies2` `VMBO_GL/TL` on 2026-05-15
 - WHEN the schooladvies is translated
 - THEN `advies1` and `advies2` each hold their `advies` and `adviesdatum`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testSchooladviesRendersAanleverenAdviesVoRequest` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: advice without a second advice
 - GIVEN `advies2` null
 - WHEN the schooladvies is translated
 - THEN no `advies2` element is rendered
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testNullAdvies2AndLocationsAreLeftOut` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a malformed onderwijsaanbieder
 - GIVEN `onderwijsaanbieder` `100B200`
 - WHEN the schooladvies is translated
 - THEN translation fails naming `onderwijsaanbieder`
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEnvelopeTranslatorTest.php::testMalformedAdviesFieldsAreRefusedByName` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: default mapping for a schooladvies job
 - GIVEN learniq requests a `bron-rod` export with scope `berichtsoort: schooladvies` and no mapping
@@ -234,11 +249,13 @@ thrown or stored. Translation failures MUST name fields, never values.
 - GIVEN a provider failure message containing the number
 - WHEN the send fails
 - THEN the thrown message, the stored `error` and every log line lack the number
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodPersonalNumberLeakTest.php::testAnEchoedNumberIsRedactedEverywhere` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an exchange rejection
 - GIVEN a `bron-rod` job whose send fails
 - WHEN the dispatcher records the rejection
 - THEN the rejection holds a code and field names only
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodPersonalNumberLeakTest.php::testAnExchangeRejectionCarriesNoNumber` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The retour acts as the ROD connection's account (REQ-020)
 
@@ -250,15 +267,18 @@ thrown or stored. Translation failures MUST name fields, never values.
 - WHEN DUO (ROD) posts a correctly signed delivery without a session
 - THEN it is stored
 - AND every write runs as that account
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testASignedDeliveryIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A connection without a usable account answers 503
 
 - GIVEN a `rod-webhook` consumer without an account
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAConnectionWithoutAnAccountAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN a `rod-webhook` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface

@@ -52,6 +52,7 @@ membership.
 - GIVEN a mapping onto a Nextcloud group that does not exist and creation turned off
 - WHEN the sync runs
 - THEN the run fails naming the group, and no membership is dropped
+- @e2e exclude covered by `tests/Unit/Directory/GroupMappingResolverTest.php::testUnknownTargetGroupRefusesNamingTheGroup` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: SCIM provisioning creates, changes and deactivates accounts (REQ-DS-003)
 
@@ -72,6 +73,7 @@ account and MUST NOT delete it.
 - GIVEN a SCIM request with no valid credential
 - WHEN it arrives
 - THEN it is rejected before any user is read and the rejection is logged
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAnUnauthenticatedCallReadsNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a valid credential is not by itself permission to write a group
 - GIVEN a SCIM request presenting the valid API key of a registered consumer
@@ -151,3 +153,4 @@ NOT abort the run, and MUST be readable afterwards with its reason.
 - GIVEN a directory entry integriq cannot map
 - WHEN the sync runs
 - THEN the remaining entries are processed and the bad one is captured with its reason
+- @e2e exclude covered by `tests/Unit/Directory/DirectorySyncServiceTest.php::testOneBadRecordDoesNotStopTheRun` (phpunit); backend behaviour with no browser surface

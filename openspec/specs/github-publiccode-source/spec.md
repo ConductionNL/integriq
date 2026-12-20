@@ -33,6 +33,7 @@ Integriq MUST seed a source `github-api` with location `https://api.github.com`,
 - GIVEN a YAML body carrying `!php/object`
 - WHEN it is decoded
 - THEN decoding fails and no object is built
+- @e2e exclude covered by `tests/Unit/Service/ResponseDecoderTest.php::testPhpTagsAreRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A file that does not decode fails its item (REQ-GHP-003)
 

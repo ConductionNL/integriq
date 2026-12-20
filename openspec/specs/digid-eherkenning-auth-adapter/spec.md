@@ -124,6 +124,7 @@ contract v2 A6).
 - GIVEN a one-time code or envelope older than its TTL (60 seconds)
 - WHEN redemption or verification is attempted
 - THEN the artefact is rejected and no session can be derived from it
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testAnExpiredEnvelopeIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Envelope cannot be replayed as a portal session
 
@@ -192,6 +193,7 @@ leak one from.
 - WHEN any broker endpoint or adapter is invoked
 - THEN the Log-adapter logs the attempt and throws "broker not configured"
 - AND no authentication, envelope, or session results
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testTheFlagOffRefusesEverything` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Portaliq dev-login keeps working until the flip
 
@@ -274,6 +276,7 @@ The callback MUST read the assertion through the adapter bound to the registrati
 - GIVEN a stored state for portaliq and a DigiD assertion answering it
 - WHEN the callback runs
 - THEN the browser is redirected to portaliq's return address with a code and the relay state, and redeeming the code at the exchange yields one envelope whose audience is `portaliq` and whose subject is a pseudonym
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testTheResidentComesBackSignedIn` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an identity provider starts a login on its own
 - GIVEN an assertion that answers no stored state
@@ -337,6 +340,7 @@ the envelope. A read followed by a separate delete SHALL NOT be used.
 - **WHEN** it is redeemed twice
 - **THEN** the first redemption SHALL return the envelope
 - **AND** the second SHALL be refused as unknown, expired or already redeemed
+- @e2e exclude covered by `tests/Unit/Auth/Idp/EnvelopeLifecycleTest.php::testACodeRedeemsExactlyOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A jti is burnt on first verification
 
@@ -361,6 +365,7 @@ which looks like nothing at all.
 - **GIVEN** a tenant alias mapping its identity provider's level spelling onto `hoog`
 - **WHEN** an assertion carries that spelling
 - **THEN** the envelope's `trust` claim SHALL be `high`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testATenantAliasMapsAnUnknownSpelling` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An unaliased unknown spelling is refused
 

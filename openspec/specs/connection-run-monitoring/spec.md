@@ -122,6 +122,7 @@ When a source's mTLS certificate is a keepiq reference, the source page and the 
 - **GIVEN** keepiq is not installed
 - **WHEN** an administrator opens the connection monitor
 - **THEN** the certificate block SHALL say the expiry is unknown because keepiq did not answer
+- @e2e exclude covered by `tests/Unit/Service/ConnectionCertificateReaderTest.php::testAnUnparseableKeepiqExpiryIsUnknown` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An expiring certificate opens an alert (REQ-CRUN-008)
 

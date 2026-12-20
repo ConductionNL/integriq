@@ -114,6 +114,7 @@ already provided by `CallService`, and MUST NOT introduce `react/http`.
 - THEN a per-file asynchronous request is issued via `callSourceObjectAsync()`
 - AND the requests are settled together through a Guzzle concurrency primitive rather than one blocking call after another
 - AND each request streams its response body into its own temp file, passed to the transport as a path (never a stream handle)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testMultipleFilesForOneObjectAreFetchedConcurrently` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Concurrent fetch reuses CallService behaviour
 - GIVEN the source requires authentication, a client certificate, or is rate-limited
@@ -147,6 +148,7 @@ that throttling occurred.
 - WHEN the files are fetched concurrently
 - THEN the number of simultaneously in-flight requests never exceeds the configured cap
 - AND remaining files are started only as in-flight requests complete
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testInFlightFetchesNeverExceedTheConfiguredCap` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Throttling is logged
 - GIVEN more files than the concurrency cap are queued for one object
@@ -177,6 +179,7 @@ write.
 - WHEN their saves are pipelined
 - THEN the OpenRegister writes are executed one at a time, not concurrently
 - AND an unchanged file (matching md5) performs no write
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testSavesAreNeverRunConcurrently` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: One file's failure SHALL NOT abort the others or the object
 
@@ -192,12 +195,14 @@ fetch is logged and skipped while sibling files continue.
 - THEN the failing file's error is isolated and logged
 - AND the other files are still fetched and saved
 - AND the object continues processing
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testOneFailedFetchDoesNotStopTheOthers` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A failed save does not stop the others
 - GIVEN one file's save throws while the other files save successfully
 - WHEN the saves are pipelined
 - THEN the failing save's error is isolated and logged
 - AND the remaining files are still saved
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testOneFailedSaveDoesNotStopTheOthers` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Concurrency SHALL NOT depend on source ordering or split source load
 

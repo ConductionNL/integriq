@@ -378,12 +378,14 @@ strategy/health/enablement.
 - **GIVEN** a synchronization with configured `actions` (rules)
 - **WHEN** `processRules()` runs for a given timing
 - **THEN** rules whose timing matches and whose conditions pass are applied in `order`, each transforming the running data.
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceRulePipelineTest.php::testRulesRunInOrderAndOnlyWhenTimingAndConditionsMatch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: error rule short-circuits the pipeline
 
 - **GIVEN** a rule of type `error` whose conditions pass
 - **WHEN** the pipeline reaches it
 - **THEN** `processErrorRule()` returns a `JSONResponse` and the pipeline returns that error immediately.
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceRulePipelineTest.php::testAnErrorRuleShortCircuitsWithItsResponse` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: run endpoint executes a synchronization by id
 
@@ -431,6 +433,7 @@ strategy/health/enablement.
   `calculateMedian()`, `getSlowestStage()`, `calculateEfficiencyRatio()`,
   `list()`, `getId()`, `getLabel()`, `getIcon()`, `getGroup()`,
   `getRequiredApp()`, `getStorageStrategy()`, `health()`, `isEnabled()`.
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceRulePipelineTest.php::testAnUnsupportedRuleTypeBecomesA500` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: `nextcloud-table` source/target dispatch (REQ-014)
 
@@ -472,6 +475,7 @@ type that silently no-ops or bypasses the guard.
 - **WHEN** `updateTarget()` runs
 - **THEN** it still throws `Unsupported target type: some-future-type`,
   unchanged from the base spec's existing `default` branch behavior
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testUpdateTargetUnrecognisedTypeStillThrows` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Per-item isolation and dead-letter capture during extern-to-intern sync (REQ-008)
 
@@ -510,6 +514,7 @@ rather than transient.
 - **AND** `result['objects']['invalid']` SHALL be incremented by 1
 - **AND** the `synchronization_log` SHALL be persisted reflecting 9
   successfully-processed objects and 1 invalid
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationItemIsolationTest.php::testOneBadItemDoesNotAbortTheSyncPass` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dead-lettered items are not automatically retried
 @e2e exclude a background job rule (no automatic retry of sync_item_dead_letter entries on the next scheduled run) with no screen of its own
@@ -561,6 +566,7 @@ incomplete fetch by the caller catching it.
 - AND the objects successfully retrieved from page 1 are still returned to
   the caller (so the fetch failure is visible without discarding partial
   results)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testPartialPaginationMarksIncompleteAndBlocksDeletion` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a refused page closes the run as failed, not as a success that found nothing
 
@@ -571,6 +577,7 @@ incomplete fetch by the caller catching it.
 - AND the run's progress record finishes with status `failed`, so the run list offers Run again
 - AND when pages were read before the refused one, the message names how many and says nothing was deleted
 - AND a fetch stopped by the page cap, or a complete fetch, still closes as `Success`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRefusedFetchTest.php::testARefusedFirstPageFailsTheRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a natural end of pagination is marked complete
 @e2e exclude an external system (an api source ending pagination on an empty HTTP 200 page marking the fetch complete) with no screen of its own; asserted by PHPUnit
@@ -637,6 +644,7 @@ silently bypass this guard.
 - AND `deleteInvalidObjects()` is not invoked
 - AND the caller still receives the `TooManyRequestsHttpException` (429,
   with rate-limit headers) as before — only the deletion side-effect changes
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testRateLimit429BlocksDeletionAndStillThrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: deleting more than the default threshold aborts and is logged
 
@@ -646,12 +654,14 @@ silently bypass this guard.
 - THEN no objects are deleted
 - AND a warning-level log entry and a `SynchronizationDeletionGuardedEvent`
   are recorded with the computed ratio and threshold
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceDeletionRatioGuardTest.php::testDefaultThresholdAbortsLogsAndDispatches` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an explicit `forceDeletion` override proceeds past the ratio guard
 
 - GIVEN the same 100-contract/15%-deletion scenario above
 - WHEN the run is invoked with `forceDeletion: true`
 - THEN the 15 objects are deleted as they would have been before this change
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceDeletionRatioGuardTest.php::testForceDeletionOverridesRatioGuard` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a per-synchronization threshold override changes the guard point
 @e2e exclude no screen exists yet for the per-synchronization sourceConfig.deletionRatioThreshold setting; asserted by PHPUnit
@@ -685,6 +695,7 @@ itself (including its `targetLastSynced` timestamp).
 - WHEN `POST .../synchronizations/{id}/test` is called
 - THEN 0 objects are deleted
 - AND all 50 pre-existing target objects and contracts remain unchanged
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTestRunNoWriteTest.php::testTestRunDeletesNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a test run does not persist the synchronization's own state
 @e2e exclude no screen exists yet for a synchronization's targetLastSynced timestamp; asserted by PHPUnit
@@ -872,6 +883,7 @@ impossible rather than merely reportable.
 - AND the run continues with the next object
 - AND the deletion pass of that run does not delete the written object
 - AND the next run updates that same object, because the claimed contract names it
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testAContractThatCannotBeSavedFailsTheItemWithItsReason` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a concurrently claimed object is skipped
 
@@ -881,6 +893,7 @@ impossible rather than merely reportable.
 - THEN it does not write the object and reports a conflict
 - AND the deletion pass keeps the target that run's contract names
 - AND a claim older than an hour is taken over
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testAnObjectAnotherRunIsWritingIsSkipped` and `tests/Unit/Service/SynchronizationContractFirstTest.php::testAStaleUnfinishedClaimIsTakenOver` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Batch-level approval gate before target writes (REQ-015)
 
@@ -908,6 +921,7 @@ synchronization, the write loop MUST proceed normally and the
   the approver group is notified, the `synchronization_log` records a
   `pending_approval` outcome, and no target objects are written or
   garbage-collected
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceApprovalGateTest.php::testGatedSyncPausesBeforeWrites` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: approval resumes the batch write via a bypass token, not a re-serialized payload
 
@@ -1316,6 +1330,7 @@ permanently skips sibling records on every subsequent run.
 - WHEN `synchronizeExternToIntern()` finishes the run
 - THEN the Synchronization's `cursorWatermark` is persisted as
   `"2026-07-15T09:00:00Z"`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalCursorTest.php::testWatermarkAdvancesAfterCompleteFetch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: watermark does not advance after a page failure mid-fetch
 
@@ -1327,6 +1342,7 @@ permanently skips sibling records on every subsequent run.
   `"2026-07-01T00:00:00Z"` after the run, unchanged
 - AND the next run requests records with `cursor` still resolving to
   `"2026-07-01T00:00:00Z"`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalCursorTest.php::testWatermarkDoesNotAdvanceAfterIncompleteFetch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: watermark does not advance after a 429 rate-limit
 
@@ -1337,6 +1353,7 @@ permanently skips sibling records on every subsequent run.
 - AND the caller still receives the `TooManyRequestsHttpException` as before
   (REQ-010's existing behavior for the deletion side is unchanged; this
   requirement adds the equivalent guarantee for the watermark side)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalCursorTest.php::testWatermarkDoesNotAdvanceAfterRateLimit` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: watermark does not advance for a test run even when the fetch is complete
 
@@ -1345,6 +1362,7 @@ permanently skips sibling records on every subsequent run.
   successfully
 - THEN the Synchronization's persisted `cursorWatermark` is unchanged
   (REQ-011: test runs persist no Synchronization state)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalCursorTest.php::testWatermarkDoesNotAdvanceForTestRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a record missing the configured cursorField throws rather than silently computing a wrong watermark
 @e2e exclude an external system (a fetched record missing the configured cursorField making the run throw) with no screen of its own; asserted by PHPUnit
@@ -1397,6 +1415,7 @@ return `0`.
 - AND 0 objects are deleted
 - AND the run's `result.objects.deletionGuard` records
   `reason: incremental_mode`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalDeletionGuardTest.php::testIncrementalModeBlocksDeletionEvenOnCompleteFetch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: forceDeletion cannot override the incremental-mode block
 
@@ -1405,6 +1424,7 @@ return `0`.
 - THEN deletion is still not invoked — `forceDeletion` only overrides
   REQ-010's ratio guard on a `full`-mode run and has no effect on this
   unconditional incremental-mode block
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceIncrementalDeletionGuardTest.php::testForceDeletionCannotOverrideIncrementalModeBlock` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: deleteInvalidObjects() called directly against an incremental Synchronization still refuses
 @e2e exclude a PHP service call (deleteInvalidObjects() invoked directly on an incremental synchronization returning 0) with no screen of its own; asserted by PHPUnit
@@ -1471,6 +1491,7 @@ state, and a reset-cursor call does not change `syncMode`.
 - THEN the Synchronization's `cursorWatermark` is persisted as
   `null`/absent
 - AND `syncMode` remains `incremental`, unchanged
+- @e2e exclude covered by `tests/Unit/Controller/SynchronizationsControllerResetCursorTest.php::testResetCursorClearsWatermarkAndReturnsUpdatedPayload` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the next run after a reset requests an unfiltered fetch
 @e2e exclude a PHP service call (getAllObjectsFromApi() rendering an empty cursor after a reset) with no screen of its own; asserted by PHPUnit
@@ -1549,6 +1570,7 @@ target/write direction).
   in shape to any other unrecognised target type (unlike
   `nextcloud-table`, which REQ-014 explicitly carves out as a recognised
   target)
+- @e2e exclude covered by `tests/Integration/Forms/FormsSyncIntegrationTest.php::testTargetTypeNextcloudFormStillThrowsUnsupported` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unrecognised source type remains a silent no-op, unchanged
 
@@ -1761,6 +1783,7 @@ object was written under.
 - GIVEN the write step failed on an item under `onError: continue`
 - THEN the commit step does not commit it, so its contract stays claimed
 - AND the fetch-file step passes it on without running the rule
+- @e2e exclude covered by `tests/Unit/Flow/ContractCommitNodeTest.php::testAnItemAnEarlierStepFailedOnIsNotCommitted` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed contract commit does not stop the page
 
@@ -1768,6 +1791,7 @@ object was written under.
 - THEN the contracts are committed one by one
 - AND each contract that still fails is stamped on its item with the reason
 - AND under `onError: stop` the step raises that failure; otherwise the run goes on
+- @e2e exclude covered by `tests/Unit/Flow/ContractCommitNodeTest.php::testAFailedBulkCommitRetriesPerContractAndContinues` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A contract is upserted on its own identity (REQ-025)
 
@@ -1797,6 +1821,7 @@ OpenRegister's `trim($object['id'])` upsert probe.
 - **WHEN** the synchronization runs again and that object takes the update path
 - **THEN** the existing contract is updated in place
 - **AND** the number of contracts for that `(synchronizationId, originId)` stays 1
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceOriginIdMatchingTest.php::testResyncSameOriginIdMatchesExistingContract` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a contract read back from OpenRegister is upserted on its `id`
 @e2e exclude a storage rule (a contract payload with a uuid id and no uuid upserted on that id) with no screen of its own; asserted by PHPUnit
@@ -1919,6 +1944,7 @@ on an incomplete fetch, or past the deletion ratio.
 - GIVEN a `purge` synchronization whose fetch stopped halfway
 - WHEN the run finishes
 - THEN no object is purged, and the run log gives the incomplete fetch as the reason
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServicePurgeTest.php::testAnIncompleteFetchPurgesNothing` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A destruction notice purges one object without a full run (REQ-SDP-002)
 
@@ -1990,6 +2016,7 @@ An object whose conditions do not hold SHALL be skipped, never withdrawn.
 - **WHEN** the synchronization is run
 - **THEN** the object SHALL be skipped
 - **AND** nothing SHALL be deleted at the target
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRegisterRunTest.php::testReadyObjectsArePushedAndDeliveredOnesAreLeftAlone` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: One full run of a synchronization at a time, and a failed run is recorded (REQ-027)
 
@@ -2011,6 +2038,7 @@ that fails SHALL say why:
 - **WHEN** a second full run of the same synchronization starts
 - **THEN** it returns `already_running` and writes nothing
 - **AND** the cron action reports it as a skip, not a failure
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunLockTest.php::testAnOverlappingRunIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed run is visible
 

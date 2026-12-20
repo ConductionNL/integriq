@@ -115,6 +115,7 @@ questions):
 - **GIVEN** a submission with an answer `{questionId: 7, text: "Acme BV"}`
 - **WHEN** the resolver is asked to resolve question reference `7`
 - **THEN** it returns `"Acme BV"`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testResolveByNumericQuestionId` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: resolution by unambiguous question text
 
@@ -122,6 +123,7 @@ questions):
   `id: 7`, and a submission with an answer `{questionId: 7, text: "Acme BV"}`
 - **WHEN** the resolver is asked to resolve question reference `"Company name"`
 - **THEN** it returns `"Acme BV"`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testResolveByUnambiguousQuestionText` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ambiguous question text is a hard config error, never a guess
 
@@ -138,6 +140,7 @@ questions):
   answer rows: `{questionId: 4, text: "Red"}` and `{questionId: 4, text: "Blue"}`
 - **WHEN** the resolver resolves question reference `4`
 - **THEN** it returns `["Red", "Blue"]`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testMultipleTypeQuestionResolvesToArray` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unanswered optional question resolves to null
 
@@ -145,6 +148,7 @@ questions):
   submission
 - **WHEN** the resolver resolves question reference `9`
 - **THEN** it returns `null`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testUnansweredQuestionResolvesToNull` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Outbound submission-to-call mapping dispatch (REQ-004)
 
@@ -193,6 +197,7 @@ made) and MUST NOT apply `webhook-signing`.
   data-shape problem in a specific submission does not permanently
   misconfigure the subscription, so it remains retryable exactly like a
   webhook delivery failure
+- @e2e exclude covered by `tests/Integration/Forms/FormsOutboundMappingIntegrationTest.php::testAmbiguousQuestionTextFollowsStandardRetryBackoff` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unresolvable mappingId or sourceId fails without a Forms call
 
@@ -202,6 +207,7 @@ made) and MUST NOT apply `webhook-signing`.
 - **THEN** the message is persisted `status='failed'` with an error naming
   the unresolved mapping
 - **AND** no Forms client call and no `CallService::call()` is attempted
+- @e2e exclude covered by `tests/Integration/Forms/FormsOutboundMappingIntegrationTest.php::testUnresolvableMappingIdFailsWithoutFormsCall` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Form and question discovery for the synchronization/rule editor (REQ-005)
 

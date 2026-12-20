@@ -60,24 +60,28 @@ every other channel.
 - WHEN a correctly signed form submission arrives without a session
 - THEN the answer is 202
 - AND the intake message is written by that account
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testASignedFormSubmissionIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An account without the create right answers 503
 
 - GIVEN an `intake-channel-verdicts` consumer whose account may not create `verdict`
 - WHEN a correctly signed verdict arrives
 - THEN the answer is 503 `intakeverdicts_account_lacks_rights` and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testAVerdictAccountWithoutCreateAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Each channel has its own connection
 
 - GIVEN only an `intake-channel-verdicts` consumer
 - WHEN a correctly signed delivery arrives on the form-submission channel
 - THEN the answer is 503 `intakeformsubmission_connection_not_configured`
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testEachChannelHasItsOwnConnection` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN an `intake-channel-form-submission` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is stored
+- @e2e exclude covered by `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A channel is a declared adapter behind one contract (REQ-IC-001)
 
@@ -102,6 +106,7 @@ MUST NOT contain channel-specific code.
 - GIVEN an inbound payload naming a channel no adapter answers to
 - WHEN it is processed
 - THEN it fails naming the channel id and nothing is created
+- @e2e exclude covered by `tests/Unit/Intake/IntakeChannelRegistryTest.php::testAnUnknownChannelIdFailsLoudly` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A routing rule maps a channel and a payload onto a case type (REQ-IC-002)
 
@@ -116,17 +121,20 @@ require a release.
 - WHEN one message arrives on each channel
 - THEN each opens the target its rule names
 - e2e: `tests/e2e/intake-channels.spec.ts`
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testTwoChannelsLandOnTwoDifferentCaseTypes` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unroutable message is held, not lost
 - GIVEN a message matching no rule
 - WHEN it is processed
 - THEN it appears in the reviewable inbox with the reason, and no case is created
 - e2e: `tests/e2e/intake-channels.spec.ts`
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAnUnroutableMessageIsHeldNotLost` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: one bad message does not stop the channel
 - GIVEN a batch of messages, one of which cannot be parsed
 - WHEN the channel processes them
 - THEN the rest are routed and the bad one is captured with its reason
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testOneBadMessageDoesNotStopTheChannel` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A submission arrives over a signed webhook and maps to a case type (REQ-IC-003)
 
@@ -152,6 +160,7 @@ before any read and MUST be recorded as rejected.
 - GIVEN a submission with no valid signature
 - WHEN it arrives
 - THEN it is rejected before the body is read, and the rejection is recorded
+- @e2e exclude covered by `tests/Unit/Controller/IntakeChannelsControllerTest.php::testAnUnsignedDeliveryIsRefusedBeforeTheBodyIsRead` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a mapping onto a field that does not exist fails at configuration time
 - GIVEN a mapping naming a target field the case type does not have
@@ -242,6 +251,7 @@ The routing of an intake message MUST read the routing rules as the engine, with
 - **GIVEN** an account that is not an administrator, the intake account included
 - **WHEN** it lists, reads, creates, updates or deletes a rule
 - **THEN** it sees none and every write is refused
+- @e2e exclude covered by `tests/Unit/Controller/IntakeChannelsControllerTest.php::testAnOrdinaryAccountCannotSaveARule` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A delivery is routed once (REQ-IC-022)
 

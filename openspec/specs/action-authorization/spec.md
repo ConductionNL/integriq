@@ -144,16 +144,19 @@ It MUST run at most once per instance (a marker in IAppConfig), so an administra
 - WHEN the repair step runs
 - THEN `exchange.read` is `["admin", "coordinators", "compliance-officers"]`
 - AND every other entry is unchanged
+- @e2e exclude covered by `tests/Unit/Repair/BroadenExchangeReadDefaultTest.php::testUntouchedDefaultIsBroadened` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: absent entry is added
 - GIVEN a non-empty stored matrix without an `exchange.read` entry
 - WHEN the repair step runs
 - THEN `exchange.read` is `["admin", "coordinators", "compliance-officers"]`
+- @e2e exclude covered by `tests/Unit/Repair/BroadenExchangeReadDefaultTest.php::testAbsentEntryIsAdded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator's value is kept
 - GIVEN a stored matrix where `exchange.read` is `["admin", "team-leads"]`
 - WHEN the repair step runs
 - THEN the matrix is not written
+- @e2e exclude covered by `tests/Unit/Repair/BroadenExchangeReadDefaultTest.php::testAdministratorValueIsKept` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a later upgrade does not broaden again
 - GIVEN the step already ran and an administrator set `exchange.read` back to `["admin"]`
@@ -164,6 +167,7 @@ It MUST run at most once per instance (a marker in IAppConfig), so an administra
 - GIVEN an empty stored matrix
 - WHEN the repair step runs
 - THEN the matrix is not written
+- @e2e exclude covered by `tests/Unit/Repair/BroadenExchangeReadDefaultTest.php::testEmptyMatrixIsLeftAlone` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Every enforced action is in the seed (REQ-ARC-001)
 

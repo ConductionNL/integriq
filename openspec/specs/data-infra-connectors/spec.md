@@ -340,6 +340,7 @@ place and unmarked, and SHALL be counted as `unclaimed` on the run.
 - GIVEN an event with `intakeApp: filinq`
 - WHEN a listener calls `accept('dossiq', 'case-12')`
 - THEN `accept()` answers `false`, `getResult()` still answers `accepted: false` and `reference: null`, and the job counts the file `unclaimed` and leaves it in place
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFileIngestJobTest.php::testAnAcceptanceByAnotherAppLeavesTheFile` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the getters answer what the job passed
 - GIVEN the job dispatching for synchronization `s-1` on source `src-9`, `intakeApp: filinq`, file id 4711, path `Scans/post/batch.pdf` and owner `scanner`
@@ -459,6 +460,7 @@ failed save SHALL move the file to `failedPath`, or tag it
 - GIVEN `ObjectService::saveObject()` throwing for a file
 - WHEN the job runs with `after: move`
 - THEN the file is in `failedPath`, not `processedPath`, and the log names the error
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFileIngestJobTest.php::testAFailedSaveMovesTheFileToFailed` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: opencatalogi is not installed
 - GIVEN a synchronization whose target schema does not resolve

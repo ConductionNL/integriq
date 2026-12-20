@@ -34,11 +34,13 @@ only to a principal holding a named permission.
 - GIVEN a source without an open window
 - WHEN a call to it returns 500 with a body
 - THEN the record carries the status, the timing and the redacted headers, `bodyCaptured` is false, and neither the request body nor the response body is stored
+- @e2e exclude covered by `tests/Unit/Service/CallServiceBodyCaptureTest.php::testAFailureOutsideAWindowStoresNoBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a credential never reaches the record
 - GIVEN a call whose headers carry an authorization token
 - WHEN the record is written
 - THEN the token is redacted before the write
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testACredentialIsRedactedBeforeTheWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the log is permissioned
 - GIVEN a principal without the call-log permission
@@ -205,6 +207,7 @@ NOT be able to open a window.
 - GIVEN a principal with only the call-log read permission
 - WHEN they try to open a window
 - THEN the request is refused with 403 and the source is unchanged
+- @e2e exclude covered by `tests/Unit/Controller/BodyCaptureControllerTest.php::testAReaderCannotOpenAWindow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Captured bodies age out and the record stays (REQ-OCD-009)
 
@@ -252,6 +255,7 @@ the field rule of REQ-OCD-009 holds only when the generic API cannot read the ro
 - GIVEN a non-admin whose action makes integriq call a source, or an inbound consumer call
 - WHEN integriq records the call
 - THEN the record is written, because integriq writes call records past the admin-only rule
+- @e2e exclude covered by `tests/Unit/Outbound/CallRecorderRbacTest.php::testEveryCallLogAccessBypassesRbac` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the call log pages keep working
 - GIVEN a principal with the call-log read permission
@@ -267,6 +271,7 @@ Integriq MUST mask the values of declared personal data fields in every request 
 - WHEN the call log record is written
 - THEN both values read `[afgeschermd]` in the stored request
 - AND the partner received the real values
+- @e2e exclude covered by `tests/Unit/Service/CallServicePersonalDataMaskingTest.php::testAStufCallIsLoggedWithoutItsBsnAndSurname` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator adds a field
 - GIVEN an administrator who adds `kenteken` to the personal data list
@@ -293,21 +298,25 @@ receive the full response.
 - **WHEN** a call is made with `withholdBodies`
 - **THEN** one call log record SHALL be written with the source, the status and the asking user
 - **AND** the stored record, read as one string, SHALL hold no part of the request body or the response body
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testAnAnsweredCallIsARecordWithoutBodiesEvenInsideAWindow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A failed call keeps no replay request
 
 - **WHEN** a call made with `withholdBodies` is answered with an error status
 - **THEN** the record SHALL hold no replay request and no body expiry
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testAFailedCallKeepsNoReplayRequest` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Another option cannot put the bodies back
 
 - **WHEN** a call is made with `withholdBodies` and with `logBody`
 - **THEN** the record SHALL hold no body
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testTheSwitchWinsOverLogBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A call without a user
 
 - **WHEN** a call is made with `withholdBodies` outside a user session
 - **THEN** the record SHALL be written without a user
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testACallWithoutAUserRecordsNoUser` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Code may keep bodies only for listed public-data callers (REQ-OCD-010)
 
@@ -321,6 +330,7 @@ class outside the allowlist passes `logBody`.
 - GIVEN a class outside the allowlist that passes `logBody: true`
 - WHEN the test suite runs
 - THEN `CallServiceBodyCaptureTest::testOnlyListedCallersPassLogBody` fails, naming the class
+- @e2e exclude covered by `tests/Unit/Service/CallServiceBodyCaptureTest.php::testOnlyListedCallersPassLogBody` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The source page shows the window and says when no body was stored (REQ-OCD-011)
 

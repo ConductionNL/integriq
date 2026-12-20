@@ -137,6 +137,7 @@ used unchanged.
   'nl.conduction.flow.file-tagged'` and `source = '/openconnector/flow'`
 - **AND** a new `event` OR-object SHALL be persisted and `EventService::processEvent()` SHALL be invoked on
   it, producing a matching `event_message` for the subscription
+- @e2e exclude covered by `tests/Unit/WorkflowEngine/FireCloudEventOperationTest.php::testOnEventFiresTheConfiguredCloudEvent` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: static configured data is merged into the emitted CloudEvent
 
@@ -145,6 +146,7 @@ used unchanged.
 - **WHEN** the rule's triggering event fires
 - **THEN** the persisted `event.data` SHALL contain both `reason: "tagged for export"` and `eventName` (the
   NC event name that triggered dispatch)
+- @e2e exclude covered by `tests/Unit/WorkflowEngine/FireCloudEventOperationTest.php::testStaticDataMergesIntoEmittedCloudEvent` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: All three operations MUST be admin-scoped and File-entity-scoped only (REQ-005)
 

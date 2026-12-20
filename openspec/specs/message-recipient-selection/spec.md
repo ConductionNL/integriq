@@ -30,11 +30,13 @@ the record.
 - GIVEN the same message
 - WHEN it is handed to the transport
 - THEN the transport receives three addresses: the two remaining standing ones and the added one
+- @e2e exclude covered by `tests/Unit/Service/Recipients/RecipientResolverTest.php::testTheTransportReceivesTheResolvedList` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a suppressed recipient has no delivery state
 - GIVEN a suppressed recipient on a sent message
 - WHEN the record is read
 - THEN that recipient reads `suppressed` and carries no delivery state, and it is not reported as `not reported`
+- @e2e exclude covered by `tests/Unit/Service/Recipients/RecipientResolverTest.php::testASuppressedRecipientHasNoDeliveryState` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An addition applies to one message only (REQ-MRS-002)
 
@@ -89,6 +91,7 @@ that request. Integriq MUST NOT decide on its own which recipients are required.
 - GIVEN a standing recipient the caller did not mark required
 - WHEN it is suppressed with a reason
 - THEN the suppression is accepted and recorded
+- @e2e exclude covered by `tests/Unit/Service/Recipients/RecipientResolverTest.php::testAnUnmarkedRecipientMayBeSuppressed` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The resolved list is shown before the send (REQ-MRS-005)
 
@@ -102,6 +105,7 @@ their reasons. The preview MUST run the same resolution as the send.
 - WHEN the handler opens the send screen
 - THEN the standing, added and suppressed recipients are listed with the suppression's reason, before anything is sent
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Controller/OutboundRecipientsControllerTest.php::testAPreviewListsWhoWillReceiveIt` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a preview leaves no trace
 - GIVEN a preview of a message

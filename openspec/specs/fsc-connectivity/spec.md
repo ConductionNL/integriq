@@ -33,6 +33,7 @@ persisted decrypted.
 - GIVEN a source with `configuration.provider: rest` and a valid `encryptedToken`
 - WHEN `call()` is dispatched against an already-resolved endpoint
 - THEN the request SHALL carry `Authorization: Bearer <decrypted-token>`
+- @e2e exclude covered by `tests/Unit/Service/Fsc/FscDirectoryClientTest.php::testCallSendsBearerAuthorizationHeader` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Directory resolution (REQ-002)
 
@@ -51,6 +52,7 @@ FSC Directory.
 - GIVEN a directory configuration with `organisation: "00000001823288444000"` publishing service `"brp-bevragen"`
 - WHEN `resolveService()` is called with that organisation and service
 - THEN a resolution SHALL be returned carrying a non-empty `endpoint`
+- @e2e exclude covered by `tests/Unit/Service/Fsc/LogFscConnectivityProviderTest.php::testResolveServiceResolvesKnownEntry` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown organisation is rejected before any call is attempted
 - GIVEN a directory configuration with no entry for organisation `"unknown-org"`
@@ -81,11 +83,13 @@ NOT impede or corrupt a subsequent, independent call.
 - WHEN `callService()` completes
 - THEN an `fsc_call` record SHALL be persisted with `status: sent` and the provider-returned `ref`
 - AND an `fsc_service` record SHALL exist for that organisation+service
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testCallServicePersistsSentRecordAndCachesResolutionOnSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a failed transport call persists a failed record and rethrows
 - GIVEN a `rest` provider whose `call()` raises `FscConnectivityException`
 - WHEN `callService()` is invoked
 - THEN an `fsc_call` record SHALL be persisted with `status: failed` and `error` set, and the exception SHALL propagate
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testCallServicePersistsFailedRecordAndRethrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no active source produces a clean not-configured failure
 - GIVEN no active `type=fsc` source is configured
@@ -96,6 +100,7 @@ NOT impede or corrupt a subsequent, independent call.
 - GIVEN two independent `callService()` invocations against different organisation/service pairs, the first of which fails transport
 - WHEN both are invoked in sequence
 - THEN the second call's own resolution and dispatch SHALL succeed unaffected by the first's failure
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testOneCallsFailureDoesNotAffectIndependentSecondCall` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REST surface for sibling apps (REQ-005)
 
@@ -117,11 +122,13 @@ test-proven invocation, not just declared).
 - GIVEN an authenticated session and a configured `fsc` source with cached resolutions
 - WHEN `GET /api/fsc/services` is called
 - THEN the current `fsc_service` cache SHALL be returned
+- @e2e exclude covered by `tests/Unit/Service/FscCallServiceTest.php::testListResolvableServicesReturnsCache` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: listing services when unconfigured returns an empty list, not an error
 - GIVEN no active `type=fsc` source
 - WHEN `GET /api/fsc/services` is called
 - THEN an empty list SHALL be returned with no error status
+- @e2e exclude covered by `tests/Unit/Controller/FscControllerTest.php::testListServicesReturnsEmptyListWhenUnconfigured` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a valid call request returns ref, statusCode, and body
 - GIVEN an authenticated session and a configured `log` or `rest` FSC source

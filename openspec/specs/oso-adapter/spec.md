@@ -32,6 +32,7 @@ what is missing, when no `certificateRef` resolves.
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `sendExport()` is called with a complete export payload
 - THEN a synthetic `MOCK-OSO-<n>` ref SHALL be returned with no outbound HTTP call
+- @e2e exclude covered by `tests/Unit/Service/Oso/LogOsoProviderTest.php::testSendExportReturnsSyntheticRef` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the Kennisnet provider refuses closed without a certificate reference
 - GIVEN a source with `configuration.provider: kennisnet` and no `certificateRef`
@@ -52,11 +53,13 @@ pending-parent-review — a dispatched job already cleared
 - GIVEN a payload with `learnerEckId`, `targetSchoolBrin`, and at least one `categories` entry
 - WHEN `translate()` is called
 - THEN an envelope SHALL be returned carrying the learner id, target school, and every category
+- @e2e exclude covered by `tests/Unit/Service/Oso/OsoExportEnvelopeTranslatorTest.php::testCompletePayloadTranslatesToValidEnvelope` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing required field never reaches the envelope
 - GIVEN a payload missing `targetSchoolBrin`
 - WHEN `translate()` is called
 - THEN `OsoTranslationException` SHALL be raised naming `targetSchoolBrin`, and no envelope SHALL be returned or sent
+- @e2e exclude covered by `tests/Unit/Service/Oso/OsoExportEnvelopeTranslatorTest.php::testMissingRequiredFieldNeverReachesEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-003: Import parsing into learniq's OsoImportDossier field shape
 
@@ -73,11 +76,13 @@ shared `StufXmlParser`.
 - GIVEN a well-formed OSO XML overstapdossier naming a sending school BRIN and a learner ECK iD
 - WHEN `POST /api/oso/import` is received and verified
 - THEN `OsoDossierReceivedEvent` SHALL be dispatched carrying `sourceSchoolBrin` and `learnerEckId`
+- @e2e exclude covered by `tests/Unit/Service/OsoServiceTest.php::testReceiveImportPersistsAndDispatches` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a malformed inbound dossier is logged and never dispatched
 - GIVEN a malformed or empty XML body
 - WHEN `POST /api/oso/import` is received and verified
 - THEN no `OsoDossierReceivedEvent` SHALL be dispatched and the failure SHALL be logged, never a 500
+- @e2e exclude covered by `tests/Unit/Service/OsoServiceCoverageTest.php::testReceiveImportDropsUnparseableDossier` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-004: Push export, signed inbound import, and signed export retour
 
@@ -95,6 +100,7 @@ translation fails internally.
 - GIVEN an authenticated session and a configured `log` OSO source
 - WHEN `POST /api/oso/export` is called with a complete export payload
 - THEN HTTP 200 SHALL be returned with `{ref, direction: "export", status: "sent"}`
+- @e2e exclude covered by `tests/Unit/Controller/OsoControllerTest.php::testExportReturnsResult` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unsigned import request is rejected before any processing
 - GIVEN a `POST /api/oso/import` request with a missing or invalid signature header
@@ -119,11 +125,13 @@ isolation.
 - GIVEN a complete export payload pushed against the `log` provider
 - WHEN `OsoService::sendExport()` completes
 - THEN an `oso_message` record SHALL be persisted with `direction: export`, `status: sent`, and the provider-returned `ref`
+- @e2e exclude covered by `tests/Unit/Service/OsoServiceTest.php::testSuccessfulExportPersistsSentRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed export `oso_message` rows, one of which raises on retry
 - WHEN `retryFailed()` runs
 - THEN the failing row SHALL be logged and skipped while the other row is still retried
+- @e2e exclude covered by `tests/Unit/Service/OsoServiceTest.php::testOneFailingRetryDoesNotAbortTheSweep` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-006: Data minimisation is a pass-through, not a integriq decision
 
@@ -137,6 +145,7 @@ per `M3-integrations.md` row I3.
 - GIVEN an export payload with a category marked `included: false`
 - WHEN the envelope is built
 - THEN the envelope SHALL still reference that category with its excluded state, never silently drop it
+- @e2e exclude covered by `tests/Unit/Service/Oso/OsoExportEnvelopeTranslatorTest.php::testExcludedCategoryTransmittedNotOmitted` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The import and the retour act as the OSO connection's account (REQ-020)
 
@@ -148,15 +157,18 @@ per `M3-integrations.md` row I3.
 - WHEN the OSO platform posts a correctly signed delivery without a session
 - THEN it is stored
 - AND every write runs as that account
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testASignedDeliveryIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A connection without a usable account answers 503
 
 - GIVEN a `oso-webhook` consumer without an account
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAConnectionWithoutAnAccountAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN a `oso-webhook` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface

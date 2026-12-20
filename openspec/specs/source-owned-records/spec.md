@@ -125,6 +125,7 @@ without a reason MUST be refused.
 - GIVEN the same object and an override carrying no reason
 - WHEN the delete runs
 - THEN it is refused, nothing is deleted, and the message says a reason is required
+- @e2e exclude covered by `tests/Unit/Service/Ownership/LocalDeleteGuardTest.php::testAnOverrideWithAnEmptyReasonIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The consuming app reads ownership through one contract (REQ-SOR-006)
 

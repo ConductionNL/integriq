@@ -207,6 +207,7 @@ with neither a schema nor a source target MUST raise an error.
 - **WHEN** `handleRequest` runs
 - **THEN** it answers HTTP 200 with `{"status": "completed"}` instead of
   the no-target error (a webhook that starts a flow, buildiq REQ-BQTR-003)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAnEndpointThatOnlyStartsAFlowAnswersTheRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: GET for missing object id returns 404
 
@@ -476,6 +477,7 @@ When an endpoint has an `outputMapping`, integriq MUST apply that mapping to the
 - GIVEN an endpoint on the `zaak` schema with an output mapping that renames `identificatie` to `zaaknummer`
 - WHEN a consumer calls the endpoint for one zaak
 - THEN the answer carries `zaaknummer` and not `identificatie`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceOutputMappingTest.php::testOneZaakIsAnsweredInThePartnersShape` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Path placeholders reach the upstream path (REQ-SCB-004)
 
@@ -518,11 +520,13 @@ Integriq MUST offer an endpoint `targetType` of `a2a` that proxies to a source h
 - GIVEN an agent published through an `a2a` endpoint
 - WHEN another agent fetches `/.well-known/agent-card.json` through the endpoint
 - THEN the card's `url` is the endpoint's address, not the agent's own
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceA2aTargetTest.php::testTheCardFetchedThroughTheEndpointNamesTheGateway` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a call without a key is refused
 - GIVEN an `a2a` endpoint with an API key rule
 - WHEN an agent calls it without a key
 - THEN the call is refused with 401 and never reaches the agent
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceA2aTargetTest.php::testACallWithoutAKeyIsRefusedAndNeverReachesTheAgent` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint routes to one of several targets (REQ-UPRT-001)
 
@@ -532,11 +536,13 @@ Integriq MUST let an endpoint of type `api` carry a list of targets, each a sour
 - GIVEN an endpoint with target `zaken-oud` at weight 95 and `zaken-nieuw` at weight 5
 - WHEN consumers make a thousand calls
 - THEN about fifty reach `zaken-nieuw`, and each call log names its target
+- @e2e exclude covered by `tests/Unit/Service/Endpoint/UpstreamSelectorTest.php::testWeightsSplitTheTrafficWithinOnePercent` and `tests/Unit/Service/Endpoint/UpstreamRouterTest.php::testTheRoutingIsWrittenWithTheCallLogNeverOntoIt` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: archive requests go to the archive system
 - GIVEN a target `zaken-archief` with a rule that matches `archief=true`
 - WHEN a consumer calls with `?archief=true`
 - THEN the call reaches `zaken-archief` and the call log gives the matched rule as the reason
+- @e2e exclude covered by `tests/Unit/Service/Endpoint/UpstreamRouterTest.php::testARuleRoutesTheRequestAndIsTheReason` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A target that is down is skipped (REQ-UPRT-002)
 
@@ -546,6 +552,7 @@ Integriq MUST leave out a target whose source circuit breaker is open and coolin
 - GIVEN two targets, one whose breaker has just opened
 - WHEN a consumer sends a GET
 - THEN the call goes to the healthy target and succeeds
+- @e2e exclude covered by `tests/Unit/Service/Endpoint/UpstreamRouterTest.php::testAnIdempotentCallIsRetriedOnceOnAnotherTarget` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The call log records which target served a call (REQ-UPRT-003)
 
@@ -585,6 +592,7 @@ Integriq MUST let an administrator set a rate limit per tool on an `mcp` endpoin
 - GIVEN a limit of 10 calls a minute on tool `search`
 - WHEN a consumer calls `search` an eleventh time within a minute
 - THEN it gets 429 with a JSON-RPC error naming `search`, and a call to `fetch` still passes
+- @e2e exclude covered by `tests/Unit/Service/Endpoint/McpProxyHandlerTest.php::testAToolOverItsOwnLimitIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint can cache its answers (REQ-RCPE-001)
 
@@ -594,6 +602,7 @@ Integriq MUST let an administrator enable a response cache on an endpoint with a
 - GIVEN an endpoint caching GET answers for 60 seconds
 - WHEN the same consumer asks the same question twice within a minute
 - THEN the source is called once, the second answer carries `X-Cache: HIT`, and the call log marks it as a hit
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceResponseCacheTest.php::testTheSameQuestionTwiceReachesTheSourceOnce` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator clears a stale answer
 - GIVEN a cached endpoint whose source data just changed
@@ -696,6 +705,7 @@ single object without the id-fetch guard.
 - **GIVEN** an Endpoint with `isPublic: true`, no rules and `fixedFilters` `{decisionType: "motion"}`
 - **WHEN** a GET reaches it
 - **THEN** it is handled by the full endpoint pipeline, where the id-fetch guard runs
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testAnEndpointWithFixedFiltersNeverTakesTheFastPath` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A public endpoint may declare its own anonymous rate limit (REQ-EP-013)
 
@@ -775,12 +785,14 @@ back on afterwards is not overruled.
 - **GIVEN** the Endpoint `ori-parity/v1/persons/{{id}}` with `enabled: false`
 - **WHEN** an anonymous caller requests `/api/endpoint/ori-parity/v1/persons`
 - **THEN** the answer is the same 404 as for a path no endpoint is registered for
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testASwitchedOffEndpointAnswersLikeAnUnknownPath` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An endpoint without the setting is served
 
 - **GIVEN** an Endpoint that does not declare `enabled`
 - **WHEN** its path is requested
 - **THEN** it is served as before
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testAnEndpointWithoutTheSettingIsServed` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The upgrade switches off the seeded ruled endpoints once
 
@@ -798,6 +810,7 @@ Integriq MUST offer an endpoint `targetType` of `graphql` that forwards GraphQL 
 - GIVEN a `graphql` endpoint that allows only `zaakDetails` and `zakenLijst`
 - WHEN a consumer sends a mutation named `verwijderZaak`
 - THEN the answer is 403 with a GraphQL error, and the source receives nothing
+- @e2e exclude covered by `tests/Unit/Service/Endpoint/GraphqlProxyHandlerTest.php::testAnUnlistedOperationIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator finds the slow operation
 - GIVEN calls of two operations through one endpoint

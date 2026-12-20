@@ -23,6 +23,7 @@ Integriq MUST accept `yivi` as a provider on an `idpRegistration`, and MUST refu
 #### Scenario: Yivi over SAML is refused
 - **WHEN** an administrator saves a `yivi` registration with kind `saml-sp`
 - **THEN** the save is refused with a message that Yivi needs an OIDC bridge
+- @e2e exclude covered by `tests/Unit/EventListener/IdpRegistrationGuardListenerTest.php::testAYiviRegistrationOverSamlIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A login asks for exactly the attributes the consumer names (REQ-YIVI-002)
 
@@ -49,6 +50,7 @@ After a verified callback, integriq MUST issue an envelope with `provider` `yivi
 #### Scenario: the resident shares less than asked
 - **WHEN** the ID token lacks the e-mail claim that was asked for
 - **THEN** integriq refuses on its own page with "U heeft niet alle gevraagde gegevens gedeeld" and issues no code
+- @e2e exclude covered by `tests/Unit/Auth/Idp/YiviEnvelopeTest.php::testTheResidentSharesLessThanAsked` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The assurance floor applies to the government providers, a Yivi login carries its registration's trust (REQ-YIVI-004)
 

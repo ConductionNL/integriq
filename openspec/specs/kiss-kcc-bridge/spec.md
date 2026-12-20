@@ -86,17 +86,20 @@ never be persisted.
 - GIVEN a klantcontact whose onderwerpobjecten include one with `codeObjecttype: "zaak"` and `objectId: "<uuid>"`
 - WHEN the record is persisted
 - THEN `caseReference` SHALL equal that `objectId` and `caseObjectType` SHALL equal `"zaak"`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testMapsValidZaakOnderwerpobjectToCaseReference` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing onderwerpobject leaves the case reference null
 - GIVEN a klantcontact with no onderwerpobjecten
 - WHEN the record is persisted
 - THEN `caseReference` and `caseObjectType` SHALL both be `null`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testMissingOnderwerpobjectenMapsToNullCaseReference` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a foreign onderwerpobject is not misattributed as a case
 - GIVEN a klantcontact whose only onderwerpobject has `codeObjecttype: "partij"`
 - WHEN the record is persisted
 - THEN `caseReference` and `caseObjectType` SHALL both be `null`
 - AND the raw onderwerpobjecten array SHALL still be preserved on the record
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testForeignOnderwerpobjectIsNotMappedAsCase` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a raw BSN is never stored
 - GIVEN a klantcontact whose betrokkenen include a `partijIdentificator` with `codeSoortObjectId: "bsn"` and a raw BSN value
@@ -121,12 +124,14 @@ other provider failure MUST return HTTP 502 with a secret-free message.
 - WHEN `POST /api/kiss/klantcontacten` is called with `{onderwerp, kanaal, caseReference: "<case-uuid>"}`
 - THEN the provider's `createKlantcontact` SHALL be called, followed by `linkOnderwerpobject` with that case reference
 - AND the response SHALL be `{id: "<kiss-id>", localUuid: "<local-uuid>"}`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testPushWithCaseReferenceCreatesAndLinks` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a push without a case reference never calls the linking method
 - GIVEN an authenticated caller and an active KISS source
 - WHEN `POST /api/kiss/klantcontacten` is called without `caseReference`
 - THEN the klantcontact SHALL still be created
 - AND `linkOnderwerpobject` SHALL NOT be called
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testPushWithoutCaseReferenceSkipsLinking` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unconfigured KISS bridge reports 503 cleanly
 - GIVEN no active KISS source is configured
@@ -176,6 +181,7 @@ number MUST still dispatch with `caller = null`.
 - GIVEN no `partij` matches the number
 - WHEN a `ringing` event arrives
 - THEN a `CallEvent` with `caller = null` is dispatched
+- @e2e exclude covered by `tests/Unit/Event/CallEventTest.php::testAnUnknownNumberStillRings` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A contact moment is written only when the agent asks (REQ-007)
 
@@ -189,6 +195,7 @@ MUST be kept 30 days through a declared retention and then dropped.
 - GIVEN an `ended` event for `callId = 42` and an agent panel that posts it with a case reference
 - WHEN integriq handles the push
 - THEN one klantcontact with `kanaal = telefoon` and the duration exists, linked to the case
+- @e2e exclude covered by `tests/Unit/Service/Kiss/ContactMomentForCallTest.php::testTheAgentRecordsTheCall` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Nobody asks
 - GIVEN an `ended` event and no push

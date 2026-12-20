@@ -118,6 +118,7 @@ config error and MUST NOT fall back to a plaintext key on disk.
 - **WHEN** a signed message dispatch is attempted
 - **THEN** the dispatch SHALL fail with an actionable config error
 - **AND** no plaintext-key-on-disk fallback SHALL be used
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/WusProfileServiceTest.php::testFailsClosedWithoutMaterial` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A SOAP source encrypts its body and decrypts the answer (REQ-WSE-001)
 
@@ -132,3 +133,4 @@ A SOAP source MUST be able to switch on WS-Security encryption. When it is on, i
 - GIVEN an encrypted answer for a different key
 - WHEN integriq receives it
 - THEN the call fails naming the decryption error and nothing is mapped
+- @e2e exclude covered by `tests/Unit/Service/Stuf/SignedEnvelopeDeliveryEncryptionTest.php::testAnUndecryptableAnswerFailsTheCall` (phpunit); backend behaviour with no browser surface

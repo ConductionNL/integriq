@@ -27,16 +27,19 @@ extend any expression syntax.
 - GIVEN a registered `env:` source
 - WHEN an expression asks for `env:SMTP_HOST`
 - THEN the `env:` source answers it
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testAPrefixIsAnsweredByItsOwnSource` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unregistered prefix fails and does not fall through
 - GIVEN an expression asking for a prefix no source answers to
 - WHEN it is resolved
 - THEN resolution fails naming the prefix, and no other source is consulted
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testAnUnregisteredPrefixFailsAndDoesNotFallThrough` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: describe says what a source can answer
 - GIVEN the `env:` source
 - WHEN `describe()` is read
 - THEN it names the prefix, whether it supports writing, and that its keys are allowlisted
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testDescribeSaysWhatTheSourceCanAnswer` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: `env:` resolves only an allowlisted key (REQ-EVS-002)
 
@@ -50,11 +53,13 @@ meaning all.
 - GIVEN `SMTP_HOST` on the allowlist
 - WHEN an expression asks for `env:SMTP_HOST`
 - THEN its value is returned
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testAnAllowlistedVariableResolves` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a variable nobody allowed fails loudly
 - GIVEN an expression asking for `env:DATABASE_PASSWORD` with that key absent from the allowlist
 - WHEN it is resolved
 - THEN resolution fails naming the key, and no value and no empty string is returned
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testAVariableNobodyAllowedFailsLoudly` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no wildcard is accepted
 - GIVEN an administrator entering `*` or an empty entry on the allowlist
@@ -97,6 +102,7 @@ declared MUST be redacted even when the surrounding step is not.
 - GIVEN an expression resolving an allowlisted key the source declares a secret
 - WHEN the step is traced
 - THEN the trace holds the redaction marker and not the value
+- @e2e exclude covered by `tests/Unit/Expression/ResolvedSecretWithheldFromTraceTest.php::testAnAllowlistedSecretNeverReachesATrace` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: redaction happens before the write, not on read
 - GIVEN a buffered step carrying a resolved secret
@@ -113,6 +119,7 @@ not MUST refuse a write naming the prefix, and MUST NOT succeed silently. The
 - GIVEN an attempt to store a value through `env:`
 - WHEN it runs
 - THEN it is refused naming the prefix and nothing is changed
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testEnvRefusesAWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a caller can ask before it tries
 - GIVEN a caller reading `describe()` for a prefix

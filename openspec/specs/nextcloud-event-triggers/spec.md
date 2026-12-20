@@ -96,6 +96,7 @@ feature-detection gate are normative regardless of the exact upstream class name
 - **WHEN** a user edits a row and Tables dispatches its row-updated event
 - **THEN** a new `event` record SHALL be persisted with `type = 'com.nextcloud.tables.row.updated'` and
   `data.tableId`/`data.rowId` populated
+- @e2e exclude covered by `tests/Unit/EventListener/NextcloudTablesEventListenerTest.php::testRowUpdatedEventProducesMatchingCloudEvent` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Forms submission events MUST be normalized to CloudEvents when the Forms app is installed (REQ-004)
 
@@ -120,6 +121,7 @@ normative.
 - **WHEN** a user submits a form
 - **THEN** a new `event` record SHALL be persisted with `type = 'com.nextcloud.forms.submission.created'`
   and `data.formId` populated
+- @e2e exclude covered by `tests/Unit/EventListener/NextcloudFormsEventListenerTest.php::testFormSubmittedEventProducesMatchingCloudEvent` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Non-admin subscription requests for NC-native types MUST be gated via the existing ADR-023 action matrix (REQ-005)
 

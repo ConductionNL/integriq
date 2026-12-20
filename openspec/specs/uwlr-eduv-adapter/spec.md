@@ -31,6 +31,7 @@ resolves.
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `send()` is called with a complete envelope for any of the four targets
 - THEN a synthetic `MOCK-UWLREDUV-<n>` ref SHALL be returned with no outbound HTTP call
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/LogUwlrEduVProviderTest.php::testSendReturnsSyntheticRef` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the uwlr-eduv provider refuses closed without a certificate reference
 - GIVEN a source with `configuration.provider: uwlr-eduv` and no `certificateRef`
@@ -54,6 +55,7 @@ the field before any envelope is built (literal-leak guard).
 - GIVEN a `uwlr` export payload for any subtype with no `eckId`
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised naming `eckId`, and no envelope SHALL be returned
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EduVExportEnvelopeTranslatorTest.php::testMissingEckIdNeverReachesTheEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-003: Edu-V export envelope translation across three qualified data services
 
@@ -71,11 +73,13 @@ never depends on another.
 - GIVEN an `edu-v` export payload for each of the three data services
 - WHEN `EduVExportEnvelopeTranslator::translate()` is called for each
 - THEN each envelope names a distinct `targetSchema` matching its data service
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EduVExportEnvelopeTranslatorTest.php::testEachDataServiceNamesItsOwnTargetSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown data service is rejected before any envelope is built
 - GIVEN an `edu-v` export payload naming a data service outside the three qualified ones
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised naming the unknown data service
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EduVExportEnvelopeTranslatorTest.php::testUnqualifiedDataServiceIsRejected` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-004: Basispoort sync translation with SSO hand-off
 
@@ -88,11 +92,13 @@ method/publisher content, per `uwlr-eduv-basispoort-contract`'s
 - GIVEN a `basispoort` sync payload with `eckId`, `schoolBrin` and `ssoAudience`
 - WHEN `BasispoortSyncTranslator::translate()` is called
 - THEN the envelope carries all three fields
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/BasispoortSyncTranslatorTest.php::testCompletePayloadCarriesSsoAudience` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing ssoAudience never reaches the envelope
 - GIVEN a `basispoort` sync payload with no `ssoAudience`
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised naming `ssoAudience`
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/BasispoortSyncTranslatorTest.php::testMissingSsoAudienceNeverReachesTheEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-005: Entree content SSO hand-off translation
 
@@ -106,11 +112,13 @@ authentication boundary.
 - GIVEN an `entree-content` sync payload with `eckId`, `schoolBrin` and `ssoAudience`
 - WHEN `EntreeContentSyncTranslator::translate()` is called
 - THEN the envelope carries all three fields
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EntreeContentSyncTranslatorTest.php::testCompletePayloadCarriesSsoAudience` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing schoolBrin never reaches the envelope
 - GIVEN an `entree-content` sync payload with no `schoolBrin`
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised naming `schoolBrin`
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/EntreeContentSyncTranslatorTest.php::testMissingSchoolBrinNeverReachesTheEnvelope` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-006: Shared acknowledgement translation and event dispatch
 
@@ -124,11 +132,13 @@ dispatched.
 - GIVEN a retour envelope with `kenmerk` and an accepted status code
 - WHEN `UwlrEduVAcknowledgementTranslator::translate()` is called
 - THEN the resulting event reports `accepted: true`
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduVServiceTest.php::testReceiveReturnDispatchesAcceptedEvent` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a retour with no kenmerk is rejected before any dispatch
 - GIVEN a retour envelope missing `kenmerk`
 - WHEN `translate()` is called
 - THEN `UwlrEduVTranslationException` SHALL be raised, and no event SHALL be dispatched
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/UwlrEduVAcknowledgementTranslatorTest.php::testMissingKenmerkRaisesBeforeAnyUpdate` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-007: Per-target audit persistence and isolated retry
 
@@ -155,6 +165,7 @@ if internal processing fails).
 - GIVEN an authenticated session and a `log`-provider source
 - WHEN `POST /api/uwlr-eduv/uwlr` is called with a complete pupil-subtype payload
 - THEN HTTP 200 is returned with a `ref`, `target: "uwlr"`, `status: "sent"`
+- @e2e exclude covered by `tests/Unit/Controller/UwlrEduVControllerTest.php::testUwlrReturnsResult` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unsigned retour is rejected before processing
 - GIVEN a `POST /api/uwlr-eduv/retour` request with a missing or invalid HMAC header
@@ -184,15 +195,18 @@ item or `/beheer` route. Its icon MUST already be registered in
 - WHEN the UWLR or Edu-V partner posts a correctly signed delivery without a session
 - THEN it is stored
 - AND every write runs as that account
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testASignedDeliveryIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A connection without a usable account answers 503
 
 - GIVEN a `uwlr-eduv-webhook` consumer without an account
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAConnectionWithoutAnAccountAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A wrong signature answers 401
 
 - GIVEN a `uwlr-eduv-webhook` consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface

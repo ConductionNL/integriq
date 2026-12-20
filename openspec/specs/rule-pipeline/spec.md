@@ -470,6 +470,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** no OpenRegister object is persisted
 - **AND** the recorded step carries `status: 'skipped_dry_run'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunSuppressesSaveObjectWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dryRun does not suppress a mapping rule
 
@@ -477,6 +478,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** the mapping is applied for real and the step carries a normal
   `status: 'success'`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunDoesNotSuppressMappingRule` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dryRun forwards isTest to a synchronization rule
 
@@ -484,6 +486,7 @@ already knows how to no-op safely.
 - **WHEN** the pipeline reaches it
 - **THEN** `SynchronizationService::synchronize()` is invoked with
   `isTest: true`, and no target write occurs
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunForwardsIsTestToSynchronizationRule` (phpunit); backend behaviour with no browser surface
 
 #### Notes
 

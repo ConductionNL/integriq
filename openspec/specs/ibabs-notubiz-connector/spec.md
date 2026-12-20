@@ -34,6 +34,7 @@ The connector MUST push a collegevoorstel (advies document plus bijlagen) from P
 #### Scenario: Push voorstel with metadata
 - **WHEN** a zaak "Bestemmingsplan Centrum" has a voorstel document in Nextcloud Files and the connector pushes the voorstel to iBabs
 - **THEN** the document is uploaded via the iBabs document API with metadata fields: onderwerp from zaak omschrijving, portefeuillehouder from zaak-eigenschap, and zaaktype from Procest
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPushVoorstelSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Convert DOCX to PDF before push
 - **WHEN** the voorstel document is a DOCX file and the connector prepares the push

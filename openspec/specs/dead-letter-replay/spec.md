@@ -263,6 +263,7 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
 - **GIVEN** an entry with `status='replayed'`
 - **WHEN** an admin calls replay on it again
 - **THEN** the response SHALL be HTTP 409 and the entry SHALL be unchanged
+- @e2e exclude covered by `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testReplayOnAlreadyReplayedEntryThrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a repeat failure on replay is recorded without abandoning
 
@@ -305,6 +306,7 @@ remaining ids. Requests with more than 100 ids SHALL be rejected with 400.
 - **THEN** the response SHALL report `A: ok`, `B: invalid-state`,
   `C: not-found`
 - **AND** entry `A` SHALL be replayed despite B and C failing
+- @e2e exclude covered by `tests/Unit/Controller/EventsControllerTest.php::testBulkReplayReportsMixedOutcomes` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Sync-item dead-letter UI in the Synchronizations section (REQ-DLR-012)
 

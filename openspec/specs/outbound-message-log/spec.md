@@ -29,6 +29,7 @@ written even when the first step fails.
 - GIVEN a message whose rendering fails before any transport is called
 - WHEN the attempt ends
 - THEN a record exists with the failed step and no recipient marked delivered
+- @e2e exclude covered by `tests/Unit/Outbound/MessageRecorderTest.php::testASendThatNeverLeftIsStillRecorded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the queue is readable as a queue
 - GIVEN twelve messages, four of them failed
@@ -54,6 +55,7 @@ recorded.
 - GIVEN a principal holding the read-body permission
 - WHEN they open the stored body
 - THEN the read is recorded with the principal and the message id
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundLogServicesTest.php::testReadingABodyIsRecorded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: secrets never reach the stored body
 - GIVEN a message whose render context carries a credential
@@ -114,12 +116,14 @@ from a delivery. A channel that cannot report a state MUST render
 - GIVEN a channel that reports nothing after a successful handover
 - WHEN the record is read
 - THEN the delivery state reads `not reported`, never `delivered`
+- @e2e exclude covered by `tests/Unit/Outbound/MessageRecorderTest.php::testSilenceIsNotDelivery` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a channel without read receipts says so
 - GIVEN a channel with no read reporting at all
 - WHEN the record is read
 - THEN the read state reads `unsupported by this channel`
 - e2e: `tests/e2e/outbound-message-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/MessageRecorderTest.php::testAChannelWithoutReadReceiptsSaysSo` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The log answers when a recipient was last told anything (REQ-OCL-006)
 
@@ -137,6 +141,7 @@ integriq stores on anyone else's record.
 - GIVEN a case with no message to a given recipient
 - WHEN the query runs
 - THEN it answers that there is none, and does not answer with the case's own dates
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundLogServicesTest.php::testNeverContactedAnswersNever` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An address outside the instance is a first-class recipient (REQ-OCL-007)
 

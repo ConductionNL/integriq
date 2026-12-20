@@ -38,12 +38,14 @@ missing or already-closed mirror SHALL NOT fail the decision.
 - **GIVEN** a pending approval_request carrying a `taskUuid`
 - **WHEN** an authorized approver approves it
 - **THEN** the mirrored task is closed with outcome `approved`, attributed to the deciding user
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testAnApprovalClosesTheMirrorAsApproved` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a dead-letter rejection routes the mirror the same way
 
 - **GIVEN** a pending approval_request with `onReject: dead_letter` and a `taskUuid`
 - **WHEN** an authorized approver rejects it with a comment
 - **THEN** the record and the mirrored task both end dead-lettered
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testADeadLetterRejectionDeadLettersTheMirror` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The shared sweep owns the mirror's expiry
 
@@ -85,6 +87,7 @@ cancelled mirror SHALL change nothing.
 - **GIVEN** a pending approval_request with a mirrored task
 - **WHEN** a member of its approver group claims the task and completes it as `approved`
 - **THEN** the suspended run resumes and the record is `approved`, attributed to that member
+- @e2e exclude covered by `tests/Unit/EventListener/SharedApprovalTaskListenerTest.php::testAnApprovalInTheSharedInboxResumesTheRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a completer outside the approver group decides nothing
 
@@ -105,12 +108,14 @@ left unnotified and never notified twice.
 - **GIVEN** a suspension whose mirror is created and offered to the approver group
 - **WHEN** the approval_request is announced
 - **THEN** integriq sends no notification of its own
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTaskFirstTest.php::testTheMirrorIsOfferedToThePoolAndTheImperativeNotificationIsSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a refused offer falls back to integriq's notification
 
 - **GIVEN** a shared task service that refuses the offer
 - **WHEN** the approval_request is announced
 - **THEN** integriq notifies every member of the approver group itself
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTaskFirstTest.php::testARefusedOfferFallsBackToTheImperativeNotification` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The mirror speaks the user's language
 

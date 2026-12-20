@@ -79,6 +79,7 @@ a note or a log line only.
 - GIVEN a value served from cache
 - WHEN the value is read
 - THEN it says it came from cache and how old the entry is
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testACachedAnswerReportsItsAge` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Live means a stated staleness budget (REQ-RFS-004)
 
@@ -92,6 +93,7 @@ budget.
 - GIVEN a cached value older than the provider's budget
 - WHEN it is resolved
 - THEN the source is read and the cache is replaced
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testAStaleEntryTriggersASourceRead` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a caller demands a fresh read
 - GIVEN a cached value inside the budget
@@ -115,6 +117,7 @@ source could not be reached.
 - GIVEN a `brp` provider that is unreachable and no cached value
 - WHEN the value is resolved
 - THEN no value is returned and the unreachable state is reported
+- @e2e exclude covered by `tests/Unit/PropertySource/PropertySourceResolverTest.php::testAnUnreachableSourceWithNothingCachedReturnsNoValueAndSaysSo` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: BAG, BRP and KvK bind to sources that already exist (REQ-RFS-006)
 
@@ -150,6 +153,7 @@ last resync ran, and MUST report what changed.
 - GIVEN a list-shaped provider whose source fails mid-resync
 - WHEN the resync runs
 - THEN the previous list is still served and the failure is reported
+- @e2e exclude covered by `tests/Unit/PropertySource/ListResyncServiceTest.php::testAFailedResyncLeavesThePreviousListInPlace` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A BAG object is read by its identificatie, and an unanswered read is not a missing object
 
@@ -178,6 +182,7 @@ not 16 digits, or whose type code does not match the asked type, SHALL NOT be se
 - **GIVEN** PDOK cannot be reached, or answers something that is not JSON
 - **WHEN** the object is read
 - **THEN** the answer SHALL say it was not answered, with the reason `unreachable`
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpRelationReaderTest.php::testARegistryThatDoesNotAnswerIsNotAvailable` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A mock answer says it is one
 
