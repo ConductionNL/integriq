@@ -102,6 +102,40 @@ final class JiraCaseSplit {
 		[$slug, $type] = $types->route(fields: $fields);
 		$profile       = $types->profile(slug: $slug);
 
+		$status     = self::statusOf(slug: $slug, fields: $fields);
+		$properties = self::properties(values: (self::caseValues(case: $case, type: $type) + $this->fields(fields: $fields)), profile: $profile);
+
+		$case['caseType']   = $profile['caseType'];
+		$case['status']     = ($status ?? $profile['statuses'][$profile['byCategory']['new']]);
+		$case['properties'] = $properties;
+
+		return $case;
+	}//end route()
+
+	/**
+	 * The routed case type's status for the Jira status, or null when it maps none.
+	 *
+	 * @param string               $slug   The routed case type slug.
+	 * @param array<string, mixed> $fields The Jira issue fields.
+	 *
+	 * @return string|null The status, or null.
+	 */
+	private static function statusOf(string $slug, array $fields): string|null {
+		return (new JiraCaseTypes())->status(
+			slug: $slug,
+			status: ['name' => ($fields['status']['name'] ?? null), 'category' => ($fields['status']['statusCategory']['key'] ?? null)]
+		);
+	}//end statusOf()
+
+	/**
+	 * The Issue case's property values, with the routed `type` where the route sets one.
+	 *
+	 * @param array<string, mixed> $case The Issue case.
+	 * @param string|null          $type The routed type value, or null.
+	 *
+	 * @return array<string, mixed> Property name => value.
+	 */
+	private static function caseValues(array $case, string|null $type): array {
 		$values = [];
 		foreach ((array) ($case['properties'] ?? []) as $entry) {
 			$values[(string) $entry['name']] = $entry['value'];
@@ -111,8 +145,18 @@ final class JiraCaseSplit {
 			$values['type'] = $type;
 		}
 
-		$values += $this->fields(fields: $fields);
+		return $values;
+	}//end caseValues()
 
+	/**
+	 * The properties the routed case type declares, with their definitions; empty values dropped.
+	 *
+	 * @param array<string, mixed> $values  Property name => value.
+	 * @param array<string, mixed> $profile The routed case type's profile.
+	 *
+	 * @return list<array<string, mixed>> The properties.
+	 */
+	private static function properties(array $values, array $profile): array {
 		$properties = [];
 		foreach ($values as $name => $value) {
 			if ($value === null || $value === '' || isset($profile['properties'][$name]) === false) {
@@ -122,17 +166,8 @@ final class JiraCaseSplit {
 			$properties[] = ['propertyDefinition' => $profile['properties'][$name], 'name' => $name, 'value' => $value];
 		}
 
-		$status = $types->status(
-			slug: $slug,
-			status: ['name' => ($fields['status']['name'] ?? null), 'category' => ($fields['status']['statusCategory']['key'] ?? null)]
-		);
-
-		$case['caseType']   = $profile['caseType'];
-		$case['status']     = ($status ?? $profile['statuses'][$profile['byCategory']['new']]);
-		$case['properties'] = $properties;
-
-		return $case;
-	}//end route()
+		return $properties;
+	}//end properties()
 
 	/**
 	 * The result on the routed case type's result types.
@@ -168,45 +203,74 @@ final class JiraCaseSplit {
 	 * @return array<string, string|null> Property name => value.
 	 */
 	private function fields(array $fields): array {
-		$acceptance = null;
+		return [
+			'acceptatiecriteria' => self::acceptance(fields: $fields),
+			'schatting'          => self::estimate(fields: $fields),
+			'tshirt'             => self::size(fields: $fields),
+			'eersteReactie'      => self::day(value: ($fields[self::FIRST_RESPONSE_FIELD] ?? null)),
+			'vergaderdatum'      => self::day(value: ($fields[self::BOARD_MEETING_FIELD] ?? null)),
+		];
+	}//end fields()
+
+	/**
+	 * The first acceptance criteria field with text, as Markdown.
+	 *
+	 * @param array<string, mixed> $fields The Jira issue fields.
+	 *
+	 * @return string|null The criteria.
+	 */
+	private static function acceptance(array $fields): string|null {
 		foreach (self::ACCEPTANCE_FIELDS as $field) {
 			if (empty($fields[$field]) === true) {
 				continue;
 			}
 
-			$text = (new AdfMarkdown())->markdown(node: $fields[$field]);
-			if (trim($text) !== '') {
-				$acceptance = trim($text);
-				break;
+			$text = trim((new AdfMarkdown())->markdown(node: $fields[$field]));
+			if ($text !== '') {
+				return $text;
 			}
 		}
 
-		$estimate = null;
+		return null;
+	}//end acceptance()
+
+	/**
+	 * The first numeric estimate, as Python's str() writes it (`3.0` stays `3.0`).
+	 *
+	 * @param array<string, mixed> $fields The Jira issue fields.
+	 *
+	 * @return string|null The estimate.
+	 */
+	private static function estimate(array $fields): string|null {
 		foreach (self::ESTIMATE_FIELDS as $field) {
 			$value = ($fields[$field] ?? null);
 			if (is_int($value) === true || is_float($value) === true) {
-				$estimate = (string) json_encode($value, JSON_PRESERVE_ZERO_FRACTION);
-				break;
+				return (string) json_encode($value, JSON_PRESERVE_ZERO_FRACTION);
 			}
 		}
 
+		return null;
+	}//end estimate()
+
+	/**
+	 * The T-shirt size, upper-cased, when it is a known size.
+	 *
+	 * @param array<string, mixed> $fields The Jira issue fields.
+	 *
+	 * @return string|null The size.
+	 */
+	private static function size(array $fields): string|null {
 		$size = ($fields[self::TSHIRT_FIELD]['value'] ?? null);
 		if (is_string($size) === true) {
 			$size = strtoupper(trim($size));
 		}
 
 		if (in_array($size, self::TSHIRT_SIZES, true) === false) {
-			$size = null;
+			return null;
 		}
 
-		return [
-			'acceptatiecriteria' => $acceptance,
-			'schatting'          => $estimate,
-			'tshirt'             => $size,
-			'eersteReactie'      => self::day(value: ($fields[self::FIRST_RESPONSE_FIELD] ?? null)),
-			'vergaderdatum'      => self::day(value: ($fields[self::BOARD_MEETING_FIELD] ?? null)),
-		];
-	}//end fields()
+		return $size;
+	}//end size()
 
 	/**
 	 * The calendar date of a Jira timestamp, as the importer's `jira_date`.
