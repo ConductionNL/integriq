@@ -316,6 +316,20 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 			return DigitalPostResult::accepted(DigitalPostResult::STATUS_DELIVERED, $letter->providerReference, $this->isSimulated(), $extra);
 		}
 
+		return $this->notPlaced(letter: $letter, result: $result, extra: $extra);
+
+	}//end resultStatus()
+
+	/**
+	 * The refusal for a letter Logius did not place.
+	 *
+	 * @param LetterStatusLookup  $letter The letter looked up.
+	 * @param array<string,mixed> $result The status result.
+	 * @param array<string,mixed> $extra  Result code and stage for the record.
+	 *
+	 * @return DigitalPostResult The refusal.
+	 */
+	private function notPlaced(LetterStatusLookup $letter, array $result, array $extra): DigitalPostResult {
 		$stage = $result['stadium'];
 		if ($stage === '') {
 			$stage = 'unknown';
@@ -328,7 +342,7 @@ class BerichtenboxProvider implements DigitalPostProviderInterface {
 			$extra
 		);
 
-	}//end resultStatus()
+	}//end notPlaced()
 
 	/**
 	 * The status while Logius has not decided: failed when the transport failed or expired, else still sent.

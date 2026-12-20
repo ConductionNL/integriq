@@ -163,12 +163,6 @@ final class CatalogiBinding {
 	 * @spec openspec/specs/zgw-catalogi-facade/spec.md#requirement-integriq-serves-catalogussen-and-informatieobjecttypen-read-only-req-zcs-001
 	 */
 	public function mapType(array $object): array {
-		$begin = trim((string)$this->read(object: $object, field: 'beginGeldigheid'));
-		$beginDate = null;
-		if ($begin !== '') {
-			$beginDate = substr($begin, 0, 10);
-		}
-
 		return [
 			'uuid' => (string)($object['@self']['id'] ?? ($object['id'] ?? ($object['uuid'] ?? ''))),
 			'omschrijving' => (string)$this->read(object: $object, field: 'omschrijving'),
@@ -177,9 +171,26 @@ final class CatalogiBinding {
 			'informatieobjectcategorieUri' => (string)$this->read(object: $object, field: 'informatieobjectcategorieUri'),
 			'concept' => ($this->read(object: $object, field: 'concept') === true),
 			'identificatie' => (string)$this->read(object: $object, field: 'identificatie'),
-			'beginGeldigheid' => $beginDate,
+			'beginGeldigheid' => $this->beginDateOf(object: $object),
 		];
 	}//end mapType()
+
+	/**
+	 * The date part of the type's start of validity, or null when it has none.
+	 *
+	 * @param array<string,mixed> $object The catalogue object.
+	 *
+	 * @return string|null The yyyy-mm-dd date.
+	 */
+	private function beginDateOf(array $object): ?string {
+		$begin = trim((string)$this->read(object: $object, field: 'beginGeldigheid'));
+		if ($begin === '') {
+			return null;
+		}
+
+		return substr($begin, 0, 10);
+
+	}//end beginDateOf()
 
 	/**
 	 * A stored object for a new type, from resource fields, through the field map.

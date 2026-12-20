@@ -271,11 +271,7 @@ class EgressDestinationService implements EgressDestinationServiceInterface {
 	 * @return array<string,mixed>
 	 */
 	private function sourceDestination(string $sourceId, array $data): array {
-		$residency = $data['residency'] ?? [];
-		if (is_array($residency) === false) {
-			$residency = [];
-		}
-
+		$residency = $this->residencyOf(data: $data);
 		$country = ResidencyZones::countryOf(residency: $residency);
 
 		return [
@@ -289,6 +285,23 @@ class EgressDestinationService implements EgressDestinationServiceInterface {
 			'lastCallAt' => $this->stringOrNull(value: $data['lastCall'] ?? null),
 		];
 	}//end sourceDestination()
+
+	/**
+	 * The residency block of a source, empty when it is not an array.
+	 *
+	 * @param array<string,mixed> $data The source data.
+	 *
+	 * @return array<string,mixed> The residency block.
+	 */
+	private function residencyOf(array $data): array {
+		$residency = $data['residency'] ?? [];
+		if (is_array($residency) === false) {
+			return [];
+		}
+
+		return $residency;
+
+	}//end residencyOf()
 
 	/**
 	 * Add the call log hosts of the last 30 days that no source covers.
