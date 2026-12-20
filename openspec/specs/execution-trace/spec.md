@@ -41,7 +41,6 @@ existing behaviour for untraced call paths.
 - **WHEN** `CallService::call()` dispatches the test request
 - **THEN** no `ExecutionTraceContext` is present
 - **AND** no `execution_trace` object is created for that call
-- @e2e exclude covered by `tests/Unit/Service/SourceTestServiceTest.php::testResponseOutcome` and `tests/Unit/Controller/SourcesControllerConnectionTestTest.php::testTheRequestBecomesTheCall` (phpunit); SourcesController::test() runs SourceTestService, whose CallService::call() gets trace null and persistLog false, so no trace context exists and no execution_trace is written
 
 #### Notes
 
@@ -70,7 +69,6 @@ call steps interleave between rule steps).
 - **WHEN** the pipeline reaches it during a traced execution
 - **THEN** a step with `status: 'skipped'` is appended, matching
   `rule-pipeline` REQ-RULE-001's existing skip behaviour (no data mutation)
-- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesEmitsOrderedStepsIncludingSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: step order reflects real execution sequence
 
@@ -101,7 +99,6 @@ below is the cross-layer contract test
 - **WHEN** the step is appended to the trace buffer
 - **THEN** the persisted step's `input.headers.authorization` value is
   `***REDACTED***`
-- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAnAuthenticationRuleStepRecordsTheAuthorizationHeaderRedacted` (phpunit); the authentication rule's trace step records `input.headers.authorization` as `***REDACTED***` and the bearer token appears nowhere in the steps
 
 #### Scenario: the call step's snapshot matches the call_log's redacted request/response byte-for-byte
 
@@ -136,7 +133,6 @@ disconnected trace for the same logical execution.
 - **WHEN** the response is returned
 - **THEN** exactly one `execution_trace` object exists with `status:
   'success'` and every step recorded during the request
-- @e2e exclude covered by `tests/Unit/Service/EndpointServiceBookkeepingTest.php::testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps` (phpunit); a 200 answer persists the request's trace once, as success, with its rule, mapping and call steps
 
 #### Scenario: an approval-suspended execution's resume appends to the same trace
 
@@ -186,7 +182,6 @@ trace.
   updated
 - **AND** a new `execution_trace` is persisted with `isReplay: true,
   dryRun: true, replayOf: '<original id>'`
-- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testDryRunReplayOfSyncTraceForwardsIsTestTrue` (phpunit); isTest is forwarded true and the replay trace is the only object saved
 
 #### Scenario: a dry-run replay of a webhook event-entryPoint trace never dispatches
 
@@ -205,7 +200,6 @@ trace.
 - **WHEN** an admin calls replay with no `force` flag
 - **THEN** the `mapping` rule executes for real and produces a real step
 - **AND** the `save_object` rule does NOT persist an object; its step is
-- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunSuppressesSaveObjectWrite` (phpunit); under dryRun the save_object rule never resolves ObjectService and records one skipped_dry_run step; the mapping half (executeMapping runs once, step success) is testProcessRulesDryRunDoesNotSuppressMappingRule in the same file
   recorded with `status: 'skipped_dry_run'`
 
 ### Requirement: Forced replay reuses the original entry point's real dispatch path (REQ-006)
@@ -313,8 +307,11 @@ no bespoke `MetricsController` code.
 ### Requirement: Retention-bounded trace persistence (REQ-009)
 
 The `execution_trace` schema's `x-openregister-archival.retention` MUST
-default to `P30D`, with a `P7D` rule for `status == 'success' AND dryRun ==
-false` and a `P1D` rule for `dryRun == true`, mirroring the
+default to `P30D`, with a `P1D` rule for `dryRun == true` listed first and a
+`P7D` rule for `status == 'success'` after it, so the 7-day rule only meets
+traces that are not dry runs (OpenRegister reads a condition as one comparison
+and takes the first matching rule; an `AND` condition is skipped as
+malformed), mirroring the
 condition-branched retention pattern already used by `call_log`
 (`http-call-engine` REQ-002's sibling schema annotation). The schema MUST
 be declared `appendOnly: false, immutable: false` (a deliberate deviation
@@ -329,14 +326,14 @@ fragment's own schema validation, not a runtime test
 - **GIVEN** an `execution_trace` with `status: 'success', dryRun: false`
 - **WHEN** the retention-rebase job evaluates its `expires`
 - **THEN** `expires` is 7 days after `created`
-- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testASuccessfulNonReplayTraceKeepsSevenDays` (phpunit); the expiry is OpenRegister's retention rebase over the declared rule, which the test reads from the merged descriptor
+- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testASuccessfulNonDryRunTraceExpiresAfterSevenDays` (phpunit); the merged execution_trace retention rules, run through OpenRegister's own RetentionConditionEvaluator first-match, give a success/dryRun-false row created 1 Dec an expiry of 8 Dec (a failed one the 30-day default); ::testEveryRuleIsOneComparisonOpenRegisterCanParse keeps every condition inside OR's one-comparison grammar
 
 #### Scenario: a dry-run preview trace expires after 1 day
 
 - **GIVEN** an `execution_trace` with `dryRun: true`
 - **WHEN** the retention-rebase job evaluates its `expires`
 - **THEN** `expires` is 1 day after `created`
-- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testADryRunTraceKeepsOneDay` (phpunit); the expiry is OpenRegister's retention rebase over the declared rule, which the test reads from the merged descriptor
+- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testADryRunTraceExpiresAfterOneDay` (phpunit); a dryRun row, success or failed, created 1 Dec expires 2 Dec under OpenRegister's own condition evaluator and first-match order
 
 ### Requirement: A persisted trace is exported as OpenTelemetry spans (REQ-OTEL-001)
 

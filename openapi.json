@@ -382,6 +382,10 @@
         {
             "name": "api-design-check",
             "description": "Checking API products against design rules"
+        },
+        {
+            "name": "issue-tracker-sync",
+            "description": "The two-way sync between GitHub issues and dossiq cases: its admin configuration and journal."
         }
     ],
     "paths": {
@@ -13154,6 +13158,69 @@
                         }
                     }
                 ]
+            }
+        },
+        "/issue-tracker/settings": {
+            "get": {
+                "operationId": "issueTrackerSettings-show",
+                "summary": "Read the issue-tracker sync configuration and journal",
+                "description": "The stored `issue_tracker_sync` configuration and the journal: the last poll run with its counts per repository, the latest conflicts with both values and the logins no user maps. Admin only.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{configuration, journal}`.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "issueTrackerSettings-update",
+                "summary": "Store the issue-tracker sync configuration",
+                "description": "Body `configuration` (object). Only the known keys are kept. Admin only.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{configuration}` as stored.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
             }
         }
     },

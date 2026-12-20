@@ -119,6 +119,7 @@ contract v2 A6).
 - WHEN the consumer redeems it a first time
 - THEN the signed subject envelope is returned
 - AND a second redemption of the same code is rejected and audit-logged
+- @e2e exclude covered by IdpBrokerControllerTest::testARefusedRedemptionIsAuditLoggedWithoutTheCode (phpunit)
 
 #### Scenario: Expired envelope artefacts are rejected
 

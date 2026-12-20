@@ -45,17 +45,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
 	 */
 	public static function all(): array {
-		$profiles = [
-			self::peppol(),
-			self::notifyNl(),
-			self::smsStatus(),
-			self::rod(),
-			self::oso(),
-			self::uwlrEduV(),
-			self::verzuimloket(),
-			self::iwmoIjw(),
-			self::stufZkn(),
-		];
+		$profiles = self::fixed();
 		foreach (self::INTAKE_CHANNELS as $channelId) {
 			$profiles[] = self::intakeChannel(channelId: $channelId);
 		}
@@ -66,8 +56,29 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		}
 
 		return $keyed;
-
 	}//end all()
+
+	/**
+	 * The profiles of the fixed (non-intake-channel) webhooks.
+	 *
+	 * @return list<WebhookProfile>
+	 *
+	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/design.md
+	 */
+	private static function fixed(): array {
+		return [
+			self::peppol(),
+			self::notifyNl(),
+			self::smsStatus(),
+			self::rod(),
+			self::oso(),
+			self::uwlrEduV(),
+			self::verzuimloket(),
+			self::iwmoIjw(),
+			self::stufZkn(),
+			self::githubIssues(),
+		];
+	}//end fixed()
 
 	/**
 	 * The profile of an authorization type, or null when none runs on it.
@@ -151,6 +162,29 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 		return self::byChannel(channel: $channel);
 
 	}//end forChannel()
+
+	/**
+	 * GitHub issue events of the issue-tracker sync.
+	 *
+	 * GitHub signs the raw body with `X-Hub-Signature-256: sha256=<hex>` (the `github` scheme). The
+	 * account reads, creates and updates the cases the sync keeps; the case schema is dossiq's `case`.
+	 *
+	 * @return WebhookProfile
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	public static function githubIssues(): WebhookProfile {
+		return new WebhookProfile(
+			authorizationType: self::GITHUB_ISSUES,
+			channel: 'githubissues',
+			label: 'GitHub issues',
+			schema: 'case',
+			requiredActions: ['read', 'create', 'update'],
+			defaultHeader: 'X-Hub-Signature-256',
+			defaultScheme: 'github'
+		);
+
+	}//end githubIssues()
 
 	/**
 	 * Peppol access point callbacks.

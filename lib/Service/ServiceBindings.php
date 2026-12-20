@@ -123,6 +123,8 @@ use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookConnectionInterface;
 use OCA\Integriq\Service\Intake\WebhookGate;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
+use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
+use OCA\Integriq\Service\IssueTrackerSync\OpenRegisterIssueCaseStore;
 use OCA\Integriq\Service\Intake\WebhookProfiles;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
 use OCA\Integriq\Service\Intake\WebhookTrustMigrator;
@@ -449,6 +451,7 @@ final class ServiceBindings {
 		AgentBatchGateInterface::class => AgentBatchGate::class,
 		ActivityOverviewInterface::class => ActivityOverview::class,
 		WebhookGateInterface::class => WebhookGate::class,
+		IssueCaseStore::class => OpenRegisterIssueCaseStore::class,
 		EnvironmentServiceInterface::class => EnvironmentService::class,
 		FormsSyncAdapterInterface::class => FormsSyncAdapter::class,
 		PortalConnectionAlertsInterface::class => DsoConnectionAlerts::class,

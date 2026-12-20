@@ -244,6 +244,12 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'notifyNl#send', 'url' => '/api/notifynl/messages', 'verb' => 'POST'],
 		['name' => 'notifyNl#status', 'url' => '/api/notifynl/messages/{id}', 'verb' => 'GET'],
 		['name' => 'notifyNl#inbound', 'url' => '/api/notifynl/inbound', 'verb' => 'POST'],
+		// Issue-tracker sync (openspec/changes/issue-tracker-sync): GitHub issue events, gated by the
+		// github-issues-webhook consumer's signature (X-Hub-Signature-256), not an NC session.
+		['name' => 'issueTrackerWebhook#github', 'url' => '/api/issue-tracker/github/webhook', 'verb' => 'POST'],
+		// Its admin screen (REQ-ITS-009): the configuration and the journal of the last run.
+		['name' => 'issueTrackerSettings#show', 'url' => '/api/issue-tracker/settings', 'verb' => 'GET'],
+		['name' => 'issueTrackerSettings#update', 'url' => '/api/issue-tracker/settings', 'verb' => 'PUT'],
 		// A NotifyNL e-mail (REQ-SMSP-005), behind the notifynl.email action.
 		['name' => 'notifyNl#sendEmail', 'url' => '/api/notifynl/emails', 'verb' => 'POST'],
 
