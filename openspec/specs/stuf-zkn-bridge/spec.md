@@ -181,6 +181,7 @@ never throws out to the controller.
 - GIVEN an active source with a configured webhook secret
 - WHEN a request arrives with a missing or invalid signature
 - THEN the response SHALL be 401 with an undifferentiated error body, and `receiveInbound()` SHALL never be called
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAnUnsignedOrTamperedStufZknKennisgevingIsRefusedAlikeAndNothingIsProcessed` (phpunit); unsigned, wrong-secret and altered-after-signing deliveries each answer 401 with the same body and store nothing (the real StufZknSyncService never runs)
 
 #### Scenario: a verified request always receives an XML Bv03/Fo03 reply
 - GIVEN a verified signature
