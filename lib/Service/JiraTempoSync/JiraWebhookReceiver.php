@@ -162,6 +162,11 @@ final class JiraWebhookReceiver {
 			return ['status' => 202, 'outcome' => 'out-of-scope'];
 		}
 
+		if ($this->cases->writable(issues: [$issue])['restricted'] > 0) {
+			$this->logger->info('jira-tempo-sync.webhook.restricted', ['restricted' => 1]);
+			return ['status' => 202, 'outcome' => 'restricted'];
+		}
+
 		$pair = $this->cases->cases(reader: $this->reader, issues: [$issue], settings: $settings)[0];
 		$case = $pair['case'];
 		if ($pair['result'] !== null && $this->write(target: (array) $settings['results'], payload: $pair['result'], dryRun: $dryRun)['status'] !== 200) {

@@ -48,6 +48,19 @@ final class JiraIssueCases {
 	}//end __construct()
 
 	/**
+	 * The issues of a read the sync may write, and how many restricted ones it holds back.
+	 *
+	 * @param list<array<string, mixed>> $issues The issues of one read.
+	 *
+	 * @return array{issues: list<array<string, mixed>>, restricted: int} The writable issues and the restricted count.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-restricted-jira-issues-are-held-back-req-jts-017
+	 */
+	public function writable(array $issues): array {
+		return (new JiraRestriction())->split(issues: $issues);
+	}//end writable()
+
+	/**
 	 * The issue and its case, parents first.
 	 *
 	 * @param SourceReader               $reader   Reads the status categories.

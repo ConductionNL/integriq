@@ -81,6 +81,8 @@ Each run first checks the Jira credential, then reads the issues changed since t
 
 The watchers of a changed issue who are in `userMap` follow its case, the same follow as the case's Follow button, so they get its notifications. A watcher without a Nextcloud account follows nothing. Adding a watcher does not change an issue in Jira and sends no event, so a new watcher is picked up the next time the issue itself changes. The sync only adds follows: someone who stops watching the issue in Jira keeps following the case until they unfollow it in Nextcloud, and a follow someone switched to quiet stays quiet.
 
+A restricted Jira issue (one whose issue restriction names groups or project roles) is held back: it gets no case, its comments are not posted and its watchers follow nothing, so it never becomes a case everyone with access to cases can open. The run counts these issues as `restricted`, in the issue read and in the CRM read, and a webhook delivery for one answers `restricted`. Jira returns an empty restriction on every other issue; that is not a restriction. A case that already exists for an issue that is restricted later stays as it is: check it by hand. Restricted issues will be synced once they can map to a confidential case that only the restriction's groups can open.
+
 A comment longer than a Nextcloud note can hold (1,000 characters) arrives whole as numbered notes, `(1/3) ...`, `(2/3) ...`, exactly as the historical load wrote it.
 
 Check the counts in the Nextcloud log (`jira-tempo-sync.run`: created, updated, unchanged and failed per read, plus followed, present, refused and failed for the watchers; never values). When they look right, set `dryRun` to `false`.
@@ -102,7 +104,7 @@ Every delivery must carry a valid `X-Hub-Signature` over its body under that sec
 
 Once the webhook is registered, the background job reads Jira only once a day, as a safety net for anything a delivery missed; Tempo follows its own subscriptions (below). Until then (and in every dry run) it reads Jira every 15 minutes. A comment delivery posts the issue's comments that are not yet a note on the case, so a comment shows up within moments. A comment already on the case is never posted twice: the sync compares the comment text with the notes already there, counted, so two equal comments still give two notes.
 
-The answer says what happened, never what was in it: `refused`, `repeat`, `ignored` (an event the sync does not read), `out-of-scope` (a project not in `projects`), `created`, `updated`, `unchanged`, `removed-in-jira`, `jira-unreadable` (503, Jira retries) or `failed`. The log line is `jira-tempo-sync.webhook`.
+The answer says what happened, never what was in it: `refused`, `repeat`, `ignored` (an event the sync does not read), `out-of-scope` (a project not in `projects`), `restricted` (a restricted issue, held back), `created`, `updated`, `unchanged`, `removed-in-jira`, `jira-unreadable` (503, Jira retries) or `failed`. The log line is `jira-tempo-sync.webhook`.
 
 ### Tempo webhook deliveries
 

@@ -196,3 +196,19 @@ Tempo Cloud v4 offers webhook subscriptions, so Tempo MUST NOT stay a polled sou
 - **GIVEN** the sync is enabled, not a dry run, and its three Tempo subscriptions are registered
 - **WHEN** the 15-minute job runs an hour after the last complete Tempo read
 - **THEN** it skips the Tempo read, and a day after that read it reads Tempo again
+
+### Requirement: Restricted Jira issues are held back (REQ-JTS-017)
+
+An issue whose `fields.issuerestriction.issuerestrictions` holds a group, project role or other restriction MUST NOT become a case, a CRM object, a note or a follow, in the polled read, the CRM read and a webhook delivery alike, until it can map to a confidential case with an access grant for the restriction's groups or roles. Each run MUST count the held issues as `restricted`, never drop them silently, and a delivery for one MUST answer 202 `restricted`. The empty restriction Jira Cloud returns on every issue (`{"issuerestrictions": {}}`) MUST NOT hold an issue back.
+
+#### Scenario: A restricted issue is counted, not written
+@e2e exclude a background job with no screen; covered by PHPUnit (JiraRestrictionTest, JiraTempoSyncRunTest::testARestrictedIssueIsCountedNotWritten)
+- **GIVEN** a read of two changed issues, one with a project-role restriction
+- **WHEN** the sync runs for real
+- **THEN** only the unrestricted issue becomes a case, the run reports `restricted` 1, and the cursor moves past both
+
+#### Scenario: A delivery for a restricted issue writes nothing
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (JiraWebhookReceiverTest::testARestrictedIssueWritesNoCase)
+- **GIVEN** a signed delivery whose issue, re-read from Jira, carries a group restriction
+- **WHEN** integriq handles it
+- **THEN** it answers 202 `restricted` and writes no case

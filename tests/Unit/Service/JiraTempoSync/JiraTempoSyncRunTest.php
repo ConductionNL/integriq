@@ -149,6 +149,25 @@ class JiraTempoSyncRunTest extends TestCase {
 	}//end testASecondRunChangesNothing()
 
 	/**
+	 * REQ-JTS-017: a restricted issue in the read writes no case and is counted, the others are written as usual.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-restricted-jira-issues-are-held-back-req-jts-017
+	 */
+	public function testARestrictedIssueIsCountedNotWritten(): void {
+		$this->settings(dryRun: false);
+
+		$counts = $this->syncRun(reader: self::recorded(restricted: true))->run();
+
+		self::assertSame(expected: 1, actual: $counts['jira-issues']['restricted']);
+		self::assertSame(expected: 1, actual: $counts['jira-issues']['created']);
+		self::assertArrayHasKey(key: (new JiraIds())->uuid(kind: 'case', ident: '10001'), array: $this->store);
+		self::assertArrayNotHasKey(key: (new JiraIds())->uuid(kind: 'case', ident: '10002'), array: $this->store);
+		self::assertSame(expected: '2026-12-20T10:00:00+01:00', actual: json_decode($this->config[SyncSettings::CURSORS_KEY], true)['jira-issues']);
+	}//end testARestrictedIssueIsCountedNotWritten()
+
+	/**
 	 * REQ-JTS-015: a watcher in the user map follows the case; a second run follows nobody again.
 	 *
 	 * @return void
@@ -433,11 +452,12 @@ class JiraTempoSyncRunTest extends TestCase {
 	/**
 	 * One recorded issue page and one recorded worklog page, synthetic.
 	 *
-	 * @param bool $watched Whether the issue has watchers (then their list is recorded too).
+	 * @param bool $watched    Whether the issue has watchers (then their list is recorded too).
+	 * @param bool $restricted Whether the read also holds a restricted issue (10002).
 	 *
 	 * @return ScriptedSourceReader The reader.
 	 */
-	private static function recorded(bool $watched=false): ScriptedSourceReader {
+	private static function recorded(bool $watched=false, bool $restricted=false): ScriptedSourceReader {
 		$issue = [
 			'id'     => '10001',
 			'key'    => 'ABC-12',
@@ -458,9 +478,20 @@ class JiraTempoSyncRunTest extends TestCase {
 			],
 		];
 
+		$issues = [$issue];
+		if ($restricted === true) {
+			$hidden                              = $issue;
+			$hidden['id']                        = '10002';
+			$hidden['key']                       = 'ABC-13';
+			$hidden['fields']['summary']         = 'Restricted synthetic issue';
+			$hidden['fields']['comment']         = ['total' => 0, 'comments' => []];
+			$hidden['fields']['issuerestriction'] = ['issuerestrictions' => ['projectrole' => [['id' => '10002']]], 'shouldDisplay' => true];
+			$issues[]                            = $hidden;
+		}
+
 		$answers = [
 			ScriptedSourceReader::ok(body: ['accountId' => 'acc-sync']),
-			ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true]),
+			ScriptedSourceReader::ok(body: ['issues' => $issues, 'isLast' => true]),
 			ScriptedSourceReader::ok(body: [['id' => '3', 'statusCategory' => ['key' => 'indeterminate']]]),
 		];
 		if ($watched === true) {

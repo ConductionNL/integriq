@@ -83,15 +83,16 @@ final class CrmSync {
 			fields: ['summary', 'issuetype'],
 			cursor: null
 		);
+		$writable = (new JiraRestriction())->split(issues: $changed->items);
 		$accounts = $this->accounts();
-		$comments = $this->comments(issues: $changed->items);
+		$comments = $this->comments(issues: $writable['issues']);
 		if ($changed->complete === false || $lookups->complete === false || $accounts === null || $comments === null) {
 			return $changed->counts() + ['written' => false, 'cursor' => $cursor];
 		}
 
 		$customers = (new CrmPayloads())->customers(accounts: $accounts);
 		$objects   = new CrmObjects(userMap: $userMap, customers: $customers, pipelines: $pipelines, assignees: $assignees);
-		$built   = $objects->build(issues: $changed->items, lookups: $lookups->items, comments: $comments, migratedAt: gmdate('c'));
+		$built   = $objects->build(issues: $writable['issues'], lookups: $lookups->items, comments: $comments, migratedAt: gmdate('c'));
 
 		$changes = [
 			'slaPolicies' => [$this->createOnly(target: (array)($settings['slaPolicies'] ?? []), payload: $built['slaPolicy'], dryRun: $dryRun)],
@@ -106,6 +107,7 @@ final class CrmSync {
 
 		return $changed->counts() + [
 			'written'           => true,
+			'restricted'        => $writable['restricted'],
 			'cursor'            => $changed->cursor,
 			'changes'           => array_map(fn (array $list): array => array_count_values($list), $changes),
 			'sourceCounts'      => $built['sourceCounts'],

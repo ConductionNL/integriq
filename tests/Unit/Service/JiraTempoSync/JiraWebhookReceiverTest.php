@@ -259,6 +259,25 @@ class JiraWebhookReceiverTest extends TestCase {
 	}//end testScopeAndUnreadableJira()
 
 	/**
+	 * REQ-JTS-017: a delivery for a restricted issue writes no case and answers 202 `restricted`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-restricted-jira-issues-are-held-back-req-jts-017
+	 */
+	public function testARestrictedIssueWritesNoCase(): void {
+		$issue                               = self::issue();
+		$issue['fields']['issuerestriction'] = ['issuerestrictions' => ['group' => [['name' => 'directie']]], 'shouldDisplay' => true];
+		$reader = new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true])]);
+
+		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'r-1');
+
+		self::assertSame(expected: ['status' => 202, 'outcome' => 'restricted'], actual: $answer);
+		self::assertCount(expectedCount: 0, haystack: $this->store);
+		self::assertCount(expectedCount: 1, haystack: $reader->calls);
+	}//end testARestrictedIssueWritesNoCase()
+
+	/**
 	 * A deleted issue marks its stored case `removed-in-jira` and keeps every other property; nothing is read from Jira.
 	 *
 	 * @return void

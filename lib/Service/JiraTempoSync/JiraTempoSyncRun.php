@@ -130,7 +130,8 @@ final class JiraTempoSyncRun {
 		$changes  = [];
 		$results  = [];
 		$followUp = $this->followUps->pass(reader: $this->reader, settings: $settings, after: (new SyncCursor())->seenUntil(cursor: $cursor));
-		foreach ($this->cases->cases(reader: $this->reader, issues: $read->items, settings: $settings) as $pair) {
+		$writable = $this->cases->writable(issues: $read->items);
+		foreach ($this->cases->cases(reader: $this->reader, issues: $writable['issues'], settings: $settings) as $pair) {
 			$issue     = $pair['issue'];
 			$case      = $pair['case'];
 			if ($pair['result'] !== null) {
@@ -155,7 +156,8 @@ final class JiraTempoSyncRun {
 			$this->settings->setPolledAt(time: time());
 		}
 
-		$counts = ($read->counts() + self::tally(changes: $changes) + ['results' => self::tally(changes: $results)]);
+		$counts = ($read->counts() + self::tally(changes: $changes) + ['restricted' => $writable['restricted']]);
+		$counts = ($counts + ['results' => self::tally(changes: $results)]);
 		return $counts + $followUp->counts() + ['issueKeys' => $keys];
 	}//end syncIssues()
 
