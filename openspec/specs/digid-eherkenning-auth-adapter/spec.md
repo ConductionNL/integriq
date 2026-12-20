@@ -207,6 +207,7 @@ leak one from.
 - GIVEN a callback carrying a raw assertion
 - WHEN the dormant adapter refuses it
 - THEN the logged context carries the provider, the call and the tenant, and no part of the payload
+- @e2e exclude covered by `tests/Unit/Auth/Idp/LogGovernmentIdpAdapterTest.php::testARefusedCallbackLogsWhoAskedAndNothingOfThePayload` and `::testARefusedStartLogsTheTenantAndConsumerOnly` (phpunit); the warning context is exactly provider, call, organisation, consumer; no BSN, NameID or encoded body in message or context
 
 ### Requirement: Configuration placement follows ADR-017 (Rules 1, 3, 7)
 
