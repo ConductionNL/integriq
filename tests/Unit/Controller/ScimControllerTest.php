@@ -369,6 +369,8 @@ class ScimControllerTest extends TestCase {
 	 * is every match, so a client can page past the first page and `count=0`
 	 * answers how many match.
 	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-pages-past-the-first-page-2116
+	 *
 	 * @return void
 	 */
 	public function testAListPagesWithStartIndexAndCountsEveryMatch(): void {
@@ -379,9 +381,13 @@ class ScimControllerTest extends TestCase {
 				return ($params[$key] ?? $default);
 			}
 		);
-		$this->provisioningService->expects($this->exactly(2))->method('listGroups')
+		$limits = [];
+		$this->provisioningService->expects($this->exactly(3))->method('listGroups')
 			->willReturnCallback(
-				static fn (string $filter, int $limit, int $offset): array => ($limit === 0 ? [] : [['id' => 'g-'.$offset]])
+				static function (string $filter, int $limit, int $offset) use (&$limits): array {
+					$limits[] = $limit;
+					return ($limit === 0 ? [] : [['id' => 'g-'.$offset]]);
+				}
 			);
 		$this->provisioningService->method('countGroups')->willReturn(242);
 
@@ -396,6 +402,15 @@ class ScimControllerTest extends TestCase {
 		$this->assertSame(242, $probe['totalResults']);
 		$this->assertSame(1, $probe['startIndex']);
 		$this->assertSame([], $probe['Resources']);
+
+		$params = ['startIndex' => '0', 'count' => ''];
+		$this->assertSame(1, $this->controller()->listGroups()->getData()['startIndex']);
+		$this->assertSame([200, 0, 100], $limits, 'a blank count takes the default page size');
+
+		$params = ['count' => 'many'];
+		$refused = $this->controller()->listGroups();
+		$this->assertSame(400, $refused->getStatus());
+		$this->assertSame('invalidValue', $refused->getData()['scimType']);
 
 	}//end testAListPagesWithStartIndexAndCountsEveryMatch()
 

@@ -88,6 +88,7 @@ account and MUST NOT delete it.
 - AND `count=0` answers no resources with `totalResults` 242, the RFC 7644 count probe
 - AND a `startIndex` below 1 or not a number is read as 1
 - AND a blank `count` takes the default page size, while a `count` that is no number answers 400 with `scimType` `invalidValue`
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAListPagesWithStartIndexAndCountsEveryMatch` (phpunit); startIndex 201 reaches the list as offset 200 with totalResults 242 (one ScimQuery pages /Users and /Groups), count=0 answers no resources with the total, startIndex abc or 0 reads as 1, a blank count takes the default 100 and count=many answers 400 invalidValue
 
 #### Scenario: a SCIM client leaves out an expensive attribute (#2116)
 - GIVEN a client that lists `/Groups?excludedAttributes=members`
