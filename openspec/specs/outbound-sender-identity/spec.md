@@ -118,6 +118,7 @@ Candidate C-communication-24, `should`, one driven passer (odoo).
 - **GIVEN** an address on the opt-out list
 - **WHEN** a case status update is sent to it
 - **THEN** the send is suppressed and the log records the suppression and its reason
+- @e2e exclude covered by `tests/Unit/Service/EventServiceDeliveryOptOutTest.php::testAnOptedOutRecipientIsNotRouted` (phpunit); a case-update delivery to an address on the opt-out list is refused opted-out and never routed, and exactly one suppressed opt-out log row names the address, the category and the reason code opted-out
 
 #### Scenario: A besluit is still delivered
 
