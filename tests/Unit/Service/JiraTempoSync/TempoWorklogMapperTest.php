@@ -63,7 +63,7 @@ class TempoWorklogMapperTest extends TestCase {
 	 * @return void
 	 */
 	public function testAWorklogOnASyncedIssue(): void {
-		$entries = (new TempoWorklogMapper())->entries(worklog: self::onIssue(), issueKeys: self::ISSUE_KEYS, caseIndex: self::CASE_INDEX);
+		$entries = (new TempoWorklogMapper(issueKeys: self::ISSUE_KEYS, caseIndex: self::CASE_INDEX))->entries(worklog: self::onIssue());
 
 		$this->assertSame(
 			expected: [
@@ -100,7 +100,7 @@ class TempoWorklogMapperTest extends TestCase {
 			'description'      => '',
 		];
 
-		$entries = (new TempoWorklogMapper())->entries(worklog: $worklog, issueKeys: self::ISSUE_KEYS, caseIndex: self::CASE_INDEX);
+		$entries = (new TempoWorklogMapper(issueKeys: self::ISSUE_KEYS, caseIndex: self::CASE_INDEX))->entries(worklog: $worklog);
 
 		$this->assertSame(
 			expected: ['5db4746c-d808-58b6-bdf8-97549a8f242f', 'a1d71555-1bc9-5c77-90c8-80686d88c755', 'f6343d15-6f41-571e-9df5-5bfe2b762d3a'],
@@ -122,8 +122,8 @@ class TempoWorklogMapperTest extends TestCase {
 		$worklog = self::onIssue();
 		$worklog['description'] = str_repeat('é', 2500);
 
-		$entry      = (new TempoWorklogMapper())->entries(worklog: $worklog, issueKeys: self::ISSUE_KEYS, caseIndex: [])[0];
-		$provenance = TempoWorklogMapper::provenance(worklog: $worklog, issueKeys: self::ISSUE_KEYS, customerByAccount: []);
+		$entry      = (new TempoWorklogMapper(issueKeys: self::ISSUE_KEYS, caseIndex: []))->entries(worklog: $worklog)[0];
+		$provenance = (new TempoWorklogMapper(issueKeys: self::ISSUE_KEYS))->provenance(worklog: $worklog, customerByAccount: []);
 
 		$this->assertSame(expected: 2000, actual: mb_strlen($entry['description']));
 		$this->assertStringEndsWith(suffix: ' [...]', string: $entry['description']);
@@ -137,7 +137,7 @@ class TempoWorklogMapperTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheProvenanceKeepsAccountCustomerAndWbso(): void {
-		$provenance = TempoWorklogMapper::provenance(worklog: self::onIssue(), issueKeys: self::ISSUE_KEYS, customerByAccount: ['ACC1' => 'CUST1']);
+		$provenance = (new TempoWorklogMapper(issueKeys: self::ISSUE_KEYS))->provenance(worklog: self::onIssue(), customerByAccount: ['ACC1' => 'CUST1']);
 
 		$this->assertSame(
 			expected: [
@@ -164,6 +164,6 @@ class TempoWorklogMapperTest extends TestCase {
 	 */
 	public function testAWorklogWithoutAnIdIsRefused(): void {
 		$this->expectException(exception: InvalidArgumentException::class);
-		(new TempoWorklogMapper())->entries(worklog: ['issue' => ['id' => 1]], issueKeys: [], caseIndex: []);
+		(new TempoWorklogMapper(issueKeys: [], caseIndex: []))->entries(worklog: ['issue' => ['id' => 1]]);
 	}//end testAWorklogWithoutAnIdIsRefused()
 }//end class

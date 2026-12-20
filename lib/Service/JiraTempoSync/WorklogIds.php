@@ -42,7 +42,7 @@ final class WorklogIds {
 	 */
 	public function entryIds(array $worklog): array {
 		try {
-			$entries = (new TempoWorklogMapper())->entries(worklog: $worklog, issueKeys: [], caseIndex: []);
+			$entries = (new TempoWorklogMapper())->entries(worklog: $worklog);
 		} catch (InvalidArgumentException) {
 			return [];
 		}

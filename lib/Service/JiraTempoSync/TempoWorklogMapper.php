@@ -58,11 +58,21 @@ final class TempoWorklogMapper {
 	public const DOSSIQ_CASE_TYPE = 'dossiq:case';
 
 	/**
-	 * The TimeEntry payloads of one worklog: one, or equal parts on the same day.
+	 * Constructor.
 	 *
-	 * @param array<string,mixed>  $worklog   The Tempo worklog (API v4 shape).
 	 * @param array<string,string> $issueKeys Jira issue id => issue key.
 	 * @param array<string,string> $caseIndex Jira issue key => dossiq case uuid.
+	 */
+	public function __construct(
+		private readonly array $issueKeys=[],
+		private readonly array $caseIndex=[],
+	) {
+	}//end __construct()
+
+	/**
+	 * The TimeEntry payloads of one worklog: one, or equal parts on the same day.
+	 *
+	 * @param array<string,mixed> $worklog The Tempo worklog (API v4 shape).
 	 *
 	 * @return list<array<string,mixed>> The payloads; part 0 keeps the worklog's own id.
 	 *
@@ -70,22 +80,15 @@ final class TempoWorklogMapper {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-become-humaniq-time-entries-req-jts-005
 	 */
-	public function entries(array $worklog, array $issueKeys, array $caseIndex): array {
-		$entry = self::entry(worklog: $worklog, issueKeys: $issueKeys, caseIndex: $caseIndex);
+	public function entries(array $worklog): array {
+		$entry = $this->entry(worklog: $worklog);
 		$hours = (float)$entry['hours'];
-		$parts = 1;
-		if ($hours > self::MAX_HOURS_PER_BOOKING) {
-			$parts = (int)ceil($hours / self::MAX_HOURS_PER_BOOKING);
-		}
-
-		$baseId = $entry['@self']['id'];
-		$cents  = self::centsPerPart(hours: $hours, parts: $parts);
-		$out    = [];
-		for ($index = 0; $index < $parts; $index++) {
+		$out   = [];
+		foreach (self::centsPerPart(hours: $hours, parts: self::partsOf(hours: $hours)) as $index => $cents) {
 			$part          = $entry;
-			$part['hours'] = (max($cents[$index], 1) / 100);
+			$part['hours'] = (max($cents, 1) / 100);
 			if ($index > 0) {
-				$part['@self'] = ['id' => (new JiraIds())->uuid(kind: 'worklog-part', ident: $baseId . '#' . $index)];
+				$part['@self'] = ['id' => self::partId(entry: $entry, index: $index)];
 			}
 
 			$out[] = $part;
@@ -93,6 +96,33 @@ final class TempoWorklogMapper {
 
 		return $out;
 	}//end entries()
+
+	/**
+	 * The number of bookings the hours need: one per started 24 hours.
+	 *
+	 * @param float $hours The hours.
+	 *
+	 * @return int The number of parts, at least 1.
+	 */
+	private static function partsOf(float $hours): int {
+		if ($hours > self::MAX_HOURS_PER_BOOKING) {
+			return (int)ceil($hours / self::MAX_HOURS_PER_BOOKING);
+		}
+
+		return 1;
+	}//end partsOf()
+
+	/**
+	 * The id of a later part, derived from the worklog's own entry id.
+	 *
+	 * @param array<string,mixed> $entry The unsplit entry.
+	 * @param int                 $index The part, 1 or more.
+	 *
+	 * @return string The part's uuid.
+	 */
+	private static function partId(array $entry, int $index): string {
+		return (new JiraIds())->uuid(kind: 'worklog-part', ident: $entry['@self']['id'] . '#' . $index);
+	}//end partId()
 
 	/**
 	 * Split hours into equal parts in whole cents whose sum is the hours rounded to the cent.
@@ -121,98 +151,167 @@ final class TempoWorklogMapper {
 	 * What the TimeEntry cannot hold, kept beside it.
 	 *
 	 * @param array<string,mixed>       $worklog           The Tempo worklog.
-	 * @param array<string,string>      $issueKeys         Jira issue id => issue key.
 	 * @param array<string,string|null> $customerByAccount Tempo account key => customer key.
 	 *
 	 * @return array<string,mixed> The provenance row.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-become-humaniq-time-entries-req-jts-005
 	 */
-	public static function provenance(array $worklog, array $issueKeys, array $customerByAccount): array {
-		$worklogId   = self::worklogId(worklog: $worklog);
-		$issueId     = (string)($worklog['issue']['id'] ?? '');
-		$attributes  = self::attributes(worklog: $worklog);
-		$account     = $attributes['_Acount_'] ?? null;
-		$description = (string)($worklog['description'] ?? '');
+	public function provenance(array $worklog, array $customerByAccount): array {
+		$issueId = (string)($worklog['issue']['id'] ?? '');
 
-		$customer = null;
+		return array_merge(
+			[
+				'timeEntry'      => (new JiraIds())->uuid(kind: 'worklog', ident: self::worklogId(worklog: $worklog)),
+				'tempoWorklogId' => $worklog['tempoWorklogId'],
+				'jiraIssueId'    => $issueId,
+				'jiraIssueKey'   => $this->issueKeys[$issueId] ?? null,
+			],
+			self::accountOf(worklog: $worklog, customerByAccount: $customerByAccount),
+			self::historyOf(worklog: $worklog)
+		);
+	}//end provenance()
+
+	/**
+	 * The Tempo account, its customer and the WBSO attribute of a worklog.
+	 *
+	 * @param array<string,mixed>       $worklog           The Tempo worklog.
+	 * @param array<string,string|null> $customerByAccount Tempo account key => customer key.
+	 *
+	 * @return array<string,mixed> tempoAccount, tempoCustomer and wbso.
+	 */
+	private static function accountOf(array $worklog, array $customerByAccount): array {
+		$attributes = self::attributes(worklog: $worklog);
+		$account    = $attributes['_Acount_'] ?? null;
+		$customer   = null;
 		if ($account !== null && $account !== '') {
 			$customer = $customerByAccount[(string)$account] ?? null;
 		}
 
-		$full = null;
+		return [
+			'tempoAccount'  => $account,
+			'tempoCustomer' => $customer,
+			'wbso'          => $attributes['_WBSO_'] ?? null,
+		];
+	}//end accountOf()
+
+	/**
+	 * The author, timestamps and an over-long description of a worklog.
+	 *
+	 * @param array<string,mixed> $worklog The Tempo worklog.
+	 *
+	 * @return array<string,mixed> jiraAuthorAccountId, createdAt, updatedAt and fullDescription.
+	 */
+	private static function historyOf(array $worklog): array {
+		$description = (string)($worklog['description'] ?? '');
+		$full        = null;
 		if (mb_strlen($description) > self::MAX_DESCRIPTION_CHARS) {
 			$full = $description;
 		}
 
 		return [
-			'timeEntry'           => (new JiraIds())->uuid(kind: 'worklog', ident: $worklogId),
-			'tempoWorklogId'      => $worklog['tempoWorklogId'],
-			'jiraIssueId'         => $issueId,
-			'jiraIssueKey'        => $issueKeys[$issueId] ?? null,
-			'tempoAccount'        => $account,
-			'tempoCustomer'       => $customer,
-			'wbso'                => $attributes['_WBSO_'] ?? null,
 			'jiraAuthorAccountId' => $worklog['author']['accountId'] ?? null,
 			'createdAt'           => self::rfc3339(value: $worklog['createdAt'] ?? null),
 			'updatedAt'           => self::rfc3339(value: $worklog['updatedAt'] ?? null),
 			'fullDescription'     => $full,
 		];
-	}//end provenance()
+	}//end historyOf()
 
 	/**
 	 * The unsplit TimeEntry payload of one worklog.
 	 *
-	 * @param array<string,mixed>  $worklog   The Tempo worklog.
-	 * @param array<string,string> $issueKeys Jira issue id => issue key.
-	 * @param array<string,string> $caseIndex Jira issue key => dossiq case uuid.
+	 * @param array<string,mixed> $worklog The Tempo worklog.
 	 *
 	 * @return array<string,mixed> The payload.
 	 */
-	private static function entry(array $worklog, array $issueKeys, array $caseIndex): array {
-		$worklogId  = self::worklogId(worklog: $worklog);
-		$issueKey   = $issueKeys[(string)($worklog['issue']['id'] ?? '')] ?? null;
-		$projectKey = self::projectKeyOf(issueKey: $issueKey);
-		$authorId   = $worklog['author']['accountId'] ?? null;
-		$caseUuid   = null;
-		if ($issueKey !== null) {
-			$caseUuid = $caseIndex[$issueKey] ?? null;
-		}
+	private function entry(array $worklog): array {
+		$issueKey = $this->issueKeys[(string)($worklog['issue']['id'] ?? '')] ?? null;
 
-		$employeeId = null;
-		if (is_string($authorId) === true && $authorId !== '') {
-			$employeeId = (new JiraIds())->uuid(kind: 'employee', ident: $authorId);
-		}
+		return array_merge(
+			self::booking(worklog: $worklog, issueKey: $issueKey),
+			$this->links(worklog: $worklog, issueKey: $issueKey)
+		);
+	}//end entry()
 
-		$projectId = null;
-		if ($projectKey !== null) {
-			$projectId = (new JiraIds())->uuid(kind: 'project', ident: $projectKey);
-		}
-
+	/**
+	 * Who booked what, when and how long.
+	 *
+	 * @param array<string,mixed> $worklog  The Tempo worklog.
+	 * @param string|null         $issueKey Its issue key.
+	 *
+	 * @return array<string,mixed> @self, employeeId, date, hours, description, origin and billable.
+	 */
+	private static function booking(array $worklog, string|null $issueKey): array {
 		$description = (string)($worklog['description'] ?? '');
 		if ($description === '') {
 			$description = (string)$issueKey;
 		}
 
+		return [
+			'@self'       => ['id' => (new JiraIds())->uuid(kind: 'worklog', ident: self::worklogId(worklog: $worklog))],
+			'employeeId'  => self::employeeId(authorId: ($worklog['author']['accountId'] ?? null)),
+			'date'        => $worklog['startDate'] ?? null,
+			'hours'       => round(((int)($worklog['timeSpentSeconds'] ?? 0) / 3600), 4),
+			'description' => self::truncate(text: $description, limit: self::MAX_DESCRIPTION_CHARS),
+			'origin'      => 'migration',
+			'billable'    => empty($worklog['billableSeconds']) === false,
+		];
+	}//end booking()
+
+	/**
+	 * The project, allocation and case an entry belongs to.
+	 *
+	 * @param array<string,mixed> $worklog  The Tempo worklog.
+	 * @param string|null         $issueKey Its issue key.
+	 *
+	 * @return array<string,mixed> projectId, allocationKey, domainObjectType and domainObjectRef.
+	 */
+	private function links(array $worklog, string|null $issueKey): array {
+		$caseUuid = null;
 		$caseType = null;
-		if ($caseUuid !== null) {
+		if ($issueKey !== null && isset($this->caseIndex[$issueKey]) === true) {
+			$caseUuid = $this->caseIndex[$issueKey];
 			$caseType = self::DOSSIQ_CASE_TYPE;
 		}
 
 		return [
-			'@self'            => ['id' => (new JiraIds())->uuid(kind: 'worklog', ident: $worklogId)],
-			'employeeId'       => $employeeId,
-			'date'             => $worklog['startDate'] ?? null,
-			'hours'            => round(((int)($worklog['timeSpentSeconds'] ?? 0) / 3600), 4),
-			'description'      => self::truncate(text: $description, limit: self::MAX_DESCRIPTION_CHARS),
-			'origin'           => 'migration',
-			'billable'         => empty($worklog['billableSeconds']) === false,
-			'projectId'        => $projectId,
+			'projectId'        => self::projectId(issueKey: $issueKey),
 			'allocationKey'    => self::attributes(worklog: $worklog)['_Acount_'] ?? null,
 			'domainObjectType' => $caseType,
 			'domainObjectRef'  => $caseUuid,
 		];
-	}//end entry()
+	}//end links()
+
+	/**
+	 * The humaniq employee id of a Jira account, null without one.
+	 *
+	 * @param mixed $authorId The Jira account id.
+	 *
+	 * @return string|null The employee uuid.
+	 */
+	private static function employeeId(mixed $authorId): string|null {
+		if (is_string($authorId) === false || $authorId === '') {
+			return null;
+		}
+
+		return (new JiraIds())->uuid(kind: 'employee', ident: $authorId);
+	}//end employeeId()
+
+	/**
+	 * The project id of an issue key, null without a project.
+	 *
+	 * @param string|null $issueKey The issue key.
+	 *
+	 * @return string|null The project uuid.
+	 */
+	private static function projectId(string|null $issueKey): string|null {
+		$projectKey = self::projectKeyOf(issueKey: $issueKey);
+		if ($projectKey === null) {
+			return null;
+		}
+
+		return (new JiraIds())->uuid(kind: 'project', ident: $projectKey);
+	}//end projectId()
 
 	/**
 	 * The Tempo worklog id, which the entry's id is derived from.

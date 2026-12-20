@@ -62,10 +62,11 @@ final class WorklogEntries {
 	public function map(array $worklogs, array $issueKeys): array {
 		$issueKeys = $this->withMissingKeys(worklogs: $worklogs, issueKeys: $issueKeys);
 		$caseIndex = $this->caseIndex(issueKeys: $issueKeys);
+		$mapper    = new TempoWorklogMapper(issueKeys: $issueKeys, caseIndex: $caseIndex);
 		$out       = [];
 		foreach ($worklogs as $worklog) {
 			try {
-				$out[] = (new TempoWorklogMapper())->entries(worklog: $worklog, issueKeys: $issueKeys, caseIndex: $caseIndex);
+				$out[] = $mapper->entries(worklog: $worklog);
 			} catch (Throwable) {
 				$out[] = null;
 			}
