@@ -184,7 +184,7 @@ final class CaseNotes {
 	private function post(array $note): string {
 		try {
 			if (($this->target['dryRun'] ?? true) === false) {
-				$this->sink->post(caseUuid: (string)$this->target['caseUuid'], message: (string)$note['message'], userId: $note['author']);
+				$this->sink->post(caseUuid: (string)$this->target['caseUuid'], note: ['message' => (string)$note['message'], 'author' => $note['author']]);
 			}
 		} catch (Throwable) {
 			return 'failed';

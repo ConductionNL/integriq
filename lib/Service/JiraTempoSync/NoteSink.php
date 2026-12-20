@@ -31,15 +31,15 @@ interface NoteSink {
 	/**
 	 * Post one note.
 	 *
-	 * @param string      $caseUuid The case.
-	 * @param string      $message  The note, at most 1,000 characters.
-	 * @param string|null $userId   The Nextcloud user it is filed under, or null.
+	 * @param string               $caseUuid The case.
+	 * @param array<string, mixed> $note     `message` (at most 1,000 characters) and `author` (the Nextcloud user
+	 *                                       it is filed under, or null).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function post(string $caseUuid, string $message, string|null $userId): void;
+	public function post(string $caseUuid, array $note): void;
 
 	/**
 	 * The messages of the notes already on the case, oldest first.

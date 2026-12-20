@@ -399,14 +399,13 @@ class JiraTempoSyncRunTest extends TestCase {
 			/**
 			 * Record the note.
 			 *
-			 * @param string      $caseUuid The case.
-			 * @param string      $message  The note.
-			 * @param string|null $userId   The user.
+			 * @param string               $caseUuid The case.
+			 * @param array<string, mixed> $note     The message and author.
 			 *
 			 * @return void
 			 */
-			public function post(string $caseUuid, string $message, ?string $userId): void {
-				$this->posted->append([$caseUuid, $message, $userId]);
+			public function post(string $caseUuid, array $note): void {
+				$this->posted->append([$caseUuid, (string) $note['message'], $note['author']]);
 			}//end post()
 
 			/**

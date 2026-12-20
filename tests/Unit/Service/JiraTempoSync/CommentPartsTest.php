@@ -58,8 +58,8 @@ class CommentPartsTest extends TestCase {
 		$posted = [];
 		$sink   = $this->createMock(originalClassName: NoteSink::class);
 		$sink->method('post')->willReturnCallback(
-			function (string $caseUuid, string $message, ?string $userId) use (&$posted): void {
-				$posted[] = $message;
+			function (string $caseUuid, array $note) use (&$posted): void {
+				$posted[] = $note['message'];
 			}
 		);
 		$sink->method('messages')->willReturnCallback(

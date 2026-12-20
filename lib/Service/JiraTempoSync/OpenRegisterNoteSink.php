@@ -58,22 +58,22 @@ final class OpenRegisterNoteSink implements NoteSink {
 	/**
 	 * Post one note.
 	 *
-	 * @param string      $caseUuid The case.
-	 * @param string      $message  The note.
-	 * @param string|null $userId   The Nextcloud user, or null for the acting account.
+	 * @param string               $caseUuid The case.
+	 * @param array<string, mixed> $note     `message` and `author` (the Nextcloud user, or null for the acting account).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function post(string $caseUuid, string $message, string|null $userId): void {
-		$draft = new NoteDraft(objectUuid: $caseUuid, message: $message);
+	public function post(string $caseUuid, array $note): void {
+		$draft  = new NoteDraft(objectUuid: $caseUuid, message: (string) ($note['message'] ?? ''));
+		$userId = ($note['author'] ?? null);
 		if ($userId === null) {
 			$this->notes->createNote(draft: $draft);
 			return;
 		}
 
-		$this->notes->postNote(draft: $draft, author: new NoteAuthor(type: 'users', id: $userId));
+		$this->notes->postNote(draft: $draft, author: new NoteAuthor(type: 'users', id: (string) $userId));
 	}//end post()
 
 	/**

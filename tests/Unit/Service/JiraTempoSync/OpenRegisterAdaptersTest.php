@@ -99,8 +99,8 @@ class OpenRegisterAdaptersTest extends TestCase {
 		$notes->expects($this->once())->method('createNote')->willReturn([]);
 
 		$sink = new OpenRegisterNoteSink(notes: $notes, reader: $this->createMock(originalClassName: NoteReaderInterface::class));
-		$sink->post(caseUuid: 'case-1', message: 'Hello', userId: 'alice');
-		$sink->post(caseUuid: 'case-1', message: 'Hello', userId: null);
+		$sink->post(caseUuid: 'case-1', note: ['message' => 'Hello', 'author' => 'alice']);
+		$sink->post(caseUuid: 'case-1', note: ['message' => 'Hello', 'author' => null]);
 	}//end testTheNoteSinkPostsUnderTheUser()
 
 	/**

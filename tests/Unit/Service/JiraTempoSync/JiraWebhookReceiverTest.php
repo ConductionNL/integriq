@@ -473,14 +473,13 @@ class JiraWebhookReceiverTest extends TestCase {
 			/**
 			 * Record the note.
 			 *
-			 * @param string      $caseUuid The case.
-			 * @param string      $message  The note.
-			 * @param string|null $userId   The user.
+			 * @param string               $caseUuid The case.
+			 * @param array<string, mixed> $note     The message and author.
 			 *
 			 * @return void
 			 */
-			public function post(string $caseUuid, string $message, ?string $userId): void {
-				$this->notes[$caseUuid] = [...($this->notes[$caseUuid] ?? []), $message];
+			public function post(string $caseUuid, array $note): void {
+				$this->notes[$caseUuid] = [...($this->notes[$caseUuid] ?? []), (string) $note['message']];
 			}//end post()
 
 			/**

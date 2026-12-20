@@ -42,7 +42,7 @@ class CaseFollowUpsTest extends TestCase {
 		$follows = $this->createMock(originalClassName: FollowSink::class);
 		$follows->expects($this->never())->method('follow');
 		$notes = $this->createMock(originalClassName: NoteSink::class);
-		$notes->expects($this->once())->method('post')->with('case-uuid', $this->anything(), 'alice');
+		$notes->expects($this->once())->method('post')->with('case-uuid', $this->callback(fn (array $note): bool => $note['author'] === 'alice'));
 		$issue = [
 			'id'     => '10001',
 			'fields' => [
