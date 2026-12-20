@@ -349,12 +349,6 @@ final class PiiDetector {
 	 * @return bool Found.
 	 */
 	private function contains(string $haystack, array $needles): bool {
-		foreach ($needles as $needle) {
-			if (str_contains($haystack, $needle) === true) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_filter($needles, static fn (string $needle): bool => str_contains($haystack, $needle)) !== [];
 	}//end contains()
 }//end class
