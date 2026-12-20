@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
+use SensitiveParameter;
+
 /**
  * A Jira Cloud admin webhook registered with a secret signs each delivery
  * with HMAC-SHA256 over the raw body, sent as `X-Hub-Signature: sha256=<hex>`.
@@ -41,7 +43,7 @@ final class JiraWebhookSignature {
 	 * @param string $secret The webhook secret, resolved from the credential broker.
 	 */
 	public function __construct(
-		#[\SensitiveParameter]
+		#[SensitiveParameter]
 		private readonly string $secret,
 	) {
 	}//end __construct()
