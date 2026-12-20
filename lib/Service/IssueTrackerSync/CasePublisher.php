@@ -58,22 +58,6 @@ final class CasePublisher {
 	}//end __construct()
 
 	/**
-	 * Publish several cases; one failing case does not stop the others.
-	 *
-	 * @param OutboundTarget         $target     The adapter and the sync configuration.
-	 * @param list<PublishCandidate> $candidates The cases.
-	 *
-	 * @return list<array<string, mixed>> One outcome per case, in order.
-	 *
-	 * @throws RequestBudgetPaused When the request budget is under its floor; the cases published so far have their outcome logged.
-	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
-	 */
-	public function publishAll(OutboundTarget $target, array $candidates): array {
-		return array_map(fn (PublishCandidate $candidate): array => $this->publish(target: $target, candidate: $candidate), $candidates);
-	}//end publishAll()
-
-	/**
 	 * Publish one case.
 	 *
 	 * @param OutboundTarget   $target    The adapter and the sync configuration.
