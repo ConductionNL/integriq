@@ -185,25 +185,40 @@ final class CaseNotes {
 	 */
 	private function paged(string $issueId): array|null {
 		$comments = [];
-		$read     = 0;
 		do {
-			$answer = $this->reader->get(
-				slug: JiraIssuePager::SOURCE,
-				endpoint: '/rest/api/3/issue/' . rawurlencode($issueId) . '/comment',
-				query: ['startAt' => $read, 'maxResults' => self::PAGE_SIZE, 'orderBy' => 'created']
-			);
-			if ($answer['error'] !== '') {
+			$body = $this->page(issueId: $issueId, startAt: count($comments));
+			if ($body === null) {
 				return null;
 			}
 
-			$page = array_values(array_filter((array)($answer['body']['comments'] ?? []), 'is_array'));
+			$page = array_values(array_filter((array)($body['comments'] ?? []), 'is_array'));
 			array_push($comments, ...$page);
-			$read += count($page);
-			$total = (int)($answer['body']['total'] ?? 0);
-		} while ($page !== [] && $read < $total);
+			$more = ($page !== [] && count($comments) < (int)($body['total'] ?? 0));
+		} while ($more === true);
 
 		return $comments;
 	}//end paged()
+
+	/**
+	 * One page of an issue's comments, oldest first.
+	 *
+	 * @param string $issueId The issue id.
+	 * @param int    $startAt The comments already read.
+	 *
+	 * @return array<string, mixed>|null The page body, or null when the page could not be read.
+	 */
+	private function page(string $issueId, int $startAt): array|null {
+		$answer = $this->reader->get(
+			slug: JiraIssuePager::SOURCE,
+			endpoint: '/rest/api/3/issue/' . rawurlencode($issueId) . '/comment',
+			query: ['startAt' => $startAt, 'maxResults' => self::PAGE_SIZE, 'orderBy' => 'created']
+		);
+		if ($answer['error'] !== '') {
+			return null;
+		}
+
+		return (array)$answer['body'];
+	}//end page()
 
 	/**
 	 * Whether a comment was created after a moment.
