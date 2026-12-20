@@ -129,6 +129,13 @@ final class IssueSyncConfig {
 	public readonly array $statusMap;
 
 	/**
+	 * The owner of the private repositories a `private:<repo>` publish target names, null when none is set.
+	 *
+	 * @var string|null
+	 */
+	public readonly ?string $privateOwner;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
@@ -148,6 +155,7 @@ final class IssueSyncConfig {
 		$this->credentialId        = self::text(value: ($values['credentialId'] ?? null));
 		$this->backfillClosed      = (($values['backfillClosed'] ?? false) === true);
 		$this->statusMap           = self::states(value: ($values['statusMap'] ?? []));
+		$this->privateOwner        = self::text(value: ($values['privateOwner'] ?? null));
 	}//end __construct()
 
 	/**
