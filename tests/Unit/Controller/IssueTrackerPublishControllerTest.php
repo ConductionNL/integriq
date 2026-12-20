@@ -24,7 +24,7 @@ use OCA\Integriq\Controller\IssueTrackerPublishController;
 use OCA\Integriq\Service\IssueTrackerSync\CasePublisher;
 use OCA\Integriq\Service\IssueTrackerSync\CasePublishRunner;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\IssueTrackerSync\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
 use OCA\Integriq\Service\IssueTrackerSync\PublishCaseMapper;

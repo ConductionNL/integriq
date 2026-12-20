@@ -21,6 +21,8 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use GuzzleHttp\ClientInterface;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppTokenProvider;
 use OCP\IConfig;
 use Psr\Log\LoggerInterface;
 use Throwable;
