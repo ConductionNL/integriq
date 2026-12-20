@@ -100,10 +100,7 @@ class CrmSyncTest extends TestCase {
 
 		$read = $this->crmSync(reader: new ScriptedSourceReader(answers: $answers))->sync(
 			settings: self::targets(),
-			pipelines: self::PIPELINES,
-			userMap: [],
-			cursor: '2026-12-01T00:00:00.000+0100',
-			dryRun: false
+			run: ['pipelines' => self::PIPELINES, 'userMap' => [], 'cursor' => '2026-12-01T00:00:00.000+0100', 'dryRun' => false]
 		);
 
 		self::assertFalse(condition: $read['written']);
@@ -122,7 +119,7 @@ class CrmSyncTest extends TestCase {
 	 */
 	private function runOnce(bool $dryRun): array {
 		$sync = $this->crmSync(reader: self::recorded());
-		return $sync->sync(settings: self::targets(), pipelines: self::PIPELINES, userMap: [], cursor: null, dryRun: $dryRun);
+		return $sync->sync(settings: self::targets(), run: ['pipelines' => self::PIPELINES, 'userMap' => [], 'cursor' => null, 'dryRun' => $dryRun]);
 	}//end runOnce()
 
 	/**

@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
-use Throwable;
+use Psr\Log\NullLogger;
 
 /**
  * The `run` step of jira-migration `importer/pipelines/crm.py`, incremental.
@@ -62,63 +62,134 @@ final class CrmSync {
 	/**
 	 * Read, build and write one batch.
 	 *
-	 * @param array<string, mixed>                  $settings  The `crm` settings: targets (`slaPolicies`, `leads`, `tickets`), `timeZone`.
-	 * @param array{sales: string, service: string} $pipelines The set's pipeline uuids.
-	 * @param array<string, string>                 $userMap   Atlassian account id => uid slug.
-	 * @param ?string                               $cursor    The stored cursor.
-	 * @param bool                                  $dryRun    Whether to only report.
-	 * @param CrmAssignees|null                     $assignees The instance's accounts, or null for the importer's slug.
+	 * @param array<string, mixed> $settings The `crm` settings: targets (`slaPolicies`, `leads`, `tickets`), `timeZone`.
+	 * @param array<string, mixed> $run      `pipelines` ({sales, service} uuids), `userMap` (Atlassian account id => uid slug),
+	 *                                       `cursor` (the stored cursor or null), `dryRun`, and optionally `assignees`
+	 *                                       (CrmAssignees: the instance's accounts; absent for the importer's slug).
 	 *
 	 * @return array<string, mixed> Counts, plus `cursor` and `complete` for the caller.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function sync(array $settings, array $pipelines, array $userMap, ?string $cursor, bool $dryRun, ?CrmAssignees $assignees=null): array {
+	public function sync(array $settings, array $run): array {
+		$cursor  = ($run['cursor'] ?? null);
+		$sources = $this->sources(cursor: $cursor, timeZone: (string)($settings['timeZone'] ?? 'Europe/Amsterdam'));
+		if ($sources['complete'] === false) {
+			return $sources['counts'] + ['written' => false, 'cursor' => $cursor];
+		}
+
+		$built   = $this->build(run: $run, sources: $sources);
+		$changes = $this->writeAll(settings: ['dryRun' => ($run['dryRun'] === true)] + $settings, built: $built);
+
+		return $sources['counts'] + [
+			'written'    => true,
+			'restricted' => $sources['restricted'],
+			'cursor'     => $sources['cursor'],
+			'changes'    => $changes,
+		] + self::report(built: $built);
+	}//end sync()
+
+	/**
+	 * Read the changed CRM issues, the epic and channel lookups, every Tempo account and the comments, in that order.
+	 *
+	 * @param string|null $cursor   The stored cursor.
+	 * @param string      $timeZone The Jira site's time zone.
+	 *
+	 * @return array<string, mixed> `complete`, the change read's `counts` and `cursor`, the writable `issues`, `restricted`,
+	 *                              `lookups`, `accounts` and `comments`.
+	 */
+	private function sources(string|null $cursor, string $timeZone): array {
+		$reads    = $this->reads(cursor: $cursor, timeZone: $timeZone);
+		$writable = (new JiraRestriction())->split(issues: $reads['changed']->items);
+		$accounts = $this->accounts();
+		$comments = $this->comments(issues: $writable['issues']);
+		$complete = ($reads['changed']->complete && $reads['lookups']->complete && $accounts !== null && $comments !== null);
+		$found    = ['lookups' => $reads['lookups']->items, 'accounts' => (array)$accounts, 'comments' => (array)$comments];
+
+		return ['complete' => $complete, 'counts' => $reads['changed']->counts(), 'cursor' => $reads['changed']->cursor] + $writable + $found;
+	}//end sources()
+
+	/**
+	 * The two Jira reads: the issues changed since the cursor, and the epics and sales channels.
+	 *
+	 * @param string|null $cursor   The stored cursor.
+	 * @param string      $timeZone The Jira site's time zone.
+	 *
+	 * @return array<string, mixed> `changed` and `lookups`, each a PagedRead.
+	 */
+	private function reads(string|null $cursor, string $timeZone): array {
 		$projects = array_merge([CrmObjects::LEAD_PROJECT], CrmObjects::TICKET_PROJECTS);
 		$pager    = new JiraIssuePager(reader: $this->reader);
-		$jql      = (new SyncCursor())->jql(
-			cursor: $cursor,
-			scope: ['projects' => $projects, 'timeZone' => (string)($settings['timeZone'] ?? 'Europe/Amsterdam')]
-		);
+		$jql      = (new SyncCursor())->jql(cursor: $cursor, scope: ['projects' => $projects, 'timeZone' => $timeZone]);
 		$changed  = $pager->fetch(jql: $jql, options: ['cursor' => $cursor]);
 		$lookups  = $pager->fetch(
 			jql: 'project in (' . implode(', ', $projects) . ') AND issuetype in ("Epic", "Sales Kanaal") ORDER BY key ASC',
 			options: ['fields' => ['summary', 'issuetype']]
 		);
-		$writable = (new JiraRestriction())->split(issues: $changed->items);
-		$accounts = $this->accounts();
-		$comments = $this->comments(issues: $writable['issues']);
-		if ($changed->complete === false || $lookups->complete === false || $accounts === null || $comments === null) {
-			return $changed->counts() + ['written' => false, 'cursor' => $cursor];
-		}
 
-		$customers = (new CrmPayloads())->customers(accounts: $accounts);
-		$objects   = new CrmObjects(userMap: $userMap, customers: $customers, pipelines: $pipelines, assignees: $assignees);
-		$built   = $objects->build(issues: $writable['issues'], lookups: $lookups->items, comments: $comments, migratedAt: gmdate('c'));
+		return ['changed' => $changed, 'lookups' => $lookups];
+	}//end reads()
 
+	/**
+	 * Build the SLA policy, leads and tickets of the read.
+	 *
+	 * @param array<string, mixed> $run     The run (`userMap`, `pipelines`, `assignees`).
+	 * @param array<string, mixed> $sources The reads, from sources().
+	 *
+	 * @return array<string, mixed> What CrmObjects::build answers.
+	 */
+	private function build(array $run, array $sources): array {
+		$customers = (new CrmPayloads())->customers(accounts: $sources['accounts']);
+		$objects   = new CrmObjects(
+			userMap: (array)($run['userMap'] ?? []),
+			customers: $customers,
+			pipelines: (array)$run['pipelines'],
+			assignees: ($run['assignees'] ?? null)
+		);
+
+		return $objects->build(issues: $sources['issues'], lookups: $sources['lookups'], comments: $sources['comments'], migratedAt: gmdate('c'));
+	}//end build()
+
+	/**
+	 * Write the SLA policy (create only), the leads and the tickets.
+	 *
+	 * @param array<string, mixed> $settings The `crm` targets, and `dryRun`.
+	 * @param array<string, mixed> $built    The built objects.
+	 *
+	 * @return array<string, array<string, int>> Per kind: change => count.
+	 */
+	private function writeAll(array $settings, array $built): array {
+		$dryRun  = ['dryRun' => $settings['dryRun']];
 		$changes = [
-			'slaPolicies' => [$this->createOnly(target: (array)($settings['slaPolicies'] ?? []), payload: $built['slaPolicy'], dryRun: $dryRun)],
+			'slaPolicies' => [$this->createOnly(target: $dryRun + (array)($settings['slaPolicies'] ?? []), payload: $built['slaPolicy'])],
 			'leads'       => [],
 			'tickets'     => [],
 		];
 		foreach (['leads', 'tickets'] as $kind) {
 			foreach ($built[$kind] as $payload) {
-				$changes[$kind][] = $this->write(target: (array)($settings[$kind] ?? []), payload: $payload, dryRun: $dryRun);
+				$changes[$kind][] = $this->write(target: $dryRun + (array)($settings[$kind] ?? []), payload: $payload);
 			}
 		}
 
-		return $changed->counts() + [
-			'written'           => true,
-			'restricted'        => $writable['restricted'],
-			'cursor'            => $changed->cursor,
-			'changes'           => array_map(fn (array $list): array => array_count_values($list), $changes),
+		return array_map(fn (array $list): array => array_count_values($list), $changes);
+	}//end writeAll()
+
+	/**
+	 * The build's report, secret-free.
+	 *
+	 * @param array<string, mixed> $built The built objects.
+	 *
+	 * @return array<string, mixed> Source counts, organisations, unmatched accounts, scrub findings and assignees.
+	 */
+	private static function report(array $built): array {
+		return [
 			'sourceCounts'      => $built['sourceCounts'],
 			'organisations'     => $built['organisations'],
 			'unmatchedAccounts' => $built['unmatchedAccounts'],
 			'scrubFindings'     => $built['scrubFindings'],
 			'assignees'         => $built['assignees'],
 		];
-	}//end sync()
+	}//end report()
 
 	/**
 	 * Every Tempo account, or null when a page failed.
@@ -129,16 +200,11 @@ final class CrmSync {
 		$accounts = [];
 		$offset   = 0;
 		do {
-			$answer = $this->reader->get(
-				slug: TempoWorklogPager::SOURCE,
-				endpoint: '/accounts',
-				query: ['offset' => $offset, 'limit' => self::ACCOUNTS_PAGE]
-			);
-			if ($answer['error'] !== '') {
+			$page = $this->accountsPage(offset: $offset);
+			if ($page === null) {
 				return null;
 			}
 
-			$page = array_values(array_filter((array)($answer['body']['results'] ?? []), 'is_array'));
 			array_push($accounts, ...$page);
 			$offset += self::ACCOUNTS_PAGE;
 			$full    = (count($page) === self::ACCOUNTS_PAGE);
@@ -146,6 +212,22 @@ final class CrmSync {
 
 		return $accounts;
 	}//end accounts()
+
+	/**
+	 * One page of Tempo accounts, or null when it could not be read.
+	 *
+	 * @param int $offset The first account of the page.
+	 *
+	 * @return list<array<string, mixed>>|null The accounts.
+	 */
+	private function accountsPage(int $offset): array|null {
+		$answer = $this->reader->get(slug: TempoWorklogPager::SOURCE, endpoint: '/accounts', query: ['offset' => $offset, 'limit' => self::ACCOUNTS_PAGE]);
+		if ($answer['error'] !== '') {
+			return null;
+		}
+
+		return array_values(array_filter((array)($answer['body']['results'] ?? []), 'is_array'));
+	}//end accountsPage()
 
 	/**
 	 * Jira key => every comment of each issue, or null when one could not be read.
@@ -175,40 +257,30 @@ final class CrmSync {
 	 * The SLA policy is a draft an administrator completes and activates; a later
 	 * run must not put it back to the draft, so an existing one is left alone.
 	 *
-	 * @param array<string, mixed> $target  `register` and `schema`.
+	 * @param array<string, mixed> $target  `register`, `schema` and `dryRun`.
 	 * @param array<string, mixed> $payload The payload.
-	 * @param bool                 $dryRun  Whether to only report.
 	 *
 	 * @return string created, kept or failed.
 	 */
-	private function createOnly(array $target, array $payload, bool $dryRun): string {
-		$probe = $this->write(target: $target, payload: $payload, dryRun: true);
+	private function createOnly(array $target, array $payload): string {
+		$probe = $this->write(target: ['dryRun' => true] + $target, payload: $payload);
 		if ($probe !== 'created') {
 			return 'kept';
 		}
 
-		return $this->write(target: $target, payload: $payload, dryRun: $dryRun);
+		return $this->write(target: $target, payload: $payload);
 	}//end createOnly()
 
 	/**
-	 * Upsert one payload; a failure is counted, never thrown.
+	 * Upsert one payload; a failure is counted, never thrown (and, as before, not logged).
 	 *
-	 * @param array<string, mixed> $target  `register` and `schema`.
+	 * @param array<string, mixed> $target  `register`, `schema` and `dryRun`.
 	 * @param array<string, mixed> $payload The payload.
-	 * @param bool                 $dryRun  Whether to only report.
 	 *
 	 * @return string created, updated, unchanged or failed.
 	 */
-	private function write(array $target, array $payload, bool $dryRun): string {
-		try {
-			return $this->upserter->upsert(
-				register: (string)($target['register'] ?? ''),
-				schema: (string)($target['schema'] ?? ''),
-				payload: $payload,
-				dryRun: $dryRun
-			);
-		} catch (Throwable) {
-			return 'failed';
-		}
+	private function write(array $target, array $payload): string {
+		$writer = new TargetWrite(upserter: $this->upserter, logger: new NullLogger(), event: 'jira-tempo-sync.crm.write.failed');
+		return $writer->write(target: $target, payload: $payload);
 	}//end write()
 }//end class

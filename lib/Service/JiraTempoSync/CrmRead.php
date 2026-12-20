@@ -95,13 +95,11 @@ final class CrmRead {
 	 */
 	private function sync(array $settings, array $pipelines): array {
 		$dryRun = ($settings['dryRun'] !== false);
+		$run    = ['pipelines' => $pipelines, 'userMap' => (array)$settings['userMap'], 'cursor' => $this->settings->cursor(read: self::READ)];
+		$run   += ['dryRun' => $dryRun, 'assignees' => new CrmAssignees(jiraUsers: [], instanceUsers: $this->accounts())];
 		$result = (new CrmSync(reader: $this->reader, upserter: $this->upserter, notes: $this->notes))->sync(
 			settings: (array)$settings['crm'] + ['timeZone' => (string)$settings['timeZone']],
-			pipelines: $pipelines,
-			userMap: (array)$settings['userMap'],
-			cursor: $this->settings->cursor(read: self::READ),
-			dryRun: $dryRun,
-			assignees: new CrmAssignees(jiraUsers: [], instanceUsers: $this->accounts())
+			run: $run
 		);
 		$this->advance(result: $result, dryRun: $dryRun);
 		$result = (array_diff_key($result, ['cursor' => true]) + ['dryRun' => $dryRun]);
