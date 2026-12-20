@@ -54,13 +54,18 @@ vi.mock('@nextcloud/vue', async () => {
 
 enableAutoUnmount(afterEach)
 
-const byTestId = (wrapper, id) =>
-	wrapper
-		.findAllComponents({ name: 'NcTextField' })
-		.concat(wrapper.findAllComponents({ name: 'NcSelect' }))
-		.concat(wrapper.findAllComponents({ name: 'NcCheckboxRadioSwitch' }))
-		.concat(wrapper.findAllComponents({ name: 'NcButton' }))
+/**
+ * The stubbed field, select, switch or button with this test id.
+ *
+ * @param {object} wrapper The mounted page.
+ * @param {string} id The data-testid.
+ * @return {object|undefined} The component wrapper.
+ */
+function byTestId(wrapper, id) {
+	return ['NcTextField', 'NcSelect', 'NcCheckboxRadioSwitch', 'NcButton']
+		.flatMap((name) => wrapper.findAllComponents({ name }))
 		.find((c) => c.attributes('data-testid') === id)
+}
 
 describe('ErrorSinkSettings', () => {
 	beforeEach(() => {
