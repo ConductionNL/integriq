@@ -21,6 +21,7 @@ The system MUST provide a `RosterImportSourceAdapter` that calls the configured 
 - GIVEN the `RosterImportSourceAdapter` is configured with the mock client
 - WHEN `importLessons('roster-zermelo')` is called
 - THEN the returned payload array uses the rostering-import job's field names, not the raw client field names
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterImportSourceAdapterTest.php::testEverySourceMapsOntoPlanninqSessions` (phpunit); every source's lessons come back under the job's field names (externalRef, subject, startsAt, endsAt, groupReference, teacherReference, roomReference, status) and none carries the client's raw names
 
 ### Requirement: Four dormant Source rows, one per system, sharing one adapter class (REQ-003)
 The system MUST seed four Source rows in `lib/sources.seed.json` — `roster-zermelo`, `roster-untis-oneroster`, `roster-xedule`, `roster-timeedit` — each `isEnabled: false`, each referencing `RosterImportSourceAdapter` as `adapterClass`, each gated behind `roster.import.feature_flag`, each carrying a `type` reflecting its real wire shape (`rest-token`, `oneroster`, `rest-oauth2`, `rest-token` respectively).
@@ -30,3 +31,4 @@ The system MUST seed four Source rows in `lib/sources.seed.json` — `roster-zer
 - WHEN the sources list is parsed
 - THEN it contains exactly four new rows with ids `roster-zermelo`, `roster-untis-oneroster`, `roster-xedule`, `roster-timeedit`
 - AND each has `isEnabled: false`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterSourceSeedTest.php::testTheFourRosteringRowsAreSeededAndDormant` (phpunit); lib/sources.seed.json holds exactly roster-zermelo, roster-untis-oneroster, roster-xedule and roster-timeedit, each isEnabled false
