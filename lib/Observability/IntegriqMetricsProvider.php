@@ -580,12 +580,9 @@ class IntegriqMetricsProvider implements IMetricsProvider {
 		try {
 			$sources = $this->fetchObjectsBySchemaTitle(title: 'Source');
 		} catch (Throwable $e) {
-			return new MetricSample(
-				name: 'circuit_breaker_state',
-				type: 'gauge',
-				help: $help,
-				samples: [['labels' => ['source' => ''], 'value' => 0]]
-			);
+			// No sources read: the empty-list placeholder below is the zero fallback.
+			$this->logger->warning('integriq: circuit_breaker_state query failed: ' . $e->getMessage());
+			$sources = [];
 		}
 
 		$points = [];

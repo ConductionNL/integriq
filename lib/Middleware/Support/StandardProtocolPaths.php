@@ -66,6 +66,7 @@ final class StandardProtocolPaths {
 		'Education and absence standards (ROD, Verzuimloket, UWLR, Edu-V, OSO)' => '#^/api/(?:rod|verzuimloket|uwlr-eduv|oso)/#',
 		'Peppol inbound'                                                        => '#^/api/peppol/inbound$#',
 		'NotifyNL inbound'                                                      => '#^/api/notifynl/inbound$#',
+		'GitHub issue webhooks'                                                 => '#^/api/issue-tracker/github/webhook$#',
 		'SMS provider delivery callbacks'                                       => '#^/api/sms/[^/]+/status/[^/]+$#',
 		'Open Formulieren submissions'                                          => '#^/api/open-formulieren/submissions$#',
 		'Inbound intake channels'                                               => '#^/api/intake/channels/[^/]+/inbound$#',
