@@ -29,11 +29,13 @@ persisted decrypted.
 - GIVEN a KISS source with `configuration.provider: log` (or absent)
 - WHEN `listKlantcontacten()` is called
 - THEN an empty page (`items: [], nextCursor: null`) SHALL be returned with no outbound HTTP call and no credential read
+- @e2e exclude covered by `tests/Unit/Service/Kiss/LogKlantinteractiesProviderTest.php::testListReturnsEmptyPage` (phpunit); the log provider answers items [] and nextCursor null and is built with no collaborators, so it holds no HTTP client or credential store
 
 #### Scenario: the REST provider sends the expected auth header and expansion params
 - GIVEN a KISS source with `configuration.provider: rest` and a valid `encryptedToken`
 - WHEN a klantcontacten list call is dispatched
 - THEN the request SHALL carry `Authorization: Token <decrypted-token>` and query params `expand=betrokkenen,onderwerpobjecten`, `sorteer=registratiedatum`
+- @e2e exclude covered by `tests/Unit/Service/Kiss/KlantinteractiesClientTest.php::testListRequestsExpandSortAndPageSize` (phpunit); the list GET carries Authorization Token <token>, expand=betrokkenen,onderwerpobjecten and sorteer=registratiedatum
 
 ### Requirement: Pull sync of klantcontacten with a persisted cursor (REQ-002)
 
