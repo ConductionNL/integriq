@@ -37,6 +37,7 @@ The browser start address for `yivi` MUST take a list of attribute ids. Integriq
 #### Scenario: an attribute the organisation did not allow
 - **WHEN** a start names an attribute outside the registration's list
 - **THEN** integriq shows its error page and does not redirect
+- @e2e exclude covered by `tests/Unit/Auth/Idp/YiviStartTest.php::testAnAttributeOutsideTheAllowlistOrNoneAtAllIsRefused` (phpunit); a start naming an attribute outside the registration's list is refused (the error page), the bridge is never begun and no state is stored
 
 ### Requirement: A Yivi envelope carries only the disclosed attributes (REQ-YIVI-003)
 
@@ -63,3 +64,5 @@ Integriq MUST keep the substantial floor of REQ-IDPC-006 for `digid`, `eherkenni
 #### Scenario: a low-trust Yivi login does not open a substantial form
 - **WHEN** a Yivi login with `yiviTrust` `low` completes for a start that asked `substantial`
 - **THEN** no code is issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/YiviEnvelopeTest.php::testAYiviLoginCarriesItsRegistrationsTrust` (phpunit); a yiviTrust low login for a start that asked substantial returns login_failed and issues no code
+
