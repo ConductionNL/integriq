@@ -123,25 +123,13 @@ access token: it refuses one without echoing it. For each run it signs an App
 JWT with the App's private key, exchanges it for an installation token and
 keeps that token in memory only.
 
-Set up the App once:
-
-1. In the organisation's settings, open Developer settings, GitHub Apps, New
-   GitHub App.
-2. Permissions: Issues read and write, Metadata read. Subscribe to the Issues,
-   Issue comment and Label events.
-3. Webhook URL:
-   `https://<nextcloud>/index.php/apps/integriq/api/issue-tracker/github/webhook`,
-   with a newly generated webhook secret.
-4. Generate a private key, then install the App on only the repositories that
-   should sync. Note the App id and the installation id.
-5. Store the App id, installation id and private key as **one** inject-only
-   credential in OpenRegister's credential broker, allowed for app `integriq`,
-   with as value
-   `{"appId": ..., "installationId": ..., "privateKeyPem": "-----BEGIN ..."}`.
-   Put its id in the configuration as `credentialId`.
-6. Put the webhook secret on integriq's `github-issues-webhook` consumer
-   (signature scheme `github`, header `X-Hub-Signature-256`). Unsigned or
-   wrongly signed deliveries are refused.
+The App is set up once as a shared **GitHub App connection**: every click in
+GitHub, the permissions and events this sync needs (Issues read and write,
+Metadata read; the Issues, Issue comment and Label events), the webhook URL
+and secret, where each value goes, the connection test and rotating the key
+are in [Connect GitHub with a GitHub App](github-app-connection.md). Put the
+connection's credential id in the configuration as `credentialId`, or in the
+field **GitHub App credential** on the Connections tab.
 
 ## Journal
 
