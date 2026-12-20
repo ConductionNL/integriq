@@ -33,6 +33,7 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Http\Client\IClientService;
+use OCP\Http\Client\IResponse;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -305,15 +306,7 @@ class ExchangeRateImportService {
 	 * @throws RuntimeException When the download fails or answers non-200.
 	 */
 	private function fetch(string $location): string {
-		try {
-			$response = $this->clientService->newClient()->get(
-				uri: $location,
-				options: ['timeout' => self::FETCH_TIMEOUT, 'headers' => ['Accept' => 'application/xml']]
-			);
-		} catch (Throwable $exception) {
-			throw new RuntimeException('Fetching ' . $location . ' failed: ' . $exception->getMessage(), 0, $exception);
-		}
-
+		$response = $this->get(location: $location);
 		if ($response->getStatusCode() !== 200) {
 			throw new RuntimeException('Fetching ' . $location . ' answered HTTP ' . $response->getStatusCode() . '.');
 		}
@@ -321,6 +314,26 @@ class ExchangeRateImportService {
 		return (string)$response->getBody();
 
 	}//end fetch()
+
+	/**
+	 * GET the feed as XML; a transport failure names the location.
+	 *
+	 * @param string $location The feed URL.
+	 *
+	 * @return IResponse The response, whatever its status.
+	 *
+	 * @throws RuntimeException When the request does not complete.
+	 */
+	private function get(string $location): IResponse {
+		try {
+			return $this->clientService->newClient()->get(
+				uri: $location,
+				options: ['timeout' => self::FETCH_TIMEOUT, 'headers' => ['Accept' => 'application/xml']]
+			);
+		} catch (Throwable $exception) {
+			throw new RuntimeException('Fetching ' . $location . ' failed: ' . $exception->getMessage(), 0, $exception);
+		}
+	}//end get()
 
 	/**
 	 * Emit the published CloudEvent for one newly stored date.
