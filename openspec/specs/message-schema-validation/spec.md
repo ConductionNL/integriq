@@ -78,6 +78,7 @@ MUST continue.
 - WHEN it runs
 - THEN nine objects are written, one is in the dead-letter list with the validation error, and the log says so
 - e2e: tests/e2e/message-schema-validation.spec.ts
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMessageValidationTest.php::testOneBadSourceObjectIsDeadLetteredAndTheOtherNineAreWritten` (phpunit); mode refuse over ten people, p4 without geslachtsnaam: nine are mapped and created, p4 is dead-lettered with the error naming geslachtsnaam and the message schema, and the saved run log counts one invalid object
 
 #### Scenario: an invalid outbound body is not sent
 - GIVEN a synchronization in mode `refuse` whose target schema is an XSD
