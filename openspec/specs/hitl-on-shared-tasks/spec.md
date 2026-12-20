@@ -19,12 +19,14 @@ as `taskUuid`. A mirror failure SHALL NOT fail the suspension.
 - **GIVEN** an endpoint rule pipeline suspending on an approval rule
 - **WHEN** the approval_request is persisted
 - **THEN** a shared task is created with the approver group, expiry and behaviours, and the record carries its uuid
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testSuspendForSynchronizationMirrorsOneLinkedSharedTask` (phpunit); a suspension imports one shared task with the approver group, expiry, onReject/onTimeout and the record link, then writes taskUuid onto the record (the endpoint and synchronization paths share ApprovalService::mirrorIntoSharedTask)
 
 #### Scenario: a failing shared service does not block the suspension
 
 - **GIVEN** a shared task service that throws on import
 - **WHEN** the pipeline suspends
 - **THEN** the approval_request is created and pending, without a `taskUuid`, and the failure is logged
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceSharedTaskTest.php::testAMirrorFailureNeverGatesTheSuspension` (phpunit); an import that throws leaves the record pending without taskUuid and logs 'could not mirror'
 
 ### Requirement: A decision closes the mirrored task
 
@@ -94,6 +96,7 @@ cancelled mirror SHALL change nothing.
 - **GIVEN** a pending approval_request with a mirrored task
 - **WHEN** the task is completed by a user who is not in the approver group, or whom the action matrix refuses
 - **THEN** the record stays pending and the refusal is logged
+- @e2e exclude covered by `tests/Unit/EventListener/SharedApprovalTaskListenerTest.php::testAnUnauthorizedCompleterChangesNothing` (phpunit); a completer outside the group, refused by the matrix or unknown neither approves nor rejects, and each refusal logs that the request stays pending
 
 ### Requirement: The approver group is notified once
 
@@ -127,3 +130,5 @@ integriq's catalogue, in every locale the app ships.
 - **GIVEN** a suspension created in a Dutch session
 - **WHEN** the mirror is created
 - **THEN** its title and description are the Dutch catalogue entries
+- @e2e exclude covered by `tests/Unit/Service/ApprovalServiceTaskFirstTest.php::testTheMirrorTextIsTranslated` (phpunit); the mirror's title and description come from the translator (the fake prefixes NL:)
+

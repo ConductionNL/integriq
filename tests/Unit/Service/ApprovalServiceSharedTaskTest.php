@@ -166,6 +166,8 @@ class ApprovalServiceSharedTaskTest extends TestCase {
 	 * carrying group, expiry, behaviours and the record link, and writes
 	 * the task uuid back onto the record.
 	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-a-suspension-creates-the-linked-mirror-task
+	 *
 	 * @return void
 	 */
 	public function testSuspendForSynchronizationMirrorsOneLinkedSharedTask(): void {
@@ -234,6 +236,8 @@ class ApprovalServiceSharedTaskTest extends TestCase {
 	/**
 	 * A failing shared service never fails the suspension: the record is
 	 * created pending, without a taskUuid, and the failure is logged.
+	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-a-failing-shared-service-does-not-block-the-suspension
 	 *
 	 * @return void
 	 */
