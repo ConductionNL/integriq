@@ -33,3 +33,9 @@ A case with a `publishTarget` of `<owner>/<repo>` or `private:<repo>`, the statu
 - **GIVEN** `dryRun: true` and three ready cases, one with `publishTarget` `archive`
 - **WHEN** the action runs on all three
 - **THEN** it lists two planned issues and GitHub receives no call
+
+#### Scenario: The publication status is a filterable tag
+@e2e exclude a server-side write with no screen of its own; covered by PHPUnit PublishCaseMapperTest::testThePublicationTagMirrorsTheStatus
+- **GIVEN** a case tagged `spoed` and `publicatie:klaar`
+- **WHEN** publishing it ends in review
+- **THEN** its tags are `spoed` and `publicatie:review-nodig`, so a list view filtered on the tag finds it

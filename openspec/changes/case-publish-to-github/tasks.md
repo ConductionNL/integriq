@@ -19,7 +19,7 @@
 ## 3. dossiq
 
 - [ ] 3.1 `publishTarget`, `publicatieStatus` (nog-niet, klaar, review-nodig, gepubliceerd), `publicatieVoorstel` and `publicatieGoedgekeurd` on the `conduction-issues` package; the action and a filter view. Verify: `openspec validate --strict` in dossiq and the package import test.
-  - Fields done 20 Dec 2026: ConductionNL/dossiq#10092 (change `issue-case-publish-fields`, `ConductionIssuesPackageTest::testDeclaresPublishFields`). Publishing is a field, not a workflow status. Action done 20 Dec 2026 on the same PR: bulk action Publish to GitHub on the Cases index, calling `POST /api/issue-tracker/publish` (vitest `casePublish.spec.js`). Open: the filter view, because the publish fields live in the case's `properties` list, which a saved-view filter cannot reach (dossiq task 1.3).
+  - Fields done 20 Dec 2026: ConductionNL/dossiq#10092 (change `issue-case-publish-fields`, `ConductionIssuesPackageTest::testDeclaresPublishFields`). Publishing is a field, not a workflow status. Action done 20 Dec 2026 on the same PR: bulk action Publish to GitHub on the Cases index, calling `POST /api/issue-tracker/publish` (vitest `casePublish.spec.js`). Filter view done 20 Dec 2026 (option A): `PublishCaseMapper::fieldsFor` writes one `publicatie:<status>` tag on every case it changes (`PublishCaseMapper::tagged`, `PublishCaseMapperTest::testThePublicationTagMirrorsTheStatus`), and dossiq#10092 adds the default views `ready-to-publish` and `publication-needs-review` on that tag.
 
 ## 4. jira-migration
 

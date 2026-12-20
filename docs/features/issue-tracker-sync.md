@@ -196,6 +196,15 @@ records the case the moment GitHub answers, so it never becomes a second case.
 With `"dryRun": true` every case comes back as `planned` and nothing is sent or
 written.
 
+Every case the publisher writes also gets one tag `publicatie:<status>`
+(`publicatie:review-nodig` or `publicatie:gepubliceerd`), replacing an earlier
+`publicatie:` tag and keeping the case's other tags. The publish fields live in
+the case's property entries, which a list filter cannot reach; the tag can. The
+Cases page in dossiq has two default views on it, *Ready to publish*
+(`publicatie:klaar`) and *Publication needs review*
+(`publicatie:review-nodig`). A reviewer who sets `publicatieStatus` to `klaar` by
+hand sets the tag `publicatie:klaar` with it.
+
 ### The outbound content guard
 
 Every title and body passes the outbound content guard before anything leaves

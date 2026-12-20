@@ -112,7 +112,23 @@ final class PublishCaseMapperTest extends TestCase {
 		$this->assertSame(expected: 'gepubliceerd', actual: $byName['publicatieStatus']['value']);
 		$this->assertSame(expected: ['propertyDefinition' => 'd-9', 'name' => 'issueNummer', 'value' => 7], actual: $byName['issueNummer']);
 		$this->assertCount(expectedCount: 6, haystack: $fields['properties']);
+		$this->assertSame(expected: ['publicatie:gepubliceerd'], actual: $fields['tags']);
 	}//end testAPublishedOutcomeLinksTheCase()
+
+	/**
+	 * The publication tag mirrors the status: an earlier one is replaced, other tags stay.
+	 *
+	 * @return void
+	 */
+	public function testThePublicationTagMirrorsTheStatus(): void {
+		$case    = self::storedCase(values: ['publicatieStatus' => 'klaar'], extra: ['tags' => ['spoed', 'publicatie:klaar', 'wijk-noord']]);
+		$outcome = ['outcome' => CasePublisher::NEEDS_REVIEW, 'proposal' => ['title' => 't', 'body' => 'b'], 'findings' => []];
+		$fields  = (new PublishCaseMapper())->fieldsFor(case: $case, outcome: $outcome);
+
+		$this->assertSame(expected: ['spoed', 'wijk-noord', 'publicatie:review-nodig'], actual: $fields['tags']);
+		$this->assertSame(expected: ['publicatie:klaar'], actual: PublishCaseMapper::tagged(tags: null, status: 'klaar'));
+		$this->assertSame(expected: ['a', 'publicatie:gepubliceerd'], actual: PublishCaseMapper::tagged(tags: ['a', 7, 'publicatie:x'], status: 'gepubliceerd'));
+	}//end testThePublicationTagMirrorsTheStatus()
 
 	/**
 	 * A review outcome stores the proposal and resets the approval; skipped and planned write nothing.

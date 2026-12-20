@@ -36,6 +36,12 @@ final class PublishCaseMapper {
 	public const PUBLISHED = 'gepubliceerd';
 
 	/**
+	 * The prefix of the case tag that mirrors `publicatieStatus`, so a saved view can filter on it:
+	 * the entries in `properties` are not facetable, the case's `tags` are.
+	 */
+	public const TAG_PREFIX = 'publicatie:';
+
+	/**
 	 * The candidate a stored case makes.
 	 *
 	 * @param array<string, mixed>                                  $case  The case object (id, title, description, externalReference, properties).
@@ -80,7 +86,10 @@ final class PublishCaseMapper {
 			return [];
 		}
 
-		$fields = ['properties' => self::merged(current: ($case['properties'] ?? []), entries: $entries, definitions: $definitions)];
+		$fields = [
+			'properties' => self::merged(current: ($case['properties'] ?? []), entries: $entries, definitions: $definitions),
+			'tags'       => self::tagged(tags: ($case['tags'] ?? []), status: (string) $entries['publicatieStatus']),
+		];
 		if (($outcome['outcome'] ?? null) === CasePublisher::PUBLISHED) {
 			$fields[IssueCaseMapper::REFERENCE_PROPERTY] = (string) $outcome['reference'];
 		}
@@ -142,6 +151,26 @@ final class PublishCaseMapper {
 
 		return $kept;
 	}//end merged()
+
+	/**
+	 * The case's tags with its publication tag set to the status: one `publicatie:<status>` tag,
+	 * any earlier one replaced, every other tag kept in its place.
+	 *
+	 * @param mixed  $tags   The case's current `tags`.
+	 * @param string $status The new `publicatieStatus`.
+	 *
+	 * @return list<string>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public static function tagged(mixed $tags, string $status): array {
+		$kept = array_filter(
+			(array) $tags,
+			static fn (mixed $tag): bool => is_string($tag) === true && str_starts_with($tag, self::TAG_PREFIX) === false
+		);
+
+		return [...array_values($kept), self::TAG_PREFIX.$status];
+	}//end tagged()
 
 	/**
 	 * The entries' values by name.
