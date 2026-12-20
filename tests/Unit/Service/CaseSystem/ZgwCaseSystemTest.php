@@ -147,6 +147,8 @@ class ZgwCaseSystemTest extends TestCase {
 	 * A confidential decision is created with the kind's type and vertrouwelijk, then linked.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-system-operations/spec.md#scenario-a-confidential-decision-is-added
 	 */
 	public function testAConfidentialDecisionIsAddedWithItsTypeAndVertrouwelijk(): void {
 		$this->answers['POST /enkelvoudiginformatieobjecten'] = ['status' => 201, 'data' => ['url' => self::EIO_URL], 'raw' => ''];

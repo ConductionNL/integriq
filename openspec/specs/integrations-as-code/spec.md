@@ -63,6 +63,7 @@ the same configuration twice without changes MUST produce identical files.
 - GIVEN a source with a password stored inline and another with a `credentialRef`
 - WHEN the configuration is exported
 - THEN the first source's password is redacted, the second keeps its `credentialRef`, and no secret value is written
+- @e2e exclude covered by `tests/Unit/Command/Integration/ConfigurationDirectoryCodecTest.php::testAnInlinePasswordIsRedactedAndACredentialRefKept` (phpunit); splitting an export with an inline password (hunter2) and a credentialRef source writes the placeholder for the password, keeps the credentialRef, and no written file contains the secret
 
 ### Requirement: A directory imports with a preview and only when confirmed (REQ-IAC-003)
 
