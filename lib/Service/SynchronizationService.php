@@ -13575,6 +13575,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return base64_encode((string)stream_get_contents($file->sink));
 		}
 
+		// A JSON envelope's file is the decoded contentPath value; the body itself is
+		// then the decoded JSON array, which base64_encode() cannot take.
+		if ($file->content !== null) {
+			return base64_encode((string)$file->content);
+		}
+
+		if (is_string($file->body) === false) {
+			return base64_encode((string)json_encode($file->body));
+		}
+
 		return base64_encode($file->body);
 	}//end encodeFetchedFile()
 

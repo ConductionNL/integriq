@@ -2082,6 +2082,52 @@ HTML;
 	}//end testFetchFileKeepsBase64InJsonResponsesOffTheStreamingPath()
 
 	/**
+	 * A dry run (`write: false`) of a base64-in-JSON file answers the file's own bytes,
+	 * base64 encoded, instead of handing the decoded JSON array to base64_encode().
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-base64-in-json-content-shall-continue-on-the-existing-string-path
+	 */
+	public function testADryRunOfABase64InJsonFileAnswersTheFileBytes(): void {
+		$bytes = "%PDF-1.7\n\x00\xffenvelope";
+
+		$this->callService->method('call')->willReturnCallback(
+			static function () use ($bytes) {
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(
+					[
+						'response' => [
+							'body' => json_encode(['document' => ['content' => base64_encode($bytes)]]),
+							'headers' => ['Content-Type' => 'application/json'],
+						],
+					]
+				);
+
+				return $callLog;
+			}
+		);
+
+		$method = new \ReflectionMethod(SynchronizationService::class, 'fetchFile');
+		$method->setAccessible(true);
+		$result = $method->invokeArgs(
+			$this->service,
+			[
+				new FileFetchRequest(
+					source: ['_transient' => true, 'uuid' => 'source-uuid', 'location' => ''],
+					config: ['write' => false, 'contentPath' => 'document.content', 'sourceConfiguration' => []],
+					endpoint: '/attachment/1',
+					objectId: 'object-1',
+					ruleId: 0
+				),
+				new FileFetchItem(endpoint: '/attachment/1', objectId: 'object-1'),
+			]
+		);
+
+		$this->assertSame(base64_encode($bytes), $result, 'the dry run answers the file, not the envelope');
+	}//end testADryRunOfABase64InJsonFileAnswersTheFileBytes()
+
+	/**
 	 * Shared observation record for the concurrent-fetch tests.
 	 *
 	 * @var array
