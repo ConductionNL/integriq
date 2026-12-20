@@ -111,6 +111,7 @@ The adapter MUST parse the DSO-verzoek XML/JSON payload into structured data inc
 #### Scenario: Activiteiten array tagged with zaaktypen
 - **WHEN** a verzoek payload contains multiple activiteiten and the parser processes the activiteiten array
 - **THEN** each activiteit keeps its imowId, activityId, activityName and volgnr, is looked up in the `dso_activity_mapping` table, and is tagged with its zaaktypen
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testIngestMapsAnActiviteitOnItsImowId` (phpunit); an activiteit keeps its imowId, activityName and volgnr, is matched in the dso_activity_mapping table (matchedOn imowId, mappingRow) and gains that row's caseTypes; testIngestFallsBackOnTheActivityId covers a match on activityId
 
 #### Scenario: The old integriq code field still parses
 - **WHEN** a payload carries an activiteit with only a `code` field
@@ -141,6 +142,7 @@ The adapter MUST download every bijlage a DSO-verzoek references from DSO-LV in 
 - **WHEN** DSO-LV pushes a verzoek with bijlagen to the STAM endpoint
 - **THEN** the endpoint answers 202 once the request is saved
 - **AND** every entry in the request's `attachments` has status `pending` until the job has run
+- @e2e exclude covered by `tests/Unit/Service/DsoIngestServiceTest.php::testIngestQueuesTheDownloadOnlyWhenThereAreBijlagen` (phpunit); intake stores the verzoek with every bijlage as a pending attachment and only queues the download job, carrying the request's uuid; DSOControllerTest::testReceiveVerzoekPersistsViaIngestService pins the 202 once ingest has stored it
 
 #### Scenario: Bijlage download retried and flagged on failure
 - **WHEN** a bijlage download fails due to a network timeout and the job retries (up to 3 attempts with exponential backoff)
