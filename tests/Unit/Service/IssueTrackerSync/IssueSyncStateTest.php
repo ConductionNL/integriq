@@ -163,6 +163,19 @@ final class IssueSyncStateTest extends TestCase {
 	}//end syncedAtNine()
 
 	/**
+	 * Every app-config key the sync writes, a prefix and a sha1, fits Nextcloud's key limit: a
+	 * longer one throws on the real AppConfig (the in-memory doubles do not check it).
+	 *
+	 * @return void
+	 */
+	public function testEveryAppConfigKeyFitsNextcloudsLimit(): void {
+		foreach ([IssueSyncState::APP_CONFIG_PREFIX, IssueSyncState::PUBLISHED_CASE_PREFIX, IssueSyncState::CASE_ISSUE_PREFIX] as $prefix) {
+			$key = $prefix.sha1('example-org/example-repo#42');
+			$this->assertLessThanOrEqual(expected: IssueSyncState::MAX_KEY_LENGTH, actual: strlen($key), message: $prefix);
+		}
+	}//end testEveryAppConfigKeyFitsNextcloudsLimit()
+
+	/**
 	 * Scenario "Both sides edit the title": the later issue title wins on both, and the case's
 	 * 10:00 title is on its audit trail.
 	 *

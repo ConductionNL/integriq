@@ -4,7 +4,7 @@ Small HTTP servers that replay the documented response shapes of outside systems
 
 | Directory | Stands in for | Used by |
 |---|---|---|
-| `github/` | GitHub code search (`GET /search/code`) with `Link` paging and `X-RateLimit-*` headers | `sources-github-publiccode` |
+| `github/` | GitHub code search (`GET /search/code`) with `Link` paging and `X-RateLimit-*` headers; App installation tokens and issue creation | `sources-github-publiccode`, `case-publish-to-github` |
 
 ## Run one
 

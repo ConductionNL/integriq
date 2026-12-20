@@ -13227,6 +13227,43 @@
                 }
             }
         },
+        "/issue-tracker/publish": {
+            "post": {
+                "operationId": "issueTrackerPublish-publish",
+                "summary": "Publish reviewed cases as new GitHub issues",
+                "description": "Body `caseIds` (a list of at most 100 case ids). Each case with a `publishTarget` and `publicatieStatus` `klaar` passes the outbound content guard and is created as an issue through the shared GitHub App connection, or goes to review with a redacted proposal. A linked case is never published twice. With `dryRun` in the configuration nothing is written. Admin only. See openspec/changes/case-publish-to-github.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{outcomes}`: one per case found, with `outcome` published, needs-review, planned or skipped.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Problem429"
+                    }
+                }
+            }
+        },
         "/github-app/connections/test": {
             "post": {
                 "operationId": "gitHubAppConnection-test",

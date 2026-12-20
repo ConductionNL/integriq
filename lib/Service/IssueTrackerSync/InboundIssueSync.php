@@ -131,6 +131,14 @@ final class InboundIssueSync {
 
 		$reference = $this->mapper->referenceFor(adapter: $config->adapter, issue: $issue);
 		$existing  = $this->store->findByReference(config: $config, reference: $reference);
+		$published = $this->state->published()->caseOf(reference: $reference);
+		if ($existing === null && $published !== null) {
+			// The sync created this issue from a case whose link is still being saved (REQ-ITS-010):
+			// the case exists, so a second one is never created; a comment still lands on it as a note.
+			$reason = 'issue was published from a case; its link is being saved';
+			return new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => $reason, 'caseId' => $published]);
+		}
+
 		$caseType  = self::caseTypeOf(existing: $existing, fallback: $config->caseTypeFor(labels: $issue->labels));
 		if ($caseType === null) {
 			return new InboundOutcome(values: ['result' => InboundOutcome::SKIPPED, 'reason' => 'no case type for the labels and no default']);
