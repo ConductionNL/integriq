@@ -21,11 +21,12 @@
 namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 
 use OCA\Integriq\Service\JiraTempoSync\SourceReader;
+use OCA\Integriq\Service\JiraTempoSync\SourceWriter;
 
 /**
  * Answers each GET with the next scripted answer and records the queries.
  */
-final class ScriptedSourceReader implements SourceReader {
+final class ScriptedSourceReader implements SourceReader, SourceWriter {
 	/**
 	 * The calls made: slug, endpoint and query.
 	 *
@@ -66,4 +67,20 @@ final class ScriptedSourceReader implements SourceReader {
 
 		return (array_shift($this->answers) ?? self::ok(body: []));
 	}//end get()
+
+	/**
+	 * Record one write and answer the next scripted answer.
+	 *
+	 * @param string               $slug     The source slug.
+	 * @param string               $endpoint The path.
+	 * @param string               $method   The method.
+	 * @param array<string, mixed> $body     The JSON body.
+	 *
+	 * @return array<string, mixed> The answer.
+	 */
+	public function send(string $slug, string $endpoint, string $method, array $body=[]): array {
+		$this->calls[] = ['slug' => $slug, 'endpoint' => $endpoint, 'method' => $method, 'body' => $body];
+
+		return (array_shift($this->answers) ?? self::ok(body: []));
+	}//end send()
 }//end class

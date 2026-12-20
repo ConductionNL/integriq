@@ -29,6 +29,7 @@ namespace OCA\Integriq\BackgroundJob;
 
 use OCA\Integriq\Service\JiraTempoSync\CrmRead;
 use OCA\Integriq\Service\JiraTempoSync\JiraTempoSyncRun;
+use OCA\Integriq\Service\JiraTempoSync\JiraWebhookRegistration;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 use Psr\Log\LoggerInterface;
@@ -57,6 +58,7 @@ class JiraTempoSyncJob extends TimedJob {
 	 * @param JiraTempoSyncRun $run    The sync run.
 	 * @param LoggerInterface  $logger Logger for a failed run.
 	 * @param CrmRead|null     $crm    The CRM read (AQ, BEHEER, BKISS into pipelinq), off by default.
+	 * @param JiraWebhookRegistration|null $webhook Keeps the Jira webhook in step with the settings (REQ-JTS-008).
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
@@ -65,6 +67,7 @@ class JiraTempoSyncJob extends TimedJob {
 		private readonly JiraTempoSyncRun $run,
 		private readonly LoggerInterface $logger,
 		private readonly ?CrmRead $crm=null,
+		private readonly ?JiraWebhookRegistration $webhook=null,
 	) {
 		parent::__construct(time: $time);
 
@@ -87,6 +90,15 @@ class JiraTempoSyncJob extends TimedJob {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function run(mixed $argument): void {
+		try {
+			$registration = $this->webhook?->ensure();
+			if ($registration !== null) {
+				$this->logger->info('jira-tempo-sync.webhook.registration', $registration);
+			}
+		} catch (Throwable $e) {
+			$this->logger->error('jira-tempo-sync.webhook.registration.failed', ['exception' => get_class($e)]);
+		}
+
 		try {
 			$this->run->run();
 		} catch (Throwable $e) {

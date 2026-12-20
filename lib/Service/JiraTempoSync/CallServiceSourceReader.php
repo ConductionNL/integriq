@@ -36,7 +36,7 @@ use Throwable;
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */
-final class CallServiceSourceReader implements SourceReader {
+final class CallServiceSourceReader implements SourceReader, SourceWriter {
 	/**
 	 * Constructor.
 	 *
@@ -80,6 +80,44 @@ final class CallServiceSourceReader implements SourceReader {
 
 		return self::answer(data: $callLog->getObject());
 	}//end get()
+
+	/**
+	 * Send one call with a JSON body (the webhook registration only).
+	 *
+	 * @param string               $slug     The source slug.
+	 * @param string               $endpoint The path on the source.
+	 * @param string               $method   POST or DELETE.
+	 * @param array<string, mixed> $body     The JSON body; empty sends none.
+	 *
+	 * @return array{status: int, body: array<string, mixed>, retryAfter: int|null, error: string} The answer.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
+	 */
+	public function send(string $slug, string $endpoint, string $method, array $body=[]): array {
+		$source = $this->connectionStore->findSourceBySlug(slug: $slug);
+		if ($source instanceof ObjectEntity === false) {
+			return self::failed(error: sprintf('No source is configured under "%s".', $slug));
+		}
+
+		$config = [];
+		if ($body !== []) {
+			$config['json'] = $body;
+		}
+
+		try {
+			$callLog = $this->callService->call(
+				source: $source,
+				endpoint: $endpoint,
+				method: $method,
+				config: $config,
+				withholdBodies: true
+			);
+		} catch (Throwable $e) {
+			return self::failed(error: $e->getMessage());
+		}
+
+		return self::answer(data: $callLog->getObject());
+	}//end send()
 
 	/**
 	 * An answer for a call that was not made or did not finish.

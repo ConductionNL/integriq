@@ -130,6 +130,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\CaseIndex, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterCaseIndex)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\PipelineIndex, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterCaseIndex)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\JiraWebhookSecret, OCA\\Integriq\\Service\\JiraTempoSync\\BrokerJiraWebhookSecret)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\SourceWriter, OCA\\Integriq\\Service\\JiraTempoSync\\CallServiceSourceReader)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\EnvironmentServiceInterface, OCA\\Integriq\\Service\\EnvironmentService)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Forms\\FormsSyncAdapterInterface, OCA\\Integriq\\Service\\Forms\\FormsSyncAdapter)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Portal\\PortalConnectionAlertsInterface, OCA\\Integriq\\Service\\Dso\\DsoConnectionAlerts)",
