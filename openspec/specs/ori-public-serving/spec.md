@@ -55,6 +55,7 @@ objects never appear in a collection response.
 - **GIVEN** decidesk holds both `published` and `draft` `Meeting` objects
 - **WHEN** an anonymous caller requests `GET /api/ori/v1/events`
 - **THEN** only `published` meetings appear in `items`
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testTheEventsListReachesDecidiqsMeetingsAndOnlyPublishedOnes` and `tests/Unit/Service/OriPublicEndpointsTest.php::testElevenAnonymousEndpointsCarryOriControllersFilters` (phpunit); the events endpoint's fixed filter lifecycle published wins over a caller asking for drafts, so only published meetings are read
 
 #### Scenario: motions and amendments are discriminated by decisionType on list
 
@@ -65,6 +66,7 @@ objects never appear in a collection response.
   appear in `items`
 - **AND** a request to `GET /api/ori/v1/amendments` returns only
   `decisionType: amendment` objects under the same `isPublished` gate
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testElevenAnonymousEndpointsCarryOriControllersFilters` (phpunit); the motions endpoint is fixed to isPublished public and decisionType motion, the amendments endpoint to isPublished public and decisionType amendment, and fixed filters win over the caller's
 
 ### Requirement: Field projection to ORI/Popolo JSON-LD shape (REQ-ORIPUB-003)
 
