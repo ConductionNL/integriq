@@ -61,6 +61,7 @@ and the errors MUST be written to the call log.
 - GIVEN an endpoint whose request schema is an OpenAPI description with operation `createZaak`
 - WHEN a consumer posts a body whose `startdatum` is not a date
 - THEN in mode `refuse` the answer is 400 naming `/startdatum`
+- @e2e exclude covered by `tests/Unit/Service/MessageValidation/MessageValidationServiceTest.php::testAnOpenApiOperationRefusesABodyWhoseDateIsNotADate` and `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testARequestMissingARequiredFieldIsRefusedAndNotDispatched` (phpunit); the createZaak operation's request schema refuses a startdatum that is not a date at /startdatum, and an endpoint in mode refuse answers a refused body 400 listing the paths
 
 ### Requirement: A synchronization validates source objects and target bodies (REQ-MSV-003)
 
