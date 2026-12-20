@@ -13,11 +13,13 @@ Integriq MUST leave OpenRegister's organisation filter on for every read, list, 
 - GIVEN a source owned by organisation B
 - WHEN a user whose active organisation is A requests that source, tests it, or trips or resets its circuit breaker
 - THEN integriq answers 404 and does not call the source
+- @e2e exclude covered by `tests/Unit/Controller/SourcesControllerTest.php::testTestRefusesSourceOfAnotherOrganisation` and `::testCircuitBreakerRefusesSourceOfAnotherOrganisation` (phpunit); test, trip and reset answer 404 and the source test and breaker calls never run; a plain read is OpenRegister's objects API under its organisation filter
 
 #### Scenario: a user of organisation A cannot run or change organisation B's synchronisation
 - GIVEN a synchronisation and a job owned by organisation B
 - WHEN a user of organisation A reruns the synchronisation, resets its cursor, deletes its logs, replays its dead letters, or runs the job
 - THEN integriq answers 404 and nothing runs or changes
+- @e2e exclude covered by `tests/Unit/Controller/SynchronizationTenantScopingTest.php::testSynchronizationOfAnotherOrganisationIsRefused` (test, run, reset cursor, delete log: 404, synchronize never called), `::testReplayingAnotherOrganisationsDeadLetterIs404AndNothingRuns` (replay and discard through the real dead-letter service: 404) and `::testJobOfAnotherOrganisationIsRefused` (run: 404, executeJob never) (phpunit); no saveObject or deleteObject in any of them
 
 #### Scenario: logs and events stay within the organisation
 - GIVEN call logs, synchronisation logs and events of organisations A and B

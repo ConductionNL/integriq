@@ -151,6 +151,36 @@ class SynchronizationTenantScopingTest extends TestCase {
 	}//end testDeadLetterOfAnotherOrganisationIsRefused()
 
 	/**
+	 * Replaying or discarding another organisation's dead letter, through the
+	 * real dead-letter service, answers 404 and re-runs nothing: the entry is
+	 * read with the organisation filter on, so it is not found.
+	 *
+	 * @spec openspec/specs/tenant-scoping/spec.md#scenario-a-user-of-organisation-a-cannot-run-or-change-organisation-bs-synchronisation
+	 *
+	 * @return void
+	 */
+	public function testReplayingAnotherOrganisationsDeadLetterIs404AndNothingRuns(): void {
+		$container = $this->createMock(originalClassName: \Psr\Container\ContainerInterface::class);
+		$container->expects($this->never())->method('get');
+
+		$controller = new SyncDeadLetterController(
+			appName: 'integriq',
+			request: $this->createMock(originalClassName: IRequest::class),
+			orObjectService: $this->objects,
+			syncItemDeadLetterService: new SyncItemDeadLetterService(
+				objectService: $this->objects,
+				containerInterface: $container,
+				logger: $this->createMock(originalClassName: LoggerInterface::class)
+			),
+			l: $this->l,
+			userSession: $this->session
+		);
+
+		$this->assertSame(expected: 404, actual: $controller->replay('uuid-b')->getStatus());
+		$this->assertSame(expected: 404, actual: $controller->discard('uuid-b')->getStatus());
+	}//end testReplayingAnotherOrganisationsDeadLetterIs404AndNothingRuns()
+
+	/**
 	 * Running or testing another organisation's job answers 404 and executes nothing.
 	 *
 	 * @return void
