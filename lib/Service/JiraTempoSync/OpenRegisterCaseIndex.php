@@ -87,18 +87,28 @@ final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex, TimeEntry
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
 	public function find(string $uuid): array|null {
-		try {
-			$found = $this->objectService->find(id: $uuid, _rbac: false, _multitenancy: false);
-		} catch (Throwable) {
-			return null;
-		}
-
+		$found = $this->stored(uuid: $uuid);
 		if ($found === null) {
 			return null;
 		}
 
 		return self::asArray(row: $found);
 	}//end find()
+
+	/**
+	 * The stored object, or null when it is missing or cannot be read.
+	 *
+	 * @param string $uuid The object uuid.
+	 *
+	 * @return mixed The object, or null.
+	 */
+	private function stored(string $uuid): mixed {
+		try {
+			return $this->objectService->find(id: $uuid, _rbac: false, _multitenancy: false);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end stored()
 
 	/**
 	 * {@inheritDoc}
@@ -122,20 +132,12 @@ final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex, TimeEntry
 	 * @return list<array<string, mixed>> The objects, each with its `id`.
 	 */
 	private function rows(array $filters): array {
-		$cases   = [];
-		$offset  = 0;
+		$cases  = [];
+		$offset = 0;
 		do {
-			$found = $this->objectService->findAll(
-				config: ['filters' => $filters, 'limit' => self::PAGE_SIZE, 'offset' => $offset],
-				_rbac: false,
-				_multitenancy: false
-			);
-			$rows  = self::rowsOf(found: $found);
-			$size  = count($rows);
-			foreach ($rows as $row) {
-				$cases[] = self::asArray(row: $row);
-			}
-
+			$rows = $this->page(filters: $filters, offset: $offset);
+			$size = count($rows);
+			array_push($cases, ...array_map(static fn (mixed $row): array => self::asArray(row: $row), $rows));
 			$offset += self::PAGE_SIZE;
 		} while ($size === self::PAGE_SIZE);
 
@@ -143,19 +145,25 @@ final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex, TimeEntry
 	}//end rows()
 
 	/**
-	 * The rows of a findAll answer.
+	 * One page of objects; a paged answer gives its `results`.
 	 *
-	 * @param mixed $found The answer.
+	 * @param array<string, string> $filters The filters.
+	 * @param int                   $offset  The first object of the page.
 	 *
-	 * @return array<int|string, mixed> The rows.
+	 * @return list<mixed> The rows.
 	 */
-	private static function rowsOf(mixed $found): array {
+	private function page(array $filters, int $offset): array {
+		$found = $this->objectService->findAll(
+			config: ['filters' => $filters, 'limit' => self::PAGE_SIZE, 'offset' => $offset],
+			_rbac: false,
+			_multitenancy: false
+		);
 		if (is_array($found) === true && isset($found['results']) === true) {
-			return (array)$found['results'];
+			$found = $found['results'];
 		}
 
-		return (array)$found;
-	}//end rowsOf()
+		return array_values((array)$found);
+	}//end page()
 
 	/**
 	 * One row as an array with its `id`.
