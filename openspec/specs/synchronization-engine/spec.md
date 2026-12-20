@@ -392,6 +392,7 @@ strategy/health/enablement.
 - **GIVEN** an authenticated user calls `POST .../synchronizations/{id}/run`
 - **WHEN** the controller resolves the synchronization by id
 - **THEN** `synchronize()` runs and the log/contract result is returned; a missing id returns 404 and a sync error returns 400 (with rate-limit headers when present).
+- @e2e exclude covered by `tests/Unit/Controller/SynchronizationsControllerActionsTest.php::testRunPassesTheRequestFlagsToTheEngine` (phpunit); run(sync-1) resolves the synchronization, calls synchronize() with the request's flags and answers 200 with its result; in the same file testRunRefusesWithoutAUserAndAnswers404ForAnUnknownSynchronization pins the 404, testAFailedRunWithoutARunRecordOmitsTheRunId the 400 and testAFailedRunPassesTheExceptionHeadersOn the rate-limit headers
 
 #### Scenario: ADR-019 provider lists contracts with metadata
 
