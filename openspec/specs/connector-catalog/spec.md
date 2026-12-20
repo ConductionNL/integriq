@@ -66,6 +66,7 @@ The system MUST assemble catalog entries from exactly one service, `CatalogRegis
 - WHEN the next `CatalogRegistryService` materialization repair-step run occurs
 - THEN a corresponding `catalog_item` object is created or updated
 - AND it appears on the Catalog page without any change to `CatalogItemCard.vue` or the manifest
+- @e2e exclude covered by tests/Unit/Service/CatalogRegistryServiceTest.php::testNewProviderAppearsWithoutCodeChange (phpunit)
 
 #### Scenario: Materialization is idempotent
 - GIVEN a `catalog_item` object already exists for the PDOK WMS adapter with a given slug
@@ -157,3 +158,4 @@ Integriq MUST list a dormant source template in its catalogue for the Peppol acc
 - GIVEN a developer adds a bookkeeping template whose slug has no category override
 - WHEN the unit tests run
 - THEN the catalogue category test fails and names the slug
+- @e2e exclude covered by tests/Unit/Service/CatalogRegistryServiceTest.php::testEveryBookkeepingTemplateHasABookkeepingCategory (phpunit)
