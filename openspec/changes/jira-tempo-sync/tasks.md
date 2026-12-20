@@ -13,7 +13,8 @@
 - [x] 2.3 Mapping Tempo worklog → humaniq TimeEntry, linked to the case by key, provenance (Tempo account, customer, WBSO attribute) as `worklog_provenance`, split over the cap as `humaniq_entry_ids` (REQ-JTS-005). Verify: PHPUnit.
   - `TempoWorklogMapper` (pure, no I/O), `tests/Unit/Service/JiraTempoSync/TempoWorklogMapperTest.php` against the importer's output on the same synthetic worklogs. The importer rounds hours to the cent per person-month; a sync sees a few worklogs, so it rounds per worklog (parts still add up). Wiring it into a synchronisation is 3.1.
 - [ ] 2.4 Mapping CRM, BEHEER and ISO projects → pipelinq, per `10b-crm-mapping.md` and `pipelines/crm.py`. Verify: PHPUnit.
-- [ ] 2.5 Mapping leave → humaniq, per `pipelines/leave.py`. Verify: PHPUnit.
+- [x] 2.5 Mapping leave → humaniq, per `pipelines/leave.py` (REQ-JTS-006). Verify: PHPUnit.
+  - `TempoLeaveMapper`, `tests/Unit/Service/JiraTempoSync/TempoLeaveMapperTest.php` against the importer's output. The Employee payload (`employee_payload`, with the Nextcloud uid lookup by e-mail) stays with 3.1, where the user lookup lives.
 - [ ] 2.6 Strippenkaarten → shillinq: waits on jira-migration `10c` (lane jira-strippenkaart-shillinq-1220). Not a stub until then.
 
 ## 3. Synchronisations
