@@ -85,26 +85,36 @@ class UwlrExportEnvelopeTranslator {
 	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-complete-pupil-export-payload-translates-to-a-valid-envelope
 	 */
 	public function translate(string $kenmerk, string $subtype, array $payload): string {
-		if (trim($kenmerk) === '') {
-			throw new UwlrEduVTranslationException(message: 'A UWLR export requires a non-empty kenmerk (correlation id).');
-		}
+		$guard = new ExportPayloadGuard(leakGuard: $this->leakGuard, envelopeLabel: 'a UWLR export');
+		$guard->assertKenmerk(kenmerk: $kenmerk);
 
+		$this->assertSubtype(subtype: $subtype);
+
+		return $guard->render(
+			envelope: new ExportEnvelope(rootName: 'UwlrExport', kenmerk: $kenmerk),
+			fields: self::REQUIRED_FIELDS,
+			payload: $payload,
+			headerText: ['subtype' => $subtype]
+		);
+	}//end translate()
+
+	/**
+	 * Refuse a subtype that is not `pupil`, `group` or `teacher`.
+	 *
+	 * @param string $subtype The requested subtype.
+	 *
+	 * @return void
+	 *
+	 * @throws UwlrEduVTranslationException When the subtype is unknown.
+	 *
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-a-complete-pupil-export-payload-translates-to-a-valid-envelope
+	 */
+	private function assertSubtype(string $subtype): void {
 		if (in_array($subtype, self::SUBTYPES, true) === false) {
 			throw new UwlrEduVTranslationException(
 				message: 'Unknown UWLR subtype "' . $subtype . '" — expected one of: ' . implode(', ', self::SUBTYPES) . '.'
 			);
 		}
 
-		$guard = new ExportPayloadGuard(leakGuard: $this->leakGuard, envelopeLabel: 'a UWLR export');
-		$guard->assertRequiredFields(fields: self::REQUIRED_FIELDS, payload: $payload);
-
-		$envelope = new ExportEnvelope(rootName: 'UwlrExport', kenmerk: $kenmerk);
-		$envelope->header()->addText(name: 'subtype', value: $subtype);
-		$envelope->stampMessageTime();
-		$envelope->addBody(fields: self::REQUIRED_FIELDS, payload: $payload);
-		$xml = $envelope->toXml();
-		$guard->assertNoUnresolvedPlaceholder(xml: $xml);
-
-		return $xml;
-	}//end translate()
+	}//end assertSubtype()
 }//end class
