@@ -7,9 +7,9 @@
 # $NC_URL, and this app enabled. Points the jira-cloud and tempo-cloud sources at a local fixture server, registers
 # dummy broker credentials (not tokens), runs JiraTempoSyncJob once as a dry run and twice for real, and prints the
 # run counts. Compare the written ids with tests/Unit/Service/JiraTempoSync/fixtures/convergence-ids.json.
-# WITH_CRM=1 also runs the CRM read (task 2.4) over fixtures/crm-objects.json; it needs pipelinq with a Sales and a
-# Service pipeline carrying the importer's stages (CrmPipelines::salesStages() / serviceStages()), and accounts whose
-# e-mail or display name match the fixture's users; compare the leads and tickets with that fixture's `built`.
+# WITH_CRM=1 also runs the CRM read (task 2.4) over fixtures/crm-objects.json; it needs pipelinq with its
+# crm-sales-and-service example set installed (occ openregister:example-set:install crm-sales-and-service), and
+# accounts whose e-mail or display name match the fixture's users; compare the leads and tickets with its `built`.
 #   NC_ROOT=~/nextcloud NC_URL=http://localhost:8080 bash tests/scripts/jira-tempo-live-run.sh
 set -euo pipefail
 NC_ROOT=${NC_ROOT:?Nextcloud root}
