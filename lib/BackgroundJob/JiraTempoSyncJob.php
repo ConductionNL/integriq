@@ -30,6 +30,7 @@ namespace OCA\Integriq\BackgroundJob;
 use OCA\Integriq\Service\JiraTempoSync\CrmRead;
 use OCA\Integriq\Service\JiraTempoSync\JiraTempoSyncRun;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookRegistration;
+use OCA\Integriq\Service\JiraTempoSync\TempoWebhookRegistration;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 use Psr\Log\LoggerInterface;
@@ -59,6 +60,7 @@ class JiraTempoSyncJob extends TimedJob {
 	 * @param LoggerInterface  $logger Logger for a failed run.
 	 * @param CrmRead|null     $crm    The CRM read (AQ, BEHEER, BKISS into pipelinq), off by default.
 	 * @param JiraWebhookRegistration|null $webhook Keeps the Jira webhook in step with the settings (REQ-JTS-008).
+	 * @param TempoWebhookRegistration|null $tempoWebhook Keeps the Tempo subscriptions in step with the settings (REQ-JTS-016).
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
@@ -68,6 +70,7 @@ class JiraTempoSyncJob extends TimedJob {
 		private readonly LoggerInterface $logger,
 		private readonly ?CrmRead $crm=null,
 		private readonly ?JiraWebhookRegistration $webhook=null,
+		private readonly ?TempoWebhookRegistration $tempoWebhook=null,
 	) {
 		parent::__construct(time: $time);
 
@@ -97,6 +100,15 @@ class JiraTempoSyncJob extends TimedJob {
 			}
 		} catch (Throwable $e) {
 			$this->logger->error('jira-tempo-sync.webhook.registration.failed', ['exception' => get_class($e)]);
+		}
+
+		try {
+			$tempo = $this->tempoWebhook?->ensure();
+			if ($tempo !== null) {
+				$this->logger->info('jira-tempo-sync.tempo-webhook.registration', $tempo);
+			}
+		} catch (Throwable $e) {
+			$this->logger->error('jira-tempo-sync.tempo-webhook.registration.failed', ['exception' => get_class($e)]);
 		}
 
 		try {

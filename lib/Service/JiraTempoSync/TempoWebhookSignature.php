@@ -30,13 +30,17 @@ use SensitiveParameter;
  * raw body followed by the `Tempo-Timestamp` header. A delivery without a valid
  * signature is refused before it is read.
  *
+ * Each subscription (one per event) has its own secret, so the stored value is
+ * a JSON object, event => secret (`TempoSecretWriter`); a delivery verifies when
+ * it is signed under any of them. A plain string is taken as the one secret.
+ *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-arrive-by-webhook-req-jts-016
  */
 final class TempoWebhookSignature {
 	/**
 	 * Constructor.
 	 *
-	 * @param string $secret The subscription's shared secret, resolved from the credential broker.
+	 * @param string $secret The stored secret, resolved from the credential broker.
 	 */
 	public function __construct(
 		#[SensitiveParameter]
@@ -57,10 +61,30 @@ final class TempoWebhookSignature {
 	public function verify(string $body, array $headers): bool {
 		$timestamp = trim($headers['Tempo-Timestamp'] ?? '');
 		$signature = strtolower(trim($headers['Tempo-Signature'] ?? ''));
-		if ($this->secret === '' || $timestamp === '' || $signature === '') {
+		if ($timestamp === '' || $signature === '') {
 			return false;
 		}
 
-		return hash_equals(hash_hmac('sha256', $body.$timestamp, $this->secret), $signature);
+		foreach ($this->secrets() as $secret) {
+			if (hash_equals(hash_hmac('sha256', $body.$timestamp, $secret), $signature) === true) {
+				return true;
+			}
+		}
+
+		return false;
 	}//end verify()
+
+	/**
+	 * The secrets in the stored value, empty ones left out.
+	 *
+	 * @return list<string> The secrets.
+	 */
+	private function secrets(): array {
+		$decoded = json_decode($this->secret, true);
+		if (is_array($decoded) === false) {
+			$decoded = [$this->secret];
+		}
+
+		return array_values(array_filter($decoded, static fn (mixed $secret): bool => is_string($secret) === true && $secret !== ''));
+	}//end secrets()
 }//end class

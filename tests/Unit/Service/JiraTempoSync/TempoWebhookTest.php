@@ -61,6 +61,19 @@ class TempoWebhookTest extends TestCase {
 	}//end testOnlyAValidSignatureVerifies()
 
 	/**
+	 * A stored JSON object holds one secret per subscription; any of them verifies.
+	 *
+	 * @return void
+	 */
+	public function testAnyStoredSubscriptionSecretVerifies(): void {
+		$signature = new TempoWebhookSignature(secret: '{"worklog.created":"s-1","worklog.updated":"s-2","worklog.deleted":""}');
+
+		self::assertTrue(condition: $signature->verify(body: self::BODY, headers: ['Tempo-Timestamp' => self::STAMP, 'Tempo-Signature' => hash_hmac('sha256', self::BODY.self::STAMP, 's-2')]));
+		self::assertFalse(condition: $signature->verify(body: self::BODY, headers: ['Tempo-Timestamp' => self::STAMP, 'Tempo-Signature' => hash_hmac('sha256', self::BODY.self::STAMP, '')]));
+		self::assertFalse(condition: $signature->verify(body: self::BODY, headers: ['Tempo-Timestamp' => self::STAMP, 'Tempo-Signature' => hash_hmac('sha256', self::BODY.self::STAMP, 's-3')]));
+	}//end testAnyStoredSubscriptionSecretVerifies()
+
+	/**
 	 * Worklog events name their worklog; plan events, junk and missing ids are not read.
 	 *
 	 * @return void
