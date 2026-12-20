@@ -176,6 +176,7 @@ write.
 - WHEN its fetch promise settles
 - THEN its save runs from the promise's `then()` callback without waiting for the other downloads to finish
 - AND the saved file carries its filename, tags, and publish state exactly as the sequential path produced
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testResolvedFetchIsSavedBeforeTheLastSiblingIsDispatched` and `tests/Unit/Service/SynchronizationServiceTest.php::testAConcurrentSaveKeepsTheFilenameTagsAndPublishStateOfTheSequentialPath` (phpunit); a save runs while siblings are still being dispatched, and three files with their own filename, tags/labels and published value hand FileService the same filename, tags and share flag, and publish the same files, on the concurrent path as on the sequential fetchFile() path
 
 #### Scenario: Saves are not run concurrently
 - GIVEN several file downloads resolve close together

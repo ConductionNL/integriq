@@ -2210,6 +2210,8 @@ HTML;
 			'sinks' => [],
 			'sinkPaths' => [],
 			'saved' => [],
+			'uploads' => [],
+			'published' => [],
 			'dispatched' => 0,
 		];
 
@@ -2222,11 +2224,20 @@ HTML;
 				$fileName = $upload->fileName;
 
 				$this->fetchRun['saved'][] = $fileName;
+				$this->fetchRun['uploads'][] = ['fileName' => $fileName, 'share' => $upload->share, 'tags' => $upload->tags];
 				$this->fetchRun['timeline'][] = 'save:' . $fileName;
 
 				if ($onSave !== null) {
 					$onSave($fileName);
 				}
+
+				return $this->createMock(\OCP\Files\File::class);
+			}
+		);
+
+		$fileService->method('publishFile')->willReturnCallback(
+			function ($object, $file) {
+				$this->fetchRun['published'][] = $file;
 
 				return $this->createMock(\OCP\Files\File::class);
 			}
@@ -2571,6 +2582,96 @@ HTML;
 			'a save must run while siblings are still being dispatched: ' . implode(' ', $timeline)
 		);
 	}//end testResolvedFetchIsSavedBeforeTheLastSiblingIsDispatched()
+
+	/**
+	 * ocon#111: a save run from a fetch promise's then() callback stores the file
+	 * with the filename, tags and publish state the sequential path gives it.
+	 *
+	 * Three files with their own metadata go through the concurrent path; the
+	 * same three then go through the sequential fetchFile() path. Both must hand
+	 * FileService the same filename, tags and share flag, and publish the same files.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-a-resolved-fetch-is-saved-via-the-then-pipeline
+	 */
+	public function testAConcurrentSaveKeepsTheFilenameTagsAndPublishStateOfTheSequentialPath(): void {
+		$this->arrangeAsyncFetchTransport();
+
+		$objectId = '11111111-2222-3333-4444-555555555555';
+		$config   = ['sourceConfiguration' => [], 'autoShare' => true];
+		$source   = ['_transient' => true, 'uuid' => 'source-uuid', 'location' => '', 'configuration' => []];
+		$files    = [
+			['endpoint' => '/attachment/0', 'filename' => 'besluit.pdf', 'tags' => ['openbaar'], 'published' => 'true'],
+			['endpoint' => '/attachment/1', 'filename' => 'bijlage.pdf', 'labels' => ['intern', 'openbaar'], 'published' => 'false'],
+			['endpoint' => '/attachment/2', 'published' => '2024-05-01T00:00:00+00:00'],
+		];
+
+		$method = new \ReflectionMethod(SynchronizationService::class, 'processMultipleFilesWithCleanup');
+		$method->setAccessible(true);
+		$method->invoke($this->service, new FileFetchRequest(source: $source, config: $config, endpoint: $files, objectId: $objectId, ruleId: 0));
+
+		$concurrentUploads   = $this->fetchRun['uploads'];
+		$concurrentPublished = $this->fetchRun['published'];
+		usort($concurrentUploads, fn (array $left, array $right) => strcmp($left['fileName'], $right['fileName']));
+		sort($concurrentPublished);
+
+		$this->assertSame(
+			[
+				['fileName' => 'besluit.pdf', 'share' => true, 'tags' => ['openbaar']],
+				['fileName' => 'bijlage.pdf', 'share' => true, 'tags' => ['intern', 'openbaar']],
+				['fileName' => 'doc-2.pdf', 'share' => false, 'tags' => []],
+			],
+			$concurrentUploads,
+			'each concurrent save must carry its own filename, tags and share flag'
+		);
+		$this->assertSame(['besluit.pdf', 'doc-2.pdf'], $concurrentPublished, 'files published true or with a date are published, false is not');
+
+		// The sequential path over the same three files.
+		$this->fetchRun['uploads']   = [];
+		$this->fetchRun['published'] = [];
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) {
+				$index = null;
+				$sink  = null;
+				foreach ($args as $arg) {
+					if (is_string($arg) === true && preg_match('#^/attachment/(\d+)$#', $arg, $match) === 1) {
+						$index = $match[1];
+					}
+
+					if (is_string($arg) === true && $arg !== '' && is_file($arg) === true) {
+						$sink = $arg;
+					}
+				}
+
+				if ($sink !== null) {
+					file_put_contents($sink, 'bytes-for-file-' . $index);
+				}
+
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(
+					['response' => ['body' => '', 'headers' => ['Content-Disposition' => 'attachment; filename="doc-' . $index . '.pdf"']]]
+				);
+
+				return $callLog;
+			}
+		);
+
+		$fetchFile = new \ReflectionMethod(SynchronizationService::class, 'fetchFile');
+		$fetchFile->setAccessible(true);
+		$request = new FileFetchRequest(source: $source, config: $config, endpoint: '', objectId: $objectId, ruleId: 0);
+		$items   = [
+			new FileFetchItem(endpoint: '/attachment/0', objectId: $objectId, filename: 'besluit.pdf', tags: ['openbaar'], published: 'true'),
+			new FileFetchItem(endpoint: '/attachment/1', objectId: $objectId, filename: 'bijlage.pdf', tags: ['intern', 'openbaar'], published: 'false'),
+			new FileFetchItem(endpoint: '/attachment/2', objectId: $objectId, published: '2024-05-01T00:00:00+00:00'),
+		];
+		foreach ($items as $item) {
+			$fetchFile->invoke($this->service, $request, $item);
+		}
+
+		$this->assertSame($this->fetchRun['uploads'], $concurrentUploads, 'the concurrent saves must equal the sequential ones');
+		$this->assertSame($this->fetchRun['published'], $concurrentPublished, 'the concurrent path must publish what the sequential one publishes');
+	}//end testAConcurrentSaveKeepsTheFilenameTagsAndPublishStateOfTheSequentialPath()
 
 	/**
 	 * ocon#111: saves are pipelined but NOT parallel. PHP is single-threaded and
