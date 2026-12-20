@@ -169,7 +169,7 @@ final class JiraIssueCaseMapper {
 			],
 			'identifier'  => $key,
 			'title'       => $title,
-			'description' => (new AdfText())->plain(node: ($fields['description'] ?? null)),
+			'description' => (new AdfMarkdown())->markdown(node: ($fields['description'] ?? null)),
 			'caseType'    => $caseType,
 			'tags'        => (new JiraCaseTags())->tags(fields: $fields),
 			'properties'  => $properties,

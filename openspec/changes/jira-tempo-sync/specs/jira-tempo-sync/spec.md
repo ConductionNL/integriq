@@ -92,7 +92,7 @@ A Jira issue MUST become a `conduction-issues` Issue case as the importer's case
 
 ### Requirement: Cases carry Jira's data natively (REQ-JTS-009)
 
-Jira labels, every component (`component:<name>`), the status (`jira-status:<name>`), the resolution (`jira-resolution:<name>`) and the non-default values of Security, Quality, Bron and WBSO MUST be native case tags, never a JSON-text property. Created, resolved (closed issues only) and due dates MUST be `startDate`, `endDate` and `plannedEndDate`. A new case MUST start with publication state `nog-niet`; an update MUST keep the stored publication state, which publishing owns.
+Jira labels, every component (`component:<name>`), the status (`jira-status:<name>`), the resolution (`jira-resolution:<name>`) and the non-default values of Security, Quality, Bron and WBSO MUST be native case tags, never a JSON-text property. The description MUST be Markdown. Created, resolved (closed only) and due dates MUST be `startDate`, `endDate`, `plannedEndDate`. A new case MUST start with publication state `nog-niet`; an update MUST keep the stored publication state, which publishing owns.
 
 #### Scenario: A re-read keeps a published case published
 @e2e exclude a data mapping; covered by PHPUnit (KeptFieldsTest)
