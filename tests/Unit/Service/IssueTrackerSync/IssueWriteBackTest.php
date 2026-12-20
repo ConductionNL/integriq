@@ -52,7 +52,7 @@ use RuntimeException;
 /**
  * REQ-ITS-005 (which changes write back) and REQ-ITS-007 (an inbound save is not answered).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class IssueWriteBackTest extends TestCase {
 	use SyncStateDoubles;

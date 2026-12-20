@@ -26,7 +26,7 @@ use JsonException;
 /**
  * Design D1 of issue-tracker-sync: only this class and the adapter know GitHub's payload shape.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class GitHubIssueMapper {
 
@@ -54,7 +54,7 @@ final class GitHubIssueMapper {
 	 *
 	 * @throws InvalidArgumentException When the body is not a GitHub event object.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function parseEvent(array $headers, string $body): ?TrackerEvent {
 		$headers = array_change_key_case(array: $headers, case: CASE_LOWER);
@@ -77,7 +77,7 @@ final class GitHubIssueMapper {
 	 *
 	 * @throws InvalidArgumentException When the body is not a JSON object.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function decode(string $body): array {
 		try {
@@ -101,7 +101,7 @@ final class GitHubIssueMapper {
 	 *
 	 * @return TrackerEvent The event.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function event(array $payload, array $envelope): TrackerEvent {
 		[$comment, $link] = $this->commentOf(kind: $envelope['kind'], payload: $payload);
@@ -126,7 +126,7 @@ final class GitHubIssueMapper {
 	 *
 	 * @return TrackerIssue|null The issue.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function eventIssue(array $payload): ?TrackerIssue {
 		$repository = (string) ($payload['repository']['full_name'] ?? '');
@@ -145,7 +145,7 @@ final class GitHubIssueMapper {
 	 *
 	 * @return array{0: string|null, 1: string|null} The text and the link, both null for another kind.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function commentOf(string $kind, array $payload): array {
 		if ($kind !== 'comment' || is_array(value: $payload['comment'] ?? null) === false) {
@@ -163,7 +163,7 @@ final class GitHubIssueMapper {
 	 *
 	 * @return TrackerIssue The issue.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function toIssue(string $repository, array $row): TrackerIssue {
 		$values = [
@@ -188,7 +188,7 @@ final class GitHubIssueMapper {
 	 *
 	 * @return string|null The string, or null.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function optional(mixed $value): ?string {
 		if ($value === null || is_scalar(value: $value) === false) {
@@ -206,7 +206,7 @@ final class GitHubIssueMapper {
 	 *
 	 * @return list<string> The names.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function names(mixed $items, string $key): array {
 		$names = [];

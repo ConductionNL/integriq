@@ -171,7 +171,7 @@ final class WebhookProfiles implements WebhookProfilesInterface {
 	 *
 	 * @return WebhookProfile
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public static function githubIssues(): WebhookProfile {
 		return new WebhookProfile(

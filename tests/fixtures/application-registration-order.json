@@ -451,5 +451,6 @@
 	"context.registerService(OCA\\OpenRegister\\AppHost\\Service\\GenericActionAuthService, closure, bool)",
 	"context.registerCapability(OCA\\Integriq\\AppInfo\\Capabilities)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\Script\\ScriptRunnerInterface, OCA\\Integriq\\Service\\Script\\ScriptRunnerClient)",
-	"context.registerServiceAlias(OCA\\OpenRegister\\Contract\\RegisterSlugResolverInterface, OCA\\OpenRegister\\Service\\RegisterSlugResolver)"
+	"context.registerServiceAlias(OCA\\OpenRegister\\Contract\\RegisterSlugResolverInterface, OCA\\OpenRegister\\Service\\RegisterSlugResolver)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\OutboundContentGuard\\DenylistSource, OCA\\Integriq\\Service\\OutboundContentGuard\\RegisterDenylistSource)"
 ]

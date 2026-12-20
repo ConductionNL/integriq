@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * that issue. The save and the object event it fires run in the same request, so a request-wide
  * marker is enough (held statically, so every instance sees it); the stored hashes of task 4.2 cover the writes that come back later.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
  */
 final class InboundWriteGuard {
 	/**
@@ -44,7 +44,7 @@ final class InboundWriteGuard {
 	 *
 	 * @template T
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function during(callable $write): mixed {
 		self::$depth++;
@@ -60,7 +60,7 @@ final class InboundWriteGuard {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function active(): bool {
 		return self::$depth > 0;

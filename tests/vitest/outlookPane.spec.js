@@ -259,6 +259,26 @@ describe('Pane', () => {
 		expect(root.textContent).toContain(STRINGS.notAllowed)
 	})
 
+	it('keeps saying the sign-in failed after it offers sign-in again', async () => {
+		const root = paneElement()
+		const fetch = vi.fn(async () => {
+			throw new Error('offline')
+		})
+		const pane = new Pane(root, {
+			fetch,
+			office: fakeOffice({ credential: null }),
+			here: HERE,
+		})
+		await pane.signIn()
+		// The status line itself: root.textContent also holds the config JSON.
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe(STRINGS.failed)
+		expect(
+			[...root.querySelectorAll('button')].map((b) => b.textContent),
+		).toEqual([STRINGS.signIn])
+	})
+
 	it('signs out when the app password no longer works', async () => {
 		const root = paneElement()
 		const office = fakeOffice()

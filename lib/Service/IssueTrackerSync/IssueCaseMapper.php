@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * the tracker fields of dossiq's conduction-issues package). Assignees go through the user map; an
  * unmapped login is kept as the login and reported, so the caller can log it (REQ-ITS-003).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class IssueCaseMapper {
 
@@ -42,7 +42,7 @@ final class IssueCaseMapper {
 	 *
 	 * @return string Such as `github:example-org/example-repo#42`.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public function referenceFor(string $adapter, TrackerIssue $issue): string {
 		return $adapter.':'.strtolower($issue->repository).'#'.$issue->number;
@@ -63,7 +63,7 @@ final class IssueCaseMapper {
 	 *
 	 * @return array{fields: array<string, mixed>, unmapped: list<string>} The fields, and the logins no user maps.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function caseFor(TrackerIssue $issue, CaseContext $context): array {
 		[$assignees, $unmapped] = self::assigneesOf(issue: $issue, config: $context->config);
@@ -135,7 +135,7 @@ final class IssueCaseMapper {
 	 *
 	 * @return list<array<string, string>>
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private static function properties(array $values, CaseContext $context): array {
 		$kept = self::ownEntries(current: $context->current);
@@ -187,7 +187,7 @@ final class IssueCaseMapper {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function trackerStatus(TrackerIssue $issue): string {
 		if ($issue->state === 'closed') {

@@ -32,7 +32,7 @@ use OCA\OpenRegister\Service\ObjectService;
  * Finds and writes the cases of the issue-tracker sync through OpenRegister's ObjectService, the
  * same route the form-destination writes into dossiq take.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	/**
@@ -42,7 +42,7 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 * @param NoteWriterInterface $notes         OpenRegister's note writer.
 	 * @param InboundWriteGuard   $guard         Marks the saves as inbound, so they are not written back.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
@@ -59,7 +59,7 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 *
 	 * @return array<string, mixed>|null The case, with its `id` and `_updated` (the epoch of its last change), or null when none exists.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function findByReference(IssueSyncConfig $config, string $reference): ?array {
 		$filters = ['register' => $config->register, 'schema' => $config->schema, IssueCaseMapper::REFERENCE_PROPERTY => $reference];
@@ -86,7 +86,7 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 *
 	 * @return string The case id.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function save(IssueSyncConfig $config, array $case): string {
 		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $config->register, schema: $config->schema), uuid: $case['id']);
@@ -106,7 +106,7 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 *
 	 * @return array<string, mixed> The object to save.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function withStored(?string $caseId, array $fields): array {
 		if ($caseId === null) {
@@ -129,7 +129,7 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function addNote(string $caseId, array $note): void {
 		$draft = new NoteDraft(objectUuid: $caseId, message: $note['message']);
@@ -150,7 +150,7 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 *
 	 * @return string|null The reference.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function referenceOf(string $caseId): ?string {
 		$case      = $this->objectService->find(id: $caseId, _rbac: false, _multitenancy: false);

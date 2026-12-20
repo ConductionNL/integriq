@@ -27,7 +27,7 @@ use OCP\IAppConfig;
  * One app-config JSON map, repository (lower case) to an ISO 8601 UTC time. A repository with no
  * cursor has not been polled yet, so its next poll is the first backfill (REQ-ITS-004).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class PollCursors {
 
@@ -53,7 +53,7 @@ final class PollCursors {
 	 *
 	 * @return string|null The ISO 8601 UTC time, or null before the first complete fetch.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function get(string $repository): ?string {
 		$cursor = ($this->all()[strtolower($repository)] ?? null);
@@ -72,7 +72,7 @@ final class PollCursors {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function set(string $repository, string $cursor): void {
 		$all = $this->all();

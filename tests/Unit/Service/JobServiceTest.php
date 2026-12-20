@@ -879,7 +879,7 @@ class JobServiceTest extends TestCase {
 				 * @return array The result.
 				 */
 				public function run(array $args): array {
-					$this->observed[] = \OCA\OpenRegister\Service\SystemOperationContext::isActive();
+					$this->observed[] = (new \OCA\OpenRegister\Service\SystemOperationContext())->isActive();
 					return ['level' => 'SUCCESS'];
 				}
 			}

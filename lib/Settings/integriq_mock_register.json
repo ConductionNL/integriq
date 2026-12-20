@@ -13818,6 +13818,39 @@
         "builtAt": "2026-03-03T09:00:00+00:00",
         "deliveredAt": "2026-03-03T09:00:00+00:00",
         "migratedFrom": "Voorbeeld Migratedfrom 3"
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-gemeente-voorbeeldstad"
+        },
+        "name": "Gemeente Voorbeeldstad",
+        "type": "client_name",
+        "active": true,
+        "note": "Voorbeeld: een klant wiens naam niet in een gepubliceerd issue mag staan."
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-piet-voorbeeld"
+        },
+        "name": "Piet Voorbeeld",
+        "type": "person_name",
+        "active": true,
+        "note": "Voorbeeld: een contactpersoon bij een klant."
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "outbound_denylist_entry",
+          "slug": "outbound-denylist-entry-testdorp-bv"
+        },
+        "name": "Testdorp B.V.",
+        "type": "client_name",
+        "active": false,
+        "note": "Voorbeeld: een oud-klant, bewaard maar niet meer gecontroleerd."
       }
     ]
   }

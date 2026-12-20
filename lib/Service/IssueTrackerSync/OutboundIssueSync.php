@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * its `labels` property becomes the label set. A status with no mapping leaves the state alone and
  * is logged. A dry run logs the planned write and calls nothing.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class OutboundIssueSync {
 	/**
@@ -53,7 +53,7 @@ final class OutboundIssueSync {
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function writeBack(OutboundTarget $target, array $change): array {
 		$config = $target->config;
@@ -98,7 +98,7 @@ final class OutboundIssueSync {
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function postComment(OutboundTarget $target, array $comment): bool {
 		if ($target->config->inScope(repository: $comment['repository']) === false) {

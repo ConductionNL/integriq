@@ -36,8 +36,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Inbound events against an in-memory case store, with the recorded GitHub payloads.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class InboundIssueSyncTest extends TestCase {
 	use SyncStateDoubles;
@@ -62,6 +62,13 @@ final class InboundIssueSyncTest extends TestCase {
 	 * @var array<string, mixed>
 	 */
 	private array $cache = [];
+
+	/**
+	 * The sync state's app-config values, shared by every sync a test builds.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $stateValues = [];
 
 	/**
 	 * Parse one recorded payload.
@@ -148,7 +155,7 @@ final class InboundIssueSyncTest extends TestCase {
 		$factory = $this->createMock(originalClassName: ICacheFactory::class);
 		$factory->method('createDistributed')->willReturn($cache);
 
-		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory), state: $this->syncState());
+		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory), state: $this->syncState(values: $this->stateValues));
 	}//end sync()
 
 	/**
@@ -211,6 +218,47 @@ final class InboundIssueSyncTest extends TestCase {
 	}//end testALaterEventUpdatesTheSameCase()
 
 	/**
+	 * The `opened` webhook of an issue the sync just published, replayed between the create and
+	 * the save of the case's link, creates no second case; once the link is saved the next event
+	 * updates that one case (REQ-ITS-010, race between create and save).
+	 *
+	 * @return void
+	 */
+	public function testTheWebhookOfAJustPublishedIssueCreatesNoSecondCase(): void {
+		$sync = $this->sync();
+		// What CasePublisher records the moment GitHub answers the create.
+		$this->syncState(values: $this->stateValues)->published()->record(caseId: 'case-published', issue: ['reference' => 'github:example-org/example-repo#42']);
+
+		$opened = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-opened'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::SKIPPED, actual: $opened->result);
+		$this->assertSame(expected: 'case-published', actual: $opened->caseId);
+		$this->assertSame(expected: [], actual: $this->cases, message: 'no second case');
+
+		// The runner's save lands: the case carries the link.
+		$this->cases['case-published'] = ['caseType' => 'conduction-issue', 'externalReference' => 'github:example-org/example-repo#42', 'properties' => []];
+		$closed = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.closed.json', delivery: 'd-closed'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::UPDATED, actual: $closed->result);
+		$this->assertSame(expected: 'case-published', actual: $closed->caseId);
+		$this->assertCount(expectedCount: 1, haystack: $this->cases);
+	}//end testTheWebhookOfAJustPublishedIssueCreatesNoSecondCase()
+
+	/**
+	 * An issue the sync did not publish still becomes a case: the marker is per issue.
+	 *
+	 * @return void
+	 */
+	public function testAnotherIssueIsNotHeldByAPublishedOne(): void {
+		$sync = $this->sync();
+		$this->syncState(values: $this->stateValues)->published()->record(caseId: 'case-published', issue: ['reference' => 'github:example-org/example-repo#7']);
+
+		$outcome = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::CREATED, actual: $outcome->result);
+	}//end testAnotherIssueIsNotHeldByAPublishedOne()
+
+	/**
 	 * An issue outside the scope is left alone.
 	 *
 	 * @return void
@@ -263,7 +311,7 @@ final class InboundIssueSyncTest extends TestCase {
 	/**
 	 * A dry run plans the write and makes none.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
 	 *
 	 * @return void
 	 */

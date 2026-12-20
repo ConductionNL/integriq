@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * are compared (design D2). The issue's names are used on both sides: the case's `description` is
  * `body`, and its `labels` tracker property (a JSON list) is `labels`. Pure.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
  */
 final class IssueCaseFields {
 
@@ -36,7 +36,7 @@ final class IssueCaseFields {
 	 *
 	 * @return array{title: string, body: string, labels: list<string>} The values.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function ofIssue(TrackerIssue $issue): array {
 		return ['title' => $issue->title, 'body' => $issue->body, 'labels' => self::labels(list: $issue->labels)];
@@ -49,7 +49,7 @@ final class IssueCaseFields {
 	 *
 	 * @return array{title: string, body: string, labels: list<string>} The values.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function ofCase(array $stored): array {
 		$labels = json_decode((string) self::property(properties: ($stored['properties'] ?? []), name: 'labels'), true);
@@ -69,7 +69,7 @@ final class IssueCaseFields {
 	 *
 	 * @return array<string, mixed> The fields with the case's value.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function keep(array $fields, array $kept): array {
 		if ($kept['field'] === 'labels') {
@@ -93,7 +93,7 @@ final class IssueCaseFields {
 	 *
 	 * @return boolean True when nothing differs.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function unchanged(array $stored, array $fields): bool {
 		foreach (['title', 'description', 'caseType', IssueCaseMapper::REFERENCE_PROPERTY] as $name) {

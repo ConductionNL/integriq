@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * The result of applying one inbound event: what happened, to which case, and the logins no user
  * maps. The run log of REQ-ITS-009 counts these.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class InboundOutcome {
 	public const CREATED      = 'created';
@@ -75,7 +75,7 @@ final class InboundOutcome {
 	 *
 	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(array $values) {
 		$this->result = (string) ($values['result'] ?? '');

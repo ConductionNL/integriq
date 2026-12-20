@@ -33,7 +33,7 @@ use Throwable;
  * its own (REQ-GHA-001). The value is handed to the token provider and never
  * logged; an error names the problem, never the secret (REQ-ITS-002).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-a-github-app-connection-is-one-shared-credential-req-gha-001
  */
 final class GitHubAppCredentialReader {
@@ -56,7 +56,7 @@ final class GitHubAppCredentialReader {
 	 *
 	 * @throws RuntimeException When the broker is missing, refuses, or the secret is not an App credential.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function read(string $credentialId): array {
 		try {
@@ -82,7 +82,7 @@ final class GitHubAppCredentialReader {
 	 *
 	 * @throws RuntimeException When a field is missing.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public static function decode(string $secret): array {
 		$decoded = json_decode($secret, true);

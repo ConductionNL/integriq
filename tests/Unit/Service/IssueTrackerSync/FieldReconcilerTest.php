@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Per-field reconciliation: one side copied, the later write wins, the loser kept.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
  */
 final class FieldReconcilerTest extends TestCase {
 	/**
