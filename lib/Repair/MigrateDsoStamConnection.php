@@ -139,7 +139,7 @@ class MigrateDsoStamConnection implements IRepairStep {
 	 * @return mixed What the write returns.
 	 */
 	private function runAsSystem(callable $operation): mixed {
-		return ($this->systemWrite ?? new SystemWrite())->run(what: 'the DSO connection migration', operation: $operation);
+		return $this->systemWrite->run(what: 'the DSO connection migration', operation: $operation);
 
 	}//end runAsSystem()
 

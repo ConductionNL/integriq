@@ -497,6 +497,6 @@ class ConnectionStore implements ConnectionStoreInterface {
 		// context was absent, which ran the identical write as whoever was
 		// signed in and returned the same value, so nothing distinguished it
 		// from having elevated. SystemWrite throws instead.
-		return ($this->systemWrite ?? new SystemWrite())->run(what: 'a connection registry write', operation: $operation);
+		return $this->systemWrite->run(what: 'a connection registry write', operation: $operation);
 	}//end asSystem()
 }//end class

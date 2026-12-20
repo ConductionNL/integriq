@@ -101,7 +101,7 @@ class DocumentGenerationStatusJob extends TimedJob {
 		// system (decision 25 Nov 2026: integriq jobs without a userId run in
 		// OpenRegister's SystemOperationContext). As 'Anonymous' OpenRegister
 		// refused the job's source, and no queued render ever settled.
-		($this->systemWrite ?? new SystemWrite())->run(
+		$this->systemWrite->run(
 			what: 'the document generation status sweep',
 			operation: function (): void {
 				foreach (['queued', 'unreachable'] as $status) {

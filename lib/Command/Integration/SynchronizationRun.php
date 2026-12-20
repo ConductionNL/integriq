@@ -106,7 +106,7 @@ class SynchronizationRun extends IntegrationCommand {
 		$test = ($input->getOption('test') === true);
 		try {
 			$force  = ($input->getOption('force') === true);
-			$result = ($this->systemWrite ?? new SystemWrite())->run(
+			$result = $this->systemWrite->run(
 				what: 'an occ synchronization run',
 				operation: fn (): ?array => $this->synchronization->synchronize(
 					synchronization: $synchronization,

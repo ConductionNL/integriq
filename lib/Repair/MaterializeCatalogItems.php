@@ -141,7 +141,7 @@ class MaterializeCatalogItems implements IRepairStep {
 
 		// 🔴 NO FALLBACK. See SystemWrite: the else branch here ran the same
 		// upsert as the acting user and reported the same count.
-		$upserted = ($this->systemWrite ?? new SystemWrite())->run(what: 'materialising catalog items', operation: $materialise);
+		$upserted = $this->systemWrite->run(what: 'materialising catalog items', operation: $materialise);
 
 		$output->info('Integriq: materialized ' . $upserted . ' of ' . count($entries) . ' catalog_item entries.');
 

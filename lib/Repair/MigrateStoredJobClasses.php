@@ -304,7 +304,7 @@ class MigrateStoredJobClasses implements IRepairStep {
 		// 🔴 NO FALLBACK. A repair step that silently migrates stored job
 		// classes as the acting user rewrites rows with the wrong principal
 		// recorded, during an upgrade, when nobody is watching a screen.
-		return ($this->systemWrite ?? new SystemWrite())->run(what: 'the stored job class migration', operation: $migrate);
+		return $this->systemWrite->run(what: 'the stored job class migration', operation: $migrate);
 	}//end runAsSystem()
 
 	/**

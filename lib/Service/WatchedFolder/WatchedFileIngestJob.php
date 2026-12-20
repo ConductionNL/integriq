@@ -83,7 +83,7 @@ class WatchedFileIngestJob extends QueuedJob {
 			// run in OpenRegister's SystemOperationContext). Without it OpenRegister
 			// refused the synchronization contract to 'Anonymous' after the target
 			// object was written, and the file never left the watched folder.
-			($this->systemWrite ?? new SystemWrite())->run(
+			$this->systemWrite->run(
 				what: 'a watched file ingest',
 				operation: fn (): string => $this->service->ingest(synchronizationId: $synchronizationId, fileId: $fileId)
 			);

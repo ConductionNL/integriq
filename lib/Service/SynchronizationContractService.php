@@ -318,7 +318,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		// no context, mm:EVENT-DISPATCH was still the single largest remaining
 		// cost of a 374-record sync — 6,866ms — spent dispatching events for rows
 		// nothing subscribes to.
-		$saved = ($this->systemWrite ?? new SystemWrite())->run(
+		$saved = $this->systemWrite->run(
 			what: 'a synchronization contract',
 			operation: fn (): mixed => $this->orObjectService->saveObject(
 				object: $object,
@@ -388,7 +388,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 		}
 
 		try {
-			$saved = ($this->systemWrite ?? new SystemWrite())->run(
+			$saved = $this->systemWrite->run(
 				what: 'a new synchronization contract',
 				operation: fn (): mixed => $this->orObjectService->saveObject(
 					object: $object,
@@ -458,7 +458,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 			return [];
 		}
 
-		return ($this->systemWrite ?? new SystemWrite())->run(
+		return $this->systemWrite->run(
 			what: 'a batch of synchronization contracts',
 			operation: fn (): array => $this->orObjectService->saveObjects(
 				objects: $rows,

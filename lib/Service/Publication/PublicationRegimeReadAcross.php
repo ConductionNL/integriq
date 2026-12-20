@@ -163,7 +163,7 @@ class PublicationRegimeReadAcross {
 	 */
 	private function write(string $target, array $data): bool {
 		try {
-			($this->systemWrite ?? new SystemWrite())->run(
+			$this->systemWrite->run(
 				what: 'a publication regime read-across',
 				operation: fn () => $this->objectService->saveObject(
 					object: $data,

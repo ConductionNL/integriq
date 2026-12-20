@@ -109,7 +109,7 @@ class WebhookTrustMigrator implements WebhookTrustMigratorInterface {
 			'userId' => '',
 		];
 
-		($this->systemWrite ?? new SystemWrite())->run(
+		$this->systemWrite->run(
 			what: 'the ' . $profile->label . ' connection migration',
 			operation: fn () => $this->objectService->saveObject(
 				object: $consumer,

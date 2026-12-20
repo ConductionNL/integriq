@@ -43,7 +43,6 @@ namespace OCA\Integriq\Service;
 
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
-use ReflectionMethod;
 
 /**
  * Runs a declared system write, or refuses to run it at all.
@@ -153,12 +152,12 @@ final class SystemWrite {
 			return [$context, 'run'];
 		}
 
-		// OpenRegister from before the contract: its run() is static there.
-		if (class_exists(self::CONTEXT) === true
-			&& method_exists(self::CONTEXT, 'run') === true
-			&& (new ReflectionMethod(self::CONTEXT, 'run'))->isStatic() === true
-		) {
-			return [self::CONTEXT, 'run'];
+		// OpenRegister from before the contract: its run() is static there. Where
+		// run() is an instance method the pair is not callable, and only the
+		// contract above can elevate.
+		$legacy = [self::CONTEXT, 'run'];
+		if (class_exists(self::CONTEXT) === true && is_callable($legacy) === true) {
+			return $legacy;
 		}
 
 		return null;

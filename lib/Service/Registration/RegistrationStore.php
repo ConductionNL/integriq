@@ -156,7 +156,7 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 */
 	public function saveRecord(array $data, ?string $uuid = null): string {
 		$payload = array_filter($data, static fn (mixed $value): bool => $value !== null);
-		$saved   = ($this->systemWrite ?? new SystemWrite())->run(
+		$saved   = $this->systemWrite->run(
 			what: 'a registration record write',
 			operation: fn () => $this->objectService->saveObject(
 				object: $payload,
@@ -176,7 +176,7 @@ class RegistrationStore implements RegistrationStoreInterface {
 	 * @return array<int,array{uuid:string,data:array<string,mixed>}>
 	 */
 	private function rows(string $schema, array $filters): array {
-		$result = ($this->systemWrite ?? new SystemWrite())->run(
+		$result = $this->systemWrite->run(
 			what: 'a registration target read',
 			operation: fn () => $this->objectService->findAll(
 				config: ['filters' => ['register' => self::REGISTER, 'schema' => $schema] + $filters, 'limit' => self::READ_LIMIT],

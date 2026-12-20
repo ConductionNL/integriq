@@ -104,7 +104,7 @@ class CatalogStatusRefresher {
 			}
 
 			$data['status'] = $status;
-			($this->systemWrite ?? new SystemWrite())->run(
+			$this->systemWrite->run(
 				what: 'refreshing a catalog card status',
 				operation: fn () => $this->objectService->saveObject(
 					object: $data,

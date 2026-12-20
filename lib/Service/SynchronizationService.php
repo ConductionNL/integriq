@@ -7105,7 +7105,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		);
 
 		if (($write->sourceConfig['events'] ?? true) === false) {
-			return ($this->systemWrite ?? new SystemWrite())->run(what: 'a synchronised target object', operation: $writeTarget);
+			return $this->systemWrite->run(what: 'a synchronised target object', operation: $writeTarget);
 		}
 
 		return $writeTarget();
@@ -7662,7 +7662,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		);
 
 		if ($group['events'] === false) {
-			$bulkResult = ($this->systemWrite ?? new SystemWrite())->run(what: 'a batch of synchronised target objects', operation: $writeBatch);
+			$bulkResult = $this->systemWrite->run(what: 'a batch of synchronised target objects', operation: $writeBatch);
 		} else {
 			$bulkResult = $writeBatch();
 		}

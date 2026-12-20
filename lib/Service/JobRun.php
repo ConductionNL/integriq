@@ -115,7 +115,7 @@ final class JobRun {
 			return $action->run($arguments);
 		}
 
-		return ($this->systemWrite ?? new SystemWrite())->run(
+		return $this->systemWrite->run(
 			what: sprintf('scheduled job %s', $this->job->getUuid()),
 			operation: static fn (): mixed => $action->run($arguments)
 		);
