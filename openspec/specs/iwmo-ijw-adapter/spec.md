@@ -207,6 +207,7 @@ SHA-256-hashed before the record is saved, consistent with
 - WHEN `sendBericht()` runs
 - THEN the envelope handed to the provider SHALL contain the raw BSN
 - AND the persisted `iwmo_ijw_message` record SHALL contain only a SHA-256 hash of it, never the raw value
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjwSyncServiceTest.php::testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash` (phpunit); a toewijzing with BSN 999995571 hands the provider an envelope containing it, and the persisted iwmo_ijw_message holds its SHA-256 bsnHash and the raw value nowhere
 
 ### Requirement: The retour acts as the iWMO and iJW connection's account (REQ-020)
 

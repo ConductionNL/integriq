@@ -159,6 +159,7 @@ SHA-256-hashed before the record is saved.
 - WHEN `sendMelding()` runs
 - THEN the envelope handed to the provider SHALL contain the raw BSN
 - AND the persisted `verzuim_message` record SHALL contain only a SHA-256 hash of it
+- @e2e exclude covered by `tests/Unit/Service/VerzuimloketServiceTest.php::testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash` (phpunit); an eerste-melding with BSN 999999990 hands the provider an envelope containing it, and the persisted verzuim_message holds its SHA-256 bsnHash and the raw value nowhere
 
 ### Requirement: The retour acts as the Verzuimloket connection's account (REQ-020)
 
