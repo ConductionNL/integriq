@@ -391,6 +391,8 @@ class EudiCredentialOfferServiceTest extends TestCase {
 	 * second exchange of the same code is rejected as invalid_grant (atomic
 	 * consume-on-read replay rejection, REQ-EUDI-006).
 	 *
+	 * @spec openspec/specs/eudi-wallet-credential-issuance/spec.md#scenario-a-valid-pre-authorized-code-exchanges-for-exactly-one-access-token
+	 *
 	 * @return void
 	 */
 	public function testTokenExchangeIsSingleUseAtomicReplayRejection(): void {

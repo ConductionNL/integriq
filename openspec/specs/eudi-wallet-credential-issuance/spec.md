@@ -70,6 +70,7 @@ of a rotated-out keypair MUST be discarded, not archived.
   ciphertext, never the raw PEM
 - **AND** the response returned to the admin SHALL contain only the public
   key and its `kid` fingerprint
+- @e2e exclude covered by `tests/Unit/Service/EudiIssuerKeyServiceTest.php::testGeneratedKeyIsEncryptedAtRestAndResponseHasNoPrivateMaterial` (phpunit); the stored blob holds only the ICrypto ciphertext, no PRIVATE KEY PEM, and generateKey answers kid and public key only
 
 #### Scenario: rotation keeps previously-issued credentials verifiable
 
@@ -82,6 +83,7 @@ of a rotated-out keypair MUST be discarded, not archived.
   against the archived public key
 - **AND** the archived key's private key material SHALL NOT be retrievable
   through any endpoint
+- @e2e exclude covered by `tests/Unit/Service/EudiIssuerKeyServiceTest.php::testACredentialSignedBeforeRotationVerifiesAgainstTheArchivedKey` (phpunit); a JWS signed before rotation verifies against the archived key resolved by its kid and not against the new key; no JWKS entry has d
 
 #### Scenario: no organisation context falls back to a single default key, not a silent skip
 
@@ -213,6 +215,7 @@ rate-limited to prevent brute-force.
 - **THEN** the first request SHALL return HTTP 200 with an `access_token`
   and `c_nonce`
 - **AND** the second request SHALL return HTTP 400 `invalid_grant`
+- @e2e exclude covered by `tests/Unit/Service/EudiCredentialOfferServiceTest.php::testTokenExchangeIsSingleUseAtomicReplayRejection` (phpunit); the first exchange answers access_token and c_nonce, the replay is refused invalid_grant (the controller maps it to 400, EudiWalletControllerTest::testTokenMapsInvalidGrantRejection)
 
 #### Scenario: a wrong tx_code does not consume the code
 
