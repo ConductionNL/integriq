@@ -1110,10 +1110,13 @@ class EndpointServiceTest extends TestCase {
 	 * execution-trace REQ-002, rule-pipeline REQ-RULE-010.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-skipped-rule-still-produces-a-step
 	 */
 	public function testProcessRulesEmitsOrderedStepsIncludingSkipped(): void {
 		$ruleService = $this->createMock(RuleService::class);
-		$ruleService->method('processCustomRule')->willReturn(['body' => ['ok' => true]]);
+		// Only the custom rule runs: the skipped rule touches no data.
+		$ruleService->expects($this->once())->method('processCustomRule')->willReturn(['body' => ['ok' => true]]);
 		$container = $this->createMock(ContainerInterface::class);
 
 		$service = $this->buildServiceForTraceTests($ruleService, $container);
