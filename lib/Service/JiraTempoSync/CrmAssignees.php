@@ -143,8 +143,20 @@ final class CrmAssignees {
 			return (new JiraIssueCaseMapper())->user(userMap: $this->userMap, actor: $actor);
 		}
 
-		$handle = (string)($actor['accountId'] ?? '');
-		$found  = $this->lookup(actor: $actor, accountId: $handle);
+		return $this->verifiedUid(actor: $actor);
+	}//end uid()
+
+	/**
+	 * The instance uid for a Jira actor, counted as matched or unmatched.
+	 *
+	 * @param array<string, mixed> $actor The Jira user object.
+	 *
+	 * @return string|null The uid.
+	 */
+	private function verifiedUid(array $actor): string|null {
+		$accountId = (string)($actor['accountId'] ?? '');
+		$found     = $this->lookup(actor: $actor, accountId: $accountId);
+		$handle    = $accountId;
 		if ($handle === '') {
 			$handle = (string)($actor['displayName'] ?? '');
 		}
@@ -156,7 +168,7 @@ final class CrmAssignees {
 
 		$this->matched[$handle] = true;
 		return $found;
-	}//end uid()
+	}//end verifiedUid()
 
 	/**
 	 * Counts for the run log (never names).
@@ -178,22 +190,35 @@ final class CrmAssignees {
 	 * @return string|null The uid.
 	 */
 	private function lookup(array $actor, string $accountId): string|null {
-		$email = trim((string)($actor['emailAddress'] ?? ''));
-		if ($email === '') {
-			$email = trim($this->emailOf[$accountId] ?? '');
-		}
-
-		if ($email !== '' && isset($this->byEmail[mb_strtolower($email)]) === true) {
-			return $this->byEmail[mb_strtolower($email)];
+		$email = mb_strtolower($this->emailFor(actor: $actor, accountId: $accountId));
+		if ($email !== '' && isset($this->byEmail[$email]) === true) {
+			return $this->byEmail[$email];
 		}
 
 		$name = mb_strtolower(trim((string)($actor['displayName'] ?? '')));
-		if ($name !== '') {
-			return ($this->byName[$name] ?? null);
+		if ($name === '') {
+			return null;
 		}
 
-		return null;
+		return ($this->byName[$name] ?? null);
 	}//end lookup()
+
+	/**
+	 * The actor's e-mail, else the one the Jira user list gives for the account.
+	 *
+	 * @param array<string, mixed> $actor     The Jira user object.
+	 * @param string               $accountId Its Atlassian account id.
+	 *
+	 * @return string The e-mail, or empty.
+	 */
+	private function emailFor(array $actor, string $accountId): string {
+		$email = trim((string)($actor['emailAddress'] ?? ''));
+		if ($email !== '') {
+			return $email;
+		}
+
+		return trim($this->emailOf[$accountId] ?? '');
+	}//end emailFor()
 
 	/**
 	 * Index one instance account; the first account wins a shared e-mail or name.
@@ -208,14 +233,24 @@ final class CrmAssignees {
 			return;
 		}
 
-		$email = mb_strtolower(trim((string)($account['email'] ?? '')));
-		if ($email !== '' && isset($this->byEmail[$email]) === false) {
-			$this->byEmail[$email] = $uid;
+		$this->byEmail += $this->keyed(key: (string)($account['email'] ?? ''), uid: $uid);
+		$this->byName  += $this->keyed(key: (string)($account['displayName'] ?? ''), uid: $uid);
+	}//end indexAccount()
+
+	/**
+	 * One index entry under the lower-cased, trimmed key; none for an empty key.
+	 *
+	 * @param string $key The e-mail or display name.
+	 * @param string $uid The uid.
+	 *
+	 * @return array<string, string> The entry.
+	 */
+	private function keyed(string $key, string $uid): array {
+		$key = mb_strtolower(trim($key));
+		if ($key === '') {
+			return [];
 		}
 
-		$name = mb_strtolower(trim((string)($account['displayName'] ?? '')));
-		if ($name !== '' && isset($this->byName[$name]) === false) {
-			$this->byName[$name] = $uid;
-		}
-	}//end indexAccount()
+		return [$key => $uid];
+	}//end keyed()
 }//end class
