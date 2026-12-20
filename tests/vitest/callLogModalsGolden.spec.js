@@ -316,6 +316,43 @@ describe('single replay', () => {
 		wrapper.vm.outcome = outcome
 		expect(wrapper.vm.outcomeText).toBe(text)
 	})
+	it('is driven through its radios and buttons', async () => {
+		get.mockResolvedValue({
+			data: {
+				request: {},
+				versions: { recorded: '3', current: '4', differ: true },
+			},
+		})
+		post.mockResolvedValue({ data: { items: [{ id: 'c1', sent: true }] } })
+		const wrapper = replayModal()
+		await flushPromises()
+		const [recorded, current] = wrapper.findAllComponents({
+			name: 'NcCheckboxRadioSwitch',
+		})
+		current.vm.$emit('update:modelValue', '4')
+		expect(wrapper.vm.mappingVersion).toBe('4')
+		recorded.vm.$emit('update:modelValue', '3')
+		expect(wrapper.vm.mappingVersion).toBe('3')
+
+		const [dryRun, send, close] = wrapper.findAllComponents({
+			name: 'NcButton',
+		})
+		dryRun.vm.$emit('click')
+		await flushPromises()
+		expect(post.mock.calls[0][1]).toMatchObject({
+			dryRun: true,
+			mappingVersion: '3',
+		})
+		expect(wrapper.emitted('replayed')).toBeUndefined()
+		send.vm.$emit('click')
+		await flushPromises()
+		expect(post.mock.calls[1][1]).toMatchObject({ dryRun: false })
+		expect(wrapper.emitted('replayed')).toHaveLength(1)
+
+		close.vm.$emit('click')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
+		expect(wrapper.emitted('close')).toHaveLength(2)
+	})
 })
 
 describe('firing by hand', () => {
@@ -395,6 +432,47 @@ describe('firing by hand', () => {
 		await wrapper.vm.fire(false)
 		expect(post).not.toHaveBeenCalled()
 		expect(wrapper.vm.busy).toBe(false)
+	})
+
+	it('is driven through its fields and buttons', async () => {
+		get.mockResolvedValue(SOURCES)
+		post.mockResolvedValue({ data: { sent: true, succeeded: true } })
+		const wrapper = mount(CallFireModal, { props: { open: true } })
+		await flushPromises()
+		const [source, method] = wrapper.findAllComponents({ name: 'NcSelect' })
+		source.vm.$emit('update:modelValue', wrapper.vm.sourceOptions[1])
+		method.vm.$emit('update:modelValue', 'POST')
+		wrapper
+			.findComponent({ name: 'NcTextField' })
+			.vm.$emit('update:modelValue', '/zaken')
+		wrapper
+			.findComponent({ name: 'NcTextArea' })
+			.vm.$emit('update:modelValue', '{"a":1}')
+		await flushPromises()
+
+		const [dryRun, send, close] = wrapper.findAllComponents({
+			name: 'NcButton',
+		})
+		dryRun.vm.$emit('click')
+		await flushPromises()
+		expect(post).toHaveBeenLastCalledWith(
+			'/index.php/apps/integriq/api/calls/fire',
+			{
+				target: '7',
+				request: { method: 'POST', endpoint: '/zaken', body: { a: 1 } },
+				dryRun: true,
+			},
+		)
+		send.vm.$emit('click')
+		await flushPromises()
+		expect(post.mock.calls[1][1].dryRun).toBe(false)
+		await wrapper.find('form').trigger('submit')
+		await flushPromises()
+		expect(post.mock.calls[2][1].dryRun).toBe(false)
+
+		close.vm.$emit('click')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
+		expect(wrapper.emitted('close')).toHaveLength(2)
 	})
 
 	it('does not fire a broken body', async () => {
