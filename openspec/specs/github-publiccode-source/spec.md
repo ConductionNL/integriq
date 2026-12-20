@@ -45,6 +45,7 @@ A response that does not decode in the asked mode MUST fail that item with kind 
 - GIVEN three items whose files are a valid v0.2, a malformed file and a valid v0.4, and `onError: continue`
 - WHEN the step runs
 - THEN two items carry a parsed body and the second carries `__error` with kind `decode`
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testMalformedFileFailsOnlyItsItem` (phpunit); v0.2, malformed and v0.4 files under onError continue: items one and three carry the parsed body, item two carries __error with kind decode and no body
 
 ### Requirement: A spent quota suspends the run (REQ-GHP-004)
 
@@ -54,3 +55,4 @@ When a synchronization page answers 403 or 429 and its headers say `X-RateLimit-
 - GIVEN a code search synchronization whose source answers page 3 with 403 and `X-RateLimit-Remaining: 0`
 - WHEN the synchronization-run step runs
 - THEN the run is suspended until `X-RateLimit-Reset`, clamped to between 60 seconds and one hour
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationGithubPageTest.php::testA403WithRemainingZeroRaisesTheRateLimit`, `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testItWaitsUntilTheSourceSaysTheLimitLifts`, `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testAResetInThePastIsFlooredRatherThanSpinning` and `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testAnAbsurdResetIsCapped` (phpunit); a page answered 403 with X-RateLimit-Remaining 0 raises the rate limit, and the synchronization-run step suspends until X-RateLimit-Reset, floored at 60 seconds and capped at one hour
