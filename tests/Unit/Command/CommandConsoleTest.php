@@ -53,7 +53,7 @@ final class CommandConsoleTest extends TestCase {
 	 */
 	public function testAValidLimitAndJsonStartARun(): void {
 		$output = new BufferedOutput();
-		$run    = CommandConsole::startRun(input: $this->input(['--limit' => '25', '--json' => true]), output: $output);
+		$run = CommandConsole::startRun(input: $this->input(['--limit' => '25', '--json' => true]), output: $output);
 
 		$this->assertInstanceOf(ConsoleRun::class, $run);
 		$this->assertSame(25, $run->limit);
@@ -83,17 +83,17 @@ final class CommandConsoleTest extends TestCase {
 	public static function invalidLimits(): array {
 		return [
 			'not a number' => ['abc', 'limit must be an integer, got "abc"'],
-			'negative'     => ['-5', 'limit must be an integer, got "-5"'],
-			'decimal'      => ['2.5', 'limit must be an integer, got "2.5"'],
-			'zero'         => ['0', 'limit must be in [1, 100000], got 0'],
-			'too large'    => ['100001', 'limit must be in [1, 100000], got 100001'],
+			'negative' => ['-5', 'limit must be an integer, got "-5"'],
+			'decimal' => ['2.5', 'limit must be an integer, got "2.5"'],
+			'zero' => ['0', 'limit must be in [1, 100000], got 0'],
+			'too large' => ['100001', 'limit must be in [1, 100000], got 100001'],
 		];
 	}//end invalidLimits()
 
 	/**
 	 * An invalid limit starts no run and reports the reason.
 	 *
-	 * @param string $limit    The --limit given.
+	 * @param string $limit The --limit given.
 	 * @param string $expected The error shown.
 	 *
 	 * @return void
@@ -101,7 +101,7 @@ final class CommandConsoleTest extends TestCase {
 	#[DataProvider('invalidLimits')]
 	public function testAnInvalidLimitStartsNoRunAndSaysWhy(string $limit, string $expected): void {
 		$output = new BufferedOutput();
-		$run    = CommandConsole::startRun(input: $this->input(['--limit' => $limit]), output: $output);
+		$run = CommandConsole::startRun(input: $this->input(['--limit' => $limit]), output: $output);
 
 		$this->assertNull($run);
 		$this->assertStringContainsString($expected, preg_replace('/\s+/', ' ', $output->fetch()));
@@ -126,7 +126,7 @@ final class CommandConsoleTest extends TestCase {
 	 */
 	public function testThePayloadIsWrittenAsPrettyJsonWithUnescapedSlashes(): void {
 		$output = new BufferedOutput();
-		$run    = new ConsoleRun(io: new SymfonyStyle($this->input([]), $output), output: $output);
+		$run = new ConsoleRun(io: new SymfonyStyle($this->input([]), $output), output: $output);
 
 		CommandConsole::writeJson(run: $run, payload: ['url' => 'https://example.com/a', 'count' => 2]);
 

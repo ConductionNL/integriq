@@ -31,7 +31,7 @@ final class MessageGatewayTest extends TestCase {
 	 * @return MessageGateway The gateway.
 	 */
 	private function gateway(GatewayTransport $transport): MessageGateway {
-		return new class ($transport) extends MessageGateway {
+		return new class($transport) extends MessageGateway {
 			/**
 			 * The gateway id.
 			 *
@@ -122,7 +122,7 @@ final class MessageGatewayTest extends TestCase {
 	 * @return void
 	 */
 	public function testAValidMessageGoesToTheTransport(): void {
-		$expected  = GatewayDelivery::delivered('testgw', 'id-1');
+		$expected = GatewayDelivery::delivered('testgw', 'id-1');
 		$transport = $this->createMock(GatewayTransport::class);
 		$transport->expects($this->once())
 			->method('send')
