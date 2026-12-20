@@ -81,6 +81,8 @@ Each run first checks the Jira credential, then reads the issues changed since t
 
 The watchers of a changed issue who are in `userMap` follow its case, the same follow as the case's Follow button, so they get its notifications. A watcher without a Nextcloud account follows nothing. Adding a watcher does not change an issue in Jira and sends no event, so a new watcher is picked up the next time the issue itself changes. The sync only adds follows: someone who stops watching the issue in Jira keeps following the case until they unfollow it in Nextcloud, and a follow someone switched to quiet stays quiet.
 
+A comment longer than a Nextcloud note can hold (1,000 characters) arrives whole as numbered notes, `(1/3) ...`, `(2/3) ...`, exactly as the historical load wrote it.
+
 Check the counts in the Nextcloud log (`jira-tempo-sync.run`: created, updated, unchanged and failed per read, plus followed, present, refused and failed for the watchers; never values). When they look right, set `dryRun` to `false`.
 
 The sync never deletes anything in Nextcloud. Once a week a second job lists every issue of the configured `projects` and gives the case of an issue that is gone from Jira the tracker status *removed in Jira*; the case keeps everything else. It only runs with `projects` set, and it marks nothing when the Jira credential is refused or Jira lists no issue at all.

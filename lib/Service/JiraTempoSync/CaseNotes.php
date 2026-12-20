@@ -32,7 +32,9 @@ use Throwable;
  * A comment updates its issue's `updated`, so a comment created at or before the
  * stored cursor was read, and posted, by an earlier complete run. Only comments
  * created after it are posted; without a cursor, those after the end of the dump.
- * The one minute of read overlap therefore posts nothing twice. Edits of an older
+ * The one minute of read overlap therefore posts nothing twice. A comment over
+ * the 1,000-character cap is posted as numbered parts (`CommentParts`), as the
+ * historical load wrote it. Edits of an older
  * comment are not carried over: the importer did not carry them either.
  *
  * The search's embedded `comment` field holds the first page; an issue with more
@@ -84,14 +86,8 @@ final class CaseNotes {
 			}
 
 			$note = (new JiraIssueCaseMapper())->noteFor(comment: $comment, caseUuid: $caseUuid, userMap: $userMap);
-			try {
-				if ($dryRun === false) {
-					$this->sink->post(caseUuid: $caseUuid, message: (string)$note['message'], userId: $note['author']);
-				}
-
-				$counts['posted']++;
-			} catch (Throwable) {
-				$counts['failed']++;
+			foreach ((new CommentParts())->split(note: $note) as $part) {
+				$counts[$this->post(caseUuid: $caseUuid, note: $part, dryRun: $dryRun)]++;
 			}
 		}
 
@@ -124,26 +120,41 @@ final class CaseNotes {
 		$have   = array_count_values($present);
 		$counts = ['posted' => 0, 'failed' => 0];
 		foreach ($comments as $comment) {
-			$note    = (new JiraIssueCaseMapper())->noteFor(comment: $comment, caseUuid: $caseUuid, userMap: $userMap);
-			$message = (string)$note['message'];
-			if (($have[$message] ?? 0) > 0) {
-				$have[$message]--;
-				continue;
-			}
-
-			try {
-				if ($dryRun === false) {
-					$this->sink->post(caseUuid: $caseUuid, message: $message, userId: $note['author']);
+			$note = (new JiraIssueCaseMapper())->noteFor(comment: $comment, caseUuid: $caseUuid, userMap: $userMap);
+			foreach ((new CommentParts())->split(note: $note) as $part) {
+				$message = (string)$part['message'];
+				if (($have[$message] ?? 0) > 0) {
+					$have[$message]--;
+					continue;
 				}
 
-				$counts['posted']++;
-			} catch (Throwable) {
-				$counts['failed']++;
+				$counts[$this->post(caseUuid: $caseUuid, note: $part, dryRun: $dryRun)]++;
 			}
 		}//end foreach
 
 		return $counts;
 	}//end syncMissing()
+
+	/**
+	 * Post one note (a comment, or one numbered part of a long one); in a dry run only count it.
+	 *
+	 * @param string               $caseUuid The case.
+	 * @param array<string, mixed> $note     The note.
+	 * @param bool                 $dryRun   Count only.
+	 *
+	 * @return string `posted` or `failed`.
+	 */
+	private function post(string $caseUuid, array $note, bool $dryRun): string {
+		try {
+			if ($dryRun === false) {
+				$this->sink->post(caseUuid: $caseUuid, message: (string)$note['message'], userId: $note['author']);
+			}
+		} catch (Throwable) {
+			return 'failed';
+		}
+
+		return 'posted';
+	}//end post()
 
 	/**
 	 * Every comment of the issue.
