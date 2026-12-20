@@ -55,6 +55,13 @@ final class TempoReconcile {
 	public const ACTIVE = 'active';
 
 	/**
+	 * The pass in progress: the listed entry ids, the target and whether it is a dry run.
+	 *
+	 * @var array{listed: array<string, true>, target: array<string, mixed>, dryRun: bool}
+	 */
+	private array $pass = ['listed' => [], 'target' => [], 'dryRun' => true];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SyncSettings    $settings Settings.
@@ -106,36 +113,42 @@ final class TempoReconcile {
 			return ['skipped' => 'tempo-unreadable'];
 		}
 
-		$target   = (array)$settings['timeEntries'];
-		$migrated = $this->entries->migrated(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''));
-		$entries  = array_values(array_filter($migrated, fn (array $entry): bool => $this->imported(entry: $entry)));
+		$this->pass = ['listed' => $listed, 'target' => (array)$settings['timeEntries'], 'dryRun' => ($settings['dryRun'] !== false)];
+		$entries    = $this->importedEntries();
 		if ($listed === [] && $entries !== []) {
 			return ['skipped' => 'tempo-empty'];
 		}
 
 		$counts = ['listed' => count($listed), 'entries' => count($entries), 'marked' => 0, 'restored' => 0, 'failed' => 0];
-		foreach ($entries as $entry) {
-			$outcome = $this->settle(entry: $entry, listed: $listed, write: ['target' => $target, 'dryRun' => ($settings['dryRun'] !== false)]);
-			if ($outcome !== null) {
-				$counts[$outcome]++;
-			}
+		foreach (array_filter(array_map(fn (array $entry): ?string => $this->settle(entry: $entry), $entries)) as $outcome) {
+			$counts[$outcome]++;
 		}
 
 		return $counts;
 	}//end reconcile()
 
 	/**
+	 * The imported time entries of the target.
+	 *
+	 * @return list<array<string, mixed>> The entries.
+	 */
+	private function importedEntries(): array {
+		$target   = $this->pass['target'];
+		$migrated = $this->entries->migrated(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''));
+
+		return array_values(array_filter($migrated, fn (array $entry): bool => $this->imported(entry: $entry)));
+	}//end importedEntries()
+
+	/**
 	 * Bring one entry's status in line with Tempo.
 	 *
-	 * @param array<string, mixed> $entry  The entry.
-	 * @param array<string, true>  $listed The entry ids Tempo still accounts for.
-	 * @param array<string, mixed> $write  `target` and `dryRun`.
+	 * @param array<string, mixed> $entry The entry.
 	 *
 	 * @return string|null `marked`, `restored` or `failed`; null when nothing changes.
 	 */
-	private function settle(array $entry, array $listed, array $write): ?string {
+	private function settle(array $entry): ?string {
 		$wanted = self::REMOVED;
-		if (isset($listed[(string)$entry['id']]) === true) {
+		if (isset($this->pass['listed'][(string)$entry['id']]) === true) {
 			$wanted = self::ACTIVE;
 		}
 
@@ -143,7 +156,7 @@ final class TempoReconcile {
 			return null;
 		}
 
-		if ($this->write(id: (string)$entry['id'], status: $wanted, write: $write) === false) {
+		if ($this->write(id: (string)$entry['id'], status: $wanted) === false) {
 			return 'failed';
 		}
 
@@ -153,19 +166,18 @@ final class TempoReconcile {
 	/**
 	 * Write the status, and only the status: humaniq lets that through a locked timesheet.
 	 *
-	 * @param string               $id     The entry uuid.
-	 * @param string               $status The status.
-	 * @param array<string, mixed> $write  `target` and `dryRun`.
+	 * @param string $id     The entry uuid.
+	 * @param string $status The status.
 	 *
 	 * @return bool Whether the write was accepted.
 	 */
-	private function write(string $id, string $status, array $write): bool {
+	private function write(string $id, string $status): bool {
 		try {
 			$this->upserter->upsert(
-				register: (string)($write['target']['register'] ?? ''),
-				schema: (string)($write['target']['schema'] ?? ''),
+				register: (string)($this->pass['target']['register'] ?? ''),
+				schema: (string)($this->pass['target']['schema'] ?? ''),
 				payload: ['@self' => ['id' => $id], self::STATUS_FIELD => $status],
-				dryRun: (bool)$write['dryRun']
+				dryRun: $this->pass['dryRun']
 			);
 		} catch (Throwable) {
 			return false;
