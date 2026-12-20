@@ -33,14 +33,13 @@ interface SourceWriter {
 	/**
 	 * Send one call with a JSON body.
 	 *
-	 * @param string               $slug     The source slug (jira-cloud).
-	 * @param string               $endpoint The path on the source.
-	 * @param string               $method   POST or DELETE.
-	 * @param array<string, mixed> $body     The JSON body; empty sends none.
+	 * @param string               $slug    The source slug (jira-cloud).
+	 * @param array<string, mixed> $request `endpoint` (the path on the source), `method` (POST, GET, PATCH or DELETE)
+	 *                                      and optionally `body` (the JSON body; empty sends none).
 	 *
 	 * @return array{status: int, body: array<string, mixed>, retryAfter: int|null, error: string} The answer.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function send(string $slug, string $endpoint, string $method, array $body=[]): array;
+	public function send(string $slug, array $request): array;
 }//end interface

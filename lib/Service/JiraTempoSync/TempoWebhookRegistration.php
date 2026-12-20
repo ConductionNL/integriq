@@ -137,7 +137,7 @@ final class TempoWebhookRegistration {
 		$made = ['ids' => [], 'secrets' => []];
 		foreach (array_keys(TempoWebhookEvent::WORKLOG_EVENTS) as $event) {
 			$body   = ['url' => $url, 'name' => 'Integriq Jira and Tempo sync', 'event' => $event];
-			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, endpoint: self::ENDPOINT, method: 'POST', body: $body);
+			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, request: ['endpoint' => self::ENDPOINT, 'method' => 'POST', 'body' => $body]);
 			$id     = (string) ($answer['body']['id'] ?? '');
 			$secret = (string) ($answer['body']['sharedSecret'] ?? '');
 			if ($answer['error'] !== '' || $id === '' || $secret === '') {
@@ -176,9 +176,10 @@ final class TempoWebhookRegistration {
 	private function refresh(array $ids): array {
 		$outcome = 'kept';
 		foreach ($ids as $id) {
-			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, endpoint: self::ENDPOINT.'/'.rawurlencode((string) $id), method: 'GET');
+			$path   = self::ENDPOINT.'/'.rawurlencode((string) $id);
+			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, request: ['endpoint' => $path, 'method' => 'GET']);
 			if ($answer['error'] === '' && ($answer['body']['active'] ?? true) === false) {
-				$this->writer->send(slug: TempoWorklogPager::SOURCE, endpoint: self::ENDPOINT.'/'.rawurlencode((string) $id).'/refresh', method: 'PATCH');
+				$this->writer->send(slug: TempoWorklogPager::SOURCE, request: ['endpoint' => $path.'/refresh', 'method' => 'PATCH']);
 				$outcome = 'refreshed';
 			}
 		}
@@ -218,7 +219,8 @@ final class TempoWebhookRegistration {
 	private function unsubscribe(array $ids): array {
 		$left = [];
 		foreach ($ids as $event => $id) {
-			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, endpoint: self::ENDPOINT.'/'.rawurlencode((string) $id), method: 'DELETE');
+			$path   = self::ENDPOINT.'/'.rawurlencode((string) $id);
+			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, request: ['endpoint' => $path, 'method' => 'DELETE']);
 			if ($answer['error'] !== '' && $answer['status'] !== 404) {
 				$left[$event] = $id;
 			}

@@ -221,7 +221,8 @@ final class CrmSync {
 	 * @return list<array<string, mixed>>|null The accounts.
 	 */
 	private function accountsPage(int $offset): array|null {
-		$answer = $this->reader->get(slug: TempoWorklogPager::SOURCE, endpoint: '/accounts', query: ['offset' => $offset, 'limit' => self::ACCOUNTS_PAGE]);
+		$query  = ['offset' => $offset, 'limit' => self::ACCOUNTS_PAGE];
+		$answer = $this->reader->get(slug: TempoWorklogPager::SOURCE, request: ['endpoint' => '/accounts', 'query' => $query]);
 		if ($answer['error'] !== '') {
 			return null;
 		}

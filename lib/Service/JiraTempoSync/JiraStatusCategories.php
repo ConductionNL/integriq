@@ -50,7 +50,7 @@ final class JiraStatusCategories {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-follows-the-jira-status-and-keeps-its-history-req-jts-012
 	 */
 	public function read(SourceReader $reader): array {
-		$answer = $reader->get(slug: JiraIssuePager::SOURCE, endpoint: self::ENDPOINT);
+		$answer = $reader->get(slug: JiraIssuePager::SOURCE, request: ['endpoint' => self::ENDPOINT]);
 		if ($answer['error'] !== '' || is_array($answer['body'] ?? null) === false) {
 			return [];
 		}

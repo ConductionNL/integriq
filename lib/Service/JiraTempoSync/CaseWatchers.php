@@ -96,8 +96,7 @@ final class CaseWatchers {
 
 		$answer = $this->reader->get(
 			slug: JiraIssuePager::SOURCE,
-			endpoint: '/rest/api/3/issue/' . rawurlencode((string) ($issue['id'] ?? '')) . '/watchers',
-			query: []
+			request: ['endpoint' => '/rest/api/3/issue/' . rawurlencode((string) ($issue['id'] ?? '')) . '/watchers', 'query' => []]
 		);
 		if ($answer['error'] !== '') {
 			return null;

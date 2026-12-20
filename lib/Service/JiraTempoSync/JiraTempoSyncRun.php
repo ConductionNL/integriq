@@ -256,7 +256,7 @@ final class JiraTempoSyncRun {
 	 * @return string|null The reason, or null.
 	 */
 	private function jiraRefuses(): string|null {
-		$answer = $this->reader->get(slug: JiraIssuePager::SOURCE, endpoint: self::JIRA_PROBE);
+		$answer = $this->reader->get(slug: JiraIssuePager::SOURCE, request: ['endpoint' => self::JIRA_PROBE]);
 		if ($answer['error'] !== '') {
 			return $answer['error'];
 		}

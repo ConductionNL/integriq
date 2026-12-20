@@ -134,8 +134,9 @@ final class JiraWebhookRegistration {
 	 * @return array{outcome: string, error?: string} registered or register-failed.
 	 */
 	private function register(array $wanted): array {
-		$answer = $this->writer->send(slug: JiraIssuePager::SOURCE, endpoint: self::ENDPOINT, method: 'POST', body: self::webhook(wanted: $wanted));
-		$id     = self::idOf(body: $answer['body']);
+		$request = ['endpoint' => self::ENDPOINT, 'method' => 'POST', 'body' => self::webhook(wanted: $wanted)];
+		$answer  = $this->writer->send(slug: JiraIssuePager::SOURCE, request: $request);
+		$id      = self::idOf(body: $answer['body']);
 		if ($answer['error'] !== '') {
 			return ['outcome' => 'register-failed', 'error' => $answer['error']];
 		}
@@ -180,7 +181,7 @@ final class JiraWebhookRegistration {
 			return ['outcome' => $outcome];
 		}
 
-		$answer = $this->writer->send(slug: JiraIssuePager::SOURCE, endpoint: self::ENDPOINT.'/'.rawurlencode($id), method: 'DELETE');
+		$answer = $this->writer->send(slug: JiraIssuePager::SOURCE, request: ['endpoint' => self::ENDPOINT.'/'.rawurlencode($id), 'method' => 'DELETE']);
 		if ($answer['error'] !== '' && $answer['status'] !== 404) {
 			return ['outcome' => 'remove-failed', 'error' => $answer['error']];
 		}

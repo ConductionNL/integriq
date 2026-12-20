@@ -113,7 +113,7 @@ final class TempoWorklogPager {
 		[$items, $cursor] = [[], $request['cursor']];
 		for ($calls = 1; $calls <= $this->maxPages; $calls++) {
 			$query  = $request['query'] + ['limit' => self::PAGE_SIZE, 'offset' => count($items)];
-			$answer = $this->reader->get(slug: self::SOURCE, endpoint: $request['endpoint'], query: $query);
+			$answer = $this->reader->get(slug: self::SOURCE, request: ['endpoint' => $request['endpoint'], 'query' => $query]);
 			if ($answer['error'] !== '') {
 				return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, retryAfter: $answer['retryAfter'], error: $answer['error']);
 			}

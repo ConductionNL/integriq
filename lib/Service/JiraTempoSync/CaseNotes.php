@@ -247,8 +247,10 @@ final class CaseNotes {
 	private function page(string $issueId, int $startAt): array|null {
 		$answer = $this->reader->get(
 			slug: JiraIssuePager::SOURCE,
-			endpoint: '/rest/api/3/issue/' . rawurlencode($issueId) . '/comment',
-			query: ['startAt' => $startAt, 'maxResults' => self::PAGE_SIZE, 'orderBy' => 'created']
+			request: [
+				'endpoint' => '/rest/api/3/issue/' . rawurlencode($issueId) . '/comment',
+				'query'    => ['startAt' => $startAt, 'maxResults' => self::PAGE_SIZE, 'orderBy' => 'created'],
+			]
 		);
 		if ($answer['error'] !== '') {
 			return null;

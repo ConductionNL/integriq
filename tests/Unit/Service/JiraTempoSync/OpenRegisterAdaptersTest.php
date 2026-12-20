@@ -163,9 +163,9 @@ class OpenRegisterAdaptersTest extends TestCase {
 
 		$reader = new CallServiceSourceReader(connectionStore: $store, callService: $calls);
 
-		self::assertStringContainsString(needle: 'jira-cloud', haystack: $reader->get(slug: 'jira-cloud', endpoint: '/x')['error']);
-		self::assertSame(expected: 'down', actual: $reader->get(slug: 'jira-cloud', endpoint: '/x')['error']);
-		self::assertSame(expected: ['accountId' => 'acc-1'], actual: $reader->get(slug: 'jira-cloud', endpoint: '/x')['body']);
+		self::assertStringContainsString(needle: 'jira-cloud', haystack: $reader->get(slug: 'jira-cloud', request: ['endpoint' => '/x'])['error']);
+		self::assertSame(expected: 'down', actual: $reader->get(slug: 'jira-cloud', request: ['endpoint' => '/x'])['error']);
+		self::assertSame(expected: ['accountId' => 'acc-1'], actual: $reader->get(slug: 'jira-cloud', request: ['endpoint' => '/x'])['body']);
 	}//end testTheSourceReaderAnswersFailuresAsErrors()
 
 	/**
@@ -189,9 +189,9 @@ class OpenRegisterAdaptersTest extends TestCase {
 		);
 
 		$reader = new CallServiceSourceReader(connectionStore: $store, callService: $calls);
-		$answer = $reader->get(slug: 'jira-cloud', endpoint: '/rest/api/3/myself', query: ['a' => 1]);
-		$reader->send(slug: 'jira-cloud', endpoint: '/rest/webhooks/1.0/webhook', method: 'POST', body: ['name' => 'n']);
-		$reader->send(slug: 'jira-cloud', endpoint: '/rest/webhooks/1.0/webhook/9', method: 'DELETE');
+		$answer = $reader->get(slug: 'jira-cloud', request: ['endpoint' => '/rest/api/3/myself', 'query' => ['a' => 1]]);
+		$reader->send(slug: 'jira-cloud', request: ['endpoint' => '/rest/webhooks/1.0/webhook', 'method' => 'POST', 'body' => ['name' => 'n']]);
+		$reader->send(slug: 'jira-cloud', request: ['endpoint' => '/rest/webhooks/1.0/webhook/9', 'method' => 'DELETE']);
 
 		self::assertSame(expected: ['status' => 201, 'body' => ['id' => 7], 'retryAfter' => 3, 'error' => ''], actual: $answer);
 		self::assertSame(expected: [$source, '/rest/api/3/myself', 'GET', ['query' => ['a' => 1]], true], actual: $seen[0]);

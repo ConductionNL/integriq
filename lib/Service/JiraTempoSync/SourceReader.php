@@ -35,13 +35,12 @@ interface SourceReader {
 	/**
 	 * GET one endpoint of a source.
 	 *
-	 * @param string               $slug     The source slug (jira-cloud, tempo-cloud).
-	 * @param string               $endpoint The path on the source.
-	 * @param array<string, mixed> $query    The query parameters.
+	 * @param string               $slug    The source slug (jira-cloud, tempo-cloud).
+	 * @param array<string, mixed> $request `endpoint` (the path on the source) and optionally `query` (the query parameters).
 	 *
 	 * @return array{status: int, body: array<string, mixed>, retryAfter: int|null, error: string} The answer.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function get(string $slug, string $endpoint, array $query=[]): array;
+	public function get(string $slug, array $request): array;
 }//end interface

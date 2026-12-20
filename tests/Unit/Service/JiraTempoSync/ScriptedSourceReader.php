@@ -56,14 +56,13 @@ final class ScriptedSourceReader implements SourceReader, SourceWriter {
 	/**
 	 * Return the next answer.
 	 *
-	 * @param string               $slug     The source slug.
-	 * @param string               $endpoint The path.
-	 * @param array<string, mixed> $query    The query.
+	 * @param string               $slug    The source slug (jira-cloud, tempo-cloud).
+	 * @param array<string, mixed> $request `endpoint` (the path on the source) and optionally `query` (the query parameters).
 	 *
 	 * @return array{status: int, body: array<string, mixed>, retryAfter: int|null, error: string} The answer.
 	 */
-	public function get(string $slug, string $endpoint, array $query=[]): array {
-		$this->calls[] = ['slug' => $slug, 'endpoint' => $endpoint, 'query' => $query];
+	public function get(string $slug, array $request): array {
+		$this->calls[] = ['slug' => $slug, 'endpoint' => $request['endpoint'], 'query' => ($request['query'] ?? [])];
 
 		return (array_shift($this->answers) ?? self::ok(body: []));
 	}//end get()
@@ -71,15 +70,14 @@ final class ScriptedSourceReader implements SourceReader, SourceWriter {
 	/**
 	 * Record one write and answer the next scripted answer.
 	 *
-	 * @param string               $slug     The source slug.
-	 * @param string               $endpoint The path.
-	 * @param string               $method   The method.
-	 * @param array<string, mixed> $body     The JSON body.
+	 * @param string               $slug    The source slug (jira-cloud).
+	 * @param array<string, mixed> $request `endpoint` (the path on the source), `method` (POST, GET, PATCH or DELETE)
+	 *                                      and optionally `body` (the JSON body; empty sends none).
 	 *
 	 * @return array<string, mixed> The answer.
 	 */
-	public function send(string $slug, string $endpoint, string $method, array $body=[]): array {
-		$this->calls[] = ['slug' => $slug, 'endpoint' => $endpoint, 'method' => $method, 'body' => $body];
+	public function send(string $slug, array $request): array {
+		$this->calls[] = ['slug' => $slug, 'endpoint' => $request['endpoint'], 'method' => $request['method'], 'body' => ($request['body'] ?? [])];
 
 		return (array_shift($this->answers) ?? self::ok(body: []));
 	}//end send()

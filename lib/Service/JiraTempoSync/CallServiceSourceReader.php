@@ -52,37 +52,37 @@ final class CallServiceSourceReader implements SourceReader, SourceWriter {
 	/**
 	 * GET one endpoint of a source.
 	 *
-	 * @param string               $slug     The source slug.
-	 * @param string               $endpoint The path on the source.
-	 * @param array<string, mixed> $query    The query parameters.
+	 * @param string               $slug    The source slug (jira-cloud, tempo-cloud).
+	 * @param array<string, mixed> $request `endpoint` (the path on the source) and optionally `query` (the query parameters).
 	 *
 	 * @return array{status: int, body: array<string, mixed>, retryAfter: int|null, error: string} The answer.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function get(string $slug, string $endpoint, array $query=[]): array {
-		return $this->call(slug: $slug, request: ['endpoint' => $endpoint, 'method' => 'GET', 'config' => ['query' => $query]]);
+	public function get(string $slug, array $request): array {
+		$config = ['query' => (array) ($request['query'] ?? [])];
+		return $this->call(slug: $slug, request: ['endpoint' => (string) $request['endpoint'], 'method' => 'GET', 'config' => $config]);
 	}//end get()
 
 	/**
 	 * Send one call with a JSON body (the webhook registration only).
 	 *
-	 * @param string               $slug     The source slug.
-	 * @param string               $endpoint The path on the source.
-	 * @param string               $method   POST or DELETE.
-	 * @param array<string, mixed> $body     The JSON body; empty sends none.
+	 * @param string               $slug    The source slug (jira-cloud).
+	 * @param array<string, mixed> $request `endpoint` (the path on the source), `method` (POST, GET, PATCH or DELETE)
+	 *                                      and optionally `body` (the JSON body; empty sends none).
 	 *
 	 * @return array{status: int, body: array<string, mixed>, retryAfter: int|null, error: string} The answer.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function send(string $slug, string $endpoint, string $method, array $body=[]): array {
+	public function send(string $slug, array $request): array {
 		$config = [];
-		if ($body !== []) {
-			$config['json'] = $body;
+		if (($request['body'] ?? []) !== []) {
+			$config['json'] = $request['body'];
 		}
 
-		return $this->call(slug: $slug, request: ['endpoint' => $endpoint, 'method' => $method, 'config' => $config]);
+		$call = ['endpoint' => (string) $request['endpoint'], 'method' => (string) $request['method'], 'config' => $config];
+		return $this->call(slug: $slug, request: $call);
 	}//end send()
 
 	/**

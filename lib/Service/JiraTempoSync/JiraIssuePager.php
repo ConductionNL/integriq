@@ -92,7 +92,7 @@ final class JiraIssuePager {
 	private function pages(array $query, string|null $cursor): PagedRead {
 		[$items, $token] = [[], null];
 		for ($calls = 1; $calls <= $this->maxPages; $calls++) {
-			$answer = $this->reader->get(slug: self::SOURCE, endpoint: self::ENDPOINT, query: $query + array_filter(['nextPageToken' => $token]));
+			$answer = $this->reader->get(slug: self::SOURCE, request: self::pageRequest(query: $query, token: $token));
 			if ($answer['error'] !== '') {
 				return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, retryAfter: $answer['retryAfter'], error: $answer['error']);
 			}
@@ -106,6 +106,18 @@ final class JiraIssuePager {
 
 		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $this->maxPages, error: self::CAPPED);
 	}//end pages()
+
+	/**
+	 * The search request of one page: the query, plus the page token after the first page.
+	 *
+	 * @param array<string, mixed> $query The search query.
+	 * @param string|null          $token The next page token, null for the first page.
+	 *
+	 * @return array<string, mixed> The request.
+	 */
+	private static function pageRequest(array $query, string|null $token): array {
+		return ['endpoint' => self::ENDPOINT, 'query' => ($query + array_filter(['nextPageToken' => $token]))];
+	}//end pageRequest()
 
 	/**
 	 * The search query of every page.

@@ -228,7 +228,7 @@ final class JiraReconcile {
 	 * @return bool True when Jira can be read.
 	 */
 	private function jiraAnswers(): bool {
-		$probe = $this->reader->get(slug: JiraIssuePager::SOURCE, endpoint: JiraTempoSyncRun::JIRA_PROBE);
+		$probe = $this->reader->get(slug: JiraIssuePager::SOURCE, request: ['endpoint' => JiraTempoSyncRun::JIRA_PROBE]);
 
 		return $probe['error'] === '' && is_string($probe['body']['accountId'] ?? null) === true;
 	}//end jiraAnswers()

@@ -193,7 +193,7 @@ final class TempoWebhookReceiver {
 	 * @return array<string, mixed> `{worklog, entries}` (the re-read worklog and its time entries), or `{answer}`.
 	 */
 	private function worklog(string $worklogId): array {
-		$answer = $this->reader->get(slug: TempoWorklogPager::SOURCE, endpoint: '/4/worklogs/'.$worklogId, query: []);
+		$answer = $this->reader->get(slug: TempoWorklogPager::SOURCE, request: ['endpoint' => '/4/worklogs/'.$worklogId, 'query' => []]);
 		if ($answer['status'] === 404) {
 			return ['answer' => ['status' => 202, 'outcome' => 'not-visible']];
 		}
