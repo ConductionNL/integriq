@@ -32,7 +32,7 @@ use OCA\OpenRegister\Service\ObjectService;
  * publishes it with CasePublisher and saves the outcome's fields through the case store, whose
  * save is marked inbound so the write-back listener does not answer it. A dry run saves nothing.
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class CasePublishRunner {
 	/**
@@ -46,7 +46,7 @@ final class CasePublishRunner {
 	 * @param ObjectService        $objectService Loads the cases.
 	 * @param NoteReaderInterface  $notes         Reads the case's public notes, folded into the issue body.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function __construct(
 		private readonly IssueSyncSettings $settings,
@@ -69,7 +69,7 @@ final class CasePublishRunner {
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor; the cases before it are saved.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function run(array $caseIds, ?ClientInterface $http=null): array {
 		$target = $this->adapters->targetFor(config: $this->settings->current(), http: self::clientOr(http: $http));
@@ -141,7 +141,7 @@ final class CasePublishRunner {
 	 *
 	 * @return list<array{author: string, at: string, text: string}>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	private function publicNotes(string $caseId): array {
 		$notes = [];

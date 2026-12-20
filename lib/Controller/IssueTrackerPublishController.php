@@ -33,7 +33,7 @@ use OCP\IRequest;
  * `POST /api/issue-tracker/publish` with `caseIds`: publishes each case (one or in bulk) and
  * answers one outcome per case. Admin only: publishing moves a case's text off the instance.
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class IssueTrackerPublishController extends Controller {
 	/**
@@ -48,7 +48,7 @@ final class IssueTrackerPublishController extends Controller {
 	 * @param IRequest          $request The request.
 	 * @param CasePublishRunner $runner  The publish runner.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function __construct(
 		string $appName,
@@ -65,7 +65,7 @@ final class IssueTrackerPublishController extends Controller {
 	 *
 	 * @return JSONResponse `outcomes`, or 400 for a bad list, or 429 when the request budget pauses the run.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function publish(mixed $caseIds=null): JSONResponse {

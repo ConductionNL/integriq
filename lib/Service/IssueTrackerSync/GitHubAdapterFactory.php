@@ -32,7 +32,7 @@ use Throwable;
  * why. Otherwise it mints installation tokens from the brokered App credential and gives the
  * adapter a fresh request budget (REQ-ITS-002).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  */
 final class GitHubAdapterFactory {
 	/**
@@ -69,7 +69,7 @@ final class GitHubAdapterFactory {
 	 *
 	 * @return OutboundTarget|null
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function targetFor(IssueSyncConfig $config, ClientInterface $http): ?OutboundTarget {
 		$adapter = $this->adapterFor(config: $config, http: $http);
@@ -89,7 +89,7 @@ final class GitHubAdapterFactory {
 	 *
 	 * @return GitHubIssueAdapter|null
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function adapterFor(IssueSyncConfig $config, ClientInterface $http): ?GitHubIssueAdapter {
 		if ($config->repositories === [] || $config->adapter !== 'github') {
@@ -114,7 +114,7 @@ final class GitHubAdapterFactory {
 	 *
 	 * @return string The API root without a trailing slash.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function apiBase(): string {
 		$override = trim((string) ($this->config?->getSystemValueString(self::API_BASE_OVERRIDE_KEY, '') ?? ''));

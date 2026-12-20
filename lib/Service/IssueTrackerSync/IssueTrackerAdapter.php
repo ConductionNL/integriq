@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * or Jira adapter can follow GitHub without changing the sync. The write verbs (update, comment)
  * join with their caller, the outbound writer (task 4.1).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 interface IssueTrackerAdapter {
 	/**
@@ -36,7 +36,7 @@ interface IssueTrackerAdapter {
 	 *
 	 * @return list<TrackerIssue> The changed issues.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function listChangedSince(string $repository, ?string $since): array;
 
@@ -48,7 +48,7 @@ interface IssueTrackerAdapter {
 	 *
 	 * @return list<TrackerIssue> The issues.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function listAll(string $repository): array;
 
@@ -60,7 +60,7 @@ interface IssueTrackerAdapter {
 	 *
 	 * @return TrackerIssue The issue.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function get(string $repository, int $number): TrackerIssue;
 
@@ -72,7 +72,7 @@ interface IssueTrackerAdapter {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function update(array $issue, array $fields): void;
 
@@ -84,7 +84,7 @@ interface IssueTrackerAdapter {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function comment(array $issue, string $body): void;
 
@@ -96,7 +96,7 @@ interface IssueTrackerAdapter {
 	 *
 	 * @return TrackerIssue The created issue, with its number and URL.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function create(string $repository, array $fields): TrackerIssue;
 
@@ -108,7 +108,7 @@ interface IssueTrackerAdapter {
 	 *
 	 * @return TrackerEvent|null The event, or null for an event type the sync does not handle.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function parseEvent(array $headers, string $body): ?TrackerEvent;
 }//end interface

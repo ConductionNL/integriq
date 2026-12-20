@@ -160,7 +160,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 */
 	public function runAction(array $args): mixed {
 		$this->receivedArguments = $args;
-		$this->actionRanAsSystem = SystemOperationContext::isActive();
+		$this->actionRanAsSystem = (new SystemOperationContext())->isActive();
 		if ($this->actionOutcome instanceof \Throwable) {
 			throw $this->actionOutcome;
 		}
@@ -461,7 +461,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob(job: $this->job(), scheduled: true);
 
 		$this->assertTrue(condition: $this->actionRanAsSystem);
-		$this->assertFalse(condition: SystemOperationContext::isActive(), message: 'the context ends with the action');
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive(), message: 'the context ends with the action');
 		$this->assertNull(actual: $this->saved['job_log'][0]['userId'], message: 'a system run logs no run-as user (#2853)');
 	}//end testAScheduledRunWithoutAUserActsAsTheSystem()
 
@@ -512,7 +512,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob(job: $this->job(), scheduled: true);
 
 		$this->assertTrue(condition: $this->actionRanAsSystem);
-		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive());
 		$this->assertSame(expected: 'ERROR', actual: $this->saved['job_log'][0]['level']);
 	}//end testAThrowingScheduledActionIsLoggedAndLeavesNoContext()
 

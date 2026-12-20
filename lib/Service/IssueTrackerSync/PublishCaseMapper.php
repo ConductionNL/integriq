@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * `publicatieVoorstel` and `publicatieGoedgekeurd`, beside the tracker entries of the sync.
  * Pure: no storage, so the store and the flow action share it.
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class PublishCaseMapper {
 	public const READY = 'klaar';
@@ -46,7 +46,7 @@ final class PublishCaseMapper {
 	 *
 	 * @param array<string, string> $definitions The property definition ids by name.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function __construct(
 		private readonly array $definitions=[],
@@ -60,7 +60,7 @@ final class PublishCaseMapper {
 	 *
 	 * @return self
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function withDefinitions(array $definitions): self {
 		return new self(definitions: $definitions);
@@ -74,7 +74,7 @@ final class PublishCaseMapper {
 	 *
 	 * @return PublishCandidate
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function candidateOf(array $case, array $notes=[]): PublishCandidate {
 		$values = self::values(properties: ($case['properties'] ?? []));
@@ -102,7 +102,7 @@ final class PublishCaseMapper {
 	 *
 	 * @return array<string, mixed> The fields to write over the case; empty for none.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function fieldsFor(array $case, array $outcome): array {
 		$entries = self::entriesFor(outcome: $outcome);
@@ -220,7 +220,7 @@ final class PublishCaseMapper {
 	 *
 	 * @return list<string>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public static function tagged(mixed $tags, string $status): array {
 		$kept = array_filter(

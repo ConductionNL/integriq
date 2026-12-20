@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * What the admin screen reads and writes: the stored configuration and the journal. The settings
  * and the journal stay behind it, so the controller depends on this class only.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 final class IssueSyncAdmin {
 	/**
@@ -32,7 +32,7 @@ final class IssueSyncAdmin {
 	 *
 	 * @param IssueSyncSettings $settings The stored configuration and journal.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function __construct(
 		private readonly IssueSyncSettings $settings,
@@ -44,7 +44,7 @@ final class IssueSyncAdmin {
 	 *
 	 * @return array{configuration: array<string, mixed>, journal: array<string, mixed>}
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function screen(): array {
 		return ['configuration' => $this->settings->stored(), 'journal' => $this->settings->journal()->read()];
@@ -57,7 +57,7 @@ final class IssueSyncAdmin {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public function save(array $values): array {
 		return $this->settings->save(values: $values);

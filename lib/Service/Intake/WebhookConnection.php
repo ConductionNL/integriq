@@ -95,18 +95,32 @@ class WebhookConnection implements WebhookConnectionInterface {
 		$trust = self::trustOf(data: $data);
 
 		$headerValue = (string)$headerOf((string)($trust['header'] ?? $profile->defaultHeader));
-		$verified = $this->signatureService->verify(
-			rawBody: $rawBody,
-			headerValue: $headerValue,
-			config: self::signatureConfig(trust: $trust, profile: $profile)
-		);
-		if ($verified === false) {
+		$check = self::signatureConfig(trust: $trust, profile: $profile);
+		$check['headerValue'] = $headerValue;
+		if ($this->signatureVerified(rawBody: $rawBody, check: $check) === false) {
 			throw new DsoSignatureException(message: $profile->label . ' webhook signature validation failed');
 		}
 
 		return $this->identityOf(profile: $profile, consumer: $consumer);
 
 	}//end authenticate()
+
+	/**
+	 * The one place a delivery's signature is checked: against the consumer's stored secret today.
+	 * When OpenRegister verifies webhook signatures from the broker credential itself (lane
+	 * or-sessionless-inject-resolve), this is the call to switch.
+	 *
+	 * @param string               $rawBody The raw request body.
+	 * @param array<string, mixed> $check   The signature config plus the header's value under `headerValue`.
+	 *
+	 * @return bool
+	 */
+	private function signatureVerified(string $rawBody, array $check): bool {
+		$config = array_diff_key($check, ['headerValue' => true]);
+
+		return $this->signatureService->verify(rawBody: $rawBody, headerValue: (string)$check['headerValue'], config: $config);
+
+	}//end signatureVerified()
 
 	/**
 	 * Resolve the webhook's consumer, account and rights, without a body signature.

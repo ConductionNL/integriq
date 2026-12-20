@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Edge cases of the issue-tracker sync.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class IssueTrackerSyncEdgesTest extends TestCase {
 	/**

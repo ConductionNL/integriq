@@ -27,7 +27,7 @@ use GuzzleHttp\ClientInterface;
  * Reads the configuration when the deferred job runs, so a repository taken out of scope or a
  * dry run switched on in the meantime is honoured, then hands the change to OutboundIssueSync.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class IssueWriteBackRunner {
 	/**
@@ -56,7 +56,7 @@ final class IssueWriteBackRunner {
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function run(array $change, ?ClientInterface $http=null): array {
 		$target = $this->adapters->targetFor(config: $this->settings->current(), http: ($http ?? new Client(['timeout' => 30])));

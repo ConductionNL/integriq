@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * (title, description, notes, labels, `publishTarget`, its review state and the sync's
  * external reference), so the publisher holds the rules and nothing of dossiq's layout.
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class PublishCandidate {
 	/**
@@ -52,7 +52,7 @@ final class PublishCandidate {
 	 * @param array{title: string, body: string}|null      $approved     The redacted version a reviewer approved, null when none.
 	 * @param string|null                                  $reference    The sync's external reference, null while unlinked.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function __construct(
 		public readonly string $caseId,
@@ -73,7 +73,7 @@ final class PublishCandidate {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function skipReason(): ?string {
 		$reasons = [
@@ -99,7 +99,7 @@ final class PublishCandidate {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function repository(?string $privateOwner): ?string {
 		$target = $this->resolved(privateOwner: $privateOwner);

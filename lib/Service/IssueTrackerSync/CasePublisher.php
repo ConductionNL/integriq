@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
  * writes first (REQ-ITS-007). An approved redacted version is published as it is. A dry run
  * plans and calls nothing. The answer tells the caller what to store on the case.
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class CasePublisher {
 	public const PUBLISHED = 'published';
@@ -48,7 +48,7 @@ final class CasePublisher {
 	 * @param IssueSyncState       $state  The sync hashes, recorded before the write.
 	 * @param LoggerInterface      $logger The logger; never given case content.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function __construct(
 		private readonly OutboundContentGuard $guard,
@@ -68,7 +68,7 @@ final class CasePublisher {
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function publish(OutboundTarget $target, PublishCandidate $candidate): array {
 		$repository = $candidate->repository(privateOwner: $target->config->privateOwner);
@@ -132,7 +132,7 @@ final class CasePublisher {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public static function body(PublishCandidate $candidate): string {
 		$parts = [trim($candidate->body)];

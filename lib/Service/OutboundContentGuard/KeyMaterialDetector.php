@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * Ported from jira-migration `scrubber/detectors.py` (`find_key_material`). A PEM block
  * cut off before its END line is redacted to the end of the text.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
  */
 final class KeyMaterialDetector extends RegexDetector {
 	private const PEM = '/-----BEGIN ([A-Z0-9 ]{1,40})-----.*?(?:-----END \1-----|\z)/s';
@@ -40,7 +40,7 @@ final class KeyMaterialDetector extends RegexDetector {
 	 *
 	 * @return list<ContentHit>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
 	 */
 	public function find(string $text): array {
 		$hits = [];

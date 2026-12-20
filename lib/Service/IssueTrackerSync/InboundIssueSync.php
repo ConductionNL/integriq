@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * under the mapped user of the comment's author or, for an unmapped login, under the webhook's
  * account with the login named in the note.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class InboundIssueSync {
 	/**
@@ -40,7 +40,7 @@ final class InboundIssueSync {
 	 * @param ProcessedDeliveries $deliveries The delivery ids already processed.
 	 * @param IssueSyncState      $state      The last synced hashes and the conflict audit.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(
 		private readonly IssueCaseStore $store,
@@ -58,7 +58,7 @@ final class InboundIssueSync {
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function apply(TrackerEvent $event, IssueSyncConfig $config): InboundOutcome {
 		if ($this->deliveries->seen(deliveryId: $event->deliveryId) === true) {
@@ -81,7 +81,7 @@ final class InboundIssueSync {
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	private function applyEvent(TrackerEvent $event, IssueSyncConfig $config): InboundOutcome {
 		if ($event->issue === null) {
@@ -122,7 +122,7 @@ final class InboundIssueSync {
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function applyIssue(TrackerIssue $issue, IssueSyncConfig $config): InboundOutcome {
 		if ($config->inScope(repository: $issue->repository) === false) {
@@ -149,7 +149,7 @@ final class InboundIssueSync {
 	 *
 	 * @return InboundOutcome|null
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	private function pendingPublish(string $reference, ?array $existing): ?InboundOutcome {
 		$published = $this->state->published()->caseOf(reference: $reference);
@@ -171,7 +171,7 @@ final class InboundIssueSync {
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function applyToCase(TrackerIssue $issue, array $pair): InboundOutcome {
 		$config   = $pair['config'];
@@ -197,7 +197,7 @@ final class InboundIssueSync {
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	private function writeChanged(IssueSyncConfig $config, array $settled): InboundOutcome {
 		$existing = $settled['existing'];
@@ -220,7 +220,7 @@ final class InboundIssueSync {
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	private function note(TrackerEvent $event, array $written): InboundOutcome {
 		$outcome  = $written['outcome'];
@@ -247,7 +247,7 @@ final class InboundIssueSync {
 	 *
 	 * @return string|null
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	private static function caseTypeOf(array|null $existing, string|null $fallback): string|null {
 		$kept = ($existing['caseType'] ?? null);
@@ -283,7 +283,7 @@ final class InboundIssueSync {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	private function keep(IssueSyncConfig $config, array $settled): void {
 		if ($config->dryRun === true) {
@@ -305,7 +305,7 @@ final class InboundIssueSync {
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
 	 */
 	private function write(IssueSyncConfig $config, array $mapped): InboundOutcome {
 		$values = ['caseId' => $mapped['caseId'], 'fields' => $mapped['fields'], 'unmapped' => $mapped['unmapped']];

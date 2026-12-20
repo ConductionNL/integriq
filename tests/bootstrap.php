@@ -347,11 +347,18 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 
 		// A stub file that nothing requires is a stub that does not exist.
 		// `SynchronizationContractService::persist()` calls
-		// `SystemOperationContext::run()` unguarded, so without this line three
+		// `(new SystemOperationContext())->run()` unguarded, so without this line three
 		// tests error with `Class not found` — pointing at production code and
 		// naming nothing about a missing stub.
 		if (class_exists('OCA\\OpenRegister\\Service\\SystemOperationContext') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/SystemOperationContext.php';
+		}
+
+		// The scope contract OpenRegister publishes since it dropped the static
+		// API. The class stub above stays the pre-contract shape, so both of
+		// SystemWrite's paths are exercised.
+		if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/SystemOperationContextInterface.php';
 		}
 
 		// gate 23: integriq's inbound credential checks run in OpenRegister's

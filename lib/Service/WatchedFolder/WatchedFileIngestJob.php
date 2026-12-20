@@ -44,11 +44,13 @@ class WatchedFileIngestJob extends QueuedJob {
 	 * @param ITimeFactory         $time    The time factory.
 	 * @param WatchedFolderService $service Ingests the file once.
 	 * @param LoggerInterface      $logger  Records a dropped or failed job.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		ITimeFactory $time,
 		private readonly WatchedFolderService $service,
 		private readonly LoggerInterface $logger,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 		parent::__construct(time: $time);
 	}//end __construct()
@@ -61,8 +63,6 @@ class WatchedFileIngestJob extends QueuedJob {
 	 * @return void
 	 *
 	 * @spec openspec/specs/data-infra-connectors/spec.md#requirement-a-folder-in-nextcloud-files-is-a-watched-source-req-sftp-003
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static elevation guard; there is no instance API.
 	 */
 	protected function run($argument): void {
 		$fileId            = null;
@@ -83,7 +83,7 @@ class WatchedFileIngestJob extends QueuedJob {
 			// run in OpenRegister's SystemOperationContext). Without it OpenRegister
 			// refused the synchronization contract to 'Anonymous' after the target
 			// object was written, and the file never left the watched folder.
-			SystemWrite::run(
+			$this->systemWrite->run(
 				what: 'a watched file ingest',
 				operation: fn (): string => $this->service->ingest(synchronizationId: $synchronizationId, fileId: $fileId)
 			);

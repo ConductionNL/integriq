@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * Synthetic values only; secret-shaped values are assembled at run time, so this file carries
  * nothing a secret scanner would flag. Every detector is tested both ways.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
  */
 final class OutboundContentGuardTest extends TestCase {
 	/**
@@ -269,7 +269,7 @@ final class OutboundContentGuardTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function testDenylistedNames(): void {
 		$denylist = [['name' => 'Piet Voorbeeld', 'type' => 'person_name'], ['name' => 'Gemeente Testdorp', 'type' => 'client_name'], ['name' => 'Acme', 'type' => 'client_name'], ['name' => 'X', 'type' => 'client_name']];
@@ -282,7 +282,7 @@ final class OutboundContentGuardTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function testTheLogCarriesNoValue(): void {
 		$password = 'Geheim'.'123!';

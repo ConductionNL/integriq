@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Runs a RepositoryPoll over every repository in scope (REQ-ITS-004, REQ-ITS-008).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class IssuePoller {
 
@@ -62,7 +62,7 @@ final class IssuePoller {
 	 *
 	 * @return array<string, array{result: string, fetched: int, outcomes: array<string, int>, cursor: string|null, reason: string|null}> Per repository.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function pollAll(IssueTrackerAdapter $adapter, IssueSyncConfig $config): array {
 		$run    = $this->runFor();

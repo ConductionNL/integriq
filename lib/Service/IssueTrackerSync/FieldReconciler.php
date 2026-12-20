@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * change wins and the result names the losing value and both times, for the case's audit trail as
  * an `issue-sync.conflict` entry. Pure: no I/O, so the caller decides where hashes and entries go.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
  */
 final class FieldReconciler {
 	/**
@@ -51,7 +51,7 @@ final class FieldReconciler {
 	 *
 	 * @return string The SHA-256 of its JSON form.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public static function hash(mixed $value): string {
 		return hash(algo: 'sha256', data: json_encode(value: $value, flags: JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -65,7 +65,7 @@ final class FieldReconciler {
 	 *
 	 * @return array<string, array{action: string, value: mixed, conflict: array<string, mixed>|null}> Per field.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function reconcile(array $synced, array $sides): array {
 		$decisions = [];

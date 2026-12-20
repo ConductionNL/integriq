@@ -31,7 +31,7 @@ use RuntimeException;
 /**
  * Task 2.2 of issue-tracker-sync (REQ-ITS-002). A throwaway RSA key is generated per run.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  */
 final class GitHubAppAuthTest extends TestCase {
 	/**

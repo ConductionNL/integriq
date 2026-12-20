@@ -32,7 +32,7 @@ use OCP\IRequest;
  * Reads and writes the sync configuration (REQ-ITS-001) and shows the journal: the last poll run
  * with its counts, the latest conflicts and the logins no user maps (REQ-ITS-009). Admin only.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 final class IssueTrackerSettingsController extends Controller {
 	/**
@@ -42,7 +42,7 @@ final class IssueTrackerSettingsController extends Controller {
 	 * @param IRequest          $request  The request.
 	 * @param IssueSyncAdmin $admin   The stored configuration and journal.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function __construct(
 		string $appName,
@@ -57,7 +57,7 @@ final class IssueTrackerSettingsController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function show(): JSONResponse {
@@ -71,7 +71,7 @@ final class IssueTrackerSettingsController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function update(mixed $configuration=null): JSONResponse {

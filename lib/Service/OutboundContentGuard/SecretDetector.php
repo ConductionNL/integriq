@@ -27,7 +27,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * A password assignment redacts only its value; a placeholder value (`****`, `<pw>`,
  * `changeme`) is not a hit.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
  */
 final class SecretDetector extends RegexDetector {
 	/**
@@ -68,7 +68,7 @@ final class SecretDetector extends RegexDetector {
 	 *
 	 * @return list<ContentHit>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
 	 */
 	public function find(string $text): array {
 		$hits = [];
@@ -110,7 +110,7 @@ final class SecretDetector extends RegexDetector {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
 	 */
 	public static function looksLikeToken(string $token): bool {
 		$core     = trim($token, '=');
@@ -131,7 +131,7 @@ final class SecretDetector extends RegexDetector {
 	 *
 	 * @return float
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
 	 */
 	public static function entropy(string $value): float {
 		$length = strlen($value);

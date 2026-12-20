@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Task 2.1 of issue-tracker-sync: the adapter's read verbs and webhook parsing.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class GitHubIssueAdapterTest extends TestCase {
 	/**

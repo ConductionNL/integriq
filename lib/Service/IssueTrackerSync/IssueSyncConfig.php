@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * app-config value. Everything that decides whether and where an issue lands lives here, so the
  * inbound and outbound legs share one reading of it.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 final class IssueSyncConfig {
 
@@ -140,7 +140,7 @@ final class IssueSyncConfig {
 	 *
 	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public function __construct(array $values) {
 		$this->adapter             = (string) ($values['adapter'] ?? '');
@@ -166,7 +166,7 @@ final class IssueSyncConfig {
 	 *
 	 * @return self
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public static function fromJson(string $json): self {
 		$data = json_decode($json, true);
@@ -184,7 +184,7 @@ final class IssueSyncConfig {
 	 *
 	 * @return self
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public static function fromArray(array $data): self {
 		$asGiven = array_intersect_key($data, array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed', 'statusMap', 'privateOwner']));
@@ -209,7 +209,7 @@ final class IssueSyncConfig {
 	 *
 	 * @return array{state: string, state_reason?: string}|null The state, or null.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function stateFor(string $status): ?array {
 		return ($this->statusMap[$status] ?? null);
@@ -258,7 +258,7 @@ final class IssueSyncConfig {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public function inScope(string $repository): bool {
 		return in_array(strtolower($repository), $this->repositories, true);
@@ -271,7 +271,7 @@ final class IssueSyncConfig {
 	 *
 	 * @return string|null The case type identifier, or null when the issue is skipped.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public function caseTypeFor(array $labels): ?string {
 		foreach ($labels as $label) {
@@ -291,7 +291,7 @@ final class IssueSyncConfig {
 	 *
 	 * @return string|null The user id, or null when the login is unmapped.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function userFor(string $login): ?string {
 		return ($this->userMap[strtolower($login)] ?? null);

@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * Blocked when there is at least one finding. Carries the proposed redacted text and,
  * per finding, only its type and a fingerprint: never the matched value.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
  */
 final class GuardVerdict {
 	/**
@@ -33,7 +33,7 @@ final class GuardVerdict {
 	 * @param string                                          $redacted The text with every hit replaced by `[REDACTED:<type>]`.
 	 * @param list<array{type: string, fingerprint: string}> $findings One entry per redacted span.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function __construct(
 		public readonly string $redacted,
@@ -46,7 +46,7 @@ final class GuardVerdict {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function blocked(): bool {
 		return $this->findings !== [];
@@ -57,7 +57,7 @@ final class GuardVerdict {
 	 *
 	 * @return array<string, int>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function countsByType(): array {
 		return array_count_values(array_column($this->findings, 'type'));

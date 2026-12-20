@@ -33,7 +33,7 @@ use Throwable;
  * oldest first, so a run that stops part way keeps a cursor that loses nothing. A dry run plans and
  * logs, and leaves the cursor where it was (REQ-ITS-004, REQ-ITS-008).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class RepositoryPoll {
 	/**
@@ -85,7 +85,7 @@ final class RepositoryPoll {
 	 *
 	 * @return array{result: string, fetched: int, outcomes: array<string, int>, cursor: string|null, reason: string|null}
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function run(PollScope $scope, string $repository): array {
 		$this->current = $scope;

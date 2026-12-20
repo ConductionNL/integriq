@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
  * A mock of the GitHub API is reachable only on this machine: the App's installation token must
  * never be sent elsewhere through the override.
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class GitHubAdapterFactoryTest extends TestCase {
 	/**

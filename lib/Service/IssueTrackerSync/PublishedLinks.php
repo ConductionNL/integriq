@@ -29,7 +29,7 @@ use OCP\IAppConfig;
  * issue of a published case, so a publish retried after a failed case save links instead of
  * creating a second issue.
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class PublishedLinks {
 	/**
@@ -37,7 +37,7 @@ final class PublishedLinks {
 	 *
 	 * @param IAppConfig $appConfig The app config.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
@@ -55,7 +55,7 @@ final class PublishedLinks {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function record(string $caseId, array $issue): void {
 		$key = IssueSyncState::PUBLISHED_CASE_PREFIX.sha1((string) $issue['reference']);
@@ -73,7 +73,7 @@ final class PublishedLinks {
 	 *
 	 * @return array{reference: string, repository: string, number: int, url: string}|null
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function issueOf(string $caseId): ?array {
 		$raw  = $this->appConfig->getValueString(AppIdentity::APP_ID, IssueSyncState::CASE_ISSUE_PREFIX.sha1($caseId), '', lazy: true);
@@ -97,7 +97,7 @@ final class PublishedLinks {
 	 *
 	 * @return string|null The case id.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function caseOf(string $reference): ?string {
 		$caseId = $this->appConfig->getValueString(AppIdentity::APP_ID, IssueSyncState::PUBLISHED_CASE_PREFIX.sha1($reference), '', lazy: true);

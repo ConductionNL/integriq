@@ -4,15 +4,15 @@
 
 - [x] 1.1 Record GitHub webhook payloads (`issues.opened`, `issues.edited`, `issues.closed`, `issue_comment.created`, `label`) from GitHub's webhook documentation into `tests/fixtures/github-issues/`, with example repositories and logins only. Verify: the fixtures parse with the adapter's `parseEvent`.
   - Done 19 Dec 2026: `tests/fixtures/github-issues/` (issues opened, edited, closed, labeled; issue_comment created; label created; two list pages with a pull request to skip), shaped after GitHub's webhook and REST docs.
-- [ ] 1.2 dossiq change `issue-case-tracker-fields`: the Issue case type in package `conduction-issues` gains repository, issue number, remote state, labels, assignees and milestone. Verify: `openspec validate --strict` in dossiq and the package import test.
-  - Open as ConductionNL/dossiq#10061 (valid, `ConductionIssuesPackageTest` green); tick when it merges.
+- [x] 1.2 dossiq change `issue-case-tracker-fields`: the Issue case type in package `conduction-issues` gains repository, issue number, remote state, labels, assignees and milestone. Verify: `openspec validate --strict` in dossiq and the package import test.
+  - ConductionNL/dossiq#10061 (valid, `ConductionIssuesPackageTest` green), merged 19 Dec 2026.
 - [x] 1.3 Draw the admin board (`IqIssueTrackerSync`) in the design-system repo and publish it on identity.conduction.nl/screens. Verify: the board URL renders.
   - Drawn 19 Dec 2026 as ConductionNL/design-system#1576 (`screens-src/zuiddrecht/IqIssueTrackerSync.dc.html`, built and checked locally at 1440 px); merged 19 Dec 2026.
 
 ## 2. Adapter and auth
 
-- [ ] 2.1 `IssueTrackerAdapter` and `GitHubIssueAdapter` (list since cursor, get, update, comment, parse event). Verify: PHPUnit against the recorded fixtures.
-  - Read half done 19 Dec 2026: `IssueTrackerAdapter` (list since cursor, get, parse event), `GitHubIssueAdapter`, `TrackerIssue`, `TrackerEvent`; `tests/Unit/Service/IssueTrackerSync/GitHubIssueAdapterTest.php` (8 tests). A next-page `Link` off the API origin is not followed, so the token stays on GitHub. The write verbs (update, comment) land with their caller in 4.1.
+- [x] 2.1 `IssueTrackerAdapter` and `GitHubIssueAdapter` (list since cursor, get, update, comment, parse event). Verify: PHPUnit against the recorded fixtures.
+  - Read half done 19 Dec 2026: `IssueTrackerAdapter` (list since cursor, get, parse event), `GitHubIssueAdapter`, `TrackerIssue`, `TrackerEvent`; `tests/Unit/Service/IssueTrackerSync/GitHubIssueAdapterTest.php` (8 tests). A next-page `Link` off the API origin is not followed, so the token stays on GitHub. The write verbs (update, comment) landed with their caller in 4.1 (`OutboundIssueSyncTest`), which completes the adapter.
 - [x] 2.2 GitHub App installation token from the credential broker, the personal-token refusal and the budget floor (REQ-ITS-002). Verify: PHPUnit for both scenarios.
   - 19 Dec 2026: `GitHubAppTokenProvider` (RS256 App JWT, `POST /app/installations/{id}/access_tokens`, token in memory only, renewed 2 minutes before expiry, personal-token and non-App credentials refused without echoing them) and `RequestBudget` (floor 500, pause until `X-RateLimit-Reset`); `tests/Unit/Service/IssueTrackerSync/GitHubAppAuthTest.php` (7 tests). Reading the App id, installation id and key from the credential broker joins the configuration in 3.x.
 
@@ -43,4 +43,5 @@
 - [x] 5.2 Admin docs, plus the GitHub App setup steps for Ruben in the state branch's FOR-RUBEN.
   - Admin docs done 19 Dec 2026: `docs/features/issue-tracker-sync.md` (what lands on the case, write-back, conflicts and loops, every `issue_tracker_sync` key, GitHub App setup, request budget, first run as a dry run), linked from `docs/features/README.md`. Tick when the FOR-RUBEN steps are final and the screen (5.1) is documented there.
   - Done 20 Dec 2026: the GitHub App setup is now the shared, step-by-step page `docs/features/github-app-connection.md` (change `github-app-connection`: every click in GitHub, the permissions this sync needs, webhook URL and secret, where each value goes, the connection test and key rotation); `issue-tracker-sync.md` points to it, and the screen is documented there (section Issue sync on the Connections tab). FOR-RUBEN now carries a short pointer to that page in place of the draft steps.
-- [ ] 5.3 Archive the change.
+- [x] 5.3 Archive the change.
+  - Archived 20 Dec 2026 as `openspec/changes/archive/2026-12-20-issue-tracker-sync`; the requirements are in `openspec/specs/issue-tracker-sync/spec.md`.

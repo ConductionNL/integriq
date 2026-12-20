@@ -32,7 +32,7 @@ use RuntimeException;
  * `POST /app/installations/{id}/access_tokens` for an installation token. The token lives in
  * this object's memory until shortly before it expires; it is never stored or logged.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-a-github-app-connection-is-one-shared-credential-req-gha-001
  */
 final class GitHubAppTokenProvider {
@@ -122,7 +122,7 @@ final class GitHubAppTokenProvider {
 	 *
 	 * @throws InvalidArgumentException With the reason, never with the credential value.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public static function assertAppCredential(array $credential): void {
 		$key = trim($credential['privateKeyPem']);
@@ -245,7 +245,7 @@ final class GitHubAppTokenProvider {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function appJwt(int $now): string {
 		$header  = self::b64(json: ['alg' => 'RS256', 'typ' => 'JWT']);

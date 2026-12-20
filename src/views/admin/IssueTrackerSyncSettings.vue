@@ -13,7 +13,7 @@
   journal: the last poll run with its counts per repository, the latest
   conflicts with both values and the logins no user maps.
 
-  @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+  @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 -->
 <template>
 	<div class="issueSync" data-testid="issue-sync-page">
@@ -255,17 +255,17 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001 */
+		/** @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001 */
 		maps() {
 			return mapSections()
 		},
 
-		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005 */
+		/** @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005 */
 		stateOptions() {
 			return stateOptions()
 		},
 
-		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
+		/** @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
 		runColumns() {
 			return [
 				{ key: 'repository', label: t('integriq', 'Repository') },
@@ -278,12 +278,12 @@ export default {
 			]
 		},
 
-		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
+		/** @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
 		runs() {
 			return runRows(this.journal.lastRun)
 		},
 
-		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
+		/** @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
 		lastRunLine() {
 			const lastRun = this.journal.lastRun
 			if (!lastRun) {
@@ -297,7 +297,7 @@ export default {
 				: t('integriq', 'Run at {at}', { at: lastRun.at })
 		},
 
-		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
+		/** @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
 		conflictColumns() {
 			return [
 				{ key: 'caseId', label: t('integriq', 'Case') },
@@ -308,7 +308,7 @@ export default {
 			]
 		},
 
-		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
+		/** @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
 		conflicts() {
 			return (this.journal.conflicts ?? []).map((conflict, index) => ({
 				key: `${index}-${conflict.caseId}`,
@@ -320,7 +320,7 @@ export default {
 			}))
 		},
 
-		/** @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
+		/** @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009 */
 		unmapped() {
 			return Object.entries(this.journal.unmapped ?? {}).map(
 				([login, at]) => ({ login, at }),
@@ -339,7 +339,7 @@ export default {
 		 * Read the configuration and the journal.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+		 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 		 */
 		async load() {
 			this.loading = true
@@ -368,7 +368,7 @@ export default {
 		 * Store the configuration.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+		 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 		 */
 		async save() {
 			this.saving = true
@@ -392,7 +392,7 @@ export default {
 		/**
 		 * @param {string} value `state` or `state:reason`.
 		 * @return {object|null} The matching option.
-		 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+		 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 		 */
 		stateOption(value) {
 			return this.stateOptions.find((option) => option.id === value) ?? null
