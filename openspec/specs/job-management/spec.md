@@ -113,6 +113,7 @@ handle flow-backed jobs.
   `triggerSource: 'cron'`
 - **AND** a `job_log` entry is written with `level` derived from the
   flow run's resulting status
+- @e2e exclude covered by `tests/Unit/Service/Job/FlowActionTest.php::testTheFlowRunsAsACronRun`, `tests/Unit/Service/JobServiceExecuteJobTest.php::testActionReceivesArgumentsWithTraceAndJobId` and `tests/Unit/Service/JobServiceExecuteJobTest.php::testResultLevelMessageAndStackTraceAreLogged` (phpunit); a due job hands its arguments to its action, FlowAction runs the flowId with trigger cron and derives SUCCESS from a completed run, and the action's level, message and stack trace become the job_log's
 
 #### Scenario: forced test run executes the flow regardless of schedule
 
@@ -122,6 +123,7 @@ handle flow-backed jobs.
   per this spec's REQ-002)
 - **THEN** `FlowAction::run()` is invoked and the flow executes anyway,
   matching the existing `forceRun` semantics for every other Action type
+- @e2e exclude covered by `tests/Unit/Controller/JobsControllerTest.php::testTheJobRunsWithTheForceFlag` (case 'test ignores forceRun') and `tests/Unit/Service/JobServiceExecuteJobTest.php::testForceRunKeepsTimelineAndNotesTheForceRun` (phpunit); test() always force-runs, and a forced run of a disabled, not-due job runs its action
 
 #### Scenario: a failing flow run is reflected as an ERROR-level job log
 
@@ -132,6 +134,7 @@ handle flow-backed jobs.
 - **THEN** `FlowAction::run()` returns `level: 'ERROR'`
 - **AND** the resulting `job_log` entry records `level: ERROR` with the
   flow's failure detail in `stackTrace`/`message`
+- @e2e exclude covered by `tests/Unit/Service/Job/FlowActionTest.php::testEndStatusesMapToLevels` and `tests/Unit/Service/JobServiceExecuteJobTest.php::testResultLevelMessageAndStackTraceAreLogged` (phpunit); a failed or stopped run gives level ERROR with the status in message and stackTrace, and those land on the job_log
 
 #### Notes
 
