@@ -71,11 +71,16 @@ class UwlrResultImportClientMockTest extends TestCase {
 	}//end testFetchResultsMatchesRecordedFixtureShape()
 
 	/**
+	 * @spec openspec/specs/lvs-result-import/spec.md#scenario-mock-client-returns-a-deterministic-result-batch
+	 *
 	 * @return void
 	 */
 	public function testFetchResultsCarriesUwlrFieldNames(): void {
 		$mock = new UwlrResultImportClientMock();
 		$batch = $mock->fetchResults('lvs-cito-dult');
+
+		$this->assertNotEmpty($batch);
+		$this->assertSame('mock', $mock->flavour());
 
 		foreach ($batch as $record) {
 			$this->assertArrayHasKey('leerlingReference', $record);
