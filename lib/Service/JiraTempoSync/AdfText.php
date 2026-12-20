@@ -67,7 +67,7 @@ final class AdfText {
 	 */
 	private function text(mixed $node, int $depth): string {
 		if (is_array($node) === false) {
-			return $this->scalar(node: $node);
+			return (new AdfScalar())->text(node: $node);
 		}
 
 		if (array_is_list($node) === true) {
@@ -76,21 +76,6 @@ final class AdfText {
 
 		return $this->leaf(node: $node) ?? $this->branch(node: $node, depth: $depth);
 	}//end text()
-
-	/**
-	 * A string or other scalar as text; null and anything else as ''.
-	 *
-	 * @param mixed $node The value.
-	 *
-	 * @return string The text.
-	 */
-	private function scalar(mixed $node): string {
-		if (is_scalar($node) === true) {
-			return (string)$node;
-		}
-
-		return '';
-	}//end scalar()
 
 	/**
 	 * Nodes as text, concatenated.
