@@ -35,14 +35,14 @@ use Throwable;
  * session path refuses a personal credential. OpenRegister answers both inside a system
  * operation, acting as the credential's owner or organisation: a background resolve of an
  * inject-only secret, and a webhook signature check whose secret never leaves OpenRegister.
- * Both OpenRegister shapes are supported (`SystemCredentialAccess`, and the earlier
- * `SystemOperationCredentials`); without either, callers keep the session path.
+ * OpenRegister's `SystemOperationCredentials` (openregister#16509) is used, as is the
+ * value-object variant `SystemCredentialAccess`; without either, callers keep the session path.
  *
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
  */
 class SessionlessCredentials {
 	/**
-	 * OpenRegister's sessionless credential entry point.
+	 * The value-object variant of OpenRegister's sessionless credential entry point.
 	 */
 	public const ACCESS_CLASS = 'OCA\OpenRegister\Service\Credential\SystemCredentialAccess';
 
@@ -57,7 +57,7 @@ class SessionlessCredentials {
 	public const DELIVERY_CLASS = 'OCA\OpenRegister\Service\Credential\WebhookDelivery';
 
 	/**
-	 * The earlier shape of the same entry point, with plain string arguments.
+	 * OpenRegister's sessionless credential entry point, with plain string arguments.
 	 */
 	public const LEGACY_CLASS = 'OCA\OpenRegister\Service\Credential\SystemOperationCredentials';
 
@@ -204,7 +204,7 @@ class SessionlessCredentials {
 	}//end sessionPresent()
 
 	/**
-	 * OpenRegister's entry point, the current shape first.
+	 * OpenRegister's entry point: the value-object variant when present, else SystemOperationCredentials.
 	 *
 	 * @return object
 	 *

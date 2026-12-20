@@ -127,11 +127,11 @@ final class SessionlessCredentialsTest extends TestCase {
 	}//end testWithoutTheApiTheSessionPathIsUsedAndTheReasonLogged()
 
 	/**
-	 * The earlier OpenRegister shape, with plain string arguments, is served too.
+	 * OpenRegister's SystemOperationCredentials, with plain string arguments (openregister#16509).
 	 *
 	 * @return void
 	 */
-	public function testTheEarlierOpenRegisterShapeIsServed(): void {
+	public function testSystemOperationCredentialsIsServed(): void {
 		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->legacyAccess()));
 		$body        = '{"action":"opened"}';
 
@@ -145,7 +145,7 @@ final class SessionlessCredentialsTest extends TestCase {
 			],
 			actual: $this->calls
 		);
-	}//end testTheEarlierOpenRegisterShapeIsServed()
+	}//end testSystemOperationCredentialsIsServed()
 
 	/**
 	 * Scenario "A delivery signed with the App's webhook secret is accepted": OpenRegister compares it
@@ -364,7 +364,7 @@ final class SessionlessCredentialsTest extends TestCase {
 	}//end context()
 
 	/**
-	 * OpenRegister's current entry point: answers the App for cred-1 and compares signatures with its secret.
+	 * OpenRegister's value-object variant: answers the App for cred-1 and compares signatures with its secret.
 	 *
 	 * @return object
 	 */
@@ -404,7 +404,7 @@ final class SessionlessCredentialsTest extends TestCase {
 	}//end access()
 
 	/**
-	 * OpenRegister's earlier entry point, with plain string arguments.
+	 * OpenRegister's SystemOperationCredentials, with plain string arguments.
 	 *
 	 * @return object
 	 */
