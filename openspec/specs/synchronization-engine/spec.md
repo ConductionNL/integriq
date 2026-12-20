@@ -738,6 +738,7 @@ itself (including its `targetLastSynced` timestamp).
 - AND no lookup is attempted for the contract references it never assigned —
   persisting the contract is what would have assigned a uuid, and this
   requirement forbids that
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTestRunContractEmbedTest.php::testTestRunWithUnpersistedContractDoesNotThrow` and `tests/Unit/Service/SynchronizationServiceTestRunContractEmbedTest.php::testUnresolvableContractsEmbedAsNull` (phpunit); a lookup of a never-assigned reference is typed string|int and would throw, so the completed run proves none was attempted
 
 #### Scenario: reference lists report references, not one slot per object
 @e2e exclude a pure data rule (run-log contracts, logs and _embed.contracts compacted in lockstep) with no screen of its own; asserted by SynchronizationServiceTestRunContractEmbedTest
