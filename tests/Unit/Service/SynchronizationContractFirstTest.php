@@ -108,6 +108,13 @@ class SynchronizationContractFirstTest extends TestCase {
 	private int $contractSaves = 0;
 
 	/**
+	 * How many claims (saves that fail if the contract exists) were made.
+	 *
+	 * @var int
+	 */
+	private int $claims = 0;
+
+	/**
 	 * Origin ids whose target write throws (once each).
 	 *
 	 * @var array<string, bool>
@@ -167,6 +174,7 @@ class SynchronizationContractFirstTest extends TestCase {
 				$originId = (string)($object['originId'] ?? '');
 
 				if ($failIfExists === true) {
+					$this->claims++;
 					if (isset($this->onClaim[$originId]) === true) {
 						($this->onClaim[$originId])($key);
 					}
@@ -404,6 +412,32 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertSame([$targetId], $this->writtenTargetIds, 'The object is written under that uuid');
 		$this->assertSame($targetId, $this->contractStore[$this->contractUuid('o-1')]['targetId']);
 	}//end testANewObjectHasItsContractBeforeItIsWritten()
+
+	/**
+	 * The happy path claims the contract once before the write, updates that
+	 * same row after it, and leaves exactly one contract row for the origin id.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-the-happy-path-still-writes-exactly-one-contract-row
+	 */
+	public function testTheHappyPathClaimsOnceAndUpdatesTheSameRowAfterTheWrite(): void {
+		$this->source([['id' => 'o-1', 'name' => 'One']]);
+
+		$this->service->synchronize(synchronization: $this->synchronization());
+
+		$this->assertSame(['o-1'], $this->writes, 'the object is written once');
+		$this->assertSame(1, $this->claims, 'the contract is claimed once');
+		$this->assertArrayNotHasKey('originHash', $this->contractAtWrite['o-1'], 'the claim is not yet updated when the write starts');
+		$this->assertGreaterThan($this->claims, $this->contractSaves, 'the contract is saved again after the write');
+
+		$rows = array_filter($this->contractStore, fn (array $row) => ($row['originId'] ?? null) === 'o-1' && ($row['synchronizationId'] ?? null) === self::SYNC_ID);
+		$this->assertCount(1, $rows, 'exactly one contract row for (synchronizationId, originId)');
+		$row = reset($rows);
+		$this->assertSame($this->contractUuid('o-1'), $row['uuid'], 'the update lands on the claimed row');
+		$this->assertNotEmpty($row['originHash'] ?? null, 'the row is updated after the write');
+		$this->assertSame($this->writtenTargetIds[0], $row['targetId']);
+	}//end testTheHappyPathClaimsOnceAndUpdatesTheSameRowAfterTheWrite()
 
 	/**
 	 * An object whose hash matches its contract is skipped before the target

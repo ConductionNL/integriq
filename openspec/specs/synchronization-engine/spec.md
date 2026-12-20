@@ -873,6 +873,7 @@ impossible rather than merely reportable.
 - WHEN a run creates a new target object
 - THEN the contract is claimed once before the write and updated after it
 - AND exactly one contract row exists for that `(synchronizationId, originId)`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testTheHappyPathClaimsOnceAndUpdatesTheSameRowAfterTheWrite` (phpunit); one new object through synchronize(): one claim save, the claim carries no originHash when the write starts, a later save updates the same derived-uuid row with originHash and the written targetId, and exactly one contract row exists for (synchronizationId, originId)
 
 #### Scenario: an unchanged object still skips without writing a contract
 
@@ -1783,6 +1784,7 @@ object was written under.
 - AND the commit step updates that same contract with the uuid the object was
   written under
 - AND a contract without a target uuid gets one saved before the write
+- @e2e exclude covered by `tests/Unit/Flow/ContractMatchNodeTest.php::testOneBulkLookupDecidesTheWholePage`, `tests/Unit/Service/SynchronizationFlowGeneratorTest.php::testWriteStepEnumeratesTheMappingsOutputProperties` + `testTargetUuidIsComputedWithAnEmptyDefault`, `tests/Unit/Flow/ContractCommitNodeTest.php::testACreateCommitsTheClaimedContract` and `tests/Unit/Flow/ContractMatchNodeTest.php::testAContractWithoutTargetGetsOneBeforeTheWrite` (phpunit); a new origin id is claimed under its derived uuid with a random target uuid and targetLastAction claimed before the item leaves the step, the generated write step upserts matched on @self.uuid = contract.targetId, the commit step persists the claimed contract uuid with the written uuid as targetId, and a contract without a target gets one persisted before the write
 
 #### Scenario: an item the flow cannot secure is not written
 
