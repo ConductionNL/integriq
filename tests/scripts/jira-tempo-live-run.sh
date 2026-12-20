@@ -7,18 +7,22 @@
 # $NC_URL, and this app enabled. Points the jira-cloud and tempo-cloud sources at a local fixture server, registers
 # dummy broker credentials (not tokens), runs JiraTempoSyncJob once as a dry run and twice for real, and prints the
 # run counts. Compare the written ids with tests/Unit/Service/JiraTempoSync/fixtures/convergence-ids.json.
+# WITH_CRM=1 also runs the CRM read (task 2.4) over fixtures/crm-objects.json; it needs pipelinq with a Sales and a
+# Service pipeline carrying the importer's stages (CrmPipelines::salesStages() / serviceStages()), and accounts whose
+# e-mail or display name match the fixture's users; compare the leads and tickets with that fixture's `built`.
 #   NC_ROOT=~/nextcloud NC_URL=http://localhost:8080 bash tests/scripts/jira-tempo-live-run.sh
 set -euo pipefail
 NC_ROOT=${NC_ROOT:?Nextcloud root}
 NC_URL=${NC_URL:-http://localhost:8080}
 PORT=${FIXTURE_PORT:-9090}
 APP=$(cd "$(dirname "$0")/../.." && pwd)
-FIXTURE=$APP/tests/Unit/Service/JiraTempoSync/fixtures/convergence.json
+FIXTURES=$APP/tests/Unit/Service/JiraTempoSync/fixtures
+CRM=false; [ "${WITH_CRM:-0}" = 1 ] && CRM=true
 CALLS=$(mktemp)
 API=(-s -u "${NC_USER:-admin}:${NC_PASS:-admin}" -H 'OCS-APIREQUEST: true' -H 'Content-Type: application/json')
 occ() { php "$NC_ROOT/occ" "$@"; }
 
-python3 -I "$APP/tests/scripts/jira-tempo-fixture-server.py" "$FIXTURE" "$PORT" "$CALLS" &
+python3 -I "$APP/tests/scripts/jira-tempo-fixture-server.py" "$FIXTURES/convergence.json" "$PORT" "$CALLS" "$FIXTURES/crm-objects.json" &
 SERVER=$!
 trap 'kill $SERVER' EXIT
 sleep 1
@@ -47,11 +51,15 @@ occ config:app:delete integriq jira_tempo_sync_cursors >/dev/null || true
 
 for mode in dry real real; do
 	dry=false; [ "$mode" = dry ] && dry=true
-	occ config:app:set integriq jira_tempo_sync --value="{\"enabled\":true,\"dryRun\":$dry,\"site\":\"http://127.0.0.1:$PORT\",\"projects\":[\"ABC\"],\"caseType\":\"$caseType\",\"userMap\":{\"acc-1\":\"alice\"}}" >/dev/null
+	occ config:app:set integriq jira_tempo_sync --value="{\"enabled\":true,\"dryRun\":$dry,\"site\":\"http://127.0.0.1:$PORT\",\"projects\":[\"ABC\"],\"caseType\":\"$caseType\",\"userMap\":{\"acc-1\":\"alice\"},\"crm\":{\"enabled\":$CRM}}" >/dev/null
 	occ background-job:execute "$job" --force-execute >/dev/null
 	echo "== $mode run"
 	grep '"jira-tempo-sync.run"' "$(occ config:system:get datadirectory)/nextcloud.log" | tail -1 \
 		| python3 -c "import json,sys; d=json.loads(sys.stdin.read())['data']; [print(k, d[k]) for k in ('dryRun','jira-issues','tempo-worklogs')]"
+	if [ "$CRM" = true ]; then
+		grep '"jira-tempo-sync.crm"' "$(occ config:system:get datadirectory)/nextcloud.log" | tail -1 \
+			| python3 -c "import json,sys; d=json.loads(sys.stdin.read())['data']; print('crm', d.get('changes'), d.get('error'))"
+	fi
 	echo "cursors: $(occ config:app:get integriq jira_tempo_sync_cursors 2>/dev/null || echo none)"
 done
 echo "== calls to the fixture (writes would show as REFUSED)"; sort "$CALLS" | uniq -c
