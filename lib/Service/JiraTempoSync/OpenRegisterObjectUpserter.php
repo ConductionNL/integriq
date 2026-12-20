@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
+use OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesKeeperInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -33,16 +34,25 @@ use Throwable;
  * The stored object is merged with the payload, so fields the sync does not own
  * (a case's handling in dossiq, say) survive a run.
  *
+ * A create keeps the state it carries (a closed issue, an approved leave):
+ * the sync mirrors history that already happened in Jira and Tempo, so it is
+ * created through OpenRegister's historic-import scope instead of starting in
+ * the lifecycle's initial state, which refuses it. Permissions, guards and
+ * validation still apply. Without that contract (an older OpenRegister) the
+ * create runs as before.
+ *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */
 final class OpenRegisterObjectUpserter implements ObjectUpserter {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService $objectService OpenRegister's object service.
+	 * @param ObjectService                       $objectService OpenRegister's object service.
+	 * @param LifecycleStatesKeeperInterface|null $keeper        Lets a create keep the state it carries.
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
+		private readonly LifecycleStatesKeeperInterface|null $keeper=null,
 	) {
 	}//end __construct()
 
@@ -69,12 +79,32 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 			return $change;
 		}
 
-		$where   = new ObjectFindTarget(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''));
-		$options = new ObjectSaveOptions(target: $where, uuid: $uuid);
-		$this->objectService->saveObject(object: array_replace(($stored ?? []), $fields), options: $options, _rbac: false, _multitenancy: false);
+		$this->save(target: $target, write: ['uuid' => $uuid, 'object' => array_replace(($stored ?? []), $fields), 'create' => ($stored === null)]);
 
 		return $change;
 	}//end upsert()
+
+	/**
+	 * Save one object; a create keeps the state it carries when the keeper is there.
+	 *
+	 * @param array<string, mixed> $target `register` and `schema` (slugs).
+	 * @param array<string, mixed> $write  `uuid`, `object` and `create` (no stored object yet).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	private function save(array $target, array $write): void {
+		$where   = new ObjectFindTarget(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''));
+		$options = new ObjectSaveOptions(target: $where, uuid: (string)$write['uuid']);
+		$save    = fn (): mixed => $this->objectService->saveObject(object: (array)$write['object'], options: $options, _rbac: false, _multitenancy: false);
+		if ($write['create'] === true && $this->keeper !== null) {
+			$this->keeper->keepingStates(operation: $save);
+			return;
+		}
+
+		$save();
+	}//end save()
 
 	/**
 	 * The stored object, or null when there is none.

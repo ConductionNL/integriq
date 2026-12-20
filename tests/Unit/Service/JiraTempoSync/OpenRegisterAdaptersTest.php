@@ -27,6 +27,7 @@ use OCA\Integriq\Service\JiraTempoSync\OpenRegisterCaseIndex;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterNoteSink;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterObjectUpserter;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesKeeperInterface;
 use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
 use OCA\OpenRegister\Kernel\Contracts\Notes\NoteWriterInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\NoteAuthor;
@@ -84,6 +85,65 @@ class OpenRegisterAdaptersTest extends TestCase {
 		self::assertSame(expected: 'updated', actual: $upserter->upsert(target: ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => true], payload: $payload));
 		self::assertSame(expected: 'updated', actual: $upserter->upsert(target: ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => false], payload: $payload));
 	}//end testAnUpdateKeepsOtherFieldsAndADryRunSavesNothing()
+
+	/**
+	 * A create runs inside the keeper's scope, so it keeps the state it carries; an update does not.
+	 *
+	 * Live run, 20 Dec 2026: dossiq refused every closed or in-progress issue and humaniq every approved
+	 * leave, because a create outside that scope must start in the lifecycle's initial state.
+	 *
+	 * @return void
+	 */
+	public function testACreateKeepsTheStateItCarries(): void {
+		$inScope = false;
+		$scoped  = [];
+		$keeper  = $this->createMock(originalClassName: LifecycleStatesKeeperInterface::class);
+		$keeper->expects($this->once())->method('keepingStates')->willReturnCallback(
+			static function (callable $operation) use (&$inScope): mixed {
+				$inScope = true;
+				try {
+					return $operation();
+				} finally {
+					$inScope = false;
+				}
+			}
+		);
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willReturnOnConsecutiveCalls(
+			$this->throwException(exception: new RuntimeException('not found')),
+			self::entity(fields: ['status' => 'old'])
+		);
+		$objects->expects($this->exactly(count: 2))->method('saveObject')->willReturnCallback(
+			static function (array $object) use (&$inScope, &$scoped): ObjectEntity {
+				$scoped[] = [$object['status'], $inScope];
+				return new ObjectEntity();
+			}
+		);
+
+		$upserter = new OpenRegisterObjectUpserter(objectService: $objects, keeper: $keeper);
+		$target   = ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => false];
+
+		self::assertSame(expected: 'created', actual: $upserter->upsert(target: $target, payload: ['@self' => ['id' => 'uuid-1'], 'status' => 'closed']));
+		self::assertSame(expected: 'updated', actual: $upserter->upsert(target: $target, payload: ['@self' => ['id' => 'uuid-1'], 'status' => 'closed']));
+		self::assertSame(expected: [['closed', true], ['closed', false]], actual: $scoped);
+	}//end testACreateKeepsTheStateItCarries()
+
+	/**
+	 * Without the keeper (an older OpenRegister) a create is saved as before.
+	 *
+	 * @return void
+	 */
+	public function testWithoutAKeeperACreateIsSavedAsBefore(): void {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willThrowException(exception: new RuntimeException('not found'));
+		$objects->expects($this->once())->method('saveObject')->willReturn(new ObjectEntity());
+
+		$upserter = new OpenRegisterObjectUpserter(objectService: $objects);
+
+		$target   = ['register' => 'humaniq', 'schema' => 'leaveRequest', 'dryRun' => false];
+
+		self::assertSame(expected: 'created', actual: $upserter->upsert(target: $target, payload: ['@self' => ['id' => 'uuid-2'], 'status' => 'approved']));
+	}//end testWithoutAKeeperACreateIsSavedAsBefore()
 
 	/**
 	 * A note goes under the mapped user, or as the acting account without one.
