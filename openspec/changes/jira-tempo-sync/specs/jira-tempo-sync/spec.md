@@ -160,3 +160,13 @@ The parent issue MUST be the case's `parentCase`. A `Blocks` link MUST put the b
 - **GIVEN** five issues with a parent, Blocks, Relates and Duplicate links, and a link to an issue outside the sync
 - **WHEN** one pass maps them
 - **THEN** each case gets the relations the importer's `link_relations` gives it, and the outside link is left out
+
+### Requirement: A closed issue gives its case a result (REQ-JTS-014)
+
+A closed issue (status category done) MUST get a result object with the importer's id, written before its case, and the case MUST name it as `result`. The result type MUST be "Geen actie nodig" when the "Won't fix" field holds a reason or the status is Afgewezen or Rejected, else "Opgelost"; the reason, or else `Jira: <resolution>`, MUST be its description. A failed result write MUST leave the case without `result`.
+
+#### Scenario: A rejected issue closes without action
+@e2e exclude a data mapping; covered by PHPUnit (JiraCaseResultTest)
+- **GIVEN** an issue closed with status Afgewezen and resolution Declined
+- **WHEN** the sync maps it
+- **THEN** its result is "Geen actie nodig" with description `Jira: Declined`, as the importer's `case_result` gives it

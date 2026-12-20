@@ -36,7 +36,7 @@ use OCP\IAppConfig;
  * - `timeZone` (Europe/Amsterdam): the Jira account's time zone, for JQL.
  * - `caseType`: the uuid of the conduction-issues Issue case type.
  * - `userMap`: Atlassian account id => Nextcloud user id.
- * - `cases`, `timeEntries`, `leaveRequests`: `{register, schema}` targets.
+ * - `cases`, `results`, `timeEntries`, `leaveRequests`: `{register, schema}` targets.
  * Settings hold no token: the credentials are broker credentials of the sources.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
@@ -58,6 +58,7 @@ final class SyncSettings {
 		'caseType'      => '',
 		'userMap'       => [],
 		'cases'         => ['register' => 'dossiq', 'schema' => 'case'],
+		'results'       => ['register' => 'dossiq', 'schema' => 'result'],
 		'timeEntries'   => ['register' => 'humaniq', 'schema' => 'timeEntry'],
 		'leaveRequests' => ['register' => 'humaniq', 'schema' => 'leaveRequest'],
 		'crm'           => self::CRM_DEFAULTS,

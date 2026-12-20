@@ -161,7 +161,11 @@ final class JiraWebhookReceiver {
 			return ['status' => 202, 'outcome' => 'out-of-scope'];
 		}
 
-		$case = $this->cases->cases(reader: $this->reader, issues: [$issue], settings: $settings)[0]['case'];
+		$pair = $this->cases->cases(reader: $this->reader, issues: [$issue], settings: $settings)[0];
+		$case = $pair['case'];
+		if ($pair['result'] !== null && $this->write(target: (array) $settings['results'], payload: $pair['result'], dryRun: $dryRun)['status'] !== 200) {
+			unset($case['result']);
+		}
 
 		$answer = $this->write(target: (array) $settings['cases'], payload: $case, dryRun: $dryRun);
 		if ($comments === false || $answer['status'] !== 200) {

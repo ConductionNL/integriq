@@ -124,12 +124,20 @@ final class JiraTempoSyncRun {
 
 		$keys     = [];
 		$changes  = [];
+		$results  = [];
 		$notes    = ['posted' => 0, 'failed' => 0];
 		$seen     = (new SyncCursor())->seenUntil(cursor: $cursor);
 		$comments = new CaseNotes(reader: $this->reader, sink: $this->notes);
 		foreach ($this->cases->cases(reader: $this->reader, issues: $read->items, settings: $settings) as $pair) {
 			$issue     = $pair['issue'];
 			$case      = $pair['case'];
+			if ($pair['result'] !== null) {
+				$results[] = $this->write(target: (array)$settings['results'], payload: $pair['result'], dryRun: $dryRun);
+				if (end($results) === 'failed') {
+					unset($case['result']);
+				}
+			}
+
 			$keys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
 			$change    = $this->write(target: (array)$settings['cases'], payload: $case, dryRun: $dryRun);
 			$changes[] = $change;
@@ -153,7 +161,7 @@ final class JiraTempoSyncRun {
 			$this->settings->setPolledAt(time: time());
 		}
 
-		return $read->counts() + self::tally(changes: $changes) + ['notes' => $notes, 'issueKeys' => $keys];
+		return $read->counts() + self::tally(changes: $changes) + ['results' => self::tally(changes: $results), 'notes' => $notes, 'issueKeys' => $keys];
 	}//end syncIssues()
 
 	/**
