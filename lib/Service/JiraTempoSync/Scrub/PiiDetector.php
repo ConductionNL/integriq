@@ -62,12 +62,30 @@ final class PiiDetector {
 	private const BSN_POSITIVE = ['bsn', 'burgerservice', 'sofinummer', 'sofi-nummer', 'persoonsnummer'];
 
 	/**
+	 * Words near a date that make it a birthdate or another personal date (vocab `person_context.strong`).
+	 */
+	private const PERSON_DATE_WORDS = [
+		'geboren', 'geboortedatum', 'geb.', 'geboortedag', 'overleden op', 'datum overlijden',
+		'in dienst per', 'uit dienst per', 'einddatum contract', 'startdatum contract',
+	];
+
+	/**
+	 * A date: day, month (number or Dutch name) and year, or ISO.
+	 */
+	private const DATE = '/(?<!\d)(?:\d{1,2}[-\/ ]'
+		. '(?:\d{1,2}|jan\w*|feb\w*|maart|mrt|apr\w*|mei|jun\w*|jul\w*|aug\w*|sep\w*|okt\w*|nov\w*|dec\w*)[-\/ ]\d{2,4}'
+		. '|\d{4}-\d{2}-\d{2})(?!\d)/i';
+
+	/**
 	 * IBAN length per country.
 	 */
 	private const IBAN_LENGTH = ['NL' => 18, 'BE' => 16, 'DE' => 22];
 
 	/**
-	 * Every BSN and IBAN in a text.
+	 * Every BSN, IBAN and personal date in a text.
+	 *
+	 * As the importer's `find_pii`: a BSN or date value that qualifies once is
+	 * redacted at every place it occurs in the text.
 	 *
 	 * @param string $text The text.
 	 *
@@ -76,7 +94,20 @@ final class PiiDetector {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function find(string $text): array {
-		$hits = array_merge($this->bsn(text: $text), $this->iban(text: $text));
+		$values = [];
+		foreach ($this->bsn(text: $text) as $hit) {
+			$values[substr($text, $hit['start'], ($hit['end'] - $hit['start']))] = 'bsn';
+		}
+
+		foreach ($this->personalDates(text: $text) as $date) {
+			$values[$date] = 'birthdate';
+		}
+
+		$hits = $this->iban(text: $text);
+		foreach ($values as $value => $type) {
+			array_push($hits, ...$this->everywhere(text: $text, value: (string)$value, type: $type));
+		}
+
 		usort($hits, static fn (array $left, array $right): int => $left['start'] <=> $right['start']);
 
 		return $hits;
@@ -226,6 +257,48 @@ final class PiiDetector {
 
 		return $hits;
 	}//end iban()
+
+	/**
+	 * The dates within 60 characters of a person-context word.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return list<string> The dates as written.
+	 */
+	private function personalDates(string $text): array {
+		$low   = strtolower($text);
+		$dates = [];
+		preg_match_all(self::DATE, $text, $found, PREG_OFFSET_CAPTURE);
+		foreach ($found[0] as [$date, $start]) {
+			$from   = max(0, ($start - 60));
+			$window = substr($low, $from, ($start + strlen($date) + 60 - $from));
+			if ($this->contains(haystack: $window, needles: self::PERSON_DATE_WORDS) === true) {
+				$dates[] = $date;
+			}
+		}
+
+		return $dates;
+	}//end personalDates()
+
+	/**
+	 * Every occurrence of a value, as the importer's `spans_of`.
+	 *
+	 * @param string $text  The text.
+	 * @param string $value The value.
+	 * @param string $type  The span type.
+	 *
+	 * @return list<array{type: string, start: int, end: int}> The spans.
+	 */
+	private function everywhere(string $text, string $value, string $type): array {
+		$hits   = [];
+		$offset = 0;
+		while ($value !== '' && ($found = strpos($text, $value, $offset)) !== false) {
+			$hits[] = ['type' => $type, 'start' => $found, 'end' => ($found + strlen($value))];
+			$offset = ($found + strlen($value));
+		}
+
+		return $hits;
+	}//end everywhere()
 
 	/**
 	 * The whitespace-delimited token around a span.
