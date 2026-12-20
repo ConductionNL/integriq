@@ -65,6 +65,17 @@ class SyncCursorTest extends TestCase {
 	}//end testOnlyProjectKeysReachTheJql()
 
 	/**
+	 * Issues whose write failed are read again by id next to the incremental clause; anything else is dropped.
+	 *
+	 * @return void
+	 */
+	public function testFailedIssuesAreReadAgainById(): void {
+		$jql = (new SyncCursor())->jql(cursor: null, scope: ['projects' => ['ABC'], 'timeZone' => 'UTC', 'retry' => ['10001', '1) OR (1=1', '10002']]);
+
+		self::assertSame(expected: '(project in (ABC) AND updated >= "2026/08/24 00:00") OR id in (10001, 10002) ORDER BY updated ASC', actual: $jql);
+	}//end testFailedIssuesAreReadAgainById()
+
+	/**
 	 * The cursor only moves forward, and ignores what it cannot read.
 	 *
 	 * @return void

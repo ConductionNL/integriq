@@ -149,6 +149,31 @@ class JiraTempoSyncRunTest extends TestCase {
 	}//end testASecondRunChangesNothing()
 
 	/**
+	 * A failed case write still lets the cursor advance, and the next pass reads that issue again by id.
+	 *
+	 * @return void
+	 */
+	public function testAFailedCaseWriteIsReadAgainNextPass(): void {
+		$this->settings(dryRun: false);
+		$caseId = (new JiraIds())->uuid(kind: 'case', ident: '10001');
+		$this->store['fail:' . $caseId] = [];
+
+		$first = $this->syncRun(reader: self::recorded())->run();
+
+		self::assertSame(expected: 1, actual: $first['jira-issues']['failed']);
+		self::assertSame(expected: '["10001"]', actual: $this->config[SyncSettings::RETRY_KEY]);
+		self::assertArrayHasKey(key: SyncSettings::CURSORS_KEY, array: $this->config);
+
+		unset($this->store['fail:' . $caseId]);
+		$reader = self::recorded();
+		$second = $this->syncRun(reader: $reader)->run();
+
+		self::assertStringEndsWith(suffix: ') OR id in (10001) ORDER BY updated ASC', string: (string)$reader->calls[1]['query']['jql']);
+		self::assertSame(expected: 1, actual: $second['jira-issues']['created']);
+		self::assertSame(expected: '[]', actual: $this->config[SyncSettings::RETRY_KEY]);
+	}//end testAFailedCaseWriteIsReadAgainNextPass()
+
+	/**
 	 * REQ-JTS-017: a restricted issue in the read writes no case and is counted, the others are written as usual.
 	 *
 	 * @return void
@@ -377,6 +402,10 @@ class JiraTempoSyncRunTest extends TestCase {
 			public function upsert(array $target, array $payload): string {
 				$dryRun = ($target['dryRun'] ?? true) !== false;
 				$uuid   = (string)$payload['@self']['id'];
+				if (isset($this->store['fail:' . $uuid]) === true) {
+					return 'failed';
+				}
+
 				$fields = $payload;
 				unset($fields['@self']);
 				$change = (new PayloadDiff())->change(stored: ($this->store[$uuid] ?? null), fields: $fields);

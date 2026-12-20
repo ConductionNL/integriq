@@ -50,6 +50,8 @@ final class SyncSettings {
 	public const CURSORS_KEY  = 'jira_tempo_sync_cursors';
 	public const POLLED_KEY   = 'jira_tempo_sync_polled_at';
 	public const TEMPO_POLLED_KEY = 'jira_tempo_sync_tempo_polled_at';
+	public const RETRY_KEY        = 'jira_tempo_sync_retry_issues';
+	public const RETRY_LIMIT      = 200;
 
 	/**
 	 * The defaults.
@@ -193,6 +195,36 @@ final class SyncSettings {
 
 		return (int) $value;
 	}//end polledAt()
+
+	/**
+	 * The numeric ids of issues whose write failed in the last complete pass; the next pass reads them again.
+	 *
+	 * @return list<string> Issue ids.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function retryIssues(): array {
+		$ids = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, self::RETRY_KEY, '[]'), true);
+		if (is_array($ids) === false) {
+			return [];
+		}
+
+		return array_values(array_filter(array_map('strval', $ids), 'ctype_digit'));
+	}//end retryIssues()
+
+	/**
+	 * Store the issues to read again, numeric ids only, at most RETRY_LIMIT.
+	 *
+	 * @param list<string> $ids Issue ids.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function setRetryIssues(array $ids): void {
+		$ids = array_slice(array_values(array_unique(array_filter(array_map('strval', $ids), 'ctype_digit'))), 0, self::RETRY_LIMIT);
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::RETRY_KEY, (string)json_encode($ids));
+	}//end setRetryIssues()
 
 	/**
 	 * Record a complete polled read.

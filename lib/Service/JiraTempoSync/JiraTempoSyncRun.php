@@ -137,12 +137,26 @@ final class JiraTempoSyncRun {
 		$followUp = $this->followUps->pass(reader: $this->reader, settings: ['after' => (new SyncCursor())->seenUntil(cursor: $cursor)] + $settings);
 		$writable = $this->cases->writable(issues: $read->items);
 		$written  = $this->writeCases(settings: $settings, pass: ['issues' => $writable['issues'], 'followUp' => $followUp]);
-		$this->finish(read: self::READ_ISSUES, pass: ['dryRun' => $settings['dryRun'] !== false, 'complete' => $read->complete, 'cursor' => $read->cursor]);
+		$pass     = ['dryRun' => $settings['dryRun'] !== false, 'complete' => $read->complete, 'cursor' => $read->cursor];
+		$this->finish(read: self::READ_ISSUES, pass: $pass + ['retry' => self::failedIds(written: $written)]);
 
-		$counts = ($read->counts() + self::tally(changes: $written['changes']) + ['restricted' => $writable['restricted']]);
-		$results = ['results' => self::tally(changes: array_values(array_filter($written['results'], 'is_string')))];
-		return $counts + $results + $followUp->counts() + ['issueKeys' => $written['keys']];
+		return self::issueCounts(pass: ['read' => $read, 'written' => $written, 'restricted' => $writable['restricted']]) + $followUp->counts();
 	}//end syncIssues()
+
+	/**
+	 * The issue read's counts: pages, changes per case, restricted issues, results and the issue keys for the worklogs.
+	 *
+	 * @param array{read: PagedRead, written: array<string, mixed>, restricted: int} $pass The read, the writes and the restricted count.
+	 *
+	 * @return array<string, mixed> Counts, and `issueKeys`.
+	 */
+	private static function issueCounts(array $pass): array {
+		$written = $pass['written'];
+		$counts  = ($pass['read']->counts() + self::tally(changes: $written['changes']) + ['restricted' => $pass['restricted']]);
+		$results = ['results' => self::tally(changes: array_values(array_filter($written['results'], 'is_string')))];
+
+		return $counts + $results + ['issueKeys' => $written['keys']];
+	}//end issueCounts()
 
 	/**
 	 * Read the issues changed since the cursor, with their changelog.
@@ -155,7 +169,7 @@ final class JiraTempoSyncRun {
 	private function readIssues(array $settings, string|null $cursor): PagedRead {
 		$jql = (new SyncCursor())->jql(
 			cursor: $cursor,
-			scope: ['projects' => (array)$settings['projects'], 'timeZone' => (string)$settings['timeZone']]
+			scope: ['projects' => (array)$settings['projects'], 'timeZone' => (string)$settings['timeZone'], 'retry' => $this->settings->retryIssues()]
 		);
 
 		return (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, options: ['cursor' => $cursor, 'expand' => 'changelog']);
@@ -335,7 +349,8 @@ final class JiraTempoSyncRun {
 	 * (when it has one) and when this complete poll ended.
 	 *
 	 * @param string               $read The read.
-	 * @param array<string, mixed> $pass `dryRun`, `complete` and `cursor` (string or null).
+	 * @param array<string, mixed> $pass `dryRun`, `complete`, `cursor` (string or null) and, for the issue read,
+	 *                                   `retry` (the issue ids whose write failed, read again next pass).
 	 *
 	 * @return void
 	 */
@@ -348,8 +363,26 @@ final class JiraTempoSyncRun {
 			$this->settings->setCursor(read: $read, cursor: (string) $pass['cursor']);
 		}
 
+		if (isset($pass['retry']) === true) {
+			$this->settings->setRetryIssues(ids: $pass['retry']);
+		}
+
 		$this->settings->setPolledAt(time: time(), read: $read);
 	}//end finish()
+
+	/**
+	 * The ids of the issues whose case write failed; the next pass reads them again.
+	 *
+	 * @param array<string, mixed> $written `keys` (issue id => key, in write order) and `changes` (per case).
+	 *
+	 * @return list<string> Issue ids.
+	 */
+	private static function failedIds(array $written): array {
+		$ids    = array_map('strval', array_keys($written['keys']));
+		$failed = array_keys(array_filter($written['changes'], static fn (string $change): bool => $change === 'failed'));
+
+		return array_values(array_intersect_key($ids, array_flip($failed)));
+	}//end failedIds()
 
 	/**
 	 * Count the changes per kind.

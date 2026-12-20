@@ -87,8 +87,9 @@ final class SyncCursor {
 	 * the start is rendered in that zone.
 	 *
 	 * @param string|null  $cursor   The stored cursor.
-	 * @param array{projects: list<string>, timeZone: string} $scope Project keys to read (empty reads every project
-	 *                                                              the account sees) and the Jira account's time zone.
+	 * @param array{projects: list<string>, timeZone: string, retry?: list<string>} $scope Project keys to read (empty
+	 *                                                              reads every project the account sees), the Jira account's
+	 *                                                              time zone and issue ids to read again.
 	 *
 	 * @return string The JQL.
 	 *
@@ -102,8 +103,27 @@ final class SyncCursor {
 			$clause = sprintf('project in (%s) AND %s', implode(', ', $keys), $clause);
 		}
 
-		return $clause . ' ORDER BY updated ASC';
+		return self::withRetry(clause: $clause, ids: (array)($scope['retry'] ?? [])) . ' ORDER BY updated ASC';
 	}//end jql()
+
+	/**
+	 * Widen the clause with the issues whose write failed last pass, numeric ids only.
+	 *
+	 * @param string            $clause The incremental clause.
+	 * @param array<int, mixed> $ids    Issue ids to read again.
+	 *
+	 * @return string The clause.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	private static function withRetry(string $clause, array $ids): string {
+		$ids = array_values(array_filter(array_map('strval', $ids), 'ctype_digit'));
+		if ($ids === []) {
+			return $clause;
+		}
+
+		return sprintf('(%s) OR id in (%s)', $clause, implode(', ', $ids));
+	}//end withRetry()
 
 	/**
 	 * The `updatedFrom` of an incremental Tempo read, in UTC.
