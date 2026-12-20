@@ -48,6 +48,18 @@ The Jira synchronisations MUST select by `updated >= <cursor>` through `/rest/ap
 - **WHEN** the same run repeats
 - **THEN** every object is skipped as unchanged and the cursor stays where it was
 
+#### Scenario: A closed issue is created in its own state
+@e2e exclude a background job; covered by PHPUnit and the live run of 3.1
+- **GIVEN** an issue that is already Done in Jira and has no case yet
+- **WHEN** the sync creates its case
+- **THEN** the create runs in OpenRegister's historic-import scope (`LifecycleStatesKeeperInterface::keepingStates`), so the case starts in the package status for Done instead of being refused for not starting in the lifecycle's initial state; an update runs outside that scope and meets the lifecycle's transitions
+
+#### Scenario: The store's own shape is no change
+@e2e exclude a background job; covered by PHPUnit and the live run of 3.1
+- **GIVEN** a case the sync wrote with an empty description and its tags in its own order
+- **WHEN** the stored case comes back without the empty field and with the tags reordered
+- **THEN** the next run counts it unchanged: an empty value equals an absent one and a list of plain values compares as a set
+
 #### Scenario: An issue deleted in Jira is kept
 @e2e exclude a background job; covered by PHPUnit
 - **GIVEN** a case synced from an issue that Jira no longer lists
