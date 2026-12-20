@@ -51,6 +51,7 @@ the requesting app can file it; the job keeps only its length
 - GIVEN the provider answers an error
 - WHEN the render runs
 - THEN the job is `failed` with `lastError` set and `DocumentRenderedEvent` carries the failure
+- @e2e exclude covered by `tests/Unit/Service/DocumentGeneration/DocumentGenerationServiceTest.php::testARefusalIsRecordedWithItsReasonAndAnnounced` (phpunit); a vendor refusal leaves the job failed with lastError and dispatches one DocumentRenderedEvent with status failed
 
 ### Requirement: Credentials are resolved by reference, never passed by value (REQ-DGV-003)
 
