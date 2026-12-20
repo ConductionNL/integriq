@@ -329,12 +329,14 @@ fragment's own schema validation, not a runtime test
 - **GIVEN** an `execution_trace` with `status: 'success', dryRun: false`
 - **WHEN** the retention-rebase job evaluates its `expires`
 - **THEN** `expires` is 7 days after `created`
+- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testASuccessfulNonReplayTraceKeepsSevenDays` (phpunit); the expiry is OpenRegister's retention rebase over the declared rule, which the test reads from the merged descriptor
 
 #### Scenario: a dry-run preview trace expires after 1 day
 
 - **GIVEN** an `execution_trace` with `dryRun: true`
 - **WHEN** the retention-rebase job evaluates its `expires`
 - **THEN** `expires` is 1 day after `created`
+- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testADryRunTraceKeepsOneDay` (phpunit); the expiry is OpenRegister's retention rebase over the declared rule, which the test reads from the merged descriptor
 
 ### Requirement: A persisted trace is exported as OpenTelemetry spans (REQ-OTEL-001)
 
