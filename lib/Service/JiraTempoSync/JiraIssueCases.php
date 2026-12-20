@@ -72,20 +72,21 @@ final class JiraIssueCases {
 	/**
 	 * The issue and its case, parents first.
 	 *
-	 * @param SourceReader               $reader   Reads the status categories.
-	 * @param list<array<string, mixed>> $issues   The issues of one read.
-	 * @param array<string, mixed>       $settings The sync settings (`site`, `caseType`, `userMap`, `caseTypes`).
+	 * @param array<string, mixed> $read     `reader` (the SourceReader that reads the status categories) and
+	 *                                       `issues` (the issues of one read).
+	 * @param array<string, mixed> $settings The sync settings (`site`, `caseType`, `userMap`, `caseTypes`).
 	 *
 	 * @return list<array{issue: array<string, mixed>, case: array<string, mixed>, result: array<string, mixed>|null}> The cases.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-names-its-parent-and-linked-cases-req-jts-013
 	 */
-	public function cases(SourceReader $reader, array $issues, array $settings): array {
+	public function cases(array $read, array $settings): array {
+		$issues = (array) ($read['issues'] ?? []);
 		if ($issues === []) {
 			return [];
 		}
 
-		$categories  = (new JiraStatusCategories())->read(reader: $reader);
+		$categories  = (new JiraStatusCategories())->read(reader: $read['reader']);
 		$split       = new JiraCaseSplit();
 		$this->scope = [
 			'mapper'  => self::mapper(settings: $settings, categories: $categories),

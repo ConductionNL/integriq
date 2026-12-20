@@ -52,7 +52,8 @@ class CaseFollowUpsTest extends TestCase {
 		];
 		$settings = ['dryRun' => false, 'watchers' => false, 'userMap' => ['acc-1' => 'alice'], 'cases' => ['register' => 'dossiq', 'schema' => 'case']];
 
-		$pass = (new CaseFollowUps(notes: $notes, follows: $follows))->pass(reader: $reader, settings: $settings, after: new DateTimeImmutable('2026-12-01T00:00:00Z'));
+		$settings = (['after' => new DateTimeImmutable('2026-12-01T00:00:00Z')] + $settings);
+		$pass     = (new CaseFollowUps(notes: $notes, follows: $follows))->pass(reader: $reader, settings: $settings);
 		$pass->written(issue: $issue, case: ['@self' => ['id' => 'case-uuid']]);
 
 		self::assertSame(expected: [], actual: $reader->calls);

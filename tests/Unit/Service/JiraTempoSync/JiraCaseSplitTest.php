@@ -100,11 +100,12 @@ class JiraCaseSplitTest extends TestCase {
 		$besluit = self::fixture()[4];
 		$cases   = new JiraIssueCases(relations: new JiraCaseRelations(index: $this->createMock(CaseIndex::class)));
 
-		$plain = $cases->cases(reader: new ScriptedSourceReader(answers: []), issues: [$besluit['issue']], settings: ['caseType' => 'issue-type'])[0];
+		$read  = ['reader' => new ScriptedSourceReader(answers: []), 'issues' => [$besluit['issue']]];
+		$plain = $cases->cases(read: $read, settings: ['caseType' => 'issue-type'])[0];
 		self::assertSame(expected: 'issue-type', actual: $plain['case']['caseType']);
 		self::assertSame(expected: 'Geen actie nodig', actual: $plain['result']['name']);
 
-		$split = $cases->cases(reader: new ScriptedSourceReader(answers: []), issues: [$besluit['issue']], settings: ['caseType' => 'issue-type', 'caseTypes' => 'split'])[0];
+		$split = $cases->cases(read: $read, settings: ['caseType' => 'issue-type', 'caseTypes' => 'split'])[0];
 		self::assertSame(expected: $besluit['caseType'], actual: $split['case']['caseType']);
 		self::assertSame(expected: $besluit['status'], actual: $split['case']['status']);
 		self::assertSame(expected: $besluit['result']['resultType'], actual: $split['result']['resultType']);

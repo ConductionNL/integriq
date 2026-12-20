@@ -63,8 +63,7 @@ class JiraCaseResultTest extends TestCase {
 		$issues  = [$fixture[0]['issue'], $fixture[1]['issue']];
 
 		$pairs = (new JiraIssueCases(relations: new JiraCaseRelations(index: $index)))->cases(
-			reader: $reader,
-			issues: $issues,
+			read: ['reader' => $reader, 'issues' => $issues],
 			settings: ['site' => 'https://example.atlassian.net', 'caseType' => 'ct', 'userMap' => []]
 		);
 

@@ -91,28 +91,22 @@ final class CaseFollowUpPass {
 	 * which comments are new, every comment not yet a note is posted (only for a
 	 * comment delivery), and the watchers follow.
 	 *
-	 * @param array<string, mixed> $issue    The Jira issue.
-	 * @param array<string, mixed> $case     The case payload as written.
-	 * @param bool                 $comments Whether to post the missing comments.
+	 * @param array<string, mixed> $delivery `issue` (the Jira issue), `case` (the case payload as written) and
+	 *                                       `comments` (whether to post the missing comments).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-deliveries-only-name-what-changed-req-jts-010
 	 */
-	public function delivered(array $issue, array $case, bool $comments): void {
-		if ($comments === true) {
-			$posted = $this->notes->syncMissing(
-				issue: $issue,
-				target: [
-					'caseUuid' => (string) $case['@self']['id'],
-					'userMap' => (array) ($this->settings['userMap'] ?? []),
-					'dryRun' => (($this->settings['dryRun'] ?? true) !== false),
-				]
-			);
+	public function delivered(array $delivery): void {
+		$caseUuid = (string) $delivery['case']['@self']['id'];
+		if ($delivery['comments'] === true) {
+			$target = ['caseUuid' => $caseUuid, 'userMap' => (array) ($this->settings['userMap'] ?? [])];
+			$posted = $this->notes->syncMissing(issue: $delivery['issue'], target: $target + ['dryRun' => (($this->settings['dryRun'] ?? true) !== false)]);
 			$this->noteCounts = self::sum(counts: $this->noteCounts, more: $posted);
 		}
 
-		$this->follow(issue: $issue, caseUuid: (string) $case['@self']['id']);
+		$this->follow(issue: $delivery['issue'], caseUuid: $caseUuid);
 	}//end delivered()
 
 	/**

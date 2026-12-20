@@ -264,7 +264,7 @@ final class JiraWebhookReceiver {
 	private function writeCase(array $settings, array $issue): array {
 		$writer = new TargetWrite(upserter: $this->upserter, logger: $this->logger, event: 'jira-tempo-sync.webhook.write.failed');
 		$dryRun = ['dryRun' => ($settings['dryRun'] !== false)];
-		$pair   = $this->cases->cases(reader: $this->reader, issues: [$issue], settings: $settings)[0];
+		$pair   = $this->cases->cases(read: ['reader' => $this->reader, 'issues' => [$issue]], settings: $settings)[0];
 		$case   = $pair['case'];
 		if ($pair['result'] !== null && $writer->write(target: $dryRun + (array) $settings['results'], payload: $pair['result']) === 'failed') {
 			unset($case['result']);
@@ -286,7 +286,7 @@ final class JiraWebhookReceiver {
 	 */
 	private function followUp(array $settings, array $delivered): bool {
 		$followUp = $this->followUps->pass(reader: $this->reader, settings: $settings);
-		$followUp->delivered(issue: $delivered['issue'], case: $delivered['case'], comments: $delivered['comments']);
+		$followUp->delivered(delivery: $delivered);
 		$failed = $followUp->counts()['notes']['failed'];
 		if ($failed > 0) {
 			$this->logger->warning('jira-tempo-sync.webhook.notes.failed', ['failed' => $failed]);

@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
-use DateTimeImmutable;
 
 /**
  * Starts the follow-ups of one polled pass: the issue's new comments become
@@ -48,14 +47,16 @@ final class CaseFollowUps {
 	 * The follow-ups of one pass.
 	 *
 	 * @param SourceReader         $reader   Reads Jira.
-	 * @param array<string, mixed> $settings The sync settings (`dryRun`, `userMap`, `watchers`, `cases`).
-	 * @param DateTimeImmutable|null $after  Comments created after this moment are new; null for a webhook delivery.
+	 * @param array<string, mixed> $settings The sync settings (`dryRun`, `userMap`, `watchers`, `cases`), plus `after`
+	 *                                       (DateTimeImmutable: comments created after it are new; absent or null
+	 *                                       for a webhook delivery).
 	 *
 	 * @return CaseFollowUpPass The pass.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-watchers-follow-the-case-req-jts-015
 	 */
-	public function pass(SourceReader $reader, array $settings, DateTimeImmutable|null $after=null): CaseFollowUpPass {
+	public function pass(SourceReader $reader, array $settings): CaseFollowUpPass {
+		$after    = ($settings['after'] ?? null);
 		$dryRun   = (($settings['dryRun'] ?? true) !== false);
 		$watchers = null;
 		if (($settings['watchers'] ?? true) !== false) {

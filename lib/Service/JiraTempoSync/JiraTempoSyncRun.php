@@ -134,7 +134,7 @@ final class JiraTempoSyncRun {
 
 		$cursor   = $this->settings->cursor(read: self::READ_ISSUES);
 		$read     = $this->readIssues(settings: $settings, cursor: $cursor);
-		$followUp = $this->followUps->pass(reader: $this->reader, settings: $settings, after: (new SyncCursor())->seenUntil(cursor: $cursor));
+		$followUp = $this->followUps->pass(reader: $this->reader, settings: ['after' => (new SyncCursor())->seenUntil(cursor: $cursor)] + $settings);
 		$writable = $this->cases->writable(issues: $read->items);
 		$written  = $this->writeCases(settings: $settings, pass: ['issues' => $writable['issues'], 'followUp' => $followUp]);
 		$this->finish(read: self::READ_ISSUES, pass: ['dryRun' => $settings['dryRun'] !== false, 'complete' => $read->complete, 'cursor' => $read->cursor]);
@@ -171,7 +171,7 @@ final class JiraTempoSyncRun {
 	 */
 	private function writeCases(array $settings, array $pass): array {
 		$written = ['keys' => [], 'changes' => [], 'results' => []];
-		foreach ($this->cases->cases(reader: $this->reader, issues: $pass['issues'], settings: $settings) as $pair) {
+		foreach ($this->cases->cases(read: ['reader' => $this->reader, 'issues' => $pass['issues']], settings: $settings) as $pair) {
 			$withResult           = $this->writeResult(settings: $settings, pair: $pair);
 			$written['results'][] = $withResult['result'];
 			$written['keys'][(string)($pair['issue']['id'] ?? '')] = (string)($pair['issue']['key'] ?? '');
