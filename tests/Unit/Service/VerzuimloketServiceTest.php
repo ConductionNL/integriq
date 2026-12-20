@@ -478,6 +478,31 @@ class VerzuimloketServiceTest extends TestCase {
 	}//end testAnUntranslatableRetourIsDropped()
 
 	/**
+	 * A retour whose kenmerk resolves to no known outbound message is still
+	 * received without an exception, and the unresolved kenmerk is logged.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-verified-retour-always-acknowledges-receipt
+	 */
+	public function testAnUnresolvedKenmerkIsLoggedAndTheRetourIsStillReceived(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with(
+				'Verzuimloket retour kenmerk did not resolve to a known outbound message',
+				['kenmerk' => 'seed-verzuim-kenmerk-002']
+			);
+		$service = $this->serviceWith($this->stubProvider(), $logger);
+
+		$service->receiveReturn((string)file_get_contents(__DIR__ . '/../../fixtures/verzuimloket/retour-rejected.xml'));
+
+		$this->assertCount(1, $this->dispatched);
+		$this->assertSame('seed-verzuim-kenmerk-002', $this->dispatched[0]->getKenmerk());
+		$this->assertSame('', $this->dispatched[0]->getMeldingType());
+
+	}//end testAnUnresolvedKenmerkIsLoggedAndTheRetourIsStillReceived()
+
+	/**
 	 * One failing retry is logged and skipped; the sweep continues and counts
 	 * only the retries that succeeded.
 	 *

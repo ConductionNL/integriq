@@ -111,6 +111,7 @@ translation fails internally.
 - GIVEN a correctly signed but unparseable import body
 - WHEN received
 - THEN the endpoint SHALL still respond `{received: true}` and log the parse failure
+- @e2e exclude covered by `tests/Unit/Service/OsoServiceCoverageTest.php::testReceiveImportDropsUnparseableDossier` (phpunit) and `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAVerifiedDeliveryIsStored` (phpunit, data set `oso import`); an unparseable body is logged and dropped without an exception, and a verified delivery whose service call returns answers 200 `{received: true}`
 
 ### Requirement: REQ-005: Per-message audit persistence and isolated retry
 
