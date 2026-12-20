@@ -213,14 +213,25 @@ final class JiraReconcile {
 			return null;
 		}
 
-		$ids    = new JiraIds();
+		return self::caseIds(issues: $read->items);
+	}//end listedCaseIds()
+
+	/**
+	 * The case uuids of issues, as a set.
+	 *
+	 * @param list<array<string, mixed>> $issues The issues.
+	 *
+	 * @return array<string, true> Case uuid => true.
+	 */
+	private static function caseIds(array $issues): array {
+		$ids = new JiraIds();
 		$listed = array_map(
 			static fn (array $issue): string => $ids->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)($issue['id'] ?? '')),
-			$read->items
+			$issues
 		);
 
 		return array_fill_keys($listed, true);
-	}//end listedCaseIds()
+	}//end caseIds()
 
 	/**
 	 * Whether the Jira probe answers with the account (an expired token answers otherwise).
