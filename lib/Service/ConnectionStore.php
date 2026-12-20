@@ -362,17 +362,31 @@ class ConnectionStore implements ConnectionStoreInterface {
 		}
 
 		$data = $raw->getObject();
-		if (is_array($changes['configuration'] ?? null) === true) {
-			$changes['configuration'] = array_replace((array)($data['configuration'] ?? []), $changes['configuration']);
-		}
 
 		$this->asSystem(
 			operation: fn () => $this->objectService->saveObject(
-				object: array_replace($data, $changes),
+				object: array_replace($data, $this->withMergedConfiguration(data: $data, changes: $changes)),
 				options: RegisterSave::options(register: self::REGISTER, schema: 'source', uuid: $uuid)
 			)
 		);
 	}//end updateSource()
+
+	/**
+	 * The changes with their configuration laid over the stored configuration.
+	 *
+	 * @param array<string,mixed> $data    The stored source data.
+	 * @param array<string,mixed> $changes The requested changes.
+	 *
+	 * @return array<string,mixed> The changes, configuration merged.
+	 */
+	private function withMergedConfiguration(array $data, array $changes): array {
+		if (is_array($changes['configuration'] ?? null) === true) {
+			$changes['configuration'] = array_replace((array)($data['configuration'] ?? []), $changes['configuration']);
+		}
+
+		return $changes;
+
+	}//end withMergedConfiguration()
 
 	/**
 	 * Read a source raw by uuid, so a write back keeps its write-only credentials.
