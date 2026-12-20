@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\GitHubApp;
  * A consumer is listed here with the permissions and webhook events it needs, so the connection
  * test can warn before the consumer fails on its first call (REQ-GHA-003).
  *
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
  */
 final class GitHubAppPermissions {
 	/**
@@ -51,7 +51,7 @@ final class GitHubAppPermissions {
 	 *
 	 * @return array<string, array{needed: string, granted: string|null}>
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
 	 */
 	public static function missing(array $granted, array $required): array {
 		$missing = [];
@@ -78,7 +78,7 @@ final class GitHubAppPermissions {
 	 * @return array<string, array{permissions: array<string, array{needed: string, granted: string|null}>, events: list<string>}>
 	 *         Only consumers that lack something.
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
 	 */
 	public function warnings(array $granted, array $events): array {
 		$warnings = [];

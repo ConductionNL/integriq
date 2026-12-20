@@ -28,7 +28,7 @@ use RuntimeException;
  * A GET signed with the App's JWT (`asApp`) or with an installation token (`asInstallation`).
  * Any answer but 200 with a JSON object is an error that names the status, never a secret.
  *
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 final class GitHubAppApi {
 	/**
@@ -55,7 +55,7 @@ final class GitHubAppApi {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
 	public function asApp(string $path): array {
 		return $this->send(path: $path, auth: 'Bearer '.$this->tokens->appJwt(now: time()));
@@ -68,7 +68,7 @@ final class GitHubAppApi {
 	 *
 	 * @return array<string, mixed>
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
 	public function asInstallation(string $path): array {
 		return $this->send(path: $path, auth: 'Bearer '.($this->tokens)());

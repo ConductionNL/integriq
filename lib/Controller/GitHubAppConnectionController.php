@@ -32,7 +32,7 @@ use OCP\IRequest;
  * what it may do, which repositories it sees and what each consumer lacks. Admin only; the answer
  * never carries the key, a token or the webhook secret (REQ-GHA-002, REQ-GHA-003).
  *
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 final class GitHubAppConnectionController extends Controller {
 	/**
@@ -42,7 +42,7 @@ final class GitHubAppConnectionController extends Controller {
 	 * @param IRequest                 $request The request.
 	 * @param GitHubAppConnection      $connection The GitHub App connection.
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
 	public function __construct(
 		string $appName,
@@ -59,7 +59,7 @@ final class GitHubAppConnectionController extends Controller {
 	 *
 	 * @return JSONResponse
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function test(mixed $credentialId=null): JSONResponse {
