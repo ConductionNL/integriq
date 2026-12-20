@@ -61,6 +61,7 @@ entry.
 - **WHEN** its next execution time is reached
 - **THEN** the job runs and a `job_log` record is persisted with start time,
   duration, and status
+- @e2e exclude covered by `tests/Unit/Service/JobServiceExecuteJobTest.php::testSuccessfulRunWritesSuccessLogAndAdvancesTimeline` (phpunit); a due job runs and its job_log carries the job id, a created start time, executionTime and level SUCCESS, and the job's nextRun moves on
 
 #### Scenario: run-on-demand returns the resulting log
 

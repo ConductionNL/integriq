@@ -241,6 +241,8 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test the log and timeline of a plain successful run.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-scheduled-job-runs-and-persists-a-job-log
 	 */
 	public function testSuccessfulRunWritesSuccessLogAndAdvancesTimeline(): void {
 		$this->actionOutcome = 'not-an-array';
@@ -251,6 +253,8 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob($this->job(['logRetention' => 5]));
 
 		$log = $this->saved['job_log'][0];
+		$this->assertSame('job-1', $log['jobId']);
+		$this->assertEqualsWithDelta(time(), (new DateTime($log['created']))->getTimestamp(), 60);
 		$this->assertSame('SUCCESS', $log['level']);
 		$this->assertSame('Success', $log['message']);
 		$this->assertIsInt($log['executionTime']);
