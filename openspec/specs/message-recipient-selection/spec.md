@@ -25,6 +25,7 @@ the record.
 - WHEN the message is recorded
 - THEN the record carries all three parts, and the suppressed recipient is present and marked suppressed
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/RecipientResolverTest.php::testThreePartsAreKeptAndTheTransportGetsTheResolvedList` (phpunit); three standing, one addition and one suppression keep all three parts, the suppressed buur stays present in suppressed and out of resolved; testASuppressedRecipientIsRecordedAsSuppressed pins its state suppressed with reason, user and time
 
 #### Scenario: the transport receives the resolved list
 - GIVEN the same message
@@ -50,6 +51,7 @@ unless the caller adds it again.
 - WHEN a second message is sent for the same subject with no addition
 - THEN the second message goes to the standing recipients only
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/RecipientResolverTest.php::testAnAdditionDoesNotCarryToTheNextMessage` (phpunit); the first message resolves to the standing aanvrager plus the added gemachtigde; a second message for the same subject without an addition resolves to the standing recipient only, with no additions
 
 #### Scenario: nothing outside the message is written
 - GIVEN a message with an addition

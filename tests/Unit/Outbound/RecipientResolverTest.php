@@ -62,6 +62,8 @@ class RecipientResolverTest extends TestCase {
 	 * Three standing, one added, one suppressed: three parts recorded, three addresses resolved.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-the-record-shows-who-was-meant-to-receive-it-and-did-not
 	 */
 	public function testThreePartsAreKeptAndTheTransportGetsTheResolvedList(): void {
 		$result = $this->resolver->resolve($this->decision(), 'behandelaar');
@@ -114,6 +116,8 @@ class RecipientResolverTest extends TestCase {
 	 * A second message for the same subject without the addition resolves to the standing list.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-gemachtigde-receives-this-letter-and-not-the-next-one
 	 */
 	public function testAnAdditionDoesNotCarryToTheNextMessage(): void {
 		$first = $this->resolver->resolve(['standing' => ['aanvrager@example.org'], 'added' => [['address' => 'gemachtigde@example.org']]]);
