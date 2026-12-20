@@ -92,6 +92,8 @@ class EndpointServiceErrorHeadersTest extends TestCase {
 	/**
 	 * The error transform keeps the challenge and sets the problem content type.
 	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-a-client-reads-a-failed-authentication
+	 *
 	 * @return void
 	 */
 	public function testTheErrorTransformKeepsTheChallenge(): void {
@@ -106,6 +108,9 @@ class EndpointServiceErrorHeadersTest extends TestCase {
 			actual: ($headers['WWW-Authenticate'] ?? null)
 		);
 		$this->assertSame(expected: ProblemResponse::CONTENT_TYPE, actual: ($headers['Content-Type'] ?? null));
+		$document = $problem->getData();
+		$this->assertSame(expected: ProblemResponse::TYPE_BASE . 'authentication-failed', actual: $document['type'], message: 'A 401 names the authentication-failure type');
+		$this->assertSame(expected: 'unauthorized', actual: $document['error'], message: 'The old error member is still there for one release');
 	}//end testTheErrorTransformKeepsTheChallenge()
 
 	/**

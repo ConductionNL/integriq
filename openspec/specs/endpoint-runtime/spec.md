@@ -206,6 +206,7 @@ with neither a schema nor a source target MUST raise an error.
 - **WHEN** `handleRequest` runs
 - **THEN** an exception "Endpoint must specify either a schema or source
   connection" is thrown.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAnEndpointThatOnlyStartsAFlowAnswersTheRun` (phpunit); without a target and without a flow run the dispatch throws 'Endpoint must specify either a schema or source connection'
 
 #### Scenario: an endpoint that only starts a flow answers the run
 
@@ -221,6 +222,7 @@ with neither a schema nor a source target MUST raise an error.
 - **GIVEN** a GET request for a single object id that does not exist
 - **WHEN** `getObjects` runs
 - **THEN** it sets status 404 and returns a "not found" payload.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceSchemaRequestTest.php::testExpandOnASingleObjectAndNotOnAnError` (phpunit); GET things/missing answers 404 with error 'not found'
 
 **Notes:**
 - **Information disclosure (flagged):** the `handleRequest` top-level
@@ -625,6 +627,7 @@ Integriq MUST answer every error from an endpoint with an RFC 9457 problem docum
 - GIVEN a consumer with a wrong key
 - WHEN it calls a protected endpoint
 - THEN the answer is 401 with content type `application/problem+json`, a `type` URI for authentication failures, and the old `error` member still present
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceErrorHeadersTest.php::testTheErrorTransformKeepsTheChallenge` (phpunit); a 401 becomes a ProblemResponse with content type application/problem+json, type .../authentication-failed and error 'unauthorized'
 
 ### Requirement: Declarative id-fetch guard for single-object GET (REQ-EP-010)
 
