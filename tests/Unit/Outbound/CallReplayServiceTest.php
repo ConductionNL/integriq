@@ -342,6 +342,8 @@ class CallReplayServiceTest extends TestCase {
 	 * @return void
 	 *
 		 * @spec openspec/changes/archive/2026-11-30-call-log-replay-is-a-new-row/specs/outbound-call-log/spec.md#requirement-a-failed-call-is-replayed-from-the-screen-singly-and-in-bulk-req-ocd-002
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-notification-lost-during-an-outage-is-sent-after-the-receiver-returns
 	 */
 	public function testAReplayIsANewRowAndNeverTouchesTheCall(): void {
 		$uuid = $this->failedCall();
@@ -673,6 +675,8 @@ class CallReplayServiceTest extends TestCase {
 	 * switching neither silently.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-mapping-changed-between-the-failure-and-the-replay
 	 */
 	public function testAReplayNamesTheMappingVersionItRanUnder(): void {
 		$this->records['mapping-1'] = ['slug' => 'zaak-naar-stuf', 'version' => '4', 'rules' => ['now']];
@@ -722,6 +726,8 @@ class CallReplayServiceTest extends TestCase {
 	 * Firing by hand sends the same shape and names the principal.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-partner-asks-for-a-message-to-be-sent-again-today
 	 */
 	public function testFiringByHandRecordsThePrincipal(): void {
 		$dispatcher = new RecordingDispatcher(202);
@@ -750,6 +756,8 @@ class CallReplayServiceTest extends TestCase {
 	 * A verdict is stored with its state, source and reason.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-ketenpartner-returns-a-machine-verdict
 	 */
 	public function testAVerdictIsStoredAgainstItsObject(): void {
 		$verdicts = new VerdictService($this->objectService);
