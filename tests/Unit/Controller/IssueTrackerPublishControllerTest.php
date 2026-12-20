@@ -30,6 +30,7 @@ use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
 use OCA\Integriq\Service\IssueTrackerSync\PublishCaseMapper;
 use OCA\Integriq\Service\OutboundContentGuard\OutboundContentGuard;
 use OCA\Integriq\Tests\Unit\Service\IssueTrackerSync\SyncStateDoubles;
+use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\IAppConfig;
@@ -62,7 +63,8 @@ final class IssueTrackerPublishControllerTest extends TestCase {
 			publisher: new CasePublisher(guard: $this->createMock(originalClassName: OutboundContentGuard::class), state: $this->syncState(), logger: $logger),
 			mapper: new PublishCaseMapper(),
 			store: $this->createMock(originalClassName: IssueCaseStore::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class)
+			objectService: $this->createMock(originalClassName: ObjectService::class),
+			notes: $this->createMock(originalClassName: NoteReaderInterface::class)
 		);
 
 		return new IssueTrackerPublishController(appName: 'integriq', request: $this->createMock(originalClassName: IRequest::class), runner: $runner);

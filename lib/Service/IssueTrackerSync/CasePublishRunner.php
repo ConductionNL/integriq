@@ -22,6 +22,8 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\NoteDraft;
 use OCA\OpenRegister\Service\ObjectService;
 
 /**
@@ -42,6 +44,7 @@ final class CasePublishRunner {
 	 * @param PublishCaseMapper    $mapper        Case to candidate, outcome to fields.
 	 * @param IssueCaseStore       $store         Saves the fields over the stored case.
 	 * @param ObjectService        $objectService Loads the cases.
+	 * @param NoteReaderInterface  $notes         Reads the case's public notes, folded into the issue body.
 	 *
 	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
@@ -52,6 +55,7 @@ final class CasePublishRunner {
 		private readonly PublishCaseMapper $mapper,
 		private readonly IssueCaseStore $store,
 		private readonly ObjectService $objectService,
+		private readonly NoteReaderInterface $notes,
 	) {
 	}//end __construct()
 
@@ -97,7 +101,8 @@ final class CasePublishRunner {
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 */
 	private function publishOne(OutboundTarget $target, array $case): array {
-		$outcome = $this->publisher->publish(target: $target, candidate: $this->mapper->candidateOf(case: $case));
+		$candidate = $this->mapper->candidateOf(case: $case, notes: $this->publicNotes(caseId: (string) $case['id']));
+		$outcome   = $this->publisher->publish(target: $target, candidate: $candidate);
 		$fields  = $this->mapper->fieldsFor(case: $case, outcome: $outcome, definitions: $target->config->propertyDefinitions);
 		if ($fields !== [] && $target->config->dryRun === false) {
 			$this->store->save(config: $target->config, case: ['fields' => $fields, 'id' => (string) $case['id']]);
@@ -105,6 +110,34 @@ final class CasePublishRunner {
 
 		return $outcome;
 	}//end publishOne()
+
+	/**
+	 * The case's public notes, oldest first, in the shape CasePublisher folds into the body. An
+	 * internal note never leaves the instance; the outbound content guard still checks what is
+	 * folded. The first page of notes (OpenRegister's default of 50) is read.
+	 *
+	 * @param string $caseId The case id.
+	 *
+	 * @return list<array{author: string, at: string, text: string}>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	private function publicNotes(string $caseId): array {
+		$notes = [];
+		foreach ($this->notes->getNotesForObject(objectUuid: $caseId) as $note) {
+			$text = trim((string) ($note['message'] ?? ''));
+			if (($note['visibility'] ?? null) !== NoteDraft::PUBLIC_VISIBILITY || $text === '') {
+				continue;
+			}
+
+			$author  = (string) ($note['actorDisplayName'] ?? $note['actorId'] ?? '');
+			$notes[] = ['author' => $author, 'at' => (string) ($note['createdAt'] ?? ''), 'text' => $text];
+		}
+
+		usort($notes, static fn (array $one, array $two): int => strcmp($one['at'], $two['at']));
+
+		return $notes;
+	}//end publicNotes()
 
 	/**
 	 * A case as an array with its id, or null when it does not exist.
