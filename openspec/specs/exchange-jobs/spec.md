@@ -202,6 +202,7 @@ and fall back to the bare code when it is not catalogued.
 - GIVEN a rejection with code `BRON-999`
 - WHEN the read model lists it
 - THEN `errorLabel` is `BRON-999`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeReadModelTest.php::testRejectionLabels` (phpunit); the rejection with errorCode BRON-999 lists errorLabel BRON-999
 
 ### Requirement: REQ-008: Apps read their own jobs through the read model
 Integriq MUST serve `GET /api/exchange/jobs`, `GET /api/exchange/jobs/{id}`,
@@ -231,6 +232,7 @@ status, result and gate decision. A migrated job MUST NOT raise it.
 - GIVEN a job run that ends `partial`
 - WHEN the run finishes
 - THEN one `ExchangeJobConcludedEvent` with status `partial` and the counts is dispatched
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobRunnerTest.php::testGoldenRunPinsEveryPath` (phpunit); case mapped-partial records exactly one ExchangeJobConcludedEvent, status partial, with recordsProcessed 3, accepted 1, rejected 2
 
 ### Requirement: REQ-010: an import job hands its records to the owning app
 For `lvs-results` import, `oso` import and `migration-import` import, integriq MUST dispatch
