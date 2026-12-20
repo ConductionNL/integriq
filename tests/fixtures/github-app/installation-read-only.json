@@ -1,0 +1,10 @@
+{
+  "id": 456789,
+  "account": { "login": "example-org", "id": 1, "type": "Organization" },
+  "repository_selection": "selected",
+  "app_id": 123456,
+  "app_slug": "example-integriq",
+  "permissions": { "issues": "read", "metadata": "read" },
+  "events": ["issues"],
+  "suspended_at": null
+}

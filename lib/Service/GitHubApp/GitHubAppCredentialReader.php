@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Reads the GitHub App credential of the issue-tracker sync from OpenRegister's credential broker.
+ * Reads a GitHub App connection from OpenRegister's credential broker.
  *
  * @category Service
- * @package  OCA\Integriq\Service\\IssueTrackerSync
+ * @package  OCA\Integriq\Service\GitHubApp
  *
  * @author    Conduction Development Team <info@conduction.nl>
  * @copyright 2026 Conduction B.V.
@@ -18,7 +18,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Service\IssueTrackerSync;
+namespace OCA\Integriq\Service\GitHubApp;
 
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
@@ -27,11 +27,14 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The credential is an inject-only broker secret holding a JSON object with `appId`,
- * `installationId` and `privateKeyPem`. The value is handed to the token provider and never
+ * A GitHub App connection is an inject-only broker secret holding a JSON object with `appId`,
+ * `installationId`, `privateKeyPem` and, optionally, `webhookSecret`. Every consumer (the
+ * issue-tracker sync first) names the connection by its credential id and never holds a token of
+ * its own (REQ-GHA-001). The value is handed to the token provider and never
  * logged; an error names the problem, never the secret (REQ-ITS-002).
  *
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-a-github-app-connection-is-one-shared-credential-req-gha-001
  */
 final class GitHubAppCredentialReader {
 	/**
@@ -49,7 +52,7 @@ final class GitHubAppCredentialReader {
 	 *
 	 * @param string $credentialId The broker credential id.
 	 *
-	 * @return array{appId: string, installationId: string, privateKeyPem: string}
+	 * @return array{appId: string, installationId: string, privateKeyPem: string, webhookSecret?: string}
 	 *
 	 * @throws RuntimeException When the broker is missing, refuses, or the secret is not an App credential.
 	 *
@@ -75,7 +78,7 @@ final class GitHubAppCredentialReader {
 	 *
 	 * @param string $secret The stored value.
 	 *
-	 * @return array{appId: string, installationId: string, privateKeyPem: string}
+	 * @return array{appId: string, installationId: string, privateKeyPem: string, webhookSecret?: string}
 	 *
 	 * @throws RuntimeException When a field is missing.
 	 *
@@ -87,11 +90,16 @@ final class GitHubAppCredentialReader {
 			throw new RuntimeException(message: 'The GitHub App credential must hold a JSON object with appId, installationId and privateKeyPem.');
 		}
 
-		return [
+		$credential = [
 			'appId' => self::field(decoded: $decoded, name: 'appId'),
 			'installationId' => self::field(decoded: $decoded, name: 'installationId'),
 			'privateKeyPem' => self::field(decoded: $decoded, name: 'privateKeyPem'),
 		];
+		if (is_string($decoded['webhookSecret'] ?? null) === true && $decoded['webhookSecret'] !== '') {
+			$credential['webhookSecret'] = $decoded['webhookSecret'];
+		}
+
+		return $credential;
 	}//end decode()
 
 	/**
