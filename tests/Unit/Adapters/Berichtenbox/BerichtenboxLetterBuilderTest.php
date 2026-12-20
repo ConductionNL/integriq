@@ -94,6 +94,35 @@ class BerichtenboxLetterBuilderTest extends TestCase {
 	}//end testALetterValidatesAgainstTheLogiusSchema()
 
 	/**
+	 * The letter batch carries no XML signature and no WS-Security header:
+	 * Berichtenbox is authenticated on the transport, not in the payload.
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-nothing-is-signed
+	 *
+	 * @return void
+	 */
+	public function testNothingIsSigned(): void {
+		$batch = (new BerichtenboxLetterBuilder())->build(
+			message: $this->message(['attachments' => [$this->pdf(1000)]]),
+			senderOin: self::OIN,
+			berichtType: 'BESLUIT',
+			now: new DateTimeImmutable('2026-10-07T22:00:00+02:00')
+		);
+
+		$document = new DOMDocument();
+		$document->loadXML($batch->xml);
+		$this->assertSame(0, $document->getElementsByTagNameNS('http://www.w3.org/2000/09/xmldsig#', '*')->length, 'no ds: element');
+		$this->assertSame(
+			0,
+			$document->getElementsByTagNameNS('http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd', '*')->length,
+			'no wsse: element'
+		);
+		$this->assertStringNotContainsString('Signature', $batch->xml);
+		$this->assertStringNotContainsString('Security', $batch->xml);
+
+	}//end testNothingIsSigned()
+
+	/**
 	 * Fifty-one characters of subject are refused, not cut.
 	 *
 	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-subject-that-is-too-long-is-refused-not-cut

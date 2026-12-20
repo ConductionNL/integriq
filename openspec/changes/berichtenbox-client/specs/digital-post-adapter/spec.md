@@ -25,6 +25,7 @@ The Berichtenbox binding MUST NOT sign letters or SOAP requests, because the Log
 - GIVEN a live Berichtenbox source
 - WHEN a letter and a subscription check are sent to the fake provider
 - THEN neither payload carries an XML signature or a WS-Security header
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxLetterBuilderTest.php::testNothingIsSigned` (phpunit); the built letter batch has no ds: or wsse: element, and BerichtenboxTransportClientsTest::testTheSubscriptionCheckReadsEveryAnswer asserts the WUS request carries neither Security nor Signature
 
 ### Requirement: One Berichtenbox code path, built on the client that ships (REQ-DPA-006)
 
@@ -162,6 +163,7 @@ The repo MUST vendor the Logius XSD package and example messages with their sour
 - GIVEN a vendored XSD whose sha256 differs from its `SOURCE.md` entry
 - WHEN the unit suite runs
 - THEN a test fails naming the file
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/VendoredContractTest.php::testEveryVendoredSchemaMatchesItsRecordedHash` (phpunit); each vendored schema's sha256 is compared with its SOURCE.md entry and a mismatch fails with a message naming the file
 
 #### Scenario: No client certificate, no answer
 - GIVEN a WUS call to the fake without a client certificate
