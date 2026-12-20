@@ -228,15 +228,12 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		// RemoveMigratedSourceSecretFields and the OCC command read them.
 		$run = $this->migrateSchema(schema: InlineSecretMigrationPlanner::SCHEMA, limit: $limit);
 
-		return [
-			'sources' => $run['objects'],
-			'totalSources' => $run['totalObjects'],
-			'migrated' => $run['migrated'],
-			'failed' => $run['failed'],
-			'blocked' => $run['blocked'],
-			'skipped' => $run['skipped'],
-			'postRun' => $run['postRun'],
-		];
+		$report = ['sources' => $run['objects'], 'totalSources' => $run['totalObjects']];
+		foreach (['migrated', 'failed', 'blocked', 'skipped', 'postRun'] as $key) {
+			$report[$key] = $run[$key];
+		}
+
+		return $report;
 
 	}//end migrateAll()
 
