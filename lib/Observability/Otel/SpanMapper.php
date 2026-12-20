@@ -124,15 +124,8 @@ class SpanMapper implements SpanMapperInterface {
 	 * @spec openspec/changes/archive/2026-11-24-observability-opentelemetry-export-errors-and-app-spans/specs/execution-trace/spec.md#requirement-another-app-hands-integriq-its-spans-through-a-typed-command-req-otel-007
 	 */
 	public function foreignSpan(array $span): array {
-		$traceId = $span['traceId'] ?? null;
-		if (is_string($traceId) === false || preg_match('/^[0-9a-f]{32}$/', $traceId) !== 1 || trim($traceId, '0') === '') {
-			throw new InvalidArgumentException('traceId: must be 32 lowercase hex characters, not all zero');
-		}
-
-		$spanId = $span['spanId'] ?? null;
-		if (is_string($spanId) === false || preg_match('/^[0-9a-f]{16}$/', $spanId) !== 1 || trim($spanId, '0') === '') {
-			throw new InvalidArgumentException('spanId: must be 16 lowercase hex characters, not all zero');
-		}
+		$traceId = $this->foreignHexId(value: ($span['traceId'] ?? null), field: 'traceId');
+		$spanId = $this->foreignHexId(value: ($span['spanId'] ?? null), field: 'spanId');
 
 		$parent = ($span['parentSpanId'] ?? '');
 		if ($parent !== '' && (is_string($parent) === false || preg_match('/^[0-9a-f]{16}$/', $parent) !== 1)) {
@@ -168,6 +161,31 @@ class SpanMapper implements SpanMapperInterface {
 		];
 
 	}//end foreignSpan()
+
+	/**
+	 * Check a trace or span id: lowercase hex of the given length, not all zero.
+	 *
+	 * @param mixed $value The id as handed in.
+	 * @param string $field The field name, which starts the refusal message and sets the length
+	 *                      (traceId is 32 hex characters, anything else 16).
+	 *
+	 * @return string The id.
+	 *
+	 * @throws InvalidArgumentException When the id is malformed.
+	 */
+	private function foreignHexId(mixed $value, string $field): string {
+		$length = 16;
+		if ($field === 'traceId') {
+			$length = 32;
+		}
+
+		if (is_string($value) === false || preg_match('/^[0-9a-f]{'.$length.'}$/', $value) !== 1 || trim($value, '0') === '') {
+			throw new InvalidArgumentException($field.': must be '.$length.' lowercase hex characters, not all zero');
+		}
+
+		return $value;
+
+	}//end foreignHexId()
 
 	/**
 	 * Map spans other apps handed in, already cleaned by {@see foreignSpan()},

@@ -199,6 +199,8 @@ class CallServiceDispatchGoldenTest extends TestCase {
 			}
 		);
 		(new ReflectionProperty(CallService::class, 'client'))->setValue($service, $client);
+		// No guard, settled: inside a Nextcloud the container would otherwise supply the real one.
+		(new ReflectionProperty(CallService::class, 'egressGuardSettled'))->setValue($service, true);
 
 		return $service;
 	}//end service()

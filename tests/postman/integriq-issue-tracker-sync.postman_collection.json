@@ -1,0 +1,505 @@
+{
+	"info": {
+		"name": "Integriq — issue-tracker sync webhook (issue-tracker-sync)",
+		"description": "Newman test of task 3.1 of openspec/changes/issue-tracker-sync (REQ-ITS-001, REQ-ITS-003). `POST /api/issue-tracker/github/webhook` refuses an unsigned delivery and one signed with another secret (401) before it reads the body. A signed delivery for a repository outside the configured scope is answered `out-of-scope` and creates no case; a `label` event about a label definition is skipped, and a repeated `X-GitHub-Delivery` id is answered `duplicate` (REQ-ITS-007). The bodies are the recorded GitHub payloads in tests/fixtures/github-issues/ (example repositories and logins only).\n\nSetup creates the `github-issues-webhook` consumer with the shared secret (scheme `github`), acting as the admin account; teardown deletes it. The sync configuration is left unset, which is an empty scope. The signed checks need dossiq's `case` schema for the account's rights check and are skipped on a stack without it. Run it with tests/postman/integriq.postman_environment.json.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{
+				"key": "username",
+				"value": "{{admin_user}}",
+				"type": "string"
+			},
+			{
+				"key": "password",
+				"value": "{{admin_password}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "ocBase",
+			"value": "{{base_url}}/index.php/apps/integriq/api"
+		},
+		{
+			"key": "orBase",
+			"value": "{{base_url}}/index.php/apps/openregister/api/objects/integriq"
+		},
+		{
+			"key": "itsSecret",
+			"value": ""
+		},
+		{
+			"key": "otherSecret",
+			"value": ""
+		},
+		{
+			"key": "itsConsumerUuid",
+			"value": ""
+		},
+		{
+			"key": "openedBody",
+			"value": "{\"action\":\"opened\",\"issue\":{\"url\":\"https://api.github.com/repos/example-org/example-repo/issues/42\",\"html_url\":\"https://github.com/example-org/example-repo/issues/42\",\"id\":1001,\"number\":42,\"title\":\"Example issue title\",\"user\":{\"login\":\"octocat\",\"id\":1},\"labels\":[{\"id\":10,\"name\":\"bug\",\"color\":\"d73a4a\"}],\"state\":\"open\",\"state_reason\":null,\"assignees\":[{\"login\":\"hubot\",\"id\":2}],\"milestone\":{\"id\":7,\"number\":1,\"title\":\"Example milestone\"},\"comments\":0,\"created_at\":\"2026-12-19T09:00:00Z\",\"updated_at\":\"2026-12-19T09:00:00Z\",\"closed_at\":null,\"body\":\"Example issue body.\"},\"repository\":{\"id\":1,\"name\":\"example-repo\",\"full_name\":\"example-org/example-repo\",\"html_url\":\"https://github.com/example-org/example-repo\",\"private\":false},\"sender\":{\"login\":\"octocat\",\"id\":1,\"type\":\"User\"}}"
+		},
+		{
+			"key": "labelBody",
+			"value": "{\"action\":\"created\",\"label\":{\"id\":12,\"name\":\"question\",\"color\":\"d876e3\"},\"repository\":{\"id\":1,\"name\":\"example-repo\",\"full_name\":\"example-org/example-repo\",\"html_url\":\"https://github.com/example-org/example-repo\",\"private\":false},\"sender\":{\"login\":\"octocat\",\"id\":1,\"type\":\"User\"}}"
+		},
+		{
+			"key": "scopeDelivery",
+			"value": ""
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Nextcloud's CSRF check refuses a basic-auth call that also carries the session cookie Newman keeps.",
+					"pm.request.headers.upsert({ key: 'OCS-APIRequest', value: 'true' })"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup (via OpenRegister)",
+			"item": [
+				{
+					"name": "IT.1 the GitHub issues connection: a consumer holding the webhook secret, acting as admin",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{orBase}}/consumer",
+							"host": [
+								"{{orBase}}"
+							],
+							"path": [
+								"consumer"
+							]
+						},
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"newman-github-issues-webhook\", \"description\": \"Newman: the GitHub App's webhook trust\", \"authorizationType\": \"github-issues-webhook\", \"userId\": \"{{admin_user}}\", \"authorizationConfiguration\": {\"scheme\": \"github\", \"header\": \"X-Hub-Signature-256\", \"secret\": \"{{itsSecret}}\"}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const run = Date.now() + '-' + Math.random().toString(36).slice(2, 10);",
+									"pm.collectionVariables.set('itsSecret', 'its-' + run);",
+									"pm.collectionVariables.set('otherSecret', 'other-' + run);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+									"const b = pm.response.json(); const id = b.uuid || b.id || (b['@self'] && b['@self'].id);",
+									"pm.collectionVariables.set('itsConsumerUuid', id);",
+									"pm.test('the secret is not answered back', () => pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('itsSecret')));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "1. The signature",
+			"item": [
+				{
+					"name": "IT.2 an unsigned delivery is refused",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "newman-{{$guid}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{openedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('401', () => pm.response.to.have.status(401));",
+									"pm.test('invalid signature', () => pm.expect(pm.response.json().error).to.eql('invalid signature'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.3 a delivery signed with another secret is refused",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "newman-{{$guid}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{openedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('otherSecret');",
+									"const body = pm.collectionVariables.get('openedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('401', () => pm.response.to.have.status(401));",
+									"pm.test('invalid signature', () => pm.expect(pm.response.json().error).to.eql('invalid signature'));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "2. Scope",
+			"item": [
+				{
+					"name": "IT.4 an issue outside the scope is left alone",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "{{scopeDelivery}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{openedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('scopeDelivery', 'newman-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));",
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('openedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The account's rights are checked on dossiq's `case` schema; a stack without dossiq answers 503 rights_unverifiable.",
+									"const noCaseSchema = pm.response.code === 503;",
+									"(noCaseSchema ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCaseSchema ? pm.test.skip : pm.test)('out of scope', () => pm.expect(pm.response.json().result).to.eql('out-of-scope'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.5 a label definition event changes no case",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "label"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "newman-{{$guid}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{labelBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('labelBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The account's rights are checked on dossiq's `case` schema; a stack without dossiq answers 503 rights_unverifiable.",
+									"const noCaseSchema = pm.response.code === 503;",
+									"(noCaseSchema ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCaseSchema ? pm.test.skip : pm.test)('skipped', () => pm.expect(pm.response.json().result).to.eql('skipped'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.6 a repeated delivery changes nothing",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "{{scopeDelivery}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{openedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('openedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The account's rights are checked on dossiq's `case` schema; a stack without dossiq answers 503 rights_unverifiable.",
+									"const noCaseSchema = pm.response.code === 503;",
+									"(noCaseSchema ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCaseSchema ? pm.test.skip : pm.test)('duplicate', () => pm.expect(pm.response.json().result).to.eql('duplicate'));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "9. Teardown (via OpenRegister)",
+			"item": [
+				{
+					"name": "IT.7 cleanup — DELETE the consumer",
+					"request": {
+						"method": "DELETE",
+						"url": {
+							"raw": "{{orBase}}/consumer/{{itsConsumerUuid}}",
+							"host": [
+								"{{orBase}}"
+							],
+							"path": [
+								"consumer",
+								"{{itsConsumerUuid}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}

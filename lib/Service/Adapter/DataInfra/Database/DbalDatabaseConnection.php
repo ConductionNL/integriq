@@ -171,9 +171,11 @@ class DbalDatabaseConnection implements DatabaseConnectionInterface {
 	}//end close()
 
 	/**
-	 * A view's columns, read from an empty select where the schema manager lists
-	 * none (PostgreSQL's column listing covers tables only). Their types are not
-	 * known this way.
+	 * A view's columns where the schema manager lists none (PostgreSQL's column
+	 * listing covers tables only): from information_schema.columns, with their
+	 * types; failing that, from an empty select, where the driver can name a
+	 * result column (Result::getColumnName, DBAL 4; Nextcloud's bundled DBAL 3
+	 * has none), without types. A view neither way can read has no columns.
 	 *
 	 * @param string $name The view, as the schema manager names it.
 	 *
@@ -181,20 +183,90 @@ class DbalDatabaseConnection implements DatabaseConnectionInterface {
 	 */
 	private function viewColumns(string $name): array {
 		try {
-			$quoted = implode('.', array_map(fn (string $part): string => $this->connection->quoteIdentifier($part), explode('.', $name)));
-			$result = $this->connection->executeQuery('SELECT * FROM ' . $quoted . ' WHERE 1 = 0');
+			$columns = $this->catalogueColumns(name: $name);
+		} catch (Throwable) {
 			$columns = [];
-			for ($index = 0; $index < $result->columnCount(); $index++) {
-				$columns[] = ['name' => $result->getColumnName($index), 'type' => 'unknown', 'nullable' => true];
-			}
+		}
 
-			$result->free();
+		if ($columns !== []) {
+			return $columns;
+		}
+
+		try {
+			return $this->selectedColumns(name: $name);
 		} catch (Throwable) {
 			return [];
 		}
+	}//end viewColumns()
+
+	/**
+	 * A view's columns from information_schema.columns, in their declared order.
+	 * An unqualified name takes the first schema, outside the catalogue's own,
+	 * that holds a view of that name.
+	 *
+	 * @param string $name The view, possibly schema-qualified.
+	 *
+	 * @return array<int,array{name:string,type:string,nullable:bool}>
+	 */
+	private function catalogueColumns(string $name): array {
+		$schema = strstr($name, '.', true);
+		$sql = 'SELECT table_schema, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name = :view';
+		$parameters = ['view' => $name];
+		if ($schema !== false) {
+			$sql .= ' AND table_schema = :schema';
+			$parameters = ['view' => substr($name, strlen($schema) + 1), 'schema' => $schema];
+		}
+
+		$result = $this->connection->executeQuery($sql . ' ORDER BY table_schema, ordinal_position', $parameters);
+		$rows = $result->fetchAllAssociative();
+		$result->free();
+
+		$columns = [];
+		$found = null;
+		foreach ($rows as $row) {
+			$row = array_change_key_case($row, CASE_LOWER);
+			$rowSchema = (string) ($row['table_schema'] ?? '');
+			if (in_array(strtolower($rowSchema), self::SYSTEM_SCHEMAS, true) === true) {
+				continue;
+			}
+
+			$found ??= $rowSchema;
+			if ($rowSchema !== $found) {
+				break;
+			}
+
+			$columns[] = [
+				'name' => (string) ($row['column_name'] ?? ''),
+				'type' => strtolower((string) ($row['data_type'] ?? 'unknown')),
+				'nullable' => (strtoupper((string) ($row['is_nullable'] ?? 'YES')) !== 'NO'),
+			];
+		}//end foreach
 
 		return $columns;
-	}//end viewColumns()
+	}//end catalogueColumns()
+
+	/**
+	 * A view's column names from an empty select, where the result can name its
+	 * columns; their types are not known this way.
+	 *
+	 * @param string $name The view, possibly schema-qualified.
+	 *
+	 * @return array<int,array{name:string,type:string,nullable:bool}>
+	 */
+	private function selectedColumns(string $name): array {
+		$quoted = implode('.', array_map(fn (string $part): string => $this->connection->quoteIdentifier($part), explode('.', $name)));
+		$result = $this->connection->executeQuery('SELECT * FROM ' . $quoted . ' WHERE 1 = 0');
+		$columns = [];
+		if (method_exists($result, 'getColumnName') === true) {
+			for ($index = 0; $index < $result->columnCount(); $index++) {
+				$columns[] = ['name' => (string) $result->getColumnName($index), 'type' => 'unknown', 'nullable' => true];
+			}
+		}
+
+		$result->free();
+
+		return $columns;
+	}//end selectedColumns()
 
 	/**
 	 * Whether a name belongs to the database's own catalogue, such as

@@ -29,7 +29,6 @@ integriq MUST offer the source authentication type `passwork-session`: it reads 
 integriq MUST seed a `passwork` source template with a credential placeholder for the base URL, the `passwork-session` login and the header `X-Response-Format: raw`. It MUST hold no token, URL or other value of any organisation. Add integration (REQ-CONN-007) MUST offer it for a connection with key `passwork`.
 
 #### Scenario: An administrator links Keepiq's Passwork connection
-@e2e exclude spec first: no build yet, the build change adds the test and drops this line
 - **GIVEN** Keepiq declares `passwork` and no source is linked
 - **WHEN** an administrator chooses Add integration, picks the Passwork template and enters the base URL and the token pair
 - **THEN** the source is linked, the probe calls `GET /api/v1/vaults` without keeping a body, and the row reads configured

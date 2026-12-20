@@ -67,7 +67,9 @@ describe('SubscriptionActionFields flow action', () => {
 	beforeEach(() => {
 		get.mockReset()
 		get.mockResolvedValue({
-			data: { results: [{ id: 7, uuid: 'flow-1', name: 'Archive new invoices' }] },
+			data: {
+				results: [{ id: 7, uuid: 'flow-1', name: 'Archive new invoices' }],
+			},
 		})
 	})
 
@@ -83,9 +85,7 @@ describe('SubscriptionActionFields flow action', () => {
 		await flushPromises()
 
 		expect(get).toHaveBeenCalledTimes(1)
-		expect(get.mock.calls[0][0]).toContain(
-			'/apps/openregister/api/flows',
-		)
+		expect(get.mock.calls[0][0]).toContain('/apps/openregister/api/flows')
 		expect(get.mock.calls[0][1]).toEqual({ params: { limit: 200 } })
 		expect(wrapper.vm.flowOptions).toEqual([
 			{ id: 'flow-1', label: 'Archive new invoices' },

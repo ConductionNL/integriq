@@ -28,13 +28,20 @@ use Doctrine\DBAL\Types\Type;
 class Column {
 
 	/**
-	 * Constructor.
-	 *
-	 * @param string $name    The column name.
-	 * @param Type   $type    The column type.
-	 * @param bool   $notnull Whether the column refuses NULL.
+	 * Whether the column refuses NULL.
 	 */
-	public function __construct(private readonly string $name, private readonly Type $type, private readonly bool $notnull = true) {
+	private readonly bool $notnull;
+
+	/**
+	 * Constructor, with DBAL's own signature: the options carry `notnull`
+	 * (true when absent), as on the server's DBAL.
+	 *
+	 * @param string              $name    The column name.
+	 * @param Type                $type    The column type.
+	 * @param array<string,mixed> $options The column options.
+	 */
+	public function __construct(private readonly string $name, private readonly Type $type, array $options = []) {
+		$this->notnull = (bool) ($options['notnull'] ?? true);
 	}
 
 	public function getName(): string {

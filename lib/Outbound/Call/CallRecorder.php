@@ -115,6 +115,85 @@ class CallRecorder implements CallRecorderInterface {
 	}//end __construct()
 
 	/**
+	 * The record fields every call carries, before source, replay and body policy.
+	 *
+	 * @param array<string,mixed> $call The call.
+	 *
+	 * @return array<string,mixed> The base record.
+	 */
+	private function baseRecord(array $call): array {
+		$now = (new DateTimeImmutable())->format('c');
+
+		$record = array_merge($this->exchangeFields(call: $call), $this->outcomeFields(call: $call, now: $now));
+		$record['attempts'] = [$this->firstAttempt(call: $call, at: $now)];
+
+		return $record;
+	}//end baseRecord()
+
+	/**
+	 * Where a call went and what it sent and got back.
+	 *
+	 * @param array<string,mixed> $call The call.
+	 *
+	 * @return array<string,mixed> The target, trace, direction, request and response fields.
+	 */
+	private function exchangeFields(array $call): array {
+		return [
+			'target' => (string)($call['target'] ?? ''),
+			'traceId' => (string)($call['traceId'] ?? ''),
+			'direction' => 'outbound',
+			// The stored request is what a replay sends, so it keeps BodyRedactor's secret
+			// rules only until the body policy has copied it to `replayRequest`.
+			'request' => $this->redactor->redactContext($this->asArray(value: ($call['request'] ?? [])), personalData: false),
+			'response' => $this->redactExchange(exchange: $this->asArray(value: ($call['response'] ?? []))),
+		];
+	}//end exchangeFields()
+
+	/**
+	 * How a call ended, who fired it and with which mapping.
+	 *
+	 * @param array<string,mixed> $call The call.
+	 * @param string              $now  The ISO time the record is made.
+	 *
+	 * @return array<string,mixed> The status, timing, origin, mapping and dead-letter fields.
+	 */
+	private function outcomeFields(array $call, string $now): array {
+		return [
+			'statusCode' => (int)($call['statusCode'] ?? 0),
+			'statusMessage' => (string)($call['statusMessage'] ?? ''),
+			'durationMs' => (int)($call['durationMs'] ?? 0),
+			'kind' => (string)($call['kind'] ?? self::KIND_TRIGGERED),
+			'firedBy' => (string)($call['firedBy'] ?? ''),
+			'retryPolicy' => $this->asArray(value: ($call['retryPolicy'] ?? [])),
+			'mapping' => (string)($call['mapping'] ?? ''),
+			'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
+			'deadLettered' => (($call['deadLetterRef'] ?? '') !== ''),
+			'created' => $now,
+		];
+	}//end outcomeFields()
+
+	/**
+	 * The first attempt entry of a call.
+	 *
+	 * @param array<string,mixed> $call The call.
+	 * @param string              $at   The ISO time the record was made.
+	 *
+	 * @return array<string,mixed> The attempt.
+	 */
+	private function firstAttempt(array $call, string $at): array {
+		$statusCode = (int)($call['statusCode'] ?? 0);
+		return [
+			'at' => $at,
+			'by' => (string)($call['firedBy'] ?? ''),
+			'kind' => (string)($call['kind'] ?? self::KIND_TRIGGERED),
+			'statusCode' => $statusCode,
+			'outcome' => $this->outcomeOf(statusCode: $statusCode),
+			'detail' => (string)($call['statusMessage'] ?? ''),
+			'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
+		];
+	}//end firstAttempt()
+
+	/**
 	 * Record one call.
 	 *
 	 * @param array<string,mixed> $call The call: `target`, `traceId`, `request`, `response`,
@@ -126,46 +205,7 @@ class CallRecorder implements CallRecorderInterface {
 	 * @spec openspec/specs/outbound-call-log/spec.md#requirement-every-outbound-call-is-a-record-with-its-request-and-its-response-req-ocd-001
 	 */
 	public function record(array $call): ObjectEntity {
-		$now = (new DateTimeImmutable())->format('c');
-		$kind = (string)($call['kind'] ?? self::KIND_TRIGGERED);
-		$statusCode = (int)($call['statusCode'] ?? 0);
-
-		$outcome = 'failed';
-		if ($this->isSuccess(statusCode: $statusCode) === true) {
-			$outcome = 'succeeded';
-		}
-
-		$record = [
-			'target' => (string)($call['target'] ?? ''),
-			'traceId' => (string)($call['traceId'] ?? ''),
-			'direction' => 'outbound',
-			// The stored request is what a replay sends, so it keeps BodyRedactor's secret
-			// rules only until the body policy has copied it to `replayRequest`.
-			'request' => $this->redactor->redactContext($this->asArray(value: ($call['request'] ?? [])), personalData: false),
-			'response' => $this->redactExchange(exchange: $this->asArray(value: ($call['response'] ?? []))),
-			'statusCode' => $statusCode,
-			'statusMessage' => (string)($call['statusMessage'] ?? ''),
-			'durationMs' => (int)($call['durationMs'] ?? 0),
-			'kind' => $kind,
-			'firedBy' => (string)($call['firedBy'] ?? ''),
-			'retryPolicy' => $this->asArray(value: ($call['retryPolicy'] ?? [])),
-			'mapping' => (string)($call['mapping'] ?? ''),
-			'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
-			'deadLettered' => (($call['deadLetterRef'] ?? '') !== ''),
-			'created' => $now,
-			'attempts' => [
-				[
-					'at' => $now,
-					'by' => (string)($call['firedBy'] ?? ''),
-					'kind' => $kind,
-					'statusCode' => $statusCode,
-					'outcome' => $outcome,
-					'detail' => (string)($call['statusMessage'] ?? ''),
-					'mappingVersion' => (string)($call['mappingVersion'] ?? ''),
-				],
-			],
-		];
-
+		$record = $this->baseRecord(call: $call);
 		$source = $this->sourceRef(call: $call);
 		if ($source !== null) {
 			$record['source'] = $source;
@@ -217,10 +257,7 @@ class CallRecorder implements CallRecorderInterface {
 		$record = $this->read(uuid: $uuid);
 		$statusCode = (int)($attempt['statusCode'] ?? 0);
 
-		$outcome = 'failed';
-		if ($this->isSuccess(statusCode: $statusCode) === true) {
-			$outcome = 'succeeded';
-		}
+		$outcome = $this->outcomeOf(statusCode: $statusCode);
 
 		$record['attempts'][] = [
 			'at' => (new DateTimeImmutable())->format('c'),
@@ -449,6 +486,22 @@ class CallRecorder implements CallRecorderInterface {
 		return ($statusCode >= 200 && $statusCode < 300);
 
 	}//end isSuccess()
+
+	/**
+	 * The attempt outcome a status code stands for.
+	 *
+	 * @param int $statusCode The HTTP status code.
+	 *
+	 * @return string `succeeded` for a 2xx code, `failed` otherwise.
+	 */
+	private function outcomeOf(int $statusCode): string {
+		if ($this->isSuccess(statusCode: $statusCode) === true) {
+			return 'succeeded';
+		}
+
+		return 'failed';
+
+	}//end outcomeOf()
 
 	/**
 	 * Redact a response before it is stored: the BodyRedactor's rules, plus the

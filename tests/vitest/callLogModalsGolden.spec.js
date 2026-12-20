@@ -18,7 +18,9 @@ import CallReplayModal from '@/modals/CallLog/CallReplayModal.vue'
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: { get, post } }))
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).CnDialog }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('@nextcloud/vue')).CnDialog,
+}))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name) =>
@@ -27,7 +29,13 @@ vi.mock('@nextcloud/vue', async () => {
 			inheritAttrs: false,
 			emits: ['click', 'close', 'update:modelValue'],
 			render() {
-				return h('div', { class: name }, this.$slots.actions ? [this.$slots.default?.(), this.$slots.actions()] : this.$slots.default?.())
+				return h(
+					'div',
+					{ class: name },
+					this.$slots.actions
+						? [this.$slots.default?.(), this.$slots.actions()]
+						: this.$slots.default?.(),
+				)
 			},
 		})
 	return {

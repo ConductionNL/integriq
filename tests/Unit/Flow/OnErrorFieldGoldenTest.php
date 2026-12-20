@@ -27,6 +27,7 @@ namespace OCA\Integriq\Tests\Unit\Flow;
 
 use OCA\Integriq\Flow\ApplyMappingNode;
 use OCA\Integriq\Flow\ContractCommitNode;
+use OCA\Integriq\Flow\ContractMatchForm;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
 use OCP\IL10N;
@@ -69,6 +70,9 @@ final class OnErrorFieldGoldenTest extends TestCase {
 		$reflection = new ReflectionClass($class);
 		$node = $reflection->newInstanceWithoutConstructor();
 		$reflection->getProperty('l10n')->setValue($node, $l10n);
+		if ($reflection->hasProperty('form') === true) {
+			$reflection->getProperty('form')->setValue($node, new ContractMatchForm(l10n: $l10n));
+		}
 
 		$form = $node->configForm();
 

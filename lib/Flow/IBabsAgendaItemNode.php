@@ -22,7 +22,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-3
  */
 
 declare(strict_types=1);
@@ -34,7 +34,6 @@ use OCA\Integriq\Service\IBabsConnectorServiceInterface;
 use OCA\Integriq\Service\Security\RawSourceResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Service\Flow\FlowItems;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeConfigForm;
@@ -51,7 +50,17 @@ use UnexpectedValueException;
 /**
  * Places each item's iBabs document on a meeting agenda.
  *
- * @spec openspec/changes/ibabs-notubiz-connector/tasks.md#task-3
+ * @spec openspec/changes/archive/2026-06-14-ibabs-notubiz-connector/tasks.md#task-3
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The count is the engine
+ * vocabulary itself — the three node interfaces plus FlowItems and the
+ * shared guards — the same fan-in every sibling node carries (they sit in
+ * phpmd.baseline.xml for the identical reason).
+ * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
+ * and FlowTemplate are the shared static helpers every Integriq node
+ * validates and templates through, and FlowItems is OpenRegister's static
+ * item reader with no instance API; instantiating them would add state to
+ * say the same thing.
  */
 class IBabsAgendaItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;
@@ -202,44 +211,30 @@ class IBabsAgendaItemNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNo
 		}
 
 		$this->validateConfig(config: $call->config);
-		$stepId = FlowNodeSupport::stepId(config: $call->config, context: $call->context, nodeId: self::NODE_ID);
-		$onError = FlowNodeSupport::onErrorPolicy(config: $call->config, context: $call->context);
-		$output = trim((string)($call->config['output'] ?? ''));
-		if ($output === '') {
-			$output = self::DEFAULT_OUTPUT;
-		}
-
 		$source = $this->loadSource(sourceId: (string)$call->config['source']);
 		$ibabs = $this->container->get(IBabsConnectorServiceInterface::class);
 
-		$out = [];
-		foreach ($call->items as $index => $item) {
-			$item = (array)$item;
-			$json = (array)($item[FlowItems::JSON] ?? []);
-			try {
-				$json[$output] = $this->createOne(ibabs: $ibabs, source: $source, config: $call->config, json: $json);
-			} catch (Throwable $error) {
-				if ($onError !== 'continue') {
-					throw new FlowNodeException(
-						message: $this->l10n->t('Step "%1$s" could not create the iBabs agenda item: %2$s', [$stepId, $error->getMessage()]),
-						details: ['stepId' => $stepId],
-						previous: $error
-					);
-				}
+		$run = FlowNodeSupport::itemRun(
+			call: $call,
+			node: [
+				'name' => 'IBabsAgendaItemNode',
+				'id' => self::NODE_ID,
+				'output' => self::DEFAULT_OUTPUT,
+				'logger' => $this->logger,
+				'failure' => fn (string $stepId, Throwable $error): FlowNodeException => new FlowNodeException(
+					message: $this->l10n->t('Step "%1$s" could not create the iBabs agenda item: %2$s', [$stepId, $error->getMessage()]),
+					details: ['stepId' => $stepId],
+					previous: $error
+				),
+			]
+		);
 
-				$this->logger->warning('IBabsAgendaItemNode: item failed, carried as error state (onError: continue)', ['stepId' => $stepId, 'exception' => $error]);
-				$json[FlowNodeSupport::ERROR_KEY] = ['failed' => true, 'stepId' => $stepId, 'message' => $error->getMessage()];
-			}
-
-			$item[FlowItems::JSON] = $json;
-			if (array_key_exists(FlowItems::PAIRED_ITEM, $item) === false) {
-				$item[FlowItems::PAIRED_ITEM] = ['item' => $index];
-			}
-
-			$out[] = $item;
-		}//end foreach
-
-		return $out;
+		return $run->run(items: $call->items, perItem: fn (array $json): array => $this->createOne(
+			ibabs: $ibabs,
+			source: $source,
+			config: $call->config,
+			json: $json
+		));
 	}//end execute()
 
 	/**

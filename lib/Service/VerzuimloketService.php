@@ -203,6 +203,36 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 		}
 
 		$outbound = $this->findByKenmerk(kenmerk: $update['kenmerk']);
+		$meldingType = $this->recordReturn(update: $update, outbound: $outbound);
+
+		if ($outbound === null) {
+			$this->logger->warning(
+				$this->l->t('Verzuimloket retour kenmerk did not resolve to a known outbound message'),
+				['kenmerk' => $update['kenmerk']]
+			);
+		}
+
+		$this->eventDispatcher->dispatchTyped(
+			new VerzuimloketAcknowledgementReceivedEvent(
+				kenmerk: $update['kenmerk'],
+				signaalcode: $update['signaalcode'],
+				signaalOmschrijving: $update['signaalOmschrijving'],
+				accepted: $update['accepted'],
+				meldingType: $meldingType,
+			)
+		);
+
+	}//end receiveReturn()
+
+	/**
+	 * Store an inbound acknowledgement as a message record.
+	 *
+	 * @param array $update The translated acknowledgement.
+	 * @param ObjectEntity|null $outbound The matching outbound message, or null.
+	 *
+	 * @return string The melding type of the matching outbound message, empty when none matched.
+	 */
+	private function recordReturn(array $update, ?ObjectEntity $outbound): string {
 		$meldingType = '';
 		$error = null;
 		if ($outbound !== null) {
@@ -241,24 +271,8 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 			_rbac: false
 		);
 
-		if ($outbound === null) {
-			$this->logger->warning(
-				$this->l->t('Verzuimloket retour kenmerk did not resolve to a known outbound message'),
-				['kenmerk' => $update['kenmerk']]
-			);
-		}
-
-		$this->eventDispatcher->dispatchTyped(
-			new VerzuimloketAcknowledgementReceivedEvent(
-				kenmerk: $update['kenmerk'],
-				signaalcode: $update['signaalcode'],
-				signaalOmschrijving: $update['signaalOmschrijving'],
-				accepted: $update['accepted'],
-				meldingType: $meldingType,
-			)
-		);
-
-	}//end receiveReturn()
+		return $meldingType;
+	}//end recordReturn()
 
 	/**
 	 * Re-attempt every `verzuim_message` row with `status: failed` or

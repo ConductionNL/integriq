@@ -1388,6 +1388,44 @@
                 "security": []
             }
         },
+        "/issue-tracker/github/webhook": {
+            "post": {
+                "operationId": "issue-tracker-github-webhook",
+                "summary": "Receive a GitHub issue event for the issue-tracker sync",
+                "description": "Receive a GitHub `issues`, `issue_comment` or `label` delivery. Gated by the `github-issues-webhook` consumer: `X-Hub-Signature-256` is checked over the raw body before it is read, and an unsigned or wrongly signed delivery is rejected 401. A verified event creates or updates the case of an issue in the configured scope; anything else is answered with the reason it changed nothing.",
+                "tags": [
+                    "issue-tracker-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{result, reason}`: created, updated, planned (dry run), out-of-scope or skipped.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Problem503"
+                    }
+                },
+                "security": []
+            }
+        },
         "/sms/{provider}/status/{token}": {
             "post": {
                 "operationId": "sms-status-status",
@@ -3511,6 +3549,10 @@
         {
             "name": "iwmo-ijw",
             "description": "Push (register toewijzing/declaratie) + signed inbound retour receiver for iWMO/iJW"
+        },
+        {
+            "name": "issue-tracker-sync",
+            "description": "GitHub issue events for the two-way issue-tracker sync."
         },
         {
             "name": "lti",

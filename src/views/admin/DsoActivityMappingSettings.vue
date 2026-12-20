@@ -199,7 +199,7 @@ import {
 	payloadFromDraft,
 	refusalMessage,
 	UNMAPPED_URL,
-} from './dsoActivityMapping.js'
+} from './activityMappingForm.js'
 
 export default {
 	name: 'DsoActivityMappingSettings',

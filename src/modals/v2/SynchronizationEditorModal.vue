@@ -309,7 +309,9 @@
 									v-if="selectionFields.length > 0"
 									:fields="selectionFields"
 									:values="draft.selection || {}"
-									@update:values="updateDraft('selection', $event)" />
+									@update:values="
+										updateDraft('selection', $event)
+									" />
 								<!-- Emits `update` (not `update:node`) — matches the detail page. -->
 								<RuleConditionGroup
 									:node="rootConditionGroup"
@@ -903,7 +905,10 @@ export default {
 				...draft,
 				conditions: [
 					...serializeConditions(this.draft.conditions),
-					...compileSelection(selectionFieldsOf(draft.sourceConfig), selection),
+					...compileSelection(
+						selectionFieldsOf(draft.sourceConfig),
+						selection,
+					),
 				],
 			}
 			delete payload.writeBack

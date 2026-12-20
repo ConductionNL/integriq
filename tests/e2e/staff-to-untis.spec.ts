@@ -176,7 +176,10 @@ async function pointAtStub(request: APIRequestContext): Promise<void> {
 	const rows: any[] = Array.isArray(listed) ? listed : (listed.results ?? [])
 	if (!rows.some((row) => row?.name === SECRET_NAME)) {
 		const created = await request.post(`${CREDENTIALS}`, {
-			headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+			headers: {
+				'OCS-APIRequest': 'true',
+				...(await withRequestToken(request)),
+			},
 			data: {
 				name: SECRET_NAME,
 				provider: 'generic-oauth2',
@@ -184,7 +187,10 @@ async function pointAtStub(request: APIRequestContext): Promise<void> {
 				allowedApps: ['openconnector'],
 			},
 		})
-		expect(created.status(), `storing ${SECRET_NAME}: ${await created.text()}`).toBe(201)
+		expect(
+			created.status(),
+			`storing ${SECRET_NAME}: ${await created.text()}`,
+		).toBe(201)
 		const body = await created.json()
 		createdCredential = String(body.id ?? body.uuid ?? body['@self']?.id ?? '')
 	}
@@ -218,9 +224,15 @@ async function pointAtStub(request: APIRequestContext): Promise<void> {
 	sourceId = idOf(source)
 	const window = await request.post(`${API}/sources/${sourceId}/body-capture`, {
 		headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
-		data: { hours: 1, reason: 'e2e: what staff-to-untis sends to the Untis stub' },
+		data: {
+			hours: 1,
+			reason: 'e2e: what staff-to-untis sends to the Untis stub',
+		},
 	})
-	expect(window.status(), `opening the investigation window: ${await window.text()}`).toBeLessThan(300)
+	expect(
+		window.status(),
+		`opening the investigation window: ${await window.text()}`,
+	).toBeLessThan(300)
 }
 
 // Every write here goes through the admin's browser session, which Nextcloud's
@@ -245,17 +257,26 @@ test.describe('staff to Untis', () => {
 	test.afterAll(async ({ request }) => {
 		if (addedLookup) {
 			await request.delete(`${API}/admin/mapping-lookups/${LOOKUP}`, {
-				headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+				headers: {
+					'OCS-APIRequest': 'true',
+					...(await withRequestToken(request)),
+				},
 			})
 		}
 		if (sourceId !== '') {
 			await request.delete(`${API}/sources/${sourceId}/body-capture`, {
-				headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+				headers: {
+					'OCS-APIRequest': 'true',
+					...(await withRequestToken(request)),
+				},
 			})
 		}
 		if (createdCredential !== '') {
 			await request.delete(`${CREDENTIALS}/${createdCredential}`, {
-				headers: { 'OCS-APIRequest': 'true', ...(await withRequestToken(request)) },
+				headers: {
+					'OCS-APIRequest': 'true',
+					...(await withRequestToken(request)),
+				},
 			})
 		}
 	})
@@ -383,7 +404,9 @@ test.describe('staff to Untis', () => {
 			expect(submitted.status(), 'submitting the leave request').toBeLessThan(
 				300,
 			)
-			expect(await fresh(), 'a submitted request sends nothing').toHaveLength(0)
+			expect(await fresh(), 'a submitted request sends nothing').toHaveLength(
+				0,
+			)
 
 			const approved = await request.patch(
 				`${OBJECTS}/humaniq/LeaveRequest/${leaveId}`,

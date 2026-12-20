@@ -45,12 +45,12 @@ final class LockPath {
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
-	public static function of(string $prefix, string $id): string {
+	public function forId(string $prefix, string $id): string {
 		$path = $prefix . $id;
 		if (strlen($path) <= self::MAX_LENGTH) {
 			return $path;
 		}
 
 		return substr($prefix . sha1($id), 0, self::MAX_LENGTH);
-	}//end of()
+	}//end forId()
 }//end class

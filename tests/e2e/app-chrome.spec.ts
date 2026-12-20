@@ -24,8 +24,55 @@
 import type { Page } from '@playwright/test'
 
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 const APP_BASE = '/index.php/apps/integriq'
+
+/**
+ * The menu groups the manifest declares: top-level entries with children and
+ * no route of their own, so a click on them only opens or closes them.
+ */
+const NAV_GROUPS: string[] = (
+	JSON.parse(readFileSync(resolve(__dirname, '../../src/manifest.json'), 'utf8'))
+		.menu as Array<{
+		id: string
+		route?: string
+		href?: string
+		children?: unknown[]
+	}>
+)
+	.filter((e) => (e.children ?? []).length > 0 && !e.route && !e.href)
+	.map((e) => e.id)
+
+/**
+ * Open every menu group.
+ *
+ * ⚠️ CLOSED GROUPS RENDER NO CHILDREN. CnAppNav (nextcloud-vue 2.312 dev line)
+ * renders a group's leaves only while the group is open
+ * (`renderedChildren()`). Before that, "is X attached inside group Y" was true of
+ * a closed group too; now it is false until the group opens, which is what
+ * turned nine of these specs red on main (run 49477618709) without any menu
+ * change. The placement assertions below still check the same nesting, on
+ * the open menu.
+ *
+ * @param page The page.
+ */
+async function openNav(page: Page): Promise<void> {
+	const nav = page.locator('[data-testid="cn-nav"]')
+	for (const id of NAV_GROUPS) {
+		const row = nav.locator(`[data-testid="cn-nav-entry-${id}"]`)
+		await expect(row).toBeAttached({ timeout: 15_000 })
+		if ((await row.locator('[data-testid^="cn-nav-entry-"]').count()) === 0) {
+			await row.locator('a').first().click()
+		}
+		await expect(
+			row.locator('[data-testid^="cn-nav-entry-"]').first(),
+		).toBeAttached({
+			timeout: 15_000,
+		})
+	}
+}
 
 /**
  * Dismiss the first-run setup wizard if it is open.
@@ -54,6 +101,7 @@ test.describe('app chrome (ADR-114)', () => {
 			timeout: 30_000,
 		})
 		await dismissSetupWizard(page)
+		await openNav(page)
 	})
 
 	test('the footer reads Documentation, Store, Features & roadmap, each with a glyph', async ({
@@ -348,6 +396,9 @@ test.describe('app chrome (ADR-114)', () => {
 		await expect(nav.locator('[data-testid="cn-nav-settings"]')).toBeAttached({
 			timeout: 15_000,
 		})
+		// The foldout builds its list the first time it is opened (CnAppNav
+		// `settingsListBuilt`); closed, it holds no entries to find.
+		await nav.locator('[data-testid="cn-nav-settings"] button').first().click()
 		await expect(
 			nav.locator('[data-testid="cn-nav-personal-settings"]'),
 		).toBeAttached()

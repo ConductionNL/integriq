@@ -215,6 +215,36 @@ class ConnectionProbeServiceTest extends TestCase {
 	}//end testPassingSourceIsConfigured()
 
 	/**
+	 * A probe calls the source's `configuration.probeEndpoint`; without one, or with
+	 * a value that is not a path on the source, it calls the source root (REQ-PWK-002).
+	 *
+	 * @return void
+	 */
+	public function testProbeCallsTheSourcesProbeEndpoint(): void {
+		$this->addSource(uuid: 's-1', data: ['configuration' => ['probeEndpoint' => '/api/v1/vaults']]);
+		$this->addSource(uuid: 's-2');
+		$this->addSource(uuid: 's-3', data: ['configuration' => ['probeEndpoint' => 'https://elsewhere.example/api']]);
+		$this->addSource(uuid: 's-4', data: ['configuration' => ['probeEndpoint' => '//elsewhere.example/api']]);
+		$this->addSource(uuid: 's-5', data: ['configuration' => ['probeEndpoint' => ['/api']]]);
+		$called = [];
+		$this->sourceTest->expects($this->exactly(count: 5))->method('run')
+			->willReturnCallback(function (ObjectEntity $source, string $endpoint = '') use (&$called): array {
+				$called[$source->getUuid()] = $endpoint;
+				return $this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: 200);
+			});
+
+		$service = $this->makeService();
+		foreach (['s-1', 's-2', 's-3', 's-4', 's-5'] as $sourceId) {
+			$service->probe(['uuid' => 'c-' . $sourceId, 'data' => ['app' => 'keepiq', 'key' => 'passwork', 'source' => $sourceId]]);
+		}
+
+		$this->assertSame(
+			expected: ['s-1' => '/api/v1/vaults', 's-2' => '', 's-3' => '', 's-4' => '', 's-5' => ''],
+			actual: $called
+		);
+	}//end testProbeCallsTheSourcesProbeEndpoint()
+
+	/**
 	 * A failed call and a missing source are both errors.
 	 *
 	 * @return void

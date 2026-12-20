@@ -23,6 +23,8 @@
 
 namespace OCA\Integriq\Controller;
 
+use DateTimeImmutable;
+use InvalidArgumentException;
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\ActionAuthServiceInterface;
 use OCA\Integriq\Service\CallServiceInterface;
@@ -113,7 +115,7 @@ class SourcesController extends Controller {
 
 			try {
 				$searchFilters = $this->callLogSearchFilters(params: $filters);
-			} catch (\InvalidArgumentException $e) {
+			} catch (InvalidArgumentException $e) {
 				return new JSONResponse(['error' => $e->getMessage()], 400);
 			}
 
@@ -192,7 +194,7 @@ class SourcesController extends Controller {
 		}
 
 		if (empty($params['endpoint']) === false) {
-			throw new \InvalidArgumentException($this->l->t('The endpoint filter is not supported on call logs.'));
+			throw new InvalidArgumentException($this->l->t('The endpoint filter is not supported on call logs.'));
 		}
 
 		return $filters;
@@ -213,9 +215,9 @@ class SourcesController extends Controller {
 	 */
 	private function callLogTime(string $value, bool $endOfDay, string $key): string {
 		try {
-			$time = new \DateTimeImmutable($value);
+			$time = new DateTimeImmutable($value);
 		} catch (\Exception $e) {
-			throw new \InvalidArgumentException($this->l->t('%1$s is not a date.', [$key]));
+			throw new InvalidArgumentException($this->l->t('%1$s is not a date.', [$key]));
 		}
 
 		if ($endOfDay === true && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
@@ -240,7 +242,7 @@ class SourcesController extends Controller {
 		$parts = array_map('trim', explode(',', $value));
 		foreach ($parts as $part) {
 			if (preg_match('/^[1-5]\d{2}$/', $part) !== 1) {
-				throw new \InvalidArgumentException($this->l->t('status_code takes one code or a low,high range, such as 400,499.'));
+				throw new InvalidArgumentException($this->l->t('status_code takes one code or a low,high range, such as 400,499.'));
 			}
 		}
 
@@ -249,11 +251,46 @@ class SourcesController extends Controller {
 		}
 
 		if (count($parts) !== 2 || (int)$parts[0] > (int)$parts[1]) {
-			throw new \InvalidArgumentException($this->l->t('status_code takes one code or a low,high range, such as 400,499.'));
+			throw new InvalidArgumentException($this->l->t('status_code takes one code or a low,high range, such as 400,499.'));
 		}
 
 		return ['gte' => (int)$parts[0], 'lte' => (int)$parts[1]];
 	}//end callLogStatusCodes()
+
+	/**
+	 * Build the call configuration for a source test from the request.
+	 *
+	 * @param array $requestData The request parameters.
+	 *
+	 * @return array The call configuration: headers, query, body.
+	 */
+	private function testCallConfig(array $requestData): array {
+		$config = [];
+
+		if (isset($requestData['headers']) === true && is_array($requestData['headers']) === true) {
+			$config['headers'] = $requestData['headers'];
+		}
+
+		if (isset($requestData['query']) === true && is_array($requestData['query']) === true) {
+			$config['query'] = $requestData['query'];
+		}
+
+		if (isset($requestData['body']) === true) {
+			$config['body'] = $requestData['body'];
+		}
+
+		// Set content type based on the type parameter.
+		$contentTypes = [
+			'json' => 'application/json',
+			'xml' => 'application/xml',
+			'yaml' => 'application/x-yaml',
+		];
+		if (is_string($requestData['type'] ?? null) === true && isset($contentTypes[$requestData['type']]) === true) {
+			$config['headers']['Content-Type'] = $contentTypes[$requestData['type']];
+		}
+
+		return $config;
+	}//end testCallConfig()
 
 	/**
 	 * Test a source.
@@ -292,44 +329,13 @@ class SourcesController extends Controller {
 		// Get the request data.
 		$requestData = $this->request->getParams();
 
-		// Build Guzzle call configuration array.
-		$config = [];
+		$config = $this->testCallConfig(requestData: $requestData);
 
-		// Add headers if present.
-		if (isset($requestData['headers']) === true && is_array($requestData['headers']) === true) {
-			$config['headers'] = $requestData['headers'];
-		}
-
-		// Add query parameters if present.
-		if (isset($requestData['query']) === true && is_array($requestData['query']) === true) {
-			$config['query'] = $requestData['query'];
-		}
-
-		// Set method, default to POST if not provided.
+		// Set method, default to GET if not provided.
 		$method = ($requestData['method'] ?? 'GET');
 
 		// Set endpoint.
 		$endpoint = ($requestData['endpoint'] ?? '');
-
-		// Set body if present.
-		if (isset($requestData['body']) === true) {
-			$config['body'] = $requestData['body'];
-		}
-
-		// Set content type based on the type parameter.
-		if (isset($requestData['type']) === true) {
-			switch ($requestData['type']) {
-				case 'json':
-					$config['headers']['Content-Type'] = 'application/json';
-					break;
-				case 'xml':
-					$config['headers']['Content-Type'] = 'application/xml';
-					break;
-				case 'yaml':
-					$config['headers']['Content-Type'] = 'application/x-yaml';
-					break;
-			}
-		}
 
 		// The call itself lives in SourceTestService, shared with the
 		// connection health job, so a probe and this button test a source the

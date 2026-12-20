@@ -34,7 +34,7 @@ class LockPathTest extends TestCase {
 	 * @return void
 	 */
 	public function testASynchronizationRunLockFitsTheLockTable(): void {
-		$path = LockPath::of(prefix: 'integriq/synchronization-run/', id: '5a61953a-4ab5-446a-9a17-b0fb7c471a3e');
+		$path = (new LockPath())->forId(prefix: 'integriq/synchronization-run/', id: '5a61953a-4ab5-446a-9a17-b0fb7c471a3e');
 
 		self::assertLessThanOrEqual(LockPath::MAX_LENGTH, strlen($path));
 		self::assertStringStartsWith('integriq/synchronization-run/', $path);
@@ -46,7 +46,7 @@ class LockPathTest extends TestCase {
 	 * @return void
 	 */
 	public function testAShortKeyIsKeptAsItIs(): void {
-		self::assertSame('integriq/registry-subscription/brp', LockPath::of(prefix: 'integriq/registry-subscription/', id: 'brp'));
+		self::assertSame('integriq/registry-subscription/brp', (new LockPath())->forId(prefix: 'integriq/registry-subscription/', id: 'brp'));
 	}//end testAShortKeyIsKeptAsItIs()
 
 	/**
@@ -56,11 +56,11 @@ class LockPathTest extends TestCase {
 	 */
 	public function testTwoLongIdsGetTwoLocks(): void {
 		$prefix = 'integriq/synchronization-run/';
-		$first  = LockPath::of(prefix: $prefix, id: '5a61953a-4ab5-446a-9a17-b0fb7c471a3e');
-		$second = LockPath::of(prefix: $prefix, id: '5a61953a-4ab5-446a-9a17-b0fb7c471a3f');
+		$first  = (new LockPath())->forId(prefix: $prefix, id: '5a61953a-4ab5-446a-9a17-b0fb7c471a3e');
+		$second = (new LockPath())->forId(prefix: $prefix, id: '5a61953a-4ab5-446a-9a17-b0fb7c471a3f');
 
 		self::assertNotSame($first, $second);
-		self::assertSame($first, LockPath::of(prefix: $prefix, id: '5a61953a-4ab5-446a-9a17-b0fb7c471a3e'));
+		self::assertSame($first, (new LockPath())->forId(prefix: $prefix, id: '5a61953a-4ab5-446a-9a17-b0fb7c471a3e'));
 	}//end testTwoLongIdsGetTwoLocks()
 
 	/**
@@ -69,6 +69,6 @@ class LockPathTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnOverlongPrefixIsCutToTheLimit(): void {
-		self::assertSame(LockPath::MAX_LENGTH, strlen(LockPath::of(prefix: str_repeat('p', 70), id: 'x')));
+		self::assertSame(LockPath::MAX_LENGTH, strlen((new LockPath())->forId(prefix: str_repeat('p', 70), id: 'x')));
 	}//end testAnOverlongPrefixIsCutToTheLimit()
 }//end class

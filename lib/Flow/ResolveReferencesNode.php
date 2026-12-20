@@ -62,6 +62,12 @@ use UnexpectedValueException;
  * Rewrites embedded origin ids into target ids, per item.
  *
  * @spec openspec/specs/synchronization-engine/spec.md#requirement-embedded-origin-references-are-resolved-to-target-ids-in-a-generated-flow
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
+ * and FlowTemplate are the shared static helpers every Integriq node
+ * validates and templates through, and FlowItems is OpenRegister's static
+ * item reader with no instance API; instantiating them would add state to
+ * say the same thing.
  */
 class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm, ResolveReferencesNodeInterface {
 	use FlowNodePaletteDefaults;
@@ -74,14 +80,14 @@ class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 	/**
 	 * Constructor.
 	 *
-	 * @param SynchronizationServiceInterface $synchronizationService The legacy rewrite, reused.
+	 * @param SynchronizationServiceInterface $syncService The legacy rewrite, reused.
 	 * @param FlowOwner $flowOwner Fail-closed run-owner resolution.
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
 	 */
 	public function __construct(
-		private readonly SynchronizationServiceInterface $synchronizationService,
+		private readonly SynchronizationServiceInterface $syncService,
 		private readonly FlowOwner $flowOwner,
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
@@ -243,7 +249,7 @@ class ResolveReferencesNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlow
 
 			if (is_array($object) === true) {
 				try {
-					$rewritten = $this->synchronizationService->replaceRelatedOriginIds(
+					$rewritten = $this->syncService->replaceRelatedOriginIds(
 						object: $object,
 						config: $references,
 						replaceIdWithTargetId: $replaceId

@@ -48,7 +48,9 @@ vi.mock('@nextcloud/axios', () => ({ default: { get, post, put, delete: del } })
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
 vi.mock('@nextcloud/dialogs', () => ({ showSuccess: vi.fn(), showError: vi.fn() }))
 
-vi.mock('@conduction/nextcloud-vue', async () => ({ CnDialog: (await import('@nextcloud/vue')).NcDialog }))
+vi.mock('@conduction/nextcloud-vue', async () => ({
+	CnDialog: (await import('@nextcloud/vue')).NcDialog,
+}))
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
 	const stub = (name, props = []) =>
@@ -291,9 +293,15 @@ describe('the registration helpers', () => {
 	})
 
 	it('words the trust: a Yivi registration its own, a government provider the floor', () => {
-		expect(trustText({ level: 'low', floor: false, label: '' })).toBe('Trust low')
-		expect(trustText({ level: 'substantial', floor: false, label: '' })).toBe('Trust substantial')
-		expect(trustText({ level: 'substantial', floor: true, label: 'EH3' })).toBe('EH3 and higher')
+		expect(trustText({ level: 'low', floor: false, label: '' })).toBe(
+			'Trust low',
+		)
+		expect(trustText({ level: 'substantial', floor: false, label: '' })).toBe(
+			'Trust substantial',
+		)
+		expect(trustText({ level: 'substantial', floor: true, label: 'EH3' })).toBe(
+			'EH3 and higher',
+		)
 		expect(trustText(undefined)).toBe('')
 	})
 })

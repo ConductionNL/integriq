@@ -11283,16 +11283,24 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"GET /api/idp/metadata/{organisation}/{provider} as anonymous (public route) answers 404\", function () {",
-									"    pm.response.to.have.status(404);",
+									"// IdpMetadataController throttles every miss under one brute-force action (integriq_idp_metadata).",
+									"// Nextcloud answers 429 from the 11th miss per IP, and the misses earlier in the run already",
+									"// spend ten (CI main runs, 15 Dec), so a miss here is 404 or 429, as in idp-broker.",
+									"pm.test(\"GET /api/idp/metadata/{organisation}/{provider} as anonymous (public route) answers 404, or 429 once misses are throttled\", function () {",
+									"    pm.expect([404, 429]).to.include(pm.response.code);",
 									"});",
-									"pm.test('body is a JSON error object', function () {",
-									"    const b = pm.response.json();",
-									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b).to.have.property(\"status\");",
-									"    pm.expect(b).to.have.property(\"detail\");",
-									"    pm.expect(b.status).to.equal(404);",
-									"});"
+									"pm.test('no key or metadata document', function () {",
+									"    pm.expect(pm.response.text()).to.not.match(/client_id|EntityDescriptor|\"keys\"/);",
+									"});",
+									"if (pm.response.code === 404) {",
+									"    pm.test('body is a JSON error object', function () {",
+									"        const b = pm.response.json();",
+									"        pm.expect(b).to.be.an('object');",
+									"        pm.expect(b).to.have.property(\"status\");",
+									"        pm.expect(b).to.have.property(\"detail\");",
+									"        pm.expect(b.status).to.equal(404);",
+									"    });",
+									"}"
 								]
 							}
 						}
@@ -11481,16 +11489,24 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"pm.test(\"GET /api/idp/jwks/{organisation}/{provider} as anonymous (public route) answers 404\", function () {",
-									"    pm.response.to.have.status(404);",
+									"// IdpMetadataController throttles every miss under one brute-force action (integriq_idp_metadata).",
+									"// Nextcloud answers 429 from the 11th miss per IP, and the misses earlier in the run already",
+									"// spend ten (CI main runs, 15 Dec), so a miss here is 404 or 429, as in idp-broker.",
+									"pm.test(\"GET /api/idp/jwks/{organisation}/{provider} as anonymous (public route) answers 404, or 429 once misses are throttled\", function () {",
+									"    pm.expect([404, 429]).to.include(pm.response.code);",
 									"});",
-									"pm.test('body is a JSON error object', function () {",
-									"    const b = pm.response.json();",
-									"    pm.expect(b).to.be.an('object');",
-									"    pm.expect(b).to.have.property(\"status\");",
-									"    pm.expect(b).to.have.property(\"detail\");",
-									"    pm.expect(b.status).to.equal(404);",
-									"});"
+									"pm.test('no key or metadata document', function () {",
+									"    pm.expect(pm.response.text()).to.not.match(/client_id|EntityDescriptor|\"keys\"/);",
+									"});",
+									"if (pm.response.code === 404) {",
+									"    pm.test('body is a JSON error object', function () {",
+									"        const b = pm.response.json();",
+									"        pm.expect(b).to.be.an('object');",
+									"        pm.expect(b).to.have.property(\"status\");",
+									"        pm.expect(b).to.have.property(\"detail\");",
+									"        pm.expect(b.status).to.equal(404);",
+									"    });",
+									"}"
 								]
 							}
 						}

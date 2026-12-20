@@ -79,7 +79,6 @@
 						rows="8"
 						spellcheck="false"
 						:placeholder="t('integriq', 'Request body for POST/PUT')" />
-
 				</section>
 
 				<!-- Right: response -->

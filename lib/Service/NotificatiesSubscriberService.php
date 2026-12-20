@@ -87,7 +87,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	 * Constructor.
 	 *
 	 * @param ORObjectService $objectService The OR ObjectService for data access.
-	 * @param CallService $callService Outbound HTTP calls against a `Source` (abonnement CRUD, no new client).
+	 * @param CallServiceInterface $callService Outbound HTTP calls against a `Source` (abonnement CRUD, no new client).
 	 * @param CloudEventEmitterInterface $eventService Normalizes inbound notifications into the CloudEvents pipe (REQ-003/REQ-011).
 	 * @param WebhookSignatureService $signatureService Reused for its secret-generation algorithm only (Decision 2 — no `whsec_` prefix).
 	 * @param IURLGenerator $urlGenerator Builds this app's absolute callback URL per abonnement.
@@ -97,7 +97,7 @@ class NotificatiesSubscriberService implements NotificatiesSubscriberServiceInte
 	 */
 	public function __construct(
 		private readonly ORObjectService $objectService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly CloudEventEmitterInterface $eventService,
 		private readonly WebhookSignatureService $signatureService,
 		private readonly IURLGenerator $urlGenerator,

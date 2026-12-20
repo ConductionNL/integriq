@@ -269,15 +269,13 @@ class MappingRuntime implements RuntimeExtensionInterface {
 		// RFC 4122 section 4.3: SHA-1 over the namespace bytes and the name,
 		// then the version (5) and variant (10xx) bits.
 		$hash = sha1(hex2bin(str_replace('-', '', self::UUID_FOR_NAMESPACE)) . $name);
-		$timeHi = (hexdec(substr($hash, 12, 4)) & 0x0fff) | 0x5000;
-		$clockSeq = (hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000;
 
 		return sprintf(
 			'%s-%s-%04x-%04x-%s',
 			substr($hash, 0, 8),
 			substr($hash, 8, 4),
-			$timeHi,
-			$clockSeq,
+			((hexdec(substr($hash, 12, 4)) & 0x0fff) | 0x5000),
+			((hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000),
 			substr($hash, 20, 12)
 		);
 	}//end uuidFor()

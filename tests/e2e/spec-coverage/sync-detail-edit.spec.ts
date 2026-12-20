@@ -15,7 +15,12 @@ import type { Page } from '@playwright/test'
 import type { ApiClient } from '../workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
-import { createObject, deleteObject, find, makeApiClient } from '../workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	find,
+	makeApiClient,
+} from '../workflows/_fixture.ts'
 import { APP_BASE } from './_helpers.ts'
 
 const runId = `sde-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
@@ -54,7 +59,9 @@ test.afterAll(async () => {
 })
 
 test.describe('sync-editor-ui: synchronization detail page edit', () => {
-	test('editing a field marks the page dirty, and restoring it clears the dirty state', async ({ page }) => {
+	test('editing a field marks the page dirty, and restoring it clears the dirty state', async ({
+		page,
+	}) => {
 		await openSync(page)
 		await expect(nameField(page)).toHaveValue(NAME)
 		// Pristine page: nothing to save or discard.
@@ -91,7 +98,9 @@ test.describe('sync-editor-ui: synchronization detail page edit', () => {
 		expect(stored.name).toBe(NAME)
 	})
 
-	test('discard resets the edits to the loaded state and nothing is persisted', async ({ page }) => {
+	test('discard resets the edits to the loaded state and nothing is persisted', async ({
+		page,
+	}) => {
 		await openSync(page)
 		await nameField(page).fill(`${NAME} thrown away`)
 		await page.locator('#sync-description').fill('thrown away too')
@@ -100,7 +109,9 @@ test.describe('sync-editor-ui: synchronization detail page edit', () => {
 		await discardButton(page).click()
 
 		await expect(nameField(page)).toHaveValue(NAME)
-		await expect(page.locator('#sync-description')).toHaveValue('seeded by sync-detail-edit.spec.ts')
+		await expect(page.locator('#sync-description')).toHaveValue(
+			'seeded by sync-detail-edit.spec.ts',
+		)
 		await expect(saveButton(page)).toHaveCount(0)
 		const stored = await find(api, 'synchronization', syncObjectId)
 		expect(stored.name).toBe(NAME)
@@ -114,12 +125,24 @@ test.describe('sync-editor-ui: synchronization detail page edit', () => {
 
 		await expect(saveButton(page)).toHaveCount(0, { timeout: 15_000 })
 		await expect(nameField(page)).toHaveValue(renamed)
-		await expect.poll(async () => (await find(api, 'synchronization', syncObjectId)).name).toBe(renamed)
+		await expect
+			.poll(
+				async () => (await find(api, 'synchronization', syncObjectId)).name,
+			)
+			.toBe(renamed)
 
 		// Put the record back for any later test.
-		await api.request.put(`/index.php/apps/openregister/api/objects/integriq/synchronization/${syncObjectId}`, {
-			data: { name: NAME, description: 'seeded by sync-detail-edit.spec.ts', sourceType: 'api', targetType: 'register/schema' },
-			failOnStatusCode: false,
-		})
+		await api.request.put(
+			`/index.php/apps/openregister/api/objects/integriq/synchronization/${syncObjectId}`,
+			{
+				data: {
+					name: NAME,
+					description: 'seeded by sync-detail-edit.spec.ts',
+					sourceType: 'api',
+					targetType: 'register/schema',
+				},
+				failOnStatusCode: false,
+			},
+		)
 	})
 })

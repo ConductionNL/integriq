@@ -45,8 +45,10 @@ const STRINGS = {
  */
 function paneElement() {
 	const root = document.createElement('main')
-	root.dataset.strings = JSON.stringify(STRINGS)
-	root.innerHTML = '<input class="integriq-office-pane__title"><p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
+	root.innerHTML =
+		'<script type="application/json">'
+		+ JSON.stringify({ strings: STRINGS })
+		+ '</script><input class="integriq-office-pane__title"><p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
 	return root
 }
 
@@ -57,7 +59,9 @@ function paneElement() {
  * @return {Storage}
  */
 function fakeStorage(credential = { loginName: 'anna', appPassword: 'secret' }) {
-	const store = new Map(credential ? [[CREDENTIAL_KEY, JSON.stringify(credential)]] : [])
+	const store = new Map(
+		credential ? [[CREDENTIAL_KEY, JSON.stringify(credential)]] : [],
+	)
 	return {
 		getItem: (key) => store.get(key) ?? null,
 		setItem: (key, value) => store.set(key, value),
@@ -75,14 +79,24 @@ function fakeStorage(credential = { loginName: 'anna', appPassword: 'secret' }) 
  * @param {string} options.url The document's address.
  * @return {object}
  */
-function fakeOffice({ host = 'Word', supported = true, slices = [[80, 75], [3, 4]], url = 'https://tenant.sharepoint.com/Gedeelde%20documenten/Aanvraag%20dakkapel.docx' } = {}) {
+function fakeOffice({
+	host = 'Word',
+	supported = true,
+	slices = [
+		[80, 75],
+		[3, 4],
+	],
+	url = 'https://tenant.sharepoint.com/Gedeelde%20documenten/Aanvraag%20dakkapel.docx',
+} = {}) {
 	const closed = vi.fn((done) => done({ status: 'succeeded' }))
 	return {
 		closed,
 		FileType: { Compressed: 'compressed' },
 		context: {
 			host,
-			requirements: { isSetSupported: vi.fn((set) => set === 'File' && supported) },
+			requirements: {
+				isSetSupported: vi.fn((set) => set === 'File' && supported),
+			},
 			document: {
 				url,
 				getFileAsync: (type, options, done) => {
@@ -91,7 +105,11 @@ function fakeOffice({ host = 'Word', supported = true, slices = [[80, 75], [3, 4
 						status: 'succeeded',
 						value: {
 							sliceCount: slices.length,
-							getSliceAsync: (index, cb) => cb({ status: 'succeeded', value: { data: slices[index] } }),
+							getSliceAsync: (index, cb) =>
+								cb({
+									status: 'succeeded',
+									value: { data: slices[index] },
+								}),
 							closeAsync: closed,
 						},
 					})
@@ -107,7 +125,11 @@ function fakeOffice({ host = 'Word', supported = true, slices = [[80, 75], [3, 4
  * @param {object} options The stand-ins.
  * @return {{pane: DocumentPane, fetch: Function, root: HTMLElement}}
  */
-function makePane({ office = fakeOffice(), storage = fakeStorage(), answer = { status: 201, body: { status: 'routed', targetRef: 'case-9' } } } = {}) {
+function makePane({
+	office = fakeOffice(),
+	storage = fakeStorage(),
+	answer = { status: 201, body: { status: 'routed', targetRef: 'case-9' } },
+} = {}) {
 	const root = paneElement()
 	const fetch = vi.fn(async () => ({
 		status: answer.status,
@@ -126,13 +148,21 @@ describe('the helpers', () => {
 	})
 
 	it('takes the title from the document address', () => {
-		expect(titleFromUrl('https://tenant.sharepoint.com/Gedeelde%20documenten/Aanvraag%20dakkapel.docx')).toBe('Aanvraag dakkapel')
-		expect(titleFromUrl('C:\\Users\\anna\\Begroting 2027.xlsx')).toBe('Begroting 2027')
+		expect(
+			titleFromUrl(
+				'https://tenant.sharepoint.com/Gedeelde%20documenten/Aanvraag%20dakkapel.docx',
+			),
+		).toBe('Aanvraag dakkapel')
+		expect(titleFromUrl('C:\\Users\\anna\\Begroting 2027.xlsx')).toBe(
+			'Begroting 2027',
+		)
 		expect(titleFromUrl('')).toBe('')
 	})
 
 	it('names the file after the title and the application', () => {
-		expect(fileNameOf('Aanvraag dakkapel', 'word')).toBe('Aanvraag dakkapel.docx')
+		expect(fileNameOf('Aanvraag dakkapel', 'word')).toBe(
+			'Aanvraag dakkapel.docx',
+		)
 		expect(fileNameOf(' ', 'excel')).toBe('document.xlsx')
 	})
 
@@ -153,32 +183,43 @@ describe('the pane', () => {
 	it('starts the title as the document name and offers send', () => {
 		const { pane, root } = makePane()
 		pane.render()
-		expect(root.querySelector('.integriq-office-pane__title').value).toBe('Aanvraag dakkapel')
-		expect([...root.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Send to intake', 'Sign out'])
+		expect(root.querySelector('.integriq-office-pane__title').value).toBe(
+			'Aanvraag dakkapel',
+		)
+		expect(
+			[...root.querySelectorAll('button')].map((b) => b.textContent),
+		).toEqual(['Send to intake', 'Sign out'])
 	})
 
 	it('says it cannot send from a host without the File API', () => {
 		const { pane, root } = makePane({ office: fakeOffice({ supported: false }) })
 		pane.render()
-		expect(root.querySelector('.integriq-outlook-pane__status').textContent).toBe('Not supported')
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe('Not supported')
 		expect(root.querySelectorAll('button')).toHaveLength(0)
 	})
 
 	it('asks for a sign-in without a credential', () => {
 		const { pane, root } = makePane({ storage: fakeStorage(null) })
 		pane.render()
-		expect([...root.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Sign in to Nextcloud'])
+		expect(
+			[...root.querySelectorAll('button')].map((b) => b.textContent),
+		).toEqual(['Sign in to Nextcloud'])
 	})
 
 	it('posts the whole document with its title and application, signed in', async () => {
 		const { pane, fetch, root } = makePane()
 		pane.render()
-		root.querySelector('.integriq-office-pane__title').value = 'Aanvraag dakkapel Dorpsstraat 1'
+		root.querySelector('.integriq-office-pane__title').value =
+			'Aanvraag dakkapel Dorpsstraat 1'
 		await pane.send()
 
 		expect(fetch).toHaveBeenCalledTimes(1)
 		const [url, init] = fetch.mock.calls[0]
-		expect(url).toBe('https://cloud.example.org/index.php/apps/integriq/api/office-intake/document')
+		expect(url).toBe(
+			'https://cloud.example.org/index.php/apps/integriq/api/office-intake/document',
+		)
 		expect(init.method).toBe('POST')
 		expect(init.headers.Authorization).toBe(`Basic ${btoa('anna:secret')}`)
 		expect(init.body.get('title')).toBe('Aanvraag dakkapel Dorpsstraat 1')
@@ -186,35 +227,55 @@ describe('the pane', () => {
 		const file = init.body.get('file')
 		expect(file.name).toBe('Aanvraag dakkapel Dorpsstraat 1.docx')
 		expect(file.size).toBe(4)
-		expect(root.querySelector('.integriq-outlook-pane__status').textContent).toBe('Opened a case')
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe('Opened a case')
 	})
 
 	it('says the document waits in the inbox when no rule matched', async () => {
-		const { pane, root } = makePane({ answer: { status: 201, body: { status: 'held' } } })
+		const { pane, root } = makePane({
+			answer: { status: 201, body: { status: 'held' } },
+		})
 		await pane.send()
-		expect(root.querySelector('.integriq-outlook-pane__status').textContent).toBe('In the intake inbox')
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe('In the intake inbox')
 	})
 
 	it('says why when the person may not send', async () => {
 		const { pane, root } = makePane({ answer: { status: 403, body: {} } })
 		await pane.send()
-		expect(root.querySelector('.integriq-outlook-pane__status').textContent).toBe('Ask an administrator')
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe('Ask an administrator')
 	})
 
 	it('forgets a credential the server no longer accepts', async () => {
 		const storage = fakeStorage()
-		const { pane, root } = makePane({ storage, answer: { status: 401, body: {} } })
+		const { pane, root } = makePane({
+			storage,
+			answer: { status: 401, body: {} },
+		})
 		await pane.send()
 		expect(storage.getItem(CREDENTIAL_KEY)).toBeNull()
-		expect([...root.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Sign in to Nextcloud'])
+		expect(
+			[...root.querySelectorAll('button')].map((b) => b.textContent),
+		).toEqual(['Sign in to Nextcloud'])
 	})
 
 	it('keeps the credential in its own storage, never in the document', async () => {
 		const storage = fakeStorage(null)
 		const office = fakeOffice()
 		const { pane } = makePane({ storage, office })
-		await pane.storeCredential({ loginName: 'anna', appPassword: 'secret', server: 'x' })
-		expect(JSON.parse(storage.getItem(CREDENTIAL_KEY))).toEqual({ loginName: 'anna', appPassword: 'secret' })
+		await pane.storeCredential({
+			loginName: 'anna',
+			appPassword: 'secret',
+			server: 'x',
+		})
+		expect(JSON.parse(storage.getItem(CREDENTIAL_KEY))).toEqual({
+			loginName: 'anna',
+			appPassword: 'secret',
+		})
 		expect(office.context.document.settings).toBeUndefined()
 	})
 })
@@ -223,6 +284,8 @@ describe('Office.js', () => {
 	it('loads from the one host the pane policy allows', async () => {
 		const { OFFICE_JS_URL } = await import('../../src/office/pane.js')
 		// OutlookAddinManifest::OFFICE_JS_HOST is the only script host the pane's policy allows.
-		expect(OFFICE_JS_URL.startsWith('https://appsforoffice.microsoft.com/')).toBe(true)
+		expect(
+			OFFICE_JS_URL.startsWith('https://appsforoffice.microsoft.com/'),
+		).toBe(true)
 	})
 })

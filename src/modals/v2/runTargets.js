@@ -816,13 +816,22 @@ function flowSections(payload) {
 			title: t('integriq', 'Run'),
 			kind: 'meta',
 			value: [
-				{ label: t('integriq', 'Status'), value: payload.status || t('integriq', 'Unknown') },
+				{
+					label: t('integriq', 'Status'),
+					value: payload.status || t('integriq', 'Unknown'),
+				},
 				{
 					label: t('integriq', 'Triggered by'),
 					value: payload.triggeredBy || t('integriq', 'Unknown'),
 				},
-				{ label: t('integriq', 'Started'), value: payload.created || t('integriq', 'Unknown') },
-				{ label: t('integriq', 'Updated'), value: payload.updated || t('integriq', 'Unknown') },
+				{
+					label: t('integriq', 'Started'),
+					value: payload.created || t('integriq', 'Unknown'),
+				},
+				{
+					label: t('integriq', 'Updated'),
+					value: payload.updated || t('integriq', 'Unknown'),
+				},
 			],
 		},
 	]

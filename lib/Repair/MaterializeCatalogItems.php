@@ -130,43 +130,12 @@ class MaterializeCatalogItems implements IRepairStep {
 		// and the upserts are authorised as the CLI system principal. Guarded by
 		// class_exists so the app degrades gracefully if a future OR drops it
 		// (the IntegrationRegistry guard above already requires a compatible OR).
-		$materialise = function () use ($entries, $registryService, $orObjectService, $output): int {
-			$existingBySlug = $this->indexExistingBySlug(orObjectService: $orObjectService);
-
-			$upserted = 0;
-			foreach ($entries as $entry) {
-				$slug = (string)($entry['slug'] ?? '');
-				if ($slug === '') {
-					continue;
-				}
-
-				$status = $registryService->resolveStatus(entry: $entry);
-
-				$payload = $this->payloadFor(entry: $entry, slug: $slug, status: $status);
-
-				try {
-					$orObjectService->saveObject(
-						object: $payload,
-						options: RegisterSave::options(register: 'integriq', schema: 'catalog_item', uuid: $existingBySlug[$slug] ?? null)
-					);
-					$upserted++;
-				} catch (\Throwable $e) {
-					$output->warning('Integriq: failed to upsert catalog_item "' . $slug . '": ' . $e->getMessage());
-					$this->logger->error(
-						'Integriq: catalog_item upsert failed',
-						['slug' => $slug, 'exception' => $e->getMessage()]
-					);
-				}
-			}//end foreach
-
-			$this->removeStaleCards(
-				orObjectService: $orObjectService,
-				existingBySlug: $existingBySlug,
-				entries: $entries
-			);
-
-			return $upserted;
-		};
+		$materialise = fn (): int => $this->materialiseEntries(
+			entries: $entries,
+			registryService: $registryService,
+			orObjectService: $orObjectService,
+			output: $output
+		);
 
 		// 🔴 NO FALLBACK. See SystemWrite: the else branch here ran the same
 		// upsert as the acting user and reported the same count.
@@ -175,6 +144,54 @@ class MaterializeCatalogItems implements IRepairStep {
 		$output->info('Integriq: materialized ' . $upserted . ' of ' . count($entries) . ' catalog_item entries.');
 
 	}//end run()
+
+	/**
+	 * Upsert every collected entry as a catalog_item and drop the stale cards.
+	 *
+	 * @param array $entries The collected entries.
+	 * @param mixed $registryService The catalog registry service.
+	 * @param mixed $orObjectService The OpenRegister object service.
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return int The number of upserted entries.
+	 */
+	private function materialiseEntries(array $entries, mixed $registryService, mixed $orObjectService, IOutput $output): int {
+		$existingBySlug = $this->indexExistingBySlug(orObjectService: $orObjectService);
+
+		$upserted = 0;
+		foreach ($entries as $entry) {
+			$slug = (string)($entry['slug'] ?? '');
+			if ($slug === '') {
+				continue;
+			}
+
+			$status = $registryService->resolveStatus(entry: $entry);
+
+			$payload = $this->payloadFor(entry: $entry, slug: $slug, status: $status);
+
+			try {
+				$orObjectService->saveObject(
+					object: $payload,
+					options: RegisterSave::options(register: 'integriq', schema: 'catalog_item', uuid: $existingBySlug[$slug] ?? null)
+				);
+				$upserted++;
+			} catch (\Throwable $e) {
+				$output->warning('Integriq: failed to upsert catalog_item "' . $slug . '": ' . $e->getMessage());
+				$this->logger->error(
+					'Integriq: catalog_item upsert failed',
+					['slug' => $slug, 'exception' => $e->getMessage()]
+				);
+			}
+		}//end foreach
+
+		$this->removeStaleCards(
+			orObjectService: $orObjectService,
+			existingBySlug: $existingBySlug,
+			entries: $entries
+		);
+
+		return $upserted;
+	}//end materialiseEntries()
 
 	/**
 	 * The catalog_item payload for one collected entry.

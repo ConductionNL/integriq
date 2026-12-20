@@ -89,6 +89,9 @@ class CatalogStatusRefresher {
 	 * @return string|null The new status when it was written, null when nothing changed.
 	 *
 	 * @spec openspec/specs/connector-catalog/spec.md#scenario-status-badge-reflects-a-mock-seeded-available-item
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static elevation guard and
+	 * RegisterSave::options() the shared, pure save-options builder; neither has an instance API.
 	 */
 	public function refresh(ObjectEntity $item): ?string {
 		$data = $item->getObject();

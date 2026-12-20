@@ -145,6 +145,43 @@ class CallServiceDispatcherTest extends TestCase {
 	}//end testTheRequestPartsReachTheEngineAndAScalarResponseIsTheBody()
 
 	/**
+	 * A parsed JSON body (as the screen and a stored record send it) reaches the engine as a JSON
+	 * string with a JSON content type; a content type the request names is kept.
+	 *
+	 * @return void
+	 */
+	public function testAnArrayBodyIsSentAsJson(): void {
+		$objects = $this->getMockBuilder(ORObjectService::class)->disableOriginalConstructor()->getMock();
+		$objects->method('find')->willReturn(
+			ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://zaken.example.nl/api/'], 'source-1')
+		);
+		$seen = [];
+		$callService = $this->getMockBuilder(CallService::class)->disableOriginalConstructor()->getMock();
+		$callService->method('call')->willReturnCallback(
+			function (...$args) use (&$seen) {
+				$seen[] = $args[3];
+				return ObjectServiceMockBuilder::objectEntity($this, ['statusCode' => 201], 'log-3');
+			}
+		);
+		$dispatcher = new CallServiceDispatcher($callService, $objects);
+
+		$dispatcher->dispatch('source-1', ['endpoint' => '/zaken', 'body' => ['kanaal' => 'zaken/1', 'naam' => 'é']]);
+		$dispatcher->dispatch(
+			'source-1',
+			['endpoint' => '/zaken', 'headers' => ['content-type' => 'application/merge-patch+json'], 'body' => ['a' => 1]]
+		);
+
+		$this->assertSame('{"kanaal":"zaken/1","naam":"é"}', $seen[0]['body']);
+		$this->assertSame(['Content-Type' => 'application/json'], $seen[0]['headers']);
+		$this->assertSame('{"a":1}', $seen[1]['body']);
+		$this->assertSame(['content-type' => 'application/merge-patch+json'], $seen[1]['headers']);
+
+		$dispatcher->dispatch('source-1', ['endpoint' => '/zaken', 'headers' => 'not-a-list', 'body' => ['b' => 2]]);
+		$this->assertSame('{"b":2}', $seen[2]['body']);
+		$this->assertSame(['Content-Type' => 'application/json'], $seen[2]['headers'], 'unusable headers are replaced');
+	}//end testAnArrayBodyIsSentAsJson()
+
+	/**
 	 * An unknown source, and a lookup that finds nothing, are refused before any call.
 	 *
 	 * @return void

@@ -21,7 +21,12 @@ import type { ApiClient } from './workflows/_fixture.ts'
 
 import { expect, test } from '@playwright/test'
 import { resolveAppRoot } from './support/appRoot.ts'
-import { createObject, deleteObject, find, makeApiClient } from './workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	find,
+	makeApiClient,
+} from './workflows/_fixture.ts'
 
 const runId = `rulevocab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
@@ -29,7 +34,10 @@ test.describe('Rule detail: stored action type', () => {
 	let api: ApiClient
 	const created: Array<[string, string]> = []
 
-	async function seed(schema: string, data: Record<string, unknown>): Promise<string> {
+	async function seed(
+		schema: string,
+		data: Record<string, unknown>,
+	): Promise<string> {
 		const object = await createObject(api, schema, data)
 		created.push([schema, object.id])
 		return object.id
@@ -39,7 +47,9 @@ test.describe('Rule detail: stored action type', () => {
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/rules/${id}`, { waitUntil: 'domcontentloaded' })
 		const main = page.getByRole('main')
-		await expect(main.getByRole('heading', { level: 2, name: /^Rule: / })).toBeVisible({ timeout: 30_000 })
+		await expect(
+			main.getByRole('heading', { level: 2, name: /^Rule: / }),
+		).toBeVisible({ timeout: 30_000 })
 		return main
 	}
 
@@ -54,7 +64,9 @@ test.describe('Rule detail: stored action type', () => {
 		await api?.dispose()
 	})
 
-	test('a stored type the picker does not list is shown as stored and survives an edit', async ({ page }) => {
+	test('a stored type the picker does not list is shown as stored and survives an edit', async ({
+		page,
+	}) => {
 		// @e2e rule-editor-ui::a-stored-type-with-no-option-is-preserved-not-rewritten
 		const name = `${runId} audit type`
 		const id = await seed('rule', {
@@ -67,10 +79,16 @@ test.describe('Rule detail: stored action type', () => {
 		const main = await openRule(page, id)
 
 		const picker = main.getByRole('combobox', { name: 'Action type' })
-		await expect(picker.locator('xpath=ancestor::*[contains(@class,"v-select")][1]')).toContainText('audit_trail')
+		await expect(
+			picker.locator('xpath=ancestor::*[contains(@class,"v-select")][1]'),
+		).toContainText('audit_trail')
 
 		await main.getByRole('textbox', { name: 'Name *' }).fill(`${name} renamed`)
-		const written = page.waitForResponse((r) => /\/objects\/integriq\/rule\//.test(r.url()) && ['PUT', 'PATCH', 'POST'].includes(r.request().method()))
+		const written = page.waitForResponse(
+			(r) =>
+				/\/objects\/integriq\/rule\//.test(r.url())
+				&& ['PUT', 'PATCH', 'POST'].includes(r.request().method()),
+		)
 		await main.getByRole('button', { name: 'Save', exact: true }).click()
 		expect((await written).ok()).toBeTruthy()
 

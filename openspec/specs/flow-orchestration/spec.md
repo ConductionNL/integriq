@@ -448,12 +448,13 @@ while the route says flow B will PUT A's steps over B on the next save.
 - **THEN** no Save or Discard control is offered
 - @e2e flow-orchestration::an-untouched-flow-offers-nothing-to-save
 
-#### Scenario: Discard restores the loaded flow
+#### Scenario: Undo restores the loaded flow
 
-- **GIVEN** an admin has renamed a flow and added a step without saving
-- **WHEN** they Discard
-- **THEN** the name and the step list return to what was loaded
-- **AND** Save and Discard are no longer offered
+- **GIVEN** an admin has added a step without saving
+- **WHEN** they Undo the change
+- **THEN** the step list returns to what was loaded
+- **AND** Undo is disabled again and nothing was stored
+- @e2e flow-orchestration::undo-restores-the-loaded-flow
 
 #### Scenario: switching flows does not carry the draft across
 

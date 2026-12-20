@@ -217,12 +217,7 @@ import { dispatchObjectsChanged } from '@conduction/nextcloud-vue/src/utils/obje
 import axios from '@nextcloud/axios'
 import { translatePlural as n, translate as t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
-import {
-	NcButton,
-	NcNoteCard,
-	NcSelect,
-	NcTextField,
-} from '@nextcloud/vue'
+import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
 import closableDialog from '../mixins/closableDialog.js'
 import { credentialSummary, importRequest, importSummary } from './openApiImport.js'
 

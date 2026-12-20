@@ -162,6 +162,7 @@ test.describe('consumer credentials', () => {
 		)
 	})
 
+	// @e2e consumer-management::a-partner-moves-to-a-new-key
 	test('a partner moves to a new key', async ({ page }) => {
 		await page.goto(`${APP_BASE}/consumers/${consumerId}`, {
 			waitUntil: 'domcontentloaded',
@@ -194,5 +195,19 @@ test.describe('consumer credentials', () => {
 			keys.filter({ hasText: newLabel }),
 			'the new key stays',
 		).toBeVisible()
+
+		// A reload reads the keys from the server: the revoke must have been saved there.
+		await page.reload({ waitUntil: 'domcontentloaded' })
+		await expect(page.getByTestId('credential-keys')).toBeVisible({
+			timeout: 20_000,
+		})
+		await expect(
+			keys.filter({ hasText: newLabel }),
+			'the new key is still there after a reload',
+		).toBeVisible()
+		await expect(
+			keys.filter({ hasText: oldLabel }),
+			'the revoked key stays revoked after a reload',
+		).toHaveCount(0)
 	})
 })

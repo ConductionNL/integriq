@@ -38,6 +38,9 @@ final class WalkthroughStateListenerTest extends TestCase {
 		$config->method('getUserValue')->willReturnCallback(
 			static fn (string $uid, string $app, string $key, mixed $default=''): string => ($app === 'integriq' && $uid === 'redacteur') ? ($stored[$key] ?? '') : ''
 		);
+		$config->method('getUserKeys')->willReturnCallback(
+			static fn (string $uid, string $app): array => ($app === 'integriq' && $uid === 'redacteur') ? array_keys($stored) : []
+		);
 		return $config;
 	}//end config()
 
@@ -95,8 +98,11 @@ final class WalkthroughStateListenerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSpaPageCarriesThePreferences(): void {
-		$this->assertSame(
-			['walkthrough_preferences' => ['seen' => '2', 'progress' => null]],
+		$this->assertEquals(
+			[
+				'walkthrough_preferences' => ['seen' => '2', 'progress' => null],
+				'user_preferences'        => ['values' => (object) ['walkthroughseenversion' => '2']],
+			],
 			$this->provided(app: 'integriq', loggedIn: true, stored: ['pref_walkthroughseenversion' => '2'])
 		);
 	}//end testTheSpaPageCarriesThePreferences()
@@ -142,6 +148,45 @@ final class WalkthroughStateListenerTest extends TestCase {
 		$listener = new WalkthroughStateListener($this->createMock(IInitialState::class), $this->config($stored), $this->session(signedIn: true));
 		$this->assertSame(['seen' => '1', 'progress' => '{"tour":"main","step":4}'], $listener->preferences());
 	}//end testTheValuesAreReadUnderTheEndpointsStoredKeys()
+
+	/**
+	 * Every stored preference travels as user_preferences, the saved-view menu and list columns included.
+	 *
+	 * @return void
+	 */
+	public function testEveryStoredPreferenceTravelsAsUserPreferences(): void {
+		$stored   = [
+			'pref_cnsavedviewmenu' => '{"views":[]}',
+			'pref_columnscontacts' => '["name"]',
+			'pref_emptyone'        => '',
+			'unrelated'            => 'x',
+		];
+		$listener = new WalkthroughStateListener($this->createMock(IInitialState::class), $this->config($stored), $this->session(signedIn: true));
+		$this->assertEquals(
+			['values' => (object) ['cnsavedviewmenu' => '{"views":[]}', 'columnscontacts' => '["name"]']],
+			$listener->userPreferences()
+		);
+	}//end testEveryStoredPreferenceTravelsAsUserPreferences()
+
+	/**
+	 * A user with nothing stored still carries a JSON object, since the library answers only from an object.
+	 *
+	 * @return void
+	 */
+	public function testNothingStoredCarriesAnEmptyObject(): void {
+		$listener = new WalkthroughStateListener($this->createMock(IInitialState::class), $this->config([]), $this->session(signedIn: true));
+		$this->assertSame('{}', json_encode($listener->userPreferences()['values']));
+	}//end testNothingStoredCarriesAnEmptyObject()
+
+	/**
+	 * With nobody signed in no preferences are carried.
+	 *
+	 * @return void
+	 */
+	public function testNoUserCarriesNoUserPreferences(): void {
+		$listener = new WalkthroughStateListener($this->createMock(IInitialState::class), $this->config([]), $this->session(signedIn: false));
+		$this->assertNull($listener->userPreferences());
+	}//end testNoUserCarriesNoUserPreferences()
 
 	/**
 	 * Only the SPA index render carries them.

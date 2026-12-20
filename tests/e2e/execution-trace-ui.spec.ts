@@ -61,7 +61,11 @@ test.describe('Traces UI', () => {
 			finishedAt: now,
 			durationMs: 46,
 			steps: STEPS,
-			error: { message: `${runId} mapping blew up`, ruleType: 'mapping', ruleName: 'map' },
+			error: {
+				message: `${runId} mapping blew up`,
+				ruleType: 'mapping',
+				ruleName: 'map',
+			},
 			triggeredBy: 'http',
 			...data,
 		})
@@ -72,7 +76,9 @@ test.describe('Traces UI', () => {
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/traces/${id}`, { waitUntil: 'domcontentloaded' })
 		const main = page.getByRole('main')
-		await expect(main.getByRole('heading', { level: 2, name: 'Execution trace' })).toBeVisible({ timeout: 30_000 })
+		await expect(
+			main.getByRole('heading', { level: 2, name: 'Execution trace' }),
+		).toBeVisible({ timeout: 30_000 })
 		return main
 	}
 
@@ -87,13 +93,19 @@ test.describe('Traces UI', () => {
 		await api.dispose()
 	})
 
-	test('the detail view renders the ordered step timeline and expands a step to its redacted input and output', async ({ page }) => {
+	test('the detail view renders the ordered step timeline and expands a step to its redacted input and output', async ({
+		page,
+	}) => {
 		const main = await openTrace(page, await seedTrace())
 
 		await expect(main.getByText('failed', { exact: true }).first()).toBeVisible()
-		await expect(main.getByTestId('trace-error')).toContainText(`${runId} mapping blew up`)
+		await expect(main.getByTestId('trace-error')).toContainText(
+			`${runId} mapping blew up`,
+		)
 
-		const rows = main.getByTestId('trace-timeline').locator('.traceTimeline__row')
+		const rows = main
+			.getByTestId('trace-timeline')
+			.locator('.traceTimeline__row')
 		await expect(rows).toHaveCount(2)
 		await expect(rows.nth(0)).toContainText('rule')
 		await expect(rows.nth(0)).toContainText('success')
@@ -116,32 +128,45 @@ test.describe('Traces UI', () => {
 		await expect(main.getByTestId('step-detail')).toHaveCount(0)
 	})
 
-	test('replay runs a dry-run preview first and a forced replay needs its own confirmation, which can be cancelled', async ({ page }) => {
+	test('replay runs a dry-run preview first and a forced replay needs its own confirmation, which can be cancelled', async ({
+		page,
+	}) => {
 		const main = await openTrace(page, await seedTrace())
 
 		// No forced action is offered before a preview exists.
-		await expect(main.getByRole('button', { name: /Force replay/ })).toHaveCount(0)
+		await expect(main.getByRole('button', { name: /Force replay/ })).toHaveCount(
+			0,
+		)
 
 		const replays: boolean[] = []
 		page.on('request', (r) => {
-			if (r.method() === 'POST' && /\/execution-traces\/[^/]+\/replay/.test(r.url())) {
+			if (
+				r.method() === 'POST'
+				&& /\/execution-traces\/[^/]+\/replay/.test(r.url())
+			) {
 				replays.push(Boolean(r.postDataJSON()?.force))
 			}
 		})
 
 		await main.getByRole('button', { name: 'Replay (dry-run preview)' }).click()
-		await expect(main.getByTestId('replay-preview-notice')).toContainText('No writes were performed')
+		await expect(main.getByTestId('replay-preview-notice')).toContainText(
+			'No writes were performed',
+		)
 		expect(replays).toEqual([false])
 
 		// The force action only asks for confirmation; nothing is sent yet.
 		await main.getByRole('button', { name: 'Force replay (real write)' }).click()
-		await expect(main.getByTestId('force-confirm-notice')).toContainText('REAL write')
+		await expect(main.getByTestId('force-confirm-notice')).toContainText(
+			'REAL write',
+		)
 		expect(replays).toEqual([false])
 
 		// Cancel returns to the preview without a forced request.
 		await main.getByRole('button', { name: 'Cancel' }).click()
 		await expect(main.getByTestId('force-confirm-notice')).toHaveCount(0)
-		await expect(main.getByRole('button', { name: 'Force replay (real write)' })).toBeVisible()
+		await expect(
+			main.getByRole('button', { name: 'Force replay (real write)' }),
+		).toBeVisible()
 		expect(replays).toEqual([false])
 
 		// Confirming sends the one forced request.
@@ -151,16 +176,32 @@ test.describe('Traces UI', () => {
 		await expect(main.getByTestId('force-confirm-notice')).toHaveCount(0)
 	})
 
-	test('a trace that does not exist says so instead of an empty timeline', async ({ page }) => {
+	test('a trace that does not exist says so instead of an empty timeline', async ({
+		page,
+	}) => {
 		const root = await resolveAppRoot(page)
-		await page.goto(`${root}/traces/${uuid()}`, { waitUntil: 'domcontentloaded' })
-		await expect(page.getByRole('main').getByText('Trace not found')).toBeVisible({ timeout: 30_000 })
+		await page.goto(`${root}/traces/${uuid()}`, {
+			waitUntil: 'domcontentloaded',
+		})
+		await expect(
+			page.getByRole('main').getByText('Trace not found'),
+		).toBeVisible({ timeout: 30_000 })
 		await expect(page.getByTestId('trace-timeline')).toHaveCount(0)
 	})
 
-	test('the Traces list entry-point filter is a labelled select and narrows the list', async ({ page }) => {
-		const endpointId = await seedTrace({ entryPoint: 'endpoint', status: 'success', error: null })
-		const jobId = await seedTrace({ entryPoint: 'job', status: 'success', error: null })
+	test('the Traces list entry-point filter is a labelled select and narrows the list', async ({
+		page,
+	}) => {
+		const endpointId = await seedTrace({
+			entryPoint: 'endpoint',
+			status: 'success',
+			error: null,
+		})
+		const jobId = await seedTrace({
+			entryPoint: 'job',
+			status: 'success',
+			error: null,
+		})
 		const root = await resolveAppRoot(page)
 		await page.goto(`${root}/traces`, { waitUntil: 'domcontentloaded' })
 		const main = page.getByRole('main')

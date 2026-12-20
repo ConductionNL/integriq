@@ -183,7 +183,9 @@
 						:inputLabel="t('integriq', 'Case type')"
 						:disabled="saving"
 						data-testid="intake-rule-mapping-case-type"
-						@update:modelValue="updateFixedValue(index, $event ? $event.id : '')" />
+						@update:modelValue="
+							updateFixedValue(index, $event ? $event.id : '')
+						" />
 					<NcTextField
 						v-else-if="row.fixed"
 						:modelValue="fixedValueOf(row)"
@@ -702,7 +704,8 @@ export default {
 				fetchDossiqCaseTypes(),
 			])
 			// No dossiq is normal: the fixed caseType row then stays a text field.
-			this.dossiqCaseTypes = dossiqCaseTypes.status === 'fulfilled' ? dossiqCaseTypes.value : []
+			this.dossiqCaseTypes =
+				dossiqCaseTypes.status === 'fulfilled' ? dossiqCaseTypes.value : []
 			this.channelsLoading = false
 			this.caseTypesLoading = false
 
@@ -796,11 +799,15 @@ export default {
 		 *
 		 * @param {object} row The mapping row.
 		 * @return {boolean} True when the case type picker applies.
+		 *
+		 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#requirement-an-administrator-writes-a-routing-rule-on-the-intake-routing-page-req-ire-001
 		 */
 		isDossiqCaseTypeRow(row) {
-			return this.draft.targetSchema === 'case'
+			return (
+				this.draft.targetSchema === 'case'
 				&& row.target === 'caseType'
 				&& this.dossiqCaseTypes.length > 0
+			)
 		},
 
 		/**

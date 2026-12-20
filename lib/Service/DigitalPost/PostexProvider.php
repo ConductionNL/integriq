@@ -58,6 +58,31 @@ class PostexProvider implements DigitalPostProviderInterface {
 	}//end getProviderId()
 
 	/**
+	 * The configuration schema of a Postex source.
+	 *
+	 * @var array
+	 */
+	private const CONFIG_SCHEMA = [
+		'type' => 'object',
+		'title' => 'Postex',
+		'description' => 'Postex digital and paper post. Credentials live on the source, by reference, '
+			. 'as for every other API source.',
+		'properties' => [
+			'source' => [
+				'type' => 'string',
+				'title' => 'Source',
+				'description' => 'The slug of the configured Postex source. Defaults to "postex".',
+			],
+			'campaign' => [
+				'type' => 'string',
+				'title' => 'Campaign',
+				'description' => 'The Postex campaign a message is sent under.',
+			],
+		],
+		'required' => ['campaign'],
+	];
+
+	/**
 	 * What a Postex source has to be configured with.
 	 *
 	 * @return array<string,mixed> The configuration schema.
@@ -65,25 +90,7 @@ class PostexProvider implements DigitalPostProviderInterface {
 	 * @spec openspec/changes/berichtenbox-digital-post-adapter/specs/digital-post-adapter/spec.md
 	 */
 	public function getConfigSchema(): array {
-		return [
-			'type' => 'object',
-			'title' => 'Postex',
-			'description' => 'Postex digital and paper post. Credentials live on the source, by reference, '
-				. 'as for every other API source.',
-			'properties' => [
-				'source' => [
-					'type' => 'string',
-					'title' => 'Source',
-					'description' => 'The slug of the configured Postex source. Defaults to "postex".',
-				],
-				'campaign' => [
-					'type' => 'string',
-					'title' => 'Campaign',
-					'description' => 'The Postex campaign a message is sent under.',
-				],
-			],
-			'required' => ['campaign'],
-		];
+		return self::CONFIG_SCHEMA;
 	}//end getConfigSchema()
 
 	/**

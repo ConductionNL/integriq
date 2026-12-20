@@ -36,12 +36,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Twig;
 
-use OCA\Integriq\Service\CallServiceInterface;
-use OCA\Integriq\Service\MappingLookup;
-use OCA\Integriq\Service\MappingServiceInterface;
-use OCA\Integriq\Service\ObjectService;
-use OCA\Integriq\Service\SynchronizationContractServiceInterface;
-use OCA\OpenRegister\Service\FileService;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use Psr\Container\ContainerInterface;
@@ -103,15 +97,9 @@ class MappingFunctionRegistrationListener implements IEventListener {
 		}
 
 		try {
-			$lookup  = $this->lookup();
-			$runtime = new MappingRuntime(
-				mappingService: $this->container->get(MappingServiceInterface::class),
-				callService: $this->container->get(CallServiceInterface::class),
-				fileService: $this->container->get(FileService::class),
-				objectService: $this->container->get(ObjectService::class),
-				synchronizationContractService: $this->container->get(SynchronizationContractServiceInterface::class),
-				lookup: $lookup,
-			);
+			$factory = new MappingRuntimeFactory(container: $this->container);
+			$lookup  = $factory->lookup();
+			$runtime = $factory->create(lookup: $lookup);
 		} catch (Throwable $e) {
 			// OpenRegister then answers "unknown function" inside the mapping, which names the gap.
 			$this->logger?->warning(
@@ -130,18 +118,4 @@ class MappingFunctionRegistrationListener implements IEventListener {
 		);
 
 	}//end handle()
-
-	/**
-	 * The allowlisted register lookup, or null so every lookup is refused.
-	 *
-	 * @return MappingLookup|null The lookup.
-	 */
-	private function lookup(): ?MappingLookup {
-		try {
-			return $this->container->get(MappingLookup::class);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-	}//end lookup()
 }//end class

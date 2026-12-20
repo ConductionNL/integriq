@@ -50,3 +50,21 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - THEN `steps` holds an entry for every manifest step id
 - AND the retired load step is not reported
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
+
+### Requirement: The page carries the setup status for an administrator
+
+The integriq page MUST carry, for an administrator, the document `GET /api/setup/status` answers as the `setup_status` initial state, so the shell does not request it during the page load. For anyone else the page MUST carry no `setup_status`, so the shell asks the endpoint and its own access check applies.
+
+#### Scenario: An administrator's page carries the status
+
+- GIVEN an administrator opens the integriq page
+- WHEN the page renders
+- THEN its initial state holds `setup_status` equal to the `/api/setup/status` document
+- @e2e exclude covered by SetupStatusInitialStateListenerTest::testAnAdministratorsPageCarriesTheStatus (phpunit)
+
+#### Scenario: A user's page carries no status
+
+- GIVEN a signed-in user who is not an administrator opens the integriq page
+- WHEN the page renders
+- THEN its initial state holds no `setup_status`
+- @e2e exclude covered by SetupStatusInitialStateListenerTest::testAUsersPageCarriesNoStatus (phpunit)

@@ -495,20 +495,29 @@ test.describe('messaging-intake-routing-rules', () => {
 		request,
 		baseURL,
 	}) => {
-		const resp = await request.get('/index.php/apps/integriq/outlook/manifest.xml', {
-			failOnStatusCode: false,
-		})
+		const resp = await request.get(
+			'/index.php/apps/integriq/outlook/manifest.xml',
+			{
+				failOnStatusCode: false,
+			},
+		)
 		expect(resp.status(), await resp.text()).toBe(200)
 		expect(resp.headers()['content-type']).toContain('application/xml')
 		const xml = await resp.text()
 		const pane = /<SourceLocation DefaultValue="([^"]+)"/.exec(xml)?.[1] ?? ''
 		expect(pane, 'the task pane URL').toMatch(/\/apps\/integriq\/outlook\/pane$/)
-		expect(new URL(pane).host, 'on this instance').toBe(new URL(String(baseURL)).host)
+		expect(new URL(pane).host, 'on this instance').toBe(
+			new URL(String(baseURL)).host,
+		)
 
 		// The pane the manifest names answers, and only Outlook may frame it.
-		const page = await request.get(new URL(pane).pathname, { failOnStatusCode: false })
+		const page = await request.get(new URL(pane).pathname, {
+			failOnStatusCode: false,
+		})
 		expect(page.status()).toBe(200)
-		expect(page.headers()['content-security-policy']).toContain('https://outlook.office.com')
+		expect(page.headers()['content-security-policy']).toContain(
+			'https://outlook.office.com',
+		)
 	})
 
 	// @e2e intake-channels::a-fresh-demo-install-shows-working-rules

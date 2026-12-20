@@ -72,7 +72,11 @@ export function errorText(error, fallback) {
 	if (data?.message) {
 		return data.message
 	}
-	if (typeof data?.error === 'string' && data.error !== '' && data.error !== 'missing_parameters') {
+	if (
+		typeof data?.error === 'string'
+		&& data.error !== ''
+		&& data.error !== 'missing_parameters'
+	) {
 		return data.error
 	}
 	return fallback

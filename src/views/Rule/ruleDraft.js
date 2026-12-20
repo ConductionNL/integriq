@@ -122,7 +122,9 @@ export function scriptRuntimeAvailable() {
  * @spec openspec/specs/rule-pipeline/spec.md#requirement-without-the-runner-the-script-rule-is-not-offered-req-gtp-006
  */
 export function offeredActionTypes(scriptRuntime = scriptRuntimeAvailable()) {
-	return ACTION_TYPES.filter((entry) => entry.id !== 'script' || scriptRuntime === true)
+	return ACTION_TYPES.filter(
+		(entry) => entry.id !== 'script' || scriptRuntime === true,
+	)
 }
 
 /**

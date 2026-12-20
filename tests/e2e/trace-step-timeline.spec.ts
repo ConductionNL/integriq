@@ -22,9 +22,33 @@ import { createObject, makeApiClient, makeRunId } from './workflows/_fixture.ts'
 const RUN = makeRunId()
 const TRACE_ID = randomUUID()
 const STEPS = [
-	{ order: 1, type: 'rule', name: `e2e-auth-rule-${RUN}`, status: 'success', durationMs: 4, input: { header: 'Authorization' }, output: { token: '***REDACTED***' } },
-	{ order: 2, type: 'mapping', name: `e2e-mapping-${RUN}`, status: 'success', durationMs: 17, input: { naam: 'Jansen' }, output: { name: 'Jansen' } },
-	{ order: 3, type: 'call', name: `e2e-call-${RUN}`, status: 'failed', durationMs: 311, input: { url: 'https://example.invalid/zaken' }, output: { statusCode: 502 } },
+	{
+		order: 1,
+		type: 'rule',
+		name: `e2e-auth-rule-${RUN}`,
+		status: 'success',
+		durationMs: 4,
+		input: { header: 'Authorization' },
+		output: { token: '***REDACTED***' },
+	},
+	{
+		order: 2,
+		type: 'mapping',
+		name: `e2e-mapping-${RUN}`,
+		status: 'success',
+		durationMs: 17,
+		input: { naam: 'Jansen' },
+		output: { name: 'Jansen' },
+	},
+	{
+		order: 3,
+		type: 'call',
+		name: `e2e-call-${RUN}`,
+		status: 'failed',
+		durationMs: 311,
+		input: { url: 'https://example.invalid/zaken' },
+		output: { statusCode: 502 },
+	},
 ]
 
 let api: ApiClient
@@ -55,7 +79,9 @@ test.afterAll(async () => {
 
 test.describe('execution-trace: the trace detail timeline', () => {
 	// @e2e execution-trace::operator-inspects-a-trace-s-step-timeline
-	test('a failed trace shows its ordered steps, each expandable to its input and output', async ({ page }) => {
+	test('a failed trace shows its ordered steps, each expandable to its input and output', async ({
+		page,
+	}) => {
 		await page.goto(`${APP_BASE}/traces/${objectId}`)
 		const timeline = page.getByTestId('trace-timeline')
 		await expect(timeline).toBeVisible({ timeout: 30_000 })
@@ -82,21 +108,43 @@ test.describe('execution-trace: the trace detail timeline', () => {
 		// The redacted snapshot is shown as stored, not resolved.
 		await rows.nth(0).click()
 		await expect(timeline.getByTestId('step-detail')).toHaveCount(2)
-		await expect(timeline.getByTestId('step-detail').first()).toContainText('***REDACTED***')
+		await expect(timeline.getByTestId('step-detail').first()).toContainText(
+			'***REDACTED***',
+		)
 	})
 
 	// @e2e execution-trace::replay-defaults-to-dry-run-with-a-confirmation-step-for-force
-	test('Replay previews as a dry run first; a forced replay needs its own confirmation', async ({ page }) => {
+	test('Replay previews as a dry run first; a forced replay needs its own confirmation', async ({
+		page,
+	}) => {
 		// The replay endpoint is stubbed: this scenario is about what the page sends and
 		// when, not about the engine re-running a seeded trace.
 		const replays: Array<{ force?: boolean }> = []
-		await page.route(/\/apps\/integriq\/api\/execution-traces\/[^/]+\/replay/, async (route) => {
-			replays.push(route.request().postDataJSON())
-			await route.fulfill({ json: { status: 'success', steps: [{ order: 1, type: 'rule', name: `e2e-preview-${RUN}`, status: 'success', durationMs: 1 }] } })
-		})
+		await page.route(
+			/\/apps\/integriq\/api\/execution-traces\/[^/]+\/replay/,
+			async (route) => {
+				replays.push(route.request().postDataJSON())
+				await route.fulfill({
+					json: {
+						status: 'success',
+						steps: [
+							{
+								order: 1,
+								type: 'rule',
+								name: `e2e-preview-${RUN}`,
+								status: 'success',
+								durationMs: 1,
+							},
+						],
+					},
+				})
+			},
+		)
 
 		await page.goto(`${APP_BASE}/traces/${objectId}`)
-		await expect(page.getByTestId('trace-timeline')).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByTestId('trace-timeline')).toBeVisible({
+			timeout: 30_000,
+		})
 		expect(replays).toEqual([])
 
 		await page.getByRole('button', { name: 'Replay (dry-run preview)' }).click()

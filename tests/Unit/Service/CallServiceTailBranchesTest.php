@@ -398,6 +398,15 @@ class CallServiceTailBranchesTest extends TestCase {
 	}//end testMaskingFallsBackToTheExchangeOnNonArray()
 
 	/**
+	 * The scrubber over a registry that flags nothing.
+	 *
+	 * @return \OCA\Integriq\Service\Call\SecretValueScrubber
+	 */
+	private function scrubber(): \OCA\Integriq\Service\Call\SecretValueScrubber {
+		return new \OCA\Integriq\Service\Call\SecretValueScrubber(registry: new SensitiveFieldRegistry());
+	}//end scrubber()
+
+	/**
 	 * Redaction edge cases: an empty query, a non-scalar secret and an empty secret value.
 	 *
 	 * @return void
@@ -409,14 +418,10 @@ class CallServiceTailBranchesTest extends TestCase {
 			expected: 'https://a.example.invalid/x?',
 			actual: $this->invoke(service: $service, method: 'redactSecretsFromUrl', args: ['url' => 'https://a.example.invalid/x?'])
 		);
-		$this->assertSame(expected: [], actual: $this->invoke(service: $service, method: 'flattenSecretValue', args: ['value' => null]));
+		$this->assertSame(expected: [], actual: $this->scrubber()->flattenSecretValue(value: null));
 		$this->assertSame(
 			expected: 'token=***REDACTED*** ok',
-			actual: $this->invoke(
-				service: $service,
-				method: 'redactSecretValuesFromString',
-				args: ['body' => 'token=s3cr3t ok', 'secretValues' => ['', 's3cr3t']]
-			)
+			actual: $this->scrubber()->redactSecretValuesFromString(body: 'token=s3cr3t ok', secretValues: ['', 's3cr3t'])
 		);
 	}//end testRedactionEdgeCases()
 

@@ -14,7 +14,12 @@
 			{{ t('integriq', 'Selection') }}
 		</legend>
 		<p class="cn-sync-selection__hint">
-			{{ t('integriq', 'Only items that match every filled field are imported. Leave a field empty to import everything for it.') }}
+			{{
+				t(
+					'integriq',
+					'Only items that match every filled field are imported. Leave a field empty to import everything for it.',
+				)
+			}}
 		</p>
 		<NcTextField
 			v-for="field in fields"
@@ -67,9 +72,20 @@ export default {
 		 * @return {string} Its hint.
 		 */
 		hintOf(kind) {
-			if (kind === 'collection') return this.t('integriq', 'One or more collection names, separated by commas')
-			if (kind === 'language') return this.t('integriq', 'One or more language codes, such as nl, en')
-			return this.t('integriq', 'Text in the title or description; capitals count')
+			if (kind === 'collection')
+				return this.t(
+					'integriq',
+					'One or more collection names, separated by commas',
+				)
+			if (kind === 'language')
+				return this.t(
+					'integriq',
+					'One or more language codes, such as nl, en',
+				)
+			return this.t(
+				'integriq',
+				'Text in the title or description; capitals count',
+			)
 		},
 
 		/**

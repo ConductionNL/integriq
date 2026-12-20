@@ -33,12 +33,14 @@ contracts and logs.
 - GIVEN an authenticated admin visits the integriq app
 - WHEN they navigate to the Synchronizations section via the sidebar or direct URL
 - THEN the Synchronizations index page renders inside the app-content area
+- @e2e exclude the Synchronizations index page is retired (flow-native-synchronization 3.4): the manifest has no /synchronizations index route and the nav entry is gone (asserted in nav-and-index-pages.spec.ts), so a browser has no screen to drive
 
 #### Scenario: Add Synchronization button opens the creation modal
 
 - GIVEN the Synchronizations index page is loaded
 - WHEN the user clicks the "Add Synchronization" button
 - THEN a modal/dialog opens containing the synchronization creation form
+- @e2e exclude the Add Synchronization button belonged to the retired Synchronizations index page (flow-native-synchronization 3.4); no screen carries it any more
 
 #### Scenario: Synchronization contracts sub-page mounts
 

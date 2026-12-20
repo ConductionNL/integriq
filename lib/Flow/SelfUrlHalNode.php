@@ -51,6 +51,12 @@ use UnexpectedValueException;
  * Stamps self URLs and HAL links on a page of items.
  *
  * @spec openspec/specs/endpoint-runtime/spec.md
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) FlowConfigGuard, FlowNodeSupport
+ * and FlowTemplate are the shared static helpers every Integriq node
+ * validates and templates through, and FlowItems is OpenRegister's static
+ * item reader with no instance API; instantiating them would add state to
+ * say the same thing.
  */
 class SelfUrlHalNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConfigForm {
 	use FlowNodePaletteDefaults;

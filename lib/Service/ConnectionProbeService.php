@@ -304,8 +304,41 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 			);
 		}
 
-		return $this->describe(test: $this->sourceTest->run(source: $source));
+		return $this->describe(test: $this->sourceTest->run(source: $source, endpoint: self::probeEndpoint(source: $sourceData)));
 	}//end testSource()
+
+	/**
+	 * The path a probe calls on a source: `configuration.probeEndpoint`, or the source root.
+	 *
+	 * Some APIs answer nothing useful at their root (Passwork answers 404 there), so a
+	 * source can name a cheap read to probe instead. Only a path relative to `location`
+	 * is taken: a value with a scheme or a host would send the probe somewhere else than
+	 * the source the administrator linked, so it falls back to the root.
+	 *
+	 * @param array<string,mixed>|null $source The source object.
+	 *
+	 * @return string The path, empty for the source root.
+	 *
+	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-integriq-ships-a-passwork-source-template-req-pwk-002
+	 */
+	private static function probeEndpoint(?array $source): string {
+		$configuration = $source['configuration'] ?? [];
+		if (is_array($configuration) === false) {
+			return '';
+		}
+
+		$endpoint = $configuration['probeEndpoint'] ?? '';
+		if (is_string($endpoint) === false) {
+			return '';
+		}
+
+		$endpoint = trim($endpoint);
+		if ($endpoint === '' || str_starts_with($endpoint, '/') === false || str_starts_with($endpoint, '//') === true) {
+			return '';
+		}
+
+		return $endpoint;
+	}//end probeEndpoint()
 
 	/**
 	 * Turn a source test outcome into a probe.

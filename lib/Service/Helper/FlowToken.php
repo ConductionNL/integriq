@@ -223,6 +223,8 @@ class FlowToken {
 	 *
 	 * @return array{0: array, 1: array} The form fields and the uploaded files.
 	 *
+	 * @SuppressWarnings(PHPMD.Superglobals) On POST the consumed body exists only as $_POST and $_FILES; IRequest exposes no list of uploads.
+	 *
 	 * @spec openspec/specs/flow-token-helper/spec.md
 	 */
 	private function readMultipartBody(string $method): array {
@@ -242,6 +244,84 @@ class FlowToken {
 	}//end readMultipartBody()
 
 	/**
+	 * Parse a multipart/form-data body: the form fields plus each readable upload's contents.
+	 *
+	 * @param string $method The HTTP method of the inbound request.
+	 *
+	 * @return array The form fields merged with the uploaded files' contents.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md
+	 */
+	private function parseMultipartContent(string $method): array {
+		[$post, $files] = $this->readMultipartBody(method: $method);
+
+		$parsedFiles = array_filter(array_map(callback: $this->readUpload(...), array: $files), callback: is_string(...));
+
+		return array_merge($post, $parsedFiles);
+	}//end parseMultipartContent()
+
+	/**
+	 * The contents of one received upload, or false when it is not a single readable file.
+	 *
+	 * Only a single, successfully received upload has a readable tmp_name; a failed
+	 * upload or a name[] group is left out instead of read as ''.
+	 *
+	 * @param mixed $file One entry of the uploaded-files array.
+	 *
+	 * @return string|false The file contents, or false.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md
+	 */
+	private function readUpload(mixed $file): string|false {
+		$tmpName = $file['tmp_name'] ?? null;
+		if (is_string($tmpName) === false || $tmpName === '' || ($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+			return false;
+		}
+
+		return file_get_contents($tmpName);
+	}//end readUpload()
+
+	/**
+	 * Whether the content type or the body itself says the body is XML.
+	 *
+	 * @param string $contentType The request Content-Type header.
+	 * @param string $content The raw request body.
+	 *
+	 * @return bool True when the body should be tried as XML.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md
+	 */
+	private function isXmlContent(string $contentType, string $content): bool {
+		return in_array($contentType, ['application/xml', 'text/xml'], true) === true
+			|| ($contentType === '' && $this->looksLikeXml(content: $content) === true);
+	}//end isXmlContent()
+
+	/**
+	 * Decode an XML body into an array, or null when the body is not XML or does not parse.
+	 *
+	 * @param string $contentType The request Content-Type header.
+	 * @param string $content The raw request body.
+	 *
+	 * @return array|null The decoded structure, or null on a parse failure.
+	 *
+	 * @spec openspec/specs/flow-token-helper/spec.md
+	 */
+	private function decodeXml(string $contentType, string $content): ?array {
+		if ($this->isXmlContent(contentType: $contentType, content: $content) === false) {
+			return null;
+		}
+
+		libxml_use_internal_errors(true);
+		$xml = SafeXmlParser::parse($content);
+		libxml_clear_errors();
+
+		return match ($xml) {
+			false => null,
+			default => json_decode(json_encode($xml), true),
+		};
+	}//end decodeXml()
+
+	/**
 	 * Parse raw content into structured data based on content type.
 	 *
 	 * @param $request The inbound request used to determine content type and fallback parameters.
@@ -254,26 +334,8 @@ class FlowToken {
 		$contentType = $request->getHeader('Content-Type');
 
 		if (str_contains($contentType, 'multipart/form-data') === true) {
-			[$post, $files] = $this->readMultipartBody(method: $request->getMethod());
-
-			$parsedFiles = [];
-			foreach ($files as $field => $file) {
-				// Only a single, successfully received upload has a readable tmp_name;
-				// a failed upload or a name[] group is left out instead of read as ''.
-				if (is_array($file) === false || is_string($file['tmp_name'] ?? null) === false
-					|| $file['tmp_name'] === '' || ($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK
-				) {
-					continue;
-				}
-
-				$fileContents = file_get_contents($file['tmp_name']);
-				if ($fileContents !== false) {
-					$parsedFiles[$field] = $fileContents;
-				}
-			}
-
-			return array_merge($post, $parsedFiles);
-		}//end if
+			return $this->parseMultipartContent(method: $request->getMethod());
+		}
 
 		$content = $this->getRawContent();
 
@@ -284,21 +346,11 @@ class FlowToken {
 			return $json;
 		}
 
-		// Try XML decode if content type suggests XML or content looks like XML.
-		if ($contentType === 'application/xml' || $contentType === 'text/xml'
-			|| ($contentType === '' && $this->looksLikeXml(content: $content) === true)
-		) {
-			libxml_use_internal_errors(true);
-			$xml = SafeXmlParser::parse($content);
-			libxml_clear_errors();
+		// Try XML decode if content type suggests XML or content looks like XML,
+		// else return the request parameters as fallback.
+		$xml = $this->decodeXml(contentType: $contentType, content: $content);
 
-			if ($xml !== false) {
-				return json_decode(json_encode($xml), true);
-			}
-		}
-
-		// Return original content as fallback.
-		return $request->getParams();
+		return $xml ?? $request->getParams();
 	}//end parseContent()
 
 	/**

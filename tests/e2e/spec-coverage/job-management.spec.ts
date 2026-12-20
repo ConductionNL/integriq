@@ -35,7 +35,18 @@ test.describe('REQ-JOB-UI-001: Job logs sub-page', () => {
 	// @e2e job-management::job-logs-sub-page-mounts
 	test('Job logs page mounts and shows main content area', async ({ page }) => {
 		await page.goto(`${APP_BASE}/jobs/logs`, { waitUntil: 'domcontentloaded' })
-		await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 })
+		const main = page.locator('main').first()
+		await expect(main).toBeVisible({ timeout: 15_000 })
+		// The logs page itself, not a fallback: its heading and filters render.
+		await expect(
+			main.getByRole('heading', { name: 'Job Logs', exact: true }),
+		).toBeVisible({ timeout: 15_000 })
+		for (const filter of ['Level', 'Job', 'Time']) {
+			await expect(
+				main.getByText(filter, { exact: true }).first(),
+				`filter "${filter}" must render`,
+			).toBeVisible()
+		}
 	})
 })
 

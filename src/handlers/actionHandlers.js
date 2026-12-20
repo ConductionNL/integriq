@@ -215,7 +215,11 @@ export function testJobHandler({ item }) {
  * @param {{ actionId: string, item: object }} ctx Row-action context from CnIndexPage.
  */
 export function runFlowHandler({ item }) {
-	modalBus.emit(EVENT_OPEN_RUN_ACTION, { target: 'openregister-flow', mode: 'run', item })
+	modalBus.emit(EVENT_OPEN_RUN_ACTION, {
+		target: 'openregister-flow',
+		mode: 'run',
+		item,
+	})
 }
 
 /**

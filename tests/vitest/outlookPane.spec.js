@@ -49,9 +49,11 @@ const STRINGS = {
  */
 function paneElement(sourceId = 'mailbox-1') {
 	const root = document.createElement('main')
-	root.dataset.sourceId = sourceId
-	root.dataset.strings = JSON.stringify(STRINGS)
-	root.innerHTML = '<p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
+	const config = JSON.stringify({ sourceId, strings: STRINGS })
+	root.innerHTML =
+		'<script type="application/json">'
+		+ config
+		+ '</script><p class="integriq-outlook-pane__status"></p><div class="integriq-outlook-pane__actions"></div>'
 	return root
 }
 
@@ -63,7 +65,10 @@ function paneElement(sourceId = 'mailbox-1') {
  * @param {boolean} options.supported Whether Mailbox 1.14 is there.
  * @return {object}
  */
-function fakeOffice({ credential = { loginName: 'anna', appPassword: 'secret' }, supported = true } = {}) {
+function fakeOffice({
+	credential = { loginName: 'anna', appPassword: 'secret' },
+	supported = true,
+} = {}) {
 	const store = new Map(credential ? [[CREDENTIAL_KEY, credential]] : [])
 	return {
 		context: {
@@ -76,7 +81,11 @@ function fakeOffice({ credential = { loginName: 'anna', appPassword: 'secret' },
 			},
 			mailbox: {
 				item: {
-					getAsFileAsync: (done) => done({ status: 'succeeded', value: btoa('Subject: Bezwaar\r\n\r\nZaak Z-2026-0042') }),
+					getAsFileAsync: (done) =>
+						done({
+							status: 'succeeded',
+							value: btoa('Subject: Bezwaar\r\n\r\nZaak Z-2026-0042'),
+						}),
 				},
 			},
 		},
@@ -89,7 +98,10 @@ function fakeOffice({ credential = { loginName: 'anna', appPassword: 'secret' },
  * @param {object} answers Status and body per call.
  * @return {Function}
  */
-function fakeFetch({ options = { status: 200, body: { allowed: true } }, imported = { status: 201, body: {} } } = {}) {
+function fakeFetch({
+	options = { status: 200, body: { allowed: true } },
+	imported = { status: 201, body: {} },
+} = {}) {
 	return vi.fn(async (url) => {
 		const answer = url.endsWith('/import/options') ? options : imported
 		return {
@@ -110,19 +122,35 @@ describe('outlook pane helpers', () => {
 	})
 
 	it('reports the case only when the mail reached one', () => {
-		expect(linkedCaseOf({ message: { status: 'linked', linkedObject: 'dossiq/case/1' } })).toBe('dossiq/case/1')
-		expect(linkedCaseOf({ message: { status: 'unassigned', linkedObject: 'x' } })).toBe('')
+		expect(
+			linkedCaseOf({
+				message: { status: 'linked', linkedObject: 'dossiq/case/1' },
+			}),
+		).toBe('dossiq/case/1')
+		expect(
+			linkedCaseOf({ message: { status: 'unassigned', linkedObject: 'x' } }),
+		).toBe('')
 	})
 
 	it('builds basic auth from the login flow credential, UTF-8 safe', () => {
-		expect(basicAuth({ loginName: 'anna', appPassword: 'p' })).toBe(`Basic ${btoa('anna:p')}`)
-		expect(basicAuth({ loginName: 'zoë', appPassword: 'p' })).toBe('Basic em/Dqzpw')
+		expect(basicAuth({ loginName: 'anna', appPassword: 'p' })).toBe(
+			`Basic ${btoa('anna:p')}`,
+		)
+		expect(basicAuth({ loginName: 'zoë', appPassword: 'p' })).toBe(
+			'Basic em/Dqzpw',
+		)
 	})
 
 	it('resolves routes against the pane address, with or without index.php', () => {
-		expect(routeUrl('/login/v2', HERE)).toBe('https://cloud.example.org/index.php/login/v2')
-		expect(routeUrl('/apps/integriq/api/mail-intake/import', 'https://nc.test/sub/apps/integriq/outlook/pane'))
-			.toBe('https://nc.test/sub/apps/integriq/api/mail-intake/import')
+		expect(routeUrl('/login/v2', HERE)).toBe(
+			'https://cloud.example.org/index.php/login/v2',
+		)
+		expect(
+			routeUrl(
+				'/apps/integriq/api/mail-intake/import',
+				'https://nc.test/sub/apps/integriq/outlook/pane',
+			),
+		).toBe('https://nc.test/sub/apps/integriq/api/mail-intake/import')
 	})
 
 	it('turns the base64 EML into a message/rfc822 file of the same bytes', async () => {
@@ -135,7 +163,11 @@ describe('outlook pane helpers', () => {
 describe('Pane', () => {
 	it('says no mailbox is chosen when the administrator set none, and offers nothing', () => {
 		const root = paneElement('')
-		const pane = new Pane(root, { fetch: fakeFetch(), office: fakeOffice(), here: HERE })
+		const pane = new Pane(root, {
+			fetch: fakeFetch(),
+			office: fakeOffice(),
+			here: HERE,
+		})
 		pane.render()
 		expect(root.textContent).toContain(STRINGS.noSource)
 		expect(root.querySelectorAll('button')).toHaveLength(0)
@@ -143,28 +175,49 @@ describe('Pane', () => {
 
 	it('says this Outlook cannot hand over the mail without Mailbox 1.14', () => {
 		const root = paneElement()
-		const pane = new Pane(root, { fetch: fakeFetch(), office: fakeOffice({ supported: false }), here: HERE })
+		const pane = new Pane(root, {
+			fetch: fakeFetch(),
+			office: fakeOffice({ supported: false }),
+			here: HERE,
+		})
 		pane.render()
 		expect(root.textContent).toContain(STRINGS.notSupported)
 	})
 
 	it('offers only sign-in before the user signed in', () => {
 		const root = paneElement()
-		const pane = new Pane(root, { fetch: fakeFetch(), office: fakeOffice({ credential: null }), here: HERE })
+		const pane = new Pane(root, {
+			fetch: fakeFetch(),
+			office: fakeOffice({ credential: null }),
+			here: HERE,
+		})
 		pane.render()
-		expect([...root.querySelectorAll('button')].map((b) => b.textContent)).toEqual([STRINGS.signIn])
+		expect(
+			[...root.querySelectorAll('button')].map((b) => b.textContent),
+		).toEqual([STRINGS.signIn])
 	})
 
 	it('posts the open mail as file under the configured source with the app password', async () => {
 		const root = paneElement('mailbox-7')
-		const fetch = fakeFetch({ imported: { status: 201, body: { message: { status: 'linked', linkedObject: 'dossiq/case/9' } } } })
+		const fetch = fakeFetch({
+			imported: {
+				status: 201,
+				body: {
+					message: { status: 'linked', linkedObject: 'dossiq/case/9' },
+				},
+			},
+		})
 		const pane = new Pane(root, { fetch, office: fakeOffice(), here: HERE })
 		await pane.send()
 
 		const [url, init] = fetch.mock.calls[1]
-		expect(url).toBe('https://cloud.example.org/index.php/apps/integriq/api/mail-intake/import')
+		expect(url).toBe(
+			'https://cloud.example.org/index.php/apps/integriq/api/mail-intake/import',
+		)
 		expect(init.method).toBe('POST')
-		expect(init.headers.Authorization).toBe(basicAuth({ loginName: 'anna', appPassword: 'secret' }))
+		expect(init.headers.Authorization).toBe(
+			basicAuth({ loginName: 'anna', appPassword: 'secret' }),
+		)
 		expect(init.headers['OCS-APIRequest']).toBe('true')
 		expect(init.body.get('sourceId')).toBe('mailbox-7')
 		expect(init.body.get('file').name).toBe('message.eml')
@@ -173,21 +226,27 @@ describe('Pane', () => {
 
 	it('says a new case was opened', async () => {
 		const root = paneElement()
-		const fetch = fakeFetch({ imported: { status: 201, body: { message: { status: 'caseCreated' } } } })
+		const fetch = fakeFetch({
+			imported: { status: 201, body: { message: { status: 'caseCreated' } } },
+		})
 		await new Pane(root, { fetch, office: fakeOffice(), here: HERE }).send()
 		expect(root.textContent).toContain(STRINGS.caseCreated)
 	})
 
 	it('says the mail waits in the intake inbox when nobody claimed it', async () => {
 		const root = paneElement()
-		const fetch = fakeFetch({ imported: { status: 201, body: { message: { status: 'unassigned' } } } })
+		const fetch = fakeFetch({
+			imported: { status: 201, body: { message: { status: 'unassigned' } } },
+		})
 		await new Pane(root, { fetch, office: fakeOffice(), here: HERE }).send()
 		expect(root.textContent).toContain(STRINGS.unassigned)
 	})
 
 	it('explains that an administrator must grant mail import, and posts nothing', async () => {
 		const root = paneElement()
-		const fetch = fakeFetch({ options: { status: 200, body: { allowed: false } } })
+		const fetch = fakeFetch({
+			options: { status: 200, body: { allowed: false } },
+		})
 		await new Pane(root, { fetch, office: fakeOffice(), here: HERE }).send()
 		expect(root.textContent).toContain(STRINGS.notAllowed)
 		expect(fetch).toHaveBeenCalledTimes(1)
@@ -206,6 +265,8 @@ describe('Pane', () => {
 		const fetch = fakeFetch({ options: { status: 401, body: {} } })
 		await new Pane(root, { fetch, office, here: HERE }).send()
 		expect(office.context.roamingSettings.get(CREDENTIAL_KEY)).toBeUndefined()
-		expect([...root.querySelectorAll('button')].map((b) => b.textContent)).toEqual([STRINGS.signIn])
+		expect(
+			[...root.querySelectorAll('button')].map((b) => b.textContent),
+		).toEqual([STRINGS.signIn])
 	})
 })

@@ -337,7 +337,7 @@ class SubscriptionRoster implements SubscriptionRosterInterface {
 	 * @return void
 	 */
 	private function locked(string $registryId, callable $write): void {
-		$path = LockPath::of(prefix: self::LOCK_PREFIX, id: $registryId);
+		$path = (new LockPath())->forId(prefix: self::LOCK_PREFIX, id: $registryId);
 		$this->lockingProvider?->acquireLock($path, ILockingProvider::LOCK_EXCLUSIVE);
 		try {
 			$this->appConfig->clearCache();

@@ -44,12 +44,18 @@ describe('draftFromRule and buildRulePayload', () => {
 			channelId: 'teams',
 			condition: {},
 			targetSchema: 'case',
-			fieldMapping: { title: 'text', caseType: { type: 'const', value: '93cd0d60' } },
+			fieldMapping: {
+				title: 'text',
+				caseType: { type: 'const', value: '93cd0d60' },
+			},
 			order: 5,
 			isEnabled: true,
 		}
 		const payload = buildRulePayload(draftFromRule(rule))
-		expect(payload.fieldMapping).toEqual({ title: 'text', caseType: { type: 'const', value: '93cd0d60' } })
+		expect(payload.fieldMapping).toEqual({
+			title: 'text',
+			caseType: { type: 'const', value: '93cd0d60' },
+		})
 	})
 
 	it('writes a fixed value row as a const source and drops one left empty', () => {
@@ -60,8 +66,16 @@ describe('draftFromRule and buildRulePayload', () => {
 			targetSchema: 'case',
 			mappings: [
 				{ target: 'title', source: 'text' },
-				{ target: 'caseType', source: '', fixed: { type: 'const', value: '93cd0d60' } },
-				{ target: 'priority', source: '', fixed: { type: 'const', value: '  ' } },
+				{
+					target: 'caseType',
+					source: '',
+					fixed: { type: 'const', value: '93cd0d60' },
+				},
+				{
+					target: 'priority',
+					source: '',
+					fixed: { type: 'const', value: '  ' },
+				},
 			],
 		}
 		expect(buildRulePayload(draft).fieldMapping).toEqual({

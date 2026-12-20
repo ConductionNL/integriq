@@ -789,7 +789,26 @@ class BankfeedSyncServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testFinaliseConsentFailsClosedWithoutACredentialBroker(): void {
-		$this->assertFalse(class_exists(BankfeedSyncService::CREDENTIAL_STORE_RESOLVER_CLASS), 'precondition: broker class absent in unit env');
+		// The broker class exists wherever OpenRegister is installed (CI), so
+		// "not installed" is stated through the service's own seam.
+		$service = new class(
+			$this->objectService,
+			$this->logProvider,
+			$this->restProvider,
+			$this->eventService,
+			$this->l,
+			$this->logger,
+			$this->createMock(ContainerInterface::class)
+		) extends BankfeedSyncService {
+			/**
+			 * The credential broker is not installed.
+			 *
+			 * @return bool Always false.
+			 */
+			protected function credentialBrokerInstalled(): bool {
+				return false;
+			}
+		};
 
 		$this->objectService->method('findAll')->willReturn(['results' => [$this->pendingConnection()], 'total' => 1]);
 		$this->objectService->method('find')->willReturn($this->sourceEntity());
@@ -797,7 +816,7 @@ class BankfeedSyncServiceTest extends TestCase {
 		$this->logProvider->method('finaliseConsent')->willReturn(['consentToken' => 'SECRET', 'accounts' => []]);
 
 		try {
-			$this->service->finaliseConsent(reference: 'REQ-1');
+			$service->finaliseConsent(reference: 'REQ-1');
 			$this->fail('Expected Psd2ProviderException');
 		} catch (Psd2ProviderException $exception) {
 			$this->assertStringContainsString('credential store is unavailable', $exception->getMessage());

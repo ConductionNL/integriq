@@ -15,11 +15,18 @@
  * again; no sync is run.
  */
 
+import type { ApiClient } from './workflows/_fixture.ts'
+
 import { expect, test } from '@playwright/test'
 import { APP_BASE } from './spec-coverage/_helpers.ts'
-import { createObject, deleteObject, find, idOf, makeApiClient, makeRunId } from './workflows/_fixture.ts'
-
-import type { ApiClient } from './workflows/_fixture.ts'
+import {
+	createObject,
+	deleteObject,
+	find,
+	idOf,
+	makeApiClient,
+	makeRunId,
+} from './workflows/_fixture.ts'
 
 const RUN = makeRunId()
 const NAME = `e2e-sync-config-${RUN}`
@@ -64,28 +71,58 @@ test.afterAll(async () => {
 test.describe('sync-editor-ui: the configuration widget', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto(`${APP_BASE}/synchronizations/${syncId}`)
-		await expect(page.getByLabel('Name', { exact: true })).toHaveValue(NAME, { timeout: 30_000 })
+		await expect(page.getByLabel('Name', { exact: true })).toHaveValue(NAME, {
+			timeout: 30_000,
+		})
 	})
 
 	// @e2e sync-editor-ui::config-updates-are-relayed
-	test('an edited config field reaches the stored record beside its siblings', async ({ page }) => {
+	test('an edited config field reaches the stored record beside its siblings', async ({
+		page,
+	}) => {
 		await page.getByLabel('Endpoint', { exact: true }).fill('/v2/changed')
 		await page.getByRole('button', { name: 'Save changes' }).click()
-		await expect.poll(async () => (await find(api, 'synchronization', syncId)).sourceConfig.endpoint, { timeout: 30_000 }).toBe('/v2/changed')
+		await expect
+			.poll(
+				async () =>
+					(await find(api, 'synchronization', syncId)).sourceConfig
+						.endpoint,
+				{ timeout: 30_000 },
+			)
+			.toBe('/v2/changed')
 		const stored = await find(api, 'synchronization', syncId)
 		expect(stored.sourceConfig.endpoint).toBe('/v2/changed')
 		expect(stored.sourceConfig.resultsPosition).toBe('results')
 	})
 
 	// @e2e sync-editor-ui::picking-a-register-populates-schema-options
-	test('a picked register unlocks its schemas and the pair is what gets saved', async ({ page }) => {
-		const registers = await (await api.request.get('/index.php/apps/openregister/api/registers?_limit=200')).json()
-		const reg = (registers.results ?? registers).find((r: any) => r.slug === 'integriq')
-		const schemas = await (await api.request.get('/index.php/apps/openregister/api/schemas?_limit=500')).json()
-		const source = (schemas.results ?? schemas).find((s: any) => s.slug === 'source' && reg.schemas.map(String).includes(String(s.id)))
+	test('a picked register unlocks its schemas and the pair is what gets saved', async ({
+		page,
+	}) => {
+		const registers = await (
+			await api.request.get(
+				'/index.php/apps/openregister/api/registers?_limit=200',
+			)
+		).json()
+		const reg = (registers.results ?? registers).find(
+			(r: any) => r.slug === 'integriq',
+		)
+		const schemas = await (
+			await api.request.get(
+				'/index.php/apps/openregister/api/schemas?_limit=500',
+			)
+		).json()
+		const source = (schemas.results ?? schemas).find(
+			(s: any) =>
+				s.slug === 'source'
+				&& reg.schemas.map(String).includes(String(s.id)),
+		)
 		expect(source, 'the integriq register carries a source schema').toBeTruthy()
 
-		const register = page.getByRole('combobox', { name: 'Register', exact: true })
+		const register = page.getByRole('combobox', {
+			name: 'Register',
+			exact: true,
+		})
 		const schema = page.getByRole('combobox', { name: 'Schema', exact: true })
 		await expect(schema).toBeDisabled()
 
@@ -101,6 +138,11 @@ test.describe('sync-editor-ui: the configuration widget', () => {
 		await page.getByRole('option').click()
 
 		await page.getByRole('button', { name: 'Save changes' }).click()
-		await expect.poll(async () => (await find(api, 'synchronization', syncId)).targetId, { timeout: 30_000 }).toBe(`${reg.id}/${source.id}`)
+		await expect
+			.poll(
+				async () => (await find(api, 'synchronization', syncId)).targetId,
+				{ timeout: 30_000 },
+			)
+			.toBe(`${reg.id}/${source.id}`)
 	})
 })

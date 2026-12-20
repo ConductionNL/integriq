@@ -29,7 +29,7 @@ namespace OCA\Integriq\Service\Lti;
 
 use OCA\Integriq\Exception\LtiValidationException;
 use OCA\Integriq\Service\AuthenticationService;
-use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\CallServiceInterface;
 use OCA\Integriq\Service\CloudEventEmitterInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\ICache;
@@ -98,7 +98,7 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	 *                                        (`validateTiming()`) for client assertions.
 	 * @param LtiKeyService $keyService This instance's own signing keys (Tool-role assertions).
 	 * @param AuthenticationService $authenticationService Reused `fetchOAuthTokens()` (Tool-role outbound grant).
-	 * @param CallService $callService Outbound HTTP call engine for the AGS REST call itself.
+	 * @param CallServiceInterface $callService Outbound HTTP call engine for the AGS REST call itself.
 	 * @param CloudEventEmitterInterface $eventService Reused `emitCloudEvent()` (AGS score passback fan-out).
 	 * @param ICacheFactory $cacheFactory Cache factory for issued-token storage.
 	 * @param LoggerInterface $logger Logger for issuance/dispatch outcomes.
@@ -108,7 +108,7 @@ class LtiAgsService implements LtiAgsServiceInterface {
 		private readonly LtiLaunchService $launchService,
 		private readonly LtiKeyService $keyService,
 		private readonly AuthenticationService $authenticationService,
-		private readonly CallService $callService,
+		private readonly CallServiceInterface $callService,
 		private readonly CloudEventEmitterInterface $eventService,
 		ICacheFactory $cacheFactory,
 		private readonly LoggerInterface $logger,

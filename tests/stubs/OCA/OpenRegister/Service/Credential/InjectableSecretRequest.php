@@ -24,7 +24,7 @@ namespace OCA\OpenRegister\Service\Credential;
  * Which credential, which calling app, and the identities a sessionless caller asserts
  * (see {@see CredentialBrokerService::resolveInjectable()}).
  *
- * @spec openspec/specs/credential-broker/spec.md
+ * @spec exclude Stub of an OpenRegister value object; its spec (credential-broker) lives in OpenRegister.
  */
 final class InjectableSecretRequest {
 	/**

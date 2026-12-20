@@ -180,11 +180,10 @@ class CatalogController extends Controller {
 		$mechanism = (string)($data['mechanism'] ?? 'always-available');
 
 		try {
-			if ($mechanism === 'flag-gated') {
-				$response = $this->instantiateFlagGated(data: $data);
-			} else {
-				$response = $this->instantiateSourceBacked(data: $data);
-			}
+			$response = match ($mechanism === 'flag-gated') {
+				true => $this->instantiateFlagGated(data: $data),
+				false => $this->instantiateSourceBacked(data: $data),
+			};
 
 			// The card shows the stored status: the action just changed what it resolves to (#1187).
 			if ($response->getStatus() === Http::STATUS_CREATED) {

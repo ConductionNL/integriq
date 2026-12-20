@@ -29,7 +29,11 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 				return h('div', this.$slots.default?.())
 			},
 		})
-	return { CnDialog: (await import('@nextcloud/vue')).CnDialog, CnTab: stub('CnTab'), CnTabs: stub('CnTabs') }
+	return {
+		CnDialog: (await import('@nextcloud/vue')).CnDialog,
+		CnTab: stub('CnTab'),
+		CnTabs: stub('CnTabs'),
+	}
 })
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
@@ -59,7 +63,12 @@ vi.mock('@nextcloud/vue', async () => {
 			'disabled',
 		]),
 		NcTextArea: stub('NcTextArea', ['label', 'modelValue']),
-		NcTextField: stub('NcTextField', ['label', 'modelValue', 'disabled', 'helperText']),
+		NcTextField: stub('NcTextField', [
+			'label',
+			'modelValue',
+			'disabled',
+			'helperText',
+		]),
 	}
 	return new Proxy(named, {
 		get: (target, key) =>
@@ -102,11 +111,23 @@ function mountEditor(item, confirm = vi.fn().mockResolvedValue(undefined)) {
 	})
 }
 
-const fragment = JSON.parse(readFileSync(join(root, 'lib/Settings/register.d/course-marketplace-connectors.json'), 'utf8'))
-const go1Course = fragment.components.objects.find(
-	(o) => o['@self'].schema === 'synchronization' && o['@self'].slug === 'course-marketplace-go1-course',
+const fragment = JSON.parse(
+	readFileSync(
+		join(root, 'lib/Settings/register.d/course-marketplace-connectors.json'),
+		'utf8',
+	),
 )
-const selections = JSON.parse(readFileSync(join(root, 'tests/fixtures/course-marketplace/selections.json'), 'utf8'))
+const go1Course = fragment.components.objects.find(
+	(o) =>
+		o['@self'].schema === 'synchronization'
+		&& o['@self'].slug === 'course-marketplace-go1-course',
+)
+const selections = JSON.parse(
+	readFileSync(
+		join(root, 'tests/fixtures/course-marketplace/selections.json'),
+		'utf8',
+	),
+)
 const dutchAvg = selections.cases.find((c) => c.name === 'Dutch courses on AVG')
 
 /**
@@ -120,7 +141,10 @@ function selectionField(wrapper, kind) {
 	return wrapper
 		.findComponent(SyncSelectionFields)
 		.findAllComponents({ name: 'NcTextField' })
-		.find((candidate) => candidate.attributes('data-testid') === 'sync-selection-' + kind)
+		.find(
+			(candidate) =>
+				candidate.attributes('data-testid') === 'sync-selection-' + kind,
+		)
 }
 
 describe('the selection on the synchronization editor', () => {
@@ -137,13 +161,26 @@ describe('the selection on the synchronization editor', () => {
 
 		const fields = wrapper.findComponent(SyncSelectionFields)
 		expect(fields.exists()).toBe(true)
-		expect(fields.props('fields').map((f) => f.kind)).toEqual(['collection', 'language', 'text'])
-		expect(['collection', 'language', 'text'].map((kind) => selectionField(wrapper, kind).props('label')))
-			.toEqual(['Collections', 'Languages', 'Text filter'])
+		expect(fields.props('fields').map((f) => f.kind)).toEqual([
+			'collection',
+			'language',
+			'text',
+		])
+		expect(
+			['collection', 'language', 'text'].map((kind) =>
+				selectionField(wrapper, kind).props('label'),
+			),
+		).toEqual(['Collections', 'Languages', 'Text filter'])
 	})
 
 	it('shows no selection for a synchronization that declares none', async () => {
-		const wrapper = mountEditor({ id: 's2', name: 'Plain', sourceType: 'api', sourceConfig: {}, conditions: [] })
+		const wrapper = mountEditor({
+			id: 's2',
+			name: 'Plain',
+			sourceType: 'api',
+			sourceConfig: {},
+			conditions: [],
+		})
 		await flushPromises()
 
 		expect(wrapper.findComponent(SyncSelectionFields).exists()).toBe(false)
@@ -164,10 +201,17 @@ describe('the selection on the synchronization editor', () => {
 		expect(saved).not.toHaveProperty('selection')
 	})
 
-	it('reads a stored selection into the fields and keeps the builder\'s own condition', async () => {
+	it("reads a stored selection into the fields and keeps the builder's own condition", async () => {
 		const own = { '==': [{ var: 'type' }, 'course'] }
 		const confirm = vi.fn().mockResolvedValue(undefined)
-		const wrapper = mountEditor({ ...go1Course, id: 's1', conditions: [own, ...dutchAvg.conditions.go1] }, confirm)
+		const wrapper = mountEditor(
+			{
+				...go1Course,
+				id: 's1',
+				conditions: [own, ...dutchAvg.conditions.go1],
+			},
+			confirm,
+		)
 		await flushPromises()
 
 		expect(selectionField(wrapper, 'language').props('modelValue')).toBe('nl')
