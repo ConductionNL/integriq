@@ -65,12 +65,13 @@ final class JiraIssuePager {
 	 * @param string       $jql    The JQL, ordered by `updated` ascending.
 	 * @param list<string> $fields The fields to read; `*all` when empty.
 	 * @param string|null  $cursor The stored cursor, kept when nothing newer is read.
+	 * @param string       $expand What Jira expands on every issue (`changelog` for the status history), or ''.
 	 *
 	 * @return PagedRead The read.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function fetch(string $jql, array $fields, ?string $cursor): PagedRead {
+	public function fetch(string $jql, array $fields, ?string $cursor, string $expand=''): PagedRead {
 		$items = [];
 		$token = null;
 		$calls = 0;
@@ -80,6 +81,9 @@ final class JiraIssuePager {
 		}
 
 		$query = ['jql' => $jql, 'maxResults' => self::PAGE_SIZE, 'fields' => $wants];
+		if ($expand !== '') {
+			$query['expand'] = $expand;
+		}
 
 		while ($calls < $this->maxPages) {
 			$page = $query;

@@ -34,8 +34,9 @@ namespace OCA\Integriq\Service\JiraTempoSync;
  * generated number for good. Labels, components, the status, the resolution and
  * the real values of Security, Quality, Bron and WBSO are native tags
  * (`JiraCaseTags`), as are the case dates; the publication state is written on
- * create and then owned by publishing (`KEPT_ON_UPDATE`). Users resolve as the
- * importer's `map_user()` does.
+ * create and then owned by publishing (`KEPT_ON_UPDATE`). The package status
+ * and, from the changelog, the status history come from `JiraCaseStatus`.
+ * Users resolve as the importer's `map_user()` does.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
  */
@@ -122,12 +123,13 @@ final class JiraIssueCaseMapper {
 	 * @param string               $caseType    The uuid of the Issue case type.
 	 * @param array<string,string> $userMap     Atlassian account id => Nextcloud user id.
 	 * @param array<string,string> $definitions Property name => property definition uuid.
+	 * @param array<string,string> $categories  Jira status id => status category key, for the changelog.
 	 *
 	 * @return array<string,mixed> The case payload.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function caseFor(array $issue, string $site, string $caseType, array $userMap, array $definitions=[]): array {
+	public function caseFor(array $issue, string $site, string $caseType, array $userMap, array $definitions=[], array $categories=[]): array {
 		$fields = (array)($issue['fields'] ?? []);
 		$key    = (string)($issue['key'] ?? '');
 		$values = [
@@ -174,6 +176,8 @@ final class JiraIssueCaseMapper {
 			'tags'        => (new JiraCaseTags())->tags(fields: $fields),
 			'properties'  => $properties,
 		];
+
+		$case += (new JiraCaseStatus())->fields(issue: $issue, userMap: $userMap, categories: $categories);
 
 		return $case + (new JiraCaseTags())->dates(fields: $fields);
 	}//end caseFor()

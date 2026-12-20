@@ -385,6 +385,7 @@ class JiraTempoSyncRunTest extends TestCase {
 			answers: [
 				ScriptedSourceReader::ok(body: ['accountId' => 'acc-sync']),
 				ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true]),
+				ScriptedSourceReader::ok(body: [['id' => '3', 'statusCategory' => ['key' => 'indeterminate']]]),
 				ScriptedSourceReader::ok(body: ['results' => [self::worklog()], 'metadata' => []]),
 			]
 		);

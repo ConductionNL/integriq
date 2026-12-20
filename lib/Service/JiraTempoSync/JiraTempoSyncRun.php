@@ -118,7 +118,11 @@ final class JiraTempoSyncRun {
 
 		$cursor = $this->settings->cursor(read: self::READ_ISSUES);
 		$jql    = (new SyncCursor())->jql(cursor: $cursor, projects: (array)$settings['projects'], timeZone: (string)$settings['timeZone']);
-		$read   = (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, fields: [], cursor: $cursor);
+		$read   = (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, fields: [], cursor: $cursor, expand: 'changelog');
+		$states = [];
+		if ($read->items !== []) {
+			$states = (new JiraStatusCategories())->read(reader: $this->reader);
+		}
 
 		$keys     = [];
 		$changes  = [];
@@ -131,7 +135,8 @@ final class JiraTempoSyncRun {
 				issue: $issue,
 				site: (string)$settings['site'],
 				caseType: (string)$settings['caseType'],
-				userMap: (array)$settings['userMap']
+				userMap: (array)$settings['userMap'],
+				categories: $states
 			);
 			$change    = $this->write(target: (array)$settings['cases'], payload: $case, dryRun: $dryRun);
 			$changes[] = $change;

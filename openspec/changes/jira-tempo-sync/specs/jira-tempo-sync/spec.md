@@ -140,3 +140,13 @@ Polling MUST remain only as a safety net: the first backfill and one reconcile p
 - **GIVEN** the Jira webhook is registered
 - **WHEN** the 15-minute job runs again within a day of the last complete read
 - **THEN** it skips the Jira read and still reads Tempo
+
+### Requirement: A case follows the Jira status and keeps its history (REQ-JTS-012)
+
+The case `status` MUST be the Issue package status for the Jira status: by name where the package is finer, else by status category, else Nieuw. With the changelog read, `statusHistory` MUST hold the creation status and every change to another package status, oldest first, with the original time and author, as the importer writes it; `currentStatusEnteredAt` MUST be its last time.
+
+#### Scenario: The history matches the historic load
+@e2e exclude a data mapping; covered by PHPUnit (JiraCaseStatusTest)
+- **GIVEN** an issue moved To Do, Selected for Development, In Progress, Done, with its changelog out of order
+- **WHEN** the sync maps it
+- **THEN** `status` is Gesloten and `statusHistory` is the same text the importer's `status_history` writes for that issue
