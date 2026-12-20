@@ -364,6 +364,39 @@ class IntegriqAgentToolsTest extends TestCase {
 		$this->assertStringNotContainsString('secret upstream', json_encode($answer));
 	}
 
+	/**
+	 * A synchronization test, a source test and the dead-letter list answer in
+	 * one call: no proposal is staged, no binding is handed out.
+	 *
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-tests-and-the-dead-letter-list-are-single-phase
+	 *
+	 * @return void
+	 */
+	public function testTestsAndTheDeadLetterListAnswerInOneCall(): void {
+		$this->synchronization->expects($this->once())->method('synchronize')->willReturn(['result' => ['objects' => ['found' => 1]]]);
+		$this->sourceTest->expects($this->once())->method('run')->willReturn(
+			['outcome' => 'response', 'result' => [], 'statusCode' => 200, 'statusMessage' => 'OK', 'error' => '']
+		);
+		$tools = $this->tools();
+
+		$answers = [
+			$tools->testSynchronization(synchronizationId: self::SYNC, agentId: self::AGENT),
+			$tools->testSource(sourceId: self::SOURCE, agentId: self::AGENT),
+			$tools->listDeadLetters(synchronization: self::SYNC, agentId: self::AGENT),
+		];
+
+		foreach ($answers as $answer) {
+			foreach (['proposal', 'binding', 'status'] as $twoPhaseKey) {
+				$this->assertArrayNotHasKey($twoPhaseKey, $answer);
+			}
+		}
+
+		foreach ($this->objects->actions() as $record) {
+			$this->assertNotSame('staged', $record['outcome']);
+		}
+
+	}//end testTestsAndTheDeadLetterListAnswerInOneCall()
+
 	// ---- REQ-TEN-001: an agent acts for the session user, inside their organisation.
 
 	public function testAnotherOrganisationsSourceIsNotFoundAndNotCalled(): void {

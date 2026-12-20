@@ -164,6 +164,57 @@ class AreaRegistrarsTest extends TestCase {
 
 	}//end testTheMcpScannableServicesAreRegisteredUnderTheAppKey()
 
+	/**
+	 * The curated agent tools are found by OpenRegister's scanner, never
+	 * registered as a tool provider: the scannable alias resolves to
+	 * IntegriqScannableServices naming IntegriqAgentTools, and no registrar,
+	 * nor any registration string in lib/, binds an IMcpToolProvider alias.
+	 *
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-curated-action-tools-are-discovered-not-registered-as-a-provider
+	 *
+	 * @return void
+	 */
+	public function testTheAgentToolsAreDiscoveredNotRegisteredAsAProvider(): void {
+		$factories = [];
+		$context = $this->createMock(IRegistrationContext::class);
+		$context->method('registerService')->willReturnCallback(
+			static function (string $name, \Closure $factory) use (&$factories): void {
+				$factories[$name] = $factory;
+			}
+		);
+		(new McpRegistrar())->register(context: $context);
+
+		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id) => ($id === \OCA\Integriq\Mcp\IntegriqScannableServices::class) ? new \OCA\Integriq\Mcp\IntegriqScannableServices() : null
+		);
+		$resolved = $factories['OCA\\OpenRegister\\Mcp\\IMcpScannableServices::integriq']($container);
+		$this->assertInstanceOf(\OCA\Integriq\Mcp\IntegriqScannableServices::class, $resolved);
+		$this->assertSame([\OCA\Integriq\Mcp\IntegriqAgentTools::class], $resolved->getScannableServiceClasses());
+
+		foreach (self::registrars() as [$registrar]) {
+			$recorded = $this->record($registrar);
+			foreach (array_merge(array_column($recorded['aliases'], 0), $recorded['classes']) as $name) {
+				$this->assertStringNotContainsString('IMcpToolProvider', $name, $registrar);
+			}
+		}
+
+		$root = dirname(__DIR__, 3) . '/lib';
+		$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+		foreach ($files as $file) {
+			if ($file->getExtension() !== 'php') {
+				continue;
+			}
+
+			$this->assertDoesNotMatchRegularExpression(
+				'/IMcpToolProvider::integriq[\'"]/',
+				(string)file_get_contents($file->getPathname()),
+				$file->getPathname() . ' binds a tool-provider alias'
+			);
+		}
+
+	}//end testTheAgentToolsAreDiscoveredNotRegisteredAsAProvider()
+
 	public function testTheFlowRegistrarDelegatesItsListeners(): void {
 		$dispatcher = $this->createMock(IEventDispatcher::class);
 		$dispatcher->expects($this->once())->method('addServiceListener');

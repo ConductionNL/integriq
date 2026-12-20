@@ -25,6 +25,7 @@ tools and the payload-free read enumerated in REQ-MCP-105. Every curated tool id
 - **WHEN** the container is asked for `IMcpToolProvider::integriq`
 - **THEN** no service exists under that alias
 - **AND** `IMcpScannableServices::integriq` resolves to `IntegriqScannableServices` returning `[IntegriqAgentTools::class]`
+- @e2e exclude covered by `tests/Unit/AppInfo/AreaRegistrarsTest.php::testTheAgentToolsAreDiscoveredNotRegisteredAsAProvider` (phpunit); the scannable alias resolves to IntegriqScannableServices returning [IntegriqAgentTools::class], and no registrar or lib/ file binds IMcpToolProvider::integriq
 
 ### Requirement: REQ-MCP-102 — Exactly 8 operational schemas MUST be exposed, read-only, and every declared `search` filter MUST be a real property of its schema
 
@@ -193,6 +194,7 @@ distinct from the acting agent, unexpired, and bound to that exact staged batch.
 #### Scenario: tests and the dead-letter list are single-phase
 - **WHEN** an agent invokes `testSynchronization`, `testSource` or `listDeadLetters`
 - **THEN** the tool answers in one call, with no proposal staged and no token asked
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testTestsAndTheDeadLetterListAnswerInOneCall` (phpunit); each answers with no proposal, binding or status and no staged agent_action
 
 ### Requirement: REQ-MCP-108 — Every invocation, including refusals, MUST be attributed to the agent principal in the audit trail
 
