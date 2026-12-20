@@ -71,6 +71,8 @@ class FireCloudEventOperationTest extends TestCase {
 	 * isAvailableForScope() returns true only for SCOPE_ADMIN (REQ-005).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-workflowengine-operations/spec.md#scenario-the-operations-are-unavailable-in-user-scope-flow
 	 */
 	public function testIsAvailableOnlyForAdminScope(): void {
 		$operation = $this->makeOperation($this->createMock(EventService::class));
@@ -166,6 +168,8 @@ class FireCloudEventOperationTest extends TestCase {
 	 * validateOperation() throws UnexpectedValueException on malformed JSON.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-workflowengine-operations/spec.md#scenario-saving-a-flow-rule-with-malformed-settings-json-is-rejected
 	 */
 	public function testValidateOperationRejectsMalformedJson(): void {
 		$this->expectException(\UnexpectedValueException::class);
@@ -205,6 +209,8 @@ class FireCloudEventOperationTest extends TestCase {
 	 * validateOperation() does not throw for valid `type`/`source` settings.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-workflowengine-operations/spec.md#scenario-saving-a-valid-flow-rule-succeeds
 	 */
 	public function testValidateOperationAcceptsValidSettings(): void {
 		$operation = $this->makeOperation($this->createMock(EventService::class));

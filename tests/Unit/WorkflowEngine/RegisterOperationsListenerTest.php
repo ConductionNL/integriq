@@ -39,6 +39,8 @@ class RegisterOperationsListenerTest extends TestCase {
 	 * RegisterOperationsEvent fires.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-workflowengine-operations/spec.md#scenario-the-operations-are-available-in-the-admin-flow-editor-scoped-to-file
 	 */
 	public function testHandleRegistersAllThreeOperations(): void {
 		$runSynchronizationOperation = $this->createMock(RunSynchronizationOperation::class);
