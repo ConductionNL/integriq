@@ -1,0 +1,276 @@
+<?php
+
+/**
+ * Personal data for the outbound content guard: BSN, IBAN, e-mail, phone, postcode with
+ * house number and birthdate.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\OutboundContentGuard
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @link https://www.integriq.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\OutboundContentGuard;
+
+/**
+ * Ported from jira-migration `classifier/rules.py`. The structural checks (11-proef,
+ * mod-97) keep false positives down; the context rules (a 9-digit case number opening
+ * with a year, a phone-shaped date range) are the classifier's.
+ *
+ * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
+ */
+final class PersonalDataDetector implements ContentDetector {
+	private const NINE_DIGITS = '/(?<!\d)(\d{9})(?!\d)/';
+
+	private const BSN_NEGATIVE = ['tel', 'telefoon', 'phone', 'mobiel', 'gsm', 'fax', 'kvk', 'btw', 'iban', 'rekening', 'issue', 'id=', 'id:', 'accountid', 'order', 'factuurnummer', 'versie', 'version', 'build', 'port', 'poort', 'sprint', 'epoch', 'timestamp', 'bytes', 'regel', 'line', 'sha', 'commit', 'pr ', 'pull request', 'kenmerk', 'postcode', 'bedrag', '€', 'eur', 'px', 'zaak', 'dossier', 'transactienummer', 'referentienummer', 'objectid', 'uuid'];
+
+	private const BSN_POSITIVE = ['bsn', 'burgerservice', 'sofinummer', 'sofi-nummer', 'persoonsnummer'];
+
+	private const IBAN = '/(?<![A-Za-z0-9])(NL\d{2} ?[A-Za-z]{4}(?: ?\d{4}){2} ?\d{2}|BE\d{2}(?: ?\d{4}){3}|DE\d{2}(?: ?\d{4}){4} ?\d{2})(?![A-Za-z0-9])/i';
+
+	private const IBAN_LENGTH = ['NL' => 18, 'BE' => 16, 'DE' => 22];
+
+	private const EMAIL = '/(?<![A-Za-z0-9._%+-])[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\.([A-Za-z]{2,24})(?![A-Za-z0-9.-])/';
+
+	private const NOT_TLD = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico', 'css', 'js', 'ts', 'vue', 'php', 'py', 'json', 'yml', 'yaml', 'md', 'html', 'xml', 'sql', 'log', 'txt', 'zip', 'pdf', 'csv', 'sh', 'lock', 'map', 'min', 'test', 'spec', 'example'];
+
+	private const PHONE = '/(?<!\d)((?:\+\s?31|0031|\(\+31\))[\s\-.()]*\d[\d\s\-.()]{6,13}\d|0[\d\s\-.()]{7,13}\d)(?!\d)/';
+
+	private const PHONE_NEGATIVE = ['iban', 'kvk', 'btw', 'ordernummer', 'factuurnummer', 'issue', 'versie', 'version', 'bsn', 'zaaknummer', 'dossier', 'postcode', 'rekening', 'van ', 'tot ', 'periode', 'sprint', 'release'];
+
+	private const POSTCODE = '/(?<![A-Za-z0-9])([1-9]\d{3}) ?([A-Za-z]{2})(?![A-Za-z0-9])/';
+
+	private const HOUSE_NUMBER = '/(?<![A-Za-z0-9])\d{1,4} ?[a-zA-Z]?(?![A-Za-z0-9])/';
+
+	private const POSTCODE_STOP = ['am', 'pm', 'eu', 'nl', 'en', 'de', 'be', 'kb', 'mb', 'gb', 'tb', 'ms', 'px', 'id', 'vs', 'ce', 'ad', 'bc', 'hz', 'kw', 'mw', 'cm', 'mm', 'km', 'st', 'nr'];
+
+	private const DATE = '/(?<!\d)(?:\d{1,2}[-\/ ](?:\d{1,2}|jan\w*|feb\w*|maart|mrt|apr\w*|mei|jun\w*|jul\w*|aug\w*|sep\w*|okt\w*|nov\w*|dec\w*)[-\/ ]\d{2,4}|\d{4}-\d{2}-\d{2})(?!\d)/i';
+
+	private const YEAR_TOKEN = '/(?<!\d)(?:19|20)\d{2}(?!\d)/';
+
+	private const PERSON_CONTEXT = ['geboren', 'geboortedatum', 'geb.', 'geboortedag', 'date of birth', 'born', 'overleden op', 'datum overlijden', 'in dienst per', 'uit dienst per', 'einddatum contract', 'startdatum contract'];
+
+	/**
+	 * The personal data in a text.
+	 *
+	 * @param string $text The outbound text.
+	 *
+	 * @return list<ContentHit>
+	 */
+	public function find(string $text): array {
+		return array_merge(
+			RegexHits::of(pattern: self::NINE_DIGITS, text: $text, type: 'bsn', group: 1, accept: static fn (string $value, int $at, string $all): bool => self::isBsn(digits: $value, at: $at, text: $all)),
+			RegexHits::of(pattern: self::IBAN, text: $text, type: 'iban', group: 1, accept: static fn (string $value): bool => self::isIban(raw: $value)),
+			RegexHits::of(pattern: self::EMAIL, text: $text, type: 'email', accept: static fn (string $value): bool => self::isEmail(address: $value)),
+			RegexHits::of(pattern: self::PHONE, text: $text, type: 'phone', group: 1, accept: static fn (string $value, int $at, string $all): bool => self::isPhone(raw: $value, at: $at, text: $all)),
+			RegexHits::of(pattern: self::POSTCODE, text: $text, type: 'postcode_huisnummer', accept: static fn (string $value, int $at, string $all): bool => self::isAddress(postcode: $value, at: $at, text: $all)),
+			RegexHits::of(pattern: self::DATE, text: $text, type: 'birthdate', accept: static fn (string $value, int $at, string $all): bool => self::isBirthdate(date: $value, at: $at, text: $all)),
+		);
+	}//end find()
+
+	/**
+	 * The Dutch 11-proef: the weighted digit sum (9..2, -1) is divisible by 11.
+	 *
+	 * @param string $digits Nine digits.
+	 *
+	 * @return bool
+	 */
+	public static function elfproef(string $digits): bool {
+		if (preg_match('/^\d{9}$/', $digits) !== 1) {
+			return false;
+		}
+
+		$total = 0;
+		foreach ([9, 8, 7, 6, 5, 4, 3, 2, -1] as $index => $weight) {
+			$total += ((int) $digits[$index] * $weight);
+		}
+
+		return ($total % 11) === 0;
+	}//end elfproef()
+
+	/**
+	 * A 9-digit run that passes the 11-proef and is not a case number, version or identifier.
+	 *
+	 * @param string  $digits The run.
+	 * @param integer $at     Its offset.
+	 * @param string  $text   The whole text.
+	 *
+	 * @return bool
+	 */
+	private static function isBsn(string $digits, int $at, string $text): bool {
+		if (self::elfproef(digits: $digits) === false || count(array_unique(str_split($digits))) === 1) {
+			return false;
+		}
+
+		$before = strtolower(substr($text, max(0, ($at - 30)), min(30, $at)));
+		if (self::containsAny(haystack: $before, needles: self::BSN_POSITIVE) === true) {
+			return true;
+		}
+
+		return self::bsnShapeHolds(digits: $digits, at: $at, text: $text) && self::containsAny(haystack: $before, needles: self::BSN_NEGATIVE) === false;
+	}//end isBsn()
+
+	/**
+	 * Without a BSN keyword: not inside a URL, path or identifier, not glued to letters or
+	 * separators, and not opening with a year.
+	 *
+	 * @param string  $digits The run.
+	 * @param integer $at     Its offset.
+	 * @param string  $text   The whole text.
+	 *
+	 * @return bool
+	 */
+	private static function bsnShapeHolds(string $digits, int $at, string $text): bool {
+		$token = RegexHits::tokenAround(text: $text, start: $at, end: ($at + 9));
+		$prev  = ($at > 0 ? $text[($at - 1)] : '');
+		$next  = substr($text, ($at + 9), 2);
+		if (self::containsAny(haystack: $token, needles: ['://', '@', 'www.', '/', '_']) === true || ctype_alpha($prev) === true || ($prev !== '' && str_contains('-.,/+:', $prev) === true)) {
+			return false;
+		}
+
+		return preg_match('/^[a-zA-Z]|^[-.]\d/', $next) !== 1 && preg_match('/^(?:19|20)\d{2}/', $digits) !== 1;
+	}//end bsnShapeHolds()
+
+	/**
+	 * An NL, BE or DE IBAN of the right length that passes ISO 13616 mod-97.
+	 *
+	 * @param string $raw The candidate, possibly with spaces.
+	 *
+	 * @return bool
+	 */
+	public static function isIban(string $raw): bool {
+		$iban = strtoupper(str_replace(' ', '', $raw));
+		if (strlen($iban) !== (self::IBAN_LENGTH[substr($iban, 0, 2)] ?? -1)) {
+			return false;
+		}
+
+		$numeric = '';
+		foreach (str_split(substr($iban, 4).substr($iban, 0, 4)) as $char) {
+			$numeric .= (ctype_digit($char) === true ? $char : (string) (ord($char) - 55));
+		}
+
+		$remainder = 0;
+		foreach (str_split($numeric, 7) as $chunk) {
+			$remainder = ((int) ($remainder.$chunk) % 97);
+		}
+
+		return $remainder === 1;
+	}//end isIban()
+
+	/**
+	 * An address whose top-level domain is not a file extension (`sprite@2x.png`).
+	 *
+	 * @param string $address The candidate.
+	 *
+	 * @return bool
+	 */
+	private static function isEmail(string $address): bool {
+		$tld = strtolower((string) substr((string) strrchr($address, '.'), 1));
+
+		return in_array($tld, self::NOT_TLD, true) === false && str_contains($address, '..') === false;
+	}//end isEmail()
+
+	/**
+	 * A Dutch phone number that is not a date, version, path or bare digit run.
+	 *
+	 * @param string  $raw  The candidate.
+	 * @param integer $at   Its offset.
+	 * @param string  $text The whole text.
+	 *
+	 * @return bool
+	 */
+	private static function isPhone(string $raw, int $at, string $text): bool {
+		$token = RegexHits::tokenAround(text: $text, start: $at, end: ($at + strlen($raw)));
+		if (preg_match('/\d\.\d+\.\d/', $raw) === 1 || preg_match(self::YEAR_TOKEN, $raw) === 1 || preg_match(self::DATE, $raw) === 1 || self::containsAny(haystack: $token, needles: ['://', 'www.', '/', '_']) === true) {
+			return false;
+		}
+
+		$national = self::nationalPhone(raw: $raw);
+		$compact  = (string) preg_replace('/[\s\-.()]/', '', $raw);
+		$strong   = ($compact !== trim($raw) || str_starts_with($compact, '+') === true || str_starts_with($compact, '0031') === true || str_starts_with((string) $national, '06') === true);
+		$before   = strtolower(substr($text, max(0, ($at - 25)), min(25, $at)));
+
+		return $national !== null && $strong === true && self::containsAny(haystack: $before, needles: self::PHONE_NEGATIVE) === false;
+	}//end isPhone()
+
+	/**
+	 * A phone number in national form (0 and nine digits), or null when it is not one.
+	 *
+	 * @param string $raw The candidate.
+	 *
+	 * @return string|null
+	 */
+	private static function nationalPhone(string $raw): ?string {
+		$number = (string) preg_replace('/[\s\-.()]/', '', (string) preg_replace('/^\(\+31\)/', '+31', trim($raw)));
+		$number = (string) preg_replace('/^(?:\+31|0031)/', '0', $number);
+		if (str_starts_with($number, '00') === true && strlen($number) === 11) {
+			$number = substr($number, 1);
+		}
+
+		return (preg_match('/^0[1-9]\d{8}$/', $number) === 1 ? $number : null);
+	}//end nationalPhone()
+
+	/**
+	 * A postcode with a house number nearby: the combination identifies a person.
+	 *
+	 * @param string  $postcode The candidate.
+	 * @param integer $at       Its offset.
+	 * @param string  $text     The whole text.
+	 *
+	 * @return bool
+	 */
+	private static function isAddress(string $postcode, int $at, string $text): bool {
+		$digits  = (int) substr($postcode, 0, 4);
+		$letters = substr($postcode, -2);
+		$keyword = str_contains(strtolower(substr($text, max(0, ($at - 20)), min(20, $at))), 'postcode');
+		if ($keyword === false && (ctype_upper($letters) === false || in_array(strtolower($letters), self::POSTCODE_STOP, true) === true || ($digits >= 1990 && $digits <= 2035))) {
+			return false;
+		}
+
+		$around = substr($text, max(0, ($at - 45)), min(45, $at)).' | '.substr($text, ($at + strlen($postcode)), 30);
+
+		return preg_match(self::HOUSE_NUMBER, $around) === 1;
+	}//end isAddress()
+
+	/**
+	 * A date within 60 characters of a person-context word (geboren, in dienst per).
+	 *
+	 * @param string  $date The date.
+	 * @param integer $at   Its offset.
+	 * @param string  $text The whole text.
+	 *
+	 * @return bool
+	 */
+	private static function isBirthdate(string $date, int $at, string $text): bool {
+		$window = strtolower(substr($text, max(0, ($at - 60)), (min(60, $at) + strlen($date) + 60)));
+
+		return self::containsAny(haystack: $window, needles: self::PERSON_CONTEXT);
+	}//end isBirthdate()
+
+	/**
+	 * Whether a haystack contains one of the needles.
+	 *
+	 * @param string       $haystack The text.
+	 * @param list<string> $needles  The needles.
+	 *
+	 * @return bool
+	 */
+	private static function containsAny(string $haystack, array $needles): bool {
+		foreach ($needles as $needle) {
+			if (str_contains($haystack, $needle) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end containsAny()
+}//end class
