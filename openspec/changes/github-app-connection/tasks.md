@@ -20,5 +20,6 @@
 ## 4. Docs and close out
 
 - [x] 4.1 `docs/features/github-app-connection.md`: every click in GitHub, the permissions per consumer, the webhook URL and secret, installing the App, where each value goes, the connection test and rotating the key (REQ-GHA-004).
-- [ ] 4.2 Tick `issue-tracker-sync` 5.2 against these docs and point FOR-RUBEN at the page.
+- [x] 4.2 Tick `issue-tracker-sync` 5.2 against these docs and point FOR-RUBEN at the page.
+  - Done 20 Dec 2026: 5.2 ticked; FOR-RUBEN's draft steps replaced by a pointer to this page.
 - [ ] 4.3 Archive the change.
