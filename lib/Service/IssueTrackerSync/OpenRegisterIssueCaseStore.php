@@ -77,6 +77,10 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	/**
 	 * Create or update a case.
 	 *
+	 * OpenRegister's save replaces the whole object, so an update writes the tracker fields over
+	 * the case as stored: the case's own fields (its status, its generated identifier, its dates)
+	 * are kept instead of dropped, and dossiq does not refuse the save for a renumbered identifier.
+	 *
 	 * @param IssueSyncConfig                                       $config The configuration (register and schema of a case).
 	 * @param array{fields: array<string, mixed>, id: string|null} $case   The case fields, and the id to update (null to create).
 	 *
@@ -86,12 +90,36 @@ final class OpenRegisterIssueCaseStore implements IssueCaseStore {
 	 */
 	public function save(IssueSyncConfig $config, array $case): string {
 		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $config->register, schema: $config->schema), uuid: $case['id']);
+		$object  = $this->withStored(caseId: $case['id'], fields: $case['fields']);
 		$saved   = $this->guard->during(
-			write: fn () => $this->objectService->saveObject(object: $case['fields'], options: $options, _rbac: false, _multitenancy: false)
+			write: fn () => $this->objectService->saveObject(object: $object, options: $options, _rbac: false, _multitenancy: false)
 		);
 
 		return (string) $saved->getUuid();
 	}//end save()
+
+	/**
+	 * The fields written over the stored case; the fields alone for a new case or one not found.
+	 *
+	 * @param string|null          $caseId The case to update, or null to create.
+	 * @param array<string, mixed> $fields The tracker fields.
+	 *
+	 * @return array<string, mixed> The object to save.
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 */
+	private function withStored(?string $caseId, array $fields): array {
+		if ($caseId === null) {
+			return $fields;
+		}
+
+		$stored = $this->objectService->find(id: $caseId, _rbac: false, _multitenancy: false);
+		if ($stored === null) {
+			return $fields;
+		}
+
+		return array_replace($stored->getObject(), $fields);
+	}//end withStored()
 
 	/**
 	 * File a note on a case, under the mapped user or as the acting account.
