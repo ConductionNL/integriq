@@ -80,6 +80,28 @@ Check the counts in the Nextcloud log (`jira-tempo-sync.run`: created, updated, 
 
 The sync never deletes anything in Nextcloud. Once a week a second job lists every issue of the configured `projects` and gives the case of an issue that is gone from Jira the tracker status *removed in Jira*; the case keeps everything else. It only runs with `projects` set, and it marks nothing when the Jira credential is refused or Jira lists no issue at all.
 
+### CRM projects into pipelinq
+
+The same job can also keep the CRM projects in step: AQ leads become pipelinq leads on the Sales pipeline, and BEHEER and BKISS issues become tickets on the Service pipeline. Every BKISS ticket points at one SLA policy, *SLA BKISS (uit Jira)*. The mapping and the ids are the jira-migration importer's, so the historical load and the sync update the same objects.
+
+Before you switch it on:
+
+1. Install pipelinq's crm-sales-and-service example set (`occ openregister:example-set:install`). The sync looks up its Sales and Service pipelines by title and by their stage names, and refuses to run without them rather than create a second copy.
+2. Make sure the people who work on leads and tickets have a Nextcloud account with the same e-mail address or display name as in Jira. An assignee without a matching account is left empty and counted in the log.
+
+Then add `crm` to the settings:
+
+```json
+"crm": {"enabled": true}
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `crm.enabled` | `false` | The CRM read does nothing until this is `true` (and `enabled` above). |
+| `crm.pipelines`, `crm.slaPolicies`, `crm.leads`, `crm.tickets` | `pipelinq`/`pipeline`, `pipelinq`/`slaPolicy`, `pipelinq`/`lead`, `pipelinq`/`ticket` | Where the pipelines are found and the objects written. |
+
+It follows `dryRun` like the rest of the sync and keeps its own starting point. Titles, descriptions and comments go through the private-mode scrub before anything is written: secrets, key material, BSN, IBAN and birthdates are replaced with `[REDACTED:<type>]`; client names stay. A read that is incomplete writes nothing. The SLA policy is written once as an inactive draft with a placeholder term; fill in the agreed terms and activate it, and later runs leave it alone. The log line is `jira-tempo-sync.crm` (counts only).
+
 ## 5. Switch off once Jira is dropped
 
 When the hub has proven itself and Jira is cancelled:
