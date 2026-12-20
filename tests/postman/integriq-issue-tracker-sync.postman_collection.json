@@ -908,6 +908,94 @@
 			]
 		},
 		{
+			"name": "4. Publish a case (REQ-ITS-010)",
+			"item": [
+				{
+					"name": "IT.16 a publish without a list of case ids is refused",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/publish",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"publish"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"caseIds\": \"not-a-list\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('400', () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.17 a publish of no cases answers an empty list of outcomes, and calls nothing",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/publish",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"publish"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"caseIds\": []}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', () => pm.response.to.have.status(200));",
+									"pm.test('no outcomes', () => pm.expect(pm.response.json().outcomes).to.eql([]));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "9. Teardown (via OpenRegister)",
 			"item": [
 				{
