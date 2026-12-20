@@ -28,6 +28,7 @@ Integriq MUST expose `POST /api/open-formulieren/submissions` as a `#[PublicPage
 - GIVEN an `open-formulieren` consumer with a configured secret
 - WHEN a submission POST arrives with no signature header at all
 - THEN the endpoint returns HTTP 401 with no state change
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testAMissingSignatureAnswers401AndWritesNothing` (phpunit); a submission without the signature header answers 401 and creates and writes nothing
 
 #### Scenario: No active source configured fails closed
 
@@ -106,6 +107,7 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - GIVEN an `open-formulieren` consumer with `userId` `of-intake`, an account with `create` on the destination schema of the enabled mapping
 - WHEN a correctly signed submission arrives without a login
 - THEN the case is created with owner `of-intake`
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testASignedSubmissionCreatesItsCaseAsTheConnectionAccount` (phpunit); a signed submission with no login creates its case as of-intake and restores the anonymous session
 
 #### Scenario: A missing account fails loud
 
@@ -130,6 +132,7 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - WHEN OpenRegister refuses the case write with a 5xx or fails unexpectedly
 - THEN the endpoint answers 503 with error `submission_not_stored`
 - AND the administrators get one notification
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testARefusedWriteAnswers503` (phpunit); a refused case write answers 503 submission_not_stored, creates nothing and alerts the administrators once
 
 #### Scenario: Existing configuration migrates without an account
 
