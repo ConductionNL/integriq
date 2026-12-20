@@ -264,13 +264,24 @@ class ConnectionStore implements ConnectionStoreInterface {
 			)
 		);
 
+		return $this->entitiesOf(result: $result);
+	}//end findSources()
+
+	/**
+	 * The object entities of a findAll answer, as a list.
+	 *
+	 * @param mixed $result The findAll answer, paginated or a bare list.
+	 *
+	 * @return array<int, ObjectEntity> The entities.
+	 */
+	private function entitiesOf(mixed $result): array {
 		return array_values(
 			array_filter(
 				(array)($result['results'] ?? $result),
 				static fn (mixed $entity): bool => $entity instanceof ObjectEntity
 			)
 		);
-	}//end findSources()
+	}//end entitiesOf()
 
 	/**
 	 * Re-read a located source raw, so its write-only credentials survive.
