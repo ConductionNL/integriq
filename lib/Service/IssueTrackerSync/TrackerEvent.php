@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * A webhook delivery after an adapter parsed it. The delivery id and the sender feed the loop
  * guards of REQ-ITS-007; the issue feeds REQ-ITS-003.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class TrackerEvent {
 	/**
@@ -81,7 +81,7 @@ final class TrackerEvent {
 	 *
 	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function __construct(array $values) {
 		$this->deliveryId = (string) ($values['deliveryId'] ?? '');

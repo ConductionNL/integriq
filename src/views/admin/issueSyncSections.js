@@ -5,7 +5,7 @@
  * The labels of the issue-tracker sync screen's three key-value maps and of
  * the issue states a case status can map to, and the calls to its admin API.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
@@ -17,7 +17,7 @@ const SETTINGS_URL = '/apps/integriq/api/issue-tracker/settings'
  * Labels to case types.
  *
  * @return {object} The section.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 function labelSection() {
 	return {
@@ -37,7 +37,7 @@ function labelSection() {
  * Case statuses to issue states.
  *
  * @return {object} The section.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 function statusSection() {
 	return {
@@ -57,7 +57,7 @@ function statusSection() {
  * GitHub logins to Nextcloud users.
  *
  * @return {object} The section.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 function userSection() {
 	return {
@@ -77,7 +77,7 @@ function userSection() {
  * The three key-value maps the screen edits, in board order.
  *
  * @return {Array<object>} The sections.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function mapSections() {
 	return [labelSection(), statusSection(), userSection()]
@@ -87,7 +87,7 @@ export function mapSections() {
  * The issue states a case status can map to, with their labels.
  *
  * @return {Array<{id: string, label: string}>} The options.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 export function stateOptions() {
 	return [
@@ -101,7 +101,7 @@ export function stateOptions() {
  * Read the stored configuration and the journal.
  *
  * @return {Promise<object>} `{configuration, journal}`.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 export async function fetchIssueSync() {
 	const { data } = await axios.get(generateUrl(SETTINGS_URL))
@@ -113,7 +113,7 @@ export async function fetchIssueSync() {
  *
  * @param {object} configuration The configuration.
  * @return {Promise<object>} The configuration as stored.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export async function storeIssueSync(configuration) {
 	const { data } = await axios.put(generateUrl(SETTINGS_URL), { configuration })
@@ -126,7 +126,7 @@ export async function storeIssueSync(configuration) {
  * @param {object} exception The failure.
  * @param {string} fallback The text when the server sent none.
  * @return {string} The message.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 export function failureText(exception, fallback) {
 	return exception?.response?.data?.message || fallback

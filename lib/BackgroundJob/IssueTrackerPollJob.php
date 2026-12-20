@@ -31,7 +31,7 @@ use Throwable;
  * Every 15 minutes: the polling fallback of the issue-tracker sync, which also backfills a
  * repository the first time it is in scope. One run at a time, so a cursor is never moved twice.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 class IssueTrackerPollJob extends TimedJob {
 	/**
@@ -67,7 +67,7 @@ class IssueTrackerPollJob extends TimedJob {
 	 *
 	 * @SuppressWarnings(PHPMD.UnusedFormalParameter) $argument is Nextcloud's TimedJob::run() signature.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function run(mixed $argument): void {
 		$report = [];

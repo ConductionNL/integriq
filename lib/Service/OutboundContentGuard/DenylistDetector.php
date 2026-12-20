@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * first, so "Gemeente Voorbeeldstad" wins over "Voorbeeldstad". Ported from jira-migration
  * `scrubber/detectors.py` (`NameIndex`). Names shorter than three characters are ignored.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
  */
 final class DenylistDetector implements ContentDetector {
 	/**
@@ -34,7 +34,7 @@ final class DenylistDetector implements ContentDetector {
 	 * @param DenylistSource $source Where the administrator keeps the names.
 	 * @param RegexHits      $regex  Turns pattern matches into hits.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function __construct(
 		private readonly DenylistSource $source,
@@ -49,7 +49,7 @@ final class DenylistDetector implements ContentDetector {
 	 *
 	 * @return list<ContentHit>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function find(string $text): array {
 		$hits = [];

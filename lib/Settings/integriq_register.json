@@ -101,7 +101,7 @@
             "admin"
           ]
         },
-        "description": "An administrator keeps client and person names here. The outbound content guard (openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md, REQ-OCG-003) reads every active entry before a case is published to an issue tracker, and a whole-word, case-insensitive match blocks the publish and is redacted as [REDACTED:client_name] or [REDACTED:person_name]. The names live in this register so no client or person name is ever written in code.",
+        "description": "An administrator keeps client and person names here. The outbound content guard (openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md, REQ-OCG-003) reads every active entry before a case is published to an issue tracker, and a whole-word, case-insensitive match blocks the publish and is redacted as [REDACTED:client_name] or [REDACTED:person_name]. The names live in this register so no client or person name is ever written in code.",
         "required": [
           "name",
           "type"

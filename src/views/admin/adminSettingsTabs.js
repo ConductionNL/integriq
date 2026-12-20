@@ -83,7 +83,7 @@ function inboundConnectionSections() {
 /**
  * The Connections tab's sections for apps and trackers outside: the Outlook add-in and the issue sync.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  * @return {Array<{component: string, title: string}>} The sections.
  */
 function outboundConnectionSections() {

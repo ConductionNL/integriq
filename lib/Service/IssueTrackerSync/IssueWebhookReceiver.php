@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * Parses a verified GitHub delivery, applies it with the stored configuration and logs what it
  * did, so the controller only gates, runs as the consumer's account and answers.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class IssueWebhookReceiver {
 	/**
@@ -38,7 +38,7 @@ final class IssueWebhookReceiver {
 	 * @param IssueSyncSettings $settings The stored configuration.
 	 * @param LoggerInterface   $logger   The logger.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(
 		private readonly GitHubIssueMapper $mapper,
@@ -58,7 +58,7 @@ final class IssueWebhookReceiver {
 	 *
 	 * @throws InvalidArgumentException When the body is not a GitHub event.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function parse(array $headers, string $body): ?TrackerEvent {
 		return $this->mapper->parseEvent(headers: $headers, body: $body);
@@ -71,7 +71,7 @@ final class IssueWebhookReceiver {
 	 *
 	 * @return InboundOutcome
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function apply(TrackerEvent $event): InboundOutcome {
 		$outcome = $this->sync->apply(event: $event, config: $this->settings->current());
@@ -92,7 +92,7 @@ final class IssueWebhookReceiver {
 	 *
 	 * @return array{status: int, data: array<string, mixed>} The HTTP status and the JSON body.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function answer(array $delivery, callable $deliver): array {
 		try {

@@ -35,7 +35,7 @@ use OCP\EventDispatcher\IEventListener;
  *
  * @template-implements IEventListener<Event>
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class IssueNoteWriteBackListener implements IEventListener {
 	/**
@@ -62,7 +62,7 @@ final class IssueNoteWriteBackListener implements IEventListener {
 	 *
 	 * @return void Nothing; the comment is written by the deferred job.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function handle(Event $event): void {
 		if ($event instanceof ObjectNoteAddedEvent === false || $event->getVisibility() !== self::PUBLIC_VISIBILITY) {

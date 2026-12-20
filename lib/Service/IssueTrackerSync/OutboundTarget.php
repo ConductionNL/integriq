@@ -23,7 +23,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
 /**
  * Carries the adapter and the configuration of a write-back together.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class OutboundTarget {
 	/**
@@ -32,7 +32,7 @@ final class OutboundTarget {
 	 * @param IssueTrackerAdapter $adapter The tracker.
 	 * @param IssueSyncConfig     $config  The configuration.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function __construct(
 		public readonly IssueTrackerAdapter $adapter,

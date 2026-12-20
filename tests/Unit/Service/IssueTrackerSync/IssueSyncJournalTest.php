@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  * REQ-ITS-009: the admin screen shows the last run with its counts, the conflicts with both values
  * and the unmapped logins; REQ-ITS-001: the administrator writes the configuration there.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 final class IssueSyncJournalTest extends TestCase {
 	use SyncStateDoubles;
@@ -161,7 +161,7 @@ final class IssueSyncJournalTest extends TestCase {
 	 * REQ-ITS-001 from the screen: the configuration is stored with unknown keys dropped and read
 	 * back as the sync reads it.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 *
 	 * @return void
 	 */

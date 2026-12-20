@@ -25,7 +25,7 @@ use RuntimeException;
 /**
  * The run stops here and resumes after `X-RateLimit-Reset`; the message says why (REQ-ITS-002).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  */
 final class RequestBudgetPaused extends RuntimeException {
 }//end class

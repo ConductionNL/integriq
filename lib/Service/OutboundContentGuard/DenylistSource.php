@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * Client and person names that must not leave the instance. They are kept in a register,
  * maintained by an administrator, never in code.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
  */
 interface DenylistSource {
 	/**
@@ -32,7 +32,7 @@ interface DenylistSource {
 	 *
 	 * @return list<array{name: string, type: string}> Each entry's type is `client_name` or `person_name`.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function entries(): array;
 }//end interface

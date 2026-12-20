@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * Turns `preg_match_all` offsets into hits, filtered by the rule's check on the matched
  * group; the value itself never leaves this helper.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
  */
 final class RegexHits {
 	/**
@@ -35,7 +35,7 @@ final class RegexHits {
 	 *
 	 * @return list<ContentHit>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function matches(MatchRule $rule, string $text): array {
 		$hits = [];
@@ -59,7 +59,7 @@ final class RegexHits {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function containsAny(string $haystack, array $needles): bool {
 		foreach ($needles as $needle) {

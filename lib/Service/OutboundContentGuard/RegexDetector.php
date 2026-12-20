@@ -23,7 +23,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
 /**
  * Holds the RegexHits helper every regex-based detector uses.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
  */
 abstract class RegexDetector implements ContentDetector {
 	/**
@@ -31,7 +31,7 @@ abstract class RegexDetector implements ContentDetector {
 	 *
 	 * @param RegexHits $regex Turns pattern matches into hits.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function __construct(
 		protected readonly RegexHits $regex=new RegexHits(),

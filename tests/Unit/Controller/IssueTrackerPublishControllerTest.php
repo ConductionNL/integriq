@@ -43,7 +43,7 @@ use ReflectionMethod;
 /**
  * Input checks, the admin gate and the answer shape.
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class IssueTrackerPublishControllerTest extends TestCase {
 	use SyncStateDoubles;

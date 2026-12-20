@@ -15,7 +15,7 @@ use OCA\Integriq\Service\IssueTrackerSync\IssueCaseFields;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
  */
 final class IssueCaseFieldsTest extends TestCase {
 

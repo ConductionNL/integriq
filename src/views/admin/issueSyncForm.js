@@ -6,7 +6,7 @@
  * (GET /api/issue-tracker/settings) to form rows and back, and the journal's
  * run lines to table rows.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 
 /** A run line with nothing in it, and no outcomes. */
@@ -26,7 +26,7 @@ const NOTHING_STORED = {
  *
  * @param {object|undefined} map Key to value.
  * @return {Array<{key: string, value: string}>} The rows.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function toRows(map) {
 	if (map === null || typeof map !== 'object' || Array.isArray(map)) {
@@ -43,7 +43,7 @@ export function toRows(map) {
  *
  * @param {Array<{key: string, value: string}>} rows The rows.
  * @return {object} Key to value.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function fromRows(rows) {
 	const pairs = rows.map((row) => [trimmed(row.key), trimmed(row.value)])
@@ -55,7 +55,7 @@ export function fromRows(rows) {
  *
  * @param {string|number|null|undefined} value The value.
  * @return {string} The text.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function trimmed(value) {
 	return String(value ?? '').trim()
@@ -66,7 +66,7 @@ export function trimmed(value) {
  *
  * @param {object|undefined} statusMap Status to `{state, state_reason}`.
  * @return {Array<{key: string, value: string}>} The rows.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 export function statusRows(statusMap) {
 	if (
@@ -87,7 +87,7 @@ export function statusRows(statusMap) {
  *
  * @param {Array<{key: string, value: string}>} rows The rows.
  * @return {object} Status to `{state, state_reason?}`.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 export function fromStatusRows(rows) {
 	const map = {}
@@ -103,7 +103,7 @@ export function fromStatusRows(rows) {
  *
  * @param {string} text The text.
  * @return {string[]} The repositories.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function repositoriesFrom(text) {
 	return String(text ?? '')
@@ -118,7 +118,7 @@ export function repositoriesFrom(text) {
  *
  * @param {object|null} lastRun The journal's `lastRun`.
  * @return {Array<object>} Rows of repository, result, fetched, created, updated, skipped and planned.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 export function runRows(lastRun) {
 	const repositories = lastRun?.repositories ?? {}
@@ -133,7 +133,7 @@ export function runRows(lastRun) {
  * @param {string} repository The repository.
  * @param {object} line The journal line, with its defaults filled in.
  * @return {object} The row.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 function runRow(repository, line) {
 	const { result, fetched } = line
@@ -146,7 +146,7 @@ function runRow(repository, line) {
  *
  * @param {object} form The form state.
  * @return {object} The configuration for PUT /api/issue-tracker/settings.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function configurationFrom(form) {
 	const configuration = {
@@ -167,7 +167,7 @@ export function configurationFrom(form) {
  * @param {object} configuration The configuration so far.
  * @param {object} form The form state.
  * @return {object} The configuration.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 function withOptional(configuration, form) {
 	const result = { ...configuration }
@@ -186,7 +186,7 @@ function withOptional(configuration, form) {
  *
  * @param {object} configuration The stored configuration.
  * @return {object} The form state.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 export function formFrom(configuration) {
 	const stored = { ...NOTHING_STORED, ...configuration }
@@ -208,7 +208,7 @@ export function formFrom(configuration) {
  *
  * @param {object} stored The stored configuration.
  * @return {object} adapter, register, schema and propertyDefinitions, where set.
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
  */
 function keptOf(stored) {
 	const keys = ['adapter', 'register', 'schema', 'propertyDefinitions']

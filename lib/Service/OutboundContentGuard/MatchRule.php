@@ -26,7 +26,7 @@ use Closure;
  * A value object, so a detector names its pattern once and RegexHits takes one argument
  * besides the text.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
  */
 final class MatchRule {
 	/**
@@ -37,7 +37,7 @@ final class MatchRule {
 	 * @param integer      $group   The group whose span is the hit.
 	 * @param Closure|null $accept  Keeps a match when it returns true for its Candidate.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function __construct(
 		public readonly string $pattern,
@@ -54,7 +54,7 @@ final class MatchRule {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function keeps(Candidate $candidate): bool {
 		return $this->accept === null || ($this->accept)($candidate) === true;

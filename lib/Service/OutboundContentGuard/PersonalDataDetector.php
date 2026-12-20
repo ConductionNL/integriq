@@ -26,7 +26,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * mod-97) keep false positives down; the context rules (a 9-digit case number opening
  * with a year, a phone-shaped date range) are the classifier's.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
  */
 final class PersonalDataDetector extends RegexDetector {
 	private const NINE_DIGITS = '/(?<!\d)(\d{9})(?!\d)/';
@@ -211,7 +211,7 @@ final class PersonalDataDetector extends RegexDetector {
 	 *
 	 * @return list<ContentHit>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
 	 */
 	public function find(string $text): array {
 		$hits = [];
@@ -245,7 +245,7 @@ final class PersonalDataDetector extends RegexDetector {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
 	 */
 	public static function elfproef(string $digits): bool {
 		if (preg_match('/^\d{9}$/', $digits) !== 1) {
@@ -340,7 +340,7 @@ final class PersonalDataDetector extends RegexDetector {
 	 *
 	 * @return bool
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
 	 */
 	public static function isIban(string $raw): bool {
 		$iban = strtoupper(str_replace(' ', '', $raw));
