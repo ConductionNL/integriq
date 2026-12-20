@@ -64,6 +64,13 @@ final class InboundIssueSyncTest extends TestCase {
 	private array $cache = [];
 
 	/**
+	 * The sync state's app-config values, shared by every sync a test builds.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $stateValues = [];
+
+	/**
 	 * Parse one recorded payload.
 	 *
 	 * @param string $event    The X-GitHub-Event header.
@@ -148,7 +155,7 @@ final class InboundIssueSyncTest extends TestCase {
 		$factory = $this->createMock(originalClassName: ICacheFactory::class);
 		$factory->method('createDistributed')->willReturn($cache);
 
-		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory), state: $this->syncState());
+		return new InboundIssueSync(store: $store, mapper: new IssueCaseMapper(), deliveries: new ProcessedDeliveries(cacheFactory: $factory), state: $this->syncState(values: $this->stateValues));
 	}//end sync()
 
 	/**
@@ -209,6 +216,47 @@ final class InboundIssueSyncTest extends TestCase {
 		$this->assertCount(expectedCount: 9, haystack: $this->cases[$first->caseId]['properties']);
 		$this->assertSame(expected: 'gesloten', actual: $this->property(case: $this->cases[$first->caseId], name: 'trackerStatus'));
 	}//end testALaterEventUpdatesTheSameCase()
+
+	/**
+	 * The `opened` webhook of an issue the sync just published, replayed between the create and
+	 * the save of the case's link, creates no second case; once the link is saved the next event
+	 * updates that one case (REQ-ITS-010, race between create and save).
+	 *
+	 * @return void
+	 */
+	public function testTheWebhookOfAJustPublishedIssueCreatesNoSecondCase(): void {
+		$sync = $this->sync();
+		// What CasePublisher records the moment GitHub answers the create.
+		$this->syncState(values: $this->stateValues)->recordPublishedCase(reference: 'github:example-org/example-repo#42', caseId: 'case-published');
+
+		$opened = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-opened'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::SKIPPED, actual: $opened->result);
+		$this->assertSame(expected: 'case-published', actual: $opened->caseId);
+		$this->assertSame(expected: [], actual: $this->cases, message: 'no second case');
+
+		// The runner's save lands: the case carries the link.
+		$this->cases['case-published'] = ['caseType' => 'conduction-issue', 'externalReference' => 'github:example-org/example-repo#42', 'properties' => []];
+		$closed = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.closed.json', delivery: 'd-closed'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::UPDATED, actual: $closed->result);
+		$this->assertSame(expected: 'case-published', actual: $closed->caseId);
+		$this->assertCount(expectedCount: 1, haystack: $this->cases);
+	}//end testTheWebhookOfAJustPublishedIssueCreatesNoSecondCase()
+
+	/**
+	 * An issue the sync did not publish still becomes a case: the marker is per issue.
+	 *
+	 * @return void
+	 */
+	public function testAnotherIssueIsNotHeldByAPublishedOne(): void {
+		$sync = $this->sync();
+		$this->syncState(values: $this->stateValues)->recordPublishedCase(reference: 'github:example-org/example-repo#7', caseId: 'case-published');
+
+		$outcome = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json'), config: $this->config());
+
+		$this->assertSame(expected: InboundOutcome::CREATED, actual: $outcome->result);
+	}//end testAnotherIssueIsNotHeldByAPublishedOne()
 
 	/**
 	 * An issue outside the scope is left alone.

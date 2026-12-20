@@ -41,6 +41,11 @@ final class IssueSyncState {
 	public const APP_CONFIG_PREFIX = 'issue_sync_state_';
 
 	/**
+	 * The app-config prefix of the case a just-published issue belongs to (REQ-ITS-010).
+	 */
+	public const PUBLISHED_CASE_PREFIX = 'issue_sync_published_case_';
+
+	/**
 	 * The fields both directions carry (IssueCaseFields), in the issue's names.
 	 */
 	public const FIELDS = ['title', 'body', 'labels'];
@@ -199,6 +204,41 @@ final class IssueSyncState {
 
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::keyOf(reference: $reference), (string) json_encode($hashes), lazy: true);
 	}//end record()
+
+	/**
+	 * Record that the issue was created from this case, the moment the tracker answers the create
+	 * and before the case is saved with its link. The inbound leg reads it so the issue's own
+	 * `opened` webhook, arriving between the two, does not become a second case.
+	 *
+	 * @param string $reference The new issue's reference.
+	 * @param string $caseId    The published case.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function recordPublishedCase(string $reference, string $caseId): void {
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::PUBLISHED_CASE_PREFIX.sha1($reference), $caseId, lazy: true);
+	}//end recordPublishedCase()
+
+	/**
+	 * The case an issue was published from, or null for an issue the sync did not create.
+	 *
+	 * @param string $reference The issue reference.
+	 *
+	 * @return string|null The case id.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function publishedCase(string $reference): ?string {
+		$caseId = $this->appConfig->getValueString(AppIdentity::APP_ID, self::PUBLISHED_CASE_PREFIX.sha1($reference), '', lazy: true);
+
+		if ($caseId === '') {
+			return null;
+		}
+
+		return $caseId;
+	}//end publishedCase()
 
 	/**
 	 * Put a lost value on the case's audit trail.

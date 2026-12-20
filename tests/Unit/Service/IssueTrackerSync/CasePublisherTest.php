@@ -37,6 +37,7 @@ use OCA\Integriq\Service\IssueTrackerSync\RequestBudget;
 use OCA\Integriq\Service\OutboundContentGuard\DenylistSource;
 use OCA\Integriq\Service\OutboundContentGuard\OutboundContentGuard;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IConfig;
@@ -139,6 +140,7 @@ final class CasePublisherTest extends TestCase {
 		$this->assertSame(expected: ['bug'], actual: $json['labels']);
 		$this->assertStringContainsString(needle: 'Imported from EX-1.', haystack: $json['body']);
 		$this->assertNotSame(expected: [], actual: $this->stateValues, message: 'the hashes of what was written are recorded');
+		$this->assertSame(expected: 'c-1', actual: $this->syncState(values: $this->stateValues)->publishedCase(reference: 'github:example-org/example-repo#7'), message: 'the issue is tied to its case before the link is saved');
 
 		$again = $this->publisher()->publish(target: $this->target(), candidate: self::candidate(values: ['reference' => $outcome['reference']]));
 		$this->assertSame(expected: [CasePublisher::SKIPPED, 'already linked'], actual: [$again['outcome'], $again['reason']]);
@@ -241,7 +243,7 @@ final class CasePublisherTest extends TestCase {
 		foreach (['{}', '{"repositories": ["example-org/example-repo"]}'] as $json) {
 			$appConfig = $this->createMock(originalClassName: IAppConfig::class);
 			$appConfig->method('getValueString')->willReturn($json);
-			$runner = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects);
+			$runner = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects, notes: $this->createMock(originalClassName: NoteReaderInterface::class));
 
 			$this->assertSame(expected: [], actual: $runner->run(caseIds: ['c-1']), message: $json);
 		}
@@ -279,15 +281,17 @@ final class CasePublisherTest extends TestCase {
 		};
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
-		$sent = [];
-		$http = $this->createMock(originalClassName: ClientInterface::class);
+		$sent   = [];
+		$bodies = [];
+		$http   = $this->createMock(originalClassName: ClientInterface::class);
 		$http->method('request')->willReturnCallback(
-			static function (string $method, string $url, array $options) use (&$sent): Response {
+			static function (string $method, string $url, array $options) use (&$sent, &$bodies): Response {
 				if (str_ends_with($url, '/access_tokens') === true) {
 					return new Response(status: 201, body: (string) json_encode(['token' => 'inst-token', 'expires_at' => gmdate('Y-m-d\TH:i:s\Z', (time() + 3600))]));
 				}
 
 				$sent[] = [$method, $url, $options['headers']['Authorization'] ?? null];
+				$bodies[] = (string) ($options['json']['body'] ?? '');
 				return new Response(status: 201, body: '{"number": 7, "html_url": "https://github.com/example-org/example-repo/issues/7", "state": "open"}');
 			}
 		);
@@ -315,13 +319,27 @@ final class CasePublisherTest extends TestCase {
 		$appConfig->method('getValueString')->willReturn('{"repositories": ["example-org/example-repo"], "credentialId": "cred-1"}');
 		$logger   = $this->createMock(originalClassName: LoggerInterface::class);
 		$adapters = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $container), logger: $logger);
-		$runner   = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects);
+		$notes    = $this->createMock(originalClassName: NoteReaderInterface::class);
+		$notes->method('getNotesForObject')->willReturnCallback(
+			static fn (string $objectUuid): array => $objectUuid !== 'c-1' ? [] : [
+				['message' => 'Second, public.', 'actorDisplayName' => 'Bea', 'createdAt' => '2026-12-02T10:00:00+00:00', 'visibility' => 'public'],
+				['message' => 'Internal: client name here.', 'actorDisplayName' => 'Bea', 'createdAt' => '2026-12-01T12:00:00+00:00', 'visibility' => 'internal'],
+				['message' => 'First, public.', 'actorId' => 'ann', 'createdAt' => '2026-12-01T09:00:00+00:00', 'visibility' => 'public'],
+				['message' => '  ', 'actorDisplayName' => 'Bea', 'createdAt' => '2026-12-03T09:00:00+00:00', 'visibility' => 'public'],
+			]
+		);
+		$runner   = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects, notes: $notes);
 
 		$outcomes = $runner->run(caseIds: ['c-1', 'c-2'], http: $http);
 
 		$this->assertSame(expected: [CasePublisher::PUBLISHED, CasePublisher::NEEDS_REVIEW], actual: array_column($outcomes, 'outcome'));
 		$this->assertSame(expected: [['POST', 'https://api.github.com/repos/example-org/example-repo/issues', 'Bearer inst-token']], actual: $sent);
 		$this->assertSame(expected: 'github:example-org/example-repo#7', actual: $saved['c-1']['externalReference']);
+		// The case's public notes are folded into the body oldest first; an internal or empty note is not.
+		$this->assertStringContainsString(needle: '2 earlier comments', haystack: $bodies[0]);
+		$this->assertLessThan(expected: strpos($bodies[0], 'Second, public.'), actual: strpos($bodies[0], 'First, public.'));
+		$this->assertStringContainsString(needle: '**ann**', haystack: $bodies[0]);
+		$this->assertStringNotContainsString(needle: 'Internal', haystack: $bodies[0]);
 		$review = array_column($saved['c-2']['properties'], 'value', 'name');
 		$this->assertSame(expected: 'review-nodig', actual: $review['publicatieStatus']);
 		$this->assertSame(expected: 'BSN [REDACTED:bsn]', actual: $review['publicatieVoorstel']['body']);

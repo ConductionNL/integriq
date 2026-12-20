@@ -186,6 +186,7 @@ final class CasePublisher {
 		$issue     = $target->adapter->create(repository: $repository, fields: $write['fields']);
 		$reference = $target->config->adapter.':'.strtolower($issue->repository).'#'.$issue->number;
 		$this->state->record(reference: $reference, values: array_intersect_key($write['fields'], array_flip(IssueSyncState::FIELDS)));
+		$this->state->recordPublishedCase(reference: $reference, caseId: (string) $write['caseId']);
 
 		return $outcome + ['outcome' => self::PUBLISHED, 'number' => $issue->number, 'url' => $issue->url, 'reference' => $reference];
 	}//end create()
