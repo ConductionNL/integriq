@@ -20,8 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use GuzzleHttp\Client;
-use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
+use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -42,14 +41,14 @@ final class GitHubAppConnectionController extends Controller {
 	 *
 	 * @param string                   $appName The app name.
 	 * @param IRequest                 $request The request.
-	 * @param GitHubAppConnectionCheck $check   The connection test.
+	 * @param GitHubAppConnection      $connection The GitHub App connection.
 	 *
 	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
 	public function __construct(
 		string $appName,
 		IRequest $request,
-		private readonly GitHubAppConnectionCheck $check,
+		private readonly GitHubAppConnection $connection,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -69,6 +68,6 @@ final class GitHubAppConnectionController extends Controller {
 			return new JSONResponse(['message' => 'credentialId is required'], Http::STATUS_BAD_REQUEST);
 		}
 
-		return new JSONResponse($this->check->check(credentialId: trim($credentialId), http: new Client(['timeout' => 30])));
+		return new JSONResponse($this->connection->test(credentialId: trim($credentialId)));
 	}//end test()
 }//end class

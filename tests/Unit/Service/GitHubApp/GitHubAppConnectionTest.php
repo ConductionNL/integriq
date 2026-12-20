@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\GitHubApp;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
 use OCA\Integriq\Controller\GitHubAppConnectionController;
+use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\GitHubApp\GitHubAppPermissions;
@@ -117,7 +118,7 @@ final class GitHubAppConnectionTest extends TestCase {
 		$result = $this->check(installation: null, calls: $calls);
 
 		$this->assertSame(
-			expected: ['ok' => false, 'step' => 'installation', 'message' => 'GitHub answered HTTP 404 at step installation.'],
+			expected: ['ok' => false, 'step' => 'installation', 'message' => 'GitHub answered HTTP 404.'],
 			actual: $result
 		);
 		$this->assertCount(expectedCount: 2, haystack: $calls);
@@ -171,8 +172,9 @@ final class GitHubAppConnectionTest extends TestCase {
 	 */
 	public function testTheEndpointNeedsACredentialId(): void {
 		$reader     = new GitHubAppCredentialReader(container: $this->container(secret: new RuntimeException('detail')));
-		$check      = new GitHubAppConnectionCheck(credentials: $reader);
-		$controller = new GitHubAppConnectionController(appName: 'integriq', request: $this->createMock(originalClassName: IRequest::class), check: $check);
+		$connection = new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: $reader));
+		$request    = $this->createMock(originalClassName: IRequest::class);
+		$controller = new GitHubAppConnectionController(appName: 'integriq', request: $request, connection: $connection);
 
 		$this->assertSame(expected: 400, actual: $controller->test(credentialId: ' ')->getStatus());
 		$answer = $controller->test(credentialId: 'conn-1')->getData();

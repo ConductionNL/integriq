@@ -101,18 +101,27 @@ export function warningLines(warnings) {
 }
 
 /**
- * What to check when a step failed.
+ * What to check when the credential could not be read.
  *
- * @param {string} step The failed step.
  * @return {string} The hint.
  * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
-export function stepHint(step) {
-	const hints = {
-		credential: t(
-			'integriq',
-			'Check that the credential exists, is inject-only, is allowed for integriq and holds the App id, installation id and private key.',
-		),
+function credentialHint() {
+	return t(
+		'integriq',
+		'Check that the credential exists, is inject-only, is allowed for integriq and holds the App id, installation id and private key.',
+	)
+}
+
+/**
+ * What to check per failed step, for the steps with a hint of their own.
+ *
+ * @return {object} step => hint.
+ * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ */
+function stepHints() {
+	return {
+		credential: credentialHint(),
 		app: t(
 			'integriq',
 			'Check that the App id belongs to the App whose private key you stored.',
@@ -122,8 +131,18 @@ export function stepHint(step) {
 			'Check the installation id and that the App is still installed.',
 		),
 	}
+}
+
+/**
+ * What to check when a step failed.
+ *
+ * @param {string} step The failed step.
+ * @return {string} The hint.
+ * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ */
+export function stepHint(step) {
 	return (
-		hints[step]
+		stepHints()[step]
 		|| t(
 			'integriq',
 			'Check that the installation is not suspended and that GitHub is reachable from this server.',
