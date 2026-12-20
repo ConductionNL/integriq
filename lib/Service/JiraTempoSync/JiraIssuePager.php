@@ -62,55 +62,72 @@ final class JiraIssuePager {
 	/**
 	 * Read every issue the JQL selects.
 	 *
-	 * @param string       $jql    The JQL, ordered by `updated` ascending.
-	 * @param list<string> $fields The fields to read; `*all` when empty.
-	 * @param string|null  $cursor The stored cursor, kept when nothing newer is read.
-	 * @param string       $expand What Jira expands on every issue (`changelog` for the status history), or ''.
+	 * @param string                                                          $jql     The JQL, ordered by `updated` ascending.
+	 * @param array{fields?: list<string>, cursor?: string|null, expand?: string} $options The fields to read (`*all` when empty),
+	 *                                                                                  the stored cursor (kept when nothing newer is
+	 *                                                                                  read) and what Jira expands on every issue
+	 *                                                                                  (`changelog` for the status history).
 	 *
 	 * @return PagedRead The read.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function fetch(string $jql, array $fields, ?string $cursor, string $expand=''): PagedRead {
-		$items = [];
-		$token = null;
-		$calls = 0;
-		$wants = '*all';
-		if ($fields !== []) {
-			$wants = implode(',', $fields);
-		}
-
-		$query = ['jql' => $jql, 'maxResults' => self::PAGE_SIZE, 'fields' => $wants];
-		if ($expand !== '') {
-			$query['expand'] = $expand;
-		}
-
-		while ($calls < $this->maxPages) {
-			$page = $query;
-			if ($token !== null) {
-				$page['nextPageToken'] = $token;
-			}
-
-			$answer = $this->reader->get(slug: self::SOURCE, endpoint: self::ENDPOINT, query: $page);
-			$calls++;
+	public function fetch(string $jql, array $options=[]): PagedRead {
+		$cursor = ($options['cursor'] ?? null);
+		$query  = $this->query(jql: $jql, options: $options);
+		$items  = [];
+		$token  = null;
+		for ($calls = 1; $calls <= $this->maxPages; $calls++) {
+			$answer = $this->reader->get(slug: self::SOURCE, endpoint: self::ENDPOINT, query: $query + array_filter(['nextPageToken' => $token]));
 			if ($answer['error'] !== '') {
 				return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, retryAfter: $answer['retryAfter'], error: $answer['error']);
 			}
 
-			foreach ((array)($answer['body']['issues'] ?? []) as $issue) {
-				if (is_array($issue) === true) {
-					$items[] = $issue;
-				}
-			}
-
+			array_push($items, ...self::issues(body: $answer['body']));
 			$token = self::nextToken(body: $answer['body']);
 			if ($token === null) {
 				return new PagedRead(items: $items, complete: true, cursor: self::latest(items: $items, cursor: $cursor), calls: $calls);
 			}
-		}//end while
+		}
 
-		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, error: 'The page cap was reached; the next run continues.');
+		$capped = 'The page cap was reached; the next run continues.';
+
+		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $this->maxPages, error: $capped);
 	}//end fetch()
+
+	/**
+	 * The search query of every page.
+	 *
+	 * @param string                                       $jql     The JQL.
+	 * @param array{fields?: list<string>, expand?: string} $options The fields and the expansion.
+	 *
+	 * @return array<string, int|string> The query.
+	 */
+	private function query(string $jql, array $options): array {
+		$fields = ($options['fields'] ?? []);
+		$query  = ['jql' => $jql, 'maxResults' => self::PAGE_SIZE, 'fields' => '*all'];
+		if ($fields !== []) {
+			$query['fields'] = implode(',', $fields);
+		}
+
+		$expand = (string) ($options['expand'] ?? '');
+		if ($expand !== '') {
+			$query['expand'] = $expand;
+		}
+
+		return $query;
+	}//end query()
+
+	/**
+	 * The issues of one page.
+	 *
+	 * @param array<string, mixed> $body The page.
+	 *
+	 * @return list<array<string, mixed>> The issues.
+	 */
+	private static function issues(array $body): array {
+		return array_values(array_filter((array)($body['issues'] ?? []), 'is_array'));
+	}//end issues()
 
 	/**
 	 * The token of the next page, or null on the last page.

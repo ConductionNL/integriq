@@ -130,7 +130,7 @@ class JiraCaseStatusTest extends TestCase {
 		self::assertSame(expected: $fixture['statusHistory'], actual: $case['statusHistory']);
 
 		$reader = new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: ['issues' => [], 'isLast' => true])]);
-		(new JiraIssuePager(reader: $reader))->fetch(jql: 'id = 10001', fields: [], cursor: null, expand: 'changelog');
+		(new JiraIssuePager(reader: $reader))->fetch(jql: 'id = 10001', options: ['expand' => 'changelog']);
 
 		self::assertSame(expected: 'changelog', actual: $reader->calls[0]['query']['expand']);
 	}//end testTheCaseCarriesTheStatusAndThePagerExpandsTheChangelog()

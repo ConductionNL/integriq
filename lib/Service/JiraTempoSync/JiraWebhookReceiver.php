@@ -147,7 +147,7 @@ final class JiraWebhookReceiver {
 	 * @return array{status: int, outcome: string} The HTTP status and the outcome.
 	 */
 	private function reread(array $settings, string $issueId, bool $dryRun, bool $comments): array {
-		$read = (new JiraIssuePager(reader: $this->reader, maxPages: 1))->fetch(jql: 'id = ' . $issueId, fields: [], cursor: null, expand: 'changelog');
+		$read = (new JiraIssuePager(reader: $this->reader, maxPages: 1))->fetch(jql: 'id = ' . $issueId, options: ['expand' => 'changelog']);
 		if ($read->complete === false) {
 			return ['status' => 503, 'outcome' => 'jira-unreadable'];
 		}

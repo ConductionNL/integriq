@@ -80,11 +80,10 @@ final class CrmSync {
 			cursor: $cursor,
 			scope: ['projects' => $projects, 'timeZone' => (string)($settings['timeZone'] ?? 'Europe/Amsterdam')]
 		);
-		$changed  = $pager->fetch(jql: $jql, fields: [], cursor: $cursor);
+		$changed  = $pager->fetch(jql: $jql, options: ['cursor' => $cursor]);
 		$lookups  = $pager->fetch(
 			jql: 'project in (' . implode(', ', $projects) . ') AND issuetype in ("Epic", "Sales Kanaal") ORDER BY key ASC',
-			fields: ['summary', 'issuetype'],
-			cursor: null
+			options: ['fields' => ['summary', 'issuetype']]
 		);
 		$writable = (new JiraRestriction())->split(issues: $changed->items);
 		$accounts = $this->accounts();

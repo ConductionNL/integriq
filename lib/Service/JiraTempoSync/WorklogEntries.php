@@ -103,7 +103,7 @@ final class WorklogEntries {
 		$missing = array_unique(array_filter($ids, static fn (string $id): bool => preg_match('/^\d+$/', $id) === 1 && isset($issueKeys[$id]) === false));
 		$pager   = new JiraIssuePager(reader: $this->reader);
 		foreach (array_chunk(array_values($missing), self::KEY_LOOKUP_CHUNK) as $chunk) {
-			$read = $pager->fetch(jql: 'id in (' . implode(', ', $chunk) . ')', fields: ['key'], cursor: null);
+			$read = $pager->fetch(jql: 'id in (' . implode(', ', $chunk) . ')', options: ['fields' => ['key']]);
 			foreach ($read->items as $issue) {
 				$issueKeys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
 			}

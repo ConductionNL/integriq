@@ -70,7 +70,7 @@ final class TempoWorklogPager {
 	public function fetch(?string $cursor): PagedRead {
 		$query = ['updatedFrom' => (new SyncCursor())->tempoFrom(cursor: $cursor)];
 
-		return $this->pages(endpoint: self::ENDPOINT, query: $query, cursor: $cursor);
+		return $this->pages(request: ['endpoint' => self::ENDPOINT, 'query' => $query, 'cursor' => $cursor]);
 	}//end fetch()
 
 	/**
@@ -83,7 +83,7 @@ final class TempoWorklogPager {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function fetchAll(string $today): PagedRead {
-		return $this->pages(endpoint: self::ENDPOINT, query: ['from' => '1970-01-01', 'to' => $today], cursor: null);
+		return $this->pages(request: ['endpoint' => self::ENDPOINT, 'query' => ['from' => '1970-01-01', 'to' => $today], 'cursor' => null]);
 	}//end fetchAll()
 
 	/**
@@ -99,46 +99,51 @@ final class TempoWorklogPager {
 	public function fetchUserYear(string $accountId, int $year): PagedRead {
 		$query = ['from' => sprintf('%04d-01-01', $year), 'to' => sprintf('%04d-12-31', $year)];
 
-		return $this->pages(endpoint: self::ENDPOINT . '/user/' . rawurlencode($accountId), query: $query, cursor: null);
+		return $this->pages(request: ['endpoint' => self::ENDPOINT . '/user/' . rawurlencode($accountId), 'query' => $query, 'cursor' => null]);
 	}//end fetchUserYear()
 
 	/**
 	 * Page an endpoint by offset while `metadata.next` is set.
 	 *
-	 * @param string               $endpoint The endpoint.
-	 * @param array<string, mixed> $query    The selection.
-	 * @param string|null          $cursor   The stored cursor.
+	 * @param array{endpoint: string, query: array<string, mixed>, cursor: string|null} $request The endpoint, the selection and the stored cursor.
 	 *
 	 * @return PagedRead The read.
 	 */
-	private function pages(string $endpoint, array $query, ?string $cursor): PagedRead {
+	private function pages(array $request): PagedRead {
+		$cursor = $request['cursor'];
 		$items  = [];
-		$calls  = 0;
-		$offset = 0;
-
-		while ($calls < $this->maxPages) {
-			$answer = $this->reader->get(
-				slug: self::SOURCE,
-				endpoint: $endpoint,
-				query: $query + ['limit' => self::PAGE_SIZE, 'offset' => $offset]
-			);
-			$calls++;
+		for ($calls = 1; $calls <= $this->maxPages; $calls++) {
+			$query  = $request['query'] + ['limit' => self::PAGE_SIZE, 'offset' => count($items)];
+			$answer = $this->reader->get(slug: self::SOURCE, endpoint: $request['endpoint'], query: $query);
 			if ($answer['error'] !== '') {
 				return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, retryAfter: $answer['retryAfter'], error: $answer['error']);
 			}
 
 			$results = array_values(array_filter((array)($answer['body']['results'] ?? []), 'is_array'));
 			array_push($items, ...$results);
-			$offset += count($results);
-
-			$next = ($answer['body']['metadata']['next'] ?? null);
-			if (is_string($next) === false || $next === '' || $results === []) {
+			if (self::last(body: $answer['body'], results: $results) === true) {
 				return new PagedRead(items: $items, complete: true, cursor: self::latest(items: $items, cursor: $cursor), calls: $calls);
 			}
-		}//end while
+		}
 
-		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, error: 'The page cap was reached; the next run continues.');
+		$capped = 'The page cap was reached; the next run continues.';
+
+		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $this->maxPages, error: $capped);
 	}//end pages()
+
+	/**
+	 * Whether a page is the last: no next link, or nothing on it.
+	 *
+	 * @param array<string, mixed>       $body    The page.
+	 * @param list<array<string, mixed>> $results Its worklogs.
+	 *
+	 * @return bool True on the last page.
+	 */
+	private static function last(array $body, array $results): bool {
+		$next = ($body['metadata']['next'] ?? null);
+
+		return is_string($next) === false || $next === '' || $results === [];
+	}//end last()
 
 	/**
 	 * The latest `updatedAt` of the worklogs read.

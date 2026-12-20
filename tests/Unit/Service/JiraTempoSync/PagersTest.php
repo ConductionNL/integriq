@@ -45,7 +45,7 @@ class PagersTest extends TestCase {
 		);
 
 		$jql  = 'updated >= "2026/12/20 09:59" ORDER BY updated ASC';
-		$read = (new JiraIssuePager(reader: $reader))->fetch(jql: $jql, fields: ['summary', 'updated'], cursor: '2026-12-20T09:00:00+00:00');
+		$read = (new JiraIssuePager(reader: $reader))->fetch(jql: $jql, options: ['fields' => ['summary', 'updated'], 'cursor' => '2026-12-20T09:00:00+00:00']);
 
 		self::assertTrue(condition: $read->complete);
 		self::assertCount(expectedCount: 2, haystack: $read->items);
@@ -71,7 +71,7 @@ class PagersTest extends TestCase {
 			]
 		);
 
-		$read = (new JiraIssuePager(reader: $reader))->fetch(jql: 'x', fields: [], cursor: '2026-12-01T00:00:00+00:00');
+		$read = (new JiraIssuePager(reader: $reader))->fetch(jql: 'x', options: ['cursor' => '2026-12-01T00:00:00+00:00']);
 
 		self::assertFalse(condition: $read->complete);
 		self::assertSame(expected: '2026-12-01T00:00:00+00:00', actual: $read->cursor);
@@ -89,7 +89,7 @@ class PagersTest extends TestCase {
 		$page   = ScriptedSourceReader::ok(body: ['issues' => [self::issue(id: '1', updated: '2026-12-20T10:00:00.000+0100')], 'nextPageToken' => 'more']);
 		$reader = new ScriptedSourceReader(answers: [$page, $page, $page]);
 
-		$read = (new JiraIssuePager(reader: $reader, maxPages: 2))->fetch(jql: 'x', fields: [], cursor: null);
+		$read = (new JiraIssuePager(reader: $reader, maxPages: 2))->fetch(jql: 'x');
 
 		self::assertFalse(condition: $read->complete);
 		self::assertNull(actual: $read->cursor);
