@@ -505,11 +505,7 @@ class SynchronizationFlowGenerator implements SynchronizationFlowGeneratorInterf
 			[
 				'id' => 'map',
 				'type' => FlowNodeIds::APPLY_MAPPING,
-				'config' => [
-					'mapping' => $mappingId,
-					'input' => self::KEY_SOURCE,
-					'output' => self::KEY_TARGET,
-				],
+				'config' => ['mapping' => $mappingId, 'input' => self::KEY_SOURCE, 'output' => self::KEY_TARGET],
 			],
 		];
 

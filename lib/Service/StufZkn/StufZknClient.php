@@ -407,11 +407,7 @@ class StufZknClient implements StufZknProviderInterface {
 	private function unsentFailure(StufZknProviderException $exception, float $started): array {
 		$message = $exception->getMessage();
 		if ($exception->getPrevious() === null) {
-			// Refused before sending: no address or no usable credential.
-			return $this->transmitFailure(
-				fout: ['code' => 'TRANSPORT_CONFIGURATION', 'omschrijving' => 'The source cannot send', 'details' => $message, 'kind' => 'permanent'],
-				durationMs: 0
-			);
+			return $this->refusedBeforeSending(message: $message);
 		}
 
 		return $this->transmitFailure(
@@ -420,6 +416,21 @@ class StufZknClient implements StufZknProviderInterface {
 		);
 
 	}//end unsentFailure()
+
+	/**
+	 * Refused before sending: no address or no usable credential. Permanent, no duration.
+	 *
+	 * @param string $message Why the source cannot send.
+	 *
+	 * @return array<string, mixed> The transmit failure.
+	 */
+	private function refusedBeforeSending(string $message): array {
+		return $this->transmitFailure(
+			fout: ['code' => 'TRANSPORT_CONFIGURATION', 'omschrijving' => 'The source cannot send', 'details' => $message, 'kind' => 'permanent'],
+			durationMs: 0
+		);
+
+	}//end refusedBeforeSending()
 
 	/**
 	 * TIMEOUT when the transport message says the request timed out, else NETWORK.
@@ -517,11 +528,7 @@ class StufZknClient implements StufZknProviderInterface {
 	 * @throws StufZknProviderException When token mode has no usable token.
 	 */
 	private function soapRequestOptions(SoapCall $call, bool $useMtls): array {
-		$headers = [
-			'Content-Type' => 'text/xml; charset=utf-8',
-			'SOAPAction' => $call->soapAction,
-			'Accept' => 'text/xml, application/soap+xml',
-		];
+		$headers = ['Content-Type' => 'text/xml; charset=utf-8', 'SOAPAction' => $call->soapAction, 'Accept' => 'text/xml, application/soap+xml'];
 		if ($useMtls === false && ($call->sourceConfiguration['authentication']['mode'] ?? 'token') !== 'wsse') {
 			$headers['Authorization'] = $this->buildAuthorizationHeader(sourceConfiguration: $call->sourceConfiguration);
 		}

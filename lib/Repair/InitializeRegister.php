@@ -128,10 +128,7 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 			return $this->container->get('OCA\\OpenRegister\\Service\\ConfigurationService');
 		} catch (\Throwable $e) {
 			$output->warning('Integriq: could not resolve OR ConfigurationService: ' . $e->getMessage());
-			$this->logger->error(
-				'Integriq: ConfigurationService resolution failed',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->error('Integriq: ConfigurationService resolution failed', ['exception' => $e->getMessage()]);
 			return null;
 		}
 

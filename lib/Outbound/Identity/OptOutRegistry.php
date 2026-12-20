@@ -230,12 +230,7 @@ class OptOutRegistry implements OptOutRegistryInterface {
 		);
 		$decision = $decisions[$address];
 
-		return [
-			'send' => $decision['send'],
-			'overridden' => $decision['overridden'],
-			'reason' => $decision['reason'],
-			'code' => $decision['code'],
-		];
+		return ['send' => $decision['send'], 'overridden' => $decision['overridden'], 'reason' => $decision['reason'], 'code' => $decision['code']];
 
 	}//end decide()
 

@@ -341,9 +341,7 @@ class RodService implements RodServiceInterface {
 
 		$provider->send(sourceConfiguration: $configuration, berichtsoort: $berichtsoort, kenmerk: $kenmerk, envelopeXml: $envelopeXml);
 
-		$data['status'] = 'sent';
-		$data['error'] = null;
-		$data['syncedAt'] = (new DateTime())->format('c');
+		$data = $this->markedSent(data: $data);
 
 		$this->objectService->saveObject(
 			object: $data,
@@ -352,6 +350,22 @@ class RodService implements RodServiceInterface {
 		);
 
 	}//end retryOne()
+
+	/**
+	 * A message record marked as sent now, with its error cleared.
+	 *
+	 * @param array<string,mixed> $data The message record.
+	 *
+	 * @return array<string,mixed> The record as sent.
+	 */
+	private function markedSent(array $data): array {
+		$data['status'] = 'sent';
+		$data['error'] = null;
+		$data['syncedAt'] = (new DateTime())->format('c');
+
+		return $data;
+
+	}//end markedSent()
 
 	/**
 	 * Resolve the single active ROD source (`type=rod`, `isEnabled=true`).

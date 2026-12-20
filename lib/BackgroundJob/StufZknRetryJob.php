@@ -56,6 +56,10 @@ class StufZknRetryJob extends TimedJob {
 	/**
 	 * StufZknRetryJob constructor.
 	 *
+	 * Retries are not strictly time-sensitive.
+	 *
+	 * Only one sweep at a time to avoid double-retrying the same row.
+	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param StufZknSyncServiceInterface $syncService The StUF-ZKN sync service.
 	 * @param LoggerInterface $logger Logger for sweep outcomes and containment.
@@ -71,10 +75,8 @@ class StufZknRetryJob extends TimedJob {
 
 		$this->setInterval(seconds: self::DEFAULT_INTERVAL);
 
-		// Retries are not strictly time-sensitive.
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// Only one sweep at a time to avoid double-retrying the same row.
 		$this->setAllowParallelRuns(allow: false);
 
 	}//end __construct()

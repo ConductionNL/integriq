@@ -118,11 +118,7 @@ class TablesOcsClient implements TablesClientInterface {
 	 * @spec openspec/specs/tables-bridge/spec.md#requirement-nextcloud-table-as-a-synchronization-source-req-002
 	 */
 	public function listColumns(ObjectEntity $source, int $tableId): array {
-		$body = $this->dispatch(
-			source: $source,
-			endpoint: self::BASE_PATH . "/tables/{$tableId}/columns",
-			method: 'GET'
-		);
+		$body = $this->dispatch(source: $source, endpoint: self::BASE_PATH . "/tables/{$tableId}/columns", method: 'GET');
 
 		$columns = [];
 		foreach (OcsPayload::asArray(value: $body) as $column) {

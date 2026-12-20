@@ -259,14 +259,7 @@ class EventService implements EventServiceInterface {
 	 */
 	public function hasActiveSubscriptions(): bool {
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'event_subscription',
-					'status' => 'active',
-				],
-				'limit' => 1,
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'event_subscription', 'status' => 'active', ], 'limit' => 1],
 			// System context: see processEvent(). The gate runs in sessionless
 			// listeners too, and must not report "no subscriptions" there.
 			_rbac: false,
@@ -394,13 +387,7 @@ class EventService implements EventServiceInterface {
 		// raise an event is decided where it is raised, not here, the same way
 		// emitCloudEvent() saves the event in system context (#2224).
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'event_subscription',
-					'status' => 'active',
-				],
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'event_subscription', 'status' => 'active', ]],
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -1088,17 +1075,8 @@ class EventService implements EventServiceInterface {
 			$this->egressGuard->assertAllowed(url: (string)($subscriptionData['sink'] ?? ''));
 		} catch (EgressRefusedException $exception) {
 			$reason = 'Sink refused by the egress guard: ' . $exception->getMessage();
-			$this->logger->warning(
-				'[EventService] ' . $reason,
-				['subscription' => ($message->getObject()['subscription'] ?? null)]
-			);
-			$this->recordFailure(
-				message: $message,
-				error: $reason,
-				statusCode: null,
-				retryAfter: null,
-				retryPolicy: ['maxRetries' => 0]
-			);
+			$this->logger->warning('[EventService] ' . $reason, ['subscription' => ($message->getObject()['subscription'] ?? null)]);
+			$this->recordFailure(message: $message, error: $reason, statusCode: null, retryAfter: null, retryPolicy: ['maxRetries' => 0]);
 
 			return $reason;
 		}
@@ -1483,6 +1461,9 @@ class EventService implements EventServiceInterface {
 	 * `_rbac: false` one (ocon#215, openregister#389/#429). `_render: false`
 	 * is what actually preserves it; see the note on deliverMessage().
 	 *
+	 * `$subscriptionId` holds the message's `subscription` uuid FK; the `(string)` cast is
+	 * defensive (find() signs for a string $id).
+	 *
 	 * @param ObjectEntity $message The message being dispatched.
 	 *
 	 * @return ObjectEntity|null The subscription, or null when the message names none that exists.
@@ -1495,8 +1476,6 @@ class EventService implements EventServiceInterface {
 			return null;
 		}
 
-		// `$subscriptionId` holds the message's `subscription` uuid FK; the
-		// `(string)` cast is defensive (find() signs for a string $id).
 		return $this->objectService->find(
 			id: (string)$subscriptionId,
 			options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription', render: false),
@@ -1521,10 +1500,7 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function dispatchSynchronizationAction(ActionDelivery $delivery): bool {
-		$synchronization = $this->findActionTarget(
-			id: (string)($delivery->action['synchronizationId'] ?? ''),
-			schema: 'synchronization'
-		);
+		$synchronization = $this->findActionTarget(id: (string)($delivery->action['synchronizationId'] ?? ''), schema: 'synchronization');
 		if ($synchronization === null) {
 			return $this->failAction(delivery: $delivery, error: 'synchronization not found');
 		}
@@ -3160,6 +3136,9 @@ class EventService implements EventServiceInterface {
 	 * {@see dispatchDeliveryConcluded} — ordinary CloudEvent traffic carries
 	 * no `data.delivery` and never produces one.
 	 *
+	 * The route to a Source of its own is integriq's own subscription, made the first time it is
+	 * needed.
+	 *
 	 * @param DeliveryRequestedEvent $request The typed cross-app delivery request.
 	 *
 	 * A payload that names a personal `recipient` (a string, or `{address,
@@ -3185,7 +3164,6 @@ class EventService implements EventServiceInterface {
 		}
 
 		if (RequestedSourceRoute::namesTarget(payload: $run->payload) === true) {
-			// The route to a Source of its own is integriq's own subscription, made the first time it is needed.
 			$this->requestedSources()->ensureSubscription();
 		}
 
@@ -3426,10 +3404,7 @@ class EventService implements EventServiceInterface {
 			return $selection;
 		}
 
-		$asked = array_filter(
-			$request->getRecipientDecision(),
-			static fn (mixed $part): bool => (is_array($part) === true && $part !== [])
-		);
+		$asked = array_filter($request->getRecipientDecision(), static fn (mixed $part): bool => (is_array($part) === true && $part !== []));
 		if ($asked !== []) {
 			throw new RuntimeException('The delivery request carries a recipient decision that was not resolved; nothing was sent.');
 		}

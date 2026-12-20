@@ -156,26 +156,51 @@ class PublicationRegimeReadAcross {
 	 * @param array<string,mixed> $data   The row.
 	 *
 	 * @return bool Whether it was saved.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite and RegisterSave are the shared system-write helpers
 	 */
 	private function write(string $target, array $data): bool {
 		try {
-			SystemWrite::run(
-				what: 'a publication regime read-across',
-				operation: fn () => $this->objectService->saveObject(
-					object: $data,
-					options: RegisterSave::options(register: PublicationBindingTable::REGISTER, schema: $target)
-				)
-			);
+			$this->save(target: $target, data: $data);
 		} catch (Throwable $failure) {
-			$this->logger->warning('[integriq] read-across of ' . $data['migratedFrom'] . ' into ' . $target . ' refused: ' . $failure->getMessage());
+			$this->logRefused(from: $data['migratedFrom'], target: $target, reason: $failure->getMessage());
 			return false;
 		}
 
 		return true;
 
 	}//end write()
+
+	/**
+	 * Save a read-across as a system write.
+	 *
+	 * @param string $target The target schema.
+	 * @param array $data The object to save.
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite and RegisterSave are the shared system-write helpers
+	 */
+	private function save(string $target, array $data): void {
+		SystemWrite::run(
+			what: 'a publication regime read-across',
+			operation: fn () => $this->objectService->saveObject(
+				object: $data,
+				options: RegisterSave::options(register: PublicationBindingTable::REGISTER, schema: $target)
+			)
+		);
+	}//end save()
+
+	/**
+	 * Log a read-across the save refused.
+	 *
+	 * @param string $from The migrated-from reference.
+	 * @param string $target The target schema.
+	 * @param string $reason The failure message.
+	 *
+	 * @return void
+	 */
+	private function logRefused(string $from, string $target, string $reason): void {
+		$this->logger->warning('[integriq] read-across of ' . $from . ' into ' . $target . ' refused: ' . $reason);
+	}//end logRefused()
 
 	/**
 	 * A retired row in integriq's shape.

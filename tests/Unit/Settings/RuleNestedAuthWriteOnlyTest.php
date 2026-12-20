@@ -361,7 +361,7 @@ class RuleNestedAuthWriteOnlyTest extends TestCase {
 		$endpointService = (string)file_get_contents(dirname(__DIR__, 3) . '/lib/Service/EndpointService.php');
 
 		$this->assertMatchesRegularExpression(
-			'/private function getRuleById\(string \$id\).*?_render:\s*false/s',
+			'/private function getRuleById\(string \$id\)[^}]*?ObjectFindOptions\([^)]*\brender:\s*false/s',
 			$endpointService,
 			'EndpointService::getRuleById() MUST read the rule with `_render: false`. Without it the '
 			. 'write-only inbound keys are stripped from the entity the engine authenticates with, and '

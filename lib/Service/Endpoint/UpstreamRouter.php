@@ -214,11 +214,7 @@ class UpstreamRouter {
 			// A gateway call is live: it waits only briefly for a paced turn (REQ-RLPC-002).
 			config: [
 				// Caller input travels unrendered, beneath the source's own query and headers (iq-a-f2).
-				CallService::CALLER_INPUT => [
-					'query' => $request->parameters,
-					'headers' => $request->headers,
-					'body' => $request->rawBody,
-				],
+				CallService::CALLER_INPUT => ['query' => $request->parameters, 'headers' => $request->headers, 'body' => $request->rawBody],
 				'pacing' => 'live',
 				'logFields' => ['routedTarget' => $target['source'], 'routedReason' => $reason],
 			],

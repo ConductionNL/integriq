@@ -271,21 +271,9 @@ class SynchronizationContractsController extends Controller {
 			// Get performance data for different time periods.
 			// This is a simplified implementation - adjust based on your actual requirements.
 			$performanceData = [
-				'last_7_days' => [
-					'successRate' => 85.5,
-					'totalExecutions' => 120,
-					'successfulExecutions' => 103,
-				],
-				'last_30_days' => [
-					'successRate' => 82.3,
-					'totalExecutions' => 480,
-					'successfulExecutions' => 395,
-				],
-				'last_90_days' => [
-					'successRate' => 78.9,
-					'totalExecutions' => 1440,
-					'successfulExecutions' => 1136,
-				],
+				'last_7_days' => ['successRate' => 85.5, 'totalExecutions' => 120, 'successfulExecutions' => 103],
+				'last_30_days' => ['successRate' => 82.3, 'totalExecutions' => 480, 'successfulExecutions' => 395],
+				'last_90_days' => ['successRate' => 78.9, 'totalExecutions' => 1440, 'successfulExecutions' => 1136],
 			];
 
 			return new JSONResponse($performanceData);

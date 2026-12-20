@@ -172,12 +172,7 @@ final class FlowNodeSupport {
 
 		$policy = strtolower(trim((string)$config['onError']));
 		if (in_array($policy, self::ON_ERROR_POLICIES, true) === false) {
-			throw new UnexpectedValueException(
-				$l10n->t(
-					'The "onError" field must be one of %1$s.',
-					[implode(', ', self::ON_ERROR_POLICIES)]
-				)
-			);
+			throw new UnexpectedValueException($l10n->t( 'The "onError" field must be one of %1$s.', [implode(', ', self::ON_ERROR_POLICIES)] ));
 		}
 
 	}//end assertOnError()

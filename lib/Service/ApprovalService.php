@@ -248,11 +248,9 @@ class ApprovalService implements ApprovalServiceInterface {
 		// OpenRegister's own pool notification; the imperative dispatch
 		// only runs when that did not happen, so approvers are never left
 		// unnotified (hitl-on-shared-tasks 2.3).
-		if ($this->taskMirror->offer(data: $record->getObject()) === true) {
-			return $record;
+		if ($this->taskMirror->offer(data: $record->getObject()) === false) {
+			$this->notifyApprovers(approvalRequest: $record);
 		}
-
-		$this->notifyApprovers(approvalRequest: $record);
 
 		return $record;
 
@@ -489,14 +487,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 */
 	public function find(string $id, bool $asSystem = false): ObjectEntity {
 		try {
-			// RBAC stays off: the caller's integriq action check is the gate for
-			// these objects. The organisation filter is off only for a system read.
-			return $this->objectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
-				_rbac: false,
-				_multitenancy: $asSystem === false
-			);
+			return $this->findRow(id: $id, asSystem: $asSystem);
 			// Throwable alone: DoesNotExistException is a Throwable, so naming it
 			// separately caught nothing extra.
 		} catch (Throwable $e) {
@@ -504,6 +495,27 @@ class ApprovalService implements ApprovalServiceInterface {
 		}
 
 	}//end find()
+
+	/**
+	 * Read the approval request row.
+	 *
+	 * RBAC stays off: the caller's integriq action check is the gate for these
+	 * objects. The organisation filter is off only for a system read.
+	 *
+	 * @param string  $id       The approval request id.
+	 * @param boolean $asSystem Read across organisations (system context).
+	 *
+	 * @return ObjectEntity The row.
+	 */
+	private function findRow(string $id, bool $asSystem): ObjectEntity {
+		return $this->objectService->find(
+			id: $id,
+			options: new ObjectFindOptions(register: self::REGISTER, schema: self::SCHEMA),
+			_rbac: false,
+			_multitenancy: $asSystem === false
+		);
+
+	}//end findRow()
 
 	/**
 	 * Whether the given user may act on this specific approval_request:

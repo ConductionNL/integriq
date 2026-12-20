@@ -159,14 +159,7 @@ class LtiIdentityLinkService {
 	 */
 	private function findLink(string $ltiPlatformId, string $subject): ?ObjectEntity {
 		$matches = $this->orObjectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'lti_identity_link',
-					'ltiPlatformId' => $ltiPlatformId,
-					'subject' => $subject,
-				],
-			],
+			config: ['filters' => $this->linkFilters(ltiPlatformId: $ltiPlatformId, subject: $subject)],
 			_rbac: false,
 			// Unscoped: runs after a cryptographically validated launch, before any Nextcloud user is known.
 			_multitenancy: false
@@ -175,6 +168,23 @@ class LtiIdentityLinkService {
 
 		return ($results[0] ?? null);
 	}//end findLink()
+
+	/**
+	 * The filters that select one identity link.
+	 *
+	 * @param string $ltiPlatformId The platform id
+	 * @param string $subject       The platform's subject
+	 *
+	 * @return array<string,string> The filters
+	 */
+	private function linkFilters(string $ltiPlatformId, string $subject): array {
+		return [
+			'register' => 'integriq',
+			'schema' => 'lti_identity_link',
+			'ltiPlatformId' => $ltiPlatformId,
+			'subject' => $subject,
+		];
+	}//end linkFilters()
 
 	/**
 	 * Load an `lti_platform` registration's data by UUID.
@@ -199,11 +209,7 @@ class LtiIdentityLinkService {
 				_multitenancy: false
 			);
 		} catch (DoesNotExistException $exception) {
-			throw new LtiValidationException(
-				message: 'Unknown lti_platform',
-				details: ['ltiPlatformId' => $ltiPlatformId],
-				httpStatus: 400
-			);
+			throw new LtiValidationException(message: 'Unknown lti_platform', details: ['ltiPlatformId' => $ltiPlatformId], httpStatus: 400);
 		}
 
 		return $platform->getObject();

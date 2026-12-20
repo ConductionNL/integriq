@@ -104,16 +104,27 @@ class AllowIntegriqOnBrokeredCredentials implements IRepairStep {
 			return;
 		}
 
+		$updated = $this->allowedCount(output: $output);
+		if ($updated !== null) {
+			$output->info(sprintf('Integriq: allowed integriq on %d brokered credential(s).', $updated));
+		}
+	}//end run()
+
+	/**
+	 * Allow integriq on every brokered credential; a failure is a warning, not a failed upgrade.
+	 *
+	 * @param IOutput $output The repair output.
+	 *
+	 * @return int|null How many credentials were updated, or null when it failed.
+	 */
+	private function allowedCount(IOutput $output): ?int {
 		try {
-			$objectService = $this->container->get(self::OR_OBJECT_SERVICE);
-			$updated = $this->allowEverywhere(objectService: $objectService);
+			return $this->allowEverywhere(objectService: $this->container->get(self::OR_OBJECT_SERVICE));
 		} catch (Throwable $e) {
 			$output->warning('Integriq: could not update the allowedApps of brokered credentials: ' . get_class($e));
-			return;
+			return null;
 		}
-
-		$output->info(sprintf('Integriq: allowed integriq on %d brokered credential(s).', $updated));
-	}//end run()
+	}//end allowedCount()
 
 	/**
 	 * Page through every credential and update the ones that need it.

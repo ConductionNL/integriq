@@ -239,26 +239,17 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
-		$items = $call->items;
-		$config = $call->config;
-		$context = $call->context;
-
 		// An empty page fetches nothing and produces no items — the filter
 		// contract, not a failure.
-		if ($items === []) {
+		if ($call->items === []) {
 			return [];
 		}
 
-		$this->validateConfig(config: $config);
+		$this->validateConfig(config: $call->config);
 
-		$owner = $this->flowOwner->resolve(context: $context, nodeId: self::NODE_ID);
+		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->fetchForEachItem(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->fetchForEachItem(call: $call); });
 
 	}//end execute()
 
@@ -387,10 +378,7 @@ class FetchFileNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 		}
 
 		return new FlowNodeException(
-			message: $this->l10n->t(
-				'Fetch-file rule "%1$s" failed: %2$s',
-				[$rule, $exception->getMessage()]
-			),
+			message: $this->l10n->t('Fetch-file rule "%1$s" failed: %2$s', [$rule, $exception->getMessage()]),
 			// Structured detail a downstream step can branch on, rather than
 			// leaving it to be parsed back out of a translated sentence.
 			details: ['kind' => 'fetch-file', 'rule' => $rule],

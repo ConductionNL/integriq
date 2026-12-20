@@ -228,15 +228,12 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		// RemoveMigratedSourceSecretFields and the OCC command read them.
 		$run = $this->migrateSchema(schema: InlineSecretMigrationPlanner::SCHEMA, limit: $limit);
 
-		return [
-			'sources' => $run['objects'],
-			'totalSources' => $run['totalObjects'],
-			'migrated' => $run['migrated'],
-			'failed' => $run['failed'],
-			'blocked' => $run['blocked'],
-			'skipped' => $run['skipped'],
-			'postRun' => $run['postRun'],
-		];
+		$report = ['sources' => $run['objects'], 'totalSources' => $run['totalObjects']];
+		foreach (['migrated', 'failed', 'blocked', 'skipped', 'postRun'] as $key) {
+			$report[$key] = $run[$key];
+		}
+
+		return $report;
 
 	}//end migrateAll()
 
@@ -310,6 +307,9 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	 * byte-for-byte → write the reference → null the inline value, per object per
 	 * field, with per-object isolation and no batch transaction.
 	 *
+	 * Re-plan from FRESH raw reads so the gate reflects the true post-run state — a field we
+	 * could not migrate keeps it closed.
+	 *
 	 * @param string $schema The schema slug to migrate.
 	 * @param int $limit Maximum objects to inspect.
 	 *
@@ -325,8 +325,6 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		$prePlan = $this->planner->planSchema(schema: $schema, limit: $limit);
 		$migration = $this->migrateObjects(broker: $broker, planned: (array)$prePlan['objects']);
 
-		// Re-plan from FRESH raw reads so the gate reflects the true post-run
-		// state — a field we could not migrate keeps it closed.
 		$postPlan = $this->planner->planSchema(schema: $schema, limit: $limit);
 
 		return ['schema' => $schema, 'objects' => $migration['objects'], 'totalObjects' => (int)$prePlan['totalObjects']]
@@ -400,6 +398,9 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 	 * live as columns and are NOT in getObject()) and re-classifies from the
 	 * fresh raw data before touching any field.
 	 *
+	 * Re-classify from the fresh raw read: this is what makes the executor idempotent (a
+	 * concurrently-migrated field now reads as a placeholder).
+	 *
 	 * @param InlineSecretSourceRun $run The object, with its broker, uuid and name.
 	 *
 	 * @return array{record: array<string, mixed>, migrated: int, failed: int, blocked: int, skipped: int}
@@ -416,8 +417,6 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		$run->owner = trim((string)($entity->getOwner() ?? ''));
 		$run->working = $entity->getObject();
 
-		// Re-classify from the fresh raw read: this is what makes the executor
-		// idempotent (a concurrently-migrated field now reads as a placeholder).
 		$freshPlan = $this->planner->planSource(uuid: $run->uuid, name: $run->name, rawData: $run->working, schema: $this->currentSchema);
 
 		return $this->migrateFields(run: $run, fields: (array)$freshPlan['fields']);
@@ -927,13 +926,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		?string $credentialId = null,
 	): array {
 		return [
-			'record' => [
-				'field' => $field,
-				'provider' => $provider,
-				'outcome' => $outcome,
-				'reason' => $reason,
-				'credentialId' => $credentialId,
-			],
+			'record' => ['field' => $field, 'provider' => $provider, 'outcome' => $outcome, 'reason' => $reason, 'credentialId' => $credentialId],
 			'bucket' => $bucket,
 		];
 	}//end fieldRecord()

@@ -269,6 +269,18 @@ class MappingRuntime implements RuntimeExtensionInterface {
 		// RFC 4122 section 4.3: SHA-1 over the namespace bytes and the name,
 		// then the version (5) and variant (10xx) bits.
 		$hash = sha1(hex2bin(str_replace('-', '', self::UUID_FOR_NAMESPACE)) . $name);
+
+		return $this->uuidOfHash(hash: $hash);
+	}//end uuidFor()
+
+	/**
+	 * Lay a SHA-1 hash out as a version 5 uuid.
+	 *
+	 * @param string $hash The 40 hex characters
+	 *
+	 * @return string The uuid
+	 */
+	private function uuidOfHash(string $hash): string {
 		$timeHi = (hexdec(substr($hash, 12, 4)) & 0x0fff) | 0x5000;
 		$clockSeq = (hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000;
 
@@ -280,7 +292,7 @@ class MappingRuntime implements RuntimeExtensionInterface {
 			$clockSeq,
 			substr($hash, 20, 12)
 		);
-	}//end uuidFor()
+	}//end uuidOfHash()
 
 	/**
 	 * Fetch the content of a specific file for an object.
@@ -338,6 +350,16 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * 4. Remove multiple consecutive hyphens
 	 * 5. Trim hyphens from start and end
 	 *
+	 * Convert to lowercase.
+	 *
+	 * Replace spaces and underscores with hyphens.
+	 *
+	 * Remove all characters that are not a-z, 0-9, or hyphen.
+	 *
+	 * Replace multiple consecutive hyphens with single hyphen.
+	 *
+	 * Trim hyphens from start and end.
+	 *
 	 * @param string $text The text to convert to a slug.
 	 *
 	 * @return string The generated slug.
@@ -345,19 +367,14 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * @spec openspec/specs/authentication-twig/spec.md
 	 */
 	public function createSlug(string $text): string {
-		// Convert to lowercase.
 		$slug = strtolower($text);
 
-		// Replace spaces and underscores with hyphens.
 		$slug = str_replace([' ', '_'], '-', $slug);
 
-		// Remove all characters that are not a-z, 0-9, or hyphen.
 		$slug = preg_replace('/[^a-z0-9\-]/', '', $slug);
 
-		// Replace multiple consecutive hyphens with single hyphen.
 		$slug = preg_replace('/-+/', '-', $slug);
 
-		// Trim hyphens from start and end.
 		$slug = trim($slug, '-');
 
 		return $slug;

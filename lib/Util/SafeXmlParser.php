@@ -82,11 +82,7 @@ class SafeXmlParser {
 	 *
 	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#requirement-shared-xxe-hardened-stuf-xml-parsing-req-000
 	 */
-	public static function parse(
-		string $data,
-		string $class = 'SimpleXMLElement',
-		int $options = 0,
-	): SimpleXMLElement|false {
+	public static function parse(string $data, string $class = 'SimpleXMLElement', int $options = 0): SimpleXMLElement|false {
 		// Pin the external-entity loader to null before parsing.
 		$previousLoader = libxml_get_external_entity_loader();
 		libxml_set_external_entity_loader(static fn (): null => null);

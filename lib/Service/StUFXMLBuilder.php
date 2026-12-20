@@ -78,6 +78,18 @@ class StUFXMLBuilder {
 	private const NS_XMLNS = 'http://www.w3.org/2000/xmlns/';
 
 	/**
+	 * The verblijfsadres fields copied to the BG element, keyed by input key.
+	 *
+	 * @var array<string,string>
+	 */
+	private const ADRES_FIELDS = [
+		'gor.straatnaam' => 'gor.straatnaam',
+		'aoa.huisnummer' => 'aoa.huisnummer',
+		'aoa.postcode' => 'aoa.postcode',
+		'wpl.woonplaatsNaam' => 'wpl.woonplaatsNaam',
+	];
+
+	/**
 	 * StUFXMLBuilder constructor.
 	 */
 	public function __construct() {
@@ -96,13 +108,7 @@ class StUFXMLBuilder {
 	 */
 	private function wrapInEnvelope(DOMDocument $doc, DOMElement $bodyContent): void {
 		$envelope = $doc->createElementNS(self::NS_SOAP, 'SOAP-ENV:Envelope');
-		// Declare the prefixes as namespace nodes, not as plain attributes:
-		// libxml already declares a prefix on the envelope when a body element
-		// uses it, and a plain xmlns:* attribute is then written a second time
-		// ('Attribute xmlns:StUF redefined', not well-formed XML).
-		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:StUF', self::NS_STUF);
-		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:BG', self::NS_BG);
-		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:ZKN', self::NS_ZKN);
+		$this->declarePrefixes(envelope: $envelope);
 
 		$body = $doc->createElementNS(self::NS_SOAP, 'SOAP-ENV:Body');
 		$body->appendChild($bodyContent);
@@ -110,6 +116,27 @@ class StUFXMLBuilder {
 		$doc->appendChild($envelope);
 
 	}//end wrapInEnvelope()
+
+	/**
+	 * Declare the StUF, BG and ZKN prefixes on the envelope.
+	 *
+	 * Declared as namespace nodes, not as plain attributes: libxml already
+	 * declares a prefix on the envelope when a body element uses it, and a
+	 * plain xmlns:* attribute is then written a second time
+	 * ('Attribute xmlns:StUF redefined', not well-formed XML).
+	 *
+	 * @param DOMElement $envelope The SOAP envelope.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-06-14-stuf-adapter/tasks.md#task-4
+	 */
+	private function declarePrefixes(DOMElement $envelope): void {
+		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:StUF', self::NS_STUF);
+		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:BG', self::NS_BG);
+		$envelope->setAttributeNS(self::NS_XMLNS, 'xmlns:ZKN', self::NS_ZKN);
+
+	}//end declarePrefixes()
 
 	/**
 	 * Build a stuurgegevens element for StUF messages.
@@ -225,14 +252,7 @@ class StUFXMLBuilder {
 	private function buildVerblijfsadresElement(DOMDocument $doc, array $adres): DOMElement {
 		$adresEl = $doc->createElementNS(self::NS_BG, 'BG:verblijfsadres');
 
-		$adresFields = [
-			'gor.straatnaam' => 'gor.straatnaam',
-			'aoa.huisnummer' => 'aoa.huisnummer',
-			'aoa.postcode' => 'aoa.postcode',
-			'wpl.woonplaatsNaam' => 'wpl.woonplaatsNaam',
-		];
-
-		foreach ($adresFields as $key => $xmlName) {
+		foreach (self::ADRES_FIELDS as $key => $xmlName) {
 			if (isset($adres[$key]) === true) {
 				$el = $doc->createElementNS(self::NS_BG, 'BG:' . $xmlName);
 				$el->nodeValue = (string)$adres[$key];

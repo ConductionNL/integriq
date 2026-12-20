@@ -324,9 +324,7 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 
 		$provider->send(sourceConfiguration: $configuration, meldingType: $meldingType, kenmerk: $kenmerk, envelopeXml: $envelopeXml);
 
-		$data['status'] = 'sent';
-		$data['error'] = null;
-		$data['syncedAt'] = (new DateTime())->format('c');
+		$data = $this->markedSent(data: $data);
 
 		$this->objectService->saveObject(
 			object: self::withoutNulls(record: $data),
@@ -335,6 +333,22 @@ class VerzuimloketService implements VerzuimloketServiceInterface {
 		);
 
 	}//end retryOne()
+
+	/**
+	 * A message record marked as sent now, with its error cleared.
+	 *
+	 * @param array<string,mixed> $data The message record.
+	 *
+	 * @return array<string,mixed> The record as sent.
+	 */
+	private function markedSent(array $data): array {
+		$data['status'] = 'sent';
+		$data['error'] = null;
+		$data['syncedAt'] = (new DateTime())->format('c');
+
+		return $data;
+
+	}//end markedSent()
 
 	/**
 	 * Drop the keys whose value is null before a record is saved.

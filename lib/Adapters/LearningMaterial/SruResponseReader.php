@@ -124,8 +124,7 @@ final class SruResponseReader {
 			$identifier = trim($xpath->evaluate('string(srw:recordIdentifier)', $node));
 			$record = $this->records->read(recordIdentifier: $identifier, xml: trim($xpath->evaluate('string(srw:recordData)', $node)));
 			if ($record === null) {
-				$context = ['position' => ($position + 1), 'recordIdentifier' => $identifier];
-				$this->logger->warning('Integriq: skipped an Edurep record that is no LOM record', $context);
+				$this->logSkipped(position: ($position + 1), identifier: $identifier);
 				continue;
 			}
 
@@ -134,6 +133,19 @@ final class SruResponseReader {
 
 		return $records;
 	}//end recordsOf()
+
+	/**
+	 * Log a record that is no LOM record.
+	 *
+	 * @param int $position The 1-based position in the response.
+	 * @param string $identifier The record identifier.
+	 *
+	 * @return void
+	 */
+	private function logSkipped(int $position, string $identifier): void {
+		$context = ['position' => $position, 'recordIdentifier' => $identifier];
+		$this->logger->warning('Integriq: skipped an Edurep record that is no LOM record', $context);
+	}//end logSkipped()
 
 	/**
 	 * The drilldown facets: navigator name to its values with counts.

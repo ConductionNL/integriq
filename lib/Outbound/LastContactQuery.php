@@ -72,11 +72,7 @@ class LastContactQuery implements LastContactQueryInterface {
 			}
 		}
 
-		return [
-			'contacted' => ($latest !== null),
-			'at' => $latest,
-			'message' => $latestMessage,
-		];
+		return ['contacted' => ($latest !== null), 'at' => $latest, 'message' => $latestMessage];
 
 	}//end lastContact()
 

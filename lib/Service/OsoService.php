@@ -333,17 +333,28 @@ class OsoService implements OsoServiceInterface {
 
 		$provider->sendExport(sourceConfiguration: $configuration, kenmerk: $kenmerk, envelopeXml: $envelopeXml);
 
-		$data['status'] = 'sent';
-		$data['error'] = null;
-		$data['syncedAt'] = (new DateTime())->format('c');
-
 		$this->objectService->saveObject(
-			object: $data,
+			object: $this->sentRow(data: $data),
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_MESSAGE, uuid: $message->getUuid()),
 			_rbac: false
 		);
 
 	}//end retryOne()
+
+	/**
+	 * A message row marked as sent now.
+	 *
+	 * @param array<string,mixed> $data The message row
+	 *
+	 * @return array<string,mixed> The row marked sent
+	 */
+	private function sentRow(array $data): array {
+		$data['status'] = 'sent';
+		$data['error'] = null;
+		$data['syncedAt'] = (new DateTime())->format('c');
+
+		return $data;
+	}//end sentRow()
 
 	/**
 	 * Resolve the single active OSO source (`type=oso`, `isEnabled=true`).

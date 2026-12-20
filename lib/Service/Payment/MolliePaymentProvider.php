@@ -395,11 +395,7 @@ class MolliePaymentProvider implements PaymentProviderInterface, PaymentProvider
 	 * @throws BrokeredCallConfigurationException When the broker refuses the configuration.
 	 */
 	private function brokeredDispatch(array $config, PaymentCall $call): ResponseInterface {
-		$dispatch = $this->brokeredCallService->prepare(
-			config: $config,
-			sourceData: ['type' => 'payment'],
-			asynchronous: false
-		);
+		$dispatch = $this->brokeredCallService->prepare(config: $config, sourceData: ['type' => 'payment'], asynchronous: false);
 
 		return $this->brokeredCallService->dispatch(
 			credentialId: $dispatch['credentialId'],

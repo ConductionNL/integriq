@@ -398,13 +398,7 @@ class EudiCredentialOfferService implements EudiCredentialOfferServiceInterface 
 	private function findOfferByCode(string $code): ?ObjectEntity {
 		$hash = self::hashSecret(value: $code);
 		$matches = $this->orObjectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'eudi_credential_offer',
-					'preAuthorizedCodeHash' => $hash,
-				],
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'eudi_credential_offer', 'preAuthorizedCodeHash' => $hash, ]],
 			_rbac: false,
 			// Unscoped: the wallet's token exchange resolves the offer by its pre-authorised code, no session.
 			_multitenancy: false

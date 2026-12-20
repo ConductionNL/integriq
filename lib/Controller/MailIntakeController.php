@@ -169,11 +169,7 @@ class MailIntakeController extends Controller {
 		}
 
 		$parsed = $this->messageParser->parse($upload['name'], $upload['raw']);
-		$message = $this->intakeService->intake(
-			$sourceId,
-			$parsed,
-			$this->casePatternOf(source: $source)
-		);
+		$message = $this->intakeService->intake($sourceId, $parsed, $this->casePatternOf(source: $source));
 
 		return $this->importedResponse(message: $message, warning: $parsed->getWarning());
 
@@ -192,10 +188,7 @@ class MailIntakeController extends Controller {
 
 		$raw = file_get_contents($upload['tmp_name']);
 		if ($raw === false || $raw === '') {
-			return new JSONResponse(
-				['error' => $this->l->t('The uploaded file was empty.')],
-				Http::STATUS_BAD_REQUEST
-			);
+			return new JSONResponse(['error' => $this->l->t('The uploaded file was empty.')], Http::STATUS_BAD_REQUEST);
 		}
 
 		return ['name' => (string)($upload['name'] ?? 'message.eml'), 'raw' => $raw];

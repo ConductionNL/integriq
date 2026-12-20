@@ -696,11 +696,7 @@ final class ServiceBindings {
 			SubscriptionRegistry::class,
 			static function ($c): SubscriptionRegistry {
 				return new SubscriptionRegistry(
-					providers: [
-						$c->get(BrpVolgindicatieProvider::class),
-						$c->get(KvkMutatieProvider::class),
-						$c->get(LogSubscriptionProvider::class),
-					]
+					providers: [$c->get(BrpVolgindicatieProvider::class), $c->get(KvkMutatieProvider::class), $c->get(LogSubscriptionProvider::class)]
 				);
 			}
 		);
@@ -813,12 +809,7 @@ final class ServiceBindings {
 		$context->registerService(
 			UwlrEduVProviderRegistry::class,
 			static function ($c): UwlrEduVProviderRegistry {
-				return new UwlrEduVProviderRegistry(
-					providers: [
-						$c->get(UwlrEduVKennisnetClient::class),
-						$c->get(LogUwlrEduVProvider::class),
-					]
-				);
+				return new UwlrEduVProviderRegistry(providers: [ $c->get(UwlrEduVKennisnetClient::class), $c->get(LogUwlrEduVProvider::class), ]);
 			}
 		);
 	}//end registerUwlrRegistry()

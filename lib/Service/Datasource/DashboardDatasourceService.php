@@ -273,18 +273,10 @@ class DashboardDatasourceService implements DashboardDatasourceServiceInterface 
 	private function staleOrNullResponse(string $staleKey): array {
 		$stale = $this->cache->get($staleKey);
 		if (is_array($stale) === true) {
-			return [
-				'value' => $stale['value'],
-				'fetchedAt' => $stale['fetchedAt'],
-				'stale' => true,
-			];
+			return ['value' => $stale['value'], 'fetchedAt' => $stale['fetchedAt'], 'stale' => true];
 		}
 
-		return [
-			'value' => null,
-			'fetchedAt' => (new DateTime())->format(DateTime::ATOM),
-			'stale' => true,
-		];
+		return ['value' => null, 'fetchedAt' => (new DateTime())->format(DateTime::ATOM), 'stale' => true];
 
 	}//end staleOrNullResponse()
 

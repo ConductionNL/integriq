@@ -410,12 +410,7 @@ class EventEmitNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeConf
 			['stepId' => $run->stepId, 'exception' => $error]
 		);
 
-		return [
-			'failed' => true,
-			'stepId' => $run->stepId,
-			'message' => $error->getMessage(),
-			'type' => (string)$run->config['type'],
-		];
+		return ['failed' => true, 'stepId' => $run->stepId, 'message' => $error->getMessage(), 'type' => (string)$run->config['type']];
 
 	}//end absorbFailure()
 

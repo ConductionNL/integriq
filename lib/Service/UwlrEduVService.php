@@ -340,9 +340,7 @@ class UwlrEduVService implements UwlrEduVServiceInterface {
 
 		$provider->send(sourceConfiguration: $configuration, target: $target, kenmerk: $kenmerk, envelopeXml: $envelopeXml);
 
-		$data['status'] = 'sent';
-		$data['error'] = null;
-		$data['syncedAt'] = (new DateTime())->format('c');
+		$data = $this->markedSent(data: $data);
 
 		$this->objectService->saveObject(
 			object: $data,
@@ -351,6 +349,22 @@ class UwlrEduVService implements UwlrEduVServiceInterface {
 		);
 
 	}//end retryOne()
+
+	/**
+	 * A message record marked as sent now, with its error cleared.
+	 *
+	 * @param array<string,mixed> $data The message record.
+	 *
+	 * @return array<string,mixed> The record as sent.
+	 */
+	private function markedSent(array $data): array {
+		$data['status'] = 'sent';
+		$data['error'] = null;
+		$data['syncedAt'] = (new DateTime())->format('c');
+
+		return $data;
+
+	}//end markedSent()
 
 	/**
 	 * Resolve the single active UWLR/Edu-V source (`type=uwlr-eduv`, `isEnabled=true`).

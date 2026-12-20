@@ -298,14 +298,28 @@ class MappingService implements MappingServiceInterface {
 			_rbac: false
 		);
 
+		return (new OrMapping())->hydrate($this->existingMapping(object: $object, mappingId: $mappingId)->getObject());
+	}//end getMapping()
+
+	/**
+	 * The mapping row, or a DoesNotExistException naming the id.
+	 *
+	 * @param ObjectEntity|null $object    The row read, or null.
+	 * @param string            $mappingId The id asked for.
+	 *
+	 * @return ObjectEntity The row.
+	 *
+	 * @throws DoesNotExistException When no row was found.
+	 */
+	private function existingMapping(?ObjectEntity $object, string $mappingId): ObjectEntity {
 		if ($object === null) {
 			throw new DoesNotExistException(
 				sprintf('Mapping "%s" does not exist.', $mappingId)
 			);
 		}
 
-		return (new OrMapping())->hydrate($object->getObject());
-	}//end getMapping()
+		return $object;
+	}//end existingMapping()
 
 	/**
 	 * The mapping a rule names, read as the gateway's own configuration.

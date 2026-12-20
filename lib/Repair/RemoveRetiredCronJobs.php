@@ -132,6 +132,14 @@ class RemoveRetiredCronJobs implements IRepairStep {
 	 * worse failure — so a removal that goes wrong is reported and the step
 	 * continues with the next class.
 	 *
+	 * PHPStan: remove() is typed `class-string<IJob>|IJob`, and a plain string is exactly what
+	 * this step must pass — the classes are GONE, which is the whole reason the row has to be
+	 * removed. A class-string is unobtainable by construction, and remove() only ever uses the
+	 * value as the `class` column to delete on, so the narrower type is about callers
+	 * registering jobs, not callers retiring them. @phpstan-ignore argument.type
+	 *
+	 * Reported, not raised — see the docblock above.
+	 *
 	 * @param IOutput $output The upgrade output.
 	 *
 	 * @return void
@@ -148,18 +156,9 @@ class RemoveRetiredCronJobs implements IRepairStep {
 	public function run(IOutput $output): void {
 		foreach (self::RETIRED_JOB_CLASSES as $class) {
 			try {
-				// PHPStan: remove() is typed `class-string<IJob>|IJob`, and a
-				// plain string is exactly what this step must pass — the
-				// classes are GONE, which is the whole reason the row has to be
-				// removed. A class-string is unobtainable by construction, and
-				// remove() only ever uses the value as the `class` column to
-				// delete on, so the narrower type is about callers registering
-				// jobs, not callers retiring them.
-				// @phpstan-ignore argument.type
 				$this->jobList->remove($class);
 				$output->info('Removed retired background job registration: ' . $class);
 			} catch (Throwable $e) {
-				// Reported, not raised — see the docblock above.
 				$this->logger->warning(
 					'[RemoveRetiredCronJobs] Could not remove ' . $class . ': ' . $e->getMessage(),
 					['app' => 'integriq', 'exception' => $e]

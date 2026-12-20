@@ -73,12 +73,7 @@ final class SignedWebhookReceipt {
 		}
 
 		try {
-			$this->gate->deliver(
-				identity: $identity,
-				operation: function () use ($handler, $rawBody): void {
-					$handler($rawBody);
-				}
-			);
+			$this->gate->deliver(identity: $identity, operation: function () use ($handler, $rawBody): void { $handler($rawBody); });
 		} catch (Throwable $exception) {
 			// The account's write was refused: answer 503 so the partner delivers again.
 			return $this->gate->notStored(profile: $this->profile, reason: $exception->getMessage());

@@ -167,15 +167,26 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 				continue;
 			}
 
-			$this->tokens[] = [
-				'credential' => trim((string)$declaration['credential']),
-				'principal' => trim((string)$declaration['principal']),
-				'permissions' => $this->permissionsOf(declaration: $declaration),
-			];
+			$this->tokens[] = $this->tokenOf(declaration: $declaration);
 		}
 
 		return $refusals;
 	}//end load()
+
+	/**
+	 * The stored token of one accepted declaration.
+	 *
+	 * @param array<string,mixed> $declaration The accepted declaration
+	 *
+	 * @return array<string,mixed> The token
+	 */
+	private function tokenOf(array $declaration): array {
+		return [
+			'credential' => trim((string)$declaration['credential']),
+			'principal' => trim((string)$declaration['principal']),
+			'permissions' => $this->permissionsOf(declaration: $declaration),
+		];
+	}//end tokenOf()
 
 	/**
 	 * Why a token declaration is refused, or null when it loads.
@@ -333,6 +344,9 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	/**
 	 * The token whose resolved key matches, or null.
 	 *
+	 * 🔴 CONSTANT TIME. A token check that returns early on the first differing byte tells an
+	 * attacker how much of a guess was right, one request at a time.
+	 *
 	 * @param string $key The presented key.
 	 *
 	 * @return array<string, mixed>|null The token.
@@ -344,9 +358,6 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 				continue;
 			}
 
-			// 🔴 CONSTANT TIME. A token check that returns early on the first
-			// differing byte tells an attacker how much of a guess was right,
-			// one request at a time.
 			if (hash_equals($resolved, $key) === true) {
 				return $token;
 			}
@@ -383,6 +394,10 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 	/**
 	 * The per-objecttype permissions of one declaration.
 	 *
+	 * An unknown permission word is DROPPED rather than downgraded to read: a typo that silently
+	 * becomes read-only is a counterparty whose writes stop working with a 403 nobody can
+	 * explain, and a typo that silently becomes read-write is worse.
+	 *
 	 * @param array<string, mixed> $declaration The declaration.
 	 *
 	 * @return array<string, string> Objecttype uuid to permission.
@@ -393,10 +408,6 @@ class ObjectenTokenService implements ObjectenTokenServiceInterface {
 			$uuid = trim((string)$uuid);
 			$permission = trim((string)$permission);
 
-			// An unknown permission word is DROPPED rather than downgraded to
-			// read: a typo that silently becomes read-only is a counterparty
-			// whose writes stop working with a 403 nobody can explain, and a
-			// typo that silently becomes read-write is worse.
 			if ($uuid === '' || in_array($permission, self::PERMISSIONS, true) === false) {
 				continue;
 			}

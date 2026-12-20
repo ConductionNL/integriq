@@ -138,12 +138,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	public function findAllObjects(array $filters = []): array {
-		$config = [
-			'filters' => array_merge(
-				['register' => self::REGISTER, 'schema' => self::SCHEMA],
-				$filters
-			),
-		];
+		$config = ['filters' => array_merge( ['register' => self::REGISTER, 'schema' => self::SCHEMA], $filters )];
 		// Never organisation-scoped: a contract's identity is (synchronizationId,
 		// originId), not the organisation of whoever happened to start the run.
 		// OpenRegister's upsert already looks an existing object up without the
@@ -191,18 +186,11 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 *
 	 * @return array|null The contract payload array or null when not found.
 	 */
-	public function findBySyncAndOrigin(
-		string $synchronizationId,
-		string $originId,
-		?bool $justByOriginId = false,
-	): ?array {
+	public function findBySyncAndOrigin(string $synchronizationId, string $originId, ?bool $justByOriginId = false): ?array {
 		if ($justByOriginId === true) {
 			$filters = ['originId' => $originId];
 		} else {
-			$filters = [
-				'synchronizationId' => $synchronizationId,
-				'originId' => $originId,
-			];
+			$filters = ['synchronizationId' => $synchronizationId, 'originId' => $originId];
 		}
 
 		$matches = $this->findAllObjects(filters: $filters);

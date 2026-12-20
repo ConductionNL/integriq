@@ -74,14 +74,24 @@ class OptOutRowBuilder {
 		$this->setWish(row: $row, request: $request);
 		$this->setOrigin(row: $row, request: $request);
 
+		return $this->stamped(row: $row);
+	}//end rowFor()
+
+	/**
+	 * The row stamped as created and updated now, with its dedupe key.
+	 *
+	 * @param OptOut $row The filled row.
+	 *
+	 * @return OptOut The same row.
+	 */
+	private function stamped(OptOut $row): OptOut {
 		$now = $this->time->getTime();
 		$row->setCreatedAt($now);
 		$row->setUpdatedAt($now);
 		$row->assignDedupeKey();
 
 		return $row;
-
-	}//end rowFor()
+	}//end stamped()
 
 	/**
 	 * The request's address as a recipient key on its channel.

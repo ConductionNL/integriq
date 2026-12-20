@@ -311,10 +311,9 @@ class JobService implements JobServiceInterface {
 	 */
 	public function getJobListId(IJob|string $job): ?int {
 		// Extract the class name from either string or object.
+		$class = $job;
 		if ($job instanceof IJob) {
 			$class = get_class($job);
-		} else {
-			$class = $job;
 		}
 
 		// Build query to find the most recent job of this class.
@@ -634,12 +633,7 @@ class JobService implements JobServiceInterface {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	private function runJobAction(JobRun $run): array {
-		$run->priorSessionUser = $this->userSession->getUser();
-		if ($run->user !== null) {
-			// Volatile: setUser() would also write the session, and a fatal skips
-			// the restore below. See ADR-099.
-			$this->userSession->setVolatileActiveUser($run->user);
-		}
+		$this->actAsJobUser(run: $run);
 
 		$timeStart = microtime(true);
 		$action    = $this->containerInterface->get($run->jobData['jobClass']);
@@ -650,6 +644,25 @@ class JobService implements JobServiceInterface {
 
 		return $outcome;
 	}//end runJobAction()
+
+	/**
+	 * Remember the session user and act as the job's run-as user, if it has one.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function actAsJobUser(JobRun $run): void {
+		$run->priorSessionUser = $this->userSession->getUser();
+		if ($run->user !== null) {
+			// Volatile: setUser() would also write the session, and a fatal skips
+			// the restore in invokeJobAction(). See ADR-099.
+			$this->userSession->setVolatileActiveUser($run->user);
+		}
+
+	}//end actAsJobUser()
 
 	/**
 	 * Calls the job's action, capturing what it throws, and restores the prior
@@ -672,13 +685,27 @@ class JobService implements JobServiceInterface {
 		} catch (\Throwable $e) {
 			$exception = $e;
 		} finally {
-			if ($run->user !== null) {
-				$this->userSession->setVolatileActiveUser($run->priorSessionUser);
-			}
+			$this->restoreSessionUser(run: $run);
 		}
 
 		return ['result' => $result, 'exception' => $exception];
 	}//end invokeJobAction()
+
+	/**
+	 * Put the prior session user back after a run that acted as its run-as user.
+	 *
+	 * @param JobRun $run The run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/job-scheduling/spec.md
+	 */
+	private function restoreSessionUser(JobRun $run): void {
+		if ($run->user !== null) {
+			$this->userSession->setVolatileActiveUser($run->priorSessionUser);
+		}
+
+	}//end restoreSessionUser()
 
 	/**
 	 * Builds the arguments passed to a job's action.

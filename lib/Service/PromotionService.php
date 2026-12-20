@@ -388,18 +388,32 @@ class PromotionService implements PromotionServiceInterface {
 		$run->rebindCount = $this->countRebound(flagged: $this->scanCredentialRefs(document: $document), index: $index);
 		$rewritten = $this->applyCredentialBindings(document: $document, credentialBindings: $run->credentialBindings);
 
-		$callLog = $this->dispatchToTarget(
-			source: $targetSource,
-			path: self::IMPORT_PATH,
-			payload: ['document' => $rewritten, 'confirmed' => true]
-		);
-		$run->callLogId = $callLog->getUuid();
-		$result = $this->decodeCallLogBody(callLog: $callLog);
+		$result = $this->importOnto(run: $run, source: $targetSource, document: $rewritten);
 
 		$audit = $this->auditSuccess(run: $run, result: $result);
 
 		return array_merge($result, ['auditId' => $audit->getUuid(), 'callLogId' => $run->callLogId]);
 	}//end promoteDocument()
+
+	/**
+	 * Send the rewritten document to the target and read its answer, remembering the call log on the run.
+	 *
+	 * @param PromotionRun        $run      The run, which keeps the call log id
+	 * @param ObjectEntity        $source   The target source
+	 * @param array<string,mixed> $document The rewritten document
+	 *
+	 * @return array<string,mixed> The target's post-import summary
+	 */
+	private function importOnto(PromotionRun $run, ObjectEntity $source, array $document): array {
+		$callLog = $this->dispatchToTarget(
+			source: $source,
+			path: self::IMPORT_PATH,
+			payload: ['document' => $document, 'confirmed' => true]
+		);
+		$run->callLogId = $callLog->getUuid();
+
+		return $this->decodeCallLogBody(callLog: $callLog);
+	}//end importOnto()
 
 	/**
 	 * Refuse a promotion whose test cases fail, unless the promoter accepted that.

@@ -344,11 +344,7 @@ class IdpBrokerController extends Controller {
 		$response = new TemplateResponse(
 			appName: $this->appName,
 			templateName: 'idp-error',
-			params: [
-				'title' => $this->l10n->t('You cannot sign in right now'),
-				'message' => $this->l10n->t('Go back to the page you came from and try again.'),
-				'hint' => $this->l10n->t('Still stuck? Contact the organisation whose page sent you here.'),
-			],
+			params: $this->errorParams(),
 			renderAs: TemplateResponse::RENDER_AS_GUEST
 		);
 		$response->setStatus(status: Http::STATUS_BAD_REQUEST);
@@ -356,5 +352,19 @@ class IdpBrokerController extends Controller {
 		return $response;
 
 	}//end errorPage()
+
+	/**
+	 * The translated texts of the sign-in error page.
+	 *
+	 * @return array<string,string> The template params.
+	 */
+	private function errorParams(): array {
+		return [
+			'title' => $this->l10n->t('You cannot sign in right now'),
+			'message' => $this->l10n->t('Go back to the page you came from and try again.'),
+			'hint' => $this->l10n->t('Still stuck? Contact the organisation whose page sent you here.'),
+		];
+
+	}//end errorParams()
 
 }//end class

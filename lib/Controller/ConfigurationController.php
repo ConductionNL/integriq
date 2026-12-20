@@ -191,6 +191,9 @@ class ConfigurationController extends Controller {
 	 * pass through each schema's own OpenRegister data-layer authorization
 	 * (e.g. Source writes admin-only per 99-source-lockdown.json).
 	 *
+	 * Compute the preview BEFORE writing so the summary classifies against the pre-import state
+	 * (what was created vs updated).
+	 *
 	 * @return JSONResponse The post-import summary.
 	 *
 	 * @NoAdminRequired
@@ -209,8 +212,6 @@ class ConfigurationController extends Controller {
 
 		$document = $this->extractDocument();
 
-		// Compute the preview BEFORE writing so the summary classifies
-		// against the pre-import state (what was created vs updated).
 		$preview = $this->previewOf(document: $document);
 		if ($preview instanceof JSONResponse) {
 			return $preview;

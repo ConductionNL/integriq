@@ -301,27 +301,18 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	public function execute(FlowNodeCall $call): array {
-		$items = $call->items;
-		$config = $call->config;
-		$context = $call->context;
-
 		// An empty branch fetches nothing and produces no items — the filter
 		// contract, not a failure, so it short-circuits before the owner is
 		// resolved: there is nothing to attribute.
-		if ($items === []) {
+		if ($call->items === []) {
 			return [];
 		}
 
-		$this->validateConfig(config: $config);
+		$this->validateConfig(config: $call->config);
 
-		$owner = $this->flowOwner->resolve(context: $context, nodeId: self::NODE_ID);
+		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->paginateForEachItem(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->paginateForEachItem(call: $call); });
 
 	}//end execute()
 
@@ -607,16 +598,28 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 		$this->logger->info(
 			'[openconnector.source-paginate] Rate limited; suspending until the limit lifts.',
-			[
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'synchronization' => $reference,
-				'resumeAt' => $suspension->getResumeAt()?->format('c'),
-			]
+			$this->suspensionContext(suspension: $suspension, reference: $reference)
 		);
 
 		return $suspension;
 	}//end suspendUntilTheLimitLifts()
+
+	/**
+	 * The log context of a rate-limit suspension.
+	 *
+	 * @param FlowSuspension $suspension The suspension
+	 * @param string         $reference  The authored synchronization reference
+	 *
+	 * @return array<string,mixed> The context
+	 */
+	private function suspensionContext(FlowSuspension $suspension, string $reference): array {
+		return [
+			'file' => __FILE__,
+			'line' => __LINE__,
+			'synchronization' => $reference,
+			'resumeAt' => $suspension->getResumeAt()?->format('c'),
+		];
+	}//end suspensionContext()
 
 	/**
 	 * Build one output item per page.
@@ -755,22 +758,11 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function errorItem(
-		array $item,
-		int $index,
-		string $stepId,
-		string $reference,
-		FlowNodeException $exception,
-	): array {
+	private function errorItem(array $item, int $index, string $stepId, string $reference, FlowNodeException $exception): array {
 		$json = (array)($item['json'] ?? []);
 		$json[FlowNodeSupport::ERROR_KEY] = array_merge(
 			$exception->getDetails(),
-			[
-				'step' => $stepId,
-				'node' => self::NODE_ID,
-				'message' => $exception->getMessage(),
-				'synchronization' => $reference,
-			]
+			['step' => $stepId, 'node' => self::NODE_ID, 'message' => $exception->getMessage(), 'synchronization' => $reference]
 		);
 
 		return FlowItems::item(

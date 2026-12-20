@@ -120,10 +120,7 @@ class FilePickupSynchronization {
 		$known = $this->knownFiles(synchronizationId: $synchronizationId);
 		$seen  = array_map(static fn (array $contract): string => (string)($contract['originHash'] ?? ''), $known);
 
-		$owner = (string)($synchronization['@self']['owner'] ?? '');
-		if ($owner === '') {
-			throw new RemoteFileException('A file pickup stores into the Files of the synchronization\'s owner, and this synchronization has no owner.');
-		}
+		$owner = $this->ownerOf(synchronization: $synchronization);
 
 		$result = $this->pickup->run(
 			source: $source,
@@ -136,6 +133,25 @@ class FilePickupSynchronization {
 		return $this->recordPicked(synchronizationId: $synchronizationId, known: $known, result: $result, now: $now);
 
 	}//end run()
+
+	/**
+	 * The user whose Files the pickup stores into.
+	 *
+	 * @param array<string,mixed> $synchronization The synchronization.
+	 *
+	 * @return string The owner's user id.
+	 *
+	 * @throws RemoteFileException When the synchronization has no owner.
+	 */
+	private function ownerOf(array $synchronization): string {
+		$owner = (string)($synchronization['@self']['owner'] ?? '');
+		if ($owner === '') {
+			throw new RemoteFileException('A file pickup stores into the Files of the synchronization\'s owner, and this synchronization has no owner.');
+		}
+
+		return $owner;
+
+	}//end ownerOf()
 
 	/**
 	 * List what a run would pick up, without fetching, storing or archiving anything (a test run).

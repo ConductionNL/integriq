@@ -117,11 +117,7 @@ class ConsumerKeySourceResolver {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-2
 	 */
-	public function __construct(
-		ICacheFactory $cacheFactory,
-		CallService $callService,
-		LoggerInterface $logger,
-	) {
+	public function __construct(ICacheFactory $cacheFactory, CallService $callService, LoggerInterface $logger) {
 		$this->cache = $cacheFactory->createDistributed(self::CACHE_NAMESPACE);
 		$this->resolver = new JwksResolver(
 			cache: $this->cache,
