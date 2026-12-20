@@ -187,7 +187,7 @@ final class IssueSyncConfig {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	public static function fromArray(array $data): self {
-		$asGiven = array_intersect_key($data, array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed', 'statusMap']));
+		$asGiven = array_intersect_key($data, array_flip(['defaultCaseType', 'dryRun', 'credentialId', 'backfillClosed', 'statusMap', 'privateOwner']));
 
 		return new self(
 			values: $asGiven + [

@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * REQ-ITS-010. Per case: skip what may not be published (linked, archived, no target, not
- * ready), guard the title and body (REQ-OCG-001; a hit sends the case to review with the
+ * ready, a repository outside the sync's scope), guard the title and body (REQ-OCG-001; a hit sends the case to review with the
  * redacted proposal), and otherwise create the issue, recording the sync hashes of what it
  * writes first (REQ-ITS-007). An approved redacted version is published as it is. A dry run
  * plans and calls nothing. The answer tells the caller what to store on the case.
@@ -81,7 +81,7 @@ final class CasePublisher {
 	 */
 	public function publish(OutboundTarget $target, PublishCandidate $candidate): array {
 		$repository = $candidate->repository(privateOwner: $target->config->privateOwner);
-		$reason     = ($candidate->skipReason() ?? ($repository === null ? 'publish target names no repository' : null));
+		$reason     = ($candidate->skipReason() ?? self::targetReason(config: $target->config, repository: $repository));
 		if ($reason !== null) {
 			return ['caseId' => $candidate->caseId, 'outcome' => self::SKIPPED, 'reason' => $reason];
 		}
@@ -93,6 +93,23 @@ final class CasePublisher {
 
 		return $this->create(target: $target, repository: (string) $repository, write: ['caseId' => $candidate->caseId, 'fields' => $fields + ['labels' => $candidate->labels]]);
 	}//end publish()
+
+	/**
+	 * Why the resolved repository cannot be published to: none named, or outside the sync's
+	 * scope, where the two-way sync would not follow the new issue.
+	 *
+	 * @param IssueSyncConfig $config     The sync configuration.
+	 * @param string|null     $repository The resolved repository.
+	 *
+	 * @return string|null
+	 */
+	private static function targetReason(IssueSyncConfig $config, ?string $repository): ?string {
+		if ($repository === null) {
+			return 'publish target names no repository';
+		}
+
+		return ($config->inScope(repository: $repository) === true ? null : 'repository not in the sync scope');
+	}//end targetReason()
 
 	/**
 	 * The issue's title and body, or the redacted proposal and its findings on a guard hit.

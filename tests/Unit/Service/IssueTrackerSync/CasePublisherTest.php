@@ -73,7 +73,7 @@ final class CasePublisherTest extends TestCase {
 		);
 		$adapter = new GitHubIssueAdapter(client: $client, tokenProvider: static fn (): string => 'installation-token', budget: new RequestBudget());
 
-		return new OutboundTarget(adapter: $adapter, config: IssueSyncConfig::fromArray(data: $config + ['adapter' => 'github', 'repositories' => ['example-org/example-repo'], 'privateOwner' => 'example-private']));
+		return new OutboundTarget(adapter: $adapter, config: IssueSyncConfig::fromArray(data: $config + ['adapter' => 'github', 'repositories' => ['example-org/example-repo', 'example-private/internal-repo'], 'privateOwner' => 'example-private']));
 	}//end target()
 
 	/**
@@ -187,6 +187,7 @@ final class CasePublisherTest extends TestCase {
 			'not ready to publish' => ['ready' => false],
 			'no publish target' => ['target' => null],
 			'publish target names no repository' => ['target' => 'not a repository'],
+			'repository not in the sync scope' => ['target' => 'example-org/other-repo'],
 		];
 		foreach ($cases as $reason => $values) {
 			$outcome = $this->publisher()->publish(target: $this->target(), candidate: self::candidate(values: $values));

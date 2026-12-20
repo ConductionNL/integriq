@@ -172,8 +172,8 @@ final class OutboundContentGuardTest extends TestCase {
 	 * @return void
 	 */
 	public function testEntropy(): void {
-		$this->assertLessThan(maximum: 1, actual: SecretDetector::entropy(value: 'aaaaaaaa'));
-		$this->assertGreaterThan(minimum: 4.5, actual: SecretDetector::entropy(value: self::token(length: 64)));
+		$this->assertLessThan(expected: 1, actual: SecretDetector::entropy(value: 'aaaaaaaa'));
+		$this->assertGreaterThan(expected: 4.5, actual: SecretDetector::entropy(value: self::token(length: 64)));
 		$this->assertSame(expected: 0.0, actual: SecretDetector::entropy(value: ''));
 	}//end testEntropy()
 
