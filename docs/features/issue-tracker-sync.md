@@ -227,6 +227,17 @@ needed and sets `publicatieGoedgekeurd`; the next publish sends that approved
 version as it is. The guard logs only the type of each hit and a fingerprint
 keyed to this instance, never the matched value.
 
+### Testing a publish against a mock of GitHub
+
+Tests never publish to a real repository. `tests/mocks/github/server.py`
+answers the App's token call and `POST /repos/{owner}/{repo}/issues` in
+GitHub's shapes and only records what it received. The test-only system value
+`integriq.github_api_base_override` (set in `config.php` or with
+`occ config:system:set`, never in the web interface) points the adapter at it.
+It is honoured for a loopback host only (`localhost`, `127.0.0.1`, `::1`); any
+other value is ignored with a warning, so the App's installation token cannot
+be sent to another machine through it. See `tests/mocks/github/README.md`.
+
 ## Not yet there
 
 - Assignees, milestone and comments flow from GitHub to the case only.

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\IssueTrackerSync;
 
 use GuzzleHttp\ClientInterface;
+use OCP\IConfig;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -33,14 +34,27 @@ use Throwable;
  */
 final class GitHubAdapterFactory {
 	/**
+	 * The system configuration key (config.php, never an admin setting) that points the adapter at a
+	 * mock of the GitHub API on this machine, for tests with recorded fixtures.
+	 */
+	public const API_BASE_OVERRIDE_KEY = 'integriq.github_api_base_override';
+
+	/**
+	 * The real API root.
+	 */
+	public const API_BASE = 'https://api.github.com';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param GitHubAppCredentialReader $credentials The broker read of the App credential.
 	 * @param LoggerInterface           $logger      The run log.
+	 * @param IConfig|null              $config      The system configuration, read for the test-only API root override.
 	 */
 	public function __construct(
 		private readonly GitHubAppCredentialReader $credentials,
 		private readonly LoggerInterface $logger,
+		private readonly ?IConfig $config=null,
 	) {
 	}//end __construct()
 
@@ -65,8 +79,51 @@ final class GitHubAdapterFactory {
 			return null;
 		}
 
-		return new GitHubIssueAdapter(client: $http, tokenProvider: $tokens, budget: new RequestBudget());
+		return new GitHubIssueAdapter(client: $http, tokenProvider: $tokens, apiBase: $this->apiBase(), budget: new RequestBudget());
 	}//end adapterFor()
+
+	/**
+	 * The API root: https://api.github.com, unless config.php names a mock on this machine.
+	 *
+	 * The override is honoured only for a loopback host (localhost, 127.0.0.1, ::1), so the App's
+	 * installation token can never be sent to another machine through it; any other value is
+	 * ignored with a warning. It is a system value, so only whoever edits config.php (or runs occ)
+	 * can set it, never an admin in the web interface.
+	 *
+	 * @return string The API root without a trailing slash.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function apiBase(): string {
+		$override = trim((string) ($this->config?->getSystemValueString(self::API_BASE_OVERRIDE_KEY, '') ?? ''));
+		if ($override === '') {
+			return self::API_BASE;
+		}
+
+		if (self::isLoopbackRoot(url: $override) === true) {
+			return rtrim($override, '/');
+		}
+
+		$this->logger->warning('Issue-tracker sync: '.self::API_BASE_OVERRIDE_KEY.' is not a loopback http(s) URL; it is ignored.');
+		return self::API_BASE;
+	}//end apiBase()
+
+	/**
+	 * Whether a URL is an http(s) root on this machine.
+	 *
+	 * @param string $url The configured URL.
+	 *
+	 * @return bool
+	 */
+	private static function isLoopbackRoot(string $url): bool {
+		$parts  = parse_url($url);
+		$scheme = strtolower((string) ($parts['scheme'] ?? ''));
+		$host   = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
+
+		return in_array($scheme, ['http', 'https'], true) === true
+			&& in_array($host, ['localhost', '127.0.0.1', '::1'], true) === true
+			&& isset($parts['user']) === false;
+	}//end isLoopbackRoot()
 
 	/**
 	 * The installation-token provider from the brokered App credential, or null (logged) without one.
@@ -83,7 +140,11 @@ final class GitHubAdapterFactory {
 		}
 
 		try {
-			return new GitHubAppTokenProvider(http: $http, credential: $this->credentials->read(credentialId: $config->credentialId));
+			return new GitHubAppTokenProvider(
+				http: $http,
+				credential: $this->credentials->read(credentialId: $config->credentialId),
+				apiBase: $this->apiBase()
+			);
 		} catch (Throwable $failure) {
 			$this->logger->error('Issue-tracker sync: '.$failure->getMessage());
 			return null;
