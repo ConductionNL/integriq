@@ -6,7 +6,8 @@
   - Done 19 Dec 2026: `tests/fixtures/github-issues/` (issues opened, edited, closed, labeled; issue_comment created; label created; two list pages with a pull request to skip), shaped after GitHub's webhook and REST docs.
 - [ ] 1.2 dossiq change `issue-case-tracker-fields`: the Issue case type in package `conduction-issues` gains repository, issue number, remote state, labels, assignees and milestone. Verify: `openspec validate --strict` in dossiq and the package import test.
   - Open as ConductionNL/dossiq#10061 (valid, `ConductionIssuesPackageTest` green); tick when it merges.
-- [ ] 1.3 Draw the admin board (`IqIssueTrackerSync`) in the design-system repo and publish it on identity.conduction.nl/screens. Verify: the board URL renders.
+- [x] 1.3 Draw the admin board (`IqIssueTrackerSync`) in the design-system repo and publish it on identity.conduction.nl/screens. Verify: the board URL renders.
+  - Drawn 19 Dec 2026 as ConductionNL/design-system#1576 (`screens-src/zuiddrecht/IqIssueTrackerSync.dc.html`, built and checked locally at 1440 px); merged 19 Dec 2026.
 
 ## 2. Adapter and auth
 
@@ -37,5 +38,7 @@
 ## 5. Screen and close out
 
 - [ ] 5.1 Admin screen after the board (REQ-ITS-009). Verify: Playwright; drop the `@e2e exclude` line.
+  - API half done 19 Dec 2026: `IssueSyncJournal` (one lazy app-config entry `issue_tracker_sync_journal`: the last poll run with result, fetched count and outcome counts per repository, the latest 20 conflicts with both values, and each unmapped login with when it was last seen). `IssuePollRunner` records every finished run; `IssueSyncState::conflict` adds each conflict beside its audit-trail entry; the inbound leg notes unmapped assignees and comment authors (not in a dry run). Admin-only `GET` / `PUT /api/issue-tracker/settings` (`IssueTrackerSettingsController`, `#[AuthorizedAdminSetting]`): the stored configuration and the journal; a write keeps only the known keys. `IssueSyncJournalTest` (7, including scenario "An administrator sees the last run and its conflicts" through the API). Screen, same day: `IssueTrackerSyncSettings`, section "Issue sync" on the Connections tab of the admin settings (`/settings/admin/integriq#connections`; ADR-079 puts app configuration in Nextcloud's settings framework, and a new in-app custom page fails the page-type ratchet), with the content of board `IqIssueTrackerSync`: dry run and closed backfill switches, the App credential, repositories, label, status and user maps, and the journal (last run with counts, latest conflicts with both values, logins without a user). `tests/vitest/issueTrackerSyncSettings.spec.js` (9) and `tests/e2e/issue-tracker-sync.spec.ts`, which replaces the `@e2e exclude` line. Tick after the Playwright run in CI.
 - [ ] 5.2 Admin docs, plus the GitHub App setup steps for Ruben in the state branch's FOR-RUBEN.
+  - Admin docs done 19 Dec 2026: `docs/features/issue-tracker-sync.md` (what lands on the case, write-back, conflicts and loops, every `issue_tracker_sync` key, GitHub App setup, request budget, first run as a dry run), linked from `docs/features/README.md`. Tick when the FOR-RUBEN steps are final and the screen (5.1) is documented there.
 - [ ] 5.3 Archive the change.

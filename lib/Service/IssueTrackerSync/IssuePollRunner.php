@@ -61,6 +61,9 @@ final class IssuePollRunner {
 			return [];
 		}
 
-		return $this->poller->pollAll(adapter: $adapter, config: $config);
+		$report = $this->poller->pollAll(adapter: $adapter, config: $config);
+		$this->settings->journal()->recordRun(report: $report, dryRun: $config->dryRun);
+
+		return $report;
 	}//end run()
 }//end class

@@ -1,0 +1,173 @@
+# Issue tracker sync
+
+## Overview
+
+An issue in a GitHub repository and a dossiq case can describe the same piece
+of work. The issue tracker sync keeps the two in step, in both directions:
+
+- **Inbound.** A GitHub webhook (issues, issue comments, labels) creates or
+  updates the case. A poll every 15 minutes catches missed events and runs the
+  first backfill.
+- **Outbound.** A change to the case title, description, status or labels, and
+  a case note marked `public`, is written back to the issue.
+
+GitHub is the first tracker. The sync talks to it through one adapter
+(`IssueTrackerAdapter`), so a GitLab or Jira adapter can follow without
+changing the rest.
+
+Spec: `openspec/changes/issue-tracker-sync/`.
+
+## What lands on the case
+
+The case is found again by its external reference, `github:owner/name#n`. The
+issue's title and body become the case title and description. The tracker
+fields are entries in the case's `properties`, named after the property
+definitions of dossiq's `conduction-issues` package:
+
+| Property | From the issue |
+|---|---|
+| `externeSleutel` | `github:owner/name#n` |
+| `repository` | `owner/name` |
+| `issueNummer` | the issue number |
+| `issueUrl` | the issue's web address |
+| `trackerStatus` | `open` or `gesloten` |
+| `labels` | the label names |
+| `toegewezen` | the assignees, as Nextcloud users where the user map knows them |
+| `mijlpaal` | the milestone title |
+
+The case's own property entries are kept. An issue comment becomes a case note,
+filed as the mapped Nextcloud user of its author, or as the webhook's account
+with the GitHub login named in the note.
+
+## What goes back to GitHub
+
+A save of a case in scope compares the old and new version in memory and
+defers the GitHub call to a background job, which runs as the user who saved.
+It sends one `PATCH` with the changed title, body, labels and, through
+`statusMap`, the issue state. A case status without a mapping leaves the issue
+state alone and is logged.
+
+Only a case note with visibility `public` becomes an issue comment. A note is
+`internal` by default and stays in the case, so nothing written for colleagues
+reaches a repository that may be public.
+
+## Conflicts and loops
+
+For each issue the sync keeps the SHA-256 of the title, body and labels it last
+synced (app config `issue_sync_state_<hash of the reference>`).
+
+- When only one side changed a field, that side is copied to the other.
+- When both changed it, the later change wins: the issue's `updated_at`
+  against the case's `updated`. The losing value is written to the case's audit
+  trail as an `issue-sync.conflict` entry with the field, both values and both
+  times. It is never dropped silently.
+- An outbound write records its hashes before it calls GitHub, so the webhook
+  that echoes it back changes nothing on the case and starts no new write.
+- A save made by the inbound sync is never written back.
+- A repeated `X-GitHub-Delivery` id is answered `duplicate` and ignored for a
+  week.
+
+## Configuration
+
+Administrators configure the sync in the admin settings, tab **Connections**,
+section **Issue sync** (`/settings/admin/integriq#connections`). It has the
+content of board `integriq/IqIssueTrackerSync` on
+identity.conduction.nl/screens and also shows the journal (below).
+
+All settings are one JSON value in the app config key `issue_tracker_sync`:
+
+```bash
+occ config:app:set integriq issue_tracker_sync --value='{
+  "adapter": "github",
+  "repositories": ["example-org/example-repo"],
+  "labelCaseTypes": {"bug": "<case type uuid>"},
+  "defaultCaseType": "<case type uuid>",
+  "userMap": {"octocat": "alice", "alice@example.org": "alice"},
+  "statusMap": {
+    "Afgehandeld": {"state": "closed", "state_reason": "completed"},
+    "Vervallen": {"state": "closed", "state_reason": "not_planned"},
+    "In behandeling": {"state": "open"}
+  },
+  "credentialId": "<credential broker id>",
+  "dryRun": true,
+  "backfillClosed": false
+}'
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `adapter` | The tracker. Only `github` today. | `github` |
+| `repositories` | The repositories that sync, `owner/name`. Anything else is ignored. | none |
+| `labelCaseTypes` | Label to case type uuid. The first label of an issue with a mapping wins. | none |
+| `defaultCaseType` | Case type for an issue with no mapped label. Without it such an issue is skipped. | none |
+| `userMap` | GitHub login or e-mail address to Nextcloud user id. | none |
+| `statusMap` | Case status to issue `state` (`open`, `closed`) and optional `state_reason` (`completed`, `not_planned`, `reopened`). | none |
+| `credentialId` | The credential broker entry that holds the GitHub App (see below). Without it the poll job logs why and makes no call. | none |
+| `dryRun` | Compute and log every planned write, write nothing, keep no cursor. | `false` |
+| `backfillClosed` | On a repository's first poll, backfill closed issues too, not only open ones. | `false` |
+| `register`, `schema` | Where the cases live. | `dossiq`, `case` |
+| `propertyDefinitions` | Tracker property name to the id of its property definition, added to each entry. | none |
+
+Administrators can also read and write it over the API:
+`GET /index.php/apps/integriq/api/issue-tracker/settings` answers the stored
+configuration and the journal (below); `PUT` on the same path with
+`{"configuration": {...}}` stores it, keeping only the keys in the table.
+
+Poll cursors are kept per repository in the app config key
+`issue_tracker_sync_cursors`. Delete a repository's entry to backfill it again.
+
+## Authentication
+
+The sync authenticates as a **GitHub App installation**, never with a personal
+access token: it refuses one without echoing it. For each run it signs an App
+JWT with the App's private key, exchanges it for an installation token and
+keeps that token in memory only.
+
+Set up the App once:
+
+1. In the organisation's settings, open Developer settings, GitHub Apps, New
+   GitHub App.
+2. Permissions: Issues read and write, Metadata read. Subscribe to the Issues,
+   Issue comment and Label events.
+3. Webhook URL:
+   `https://<nextcloud>/index.php/apps/integriq/api/issue-tracker/github/webhook`,
+   with a newly generated webhook secret.
+4. Generate a private key, then install the App on only the repositories that
+   should sync. Note the App id and the installation id.
+5. Store the App id, installation id and private key as **one** inject-only
+   credential in OpenRegister's credential broker, allowed for app `integriq`,
+   with as value
+   `{"appId": ..., "installationId": ..., "privateKeyPem": "-----BEGIN ..."}`.
+   Put its id in the configuration as `credentialId`.
+6. Put the webhook secret on integriq's `github-issues-webhook` consumer
+   (signature scheme `github`, header `X-Hub-Signature-256`). Unsigned or
+   wrongly signed deliveries are refused.
+
+## Journal
+
+The app config key `issue_tracker_sync_journal` keeps what the admin screen
+shows: the last poll run with, per repository, its result, how many issues it
+fetched and how many were created, updated, skipped or planned; the latest 20
+conflicts with both values; and each GitHub login no user maps, with when it
+was last seen. Add such a login to `userMap` to file its notes and
+assignments under the right user.
+
+## Request budget
+
+All callers of one GitHub App share its hourly quota. The sync checks the
+remaining requests before every page and every write, and stops a run when
+fewer than 500 remain. It picks up after `X-RateLimit-Reset`. Because the
+cursor only moves past issues that were applied, a run that stops part way
+loses nothing.
+
+## First run
+
+1. Configure with `"dryRun": true`.
+2. Wait for the poll job (every 15 minutes) or send a test delivery from the
+   App's settings page. The Nextcloud log shows every planned case write and
+   GitHub write; nothing is written and no cursor is kept.
+3. When the plan looks right, set `"dryRun": false`.
+
+## Not yet there
+
+- Assignees, milestone and comments flow from GitHub to the case only.

@@ -212,7 +212,30 @@ final class IssueSyncState {
 	 */
 	public function conflict(string $caseId, array $conflict): void {
 		$this->audit->record(objectUuid: $caseId, action: self::CONFLICT_ACTION, context: $conflict);
+		$this->journal()->recordConflict(caseId: $caseId, conflict: $conflict);
 	}//end conflict()
+
+	/**
+	 * Note logins no user maps, so the admin screen can show them.
+	 *
+	 * @param list<string> $logins The unmapped logins.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 */
+	public function unmapped(array $logins): void {
+		$this->journal()->recordUnmapped(logins: $logins);
+	}//end unmapped()
+
+	/**
+	 * The journal the admin screen reads, kept in the same app config as the hashes.
+	 *
+	 * @return IssueSyncJournal
+	 */
+	private function journal(): IssueSyncJournal {
+		return new IssueSyncJournal(appConfig: $this->appConfig);
+	}//end journal()
 
 	/**
 	 * The stored hashes of a pair.
