@@ -26,11 +26,11 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 
 /**
- * A {@see CaseIndex} over OpenRegister's ObjectService, page by page.
+ * A {@see CaseIndex} and {@see PipelineIndex} over OpenRegister's ObjectService, page by page.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */
-final class OpenRegisterCaseIndex implements CaseIndex {
+final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex {
 	/**
 	 * Cases per page.
 	 */
@@ -58,7 +58,32 @@ final class OpenRegisterCaseIndex implements CaseIndex {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function cases(string $register, string $schema, string $caseType): array {
-		$filters = ['register' => $register, 'schema' => $schema, 'caseType' => $caseType];
+		return $this->rows(filters: ['register' => $register, 'schema' => $schema, 'caseType' => $caseType]);
+	}//end cases()
+
+	/**
+	 * Every pipeline with this title.
+	 *
+	 * @param string $register The register slug.
+	 * @param string $schema   The schema slug.
+	 * @param string $title    The pipeline title.
+	 *
+	 * @return list<array<string, mixed>> The pipelines.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function pipelines(string $register, string $schema, string $title): array {
+		return $this->rows(filters: ['register' => $register, 'schema' => $schema, 'title' => $title]);
+	}//end pipelines()
+
+	/**
+	 * Every object matching the filters, page by page.
+	 *
+	 * @param array<string, string> $filters The filters.
+	 *
+	 * @return list<array<string, mixed>> The objects, each with its `id`.
+	 */
+	private function rows(array $filters): array {
 		$cases   = [];
 		$offset  = 0;
 		do {
@@ -77,7 +102,7 @@ final class OpenRegisterCaseIndex implements CaseIndex {
 		} while ($size === self::PAGE_SIZE);
 
 		return $cases;
-	}//end cases()
+	}//end rows()
 
 	/**
 	 * The rows of a findAll answer.

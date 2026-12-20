@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\BackgroundJob;
 
+use OCA\Integriq\Service\JiraTempoSync\CrmRead;
 use OCA\Integriq\Service\JiraTempoSync\JiraTempoSyncRun;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
@@ -55,6 +56,7 @@ class JiraTempoSyncJob extends TimedJob {
 	 * @param ITimeFactory     $time   Time factory for job scheduling.
 	 * @param JiraTempoSyncRun $run    The sync run.
 	 * @param LoggerInterface  $logger Logger for a failed run.
+	 * @param CrmRead|null     $crm    The CRM read (AQ, BEHEER, BKISS into pipelinq), off by default.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
@@ -62,6 +64,7 @@ class JiraTempoSyncJob extends TimedJob {
 		ITimeFactory $time,
 		private readonly JiraTempoSyncRun $run,
 		private readonly LoggerInterface $logger,
+		private readonly ?CrmRead $crm=null,
 	) {
 		parent::__construct(time: $time);
 
@@ -88,6 +91,12 @@ class JiraTempoSyncJob extends TimedJob {
 			$this->run->run();
 		} catch (Throwable $e) {
 			$this->logger->error('jira-tempo-sync.run.failed', ['exception' => get_class($e)]);
+		}
+
+		try {
+			$this->crm?->run();
+		} catch (Throwable $e) {
+			$this->logger->error('jira-tempo-sync.crm.failed', ['exception' => get_class($e)]);
 		}
 
 	}//end run()

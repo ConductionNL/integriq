@@ -59,6 +59,18 @@ final class SyncSettings {
 		'cases'         => ['register' => 'dossiq', 'schema' => 'case'],
 		'timeEntries'   => ['register' => 'humaniq', 'schema' => 'timeEntry'],
 		'leaveRequests' => ['register' => 'humaniq', 'schema' => 'leaveRequest'],
+		'crm'           => self::CRM_DEFAULTS,
+	];
+
+	/**
+	 * The defaults of the CRM read (AQ, BEHEER, BKISS into pipelinq), off until enabled.
+	 */
+	public const CRM_DEFAULTS = [
+		'enabled'     => false,
+		'pipelines'   => ['register' => 'pipelinq', 'schema' => 'pipeline'],
+		'slaPolicies' => ['register' => 'pipelinq', 'schema' => 'slaPolicy'],
+		'leads'       => ['register' => 'pipelinq', 'schema' => 'lead'],
+		'tickets'     => ['register' => 'pipelinq', 'schema' => 'ticket'],
 	];
 
 	/**
@@ -84,7 +96,10 @@ final class SyncSettings {
 			$stored = [];
 		}
 
-		return array_replace(self::DEFAULTS, array_intersect_key($stored, self::DEFAULTS));
+		$settings        = array_replace(self::DEFAULTS, array_intersect_key($stored, self::DEFAULTS));
+		$settings['crm'] = array_replace(self::CRM_DEFAULTS, array_intersect_key((array)$settings['crm'], self::CRM_DEFAULTS));
+
+		return $settings;
 	}//end settings()
 
 	/**

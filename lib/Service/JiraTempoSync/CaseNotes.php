@@ -104,8 +104,10 @@ final class CaseNotes {
 	 * @param array<string, mixed> $issue The issue.
 	 *
 	 * @return list<array<string, mixed>>|null The comments, or null when they could not all be read.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	private function comments(array $issue): ?array {
+	public function comments(array $issue): ?array {
 		$embedded = (array)($issue['fields']['comment'] ?? []);
 		$comments = array_values(array_filter((array)($embedded['comments'] ?? []), 'is_array'));
 		$total    = (int)($embedded['total'] ?? count($comments));
