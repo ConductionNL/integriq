@@ -49,6 +49,11 @@ final class JiraTempoSyncRun {
 	public const JIRA_PROBE = '/rest/api/3/myself';
 
 	/**
+	 * With the webhook registered, the polled Jira read is the safety net: once a day.
+	 */
+	public const SAFETY_NET_SECONDS = 86400;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SyncSettings    $settings Settings and cursors.
@@ -80,7 +85,11 @@ final class JiraTempoSyncRun {
 		}
 
 		$dryRun   = ($settings['dryRun'] !== false);
-		$issues   = $this->syncIssues(settings: $settings, dryRun: $dryRun);
+		$issues   = ['skipped' => 'webhook', 'issueKeys' => []];
+		if ($this->pollDue() === true) {
+			$issues = $this->syncIssues(settings: $settings, dryRun: $dryRun);
+		}
+
 		$worklogs = ['skipped' => 'jira-refused'];
 		if (isset($issues['probe']) === false) {
 			$worklogs = $this->syncWorklogs(settings: $settings, dryRun: $dryRun, issueKeys: $issues['issueKeys']);
@@ -142,9 +151,33 @@ final class JiraTempoSyncRun {
 		}
 
 		$this->advance(read: self::READ_ISSUES, complete: $read->complete, cursor: $read->cursor, dryRun: $dryRun);
+		if ($dryRun === false && $read->complete === true) {
+			$this->settings->setPolledAt(time: time());
+		}
 
 		return $read->counts() + self::tally(changes: $changes) + ['notes' => $notes, 'issueKeys' => $keys];
 	}//end syncIssues()
+
+	/**
+	 * Whether the polled Jira read runs now: always until the webhook is registered
+	 * (the first backfill and every dry run), then once a day as the safety net.
+	 *
+	 * @return bool True when the issues are read in this pass.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
+	 */
+	private function pollDue(): bool {
+		if ($this->settings->webhookRegistered() === false) {
+			return true;
+		}
+
+		$polled = $this->settings->polledAt();
+		if ($polled === null) {
+			return true;
+		}
+
+		return (time() - $polled) >= self::SAFETY_NET_SECONDS;
+	}//end pollDue()
 
 	/**
 	 * Why the Jira credential is not accepted, or null when it is (design D2).

@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 use ArrayObject;
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
 use OCA\Integriq\Service\JiraTempoSync\JiraTempoSyncRun;
+use OCA\Integriq\Service\JiraTempoSync\JiraWebhookRegistration;
 use OCA\Integriq\Service\JiraTempoSync\NoteSink;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\PayloadDiff;
@@ -132,6 +133,28 @@ class JiraTempoSyncRunTest extends TestCase {
 		self::assertSame(expected: 0, actual: $second['tempo-worklogs']['created'] + $second['tempo-worklogs']['updated']);
 		self::assertSame(expected: $cursors, actual: json_decode($this->config[SyncSettings::CURSORS_KEY], true));
 	}//end testASecondRunChangesNothing()
+
+	/**
+	 * With the webhook registered (REQ-JTS-008), Jira is polled only as the daily safety net; Tempo keeps its own pace.
+	 *
+	 * @return void
+	 */
+	public function testARegisteredWebhookMakesTheJiraPollDaily(): void {
+		$this->settings(dryRun: false);
+		$this->config[JiraWebhookRegistration::STATE_KEY] = '{"id":"77","fingerprint":"f"}';
+		$this->config[SyncSettings::POLLED_KEY]           = (string)(time() - 3600);
+
+		$reader = new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: ['results' => [], 'metadata' => []])]);
+		$counts = $this->syncRun(reader: $reader)->run();
+
+		self::assertSame(expected: ['skipped' => 'webhook'], actual: $counts['jira-issues']);
+		self::assertSame(expected: ['/worklogs'], actual: array_values(array_unique(array_map(static fn (array $call): string => $call['endpoint'], $reader->calls))));
+
+		$this->config[SyncSettings::POLLED_KEY] = (string)(time() - 90000);
+		$due = $this->syncRun(reader: self::recorded())->run();
+		self::assertSame(expected: 1, actual: $due['jira-issues']['created']);
+		self::assertGreaterThan(expected: time() - 60, actual: (int)$this->config[SyncSettings::POLLED_KEY]);
+	}//end testARegisteredWebhookMakesTheJiraPollDaily()
 
 	/**
 	 * A leave year that cannot be read holds the worklog cursor back.

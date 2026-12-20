@@ -44,6 +44,7 @@ use OCP\IAppConfig;
 final class SyncSettings {
 	public const SETTINGS_KEY = 'jira_tempo_sync';
 	public const CURSORS_KEY  = 'jira_tempo_sync_cursors';
+	public const POLLED_KEY   = 'jira_tempo_sync_polled_at';
 
 	/**
 	 * The defaults.
@@ -136,6 +137,48 @@ final class SyncSettings {
 		$cursors[$read] = $cursor;
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::CURSORS_KEY, (string)json_encode($cursors));
 	}//end setCursor()
+
+	/**
+	 * Whether the Jira webhook is registered (task 3.4c keeps its id).
+	 *
+	 * @return bool True when a webhook id is kept.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
+	 */
+	public function webhookRegistered(): bool {
+		$state = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, JiraWebhookRegistration::STATE_KEY, '{}'), true);
+
+		return is_array($state) === true && is_string($state['id'] ?? null) === true && $state['id'] !== '';
+	}//end webhookRegistered()
+
+	/**
+	 * When the last complete polled Jira read ended, as a Unix time, or null.
+	 *
+	 * @return int|null The time.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
+	 */
+	public function polledAt(): ?int {
+		$value = $this->appConfig->getValueString(AppIdentity::APP_ID, self::POLLED_KEY, '');
+		if (ctype_digit($value) === false) {
+			return null;
+		}
+
+		return (int) $value;
+	}//end polledAt()
+
+	/**
+	 * Record a complete polled Jira read.
+	 *
+	 * @param int $time The Unix time it ended.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
+	 */
+	public function setPolledAt(int $time): void {
+		$this->appConfig->setValueString(AppIdentity::APP_ID, self::POLLED_KEY, (string) $time);
+	}//end setPolledAt()
 
 	/**
 	 * Every stored cursor.
