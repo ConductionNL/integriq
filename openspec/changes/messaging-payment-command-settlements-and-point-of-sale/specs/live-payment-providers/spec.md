@@ -46,6 +46,7 @@ Integriq MUST list the point-of-sale terminals of a payment source to an adminis
 - GIVEN a source on the `log` provider
 - WHEN shillinq asks for a point-of-sale payment
 - THEN the refusal code is `unsupported`, so shillinq can show the checkout as a QR code instead
+- @e2e exclude covered by `tests/Unit/EventListener/PaymentRequestedListenerTest.php::testPointOfSaleOnTheLogProviderIsUnsupported` (phpunit); a pointofsale command on a log-provider source answers no result, refusal code unsupported, and stores nothing
 
 #### Scenario: an administrator looks up the terminals of a source
 - GIVEN an administrator with the `payments.create` action
