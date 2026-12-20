@@ -152,12 +152,7 @@ class EgressDestinationService implements EgressDestinationServiceInterface {
 	 */
 	public function setEuOnly(bool $enabled): array {
 		if ($enabled === true) {
-			$blocking = array_values(
-				array_filter(
-					$this->list()['destinations'],
-					static fn (array $destination): bool => $destination['zone'] !== ResidencyZones::ZONE_EU
-				)
-			);
+			$blocking = $this->nonEuDestinations();
 			if ($blocking !== []) {
 				return ['euOnly' => false, 'blocking' => $blocking];
 			}
@@ -167,6 +162,20 @@ class EgressDestinationService implements EgressDestinationServiceInterface {
 
 		return ['euOnly' => $enabled, 'blocking' => []];
 	}//end setEuOnly()
+
+	/**
+	 * The known destinations outside the EU zone, which block the EU-only switch.
+	 *
+	 * @return array<int, array<string, mixed>> The blocking destinations.
+	 */
+	private function nonEuDestinations(): array {
+		return array_values(
+			array_filter(
+				$this->list()['destinations'],
+				static fn (array $destination): bool => $destination['zone'] !== ResidencyZones::ZONE_EU
+			)
+		);
+	}//end nonEuDestinations()
 
 	/**
 	 * Record an administrator's residency on a source.
