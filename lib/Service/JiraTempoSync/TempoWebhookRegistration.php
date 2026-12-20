@@ -71,16 +71,28 @@ final class TempoWebhookRegistration {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-arrive-by-webhook-req-jts-016
 	 */
 	public function ensure(): array {
-		$settings = $this->settings->settings();
-		$kept     = $this->state();
+		$kept       = $this->kept()->read();
+		$settings   = $this->settings->settings();
 		$credential = (string) ($settings['tempoWebhookSecret'] ?? '');
 		if ($settings['enabled'] !== true || $settings['dryRun'] !== false || $credential === '') {
 			return $this->remove(kept: $kept);
 		}
 
-		$url = $this->urls->linkToRouteAbsolute(self::ROUTE);
-		if (($kept['url'] ?? '') === $url && count((array) ($kept['ids'] ?? [])) === count(TempoWebhookEvent::WORKLOG_EVENTS)) {
-			return $this->refresh(ids: (array) $kept['ids']);
+		return $this->converge(kept: $kept, wanted: ['url' => $this->urls->linkToRouteAbsolute(self::ROUTE), 'credential' => $credential]);
+	}//end ensure()
+
+	/**
+	 * Refresh the kept subscriptions while they still point here, else replace them.
+	 *
+	 * @param array<string, mixed>                     $kept   The kept url and ids.
+	 * @param array{url: string, credential: string} $wanted The receiver url and the broker credential for the secrets.
+	 *
+	 * @return array{outcome: string, error?: string} The outcome.
+	 */
+	private function converge(array $kept, array $wanted): array {
+		$ids = (array) ($kept['ids'] ?? []);
+		if (($kept['url'] ?? '') === $wanted['url'] && count($ids) === count(TempoWebhookEvent::WORKLOG_EVENTS)) {
+			return $this->refresh(ids: $ids);
 		}
 
 		$removed = $this->remove(kept: $kept);
@@ -88,8 +100,8 @@ final class TempoWebhookRegistration {
 			return $removed;
 		}
 
-		return $this->register(url: $url, credential: $credential);
-	}//end ensure()
+		return $this->register(url: $wanted['url'], credential: $wanted['credential']);
+	}//end converge()
 
 	/**
 	 * Create one subscription per worklog event and store their secrets.
@@ -100,29 +112,44 @@ final class TempoWebhookRegistration {
 	 * @return array{outcome: string, error?: string} The outcome.
 	 */
 	private function register(string $url, string $credential): array {
-		$ids     = [];
-		$secrets = [];
-		foreach (array_keys(TempoWebhookEvent::WORKLOG_EVENTS) as $event) {
-			$body   = ['url' => $url, 'name' => 'Integriq Jira and Tempo sync', 'event' => $event];
-			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, endpoint: self::ENDPOINT, method: 'POST', body: $body);
-			$id     = (string) ($answer['body']['id'] ?? '');
-			if ($answer['error'] !== '' || $id === '' || (string) ($answer['body']['sharedSecret'] ?? '') === '') {
-				$this->keep(state: ['url' => $url, 'ids' => $ids]);
-				return ['outcome' => 'register-failed', 'error' => self::failure(error: $answer['error'])];
-			}
-
-			$ids[$event]     = $id;
-			$secrets[$event] = (string) $answer['body']['sharedSecret'];
+		$made = $this->subscribe(url: $url);
+		$this->kept()->keep(state: ['url' => $url, 'ids' => $made['ids']]);
+		if (isset($made['failure']) === true) {
+			return ['outcome' => 'register-failed', 'error' => $made['failure']];
 		}
 
-		$this->keep(state: ['url' => $url, 'ids' => $ids]);
-		if ($this->secrets->write(credentialId: $credential, secrets: $secrets) === false) {
-			$this->keep(state: ['url' => '', 'ids' => $ids]);
+		if ($this->secrets->write(credentialId: $credential, secrets: $made['secrets']) === false) {
+			$this->kept()->keep(state: ['url' => '', 'ids' => $made['ids']]);
 			return ['outcome' => 'secret-store-failed'];
 		}
 
 		return ['outcome' => 'registered'];
 	}//end register()
+
+	/**
+	 * Create the subscriptions, stopping at the first Tempo refuses.
+	 *
+	 * @param string $url The receiver url.
+	 *
+	 * @return array<string, mixed> `{ids, secrets}` (event => id, event => shared secret) of those made, plus `failure` when one was refused.
+	 */
+	private function subscribe(string $url): array {
+		$made = ['ids' => [], 'secrets' => []];
+		foreach (array_keys(TempoWebhookEvent::WORKLOG_EVENTS) as $event) {
+			$body   = ['url' => $url, 'name' => 'Integriq Jira and Tempo sync', 'event' => $event];
+			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, endpoint: self::ENDPOINT, method: 'POST', body: $body);
+			$id     = (string) ($answer['body']['id'] ?? '');
+			$secret = (string) ($answer['body']['sharedSecret'] ?? '');
+			if ($answer['error'] !== '' || $id === '' || $secret === '') {
+				return $made + ['failure' => self::failure(error: $answer['error'])];
+			}
+
+			$made['ids'][$event]     = $id;
+			$made['secrets'][$event] = $secret;
+		}
+
+		return $made;
+	}//end subscribe()
 
 	/**
 	 * Why a create failed, secret-free.
@@ -172,15 +199,8 @@ final class TempoWebhookRegistration {
 			return ['outcome' => 'absent'];
 		}
 
-		$left = [];
-		foreach ($ids as $event => $id) {
-			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, endpoint: self::ENDPOINT.'/'.rawurlencode((string) $id), method: 'DELETE');
-			if ($answer['error'] !== '' && $answer['status'] !== 404) {
-				$left[$event] = $id;
-			}
-		}
-
-		$this->keep(state: ['url' => '', 'ids' => $left]);
+		$left = $this->unsubscribe(ids: $ids);
+		$this->kept()->keep(state: ['url' => '', 'ids' => $left]);
 		if ($left !== []) {
 			return ['outcome' => 'remove-failed', 'error' => 'Tempo refused a removal.'];
 		}
@@ -189,22 +209,30 @@ final class TempoWebhookRegistration {
 	}//end remove()
 
 	/**
-	 * The kept state.
+	 * Delete the subscriptions; one already gone counts as removed.
 	 *
-	 * @return array<string, mixed> The url and the ids.
+	 * @param array<string, mixed> $ids Event => subscription id.
+	 *
+	 * @return array<string, mixed> Event => id of those Tempo refused to remove.
 	 */
-	private function state(): array {
-		return (new KeptState(appConfig: $this->appConfig, key: self::STATE_KEY))->read();
-	}//end state()
+	private function unsubscribe(array $ids): array {
+		$left = [];
+		foreach ($ids as $event => $id) {
+			$answer = $this->writer->send(slug: TempoWorklogPager::SOURCE, endpoint: self::ENDPOINT.'/'.rawurlencode((string) $id), method: 'DELETE');
+			if ($answer['error'] !== '' && $answer['status'] !== 404) {
+				$left[$event] = $id;
+			}
+		}
+
+		return $left;
+	}//end remove()
 
 	/**
-	 * Keep the state.
+	 * Where the url and the subscription ids are kept.
 	 *
-	 * @param array<string, mixed> $state The url and the ids.
-	 *
-	 * @return void
+	 * @return KeptState The state under `jira_tempo_sync_tempo_webhooks`.
 	 */
-	private function keep(array $state): void {
-		(new KeptState(appConfig: $this->appConfig, key: self::STATE_KEY))->keep(state: $state);
-	}//end keep()
+	private function kept(): KeptState {
+		return new KeptState(appConfig: $this->appConfig, key: self::STATE_KEY);
+	}//end kept()
 }//end class

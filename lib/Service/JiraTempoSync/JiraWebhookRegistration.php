@@ -92,8 +92,7 @@ final class JiraWebhookRegistration {
 		$settings = $this->settings->settings();
 		$projects = self::projects(keys: (array) $settings['projects']);
 		$kept     = $this->state();
-		$wanted   = ($settings['enabled'] === true && $settings['dryRun'] === false && $projects !== []);
-		if ($wanted === false) {
+		if ($settings['enabled'] !== true || $settings['dryRun'] !== false || $projects === []) {
 			return $this->remove(kept: $kept, outcome: 'absent');
 		}
 
@@ -102,9 +101,20 @@ final class JiraWebhookRegistration {
 			return ['outcome' => 'no-secret'];
 		}
 
-		$url         = $this->urls->linkToRouteAbsolute(self::ROUTE);
-		$fingerprint = hash('sha256', $url."\n".implode(',', $projects)."\n".hash('sha256', $secret));
-		if (($kept['id'] ?? '') !== '' && ($kept['fingerprint'] ?? '') === $fingerprint) {
+		return $this->converge(kept: $kept, wanted: ['url' => $this->urls->linkToRouteAbsolute(self::ROUTE), 'projects' => $projects, 'secret' => $secret]);
+	}//end ensure()
+
+	/**
+	 * Keep the webhook whose fingerprint still matches, else replace it.
+	 *
+	 * @param array<string, string>                                   $kept   The kept id and fingerprint.
+	 * @param array{url: string, projects: list<string>, secret: string} $wanted The receiver URL, the project keys and the signing secret.
+	 *
+	 * @return array{outcome: string, error?: string} kept, registered, or why not.
+	 */
+	private function converge(array $kept, array $wanted): array {
+		$wanted['fingerprint'] = hash('sha256', $wanted['url']."\n".implode(',', $wanted['projects'])."\n".hash('sha256', $wanted['secret']));
+		if (($kept['id'] ?? '') !== '' && ($kept['fingerprint'] ?? '') === $wanted['fingerprint']) {
 			return ['outcome' => 'kept'];
 		}
 
@@ -113,34 +123,19 @@ final class JiraWebhookRegistration {
 			return $removed;
 		}
 
-		return $this->register(url: $url, projects: $projects, secret: $secret, fingerprint: $fingerprint);
-	}//end ensure()
+		return $this->register(wanted: $wanted);
+	}//end converge()
 
 	/**
 	 * Register the webhook and keep its id.
 	 *
-	 * @param string       $url         The receiver URL.
-	 * @param list<string> $projects    The project keys.
-	 * @param string       $secret      The signing secret.
-	 * @param string       $fingerprint The fingerprint to keep.
+	 * @param array<string, mixed> $wanted `{url, projects, secret, fingerprint}`: receiver URL, project keys, signing secret, fingerprint.
 	 *
 	 * @return array{outcome: string, error?: string} registered or register-failed.
 	 */
-	private function register(string $url, array $projects, string $secret, string $fingerprint): array {
-		$answer = $this->writer->send(
-			slug: JiraIssuePager::SOURCE,
-			endpoint: self::ENDPOINT,
-			method: 'POST',
-			body: [
-				'name'        => 'Integriq Jira and Tempo sync',
-				'url'         => $url,
-				'events'      => self::EVENTS,
-				'filters'     => ['issue-related-events-section' => 'project in ('.implode(', ', $projects).')'],
-				'excludeBody' => false,
-				'secret'      => $secret,
-			]
-		);
-		$id = self::idOf(body: $answer['body']);
+	private function register(array $wanted): array {
+		$answer = $this->writer->send(slug: JiraIssuePager::SOURCE, endpoint: self::ENDPOINT, method: 'POST', body: self::webhook(wanted: $wanted));
+		$id     = self::idOf(body: $answer['body']);
 		if ($answer['error'] !== '') {
 			return ['outcome' => 'register-failed', 'error' => $answer['error']];
 		}
@@ -149,9 +144,27 @@ final class JiraWebhookRegistration {
 			return ['outcome' => 'register-failed', 'error' => 'Jira answered no webhook id.'];
 		}
 
-		$this->keep(state: ['id' => $id, 'fingerprint' => $fingerprint]);
+		$this->keep(state: ['id' => $id, 'fingerprint' => $wanted['fingerprint']]);
 		return ['outcome' => 'registered'];
 	}//end register()
+
+	/**
+	 * The webhook Jira is asked to create.
+	 *
+	 * @param array{url: string, projects: list<string>, secret: string} $wanted The receiver URL, project keys and signing secret.
+	 *
+	 * @return array<string, mixed> The request body.
+	 */
+	private static function webhook(array $wanted): array {
+		return [
+			'name'        => 'Integriq Jira and Tempo sync',
+			'url'         => $wanted['url'],
+			'events'      => self::EVENTS,
+			'filters'     => ['issue-related-events-section' => 'project in ('.implode(', ', $wanted['projects']).')'],
+			'excludeBody' => false,
+			'secret'      => $wanted['secret'],
+		];
+	}//end webhook()
 
 	/**
 	 * Remove the kept webhook, if any.
