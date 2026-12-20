@@ -108,6 +108,7 @@ async function seedMessage(
 
 test.describe('outbound message log', () => {
 	test('an administrator finds where a send failed', async ({ page, request }) => {
+		// @e2e outbound-message-log::an-administrator-finds-where-a-send-failed
 		await seedMessage(request, { subject: 'E2E ontvangstbevestiging' })
 
 		await page.goto(`${APP_BASE}/messages/outbound`, {
@@ -130,6 +131,16 @@ test.describe('outbound message log', () => {
 		).toBeVisible({ timeout: 20_000 })
 		await expect(
 			page.getByText('gemachtigde@advocaat.example').first(),
+		).toBeVisible()
+		for (const delivered of ['jan@example.org', 'piet@example.org']) {
+			await expect(
+				page.getByText(delivered).first(),
+				'the two delivered recipients are shown beside the failed one',
+			).toBeVisible()
+		}
+		await expect(
+			page.getByText(/"failedStep": "transport"/).first(),
+			'the failed recipient names the step it failed at',
 		).toBeVisible()
 	})
 
@@ -184,6 +195,8 @@ test.describe('outbound message log', () => {
 	})
 
 	test('a misdirected request is passed on provably', async ({ request }) => {
+		// @e2e outbound-message-log::a-misdirected-request-is-passed-on-provably
+		// @e2e outbound-message-log::the-link-reads-from-both-ends
 		const id = await seedMessage(request, { subject: 'E2E doorzenden' })
 
 		const resp = await request.post(
@@ -206,6 +219,18 @@ test.describe('outbound message log', () => {
 
 		const forward = await resp.json()
 		expect(forward.message.forwardedFrom ?? '').toBe(id)
+		expect(
+			JSON.stringify(forward.message.recipients ?? []),
+			'the forward record names the new recipient',
+		).toContain('info@anderegemeente.example')
+
+		const forwardRecord = await (
+			await request.get(`${OR_BASE}/outbound_message/${forward.id}`)
+		).json()
+		expect(
+			forwardRecord.forwardedFrom,
+			'the link reads from the forward when it is opened',
+		).toBe(id)
 
 		const original = await (
 			await request.get(`${OR_BASE}/outbound_message/${id}`)
