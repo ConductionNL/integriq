@@ -36,6 +36,8 @@ or logged.
 - THEN nothing is exchanged and the administrator sees why
 
 #### Scenario: A valid callback stores the App in the broker
+@e2e exclude needs a real GitHub App manifest code from GitHub; covered by PHPUnit GitHubAppManifestFlowTest against a recorded conversion answer
+
 - GIVEN a valid nonce and GitHub's conversion answer
 - WHEN the callback runs
 - THEN one broker credential holds the key and webhook secret, app config holds only App id, slug, owner and credential id

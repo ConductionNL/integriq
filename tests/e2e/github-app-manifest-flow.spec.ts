@@ -1,3 +1,4 @@
+import { expect, test } from '@playwright/test'
 /*
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
@@ -12,7 +13,7 @@
  * code needs a real App; PHPUnit's GitHubAppManifestFlowTest runs it against a
  * recorded GitHub answer.
  */
-import { expect, test } from '@playwright/test'
+import { generateKeyPairSync } from 'node:crypto'
 
 const SETTINGS = '/index.php/settings/admin/integriq#connections'
 
@@ -83,5 +84,40 @@ test.describe('github App one-click creation', () => {
 		const banner = page.getByTestId('github-app-result')
 		await expect(banner).toBeVisible({ timeout: 20_000 })
 		await expect(banner).toContainText('Start again with Create GitHub App')
+	})
+
+	// @e2e github-app-connection::a-manual-connection-is-stored-and-tested
+	test('an existing App is stored in the broker and tested', async ({ page }) => {
+		// A throwaway key: the App ids below name no real App, so the test
+		// runs and GitHub refuses the App, which the section reports.
+		const { privateKey } = generateKeyPairSync('rsa', {
+			modulusLength: 2048,
+			privateKeyEncoding: { type: 'pkcs1', format: 'pem' },
+			publicKeyEncoding: { type: 'spki', format: 'pem' },
+		})
+		await page.goto(SETTINGS, { waitUntil: 'domcontentloaded' })
+		await expect(page.getByTestId('github-app-manual')).toBeVisible({
+			timeout: 20_000,
+		})
+		await page.getByTestId('github-app-manual').locator('summary').click()
+		await page.getByTestId('github-app-manual-app-id').fill('1')
+		await page.getByTestId('github-app-manual-installation-id').fill('2')
+		await page.getByTestId('github-app-manual-key').setInputFiles({
+			name: 'e2e.pem',
+			mimeType: 'application/x-pem-file',
+			buffer: Buffer.from(privateKey),
+		})
+		await page.getByTestId('github-app-manual-save').click()
+
+		// The new connection id lands in the credential field and the test runs.
+		await expect(page.getByTestId('github-app-credential')).not.toHaveValue('', {
+			timeout: 20_000,
+		})
+		await expect(
+			page
+				.getByTestId('github-app-failed')
+				.or(page.getByTestId('github-app-ok')),
+		).toBeVisible({ timeout: 30_000 })
+		await expect(page.getByTestId('github-app-create-error')).toHaveCount(0)
 	})
 })
