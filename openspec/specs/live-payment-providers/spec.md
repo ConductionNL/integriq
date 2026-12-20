@@ -276,6 +276,7 @@ changed.
 - GIVEN a payment whose last outcome is already `captured`
 - WHEN it is refreshed again
 - THEN no second status event is emitted
+- @e2e exclude covered by `tests/Unit/Service/PaymentIntentServiceReviewTest.php::testASecondRefreshEmitsNothing` (phpunit); refreshing a payment whose lastOutcome is already captured answers noop and emits no CloudEvent
 
 #### Scenario: a user without the review action cannot refresh
 @e2e exclude an HTTP contract (POST /api/payments/{id}/refresh refused without payments.review, no provider call) with no screen of its own; the API check is Newman's job
