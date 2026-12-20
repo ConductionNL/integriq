@@ -63,6 +63,7 @@ describe('groupFieldRuns', () => {
 		).toBe(true)
 	})
 
+	// @spec openspec/specs/endpoint-job-editor-ui/spec.md#scenario-order-and-grouping-are-declared-not-coded
 	it('coalesces four consecutive same-group fields into a single run', () => {
 		const runs = groupFieldRuns([
 			{ key: 'interval' },
@@ -81,6 +82,7 @@ describe('groupFieldRuns', () => {
 		])
 	})
 
+	// @spec openspec/specs/endpoint-job-editor-ui/spec.md#scenario-order-and-grouping-are-declared-not-coded
 	it('splits a non-contiguous group into separate runs rather than reordering', () => {
 		// Consecutive-only is the contract: `order` stays the single source of
 		// truth for sequence, so a split group must render as two visible runs

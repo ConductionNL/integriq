@@ -55,6 +55,7 @@ descriptor can address.
 - THEN the rendered sequence and the grid layout follow, with no change to the component
 - AND fields sharing a `group` are coalesced only while they remain consecutive, so `order`
   stays the single source of truth for sequence
+- @e2e exclude covered by `tests/vitest/jobDraft.spec.js::splits a non-contiguous group into separate runs rather than reordering` (vitest); groupFieldRuns, which the form renders from (JobFormFields.fieldRuns), emits fields in the given declared order, coalesces a group only while its fields are consecutive and splits a non-contiguous group instead of reordering; 'coalesces four consecutive same-group fields into a single run' pins the shared grid run
 
 #### Scenario: Selecting a job class
 
