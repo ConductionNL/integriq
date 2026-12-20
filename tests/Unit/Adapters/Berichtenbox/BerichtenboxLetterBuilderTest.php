@@ -96,6 +96,8 @@ class BerichtenboxLetterBuilderTest extends TestCase {
 	/**
 	 * Fifty-one characters of subject are refused, not cut.
 	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-subject-that-is-too-long-is-refused-not-cut
+	 *
 	 * @return void
 	 */
 	public function testASubjectThatIsTooLongIsRefusedNotCut(): void {
@@ -107,6 +109,8 @@ class BerichtenboxLetterBuilderTest extends TestCase {
 
 	/**
 	 * Two PDFs of 300 kB are over the 500 kB limit.
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-attachments-over-500-kb-are-refused
 	 *
 	 * @return void
 	 */

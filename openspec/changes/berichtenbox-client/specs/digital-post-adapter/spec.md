@@ -60,6 +60,7 @@ With `logius.berichtenbox.feature_flag` set and a complete source, the Berichten
 - THEN the send is refused with a message naming the ebMS adapter
 - AND no letter reaches `sent`
 - e2e: `tests/e2e/digital-post-source.spec.ts`
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testAFlaggedSourceWithoutAnAdapterRefusesAndSaysWhy` (phpunit); the live client without adapterUrl/cpaId refuses (not simulated) with CODE_NOT_CONFIGURED, naming the ebMS adapter (adapterUrl) and saying nothing was sent
 
 #### Scenario: A letter goes out as one batch with one letter
 - GIVEN a live source pointed at the fake provider
@@ -83,6 +84,7 @@ Before a letter is offered, the binding MUST ask `ValidateAbonnementen` for the 
 - WHEN a letter is sent
 - THEN the send is refused with the fault text
 - AND nothing is posted to the adapter
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testAWusFaultIsARefusalNotASend` (phpunit); an ApplicationFault from the subscription check refuses with CODE_SUBSCRIPTION_FAULT and the fault text, and deliver is never called
 
 ### Requirement: The letter is built to the official schema and its limits (REQ-DPA-010)
 
@@ -93,16 +95,19 @@ The binding MUST build every letter to the vendored Logius XSD and MUST validate
 - WHEN it is sent through a live source
 - THEN the send is refused with a message naming `Onderwerp` and the limit of 50
 - AND the fake records no `POST messages`
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxLetterBuilderTest.php::testASubjectThatIsTooLongIsRefusedNotCut` (phpunit); building a letter with a 51-character subject throws 'Onderwerp has 51 characters; the Berichtenbox takes at most 50' before anything is posted
 
 #### Scenario: Attachments over 500 kB are refused
 - GIVEN a letter with two PDFs of 300 kB each
 - WHEN it is sent through a live source
 - THEN the send is refused with a message naming the 500 kB limit
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxLetterBuilderTest.php::testAttachmentsOver500KbAreRefused` (phpunit); two 300 kB PDFs make the builder refuse with 'at most 500 kB before base64'
 
 #### Scenario: A category with no BerichtType is refused
 - GIVEN a live source whose `berichtTypes` has no entry for `case-update`
 - WHEN a case update is sent
 - THEN the send is refused with a message naming the category
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testACategoryWithNoBerichtTypeIsRefused` (phpunit); a statutory letter on a live source without its BerichtType is refused naming the category, and the recorded client saw no call
 
 ### Requirement: Logius results decide the status, and a Berichtenbox letter is never read (REQ-DPA-011)
 
