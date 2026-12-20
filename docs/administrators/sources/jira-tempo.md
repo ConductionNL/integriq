@@ -71,6 +71,7 @@ occ config:app:set integriq jira_tempo_sync --value '{
 | `caseType` | empty | The Issue case type of the conduction-issues package in dossiq. |
 | `userMap` | empty | Atlassian account id to Nextcloud user id, for reporter and assignee. |
 | `watchers` | `true` | Jira watchers who are in `userMap` follow their case, so they get its notifications. |
+| `tempoWebhookSecret` | empty | The credential id of the Tempo webhook subscriptions' shared secret in the credential broker. Empty refuses every Tempo delivery. |
 | `webhookSecret` | empty | The credential id of the Jira webhook secret in the credential broker. Empty refuses every webhook delivery. |
 | `cases`, `timeEntries`, `leaveRequests` | `dossiq`/`case`, `humaniq`/`timeEntry`, `humaniq`/`leaveRequest` | Where cases, hours and leave are written. |
 
@@ -100,6 +101,10 @@ Every delivery must carry a valid `X-Hub-Signature` over its body under that sec
 Once the webhook is registered, the background job reads Jira only once a day, as a safety net for anything a delivery missed; Tempo is still read every 15 minutes. Until then (and in every dry run) it reads Jira every 15 minutes. A comment delivery posts the issue's comments that are not yet a note on the case, so a comment shows up within moments. A comment already on the case is never posted twice: the sync compares the comment text with the notes already there, counted, so two equal comments still give two notes.
 
 The answer says what happened, never what was in it: `refused`, `repeat`, `ignored` (an event the sync does not read), `out-of-scope` (a project not in `projects`), `created`, `updated`, `unchanged`, `removed-in-jira`, `jira-unreadable` (503, Jira retries) or `failed`. The log line is `jira-tempo-sync.webhook`.
+
+### Tempo webhook deliveries
+
+Tempo Cloud can also push worklog changes. Integriq answers at `/index.php/apps/integriq/api/jira-tempo-sync/tempo-webhook`: the GET Tempo sends once to check a new subscription gets its `randomString` back as plain text (only while the sync is enabled), and each POST must carry a `Tempo-Signature` that is the HMAC-SHA256 of the body followed by `Tempo-Timestamp`, under the subscription's shared secret. Store that shared secret in the credential broker and put its credential id in the setting `tempoWebhookSecret`; without it every delivery is refused (401) unread. Each `eventId` is handled once. Integriq takes only the worklog id from the body, reads the worklog again through the Tempo API and writes it exactly as the background job does, including the leave of that person's year. A deleted worklog is left to the weekly check, which marks its hours *removed in Tempo*. Registering the subscriptions from integriq is still to come; until then the background job reads Tempo every 15 minutes as before.
 
 ### CRM projects into pipelinq
 

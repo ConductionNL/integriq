@@ -68,6 +68,7 @@ final class StandardProtocolPaths {
 		'NotifyNL inbound'                                                      => '#^/api/notifynl/inbound$#',
 		'GitHub issue webhooks'                                                 => '#^/api/issue-tracker/github/webhook$#',
 		'Jira Cloud webhooks'                                                   => '#^/api/jira-tempo-sync/webhook$#',
+		'Tempo Cloud webhooks'                                                  => '#^/api/jira-tempo-sync/tempo-webhook$#',
 		'SMS provider delivery callbacks'                                       => '#^/api/sms/[^/]+/status/[^/]+$#',
 		'Open Formulieren submissions'                                          => '#^/api/open-formulieren/submissions$#',
 		'Inbound intake channels'                                               => '#^/api/intake/channels/[^/]+/inbound$#',

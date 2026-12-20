@@ -37,6 +37,7 @@ use OCP\IAppConfig;
  * - `caseType`: the uuid of the conduction-issues Issue case type.
  * - `userMap`: Atlassian account id => Nextcloud user id.
  * - `watchers` (true): Jira watchers in the user map follow their case.
+ * - `tempoWebhookSecret`: broker credential id of the Tempo subscriptions' shared secret.
  * - `cases`, `results`, `timeEntries`, `leaveRequests`: `{register, schema}` targets.
  * Settings hold no token: the credentials are broker credentials of the sources.
  *
@@ -65,6 +66,7 @@ final class SyncSettings {
 		'crm'           => self::CRM_DEFAULTS,
 		'webhookSecret' => '',
 		'watchers'      => true,
+		'tempoWebhookSecret' => '',
 	];
 
 	/**
