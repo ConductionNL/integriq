@@ -50,8 +50,12 @@ final class CrmText {
 
 	/**
 	 * Set up.
+	 *
+	 * @param array<string, string> $userMap Atlassian account id => uid slug, for the comment authors.
 	 */
-	public function __construct() {
+	public function __construct(
+		private readonly array $userMap=[],
+	) {
 		$this->values = new CrmValues();
 		$this->scrub  = new PrivateScrub();
 	}//end __construct()
@@ -61,13 +65,12 @@ final class CrmText {
 	 *
 	 * @param array<string, mixed>             $issue    The Jira issue.
 	 * @param array<int, array<string, mixed>> $comments Its Jira comments, oldest first.
-	 * @param array<string, string>            $userMap  Atlassian account id => uid slug.
 	 *
 	 * @return array{text: array<string, mixed>, authors: array<int, string|null>, findings: array<string, int>} The result.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function prepare(array $issue, array $comments, array $userMap): array {
+	public function prepare(array $issue, array $comments): array {
 		$fields   = (array)($issue['fields'] ?? []);
 		$findings = [];
 		$text     = [
@@ -76,27 +79,44 @@ final class CrmText {
 			'comments'    => [],
 		];
 		$authors  = [];
-		$mapper   = new JiraIssueCaseMapper();
-		foreach ($comments as $comment) {
-			$body = $this->values->text(value: ($comment['body'] ?? null));
-			if ($body === '') {
-				continue;
-			}
-
-			$text['comments'][] = [
-				'created' => (string)($comment['created'] ?? ''),
-				'body'    => $this->redact(text: $body, findings: $findings),
-			];
-			$actor = ($comment['author'] ?? null);
-			if ($this->values->falsy(value: $actor) === true) {
-				$actor = ($comment['updateAuthor'] ?? null);
-			}
-
-			$authors[] = $mapper->user(userMap: $userMap, actor: $actor);
+		foreach (array_filter($comments, fn (mixed $comment): bool => $this->values->text(value: ($comment['body'] ?? null)) !== '') as $comment) {
+			$text['comments'][] = $this->comment(comment: $comment, findings: $findings);
+			$authors[]          = $this->author(comment: $comment);
 		}
 
 		return ['text' => $text, 'authors' => $authors, 'findings' => $findings];
 	}//end prepare()
+
+	/**
+	 * One comment with its body scrubbed.
+	 *
+	 * @param array<string, mixed> $comment  The Jira comment.
+	 * @param array<string, int>   $findings The counts so far, per type.
+	 *
+	 * @return array{created: string, body: string} The comment.
+	 */
+	private function comment(array $comment, array &$findings): array {
+		return [
+			'created' => (string)($comment['created'] ?? ''),
+			'body'    => $this->redact(text: $this->values->text(value: ($comment['body'] ?? null)), findings: $findings),
+		];
+	}//end comment()
+
+	/**
+	 * The uid of a comment's author, else of whoever last edited it.
+	 *
+	 * @param array<string, mixed> $comment The Jira comment.
+	 *
+	 * @return string|null The uid.
+	 */
+	private function author(array $comment): string|null {
+		$actor = ($comment['author'] ?? null);
+		if ($this->values->falsy(value: $actor) === true) {
+			$actor = ($comment['updateAuthor'] ?? null);
+		}
+
+		return (new JiraIssueCaseMapper())->user(userMap: $this->userMap, actor: $actor);
+	}//end author()
 
 	/**
 	 * Redact one text and add its counts.

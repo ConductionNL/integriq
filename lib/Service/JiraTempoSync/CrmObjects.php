@@ -100,7 +100,7 @@ final class CrmObjects {
 				continue;
 			}
 
-			$prepared = (new CrmText())->prepare(issue: $issue, comments: ($comments[$key] ?? []), userMap: $this->userMap);
+			$prepared = (new CrmText(userMap: $this->userMap))->prepare(issue: $issue, comments: ($comments[$key] ?? []));
 			foreach ($prepared['findings'] as $finding => $count) {
 				$out['scrubFindings'][$finding] = (($out['scrubFindings'][$finding] ?? 0) + $count);
 			}

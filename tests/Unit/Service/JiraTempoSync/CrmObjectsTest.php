@@ -74,10 +74,9 @@ class CrmObjectsTest extends TestCase {
 		$iban  = 'NL91ABNA0417164300';
 		$issue = ['key' => 'BKISS-9', 'fields' => ['summary' => 'Betaling naar ' . $iban, 'description' => null]];
 
-		$prepared = (new CrmText())->prepare(
+		$prepared = (new CrmText(userMap: []))->prepare(
 			issue: $issue,
-			comments: [['created' => '2026-01-01T10:00:00.000+0100', 'body' => 'IBAN ' . $iban, 'author' => ['accountId' => 'x', 'displayName' => 'X Y']]],
-			userMap: []
+			comments: [['created' => '2026-01-01T10:00:00.000+0100', 'body' => 'IBAN ' . $iban, 'author' => ['accountId' => 'x', 'displayName' => 'X Y']]]
 		);
 
 		self::assertStringNotContainsString(needle: $iban, haystack: json_encode(value: $prepared['text']));
