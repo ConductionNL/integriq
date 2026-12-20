@@ -61,3 +61,4 @@ MUST keep the local change and set `syncStatus = conflict`.
 - GIVEN a local edit on a zaak and a remote that answers 400
 - WHEN the push runs
 - THEN the local edit stays and the object carries `syncStatus = conflict`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationWriteBackTest.php::testARefusalKeepsTheEditAndMarksAConflict` (phpunit); the edited object is saved back with syncStatus conflict added

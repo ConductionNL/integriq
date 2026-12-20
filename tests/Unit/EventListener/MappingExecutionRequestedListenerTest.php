@@ -248,6 +248,7 @@ class MappingExecutionRequestedListenerTest extends TestCase {
 
 		$this->assertFalse($event->isHandled());
 		$this->assertSame('not-allowed', $event->getRefusal()['code']);
+		$this->assertNull($event->getOutput(), 'A refused mapping does not run, so it produces no output.');
 
 	}//end testAMappingWithoutCallableByIsNotCallable()
 

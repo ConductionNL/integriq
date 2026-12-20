@@ -261,3 +261,4 @@ there SHALL be no configuration that lets it be.
 - **WHEN** a correctly signed request arrives
 - **THEN** it SHALL pass
 - **AND** the ignored setting SHALL be logged as a warning
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testTeamsSchemeIgnoresToleranceWithAWarning` (phpunit); the signed post verifies and one warning is logged

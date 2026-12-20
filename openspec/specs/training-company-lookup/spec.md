@@ -18,11 +18,13 @@ Integriq MUST offer `OCA\Integriq\Event\TrainingCompanyLookupRequestedEvent` wit
 - GIVEN the shipped `sbb` source in mock mode
 - WHEN learniq asks for KVK number 00000013
 - THEN the answer is found, erkenningsnummer 00000053, end date 2028-12-31, and no call leaves the instance
+- @e2e exclude covered by `tests/Unit/EventListener/TrainingCompanyLookupRequestedListenerTest.php::testTheSeededMockSourceFindsAListedCompanyByKvkNumber` (phpunit); found, 00000053, 2028-12-31, and the mock source makes no call
 
 #### Scenario: a company the source does not list
 - GIVEN the shipped `sbb` source
 - WHEN learniq asks for KVK number 00000020
 - THEN the answer is `found: false`
+- @e2e exclude covered by `tests/Unit/EventListener/TrainingCompanyLookupRequestedListenerTest.php::testAnUnlistedCompanyIsNotFound` (phpunit); found false
 
 ### Requirement: A missing or disabled source is a named refusal (REQ-TCL-002)
 

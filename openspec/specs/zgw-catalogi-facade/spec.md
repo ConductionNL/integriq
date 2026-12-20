@@ -54,6 +54,7 @@ concept reads and the request asks `status=concept` or `status=alles`.
 - GIVEN a client whose JWT lacks `catalogi.lezen`
 - WHEN it lists informatieobjecttypen
 - THEN the answer is 403 and OpenRegister is not queried
+- @e2e exclude covered by `tests/Unit/Service/Catalogi/CatalogiTokenServiceTest.php::testAMissingScopeIsRefusedBeforeAnyRead` (phpunit); 403 permission-denied; the read seam fails the test if it is touched
 
 #### Scenario: an inactive type is not served as definitive
 - GIVEN a document type with `active` false
@@ -80,3 +81,4 @@ report how many it created and skipped, and SHALL refuse with
 - GIVEN the TOOI informatiecategorie scheme is absent from the concept register
 - WHEN an administrator runs the starter set
 - THEN it refuses with `tooi-scheme-missing` and creates nothing
+- @e2e exclude covered by `tests/Unit/Service/Catalogi/InformationCategoryStarterSetTest.php::testAMissingSchemeRefuses` (phpunit); refusal tooi-scheme-missing and nothing created
