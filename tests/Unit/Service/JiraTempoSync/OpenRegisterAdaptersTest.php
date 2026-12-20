@@ -28,6 +28,7 @@ use OCA\Integriq\Service\JiraTempoSync\OpenRegisterNoteSink;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterObjectUpserter;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesKeeperInterface;
+use OCA\OpenRegister\Kernel\Contracts\Processes\LifecycleOffEdgeMoveInterface;
 use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
 use OCA\OpenRegister\Kernel\Contracts\Notes\NoteWriterInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\NoteAuthor;
@@ -127,6 +128,52 @@ class OpenRegisterAdaptersTest extends TestCase {
 		self::assertSame(expected: 'updated', actual: $upserter->upsert(target: $target, payload: ['@self' => ['id' => 'uuid-1'], 'status' => 'closed']));
 		self::assertSame(expected: [['closed', true], ['closed', false]], actual: $scoped);
 	}//end testACreateKeepsTheStateItCarries()
+
+	/**
+	 * A status the lifecycle refuses on update (moved back in Jira) is moved off the edges, then the rest is saved.
+	 *
+	 * @return void
+	 */
+	public function testAStatusMovedBackIsMovedOffTheEdges(): void {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willReturn(self::entity(fields: ['status' => 'in-progress', 'title' => 'Old']));
+		$saves = 0;
+		$objects->expects($this->exactly(count: 2))->method('saveObject')->willReturnCallback(
+			static function () use (&$saves): ObjectEntity {
+				$saves++;
+				if ($saves === 1) {
+					throw new RuntimeException('transition refused');
+				}
+
+				return new ObjectEntity();
+			}
+		);
+		$offEdge = $this->createMock(originalClassName: LifecycleOffEdgeMoveInterface::class);
+		$offEdge->expects($this->once())->method('moveOffTheEdges')->with('uuid-3', 'new', 'integriq', $this->isType('string'))->willReturn(new ObjectEntity());
+
+		$upserter = new OpenRegisterObjectUpserter(objectService: $objects, offEdge: $offEdge);
+		$target   = ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => false];
+
+		self::assertSame(expected: 'updated', actual: $upserter->upsert(target: $target, payload: ['@self' => ['id' => 'uuid-3'], 'status' => 'new', 'title' => 'New']));
+	}//end testAStatusMovedBackIsMovedOffTheEdges()
+
+	/**
+	 * A refusal on an update that keeps its status is not a state move: it stands.
+	 *
+	 * @return void
+	 */
+	public function testARefusalWithoutAStatusChangeStands(): void {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willReturn(self::entity(fields: ['status' => 'new', 'title' => 'Old']));
+		$objects->expects($this->once())->method('saveObject')->willThrowException(exception: new RuntimeException('invalid'));
+		$offEdge = $this->createMock(originalClassName: LifecycleOffEdgeMoveInterface::class);
+		$offEdge->expects($this->never())->method('moveOffTheEdges');
+
+		$upserter = new OpenRegisterObjectUpserter(objectService: $objects, offEdge: $offEdge);
+
+		$this->expectException(exception: RuntimeException::class);
+		$upserter->upsert(target: ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => false], payload: ['@self' => ['id' => 'uuid-4'], 'status' => 'new', 'title' => 'New']);
+	}//end testARefusalWithoutAStatusChangeStands()
 
 	/**
 	 * Without the keeper (an older OpenRegister) a create is saved as before.

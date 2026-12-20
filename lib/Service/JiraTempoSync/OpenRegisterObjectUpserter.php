@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\JiraTempoSync;
 
 use OCA\OpenRegister\Kernel\Contracts\Core\LifecycleStatesKeeperInterface;
+use OCA\OpenRegister\Kernel\Contracts\Processes\LifecycleOffEdgeMoveInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -41,18 +42,31 @@ use Throwable;
  * validation still apply. Without that contract (an older OpenRegister) the
  * create runs as before.
  *
+ * An update whose state the lifecycle refuses (a Jira status that moved back,
+ * In Progress to To Do) is mirrored as well: the state is moved through
+ * OpenRegister's off-edge move on behalf of integriq, which records the app and
+ * the reason, and the other fields are saved after it. Without that contract,
+ * or when the state did not change, the refusal stands.
+ *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */
 final class OpenRegisterObjectUpserter implements ObjectUpserter {
+	/**
+	 * Why a state is moved off the lifecycle's transitions, as OpenRegister records it.
+	 */
+	private const MOVE_REASON = 'The issue or time tracker moved this status; the sync mirrors it.';
+
 	/**
 	 * Constructor.
 	 *
 	 * @param ObjectService                       $objectService OpenRegister's object service.
 	 * @param LifecycleStatesKeeperInterface|null $keeper        Lets a create keep the state it carries.
+	 * @param LifecycleOffEdgeMoveInterface|null  $offEdge       Moves a state the tracker set off the lifecycle's transitions.
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly LifecycleStatesKeeperInterface|null $keeper=null,
+		private readonly LifecycleOffEdgeMoveInterface|null $offEdge=null,
 	) {
 	}//end __construct()
 
@@ -79,7 +93,8 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 			return $change;
 		}
 
-		$this->save(target: $target, write: ['uuid' => $uuid, 'object' => array_replace(($stored ?? []), $fields), 'create' => ($stored === null)]);
+		$write = ['uuid' => $uuid, 'object' => array_replace(($stored ?? []), $fields), 'create' => ($stored === null)];
+		$this->save(target: $target, write: $write + ['from' => ($stored['status'] ?? null)]);
 
 		return $change;
 	}//end upsert()
@@ -88,7 +103,7 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 	 * Save one object; a create keeps the state it carries when the keeper is there.
 	 *
 	 * @param array<string, mixed> $target `register` and `schema` (slugs).
-	 * @param array<string, mixed> $write  `uuid`, `object` and `create` (no stored object yet).
+	 * @param array<string, mixed> $write  `uuid`, `object`, `create` (no stored object yet) and `from` (the stored status).
 	 *
 	 * @return void
 	 *
@@ -103,8 +118,37 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 			return;
 		}
 
-		$save();
+		try {
+			$save();
+		} catch (Throwable $refused) {
+			$this->moveState(write: $write, refused: $refused);
+			$save();
+		}
 	}//end save()
+
+	/**
+	 * Move the state the tracker set off the lifecycle's transitions, or rethrow the refusal.
+	 *
+	 * Only an update whose status changed, and only when OpenRegister offers the
+	 * off-edge move; that move records integriq and the reason.
+	 *
+	 * @param array<string, mixed> $write   `uuid`, `object`, `create` and `from`.
+	 * @param Throwable            $refused The refusal of the plain save.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable The refusal, when the state cannot be moved.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	private function moveState(array $write, Throwable $refused): void {
+		$to = $write['object']['status'] ?? null;
+		if ($this->offEdge === null || $write['create'] === true || is_string($to) === false || $to === $write['from']) {
+			throw $refused;
+		}
+
+		$this->offEdge->moveOffTheEdges(objectId: (string)$write['uuid'], toState: $to, app: 'integriq', reason: self::MOVE_REASON);
+	}//end moveState()
 
 	/**
 	 * The stored object, or null when there is none.
