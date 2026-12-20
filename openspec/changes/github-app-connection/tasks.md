@@ -13,7 +13,9 @@
 ## 3. Screen
 
 - [ ] 3.1 Draw board `IqGitHubAppConnection` in the design-system repo and publish it on identity.conduction.nl/screens. Verify: the board URL renders.
+  - Drawn 20 Dec 2026 as ConductionNL/design-system#1577 (`screens-src/zuiddrecht/IqGitHubAppConnection.dc.html`, built and checked locally at 1440 px); tick when it merges.
 - [ ] 3.2 The connection section on the Connections tab after the board. Verify: Playwright.
+  - Built 20 Dec 2026: `GitHubAppConnectionSettings`, section "GitHub App connection" on the Connections tab (credential id, Test connection, the App and account, permissions, events, webhook secret stored or not, repositories, a warning per consumer, the failed step with what to check); `tests/vitest/githubAppConnectionSettings.spec.js` (7) and `tests/e2e/github-app-connection.spec.ts` (scenario "The Connections tab names the failing step"). Tick after the Playwright run in CI.
 
 ## 4. Docs and close out
 

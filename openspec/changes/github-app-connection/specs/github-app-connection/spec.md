@@ -27,23 +27,28 @@ A GitHub App connection MUST be one inject-only credential in OpenRegister's cre
 An administrator MUST be able to test a connection. The test MUST call `GET /app` and `GET /app/installations/{id}` with the App JWT and `GET /installation/repositories` with an installation token, and stop at the first call that fails. A passing test MUST show the App, the account it is installed on, the granted permissions, the webhook events, the repositories and whether a webhook secret is held. A failing test MUST name the step that failed. Neither answer may contain the key, a token or the webhook secret. The test MUST be admin only.
 
 #### Scenario: A working connection shows the App, its permissions and its repositories
-@e2e exclude the screen follows its board (task 3.2); covered by PHPUnit against recorded GitHub answers until then
+@e2e exclude a passing test needs a real GitHub App; covered by PHPUnit against recorded GitHub answers (GitHubAppConnectionTest) and the vitest render of the section (githubAppConnectionSettings.spec.js)
 - **GIVEN** a connection whose App id, installation id and key belong together
 - **WHEN** an administrator tests it
 - **THEN** the answer shows the App `example-integriq` on `example-org`, permissions Issues write and Metadata read, and repositories `example-org/example-repo` and `example-org/other-repo`
 
 #### Scenario: A failing step is named and no secret is shown
-@e2e exclude covered by PHPUnit against a recorded 404
+@e2e exclude a wrong installation id needs a real GitHub App; covered by PHPUnit against a recorded 404 (GitHubAppConnectionTest)
 - **GIVEN** a connection with an installation id that is not the App's
 - **WHEN** an administrator tests it
 - **THEN** the answer is not ok, names step `installation`, and contains no key, token or secret
+
+#### Scenario: The Connections tab names the failing step
+- **GIVEN** a credential id that names no connection
+- **WHEN** an administrator tests it in section GitHub App connection on the Connections tab
+- **THEN** the section shows that the test failed at step `credential` and what to check
 
 ### Requirement: The connection shows what the App may do and warns about what a consumer lacks (REQ-GHA-003)
 
 integriq MUST know, per consumer, the permissions and webhook events it needs (issue-tracker sync: Issues write, Metadata read; events `issues`, `issue_comment`, `label`). The connection test MUST warn, per consumer, about each permission the installation lacks or holds at too low a level, and each event it does not receive. A higher level MUST satisfy a lower one.
 
 #### Scenario: A consumer that needs more than the App may do is warned about
-@e2e exclude the screen follows its board (task 3.2); covered by PHPUnit until then
+@e2e exclude a partly granted installation needs a real GitHub App; covered by PHPUnit (GitHubAppConnectionTest) and the vitest render of the warning (githubAppConnectionSettings.spec.js)
 - **GIVEN** an installation granted Issues read and only the `issues` event
 - **WHEN** an administrator tests the connection
 - **THEN** the answer warns that the issue-tracker sync needs Issues write and the events `issue_comment` and `label`

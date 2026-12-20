@@ -98,7 +98,13 @@ request itself, so the connection needs the inject-only kind.
 
 ## 4. Test the connection
 
-Send the connection id to the admin endpoint:
+1. In Nextcloud, open **Administration settings**, **integriq**, tab
+   **Connections**.
+2. In section **GitHub App connection**, fill in the connection id under
+   **GitHub App credential**.
+3. Click **Test connection**.
+
+Or send the connection id to the admin endpoint:
 
 ```bash
 curl -u admin -X POST \
