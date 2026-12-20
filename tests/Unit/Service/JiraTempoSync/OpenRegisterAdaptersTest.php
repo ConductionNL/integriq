@@ -62,8 +62,8 @@ class OpenRegisterAdaptersTest extends TestCase {
 		$upserter = new OpenRegisterObjectUpserter(objectService: $objects);
 		$payload  = ['@self' => ['id' => 'uuid-1'], 'title' => 'Same'];
 
-		self::assertSame(expected: 'created', actual: $upserter->upsert(register: 'dossiq', schema: 'case', payload: $payload, dryRun: false));
-		self::assertSame(expected: 'unchanged', actual: $upserter->upsert(register: 'dossiq', schema: 'case', payload: $payload, dryRun: false));
+		self::assertSame(expected: 'created', actual: $upserter->upsert(target: ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => false], payload: $payload));
+		self::assertSame(expected: 'unchanged', actual: $upserter->upsert(target: ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => false], payload: $payload));
 	}//end testTheUpserterWritesOnlyWhatChanged()
 
 	/**
@@ -81,8 +81,8 @@ class OpenRegisterAdaptersTest extends TestCase {
 		$upserter = new OpenRegisterObjectUpserter(objectService: $objects);
 		$payload  = ['@self' => ['id' => 'uuid-1'], 'title' => 'New'];
 
-		self::assertSame(expected: 'updated', actual: $upserter->upsert(register: 'dossiq', schema: 'case', payload: $payload, dryRun: true));
-		self::assertSame(expected: 'updated', actual: $upserter->upsert(register: 'dossiq', schema: 'case', payload: $payload, dryRun: false));
+		self::assertSame(expected: 'updated', actual: $upserter->upsert(target: ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => true], payload: $payload));
+		self::assertSame(expected: 'updated', actual: $upserter->upsert(target: ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => false], payload: $payload));
 	}//end testAnUpdateKeepsOtherFieldsAndADryRunSavesNothing()
 
 	/**

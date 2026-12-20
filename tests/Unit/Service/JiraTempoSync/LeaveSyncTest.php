@@ -46,7 +46,8 @@ class LeaveSyncTest extends TestCase {
 		$written  = [];
 		$upserter = $this->createMock(originalClassName: ObjectUpserter::class);
 		$upserter->method('upsert')->willReturnCallback(
-			function (string $register, string $schema, array $payload, bool $dryRun) use (&$written): string {
+			function (array $target, array $payload) use (&$written): string {
+				[$register, $schema] = [(string) $target['register'], (string) $target['schema']];
 				$written[] = [$register, $schema, $payload];
 				return 'created';
 			}

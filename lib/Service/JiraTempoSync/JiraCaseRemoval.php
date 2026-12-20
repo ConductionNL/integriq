@@ -80,12 +80,7 @@ final class JiraCaseRemoval {
 	 */
 	private function write(array $target, array $payload): string {
 		try {
-			$this->upserter->upsert(
-				register: (string) ($target['register'] ?? ''),
-				schema: (string) ($target['schema'] ?? ''),
-				payload: $payload,
-				dryRun: (($target['dryRun'] ?? true) !== false)
-			);
+			$this->upserter->upsert(target: ['dryRun' => (($target['dryRun'] ?? true) !== false)] + $target, payload: $payload);
 		} catch (Throwable) {
 			return 'failed';
 		}

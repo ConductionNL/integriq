@@ -239,7 +239,8 @@ class TempoWebhookReceiverTest extends TestCase {
 	private function upserter(): ObjectUpserter {
 		$upserter = $this->createMock(originalClassName: ObjectUpserter::class);
 		$upserter->method('upsert')->willReturnCallback(
-			function (string $register, string $schema, array $payload, bool $dryRun): string {
+			function (array $target, array $payload): string {
+				$dryRun = ($target['dryRun'] ?? true) !== false;
 				if ($this->failWrites === true) {
 					throw new RuntimeException('write refused');
 				}

@@ -184,12 +184,8 @@ final class TempoReconcile {
 	 */
 	private function write(string $id, string $status): bool {
 		try {
-			$this->upserter->upsert(
-				register: (string)($this->pass['target']['register'] ?? ''),
-				schema: (string)($this->pass['target']['schema'] ?? ''),
-				payload: ['@self' => ['id' => $id], self::STATUS_FIELD => $status],
-				dryRun: $this->pass['dryRun']
-			);
+			$target = ['dryRun' => ($this->pass['dryRun'] === true)] + (array)$this->pass['target'];
+			$this->upserter->upsert(target: $target, payload: ['@self' => ['id' => $id], self::STATUS_FIELD => $status]);
 		} catch (Throwable) {
 			return false;
 		}

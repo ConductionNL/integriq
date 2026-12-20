@@ -127,7 +127,7 @@ class CrmReadTest extends TestCase {
 		);
 		$upserter = $this->createMock(originalClassName: ObjectUpserter::class);
 		$upserter->method('upsert')->willReturnCallback(
-			function (string $register, string $schema, array $payload, bool $dryRun): string {
+			function (array $target, array $payload): string {
 				$this->written[] = $payload;
 				return 'created';
 			}

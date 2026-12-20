@@ -125,12 +125,7 @@ final class LeaveSync {
 	 */
 	private function write(array $options, array $payload): string {
 		try {
-			return $this->upserter->upsert(
-				register: (string)($options['target']['register'] ?? ''),
-				schema: (string)($options['target']['schema'] ?? ''),
-				payload: $payload,
-				dryRun: $options['dryRun']
-			);
+			return $this->upserter->upsert(target: ['dryRun' => ($options['dryRun'] === true)] + (array)$options['target'], payload: $payload);
 		} catch (Throwable) {
 			return 'failed';
 		}

@@ -49,29 +49,28 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 	/**
 	 * Upsert one payload.
 	 *
-	 * @param string               $register The register slug.
-	 * @param string               $schema   The schema slug.
-	 * @param array<string, mixed> $payload  The payload, with `@self.id`.
-	 * @param bool                 $dryRun   Compare only.
+	 * @param array<string, mixed> $target  `register` and `schema` (slugs) and `dryRun` (compare only; absent counts
+	 *                                      as a dry run).
+	 * @param array<string, mixed> $payload The payload, with `@self.id`.
 	 *
 	 * @return string `created`, `updated` or `unchanged`.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function upsert(string $register, string $schema, array $payload, bool $dryRun): string {
+	public function upsert(array $target, array $payload): string {
 		$uuid   = (string)($payload['@self']['id'] ?? '');
 		$fields = $payload;
 		unset($fields['@self']);
 
 		$stored = $this->stored(uuid: $uuid);
-		$kept   = new KeptFields(keep: (array)($payload['@self']['keep'] ?? []));
-		$fields = $kept->apply(stored: $stored, fields: $fields);
+		$fields = (new KeptFields(keep: (array)($payload['@self']['keep'] ?? [])))->apply(stored: $stored, fields: $fields);
 		$change = (new PayloadDiff())->change(stored: $stored, fields: $fields);
-		if ($change === PayloadDiff::UNCHANGED || $dryRun === true) {
+		if ($change === PayloadDiff::UNCHANGED || ($target['dryRun'] ?? true) !== false) {
 			return $change;
 		}
 
-		$options = new ObjectSaveOptions(target: new ObjectFindTarget(register: $register, schema: $schema), uuid: $uuid);
+		$where   = new ObjectFindTarget(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''));
+		$options = new ObjectSaveOptions(target: $where, uuid: $uuid);
 		$this->objectService->saveObject(object: array_replace(($stored ?? []), $fields), options: $options, _rbac: false, _multitenancy: false);
 
 		return $change;

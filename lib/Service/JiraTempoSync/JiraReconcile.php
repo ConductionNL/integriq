@@ -174,12 +174,7 @@ final class JiraReconcile {
 	private function mark(array $target, array $case): string {
 		$payload = (new RemovedInJiraMark())->payload(case: $case);
 		try {
-			$this->upserter->upsert(
-				register: (string)($target['register'] ?? ''),
-				schema: (string)($target['schema'] ?? ''),
-				payload: $payload,
-				dryRun: $target['dryRun']
-			);
+			$this->upserter->upsert(target: $target, payload: $payload);
 		} catch (Throwable) {
 			return 'failed';
 		}

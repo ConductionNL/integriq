@@ -87,10 +87,9 @@ final class HumaniqTimeEntryUpserter implements ObjectUpserter {
 	/**
 	 * Upsert one payload: a humaniq time entry through the command, the rest through OpenRegister.
 	 *
-	 * @param string               $register The register slug.
-	 * @param string               $schema   The schema slug.
-	 * @param array<string, mixed> $payload  The payload, with `@self.id`.
-	 * @param bool                 $dryRun   Compare only.
+	 * @param array<string, mixed> $target  `register` and `schema` (slugs) and `dryRun` (compare only; absent counts
+	 *                                      as a dry run).
+	 * @param array<string, mixed> $payload The payload, with `@self.id`.
 	 *
 	 * @return string `created`, `updated` or `unchanged`.
 	 *
@@ -98,10 +97,10 @@ final class HumaniqTimeEntryUpserter implements ObjectUpserter {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-hours-are-booked-through-humaniqs-command-req-jts-018
 	 */
-	public function upsert(string $register, string $schema, array $payload, bool $dryRun): string {
-		$target = [$register, strtolower($schema)];
-		if ($dryRun === true || $target !== ['humaniq', 'timeentry'] || $this->bookable(payload: $payload) === false) {
-			return $this->objects->upsert(register: $register, schema: $schema, payload: $payload, dryRun: $dryRun);
+	public function upsert(array $target, array $payload): string {
+		$where = [(string) ($target['register'] ?? ''), strtolower((string) ($target['schema'] ?? ''))];
+		if (($target['dryRun'] ?? true) !== false || $where !== ['humaniq', 'timeentry'] || $this->bookable(payload: $payload) === false) {
+			return $this->objects->upsert(target: $target, payload: $payload);
 		}
 
 		return $this->book(payload: $payload);

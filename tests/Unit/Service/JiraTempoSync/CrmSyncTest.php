@@ -162,7 +162,8 @@ class CrmSyncTest extends TestCase {
 			 *
 			 * @return string The change.
 			 */
-			public function upsert(string $register, string $schema, array $payload, bool $dryRun): string {
+			public function upsert(array $target, array $payload): string {
+				[$schema, $dryRun] = [(string) $target['schema'], ($target['dryRun'] ?? true) !== false];
 				$uuid   = (string)$payload['@self']['id'];
 				$fields = $payload + ['schema' => $schema];
 				unset($fields['@self']);

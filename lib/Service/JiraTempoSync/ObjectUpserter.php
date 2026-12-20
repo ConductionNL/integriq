@@ -35,14 +35,13 @@ interface ObjectUpserter {
 	/**
 	 * Upsert one payload.
 	 *
-	 * @param string               $register The register slug.
-	 * @param string               $schema   The schema slug.
-	 * @param array<string, mixed> $payload  The payload, with `@self.id`.
-	 * @param bool                 $dryRun   Compare only.
+	 * @param array<string, mixed> $target  `register` and `schema` (slugs) and `dryRun` (compare only; absent counts
+	 *                                      as a dry run).
+	 * @param array<string, mixed> $payload The payload, with `@self.id`.
 	 *
 	 * @return string `created`, `updated` or `unchanged`.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function upsert(string $register, string $schema, array $payload, bool $dryRun): string;
+	public function upsert(array $target, array $payload): string;
 }//end interface

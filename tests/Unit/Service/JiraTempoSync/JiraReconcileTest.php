@@ -111,7 +111,7 @@ class JiraReconcileTest extends TestCase {
 		$index->method('cases')->willReturn($cases);
 		$upserter = $this->createMock(originalClassName: ObjectUpserter::class);
 		$upserter->method('upsert')->willReturnCallback(
-			function (string $register, string $schema, array $payload, bool $dryRun) use (&$written): string {
+			function (array $target, array $payload) use (&$written): string {
 				$written[] = $payload;
 				return 'updated';
 			}

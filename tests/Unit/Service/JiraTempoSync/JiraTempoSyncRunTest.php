@@ -374,7 +374,8 @@ class JiraTempoSyncRunTest extends TestCase {
 			 *
 			 * @return string The change.
 			 */
-			public function upsert(string $register, string $schema, array $payload, bool $dryRun): string {
+			public function upsert(array $target, array $payload): string {
+				$dryRun = ($target['dryRun'] ?? true) !== false;
 				$uuid   = (string)$payload['@self']['id'];
 				$fields = $payload;
 				unset($fields['@self']);

@@ -122,7 +122,8 @@ class TempoReconcileTest extends TestCase {
 		$index->method('migrated')->willReturn($entries);
 		$upserter = $this->createMock(originalClassName: ObjectUpserter::class);
 		$upserter->method('upsert')->willReturnCallback(
-			function (string $register, string $schema, array $payload, bool $dryRun) use (&$written, $failWrites): string {
+			function (array $target, array $payload) use (&$written, $failWrites): string {
+				[$register, $schema, $dryRun] = [(string) $target['register'], (string) $target['schema'], ($target['dryRun'] ?? true) !== false];
 				if ($failWrites === true) {
 					throw new RuntimeException('refused');
 				}

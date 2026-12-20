@@ -62,12 +62,7 @@ final class TargetWrite {
 	 */
 	public function write(array $target, array $payload): string {
 		try {
-			return $this->upserter->upsert(
-				register: (string) ($target['register'] ?? ''),
-				schema: (string) ($target['schema'] ?? ''),
-				payload: $payload,
-				dryRun: ($target['dryRun'] ?? false) === true
-			);
+			return $this->upserter->upsert(target: ['dryRun' => (($target['dryRun'] ?? false) === true)] + $target, payload: $payload);
 		} catch (Throwable $e) {
 			$this->logger->warning($this->event, ['exception' => get_class($e)]);
 			return 'failed';
