@@ -5566,7 +5566,24 @@ OC.L10N.register(
         "Check that the credential exists, is inject-only, is allowed for integriq and holds the App id, installation id and private key.": "Controleer of de sleutel bestaat, alleen ingevoegd mag worden, voor integriq is toegestaan en het App-id, het installatie-id en de privésleutel bevat.",
         "Check that the App id belongs to the App whose private key you stored.": "Controleer of het App-id hoort bij de app waarvan je de privésleutel hebt opgeslagen.",
         "Check the installation id and that the App is still installed.": "Controleer het installatie-id en of de app nog geïnstalleerd is.",
-        "Check that the installation is not suspended and that GitHub is reachable from this server.": "Controleer of de installatie niet is opgeschort en of GitHub bereikbaar is vanaf deze server."
+        "Check that the installation is not suspended and that GitHub is reachable from this server.": "Controleer of de installatie niet is opgeschort en of GitHub bereikbaar is vanaf deze server.",
+        "Connected App: {name} on {owner}": "Gekoppelde App: {name} op {owner}",
+        "Who owns the App": "Eigenaar van de App",
+        "A GitHub organisation": "Een GitHub-organisatie",
+        "My personal GitHub account": "Mijn persoonlijke GitHub-account",
+        "App name": "Naam van de App",
+        "App names are unique on GitHub. Change it if GitHub says it is taken.": "Namen van Apps zijn uniek op GitHub. Pas de naam aan als GitHub meldt dat hij al bestaat.",
+        "Create GitHub App": "GitHub App aanmaken",
+        "I already have an App": "Ik heb al een App",
+        "App id": "App-id",
+        "Installation id": "Installatie-id",
+        "Webhook secret (optional)": "Webhookgeheim (optioneel)",
+        "Private key (.pem file)": "Privésleutel (.pem-bestand)",
+        "Webhooks need a public URL. The App is created with its webhook switched off; polling still works.": "Webhooks hebben een openbare URL nodig. De App wordt aangemaakt met de webhook uitgeschakeld; ophalen via polling werkt wel.",
+        "The App creation could not start.": "Het aanmaken van de App kon niet starten.",
+        "The App could not be saved.": "De App kon niet worden opgeslagen.",
+        "The GitHub App is created and installed.": "De GitHub App is aangemaakt en geïnstalleerd.",
+        "The GitHub App is installed, but the connection test failed. Run the test below to see which step.": "De GitHub App is geïnstalleerd, maar de verbindingstest is mislukt. Voer de test hieronder uit om te zien bij welke stap."
     },
     "nplurals=2; plural=(n != 1);"
 )
