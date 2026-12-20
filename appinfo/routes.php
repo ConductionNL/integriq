@@ -252,6 +252,13 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'issueTrackerSettings#update', 'url' => '/api/issue-tracker/settings', 'verb' => 'PUT'],
 		// The connection test of a GitHub App connection (openspec/changes/archive/2026-12-20-github-app-connection, REQ-GHA-002). Admin only.
 		['name' => 'gitHubAppConnection#test', 'url' => '/api/github-app/connections/test', 'verb' => 'POST'],
+		// One-click GitHub App creation (openspec/changes/github-app-manifest-flow, REQ-GHA-005..007). Admin only;
+		// the two callbacks are where GitHub sends the browser, so they are integriq routes, never the instance root.
+		['name' => 'gitHubAppManifest#show', 'url' => '/api/github-app/connection', 'verb' => 'GET'],
+		['name' => 'gitHubAppManifest#start', 'url' => '/api/github-app/manifest', 'verb' => 'POST'],
+		['name' => 'gitHubAppManifest#callback', 'url' => '/api/github-app/manifest/callback', 'verb' => 'GET'],
+		['name' => 'gitHubAppManifest#installed', 'url' => '/api/github-app/manifest/installed', 'verb' => 'GET'],
+		['name' => 'gitHubAppManifest#manual', 'url' => '/api/github-app/connections/manual', 'verb' => 'POST'],
 		// A NotifyNL e-mail (REQ-SMSP-005), behind the notifynl.email action.
 		['name' => 'notifyNl#sendEmail', 'url' => '/api/notifynl/emails', 'verb' => 'POST'],
 
