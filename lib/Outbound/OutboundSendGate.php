@@ -251,10 +251,7 @@ class OutboundSendGate implements OutboundSendGateInterface {
 	 * @spec openspec/changes/archive/2026-11-26-outbound-sender-identity-and-deliverability/specs/outbound-sender-identity/spec.md#requirement-req-osi-010-a-message-that-fails-a-send-check-is-held-for-review
 	 */
 	public function recordRefusal(string $channel, string $subjectRef, array $decision, array $options = []): ?string {
-		$address = (string)($decision['address'] ?? '');
-		if ($address === '') {
-			$address = '(invalid address)';
-		}
+		$address = $this->addressOf(decision: $decision);
 
 		$uuid = $this->open(channel: $channel, subjectRef: $subjectRef, subject: '', body: '', address: $address, options: $options, decision: $decision);
 		$reason = (string)($decision['code'] ?? '') . ': ' . (string)($decision['reason'] ?? '');
@@ -269,6 +266,23 @@ class OutboundSendGate implements OutboundSendGateInterface {
 		return $uuid;
 
 	}//end recordRefusal()
+
+	/**
+	 * The address a refusal is recorded under, a placeholder when the decision has none.
+	 *
+	 * @param array<string,mixed> $decision The refusal decision.
+	 *
+	 * @return string The address.
+	 */
+	private function addressOf(array $decision): string {
+		$address = (string)($decision['address'] ?? '');
+		if ($address === '') {
+			return '(invalid address)';
+		}
+
+		return $address;
+
+	}//end addressOf()
 
 	/**
 	 * Hold a refused message for review; a hold that cannot be written does not affect the refusal.

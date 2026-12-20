@@ -145,11 +145,7 @@ class PreCheckService {
 		} catch (Throwable $exception) {
 			// A timeout, a refused connection and a torn-down TLS session all
 			// land here, and none of them is permission.
-			return [
-				'decision' => self::NO_ANSWER,
-				'reason' => 'No answer within ' . $run->timeout() . ' seconds: ' . $exception->getMessage(),
-				'raw' => [],
-			];
+			return $this->noAnswer(run: $run, exception: $exception);
 		}
 
 		if (is_array($decoded) === false) {
@@ -159,6 +155,23 @@ class PreCheckService {
 		return $this->interpret(body: $decoded);
 
 	}//end askRemote()
+
+	/**
+	 * The answer recorded when the remote check could not be reached.
+	 *
+	 * @param PreCheckRun $run       The run that failed.
+	 * @param Throwable   $exception What went wrong.
+	 *
+	 * @return array<string,mixed> The no-answer decision.
+	 */
+	private function noAnswer(PreCheckRun $run, Throwable $exception): array {
+		return [
+			'decision' => self::NO_ANSWER,
+			'reason' => 'No answer within ' . $run->timeout() . ' seconds: ' . $exception->getMessage(),
+			'raw' => [],
+		];
+
+	}//end noAnswer()
 
 	/**
 	 * POST the payload as JSON with the configured headers and timeout.

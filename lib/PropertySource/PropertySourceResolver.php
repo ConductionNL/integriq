@@ -86,11 +86,7 @@ class PropertySourceResolver implements PropertySourceResolverInterface {
 		}
 
 		return array_map(
-			static function (array $suggestion) use ($providerId): array {
-				$suggestion['provider'] = $providerId;
-				$suggestion['authoritative'] = false;
-				return $suggestion;
-			},
+			static fn (array $suggestion): array => array_merge($suggestion, ['provider' => $providerId, 'authoritative' => false]),
 			$suggestions
 		);
 	}//end suggest()

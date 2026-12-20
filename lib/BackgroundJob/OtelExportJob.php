@@ -266,15 +266,26 @@ class OtelExportJob extends QueuedJob {
 			return;
 		}
 
-		$traceId = $argument['traceId'];
-		if ($traceId === '') {
-			$traceId = (string)($argument['span']['traceId'] ?? '');
-		}
-
 		$this->logger->warning(
 			'OtelExportJob: dropped a trace after ' . ($attempt + 1) . ' failed sends: ' . $reason,
-			['traceId' => $traceId]
+			['traceId' => $this->traceIdOf(argument: $argument)]
 		);
 
 	}//end retryOrDrop()
+
+	/**
+	 * The trace id of a job argument, falling back to its span's.
+	 *
+	 * @param array<string,mixed> $argument The job argument.
+	 *
+	 * @return string The trace id, or an empty string.
+	 */
+	private function traceIdOf(array $argument): string {
+		if ($argument['traceId'] !== '') {
+			return $argument['traceId'];
+		}
+
+		return (string)($argument['span']['traceId'] ?? '');
+
+	}//end traceIdOf()
 }//end class
