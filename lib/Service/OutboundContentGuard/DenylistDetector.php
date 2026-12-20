@@ -54,7 +54,7 @@ final class DenylistDetector implements ContentDetector {
 	public function find(string $text): array {
 		$hits = [];
 		foreach (self::byType(entries: $this->source->entries()) as $type => $names) {
-			$hits[] = $this->regex->matches(pattern: self::pattern(names: $names), text: $text, type: $type);
+			$hits[] = $this->regex->matches(rule: new MatchRule(pattern: self::pattern(names: $names), type: $type), text: $text);
 		}
 
 		return array_merge(...$hits);

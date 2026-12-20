@@ -61,6 +61,26 @@ final class GitHubAdapterFactory {
 	}//end __construct()
 
 	/**
+	 * The outbound target for this run: the adapter on the App connection with its configuration,
+	 * or null when nothing may run (see adapterFor).
+	 *
+	 * @param IssueSyncConfig $config The configuration.
+	 * @param ClientInterface $http   The HTTP client.
+	 *
+	 * @return OutboundTarget|null
+	 *
+	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 */
+	public function targetFor(IssueSyncConfig $config, ClientInterface $http): ?OutboundTarget {
+		$adapter = $this->adapterFor(config: $config, http: $http);
+		if ($adapter === null) {
+			return null;
+		}
+
+		return new OutboundTarget(adapter: $adapter, config: $config);
+	}//end targetFor()
+
+	/**
 	 * The GitHub adapter for this run, or null when nothing may run: no scope, another adapter, no
 	 * credential, or a credential that is not a GitHub App installation.
 	 *
@@ -142,14 +162,24 @@ final class GitHubAdapterFactory {
 		}
 
 		try {
-			return new GitHubAppTokenProvider(
-				http: $http,
-				credential: $this->credentials->read(credentialId: $config->credentialId),
-				apiBase: $this->apiBase()
-			);
+			return $this->providerFor(credentialId: $config->credentialId, http: $http);
 		} catch (Throwable $failure) {
 			$this->logger->error('Issue-tracker sync: '.$failure->getMessage());
 			return null;
 		}
 	}//end tokensFor()
+
+	/**
+	 * The installation-token provider for one brokered App credential.
+	 *
+	 * @param string          $credentialId The credential broker id.
+	 * @param ClientInterface $http         The HTTP client.
+	 *
+	 * @return GitHubAppTokenProvider
+	 */
+	private function providerFor(string $credentialId, ClientInterface $http): GitHubAppTokenProvider {
+		$credential = $this->credentials->read(credentialId: $credentialId);
+
+		return new GitHubAppTokenProvider(http: $http, credential: $credential, apiBase: $this->apiBase());
+	}//end providerFor()
 }//end class

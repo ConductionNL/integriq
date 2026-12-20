@@ -82,9 +82,9 @@ final class CasePublisher {
 			return ['caseId' => $candidate->caseId, 'outcome' => self::NEEDS_REVIEW] + $fields;
 		}
 
-		$write = ['caseId' => $candidate->caseId, 'fields' => $fields + ['labels' => $candidate->labels]];
+		$write = ['caseId' => $candidate->caseId, 'repository' => (string) $repository, 'fields' => $fields + ['labels' => $candidate->labels]];
 
-		return $this->create(target: $target, repository: (string) $repository, write: $write);
+		return $this->create(target: $target, write: $write);
 	}//end publish()
 
 	/**
@@ -150,38 +150,51 @@ final class CasePublisher {
 	}//end body()
 
 	/**
-	 * Create the issue, or plan it in a dry run.
+	 * Create the issue, or plan it in a dry run; a case whose issue was already created is linked
+	 * to that issue again.
 	 *
-	 * @param OutboundTarget       $target     The adapter and the sync configuration.
-	 * @param string               $repository The repository, owner/name.
-	 * @param array<string, mixed> $write      The case id and the fields.
+	 * @param OutboundTarget       $target The adapter and the sync configuration.
+	 * @param array<string, mixed> $write  The case id, the repository and the fields.
 	 *
 	 * @return array<string, mixed>
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 */
-	private function create(OutboundTarget $target, string $repository, array $write): array {
-		$outcome = ['caseId' => $write['caseId'], 'repository' => $repository];
+	private function create(OutboundTarget $target, array $write): array {
+		$outcome = ['caseId' => $write['caseId'], 'repository' => $write['repository']];
 		if ($target->config->dryRun === true) {
-			$this->logger->info('Issue-tracker sync dry run: planned issue creation', ['case' => $write['caseId'], 'repository' => $repository]);
+			$this->logger->info('Issue-tracker sync dry run: planned issue creation', ['case' => $write['caseId'], 'repository' => $write['repository']]);
 			return $outcome + ['outcome' => self::PLANNED];
 		}
 
 		// A publish retried after the case save failed: the issue exists, link the case to it again.
-		$earlier = $this->state->published()->issueOf(caseId: (string) $write['caseId']);
-		if ($earlier !== null) {
-			return ['outcome' => self::PUBLISHED, 'number' => $earlier['number'], 'url' => $earlier['url'], 'reference' => $earlier['reference']] + $outcome;
-		}
+		$issue = ($this->state->published()->issueOf(caseId: (string) $write['caseId']) ?? $this->createIssue(target: $target, write: $write));
 
-		$issue     = $target->adapter->create(repository: $repository, fields: $write['fields']);
-		$reference = $target->config->adapter.':'.strtolower($issue->repository).'#'.$issue->number;
-		$this->state->record(reference: $reference, values: array_intersect_key($write['fields'], array_flip(IssueSyncState::FIELDS)));
-		$this->state->published()->record(
-			reference: $reference,
-			caseId: (string) $write['caseId'],
-			issue: ['repository' => $repository, 'number' => $issue->number, 'url' => $issue->url]
-		);
-
-		return $outcome + ['outcome' => self::PUBLISHED, 'number' => $issue->number, 'url' => $issue->url, 'reference' => $reference];
+		return $outcome + ['outcome' => self::PUBLISHED, 'number' => $issue['number'], 'url' => $issue['url'], 'reference' => $issue['reference']];
 	}//end create()
+
+	/**
+	 * Create the issue and record, before the case is saved, what was written and which case the
+	 * issue belongs to (REQ-ITS-007, and the race with the issue's own `opened` webhook).
+	 *
+	 * @param OutboundTarget       $target The adapter and the sync configuration.
+	 * @param array<string, mixed> $write  The case id, the repository and the fields.
+	 *
+	 * @return array{reference: string, repository: string, number: int, url: string}
+	 *
+	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 */
+	private function createIssue(OutboundTarget $target, array $write): array {
+		$created = $target->adapter->create(repository: (string) $write['repository'], fields: $write['fields']);
+		$issue   = [
+			'reference'  => $target->config->adapter.':'.strtolower($created->repository).'#'.$created->number,
+			'repository' => (string) $write['repository'],
+			'number'     => $created->number,
+			'url'        => $created->url,
+		];
+		$this->state->record(reference: $issue['reference'], values: array_intersect_key($write['fields'], array_flip(IssueSyncState::FIELDS)));
+		$this->state->published()->record(caseId: (string) $write['caseId'], issue: $issue);
+
+		return $issue;
+	}//end createIssue()
 }//end class

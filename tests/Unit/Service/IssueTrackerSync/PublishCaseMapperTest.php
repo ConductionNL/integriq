@@ -104,7 +104,7 @@ final class PublishCaseMapperTest extends TestCase {
 	public function testAPublishedOutcomeLinksTheCase(): void {
 		$case    = self::storedCase(values: ['publicatieStatus' => 'klaar']);
 		$outcome = ['caseId' => 'c-1', 'outcome' => CasePublisher::PUBLISHED, 'repository' => 'example-org/example-repo', 'number' => 7, 'url' => 'https://github.com/example-org/example-repo/issues/7', 'reference' => 'github:example-org/example-repo#7'];
-		$fields  = (new PublishCaseMapper())->fieldsFor(case: $case, outcome: $outcome, definitions: ['issueNummer' => 'd-9']);
+		$fields  = (new PublishCaseMapper(definitions: ['issueNummer' => 'd-9']))->fieldsFor(case: $case, outcome: $outcome);
 
 		$this->assertSame(expected: 'github:example-org/example-repo#7', actual: $fields['externalReference']);
 		$byName = array_column($fields['properties'], null, 'name');

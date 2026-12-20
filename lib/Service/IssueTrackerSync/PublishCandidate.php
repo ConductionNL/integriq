@@ -77,8 +77,8 @@ final class PublishCandidate {
 	 */
 	public function skipReason(): ?string {
 		$reasons = [
-			'already linked'       => ($this->reference !== null && $this->reference !== ''),
-			'no publish target'    => ($this->target === null || trim($this->target) === ''),
+			'already linked'       => (trim((string) $this->reference) !== ''),
+			'no publish target'    => (trim((string) $this->target) === ''),
 			'archived'             => (strtolower(trim((string) $this->target)) === self::ARCHIVE),
 			'not ready to publish' => ($this->ready === false),
 		];
@@ -102,18 +102,32 @@ final class PublishCandidate {
 	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function repository(?string $privateOwner): ?string {
-		$target = trim((string) $this->target);
-		if (str_starts_with($target, self::PRIVATE_PREFIX) === true) {
-			$target = $privateOwner.'/'.substr($target, strlen(self::PRIVATE_PREFIX));
-			if ($privateOwner === null) {
-				return null;
-			}
-		}
-
-		if (preg_match('/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/', $target) !== 1) {
+		$target = $this->resolved(privateOwner: $privateOwner);
+		if ($target === null || preg_match('/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/', $target) !== 1) {
 			return null;
 		}
 
 		return $target;
 	}//end repository()
+
+	/**
+	 * The target with a `private:<repo>` resolved to the private owner; null when it names a
+	 * private repository and no owner is configured.
+	 *
+	 * @param string|null $privateOwner The configured private owner.
+	 *
+	 * @return string|null
+	 */
+	private function resolved(?string $privateOwner): ?string {
+		$target = trim((string) $this->target);
+		if (str_starts_with($target, self::PRIVATE_PREFIX) === false) {
+			return $target;
+		}
+
+		if ($privateOwner === null) {
+			return null;
+		}
+
+		return $privateOwner.'/'.substr($target, strlen(self::PRIVATE_PREFIX));
+	}//end resolved()
 }//end class
