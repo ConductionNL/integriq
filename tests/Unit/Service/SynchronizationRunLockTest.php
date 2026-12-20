@@ -254,6 +254,8 @@ class SynchronizationRunLockTest extends TestCase {
 		$this->assertNotEmpty($this->savedRunLogs, 'A failed run leaves a run log');
 		$this->assertStringStartsWith('Failed: ', (string)end($this->savedRunLogs)['message']);
 		$this->assertStringContainsString('source is down', (string)end($this->savedRunLogs)['message']);
+		$this->assertStringContainsString('RuntimeException: ', (string)end($this->savedRunLogs)['message'], 'The run log names the exception class');
+		$this->assertMatchesRegularExpression('/\\(SynchronizationRunLockTest\\.php:\\d+\\)$/', (string)end($this->savedRunLogs)['message'], 'The run log names the place, by file name only');
 	}//end testAFailedRunLeavesARunLogAndReleasesItsLock()
 
 	/**
