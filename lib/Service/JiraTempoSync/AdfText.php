@@ -43,8 +43,8 @@ final class AdfText {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public static function plain(mixed $node): string {
-		return trim(self::text(node: $node, depth: 0));
+	public function plain(mixed $node): string {
+		return trim($this->text(node: $node, depth: 0));
 	}//end plain()
 
 	/**
@@ -55,7 +55,7 @@ final class AdfText {
 	 *
 	 * @return string The text.
 	 */
-	private static function text(mixed $node, int $depth): string {
+	private function text(mixed $node, int $depth): string {
 		if ($node === null) {
 			return '';
 		}
@@ -65,7 +65,7 @@ final class AdfText {
 		}
 
 		if (is_array($node) === true && array_is_list($node) === true) {
-			return self::children(nodes: $node, depth: $depth);
+			return $this->children(nodes: $node, depth: $depth);
 		}
 
 		if (is_array($node) === false) {
@@ -82,9 +82,9 @@ final class AdfText {
 			$inner = ($depth + 1);
 		}
 
-		$kids = self::children(nodes: (array)($node['content'] ?? []), depth: $inner);
+		$kids = $this->children(nodes: (array)($node['content'] ?? []), depth: $inner);
 
-		return self::render(type: $type, node: $node, kids: $kids, depth: $depth);
+		return $this->render(type: $type, node: $node, kids: $kids, depth: $depth);
 	}//end text()
 
 	/**
@@ -95,10 +95,10 @@ final class AdfText {
 	 *
 	 * @return string The text.
 	 */
-	private static function children(array $nodes, int $depth): string {
+	private function children(array $nodes, int $depth): string {
 		$out = '';
 		foreach ($nodes as $child) {
-			$out .= self::text(node: $child, depth: $depth);
+			$out .= $this->text(node: $child, depth: $depth);
 		}
 
 		return $out;
@@ -114,7 +114,7 @@ final class AdfText {
 	 *
 	 * @return string The text.
 	 */
-	private static function render(string $type, array $node, string $kids, int $depth): string {
+	private function render(string $type, array $node, string $kids, int $depth): string {
 		$attrs = (array)($node['attrs'] ?? []);
 
 		return match (true) {

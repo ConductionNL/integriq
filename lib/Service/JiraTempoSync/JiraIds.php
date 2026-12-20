@@ -50,7 +50,7 @@ final class JiraIds {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public static function key(string $kind, string|int $ident): string {
+	public function key(string $kind, string|int $ident): string {
 		return 'jira:' . $kind . ':' . $ident;
 	}//end key()
 
@@ -66,13 +66,13 @@ final class JiraIds {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public static function uuid(string $kind, string|int $ident): string {
+	public function uuid(string $kind, string|int $ident): string {
 		if ($ident === '') {
 			throw new InvalidArgumentException('JiraIds::uuid(' . $kind . '): identifier must not be empty');
 		}
 
 		$namespace = (string)hex2bin(str_replace('-', '', self::NAMESPACE_URL));
-		$hash      = sha1($namespace . self::key(kind: $kind, ident: $ident));
+		$hash      = sha1($namespace . $this->key(kind: $kind, ident: $ident));
 
 		$timeHi = ((hexdec(substr($hash, 12, 4)) & 0x0fff) | 0x5000);
 		$clock  = ((hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000);

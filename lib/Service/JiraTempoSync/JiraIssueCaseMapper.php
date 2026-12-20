@@ -131,9 +131,9 @@ final class JiraIssueCaseMapper {
 		}
 
 		return [
-			'@self'       => ['id' => JiraIds::uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? ''))],
+			'@self'       => ['id' => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? ''))],
 			'title'       => $title,
-			'description' => AdfText::plain(node: ($fields['description'] ?? null)),
+			'description' => (new AdfText())->plain(node: ($fields['description'] ?? null)),
 			'caseType'    => $caseType,
 			'properties'  => $properties,
 		];
@@ -155,7 +155,7 @@ final class JiraIssueCaseMapper {
 	 */
 	public static function noteFor(array $comment, string $caseUuid, array $userMap): array {
 		$body = $comment['body'] ?? null;
-		$full = AdfText::plain(node: $body);
+		$full = (new AdfText())->plain(node: $body);
 		if (is_string($body) === true) {
 			$full = trim($body);
 		}
