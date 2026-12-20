@@ -34,7 +34,7 @@ use Throwable;
  * logged; an error names the problem, never the secret (REQ-ITS-002).
  *
  * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-a-github-app-connection-is-one-shared-credential-req-gha-001
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-a-github-app-connection-is-one-shared-credential-req-gha-001
  */
 final class GitHubAppCredentialReader {
 	/**

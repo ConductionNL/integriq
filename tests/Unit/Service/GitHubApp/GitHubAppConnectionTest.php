@@ -37,7 +37,7 @@ use RuntimeException;
  * Runs the connection test against GitHub answers recorded in tests/fixtures/github-app, with a
  * throwaway RSA key generated per run. No real App is involved.
  *
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 final class GitHubAppConnectionTest extends TestCase {
 	/**

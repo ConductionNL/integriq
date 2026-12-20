@@ -6,7 +6,7 @@
  * the call to the connection test and the pure helpers that turn its answer
  * into the rows and lines the section shows.
  *
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 import axios from '@nextcloud/axios'
 import { translate as t } from '@nextcloud/l10n'
@@ -19,7 +19,7 @@ const TEST_URL = '/apps/integriq/api/github-app/connections/test'
  *
  * @param {string} credentialId The broker credential id of the connection.
  * @return {Promise<object>} The test answer: `ok` with the App, or `step` and `message`.
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 export async function testConnection(credentialId) {
 	const { data } = await axios.post(generateUrl(TEST_URL), { credentialId })
@@ -31,7 +31,7 @@ export async function testConnection(credentialId) {
  *
  * @param {string|null} level `read`, `write`, `admin` or nothing.
  * @return {string} The level for the screen.
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
  */
 export function levelText(level) {
 	const levels = {
@@ -47,7 +47,7 @@ export function levelText(level) {
  *
  * @param {object} permissions The permissions GitHub granted, name => level.
  * @return {Array<{name: string, level: string}>} The rows.
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
  */
 export function permissionRows(permissions) {
 	return Object.keys(permissions || {})
@@ -60,7 +60,7 @@ export function permissionRows(permissions) {
  *
  * @param {string} consumer The consumer key.
  * @return {string} Its name.
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
  */
 export function consumerName(consumer) {
 	const names = { 'issue-tracker-sync': t('integriq', 'Issue sync') }
@@ -72,7 +72,7 @@ export function consumerName(consumer) {
  *
  * @param {object} warnings The test's warnings, consumer => {permissions, events}.
  * @return {Array<{consumer: string, text: string}>} The lines.
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
  */
 export function warningLines(warnings) {
 	return Object.entries(warnings || {}).map(([consumer, lack]) => {
@@ -104,7 +104,7 @@ export function warningLines(warnings) {
  * What to check when the credential could not be read.
  *
  * @return {string} The hint.
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 function credentialHint() {
 	return t(
@@ -117,7 +117,7 @@ function credentialHint() {
  * What to check per failed step, for the steps with a hint of their own.
  *
  * @return {object} step => hint.
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 function stepHints() {
 	return {
@@ -138,7 +138,7 @@ function stepHints() {
  *
  * @param {string} step The failed step.
  * @return {string} The hint.
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 export function stepHint(step) {
 	return (

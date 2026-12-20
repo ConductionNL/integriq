@@ -12,7 +12,7 @@
   per consumer, what it lacks. A failed test names the step and what to check.
   No answer carries the key, a token or the webhook secret.
 
-  @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+  @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 -->
 <template>
 	<div class="githubApp" data-testid="github-app-connection">
@@ -145,17 +145,17 @@ export default {
 	},
 
 	computed: {
-		/** @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003 */
+		/** @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003 */
 		permissions() {
 			return permissionRows(this.result?.permissions)
 		},
 
-		/** @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003 */
+		/** @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003 */
 		warnings() {
 			return warningLines(this.result?.warnings)
 		},
 
-		/** @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002 */
+		/** @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002 */
 		hint() {
 			return stepHint(this.result?.step)
 		},
@@ -168,7 +168,7 @@ export default {
 		 * Run the connection test for the given credential id.
 		 *
 		 * @return {Promise<void>}
-		 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+		 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 		 */
 		async runTest() {
 			this.testing = true

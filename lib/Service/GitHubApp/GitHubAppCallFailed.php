@@ -25,7 +25,7 @@ use RuntimeException;
 /**
  * Carries the step that failed, so the screen can say which value to check.
  *
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 final class GitHubAppCallFailed extends RuntimeException {
 	/**
@@ -34,7 +34,7 @@ final class GitHubAppCallFailed extends RuntimeException {
 	 * @param string $step    The step: app, installation or repositories.
 	 * @param string $message Why, without any secret.
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
 	public function __construct(
 		public readonly string $step,

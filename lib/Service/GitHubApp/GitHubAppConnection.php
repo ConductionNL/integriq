@@ -27,7 +27,7 @@ use GuzzleHttp\ClientInterface;
  * Tests the connection a broker credential id names (REQ-GHA-002). The admin endpoint calls this
  * class only, so the token, call and permission classes stay inside the GitHubApp service.
  *
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 final class GitHubAppConnection {
 	/**
@@ -48,7 +48,7 @@ final class GitHubAppConnection {
 	 *
 	 * @return array<string, mixed> The answer of GitHubAppConnectionCheck::check.
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
 	public function test(string $credentialId, ?ClientInterface $http=null): array {
 		return $this->check->check(credentialId: $credentialId, http: ($http ?? new Client(['timeout' => 30])));

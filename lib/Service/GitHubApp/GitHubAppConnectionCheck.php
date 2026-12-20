@@ -30,7 +30,7 @@ use Throwable;
  * events, the repositories and, per consumer, what is missing (REQ-GHA-002, REQ-GHA-003). It never
  * carries the key, the token or the webhook secret; a failure names the step that failed.
  *
- * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+ * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
  */
 final class GitHubAppConnectionCheck {
 	/**
@@ -54,7 +54,7 @@ final class GitHubAppConnectionCheck {
 	 * @return array<string, mixed> `ok`, and either `app`, `account`, `permissions`, `events`, `repositories`,
 	 *         `repositoryCount`, `webhookSecret` and `warnings`, or `step` and `message`.
 	 *
-	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
+	 * @spec openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
 	public function check(string $credentialId, ClientInterface $http): array {
 		try {

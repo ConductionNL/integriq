@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/github-app-connection/specs/github-app-connection/spec.md
+ * Spec coverage: openspec/changes/archive/2026-12-20-github-app-connection/specs/github-app-connection/spec.md
  * (REQ-GHA-002, the connection test on the Connections tab).
  *
  * Drives GitHubAppConnectionSettings (src/views/admin/GitHubAppConnectionSettings.vue),
