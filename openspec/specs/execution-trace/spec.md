@@ -135,6 +135,7 @@ disconnected trace for the same logical execution.
 - **WHEN** the response is returned
 - **THEN** exactly one `execution_trace` object exists with `status:
   'success'` and every step recorded during the request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceBookkeepingTest.php::testASuccessfulAnswerPersistsOneSuccessTraceWithItsSteps` (phpunit); a 200 answer persists the request's trace once, as success, with its rule, mapping and call steps
 
 #### Scenario: an approval-suspended execution's resume appends to the same trace
 
