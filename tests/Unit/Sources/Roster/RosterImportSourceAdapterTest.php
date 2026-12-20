@@ -76,6 +76,8 @@ class RosterImportSourceAdapterTest extends TestCase {
 	 * Each of the four sources maps onto planninq's session shape; the former
 	 * learniq payload names never appear, nor do the client's raw names.
 	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-each-mock-source-maps-to-the-same-session-shape
+	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/rostering-import/spec.md#scenario-source-adapter-produces-a-rostering-import-shaped-payload
