@@ -24,10 +24,12 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service;
 
 use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\ExecutionTraceService;
 use OCA\Integriq\Service\MappingService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationApprovalGate;
 use OCA\Integriq\Service\SynchronizationLogService;
+use OCA\Integriq\Service\SynchronizationRunProgressService;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCP\IAppConfig;
@@ -64,6 +66,20 @@ class SynchronizationRunLockTest extends TestCase {
 	private $lockingProvider;
 
 	/**
+	 * The execution trace service double.
+	 *
+	 * @var ExecutionTraceService&MockObject
+	 */
+	private $traces;
+
+	/**
+	 * The run progress service double.
+	 *
+	 * @var SynchronizationRunProgressService&MockObject
+	 */
+	private $progress;
+
+	/**
 	 * Every target write, by origin id.
 	 *
 	 * @var string[]
@@ -98,10 +114,14 @@ class SynchronizationRunLockTest extends TestCase {
 		$this->callService->method('applyConfigDot')->willReturnArgument(0);
 
 		$this->lockingProvider = $this->createMock(ILockingProvider::class);
+		$this->traces = $this->createMock(ExecutionTraceService::class);
+		$this->progress = $this->createMock(SynchronizationRunProgressService::class);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			fn (string $id) => match ($id) {
 				ILockingProvider::class => $this->lockingProvider,
+				ExecutionTraceService::class => $this->traces,
+				SynchronizationRunProgressService::class => $this->progress,
 				default => null,
 			}
 		);
@@ -234,12 +254,19 @@ class SynchronizationRunLockTest extends TestCase {
 	}//end testATestRunTakesNoLock()
 
 	/**
-	 * A run that throws leaves a run log with the reason and releases its lock.
+	 * A run that throws leaves a run log with the reason, closes its progress
+	 * record and trace as failed, and releases its lock.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-failed-run-is-visible
 	 *
 	 * @return void
 	 */
 	public function testAFailedRunLeavesARunLogAndReleasesItsLock(): void {
 		$this->callService->method('call')->willThrowException(new \RuntimeException('source is down'));
+		$this->progress->expects($this->once())->method('finish')
+			->with('failed', $this->isType('array'), $this->stringContains('RuntimeException: source is down'));
+		$this->traces->expects($this->once())->method('persist')
+			->with($this->anything(), 'failed');
 		$this->lockingProvider->expects($this->once())->method('acquireLock');
 		$this->lockingProvider->expects($this->once())->method('releaseLock')
 			->with('integriq/synchronization-run/' . self::SYNC_ID, ILockingProvider::LOCK_EXCLUSIVE);

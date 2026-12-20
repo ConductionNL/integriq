@@ -2066,6 +2066,7 @@ that fails SHALL say why:
 - **THEN** a run log is saved with the exception class, message and place
 - **AND** the run progress and trace are finished as `failed`
 - **AND** the run lock is released
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunLockTest.php::testAFailedRunLeavesARunLogAndReleasesItsLock` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a cron run finds the contracts a manual run wrote
 
