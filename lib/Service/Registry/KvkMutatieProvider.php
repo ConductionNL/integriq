@@ -145,9 +145,7 @@ class KvkMutatieProvider extends AbstractSourceSubscriptionProvider implements M
 			return [];
 		}
 
-		$shape = new ChangeRowShape(identityKey: 'kvkNummer', referenceKey: 'mutatieId');
-
-		return $shape->changesIn(rows: ($outcome['body']['mutaties'] ?? $outcome['body']['results'] ?? []));
+		return (new ChangeRowShape(identityKey: 'kvkNummer', referenceKey: 'mutatieId'))->changesIn(rows: ($outcome['body']['mutaties'] ?? $outcome['body']['results'] ?? []));
 	}//end pollChanges()
 
 	/**
