@@ -132,6 +132,9 @@ class NlApiDesignRuleSetTest extends TestCase {
 		$this->assertCount(25, $result['manual']);
 	}//end testAKnownGoodDocumentHasNoFindings()
 
+	/**
+	 * @spec openspec/specs/api-design-rules/spec.md#scenario-a-trailing-slash-is-caught
+	 */
 	public function testAKnownBadDocumentFailsEachCheckedRule(): void {
 		$findings = $this->service->check(document: self::fixture(name: 'bad'), ruleSets: [$this->ruleSet()])['findings'];
 

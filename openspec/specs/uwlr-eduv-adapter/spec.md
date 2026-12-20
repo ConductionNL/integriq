@@ -174,6 +174,7 @@ if internal processing fails).
 - GIVEN a `POST /api/uwlr-eduv/retour` request with a missing or invalid HMAC header
 - WHEN the controller receives it
 - THEN HTTP 401 is returned and no `uwlr_eduv_message` record is created
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); data set 'uwlr-eduv retour': a retour signed with the wrong secret answers 401 and writes nothing (no uwlr_eduv_message)
 
 ### Requirement: REQ-009: Catalogue descriptor (ADR-017 Rule 1)
 

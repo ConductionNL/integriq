@@ -79,6 +79,8 @@ describe('the connector template validator', () => {
 		).toEqual([])
 	})
 
+	// @spec openspec/specs/connector-catalog/spec.md#scenario-a-template-without-a-checked-source-is-rejected
+
 	it('refuses a curated template without verifiedAgainst, naming the file', () => {
 		const template = good('alfresco-cmis')
 		delete template['x-template'].verifiedAgainst

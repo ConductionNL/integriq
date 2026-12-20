@@ -169,6 +169,8 @@ class LogFscConnectivityProviderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-15-fsc-connectivity/specs/fsc-connectivity/spec.md#scenario-the-log-provider-performs-no-network-call
+	 *
+	 * @spec openspec/specs/fsc-connectivity/spec.md#scenario-the-log-provider-performs-no-network-call
 	 */
 	public function testCallReturnsSyntheticRefAndEchoesPayload(): void {
 		$resolution = $this->provider->resolveService(

@@ -28,6 +28,7 @@ persisted decrypted.
 - GIVEN a source with `configuration.provider: log` (or absent)
 - WHEN `resolveService()` and `call()` are invoked
 - THEN neither SHALL make an outbound HTTP call, and no credential SHALL be read
+- @e2e exclude covered by `tests/Unit/Service/Fsc/LogFscConnectivityProviderTest.php::testCallReturnsSyntheticRefAndEchoesPayload` (phpunit); the log provider is built with no collaborators at all (no HTTP client, no credential reader); call() answers a synthetic reference and echoes the payload, and resolveService() answers from configuration (testResolveServiceResolvesKnownEntry)
 
 #### Scenario: the REST provider sends the expected bearer auth header on call
 - GIVEN a source with `configuration.provider: rest` and a valid `encryptedToken`

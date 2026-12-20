@@ -24,6 +24,7 @@ Integriq MUST ship the automatable core rules of the Dutch API design rules as a
 - GIVEN a product whose description has the path `/besluiten/`
 - WHEN it is checked
 - THEN a finding for `/core/no-trailing-slash` points at that path and links to the rule at Logius
+- @e2e exclude covered by `tests/Unit/Service/ApiDesign/NlApiDesignRuleSetTest.php::testAKnownBadDocumentFailsEachCheckedRule` (phpunit); the bad fixture yields a /core/no-trailing-slash finding at /paths/~1besluiten~1; testEachRuleLinksToItsTextAtLogius pins every rule's Logius link
 
 ### Requirement: A product with an open error is not published (REQ-ADRC-003)
 

@@ -223,6 +223,9 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-wrong-signature-is-refused-with-401
 	 */
 	#[DataProvider('webhooks')]
+	/**
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-processing
+	 */
 	public function testAWrongSignatureAnswers401(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
 		$objectService = $this->world(profile: WebhookProfiles::$profile(), outbound: $outbound, schema: $schema);
 

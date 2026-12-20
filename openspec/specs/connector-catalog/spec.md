@@ -109,6 +109,7 @@ curated template or a recorded reason in the back-office README.
 - GIVEN a curated template with no `verifiedAgainst`
 - WHEN the library is validated
 - THEN validation fails naming the file
+- @e2e exclude covered by `tests/vitest/connectorTemplateValidation.spec.js::refuses a curated template without verifiedAgainst, naming the file` (vitest); validateLibrary returns one problem naming backoffice/alfresco-cmis.json and verifiedAgainst
 
 ### Requirement: Generated SaaS templates come from a pinned directory and a reviewed allow-list (REQ-CCX-003)
 
