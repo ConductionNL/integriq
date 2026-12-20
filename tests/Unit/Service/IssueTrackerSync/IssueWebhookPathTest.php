@@ -247,6 +247,38 @@ final class IssueWebhookPathTest extends TestCase {
 	}//end testTheCaseStoreSavesAndFilesNotes()
 
 	/**
+	 * An update writes the tracker fields over the stored case: OpenRegister's save replaces the
+	 * object, and a case saved without its own fields lost its status and was refused by dossiq for
+	 * a renumbered generated identifier (found by the Newman run of section 3 on a stack with dossiq).
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateKeepsTheCasesOwnFields(): void {
+		$stored = new ObjectEntity();
+		$stored->setObject(['identifier' => '2026-1', 'status' => 'status-uuid', 'title' => 'Old']);
+		$saved = new ObjectEntity();
+		$saved->setUuid('uuid-42');
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willReturnOnConsecutiveCalls($stored, null);
+		$written = [];
+		$objects->expects($this->exactly(count: 2))->method('saveObject')
+			->willReturnCallback(
+				function (array $object) use ($saved, &$written): ObjectEntity {
+					$written[] = $object;
+					return $saved;
+				}
+			);
+		$store = new OpenRegisterIssueCaseStore(objectService: $objects, notes: $this->createMock(originalClassName: NoteWriterInterface::class));
+		$config = IssueSyncConfig::fromArray(data: []);
+
+		$this->assertSame(expected: 'uuid-42', actual: $store->save(config: $config, case: ['fields' => ['title' => 'New'], 'id' => 'uuid-42']));
+		$store->save(config: $config, case: ['fields' => ['title' => 'New'], 'id' => 'uuid-gone']);
+
+		$this->assertSame(expected: ['identifier' => '2026-1', 'status' => 'status-uuid', 'title' => 'New'], actual: $written[0]);
+		$this->assertSame(expected: ['title' => 'New'], actual: $written[1]);
+	}//end testAnUpdateKeepsTheCasesOwnFields()
+
+	/**
 	 * The job logs a report when something ran and swallows a failure, naming only its class.
 	 *
 	 * @return void
