@@ -272,6 +272,7 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
 - **THEN** `status` SHALL remain `failed`
 - **AND** `retryCount` SHALL increment and a new `attempts[]` entry SHALL be
   appended
+- @e2e exclude covered by tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testReplayRenewedFailureStaysFailedAndAppendsAttempt (phpunit)
 
 ### Requirement: Audited discard of a dead-lettered sync item (REQ-DLR-010)
 
