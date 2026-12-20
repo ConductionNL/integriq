@@ -222,4 +222,4 @@ A time entry the sync writes for real MUST be booked by dispatching humaniq's `T
 - **GIVEN** a humaniq that keeps entries in step by id
 - **WHEN** the sync writes a mapped worklog for real
 - **THEN** integriq dispatches the command with the entry's id, Employee, date, hours and details, and humaniq's answer becomes created, updated or unchanged
-- **AND** a dry run, a `sourceStatus` mark without a date, or an older humaniq writes through OpenRegister instead
+- **AND** the reconcile's `sourceStatus` mark goes as an id-only request (humaniq REQ-TEC-016), while a dry run or an older humaniq writes through OpenRegister instead

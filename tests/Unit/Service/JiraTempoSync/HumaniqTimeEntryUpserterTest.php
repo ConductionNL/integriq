@@ -80,6 +80,19 @@ class HumaniqTimeEntryUpserterTest extends TestCase {
 	}//end testAFullEntryIsBookedThroughTheCommand()
 
 	/**
+	 * The reconcile's source-status mark goes as an id-only request (humaniq REQ-TEC-016).
+	 *
+	 * @return void
+	 */
+	public function testTheMarkIsAnIdOnlyRequest(): void {
+		$change = $this->upserter(answer: ['created' => false, 'updated' => true], objectsCalled: false)
+			->upsert(register: 'humaniq', schema: 'timeEntry', payload: ['@self' => ['id' => self::ENTRY_ID], 'sourceStatus' => 'removed-in-tempo'], dryRun: false);
+
+		self::assertSame(expected: 'updated', actual: $change);
+		self::assertSame(expected: ['id' => self::ENTRY_ID, 'sourceStatus' => 'removed-in-tempo'], actual: $this->dispatched[0]->request);
+	}//end testTheMarkIsAnIdOnlyRequest()
+
+	/**
 	 * A refusal, or no answer at all, is a failed write.
 	 *
 	 * @return void
@@ -98,7 +111,7 @@ class HumaniqTimeEntryUpserterTest extends TestCase {
 	 */
 	public function testEverythingElseGoesToOpenRegister(): void {
 		self::assertSame(expected: 'unchanged', actual: $this->upserter(answer: null, objectsCalled: true)->upsert(register: 'humaniq', schema: 'timeEntry', payload: self::entry(), dryRun: true));
-		self::assertSame(expected: 'unchanged', actual: $this->upserter(answer: null, objectsCalled: true)->upsert(register: 'humaniq', schema: 'timeEntry', payload: ['@self' => ['id' => self::ENTRY_ID], 'sourceStatus' => 'removed-in-tempo'], dryRun: false));
+		self::assertSame(expected: 'unchanged', actual: $this->upserter(answer: null, objectsCalled: true)->upsert(register: 'humaniq', schema: 'timeEntry', payload: ['@self' => ['id' => self::ENTRY_ID], 'hours' => 1.5], dryRun: false));
 		self::assertSame(expected: 'unchanged', actual: $this->upserter(answer: null, objectsCalled: true)->upsert(register: 'dossiq', schema: 'case', payload: self::entry(), dryRun: false));
 		self::assertSame(expected: 'unchanged', actual: $this->upserter(answer: null, objectsCalled: true, support: 'OCA\Humaniq\Service\NotInstalled')->upsert(register: 'humaniq', schema: 'timeEntry', payload: self::entry(), dryRun: false));
 		self::assertSame(expected: [], actual: $this->dispatched);

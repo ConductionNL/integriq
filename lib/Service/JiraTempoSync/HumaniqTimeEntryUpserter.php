@@ -33,9 +33,9 @@ use RuntimeException;
  * The event keeps the entry in step under the id the sync chose (humaniq
  * REQ-TEC-013..015, humaniq#1633). Until the installed humaniq has that
  * (`TimeEntryRequestExtras` exists), and in a dry run (the event has no
- * compare-only mode), the write goes to OpenRegister as before. So does a
- * payload without `date`: the reconcile's `sourceStatus` mark, which the event
- * cannot carry yet.
+ * compare-only mode), the write goes to OpenRegister as before. The
+ * reconcile's `sourceStatus`-only mark goes as an id-only request (humaniq
+ * REQ-TEC-016); any other partial payload goes to OpenRegister.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-hours-are-booked-through-humaniqs-command-req-jts-018
  */
@@ -131,7 +131,8 @@ final class HumaniqTimeEntryUpserter implements ObjectUpserter {
 		return $dryRun === false
 			&& $register === 'humaniq'
 			&& strtolower($schema) === 'timeentry'
-			&& isset($payload['date'], $payload['@self']['id']) === true
+			&& isset($payload['@self']['id']) === true
+			&& (isset($payload['date']) === true || array_keys($payload) === ['@self', 'sourceStatus'])
 			&& class_exists($this->eventClass) === true
 			&& class_exists($this->supportClass) === true;
 	}//end booksThroughHumaniq()
