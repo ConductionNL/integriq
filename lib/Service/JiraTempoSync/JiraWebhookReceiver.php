@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\JiraTempoSync;
 
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * The receiving half of the event-driven Jira sync (task 3.4b).
@@ -75,16 +74,15 @@ final class JiraWebhookReceiver {
 	/**
 	 * Handle one delivery.
 	 *
-	 * @param string $body       The raw request body.
-	 * @param string $signature  The `X-Hub-Signature` header.
-	 * @param string $deliveryId The `X-Atlassian-Webhook-Identifier` header.
+	 * @param string                $body    The raw request body.
+	 * @param array<string, string> $headers `X-Hub-Signature` and `X-Atlassian-Webhook-Identifier`.
 	 *
 	 * @return array{status: int, outcome: string} The HTTP status and a secret-free outcome.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function receive(string $body, string $signature, string $deliveryId): array {
-		$answer = $this->answer(body: $body, signature: $signature, deliveryId: $deliveryId);
+	public function receive(string $body, array $headers): array {
+		$answer = $this->answer(body: $body, headers: $headers);
 		$this->logger->info('jira-tempo-sync.webhook', $answer);
 
 		return $answer;
@@ -93,23 +91,60 @@ final class JiraWebhookReceiver {
 	/**
 	 * The checks and the work, in order.
 	 *
-	 * @param string $body       The raw request body.
-	 * @param string $signature  The signature header.
-	 * @param string $deliveryId The delivery id header.
+	 * @param string                $body    The raw request body.
+	 * @param array<string, string> $headers The signature and delivery id headers.
 	 *
 	 * @return array{status: int, outcome: string} The HTTP status and the outcome.
 	 */
-	private function answer(string $body, string $signature, string $deliveryId): array {
+	private function answer(string $body, array $headers): array {
 		$settings = $this->settings->settings();
+		$refusal  = $this->refusal(settings: $settings, delivery: ['body' => $body] + $headers);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$event = $this->event(body: $body);
+		if ($event === null) {
+			return ['status' => 202, 'outcome' => 'ignored'];
+		}
+
+		if ($event['kind'] === 'issue-deleted') {
+			return $this->removed(settings: $settings, issueId: $event['issueId']);
+		}
+
+		return $this->reread(settings: $settings, event: $event);
+	}//end answer()
+
+	/**
+	 * Refuse a delivery while the sync is off, when its signature does not hold,
+	 * when it has no delivery id, or when that id was handled before.
+	 *
+	 * @param array<string, mixed>  $settings The sync settings.
+	 * @param array<string, string> $delivery The raw `body` and the headers.
+	 *
+	 * @return array{status: int, outcome: string}|null The refusal, null when the delivery passes.
+	 */
+	private function refusal(array $settings, array $delivery): array|null {
 		if ($settings['enabled'] !== true) {
 			return ['status' => 404, 'outcome' => 'disabled'];
 		}
 
-		$secret = $this->secrets->secret(credentialId: (string) $settings['webhookSecret']);
-		if ((new JiraWebhookSignature(secret: $secret))->verify(body: $body, header: $signature) === false) {
+		$signature = new JiraWebhookSignature(secret: $this->secrets->secret(credentialId: (string) $settings['webhookSecret']));
+		if ($signature->verify(body: $delivery['body'], header: (string) ($delivery['X-Hub-Signature'] ?? '')) === false) {
 			return ['status' => 401, 'outcome' => 'refused'];
 		}
 
+		return $this->firstDelivery(deliveryId: (string) ($delivery['X-Atlassian-Webhook-Identifier'] ?? ''));
+	}//end refusal()
+
+	/**
+	 * Refuse a delivery without an id, or one whose id was handled before.
+	 *
+	 * @param string $deliveryId The `X-Atlassian-Webhook-Identifier` header.
+	 *
+	 * @return array{status: int, outcome: string}|null The refusal, null for a first delivery.
+	 */
+	private function firstDelivery(string $deliveryId): array|null {
 		if (trim($deliveryId) === '') {
 			return ['status' => 400, 'outcome' => 'no-delivery-id'];
 		}
@@ -118,76 +153,148 @@ final class JiraWebhookReceiver {
 			return ['status' => 200, 'outcome' => 'repeat'];
 		}
 
-		$payload = json_decode($body, true);
-		$event   = null;
-		if (is_array($payload) === true) {
-			$event = (new JiraWebhookEvent())->read(payload: $payload);
-		}
-
-		if ($event === null || preg_match('/^[0-9]+$/', $event->issueId) !== 1) {
-			return ['status' => 202, 'outcome' => 'ignored'];
-		}
-
-		$dryRun = ($settings['dryRun'] !== false);
-		if ($event->kind === 'issue-deleted') {
-			return $this->removed(settings: $settings, issueId: $event->issueId);
-		}
-
-		return $this->reread(settings: $settings, issueId: $event->issueId, dryRun: $dryRun, comments: ($event->kind === 'comment'));
-	}//end answer()
+		return null;
+	}//end firstDelivery()
 
 	/**
-	 * Read the issue again through the API and upsert its case.
+	 * The event of a signed body, when it names a numeric issue id.
 	 *
-	 * @param array<string, mixed> $settings The sync settings.
-	 * @param string               $issueId  The numeric issue id.
-	 * @param bool                 $dryRun   Count only.
-	 * @param bool                 $comments Also post the comments without a note.
+	 * @param string $body The raw request body.
+	 *
+	 * @return array{kind: string, issueId: string}|null The event's kind and issue id, null to ignore the delivery.
+	 */
+	private function event(string $body): array|null {
+		$payload = json_decode($body, true);
+		if (is_array($payload) === false) {
+			return null;
+		}
+
+		$event = (new JiraWebhookEvent())->read(payload: $payload);
+		if ($event === null || preg_match('/^[0-9]+$/', $event->issueId) !== 1) {
+			return null;
+		}
+
+		return ['kind' => $event->kind, 'issueId' => $event->issueId];
+	}//end event()
+
+	/**
+	 * Read the issue again through the API, upsert its case and follow up.
+	 *
+	 * @param array<string, mixed>  $settings The sync settings.
+	 * @param array<string, string> $event    The delivered event's kind and issue id.
 	 *
 	 * @return array{status: int, outcome: string} The HTTP status and the outcome.
 	 */
-	private function reread(array $settings, string $issueId, bool $dryRun, bool $comments): array {
+	private function reread(array $settings, array $event): array {
+		$found = $this->visible(settings: $settings, issueId: $event['issueId']);
+		if (isset($found['answer']) === true) {
+			return $found['answer'];
+		}
+
+		$written = $this->writeCase(settings: $settings, issue: $found['issue']);
+		if ($written['answer']['status'] !== 200) {
+			return $written['answer'];
+		}
+
+		$delivered = ['issue' => $found['issue'], 'case' => $written['case'], 'comments' => ($event['kind'] === 'comment')];
+		if ($this->followUp(settings: $settings, delivered: $delivered) === false) {
+			return ['status' => 200, 'outcome' => 'notes-failed'];
+		}
+
+		return $written['answer'];
+	}//end reread()
+
+	/**
+	 * Read the issue, when it is visible, in scope and not restricted.
+	 *
+	 * @param array<string, mixed> $settings The sync settings.
+	 * @param string               $issueId  The numeric issue id.
+	 *
+	 * @return array{answer?: array{status: int, outcome: string}, issue?: array<string, mixed>} The issue, or the answer.
+	 */
+	private function visible(array $settings, string $issueId): array {
 		$read = (new JiraIssuePager(reader: $this->reader, maxPages: 1))->fetch(jql: 'id = ' . $issueId, options: ['expand' => 'changelog']);
 		if ($read->complete === false) {
-			return ['status' => 503, 'outcome' => 'jira-unreadable'];
+			return ['answer' => ['status' => 503, 'outcome' => 'jira-unreadable']];
 		}
 
 		$issue = ($read->items[0] ?? null);
 		if (is_array($issue) === false) {
-			return ['status' => 202, 'outcome' => 'not-visible'];
+			return ['answer' => ['status' => 202, 'outcome' => 'not-visible']];
 		}
 
+		$outcome = $this->outOfReach(settings: $settings, issue: $issue);
+		if ($outcome !== null) {
+			return ['answer' => ['status' => 202, 'outcome' => $outcome]];
+		}
+
+		return ['issue' => $issue];
+	}//end visible()
+
+	/**
+	 * Why the sync leaves a visible issue alone: its project is not synced, or it is restricted.
+	 *
+	 * @param array<string, mixed> $settings The sync settings.
+	 * @param array<string, mixed> $issue    The issue.
+	 *
+	 * @return string|null `out-of-scope` or `restricted`, null to sync it.
+	 */
+	private function outOfReach(array $settings, array $issue): string|null {
 		$key = (string) ($issue['key'] ?? '');
 		if (in_array(substr($key, 0, (int) strrpos($key, '-')), (array) $settings['projects'], true) === false) {
-			return ['status' => 202, 'outcome' => 'out-of-scope'];
+			return 'out-of-scope';
 		}
 
 		if ($this->cases->writable(issues: [$issue])['restricted'] > 0) {
 			$this->logger->info('jira-tempo-sync.webhook.restricted', ['restricted' => 1]);
-			return ['status' => 202, 'outcome' => 'restricted'];
+			return 'restricted';
 		}
 
-		$pair = $this->cases->cases(reader: $this->reader, issues: [$issue], settings: $settings)[0];
-		$case = $pair['case'];
-		if ($pair['result'] !== null && $this->write(target: (array) $settings['results'], payload: $pair['result'], dryRun: $dryRun)['status'] !== 200) {
+		return null;
+	}//end outOfReach()
+
+	/**
+	 * Upsert the issue's case, its result first; a failed result write drops `case.result`.
+	 *
+	 * @param array<string, mixed> $settings The sync settings.
+	 * @param array<string, mixed> $issue    The issue.
+	 *
+	 * @return array{answer: array{status: int, outcome: string}, case: array<string, mixed>} The case write's answer and the case.
+	 */
+	private function writeCase(array $settings, array $issue): array {
+		$writer = new TargetWrite(upserter: $this->upserter, logger: $this->logger, event: 'jira-tempo-sync.webhook.write.failed');
+		$dryRun = ['dryRun' => ($settings['dryRun'] !== false)];
+		$pair   = $this->cases->cases(reader: $this->reader, issues: [$issue], settings: $settings)[0];
+		$case   = $pair['case'];
+		if ($pair['result'] !== null && $writer->write(target: $dryRun + (array) $settings['results'], payload: $pair['result']) === 'failed') {
 			unset($case['result']);
 		}
 
-		$answer = $this->write(target: (array) $settings['cases'], payload: $case, dryRun: $dryRun);
-		if ($answer['status'] !== 200) {
-			return $answer;
-		}
+		$change = $writer->write(target: $dryRun + (array) $settings['cases'], payload: $case);
+		$status = (['failed' => 500][$change] ?? 200);
 
+		return ['answer' => ['status' => $status, 'outcome' => $change], 'case' => $case];
+	}//end writeCase()
+
+	/**
+	 * Post the comments without a note (for a comment delivery) and make the watchers follow.
+	 *
+	 * @param array<string, mixed>                                                            $settings  The sync settings.
+	 * @param array{issue: array<string, mixed>, case: array<string, mixed>, comments: bool} $delivered The issue, its case, whether comments changed.
+	 *
+	 * @return bool False when a note failed.
+	 */
+	private function followUp(array $settings, array $delivered): bool {
 		$followUp = $this->followUps->pass(reader: $this->reader, settings: $settings);
-		$followUp->delivered(issue: $issue, case: $case, comments: $comments);
+		$followUp->delivered(issue: $delivered['issue'], case: $delivered['case'], comments: $delivered['comments']);
 		$failed = $followUp->counts()['notes']['failed'];
 		if ($failed > 0) {
 			$this->logger->warning('jira-tempo-sync.webhook.notes.failed', ['failed' => $failed]);
-			return ['status' => 200, 'outcome' => 'notes-failed'];
+			return false;
 		}
 
-		return $answer;
-	}//end reread()
+		return true;
+	}//end followUp()
 
 	/**
 	 * Mark the case of a deleted issue `removed-in-jira`.
@@ -204,29 +311,4 @@ final class JiraWebhookReceiver {
 
 		return ['status' => $status, 'outcome' => $outcome];
 	}//end removed()
-
-	/**
-	 * Upsert one case.
-	 *
-	 * @param array<string, mixed> $target  The register and schema.
-	 * @param array<string, mixed> $payload The case.
-	 * @param bool                 $dryRun  Count only.
-	 *
-	 * @return array{status: int, outcome: string} 200 with created / updated / unchanged, or 500 failed.
-	 */
-	private function write(array $target, array $payload, bool $dryRun): array {
-		try {
-			$change = $this->upserter->upsert(
-				register: (string) ($target['register'] ?? ''),
-				schema: (string) ($target['schema'] ?? ''),
-				payload: $payload,
-				dryRun: $dryRun
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('jira-tempo-sync.webhook.write.failed', ['exception' => get_class($e)]);
-			return ['status' => 500, 'outcome' => 'failed'];
-		}
-
-		return ['status' => 200, 'outcome' => $change];
-	}//end write()
 }//end class

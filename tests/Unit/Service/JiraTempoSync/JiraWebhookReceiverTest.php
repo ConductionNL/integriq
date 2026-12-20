@@ -127,7 +127,7 @@ class JiraWebhookReceiverTest extends TestCase {
 	 */
 	public function testASignedDeliveryUpdatesItsCase(): void {
 		$reader = self::issueReader();
-		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'd-1');
+		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'd-1']);
 
 		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::CREATED], actual: $answer);
 		self::assertSame(expected: 'id = 10001', actual: $reader->calls[0]['query']['jql']);
@@ -135,7 +135,7 @@ class JiraWebhookReceiverTest extends TestCase {
 		self::assertArrayHasKey(key: $caseId, array: $this->store);
 		self::assertSame(expected: 'Synthetic issue', actual: $this->store[$caseId]['title']);
 
-		$again = $this->receiver(reader: self::issueReader())->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'd-2');
+		$again = $this->receiver(reader: self::issueReader())->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'd-2']);
 		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::UNCHANGED], actual: $again);
 	}//end testASignedDeliveryUpdatesItsCase()
 
@@ -157,7 +157,7 @@ class JiraWebhookReceiverTest extends TestCase {
 			]
 		);
 
-		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'd-1');
+		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'd-1']);
 
 		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::CREATED], actual: $answer);
 		self::assertSame(expected: [[(new JiraIds())->uuid(kind: 'case', ident: '10001'), 'alice']], actual: $this->followed);
@@ -174,11 +174,11 @@ class JiraWebhookReceiverTest extends TestCase {
 
 		$forged = 'sha256='.hash_hmac('sha256', self::BODY, 'another-secret');
 		foreach (['', $forged, 'sha256='.hash_hmac('sha256', self::BODY.' ', self::SECRET)] as $index => $signature) {
-			$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: $signature, deliveryId: 'f-'.$index);
+			$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, headers: ['X-Hub-Signature' => $signature, 'X-Atlassian-Webhook-Identifier' => 'f-'.$index]);
 			self::assertSame(expected: ['status' => 401, 'outcome' => 'refused'], actual: $answer);
 		}
 
-		$noSecret = $this->receiver(reader: $reader, secret: '')->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'f-9');
+		$noSecret = $this->receiver(reader: $reader, secret: '')->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'f-9']);
 		self::assertSame(expected: 401, actual: $noSecret['status']);
 		self::assertSame(expected: [], actual: $reader->calls);
 		self::assertCount(expectedCount: 0, haystack: $this->store);
@@ -191,11 +191,11 @@ class JiraWebhookReceiverTest extends TestCase {
 	 * @return void
 	 */
 	public function testARetriedDeliveryIsHandledOnce(): void {
-		$this->receiver(reader: self::issueReader())->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'd-1');
+		$this->receiver(reader: self::issueReader())->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'd-1']);
 		$this->store->exchangeArray([]);
 
 		$reader = self::issueReader();
-		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'd-1');
+		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'd-1']);
 
 		self::assertSame(expected: ['status' => 200, 'outcome' => 'repeat'], actual: $answer);
 		self::assertSame(expected: [], actual: $reader->calls);
@@ -209,11 +209,11 @@ class JiraWebhookReceiverTest extends TestCase {
 	 */
 	public function testDisabledAndAnonymousDeliveries(): void {
 		$reader = self::issueReader();
-		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: ' ');
+		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => ' ']);
 		self::assertSame(expected: ['status' => 400, 'outcome' => 'no-delivery-id'], actual: $answer);
 
 		$this->config[SyncSettings::SETTINGS_KEY] = '{"enabled":false}';
-		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'd-1');
+		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'd-1']);
 		self::assertSame(expected: ['status' => 404, 'outcome' => 'disabled'], actual: $answer);
 		self::assertSame(expected: [], actual: $reader->calls);
 	}//end testDisabledAndAnonymousDeliveries()
@@ -231,7 +231,7 @@ class JiraWebhookReceiverTest extends TestCase {
 			'{"webhookEvent":"jira:issue_updated","issue":{"id":"1 OR project = X"}}',
 		];
 		foreach ($bodies as $index => $body) {
-			$answer = $this->receiver(reader: $reader)->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'i-'.$index);
+			$answer = $this->receiver(reader: $reader)->receive(body: $body, headers: ['X-Hub-Signature' => self::sign(body: $body), 'X-Atlassian-Webhook-Identifier' => 'i-'.$index]);
 			self::assertSame(expected: ['status' => 202, 'outcome' => 'ignored'], actual: $answer);
 		}
 
@@ -245,15 +245,15 @@ class JiraWebhookReceiverTest extends TestCase {
 	 */
 	public function testScopeAndUnreadableJira(): void {
 		$other  = new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: ['issues' => [self::issue(key: 'XYZ-1')], 'isLast' => true])]);
-		$answer = $this->receiver(reader: $other)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 's-1');
+		$answer = $this->receiver(reader: $other)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 's-1']);
 		self::assertSame(expected: ['status' => 202, 'outcome' => 'out-of-scope'], actual: $answer);
 
 		$gone   = new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: ['issues' => [], 'isLast' => true])]);
-		$answer = $this->receiver(reader: $gone)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 's-2');
+		$answer = $this->receiver(reader: $gone)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 's-2']);
 		self::assertSame(expected: ['status' => 202, 'outcome' => 'not-visible'], actual: $answer);
 
 		$down   = new ScriptedSourceReader(answers: [['status' => 503, 'body' => [], 'retryAfter' => 30, 'error' => 'Service unavailable']]);
-		$answer = $this->receiver(reader: $down)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 's-3');
+		$answer = $this->receiver(reader: $down)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 's-3']);
 		self::assertSame(expected: ['status' => 503, 'outcome' => 'jira-unreadable'], actual: $answer);
 		self::assertCount(expectedCount: 0, haystack: $this->store);
 	}//end testScopeAndUnreadableJira()
@@ -270,7 +270,7 @@ class JiraWebhookReceiverTest extends TestCase {
 		$issue['fields']['issuerestriction'] = ['issuerestrictions' => ['group' => [['name' => 'directie']]], 'shouldDisplay' => true];
 		$reader = new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true])]);
 
-		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'r-1');
+		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'r-1']);
 
 		self::assertSame(expected: ['status' => 202, 'outcome' => 'restricted'], actual: $answer);
 		self::assertCount(expectedCount: 0, haystack: $this->store);
@@ -288,7 +288,7 @@ class JiraWebhookReceiverTest extends TestCase {
 		$body   = '{"webhookEvent":"jira:issue_deleted","issue":{"id":"10001"}}';
 		$reader = self::issueReader();
 
-		$answer = $this->receiver(reader: $reader)->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'x-1');
+		$answer = $this->receiver(reader: $reader)->receive(body: $body, headers: ['X-Hub-Signature' => self::sign(body: $body), 'X-Atlassian-Webhook-Identifier' => 'x-1']);
 
 		self::assertSame(expected: ['status' => 200, 'outcome' => 'removed-in-jira'], actual: $answer);
 		self::assertSame(expected: [], actual: $reader->calls);
@@ -298,11 +298,11 @@ class JiraWebhookReceiverTest extends TestCase {
 			actual: $this->store[$caseId]['properties']
 		);
 
-		$again = $this->receiver(reader: $reader)->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'x-2');
+		$again = $this->receiver(reader: $reader)->receive(body: $body, headers: ['X-Hub-Signature' => self::sign(body: $body), 'X-Atlassian-Webhook-Identifier' => 'x-2']);
 		self::assertSame(expected: ['status' => 200, 'outcome' => 'unchanged'], actual: $again);
 
 		$unknown = '{"webhookEvent":"jira:issue_deleted","issue":{"id":"99999"}}';
-		$answer  = $this->receiver(reader: $reader)->receive(body: $unknown, signature: self::sign(body: $unknown), deliveryId: 'x-3');
+		$answer  = $this->receiver(reader: $reader)->receive(body: $unknown, headers: ['X-Hub-Signature' => self::sign(body: $unknown), 'X-Atlassian-Webhook-Identifier' => 'x-3']);
 		self::assertSame(expected: ['status' => 202, 'outcome' => 'unknown-case'], actual: $answer);
 	}//end testADeletedIssueMarksItsCase()
 
@@ -316,12 +316,12 @@ class JiraWebhookReceiverTest extends TestCase {
 		$settings['dryRun'] = true;
 		$this->config[SyncSettings::SETTINGS_KEY] = (string)json_encode($settings);
 
-		$answer = $this->receiver(reader: self::issueReader())->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'r-1');
+		$answer = $this->receiver(reader: self::issueReader())->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'r-1']);
 		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::CREATED], actual: $answer);
 		self::assertCount(expectedCount: 0, haystack: $this->store);
 
 		$this->failWrites = true;
-		$answer = $this->receiver(reader: self::issueReader())->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'r-2');
+		$answer = $this->receiver(reader: self::issueReader())->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'r-2']);
 		self::assertSame(expected: ['status' => 500, 'outcome' => 'failed'], actual: $answer);
 	}//end testDryRunAndFailedWrite()
 
@@ -512,18 +512,18 @@ class JiraWebhookReceiverTest extends TestCase {
 		};
 		$caseId = (new JiraIds())->uuid(kind: 'case', ident: '10001');
 
-		$answer = $this->receiver(reader: $reader($comments))->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'c-1');
+		$answer = $this->receiver(reader: $reader($comments))->receive(body: $body, headers: ['X-Hub-Signature' => self::sign(body: $body), 'X-Atlassian-Webhook-Identifier' => 'c-1']);
 		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::CREATED], actual: $answer);
 		self::assertSame(expected: ['Eens', 'Eens', 'Opgelost'], actual: $this->notes[$caseId]);
 
-		$this->receiver(reader: $reader($comments))->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'c-2');
+		$this->receiver(reader: $reader($comments))->receive(body: $body, headers: ['X-Hub-Signature' => self::sign(body: $body), 'X-Atlassian-Webhook-Identifier' => 'c-2']);
 		self::assertSame(expected: ['Eens', 'Eens', 'Opgelost'], actual: $this->notes[$caseId]);
 
 		$comments[] = ['id' => 4, 'body' => 'Eens'];
-		$this->receiver(reader: $reader($comments))->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'c-3');
+		$this->receiver(reader: $reader($comments))->receive(body: $body, headers: ['X-Hub-Signature' => self::sign(body: $body), 'X-Atlassian-Webhook-Identifier' => 'c-3']);
 		self::assertSame(expected: ['Eens', 'Eens', 'Opgelost', 'Eens'], actual: $this->notes[$caseId]);
 
-		$this->receiver(reader: self::issueReader())->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'c-4');
+		$this->receiver(reader: self::issueReader())->receive(body: self::BODY, headers: ['X-Hub-Signature' => self::sign(body: self::BODY), 'X-Atlassian-Webhook-Identifier' => 'c-4']);
 		self::assertCount(expectedCount: 4, haystack: $this->notes[$caseId]);
 	}//end testACommentDeliveryPostsEachCommentOnce()
 }//end class

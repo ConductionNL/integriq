@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\JiraTempoSync;
 
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * Reads Jira and Tempo since their cursors and upserts cases and time entries.
@@ -138,14 +137,14 @@ final class JiraTempoSyncRun {
 			$issue     = $pair['issue'];
 			$case      = $pair['case'];
 			if ($pair['result'] !== null) {
-				$results[] = $this->write(target: (array)$settings['results'], payload: $pair['result'], dryRun: $dryRun);
+				$results[] = $this->write(target: ['dryRun' => $dryRun] + (array)$settings['results'], payload: $pair['result']);
 				if (end($results) === 'failed') {
 					unset($case['result']);
 				}
 			}
 
 			$keys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
-			$change    = $this->write(target: (array)$settings['cases'], payload: $case, dryRun: $dryRun);
+			$change    = $this->write(target: ['dryRun' => $dryRun] + (array)$settings['cases'], payload: $case);
 			$changes[] = $change;
 			if ($change === 'failed') {
 				continue;
@@ -248,7 +247,7 @@ final class JiraTempoSyncRun {
 			}
 
 			foreach ($entries as $entry) {
-				$changes[] = $this->write(target: (array)$settings['timeEntries'], payload: $entry, dryRun: $dryRun);
+				$changes[] = $this->write(target: ['dryRun' => $dryRun] + (array)$settings['timeEntries'], payload: $entry);
 			}
 		}
 
@@ -267,24 +266,14 @@ final class JiraTempoSyncRun {
 	/**
 	 * Upsert one payload, counting a failure instead of stopping the run.
 	 *
-	 * @param array<string, mixed> $target  `{register, schema}`.
+	 * @param array<string, mixed> $target  `{register, schema, dryRun}`.
 	 * @param array<string, mixed> $payload The payload.
-	 * @param bool                 $dryRun  Compare only.
 	 *
 	 * @return string The change, or `failed`.
 	 */
-	private function write(array $target, array $payload, bool $dryRun): string {
-		try {
-			return $this->upserter->upsert(
-				register: (string)($target['register'] ?? ''),
-				schema: (string)($target['schema'] ?? ''),
-				payload: $payload,
-				dryRun: $dryRun
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('jira-tempo-sync.write.failed', ['exception' => get_class($e)]);
-			return 'failed';
-		}
+	private function write(array $target, array $payload): string {
+		$writer = new TargetWrite(upserter: $this->upserter, logger: $this->logger, event: 'jira-tempo-sync.write.failed');
+		return $writer->write(target: $target, payload: $payload);
 	}//end write()
 
 	/**

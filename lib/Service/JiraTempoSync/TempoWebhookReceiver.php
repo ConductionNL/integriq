@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace OCA\Integriq\Service\JiraTempoSync;
 
 use Psr\Log\LoggerInterface;
-use Throwable;
 
 /**
  * The receiving half of the event-driven Tempo sync (task 3.4d-2).
@@ -88,30 +87,63 @@ final class TempoWebhookReceiver {
 	 */
 	private function answer(string $body, array $headers): array {
 		$settings = $this->settings->settings();
+		$refusal  = $this->refusal(settings: $settings, delivery: ['body' => $body, 'headers' => $headers]);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$event = $this->event(body: $body);
+		if (isset($event['answer']) === true) {
+			return $event['answer'];
+		}
+
+		return $this->reread(settings: $settings, worklogId: $event['worklogId']);
+	}//end answer()
+
+	/**
+	 * Refuse a delivery while the sync is off or when its signature does not hold.
+	 *
+	 * @param array<string, mixed>                                 $settings The settings.
+	 * @param array{body: string, headers: array<string, string>} $delivery The raw body and the signature headers.
+	 *
+	 * @return array{status: int, outcome: string}|null The refusal, null when the delivery passes.
+	 */
+	private function refusal(array $settings, array $delivery): array|null {
 		if ($settings['enabled'] !== true) {
 			return ['status' => 404, 'outcome' => 'disabled'];
 		}
 
 		$secret = $this->secrets->secret(credentialId: (string) ($settings['tempoWebhookSecret'] ?? ''));
-		if ((new TempoWebhookSignature(secret: $secret))->verify(body: $body, headers: $headers) === false) {
+		if ((new TempoWebhookSignature(secret: $secret))->verify(body: $delivery['body'], headers: $delivery['headers']) === false) {
 			return ['status' => 401, 'outcome' => 'refused'];
 		}
 
+		return null;
+	}//end refusal()
+
+	/**
+	 * The worklog event of a signed body, each event id at most once.
+	 *
+	 * @param string $body The raw request body.
+	 *
+	 * @return array{answer?: array{status: int, outcome: string}, worklogId?: string} The worklog id to read, or the answer.
+	 */
+	private function event(string $body): array {
 		$event = (new TempoWebhookEvent())->read(body: $body);
 		if ($event === null) {
-			return ['status' => 202, 'outcome' => 'ignored'];
+			return ['answer' => ['status' => 202, 'outcome' => 'ignored']];
 		}
 
 		if ($this->deliveries->firstTime(deliveryId: 'tempo:'.$event['eventId']) === false) {
-			return ['status' => 200, 'outcome' => 'repeat'];
+			return ['answer' => ['status' => 200, 'outcome' => 'repeat']];
 		}
 
 		if ($event['kind'] === 'worklog-deleted') {
-			return ['status' => 202, 'outcome' => 'reconcile'];
+			return ['answer' => ['status' => 202, 'outcome' => 'reconcile']];
 		}
 
-		return $this->reread(settings: $settings, worklogId: $event['worklogId']);
-	}//end answer()
+		return ['worklogId' => $event['worklogId']];
+	}//end event()
 
 	/**
 	 * Read the worklog again and upsert its time entries and the leave of its year.
@@ -122,27 +154,14 @@ final class TempoWebhookReceiver {
 	 * @return array{status: int, outcome: string} The answer.
 	 */
 	private function reread(array $settings, string $worklogId): array {
-		$answer = $this->reader->get(slug: TempoWorklogPager::SOURCE, endpoint: '/4/worklogs/'.$worklogId, query: []);
-		if ($answer['status'] === 404) {
-			return ['status' => 202, 'outcome' => 'not-visible'];
+		$read = $this->worklog(worklogId: $worklogId);
+		if (isset($read['answer']) === true) {
+			return $read['answer'];
 		}
 
-		if ($answer['error'] !== '' || is_array($answer['body']) === false) {
-			return ['status' => 503, 'outcome' => 'tempo-unreadable'];
-		}
-
-		$dryRun  = ($settings['dryRun'] !== false);
-		$entries = ((new WorklogEntries(reader: $this->reader))->map(worklogs: [$answer['body']], issueKeys: [])[0] ?? null);
-		if ($entries === null) {
-			return ['status' => 202, 'outcome' => 'unmappable'];
-		}
-
-		$outcome = $this->writeAll(target: (array) $settings['timeEntries'], payloads: $entries, dryRun: $dryRun);
-		$leave   = (new LeaveSync(pager: new TempoWorklogPager(reader: $this->reader), upserter: $this->upserter))->sync(
-			changed: [$answer['body']],
-			options: ['target' => (array) $settings['leaveRequests'], 'userMap' => (array) $settings['userMap'], 'dryRun' => $dryRun]
-		);
-		if ($outcome === 'failed' || $leave['complete'] !== true || $leave['failed'] > 0) {
+		$outcome = $this->writeAll(target: ['dryRun' => ($settings['dryRun'] !== false)] + (array) $settings['timeEntries'], payloads: $read['entries']);
+		$leaveOk = $this->leave(settings: $settings, worklog: $read['worklog']);
+		if ($outcome === 'failed' || $leaveOk === false) {
 			return ['status' => 500, 'outcome' => 'failed'];
 		}
 
@@ -150,26 +169,61 @@ final class TempoWebhookReceiver {
 	}//end reread()
 
 	/**
+	 * Upsert the leave of the worklog's person and year, as the polled pass does.
+	 *
+	 * @param array<string, mixed> $settings The settings.
+	 * @param array<string, mixed> $worklog  The re-read worklog.
+	 *
+	 * @return bool Whether the leave read every page and no write failed.
+	 */
+	private function leave(array $settings, array $worklog): bool {
+		$leave = (new LeaveSync(pager: new TempoWorklogPager(reader: $this->reader), upserter: $this->upserter))->sync(
+			changed: [$worklog],
+			options: ['target' => (array) $settings['leaveRequests'], 'userMap' => (array) $settings['userMap'], 'dryRun' => ($settings['dryRun'] !== false)]
+		);
+
+		return $leave['complete'] === true && $leave['failed'] === 0;
+	}//end leave()
+
+	/**
+	 * Read one worklog and map it to its time entries.
+	 *
+	 * @param string $worklogId The Tempo worklog id.
+	 *
+	 * @return array<string, mixed> `{worklog, entries}` (the re-read worklog and its time entries), or `{answer}`.
+	 */
+	private function worklog(string $worklogId): array {
+		$answer = $this->reader->get(slug: TempoWorklogPager::SOURCE, endpoint: '/4/worklogs/'.$worklogId, query: []);
+		if ($answer['status'] === 404) {
+			return ['answer' => ['status' => 202, 'outcome' => 'not-visible']];
+		}
+
+		if ($answer['error'] !== '' || is_array($answer['body']) === false) {
+			return ['answer' => ['status' => 503, 'outcome' => 'tempo-unreadable']];
+		}
+
+		$entries = ((new WorklogEntries(reader: $this->reader))->map(worklogs: [$answer['body']], issueKeys: [])[0] ?? null);
+		if ($entries === null) {
+			return ['answer' => ['status' => 202, 'outcome' => 'unmappable']];
+		}
+
+		return ['worklog' => $answer['body'], 'entries' => $entries];
+	}//end worklog()
+
+	/**
 	 * Upsert the time entries of one worklog.
 	 *
-	 * @param array<string, mixed>       $target   `{register, schema}`.
+	 * @param array<string, mixed>       $target   `{register, schema, dryRun}`.
 	 * @param list<array<string, mixed>> $payloads The entries.
-	 * @param bool                       $dryRun   Compare only.
 	 *
 	 * @return string `failed` when one failed, else the last change (`unchanged` for none).
 	 */
-	private function writeAll(array $target, array $payloads, bool $dryRun): string {
+	private function writeAll(array $target, array $payloads): string {
+		$writer  = new TargetWrite(upserter: $this->upserter, logger: $this->logger, event: 'jira-tempo-sync.tempo-webhook.write.failed');
 		$outcome = 'unchanged';
 		foreach ($payloads as $payload) {
-			try {
-				$change = $this->upserter->upsert(
-					register: (string) ($target['register'] ?? ''),
-					schema: (string) ($target['schema'] ?? ''),
-					payload: $payload,
-					dryRun: $dryRun
-				);
-			} catch (Throwable $e) {
-				$this->logger->warning('jira-tempo-sync.tempo-webhook.write.failed', ['exception' => get_class($e)]);
+			$change = $writer->write(target: $target, payload: $payload);
+			if ($change === 'failed') {
 				return 'failed';
 			}
 

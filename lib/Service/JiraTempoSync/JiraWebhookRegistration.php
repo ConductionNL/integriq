@@ -22,7 +22,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
-use OCA\Integriq\Kernel\AppIdentity;
 use OCP\IAppConfig;
 use OCP\IURLGenerator;
 
@@ -212,12 +211,7 @@ final class JiraWebhookRegistration {
 	 * @return array<string, string> The id and fingerprint, or [].
 	 */
 	private function state(): array {
-		$state = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, self::STATE_KEY, '{}'), true);
-		if (is_array($state) === false) {
-			return [];
-		}
-
-		return $state;
+		return (new KeptState(appConfig: $this->appConfig, key: self::STATE_KEY))->read();
 	}//end state()
 
 	/**
@@ -228,6 +222,6 @@ final class JiraWebhookRegistration {
 	 * @return void
 	 */
 	private function keep(array $state): void {
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::STATE_KEY, (string) json_encode((object) $state));
+		(new KeptState(appConfig: $this->appConfig, key: self::STATE_KEY))->keep(state: $state);
 	}//end keep()
 }//end class
