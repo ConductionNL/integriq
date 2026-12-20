@@ -304,8 +304,51 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 			);
 		}
 
-		return $this->describe(test: $this->sourceTest->run(source: $source, endpoint: self::probeEndpoint(source: $sourceData)));
+		$test = $this->sourceTest->run(source: $source, endpoint: self::probeEndpoint(source: $sourceData));
+		$missing = self::missingExpectedField(source: $sourceData, test: $test);
+		if ($missing !== null) {
+			return $this->probeResult(
+				status: 'error',
+				message: 'The source answered with HTTP ' . $test['statusCode'] . ' without `' . $missing . '`: the credential was not accepted.'
+			);
+		}
+
+		return $this->describe(test: $test);
 	}//end testSource()
+
+	/**
+	 * The field a successful probe answer must carry and does not, or null.
+	 *
+	 * Some APIs never answer 401 to a bad credential: an expired Jira token gets 404
+	 * from `/rest/api/3/myself` and an empty page from every search. A source names a
+	 * top-level field of the JSON body in `configuration.probeExpect.bodyHas`, and a
+	 * 2xx/3xx answer without it reads as a refused credential.
+	 *
+	 * @param array<string,mixed>|null $source The source object.
+	 * @param array<string,mixed>      $test   The source test outcome.
+	 *
+	 * @return string|null The missing field, or null when nothing is expected or it is there.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	private static function missingExpectedField(?array $source, array $test): ?string {
+		$field = $source['configuration']['probeExpect']['bodyHas'] ?? null;
+		if (is_string($field) === false || $field === '') {
+			return null;
+		}
+
+		$code = $test['statusCode'] ?? null;
+		if ($test['outcome'] !== SourceTestService::OUTCOME_RESPONSE || $code === null || $code >= 400) {
+			return null;
+		}
+
+		$body = json_decode((string)($test['result']['response']['body'] ?? ''), true);
+		if (is_array($body) === true && empty($body[$field]) === false) {
+			return null;
+		}
+
+		return $field;
+	}//end missingExpectedField()
 
 	/**
 	 * The path a probe calls on a source: `configuration.probeEndpoint`, or the source root.

@@ -1,0 +1,29 @@
+# Tasks: jira-tempo-sync
+
+## 1. Sources
+
+- [x] 1.1 Seed the `jira-cloud` and `tempo-cloud` source templates, disabled, credentials by `credentialRef` placeholder (REQ-JTS-001). Verify: `tests/Unit/Settings/JiraTempoSourceTemplatesFragmentTest.php`.
+- [x] 1.2 Probe body check: `configuration.probeExpect.bodyHas` in `ConnectionProbeService`, set to `accountId` on `jira-cloud` (REQ-JTS-002). Verify: PHPUnit with a 404, a 200 without `accountId` and a 200 with one (`ConnectionProbeServiceTest::testProbeExpectsTheNamedBodyField`).
+
+## 2. Ids and mappings
+
+- [x] 2.1 `JiraIds::uuid()`, the PHP port of `deterministic_uuid` (REQ-JTS-003). Verify: `tests/Unit/Service/JiraTempoSync/JiraIdsTest.php` against ids computed by the Python function.
+- [ ] 2.2 Mapping Jira issue and comments → dossiq Issue case (package `conduction-issues`, `externeSleutel` = Jira key), per `transform.py` and `pipelines/issues.py`, `pipelines/comments.py`. Verify: PHPUnit on a synthetic issue shaped like the dump.
+  - Note (20 Dec 2026): the importer's `issue_to_task()` writes a planniq `task` under `jira:issue:<id>`. The case gets the same id, so a historical load into dossiq (or a later importer pipeline for it) converges with the sync; check which registers the importer loads on the test instance before building the mapping.
+- [ ] 2.3 Mapping Tempo worklog → humaniq TimeEntry, linked to the case by key, provenance (Tempo account, customer, WBSO attribute) as `worklog_provenance`, split over the cap as `humaniq_entry_ids`. Verify: PHPUnit.
+- [ ] 2.4 Mapping CRM, BEHEER and ISO projects → pipelinq, per `10b-crm-mapping.md` and `pipelines/crm.py`. Verify: PHPUnit.
+- [ ] 2.5 Mapping leave → humaniq, per `pipelines/leave.py`. Verify: PHPUnit.
+- [ ] 2.6 Strippenkaarten → shillinq: waits on jira-migration `10c` (lane jira-strippenkaart-shillinq-1220). Not a stub until then.
+
+## 3. Synchronisations
+
+- [ ] 3.1 Synchronisations and 15-minute jobs, `dryRun` first, `search/jql` with `nextPageToken`, `updatedFrom` for Tempo, cursor overlap one minute (REQ-JTS-004). Verify: Newman dry run and real run against recorded fixtures; the second run changes nothing.
+- [ ] 3.2 Weekly reconcile: `removed-in-jira` status, never a hard delete. Verify: PHPUnit.
+- [ ] 3.3 Backfill from 24 Aug 2026 (the dump's end) on first enable. Verify: Newman with a cursor of 2026-08-24.
+
+## 4. Close out
+
+- [ ] 4.1 Docs: `docs/` "Keep Nextcloud in sync with Jira and Tempo" (tokens, broker registration through the UI and `POST /apps/openregister/api/credentials` with `allowedApps` integriq, enabling, dry run, switching off). Verify: docs build.
+  - First version at `docs/administrators/sources/jira-tempo.md` (sources, credentials, probe, switching off). Finish the dry-run and job steps once 3.1 names the synchronisations.
+- [ ] 4.2 A local run against fixtures converges with ids from the Python importer. Verify: compare ids with `python3 -m importer` output on the same fixtures.
+- [ ] 4.3 Archive. Verify: `openspec validate jira-tempo-sync --strict`.
