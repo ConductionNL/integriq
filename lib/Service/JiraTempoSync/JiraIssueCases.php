@@ -1,0 +1,84 @@
+<?php
+
+/**
+ * The cases of one read of Jira issues, in write order.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+/**
+ * Maps one read of Jira issues to their dossiq cases: the polled pass and a
+ * webhook re-read share it, so both write the same case for the same issue.
+ *
+ * It reads the status categories once for the read (`JiraStatusCategories`),
+ * maps each issue (`JiraIssueCaseMapper`, with its status and history from
+ * `JiraCaseStatus`) and adds its parent and linked cases (`JiraCaseRelations`),
+ * parents first, counting every case of the read as written in the same pass.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-names-its-parent-and-linked-cases-req-jts-013
+ */
+final class JiraIssueCases {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param JiraCaseRelations $relations Adds the parent and linked cases that exist.
+	 */
+	public function __construct(
+		private readonly JiraCaseRelations $relations,
+	) {
+	}//end __construct()
+
+	/**
+	 * The issue and its case, parents first.
+	 *
+	 * @param SourceReader               $reader   Reads the status categories.
+	 * @param list<array<string, mixed>> $issues   The issues of one read.
+	 * @param array<string, mixed>       $settings The sync settings (`site`, `caseType`, `userMap`).
+	 *
+	 * @return list<array{issue: array<string, mixed>, case: array<string, mixed>}> The pairs.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-names-its-parent-and-linked-cases-req-jts-013
+	 */
+	public function cases(SourceReader $reader, array $issues, array $settings): array {
+		if ($issues === []) {
+			return [];
+		}
+
+		$categories = (new JiraStatusCategories())->read(reader: $reader);
+		$pending    = [];
+		foreach ($issues as $issue) {
+			$pending[(new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string) ($issue['id'] ?? ''))] = true;
+		}
+
+		$pairs = [];
+		foreach ($this->relations->parentsFirst(issues: $issues) as $issue) {
+			$case    = (new JiraIssueCaseMapper())->caseFor(
+				issue: $issue,
+				site: (string) ($settings['site'] ?? ''),
+				caseType: (string) ($settings['caseType'] ?? ''),
+				userMap: (array) ($settings['userMap'] ?? []),
+				categories: $categories
+			);
+			$pairs[] = ['issue' => $issue, 'case' => $this->relations->add(case: $case, issue: $issue, pending: $pending)];
+		}
+
+		return $pairs;
+	}//end cases()
+}//end class

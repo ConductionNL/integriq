@@ -23,8 +23,10 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 use ArrayObject;
 use OCA\Integriq\Service\JiraTempoSync\CaseIndex;
 use OCA\Integriq\Service\JiraTempoSync\CaseNotes;
+use OCA\Integriq\Service\JiraTempoSync\JiraCaseRelations;
 use OCA\Integriq\Service\JiraTempoSync\JiraCaseRemoval;
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
+use OCA\Integriq\Service\JiraTempoSync\JiraIssueCases;
 use OCA\Integriq\Service\JiraTempoSync\JiraReconcile;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookDeliveries;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookReceiver;
@@ -379,7 +381,8 @@ class JiraWebhookReceiverTest extends TestCase {
 			upserter: $upserter,
 			removal: new JiraCaseRemoval(cases: $cases, upserter: $upserter),
 			notes: new CaseNotes(reader: $reader, sink: $this->noteSink()),
-			logger: new NullLogger()
+			logger: new NullLogger(),
+			cases: new JiraIssueCases(relations: new JiraCaseRelations(index: $cases))
 		);
 	}//end receiver()
 

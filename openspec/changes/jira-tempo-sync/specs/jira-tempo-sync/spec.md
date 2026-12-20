@@ -150,3 +150,13 @@ The case `status` MUST be the Issue package status for the Jira status: by name 
 - **GIVEN** an issue moved To Do, Selected for Development, In Progress, Done, with its changelog out of order
 - **WHEN** the sync maps it
 - **THEN** `status` is Gesloten and `statusHistory` is the same text the importer's `status_history` writes for that issue
+
+### Requirement: A case names its parent and linked cases (REQ-JTS-013)
+
+The parent issue MUST be the case's `parentCase`. A `Blocks` link MUST put the blocking case in the blocked case's `blockingCases`; every other link type MUST put the other case in `associatedCases`. A relation MUST only name a case that exists or is written in the same pass, and a pass MUST write parents before their children.
+
+#### Scenario: Links match the historic load
+@e2e exclude a data mapping; covered by PHPUnit (JiraCaseRelationsTest)
+- **GIVEN** five issues with a parent, Blocks, Relates and Duplicate links, and a link to an issue outside the sync
+- **WHEN** one pass maps them
+- **THEN** each case gets the relations the importer's `link_relations` gives it, and the outside link is left out

@@ -61,6 +61,7 @@ final class JiraTempoSyncRun {
 	 * @param ObjectUpserter  $upserter Writes cases and time entries.
 	 * @param NoteSink        $notes    Posts comments as case notes.
 	 * @param LoggerInterface $logger   Logs counts.
+	 * @param JiraIssueCases  $cases    Maps a read of issues to their cases.
 	 */
 	public function __construct(
 		private readonly SyncSettings $settings,
@@ -68,6 +69,7 @@ final class JiraTempoSyncRun {
 		private readonly ObjectUpserter $upserter,
 		private readonly NoteSink $notes,
 		private readonly LoggerInterface $logger,
+		private readonly JiraIssueCases $cases,
 	) {
 	}//end __construct()
 
@@ -119,25 +121,16 @@ final class JiraTempoSyncRun {
 		$cursor = $this->settings->cursor(read: self::READ_ISSUES);
 		$jql    = (new SyncCursor())->jql(cursor: $cursor, projects: (array)$settings['projects'], timeZone: (string)$settings['timeZone']);
 		$read   = (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, fields: [], cursor: $cursor, expand: 'changelog');
-		$states = [];
-		if ($read->items !== []) {
-			$states = (new JiraStatusCategories())->read(reader: $this->reader);
-		}
 
 		$keys     = [];
 		$changes  = [];
 		$notes    = ['posted' => 0, 'failed' => 0];
 		$seen     = (new SyncCursor())->seenUntil(cursor: $cursor);
 		$comments = new CaseNotes(reader: $this->reader, sink: $this->notes);
-		foreach ($read->items as $issue) {
+		foreach ($this->cases->cases(reader: $this->reader, issues: $read->items, settings: $settings) as $pair) {
+			$issue     = $pair['issue'];
+			$case      = $pair['case'];
 			$keys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
-			$case = (new JiraIssueCaseMapper())->caseFor(
-				issue: $issue,
-				site: (string)$settings['site'],
-				caseType: (string)$settings['caseType'],
-				userMap: (array)$settings['userMap'],
-				categories: $states
-			);
 			$change    = $this->write(target: (array)$settings['cases'], payload: $case, dryRun: $dryRun);
 			$changes[] = $change;
 			if ($change === 'failed') {

@@ -21,7 +21,10 @@
 namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 
 use ArrayObject;
+use OCA\Integriq\Service\JiraTempoSync\CaseIndex;
+use OCA\Integriq\Service\JiraTempoSync\JiraCaseRelations;
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
+use OCA\Integriq\Service\JiraTempoSync\JiraIssueCases;
 use OCA\Integriq\Service\JiraTempoSync\JiraTempoSyncRun;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookRegistration;
 use OCA\Integriq\Service\JiraTempoSync\NoteSink;
@@ -347,12 +350,16 @@ class JiraTempoSyncRunTest extends TestCase {
 			}//end messages()
 		};
 
+		$cases = $this->createMock(originalClassName: CaseIndex::class);
+		$cases->method('find')->willReturnCallback(fn (string $uuid): ?array => ($this->store[$uuid] ?? null));
+
 		return new JiraTempoSyncRun(
 			settings: new SyncSettings(appConfig: $appConfig),
 			reader: $reader,
 			upserter: $upserter,
 			notes: $notes,
-			logger: new NullLogger()
+			logger: new NullLogger(),
+			cases: new JiraIssueCases(relations: new JiraCaseRelations(index: $cases))
 		);
 	}//end syncRun()
 

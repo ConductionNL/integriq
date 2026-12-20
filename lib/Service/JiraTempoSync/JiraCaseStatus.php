@@ -159,24 +159,7 @@ final class JiraCaseStatus {
 	 * @return list<array<string, string>> The entries, oldest first.
 	 */
 	private function history(array $fields, array $histories, array $userMap, array $categories): array {
-		$changes = [];
-		foreach ($histories as $history) {
-			if (is_array($history) === false || is_string($history['created'] ?? null) === false || $history['created'] === '') {
-				continue;
-			}
-
-			foreach ((array) ($history['items'] ?? []) as $item) {
-				if (is_array($item) === true && ($item['field'] ?? null) === 'status') {
-					$changes[] = ['created' => $history['created'], 'author' => ($history['author'] ?? null), 'item' => $item, 'order' => count($changes)];
-				}
-			}
-		}
-
-		usort(
-			$changes,
-			static fn (array $one, array $two): int => [self::moment(value: $one['created']), $one['order']]
-				<=> [self::moment(value: $two['created']), $two['order']]
-		);
+		$changes = self::changes(histories: $histories);
 
 		$first     = ($changes[0]['item']['from'] ?? ($fields['status']['id'] ?? null));
 		$firstName = ($fields['status']['name'] ?? null);
@@ -211,6 +194,37 @@ final class JiraCaseStatus {
 	}//end history()
 
 	/**
+	 * The status changes of the changelog, oldest first; equal times keep their read order.
+	 *
+	 * @param array<mixed> $histories The changelog's histories (any order).
+	 *
+	 * @return list<array{created: string, author: mixed, item: array<string, mixed>, order: int}> The changes.
+	 */
+	private static function changes(array $histories): array {
+		$changes = [];
+		foreach ($histories as $history) {
+			$created = ($history['created'] ?? null);
+			if (is_string($created) === false || $created === '') {
+				continue;
+			}
+
+			foreach ((array) ($history['items'] ?? []) as $item) {
+				if (($item['field'] ?? null) === 'status') {
+					$changes[] = ['created' => $created, 'author' => ($history['author'] ?? null), 'item' => (array) $item, 'order' => count($changes)];
+				}
+			}
+		}
+
+		usort(
+			$changes,
+			static fn (array $one, array $two): int => [self::moment(value: $one['created']), $one['order']]
+				<=> [self::moment(value: $two['created']), $two['order']]
+		);
+
+		return $changes;
+	}//end changes()
+
+	/**
 	 * One history entry, as the importer's `_history_entry()`.
 	 *
 	 * @param string                $status  The package status.
@@ -223,7 +237,7 @@ final class JiraCaseStatus {
 	 */
 	private static function entry(string $status, string $moment, mixed $author, mixed $name, array $userMap): array {
 		$entry = ['status' => $status, 'enteredAt' => self::normalize(value: $moment)];
-		$actor = JiraIssueCaseMapper::user(userMap: $userMap, actor: $author);
+		$actor = (new JiraIssueCaseMapper())->user(userMap: $userMap, actor: $author);
 		if ($actor !== null) {
 			$entry['actor'] = $actor;
 		}

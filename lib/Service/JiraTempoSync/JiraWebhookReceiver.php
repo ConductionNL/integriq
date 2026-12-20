@@ -54,6 +54,7 @@ final class JiraWebhookReceiver {
 	 * @param JiraCaseRemoval       $removal    Marks the case of a deleted issue.
 	 * @param CaseNotes             $notes      Posts the comments without a note.
 	 * @param LoggerInterface       $logger     Logs outcomes, never values.
+	 * @param JiraIssueCases        $cases      Maps the re-read issue to its case.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
@@ -66,6 +67,7 @@ final class JiraWebhookReceiver {
 		private readonly JiraCaseRemoval $removal,
 		private readonly CaseNotes $notes,
 		private readonly LoggerInterface $logger,
+		private readonly JiraIssueCases $cases,
 	) {
 	}//end __construct()
 
@@ -159,13 +161,7 @@ final class JiraWebhookReceiver {
 			return ['status' => 202, 'outcome' => 'out-of-scope'];
 		}
 
-		$case = (new JiraIssueCaseMapper())->caseFor(
-			issue: $issue,
-			site: (string) $settings['site'],
-			caseType: (string) $settings['caseType'],
-			userMap: (array) $settings['userMap'],
-			categories: (new JiraStatusCategories())->read(reader: $this->reader)
-		);
+		$case = $this->cases->cases(reader: $this->reader, issues: [$issue], settings: $settings)[0]['case'];
 
 		$answer = $this->write(target: (array) $settings['cases'], payload: $case, dryRun: $dryRun);
 		if ($comments === false || $answer['status'] !== 200) {
