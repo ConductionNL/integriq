@@ -72,6 +72,7 @@ routing through the existing delivery machinery rather than its own client.
 - GIVEN a configured CORV gateway and a message that validates against its schema
 - WHEN the message is sent
 - THEN it leaves over the configured route and the attempt is recorded with its outcome
+- @e2e exclude covered by `tests/Unit/EventListener/GatewayDeliveryRequestedListenerTest.php::testACorvMessageIsSentAndTheDeliveryReturned` and `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAValidCorvMessageLeavesAndIsRecorded` (phpunit); a valid zorgmelding is sent once over transport route corv with the configured source corv-test, and the delivered outcome with identifier corv-2026-0001 comes back on the event
 
 #### Scenario: an invalid message never leaves
 - GIVEN a GGK message missing a required element
@@ -111,11 +112,13 @@ returns and MUST make a failed publication visible as a failed delivery.
 - GIVEN a document held by its owning app and a publication instruction
 - WHEN the gateway publishes
 - THEN the platform's publication identifier is recorded against the instruction and no copy of the document is stored in integriq
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAPublicationTravelsAsAReferenceAndRecordsTheIdentifier` (phpunit); only the reference and the instruction travel (no document key), and the outcome carries the platform's identifier gmb-2026-12345
 
 #### Scenario: a refused publication is a failed delivery
 - GIVEN the platform refuses a publication
 - WHEN the attempt finishes
 - THEN it is recorded as a failed delivery with the platform's reason and is replayable
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testARefusedPublicationIsReplayable` (phpunit); a refusal from the platform comes back as a replayable delivery carrying the platform's reason
 
 ### Requirement: The ZGW registry is a deployment binding (REQ-SG-006)
 
@@ -186,6 +189,7 @@ and MUST make a refused registration visible as a failed delivery.
 - GIVEN a case declaring a WKPB restriction and a resolvable property reference
 - WHEN the registration is sent
 - THEN the returned identifier is recorded against the case's instruction
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAWkpbRestrictionRecordsTheReturnedIdentifier` and `tests/Unit/EventListener/GatewayDeliveryRequestedListenerTest.php::testAWkpbRestrictionIsRegistered` (phpunit); a restriction on a resolvable property is delivered and carries the returned identifier wkpb-2026-77, also on the event's delivery
 
 #### Scenario: an unresolvable property is refused before sending
 - GIVEN a property reference that does not resolve

@@ -62,6 +62,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	 * A valid CORV message leaves over the configured route, and the attempt
 	 * is recorded with its outcome.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-jeugdbescherming-message-leaves-over-corv
+	 *
 	 * @return void
 	 */
 	public function testAValidCorvMessageLeavesAndIsRecorded(): void {
@@ -140,6 +142,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	 * A publication carries a reference, and the identifier the platform
 	 * returns is recorded against the instruction.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-decision-is-published-from-its-existing-location
+	 *
 	 * @return void
 	 */
 	public function testAPublicationTravelsAsAReferenceAndRecordsTheIdentifier(): void {
@@ -214,6 +218,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	 * A refused publication is a failed delivery with the platform's reason,
 	 * and it can be replayed.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-refused-publication-is-a-failed-delivery
+	 *
 	 * @return void
 	 */
 	public function testARefusedPublicationIsReplayable(): void {
@@ -232,6 +238,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	/**
 	 * A WKPB restriction on a resolvable property is registered, and the
 	 * returned identifier is recorded.
+	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-restriction-is-registered-and-its-identifier-comes-back
 	 *
 	 * @return void
 	 */
