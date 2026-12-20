@@ -30,6 +30,7 @@
 				{{ t('integriq', 'How to set up a GitHub App') }}
 			</a>
 		</p>
+		<GitHubAppCreate @connected="onConnected" />
 		<div class="githubApp__row">
 			<NcTextField
 				v-model="credentialId"
@@ -119,6 +120,7 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcNoteCard, NcTextField } from '@nextcloud/vue'
+import GitHubAppCreate from './GitHubAppCreate.vue'
 import {
 	permissionRows,
 	stepHint,
@@ -130,6 +132,7 @@ export default {
 	name: 'GitHubAppConnectionSettings',
 
 	components: {
+		GitHubAppCreate,
 		NcButton,
 		NcNoteCard,
 		NcTextField,
@@ -163,6 +166,18 @@ export default {
 
 	methods: {
 		t,
+
+		/**
+		 * Test the connection integriq created or stored.
+		 *
+		 * @param {string} credentialId The connection id.
+		 * @return {Promise<void>}
+		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
+		 */
+		async onConnected(credentialId) {
+			this.credentialId = credentialId
+			await this.runTest()
+		},
 
 		/**
 		 * Run the connection test for the given credential id.

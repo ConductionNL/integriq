@@ -1,0 +1,113 @@
+/**
+ * SPDX-FileCopyrightText: 2026 Conduction B.V.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * The one-click GitHub App creation (change github-app-manifest-flow): the
+ * calls behind Create GitHub App and the manual fallback, the form post to
+ * GitHub, and the banner for the result GitHub's redirects bring back.
+ *
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+ */
+import axios from '@nextcloud/axios'
+import { translate as t } from '@nextcloud/l10n'
+import { generateUrl } from '@nextcloud/router'
+
+/**
+ * The connection's public facts and the default App name.
+ *
+ * @return {Promise<{connection: object, defaultName: string}>} The facts.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+ */
+export async function loadConnection() {
+	const { data } = await axios.get(
+		generateUrl('/apps/integriq/api/github-app/connection'),
+	)
+	return data
+}
+
+/**
+ * Ask integriq for the manifest and where to post it.
+ *
+ * @param {{ownerType: string, organization: string, name: string}} owner Who owns the App and its name.
+ * @return {Promise<{action: string, manifest: string, webhookActive: boolean}>} The start answer.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+ */
+export async function startCreation(owner) {
+	const { data } = await axios.post(
+		generateUrl('/apps/integriq/api/github-app/manifest'),
+		owner,
+	)
+	return data
+}
+
+/**
+ * Post the manifest to GitHub as a top-level form, so GitHub opens its
+ * "Create GitHub App" page in this tab.
+ *
+ * @param {string} action The GitHub form target, state included.
+ * @param {string} manifest The manifest JSON.
+ * @param {Document} doc The document to build the form in.
+ * @return {HTMLFormElement} The form that was submitted.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+ */
+export function postManifest(action, manifest, doc = document) {
+	const form = doc.createElement('form')
+	form.method = 'post'
+	form.action = action
+	form.dataset.testid = 'github-app-manifest-form'
+	const field = doc.createElement('input')
+	field.type = 'hidden'
+	field.name = 'manifest'
+	field.value = manifest
+	form.appendChild(field)
+	doc.body.appendChild(form)
+	form.submit()
+	return form
+}
+
+/**
+ * Store an App the administrator already has.
+ *
+ * @param {{appId: string, installationId: string, privateKeyPem: string, webhookSecret: string}} app The App.
+ * @return {Promise<{credentialId: string, test: object}>} The new connection id and its test.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-existing-app-is-connected-by-hand-req-gha-007
+ */
+export async function saveManual(app) {
+	const { data } = await axios.post(
+		generateUrl('/apps/integriq/api/github-app/connections/manual'),
+		app,
+	)
+	return data
+}
+
+/**
+ * The banner for the result GitHub's redirect brought back in the query.
+ *
+ * @param {string} search The location's query string.
+ * @return {{type: string, text: string}|null} The banner, or nothing.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
+ */
+export function resultBanner(search) {
+	const query = new URLSearchParams(search)
+	const error = query.get('githubAppError')
+	if (error) {
+		return { type: 'error', text: error }
+	}
+	const result = query.get('githubApp')
+	if (result === 'installed') {
+		return {
+			type: 'success',
+			text: t('integriq', 'The GitHub App is created and installed.'),
+		}
+	}
+	if (result === 'installed-test-failed') {
+		return {
+			type: 'warning',
+			text: t(
+				'integriq',
+				'The GitHub App is installed, but the connection test failed. Run the test below to see which step.',
+			),
+		}
+	}
+	return null
+}
