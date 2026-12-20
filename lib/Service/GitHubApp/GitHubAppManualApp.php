@@ -23,6 +23,8 @@ namespace OCA\Integriq\Service\GitHubApp;
 /**
  * The fields of the manual fallback ("I already have an App").
  *
+ * @SuppressWarnings(PHPMD.StaticAccess) GitHubAppOwner::text is a pure function over one form value.
+ *
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-existing-app-is-connected-by-hand-req-gha-007
  */
 final class GitHubAppManualApp {
