@@ -1,0 +1,259 @@
+{
+  "_comment": "Synthetic Jira issues and Tempo worklogs, shaped like the dump and the API answers. No real data. Read by ConvergenceTest; the ids in convergence-ids.json were computed from this file by the jira-migration importer.",
+  "issues": [
+    {
+      "id": "20001",
+      "key": "ABC-1",
+      "fields": {
+        "summary": "Synthetic epic",
+        "created": "2026-09-01T09:00:00.000+0200",
+        "updated": "2026-12-20T10:00:00.000+0100",
+        "issuetype": {
+          "name": "Epic"
+        },
+        "status": {
+          "name": "In Progress",
+          "statusCategory": {
+            "key": "indeterminate"
+          }
+        },
+        "assignee": {
+          "accountId": "acc-1"
+        },
+        "watches": {
+          "watchCount": 0
+        },
+        "comment": {
+          "total": 0,
+          "comments": []
+        },
+        "issuelinks": []
+      }
+    },
+    {
+      "id": "20002",
+      "key": "ABC-2",
+      "fields": {
+        "summary": "Synthetic story under the epic",
+        "created": "2026-09-02T09:00:00.000+0200",
+        "updated": "2026-12-20T10:01:00.000+0100",
+        "issuetype": {
+          "name": "Story"
+        },
+        "status": {
+          "name": "To Do",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "assignee": {
+          "accountId": "acc-1"
+        },
+        "parent": {
+          "id": "20001",
+          "key": "ABC-1"
+        },
+        "watches": {
+          "watchCount": 0
+        },
+        "comment": {
+          "total": 0,
+          "comments": []
+        },
+        "issuelinks": [
+          {
+            "id": "3001",
+            "type": {
+              "name": "Blocks"
+            },
+            "outwardIssue": {
+              "id": "20003",
+              "key": "ABC-3"
+            }
+          },
+          {
+            "id": "3002",
+            "type": {
+              "name": "Relates"
+            },
+            "outwardIssue": {
+              "id": "20004",
+              "key": "ABC-4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "20003",
+      "key": "ABC-3",
+      "fields": {
+        "summary": "Synthetic closed bug",
+        "created": "2026-09-03T09:00:00.000+0200",
+        "updated": "2026-12-20T10:02:00.000+0100",
+        "resolutiondate": "2026-12-19T16:00:00.000+0100",
+        "resolution": {
+          "name": "Done"
+        },
+        "issuetype": {
+          "name": "Bug"
+        },
+        "status": {
+          "name": "Done",
+          "statusCategory": {
+            "key": "done"
+          }
+        },
+        "assignee": {
+          "accountId": "acc-2"
+        },
+        "watches": {
+          "watchCount": 0
+        },
+        "comment": {
+          "total": 0,
+          "comments": []
+        },
+        "issuelinks": [
+          {
+            "id": "3001",
+            "type": {
+              "name": "Blocks"
+            },
+            "inwardIssue": {
+              "id": "20002",
+              "key": "ABC-2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "20004",
+      "key": "ABC-4",
+      "fields": {
+        "summary": "Synthetic related task",
+        "created": "2026-09-04T09:00:00.000+0200",
+        "updated": "2026-12-20T10:03:00.000+0100",
+        "issuetype": {
+          "name": "Task"
+        },
+        "status": {
+          "name": "To Do",
+          "statusCategory": {
+            "key": "new"
+          }
+        },
+        "watches": {
+          "watchCount": 0
+        },
+        "comment": {
+          "total": 0,
+          "comments": []
+        },
+        "issuelinks": [
+          {
+            "id": "3002",
+            "type": {
+              "name": "Relates"
+            },
+            "inwardIssue": {
+              "id": "20002",
+              "key": "ABC-2"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "worklogs": [
+    {
+      "tempoWorklogId": 5001,
+      "issue": {
+        "id": 20002
+      },
+      "author": {
+        "accountId": "acc-1"
+      },
+      "timeSpentSeconds": 5400,
+      "billableSeconds": 5400,
+      "startDate": "2026-12-14",
+      "description": "Synthetic work",
+      "updatedAt": "2026-12-20T09:30:00Z",
+      "attributes": {
+        "values": [
+          {
+            "key": "_Acount_",
+            "value": "PROJ"
+          }
+        ]
+      }
+    },
+    {
+      "tempoWorklogId": 5002,
+      "issue": {
+        "id": 20003
+      },
+      "author": {
+        "accountId": "acc-2"
+      },
+      "timeSpentSeconds": 108000,
+      "billableSeconds": 0,
+      "startDate": "2026-12-15",
+      "description": "Synthetic multi-day booking",
+      "updatedAt": "2026-12-20T09:31:00Z",
+      "attributes": {
+        "values": [
+          {
+            "key": "_Acount_",
+            "value": "PROJ"
+          }
+        ]
+      }
+    },
+    {
+      "tempoWorklogId": 5003,
+      "issue": {
+        "id": 20004
+      },
+      "author": {
+        "accountId": "acc-1"
+      },
+      "timeSpentSeconds": 28800,
+      "billableSeconds": 0,
+      "startDate": "2026-12-17",
+      "description": "Synthetic leave day one",
+      "updatedAt": "2026-12-20T09:32:00Z",
+      "attributes": {
+        "values": [
+          {
+            "key": "_Acount_",
+            "value": "VERLOF"
+          }
+        ]
+      }
+    },
+    {
+      "tempoWorklogId": 5004,
+      "issue": {
+        "id": 20004
+      },
+      "author": {
+        "accountId": "acc-1"
+      },
+      "timeSpentSeconds": 28800,
+      "billableSeconds": 0,
+      "startDate": "2026-12-18",
+      "description": "Synthetic leave day two",
+      "updatedAt": "2026-12-20T09:33:00Z",
+      "attributes": {
+        "values": [
+          {
+            "key": "_Acount_",
+            "value": "VERLOF"
+          }
+        ]
+      }
+    }
+  ]
+}
