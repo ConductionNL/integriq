@@ -175,6 +175,7 @@ the existing `call_log`/`job_log` schemas.
 - GIVEN an existing `promotion_audit` object
 - WHEN any caller attempts to update or delete it via the OpenRegister object API
 - THEN the write is rejected by OpenRegister's `appendOnly`/`immutable` schema enforcement, identically to how `call_log`/`job_log` objects are protected today
+- @e2e exclude covered by `tests/Unit/Settings/PromotionAuditIsAppendOnlyTest.php::testThePromotionAuditIsProtectedLikeTheCallLog` (phpunit); after every register.d fragment is merged, promotion_audit carries appendOnly and immutable exactly as call_log and job_log, the flags OpenRegister enforces
 
 
 ### Requirement: An administrator reads the promotion history
