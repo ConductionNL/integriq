@@ -22,7 +22,13 @@ namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
+use OCA\Integriq\Service\IssueTrackerSync\CasePublishRunner;
 use OCA\Integriq\Service\IssueTrackerSync\CasePublisher;
+use OCA\Integriq\Service\IssueTrackerSync\GitHubAppCredentialReader;
+use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
+use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
+use OCA\Integriq\Service\IssueTrackerSync\IssueSyncSettings;
+use OCA\Integriq\Service\IssueTrackerSync\PublishCaseMapper;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubIssueAdapter;
 use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
 use OCA\Integriq\Service\IssueTrackerSync\OutboundTarget;
@@ -30,7 +36,10 @@ use OCA\Integriq\Service\IssueTrackerSync\PublishCandidate;
 use OCA\Integriq\Service\IssueTrackerSync\RequestBudget;
 use OCA\Integriq\Service\OutboundContentGuard\DenylistSource;
 use OCA\Integriq\Service\OutboundContentGuard\OutboundContentGuard;
+use OCA\OpenRegister\Service\ObjectService;
+use OCP\IAppConfig;
 use OCP\IConfig;
+use Psr\Container\ContainerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -215,4 +224,25 @@ final class CasePublisherTest extends TestCase {
 		$outcome = $this->publisher()->publish(target: $this->target(), candidate: $leaky);
 		$this->assertSame(expected: CasePublisher::NEEDS_REVIEW, actual: $outcome['outcome']);
 	}//end testNotesAreFoldedIntoTheBody()
+
+	/**
+	 * Without a configured scope or App connection the runner loads, sends and saves nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheRunnerDoesNothingWithoutAnAdapter(): void {
+		$logger    = $this->createMock(originalClassName: LoggerInterface::class);
+		$adapters  = new GitHubAdapterFactory(credentials: new GitHubAppCredentialReader(container: $this->createMock(originalClassName: ContainerInterface::class)), logger: $logger);
+		$objects   = $this->createMock(originalClassName: ObjectService::class);
+		$objects->expects($this->never())->method('find');
+		$store = $this->createMock(originalClassName: IssueCaseStore::class);
+		$store->expects($this->never())->method('save');
+		foreach (['{}', '{"repositories": ["example-org/example-repo"]}'] as $json) {
+			$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+			$appConfig->method('getValueString')->willReturn($json);
+			$runner = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects);
+
+			$this->assertSame(expected: [], actual: $runner->run(caseIds: ['c-1']), message: $json);
+		}
+	}//end testTheRunnerDoesNothingWithoutAnAdapter()
 }//end class
