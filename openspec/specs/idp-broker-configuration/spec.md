@@ -83,6 +83,7 @@ MUST no longer be read.
 - **GIVEN** ready DigiD registrations for `gemeente-x` and `gemeente-y`, each with its own EntityID
 - **WHEN** a login started for `gemeente-x` returns an assertion addressed to the EntityID of `gemeente-y`
 - **THEN** the assertion SHALL be refused on the audience check and no code SHALL be issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpLoginServiceEdgesTest.php::testAnAssertionForAnotherOrganisationsEntityIdIsRefused` (phpunit); gemeente-x's registration refuses an assertion addressed to another EntityID: error, no code, 'another audience' logged
 
 #### Scenario: A duplicate registration is refused
 
@@ -217,6 +218,7 @@ the relay state, and MUST NOT issue a code.
 - **GIVEN** a ready eHerkenning registration and a login started for trust `substantial`
 - **WHEN** the assertion carries EH3
 - **THEN** the envelope SHALL carry `trust` `substantial`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); a login started for trust substantial through a ready registration, assertion at loa3 (TrustLevelMapper's EH3), redeems an envelope with trust substantial
 
 #### Scenario: eHerkenning EH2+ is refused
 
