@@ -478,13 +478,8 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 	 * @return array<string,mixed> The job fields.
 	 */
 	private function jobDefinition(ExchangeJobRequest $request): array {
-		$name = $request->name;
-		if ($name === '') {
-			$name = $this->targets->label(target: $request->target) . ' ' . $request->direction;
-		}
-
 		return [
-			'name' => $name,
+			'name' => $this->jobName(request: $request),
 			'description' => sprintf('Data exchange job of %s for target %s.', $request->ownerApp, $request->target),
 			'jobClass' => ExchangeJobAction::class,
 			'arguments' => [],
@@ -494,6 +489,22 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 		];
 
 	}//end jobDefinition()
+
+	/**
+	 * The job's name: the one asked for, else the target's label and the direction.
+	 *
+	 * @param ExchangeJobRequest $request The validated request.
+	 *
+	 * @return string The name.
+	 */
+	private function jobName(ExchangeJobRequest $request): string {
+		if ($request->name !== '') {
+			return $request->name;
+		}
+
+		return $this->targets->label(target: $request->target) . ' ' . $request->direction;
+
+	}//end jobName()
 
 	/**
 	 * The exchange fields of a new, queued exchange job.

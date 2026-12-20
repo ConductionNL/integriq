@@ -206,18 +206,31 @@ class ExchangeGateClient {
 		try {
 			$this->dispatcher->dispatchTyped($event);
 		} catch (\Throwable $exception) {
-			$this->logger->warning(
-				'[ExchangeGateClient] the gate of ' . $event->getOwnerApp() . ' failed for job ' . $event->getJobId() . ': ' . $exception->getMessage()
-			);
-			return $this->refusal(
-				code: self::CODE_ERROR,
-				reason: sprintf('The gate of "%s" failed: %s', $event->getOwnerApp(), $exception->getMessage())
-			);
+			return $this->gateFailure(event: $event, exception: $exception);
 		}
 
 		return null;
 
 	}//end dispatchGate()
+
+	/**
+	 * Log a gate listener that threw, and refuse with `gate-error`.
+	 *
+	 * @param ExchangeGateRequestedEvent $event     The gate event.
+	 * @param \Throwable                 $exception What the listener threw.
+	 *
+	 * @return array<string, mixed> The refusal.
+	 */
+	private function gateFailure(ExchangeGateRequestedEvent $event, \Throwable $exception): array {
+		$this->logger->warning(
+			'[ExchangeGateClient] the gate of ' . $event->getOwnerApp() . ' failed for job ' . $event->getJobId() . ': ' . $exception->getMessage()
+		);
+		return $this->refusal(
+			code: self::CODE_ERROR,
+			reason: sprintf('The gate of "%s" failed: %s', $event->getOwnerApp(), $exception->getMessage())
+		);
+
+	}//end gateFailure()
 
 	/**
 	 * The decision the owning app's answer gives.
