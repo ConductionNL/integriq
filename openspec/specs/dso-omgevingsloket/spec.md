@@ -46,11 +46,13 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 - **THEN** the endpoint answers HTTP 503 with error `verzoek_not_stored` and no `status: ontvangen`
 - **AND** the reason is logged at error level with the verzoekId
 - **AND** no attachment job is queued
+- @e2e exclude covered by `tests/Unit/Controller/DSOControllerTest.php::testRefusedCreateAnswers503AndQueuesNothing` (phpunit); OpenRegister refuses the create: 503 verzoek_not_stored, no status, one error log naming the verzoekId, no job queued
 
 #### Scenario: No DSO connection configured
 - **GIVEN** no `dso-stam` consumer exists
 - **WHEN** a push arrives at the STAM endpoint
 - **THEN** the endpoint answers HTTP 503 with error `dso_connection_not_configured`, stores nothing, and notifies the administrators
+- @e2e exclude covered by `tests/Unit/Controller/DSOControllerTest.php::testAnUnusableConnectionAnswers503AndWritesNothing` (phpunit); data set 'no dso-stam consumer': 503 dso_connection_not_configured, nothing written, one administrator alert
 
 #### Scenario: A repeated delivery creates no second record
 - **GIVEN** a verzoek with verzoekId "dso-123" is stored with status `mapped`

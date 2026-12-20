@@ -564,6 +564,7 @@ rule types already establish.
 - **THEN** the pipeline ends with HTTP 401 and the flow engine is not asked
 - **AND** no flow run starts (buildiq REQ-BQTR-003: a call without the key
   does nothing)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleRefusesAnAnonymousCallWithoutRunning` (phpunit); 401 and the flow runner is never asked
 
 #### Scenario: a consumer's key in the call runs the flow as that consumer
 
@@ -572,6 +573,7 @@ rule types already establish.
   `Authorization` header
 - **THEN** that consumer is resolved and the flow runs
 - **AND** a key no consumer holds is refused with HTTP 401 and no run starts
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleResolvesTheConsumerFromItsKey` and `tests/Unit/Service/EndpointServiceTest.php::testProcessFlowRuleRefusesAnUnknownKeyWithoutRunning` (phpunit); the key resolves the consumer and the flow runs; an unknown key is 401 with no run
 
 #### Notes
 
@@ -627,6 +629,7 @@ Every run MUST leave a call log entry with its duration, its outcome, the source
 - WHEN a request reaches the endpoint
 - THEN the next rule sees the body with `reshaped: true`
 - AND the call log entry of the run names the duration, the outcome and the source hash
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceScriptRuleTest.php::testTheScriptReshapesTheRequestAndSeesNoCredential` and `tests/Unit/Service/EndpointServiceScriptRuleTest.php::testEachRunLeavesACallLogRow` (phpunit); the reshaped body is what the pipeline continues with; the call log row carries durationMs, status and sourceHash
 
 ### Requirement: A script sees the request as data without credentials (REQ-GTP-007)
 

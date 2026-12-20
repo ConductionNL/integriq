@@ -1897,11 +1897,13 @@ A push from a `register/schema` source MUST be able to declare, in `sourceConfig
 - GIVEN a push declaring `mutations` as the `PayrollHandoffMutation` objects whose `handoffId` is the pushed object's `id`
 - WHEN a handoff with three such mutations is pushed
 - THEN the mapping reads the three mutations under `mutations`
+- @e2e exclude covered by `tests/Unit/Service/Synchronization/RelatedObjectEmbedderTest.php::testTheRelatedObjectsAreEmbedded` and `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testThePushEmbedsTheDeclaredRelations` (phpunit); the declared mutations are embedded under `mutations` before mapping
 
 #### Scenario: a filter reads nothing
 - GIVEN a declared relation whose filter path is empty on the pushed object
 - WHEN the object is pushed
 - THEN the relation is embedded empty and no query is made
+- @e2e exclude covered by `tests/Unit/Service/Synchronization/RelatedObjectEmbedderTest.php::testAFilterThatReadsNothingNeverWidensTheQuery` (phpunit); the relation embeds empty and no query is made
 
 ### Requirement: A pull can move the object its written objects point at (REQ-HRX-004)
 
@@ -1911,6 +1913,7 @@ A pull into a register schema MUST be able to declare, in `targetConfig.relatedW
 - GIVEN a `verzonden` handoff and a pull that writes two payslips naming it
 - WHEN the run finishes
 - THEN the handoff is saved once with status `ontvangen` and `receivedAt`
+- @e2e exclude covered by `tests/Unit/Service/Synchronization/RelatedWriteBackTest.php::testTheHandoffIsMovedOnceAfterTheRun` and `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testAPullRunMovesTheRelatedObjectOnce` (phpunit); one save, status `ontvangen`, `receivedAt` stamped
 
 ### Requirement: A push can deliver a file to an SFTP or FTPS server (REQ-HRX-005)
 
@@ -1920,6 +1923,7 @@ A push MUST accept the target types `sftp` and `ftps`. The mapped object MUST na
 - GIVEN a push with target type `sftp` and path `incoming`
 - WHEN a handoff mapped to `812345671L01-2026-09.csv` with three rows is pushed
 - THEN `incoming/812345671L01-2026-09.csv` holds a header and three rows, and the handoff's delivery reference is that path
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testAnSftpTargetDeliversTheFileAndWritesTheOutcomeBack` (phpunit); the CSV (header plus rows) lands at incoming/<name>.csv and the handoff's deliveryReference is that path
 
 ### Requirement: A write-back can stamp the time (REQ-HRX-006)
 
@@ -1973,6 +1977,7 @@ nothing when the synchronization has no owner that still exists.
 - GIVEN a call to the destroyed route with a bad signature
 - WHEN it arrives
 - THEN it is refused before the body is read, and nothing is deleted
+- @e2e exclude covered by `tests/Unit/Controller/SourceDestroyedControllerTest.php::testAForgedCallIsRefusedBeforeTheBodyIsRead` (phpunit); 401, getParams() and applySourceDestruction() are never called
 
 #### Scenario: a signed notice acts as the synchronization's owner
 - GIVEN a synchronization owned by its administrator, and a signed destruction call with no signed-in user
