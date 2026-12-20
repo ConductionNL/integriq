@@ -62,4 +62,32 @@ class AnswerAndDiffTest extends TestCase {
 		self::assertSame(expected: PayloadDiff::UPDATED, actual: (new PayloadDiff())->change(stored: ['properties' => []] + $fields, fields: $fields));
 		self::assertSame(expected: PayloadDiff::UPDATED, actual: (new PayloadDiff())->change(stored: ['hours' => '1.5'] + $fields, fields: $fields));
 	}//end testTheUnchangedCheck()
+
+	/**
+	 * What the store does to a written object is no change: it drops empty fields and may reorder a list of
+	 * plain values. Live run, 20 Dec 2026: every case was "updated" again on each pass because of both.
+	 *
+	 * @return void
+	 */
+	public function testTheStoresOwnShapeIsNoChange(): void {
+		$diff   = new PayloadDiff();
+		$fields = [
+			'description'   => '',
+			'endDate'       => null,
+			'blockingCases' => [],
+			'tags'          => ['publicatie:nog-niet', 'jira-status:To Do'],
+			'related'       => ['c', 'a', 'b'],
+		];
+		$stored = ['tags' => ['jira-status:To Do', 'publicatie:nog-niet'], 'related' => ['b', 'c', 'a']];
+
+		self::assertSame(expected: PayloadDiff::UNCHANGED, actual: $diff->change(stored: $stored, fields: $fields));
+		self::assertSame(expected: PayloadDiff::UPDATED, actual: $diff->change(stored: ['description' => 'Text'] + $stored, fields: $fields));
+		$done = ['tags' => ['jira-status:Done', 'publicatie:nog-niet']];
+		self::assertSame(expected: PayloadDiff::UPDATED, actual: $diff->change(stored: $done + $stored, fields: $fields));
+		self::assertSame(expected: PayloadDiff::UPDATED, actual: $diff->change(stored: ['related' => ['a', 'a', 'b']] + $stored, fields: $fields));
+
+		$ordered = ['properties' => [['name' => 'a', 'value' => '1'], ['name' => 'b', 'value' => '2']]];
+		$reversed = ['properties' => array_reverse($ordered['properties'])];
+		self::assertSame(expected: PayloadDiff::UPDATED, actual: $diff->change(stored: $reversed, fields: $ordered));
+	}//end testTheStoresOwnShapeIsNoChange()
 }//end class

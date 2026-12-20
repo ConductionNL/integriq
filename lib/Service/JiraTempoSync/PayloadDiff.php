@@ -24,6 +24,9 @@ namespace OCA\Integriq\Service\JiraTempoSync;
 
 /**
  * Compares only the fields the sync writes; other stored fields are not its business.
+ * An empty value (null, '' or []) equals an absent one, because the store drops
+ * empty fields, and a list of plain values (tags, related cases) compares as a
+ * set, because the store may keep it in another order.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */
@@ -65,6 +68,22 @@ final class PayloadDiff {
 	 * @return bool Equal.
 	 */
 	private function same(mixed $left, mixed $right): bool {
+		if ($this->isEmpty(value: $left) === true && $this->isEmpty(value: $right) === true) {
+			return true;
+		}
+
+		return $this->sameValue(left: $left, right: $right);
+	}//end same()
+
+	/**
+	 * Whether two non-empty values are the same.
+	 *
+	 * @param mixed $left  The stored value.
+	 * @param mixed $right The written value.
+	 *
+	 * @return bool
+	 */
+	private function sameValue(mixed $left, mixed $right): bool {
 		if ($this->isNumber(value: $left) === true && $this->isNumber(value: $right) === true) {
 			return abs((float)$left - (float)$right) < 0.000001;
 		}
@@ -74,7 +93,56 @@ final class PayloadDiff {
 		}
 
 		return $left === $right;
-	}//end same()
+	}//end sameValue()
+
+	/**
+	 * Two arrays in the order they compare in: two lists of plain values sorted, anything else as it is.
+	 *
+	 * @param array<mixed> $left  The stored array.
+	 * @param array<mixed> $right The written array.
+	 *
+	 * @return array{0: array<mixed>, 1: array<mixed>}
+	 */
+	private function comparable(array $left, array $right): array {
+		if ($this->isValueList(list: $left) === true && $this->isValueList(list: $right) === true) {
+			sort($left);
+			sort($right);
+		}
+
+		return [$left, $right];
+	}//end comparable()
+
+	/**
+	 * Whether a value is empty for the store: null, an empty string or an empty array.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private function isEmpty(mixed $value): bool {
+		return $value === null || $value === '' || $value === [];
+	}//end isEmpty()
+
+	/**
+	 * Whether an array is a list of plain values (strings and numbers), compared as a set.
+	 *
+	 * @param array<mixed> $list The array.
+	 *
+	 * @return bool
+	 */
+	private function isValueList(array $list): bool {
+		if (array_is_list($list) === false) {
+			return false;
+		}
+
+		foreach ($list as $value) {
+			if (is_string($value) === false && is_int($value) === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end isValueList()
 
 	/**
 	 * Whether a value is an int or a float.
@@ -99,6 +167,8 @@ final class PayloadDiff {
 		if (array_is_list($left) !== array_is_list($right) || count($left) !== count($right)) {
 			return false;
 		}
+
+		[$left, $right] = $this->comparable(left: $left, right: $right);
 
 		foreach ($right as $key => $value) {
 			if ($this->sameEntry(left: $left, entry: [$key, $value]) === false) {
