@@ -232,7 +232,7 @@ class PreCheckService {
 		$this->recorder->record(
 			[
 				'target' => (string)($run->configuration['url'] ?? 'pre-check'),
-				'request' => ['method' => 'POST', 'url' => (string)($run->configuration['url'] ?? ''), 'body' => $run->payload],
+				'request' => $this->requestOf(run: $run),
 				'response' => $answer['raw'],
 				'statusCode' => $run->statusCode,
 				'statusMessage' => $statusMessage,
@@ -241,5 +241,17 @@ class PreCheckService {
 		);
 
 	}//end record()
+
+	/**
+	 * The request row a pre-check call is recorded under.
+	 *
+	 * @param PreCheckRun $run The run being recorded.
+	 *
+	 * @return array<string,mixed> The request description.
+	 */
+	private function requestOf(PreCheckRun $run): array {
+		return ['method' => 'POST', 'url' => (string)($run->configuration['url'] ?? ''), 'body' => $run->payload];
+
+	}//end requestOf()
 
 }//end class

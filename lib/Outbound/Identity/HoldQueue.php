@@ -240,16 +240,29 @@ class HoldQueue implements HoldQueueInterface {
 		$record['hold']['status'] = self::STATUS_RELEASED;
 		$record['hold']['releasedBy'] = $actorUid;
 		$record['hold']['releasedAt'] = $now;
-		$record['steps'][] = [
-			'step' => 'released',
-			'outcome' => MessageRecorder::OUTCOME_SUCCEEDED,
-			'at' => $now,
-			'detail' => 'Released by ' . $actorUid . ' to be sent.',
-		];
+		$record['steps'][] = $this->releasedStep(actorUid: $actorUid, at: $now);
 
 		return $this->write(uuid: $uuid, record: $record);
 
 	}//end releaseHeld()
+
+	/**
+	 * The audit step recording that a held message was released.
+	 *
+	 * @param string $actorUid Who released it.
+	 * @param string $at       When, in ISO 8601.
+	 *
+	 * @return array<string,string> The step row.
+	 */
+	private function releasedStep(string $actorUid, string $at): array {
+		return [
+			'step' => 'released',
+			'outcome' => MessageRecorder::OUTCOME_SUCCEEDED,
+			'at' => $at,
+			'detail' => 'Released by ' . $actorUid . ' to be sent.',
+		];
+
+	}//end releasedStep()
 
 	/**
 	 * The record marked withdrawn by a person: not sent, for every recipient.
