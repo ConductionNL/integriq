@@ -101,6 +101,7 @@ rate-limit/quota policy (`REQ-APG-005`); requests from a consumer with no
 - GIVEN a Consumer with only a `pending_approval` subscription to a product
 - WHEN that consumer calls one of the product's endpoints
 - THEN the response is HTTP 403 and no rate-limit policy from that product is applied
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testAPendingSubscriptionIsRefusedWithoutATierPolicy` (phpunit); the subscription lookup asks only for status active, so a consumer with only a pending_approval subscription gets 403 and the rate limiter is never called
 
 ### Requirement: Per-tier rate-limit enforcement extends the inbound rate limiter (REQ-APG-005)
 
@@ -130,12 +131,14 @@ unchanged.
 - GIVEN a Consumer with its own `rateLimit {requestsPerWindow: 100, windowSeconds: 60}` AND an `active` subscription to a product's `free` tier `{requestsPerWindow: 2, windowSeconds: 60}`
 - WHEN the consumer calls the product's endpoint 3 times in the window
 - THEN the 3rd request receives HTTP 429 from the tier limit even though the consumer's own 100-request budget is far from exhausted
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testOverTierRequestReturns429WithRetryAfter` (phpunit); with a 1000-request consumer budget and a free tier of 2, the tier's limit is enforced under a product:<product>:consumer:<consumer> key and answers 429 with Retry-After
 
 #### Scenario: a non-product endpoint is unaffected
 
 - GIVEN an `Endpoint` that belongs to no `api_product`
 - WHEN its consumer calls it repeatedly within its own `rateLimit`
 - THEN enforcement follows `consumer-management` `REQ-CON-RL-002` exactly as before this change
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testNonProductEndpointUsesConsumerLevelPolicyUnchanged` (phpunit); an endpoint in no api_product enforces the consumer's own rateLimit under the plain consumer key
 
 ### Requirement: Deprecated product version carries Sunset and Deprecation headers (REQ-APG-006)
 
