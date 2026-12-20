@@ -580,6 +580,11 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 	/**
 	 * The refusal when the rule names no configured synchronization.
 	 *
+	 * `openconnector.synchronization-run` stays on the old id: flow node `type` values are
+	 * written into stored flow documents (OpenRegister objects), so renaming them makes every
+	 * existing flow point at a node type nothing answers to. Same convention as OpenRegister's
+	 * own `openregister.*` ids.
+	 *
 	 * @param array $configuration The rule's configuration block.
 	 *
 	 * @return array<int, string> The refusal reasons.
@@ -591,10 +596,6 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 			return [];
 		}
 
-		// `openconnector.synchronization-run` stays on the old id: flow node `type`
-		// values are written into stored flow documents (OpenRegister objects), so
-		// renaming them makes every existing flow point at a node type nothing
-		// answers to. Same convention as OpenRegister's own `openregister.*` ids.
 		return [
 			$this->l10n->t(
 				'configuration.synchronization is not set: "openconnector.synchronization-run" must name a '

@@ -695,6 +695,10 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	/**
 	 * Build the flow's nodes, in pipeline order.
 	 *
+	 * `runAs` is required by openregister and is never derived from the job — see
+	 * actingIdentityRefusals(), which has already refused generation if it is unset or names
+	 * nobody, so by here it resolves to an existing account.
+	 *
 	 * @param array $job The job's serialised record.
 	 * @param string $cron The cron expression derived from the job's interval.
 	 *
@@ -707,10 +711,6 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 			[
 				'id' => 'trigger',
 				'type' => 'openregister.trigger-schedule',
-				// `runAs` is required by openregister and is never derived from
-				// the job — see actingIdentityRefusals(), which has already
-				// refused generation if it is unset or names nobody, so by here
-				// it resolves to an existing account.
 				'config' => [
 					'cron' => $cron,
 					'runAs' => $this->runAsUid(),

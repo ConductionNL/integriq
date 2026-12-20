@@ -440,6 +440,9 @@ abstract class AbstractRestDocumentGenerationProvider implements DocumentGenerat
 	/**
 	 * Refuse an answer outside 2xx: a 5xx as unreachable, anything else as a refusal.
 	 *
+	 * The vendor is there and broken, which is the same to us as not being there: nobody knows
+	 * whether the render happened.
+	 *
 	 * @param int $status The HTTP status.
 	 *
 	 * @return void
@@ -448,8 +451,6 @@ abstract class AbstractRestDocumentGenerationProvider implements DocumentGenerat
 	 */
 	private function assertAnswered(int $status): void {
 		if ($status >= 500) {
-			// The vendor is there and broken, which is the same to us as not
-			// being there: nobody knows whether the render happened.
 			throw (new DocumentGenerationException(
 				message: 'The ' . $this->getProviderId() . ' vendor answered HTTP ' . $status
 					. '. Nobody can say yet whether the document was produced.'

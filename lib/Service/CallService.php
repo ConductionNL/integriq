@@ -3030,6 +3030,9 @@ class CallService implements CallServiceInterface {
 	 * the 409 and the call does not happen at all. So this errs wide on
 	 * purpose.
 	 *
+	 * An unreadable source is not a brokered source; the ordinary path reports whatever is wrong
+	 * with it far better than a guess here.
+	 *
 	 * @param ObjectEntity $source The source being called.
 	 * @param array $config The per-call configuration.
 	 *
@@ -3046,8 +3049,6 @@ class CallService implements CallServiceInterface {
 		try {
 			$sourceConfiguration = (array)(($source->getObject()['configuration'] ?? []));
 		} catch (\Throwable $e) {
-			// An unreadable source is not a brokered source; the ordinary path
-			// reports whatever is wrong with it far better than a guess here.
 			return false;
 		}
 
@@ -3720,6 +3721,14 @@ class CallService implements CallServiceInterface {
 	 * mutates nothing, and `withholdBodies` keeps bodies out of the CallLog and
 	 * the trace step.
 	 *
+	 * Phase 11: Decode response body and build the structured data array.
+	 *
+	 * Phase 12: Persist CallLog and get back the entity.
+	 *
+	 * Phase 12b: trace the call when it was made from within a traced execution.
+	 *
+	 * Phase 13: Fire postRequest hook if present.
+	 *
 	 * @param array $prepared The {@see prepareCall()} result for this request.
 	 * @param array $dispatched The received HTTP response (`response`) with the microtimes of dispatch (`timeStart`) and arrival (`timeEnd`).
 	 *
@@ -3736,16 +3745,12 @@ class CallService implements CallServiceInterface {
 	private function finalizeCall(array $prepared, array $dispatched): ObjectEntity {
 		$call = new FinishedCall(prepared: $prepared, dispatched: $dispatched);
 
-		// Phase 11: Decode response body and build the structured data array.
 		$call->data = $this->buildResponseData(call: $call);
 
-		// Phase 12: Persist CallLog and get back the entity.
 		$callLog = $this->persistCallLog(call: $call);
 
-		// Phase 12b: trace the call when it was made from within a traced execution.
 		$this->traceCall(call: $call);
 
-		// Phase 13: Fire postRequest hook if present.
 		$this->firePostRequest(prepared: $prepared);
 
 		return $callLog;

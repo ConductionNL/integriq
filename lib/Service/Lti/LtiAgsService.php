@@ -153,6 +153,10 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	/**
 	 * Verify the client assertion, scope the token to one deployment and grant only allowed scopes.
 	 *
+	 * Reused from LtiLaunchService — converts AuthorizationService's generic
+	 * AuthenticationException into an LtiValidationException (HTTP 401) rather than letting it
+	 * escape uncaught.
+	 *
 	 * @param AgsTokenRequest $request The token request.
 	 *
 	 * @return array{access_token: string, token_type: string, expires_in: int, scope: string}
@@ -163,9 +167,6 @@ class LtiAgsService implements LtiAgsServiceInterface {
 		[$payload, $tool] = $this->launchService->verifyIdTokenSignature(idToken: $request->clientAssertion, registrationType: 'lti_tool');
 		$this->assertSelfIssued(payload: $payload);
 
-		// Reused from LtiLaunchService — converts AuthorizationService's
-		// generic AuthenticationException into an LtiValidationException
-		// (HTTP 401) rather than letting it escape uncaught.
 		$this->launchService->validateTiming(payload: $payload);
 
 		$grant = [
@@ -651,6 +652,9 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	 * distinct from the token-endpoint exchange above, which reuses
 	 * `fetchOAuthTokens()` unmodified per design.md.
 	 *
+	 * Ad-hoc, never-persisted source: see LtiJwksResolverService::fetchJwks() for why its call
+	 * is not written as a call log.
+	 *
 	 * @param string $url The absolute AGS endpoint URL.
 	 * @param string $method `GET` or `POST`.
 	 * @param string $accessToken The bearer token obtained from the platform's token endpoint.
@@ -661,8 +665,6 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	private function dispatchAgsCall(string $url, string $method, string $accessToken, ?array $body): array {
 		$parts = parse_url($url);
 
-		// Ad-hoc, never-persisted source: see LtiJwksResolverService::fetchJwks()
-		// for why its call is not written as a call log.
 		$callLog = $this->callService->call(
 			source: $this->adhocSource(parts: $parts),
 			endpoint: $this->endpointOf(parts: $parts),

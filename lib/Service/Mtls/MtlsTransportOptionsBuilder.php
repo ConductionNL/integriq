@@ -119,6 +119,9 @@ class MtlsTransportOptionsBuilder {
 	/**
 	 * Write one temp file with `0600` permissions.
 	 *
+	 * Chmod BEFORE the contents land so the create→chmod race window is empty (tempnam creates
+	 * with 0600 on Linux but we re-assert), then again after the write for good measure.
+	 *
 	 * @param string $baseFileName The base filename used as filename prefix.
 	 * @param string $contents File contents to write.
 	 *
@@ -133,9 +136,6 @@ class MtlsTransportOptionsBuilder {
 			$tempLocation = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $baseFileName . '-' . $stamp;
 		}
 
-		// Chmod BEFORE the contents land so the create→chmod race window is
-		// empty (tempnam creates with 0600 on Linux but we re-assert), then
-		// again after the write for good measure.
 		@chmod($tempLocation, 0600);
 		file_put_contents($tempLocation, $contents);
 		@chmod($tempLocation, 0600);

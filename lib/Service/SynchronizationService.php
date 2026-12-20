@@ -1751,6 +1751,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * adapter. Replaces the legacy `$this->sourceMapper->findObject($id)` and
 	 * `$this->sourceMapper->find($id)` calls.
 	 *
+	 * System context (ocon#147). The `source` schema is now admin-only, because it is
+	 * admin-owned configuration and — until the plaintext credential fields are removed — it
+	 * carries secrets. But a synchronisation is legitimately triggered by non-admins and by
+	 * cron, and it is the ENGINE that needs the source, not the user: the source never leaves
+	 * this method, and the user never sees it. Reading it as the acting user would either break
+	 * every non-admin sync or force the schema back open. Neither is acceptable, so the engine
+	 * reads as the system.
+	 *
 	 * @param string|int $id The OpenRegister id/uuid/slug of the source.
 	 *
 	 * @return ObjectEntity The OpenRegister source object.
@@ -1758,13 +1766,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @throws DoesNotExistException When no source matches the identifier.
 	 */
 	private function findSourceObject(string|int $id): ObjectEntity {
-		// System context (ocon#147). The `source` schema is now admin-only, because it
-		// is admin-owned configuration and — until the plaintext credential fields are
-		// removed — it carries secrets. But a synchronisation is legitimately triggered
-		// by non-admins and by cron, and it is the ENGINE that needs the source, not the
-		// user: the source never leaves this method, and the user never sees it. Reading
-		// it as the acting user would either break every non-admin sync or force the
-		// schema back open. Neither is acceptable, so the engine reads as the system.
 		$object = $this->orObjectService->find(
 			id: (string)$id,
 			options: new ObjectFindOptions(register: 'integriq', schema: 'source'),
@@ -6569,6 +6570,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Find the source-to-target mapping of a synchronization.
 	 *
+	 * Engine read (`_rbac: false`): a cron run or an anonymous caller has no user (99-engine-config-lockdown).
+	 *
 	 * @param array|null $synchronization The synchronization configuration.
 	 *
 	 * @return mixed The mapping, null when none is configured, or an Exception when it does not exist.
@@ -6584,7 +6587,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->orObjectService->find(
 				id: (string)$synchronization['sourceTargetMapping'],
 				options: new ObjectFindOptions(register: 'integriq', schema: 'mapping'),
-				// Engine read: a cron run or an anonymous caller has no user (99-engine-config-lockdown).
 				_rbac: false
 			);
 		} catch (DoesNotExistException $exception) {
@@ -10124,6 +10126,20 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	/**
 	 * Records the page count a response's `Link` header gives, when it gives one.
 	 *
+	 * How many pages the source says it has, from the RFC 5988 `Link` header. The engine only
+	 * ever inspected the response BODY for a `next` key, so a source that advertises
+	 * `rel="last"` — GitHub does, and it is the conventional way to express this — was still
+	 * paged blindly until a page came back empty. That costs one whole extra request per
+	 * synchronization, and it is also the fact a parallel fetch needs: you cannot fan out pages
+	 * without knowing how many there are. Recorded only when a count was actually found, NEVER
+	 * overwritten with null. A paginated source stops advertising `rel="last"` on the last page
+	 * — there is no page after it, so the link is absent — and this used to assign that null
+	 * straight over the answer page one had given. The count therefore vanished on exactly the
+	 * page the "stop, this was the last one" check consults, and the loop went on to request one
+	 * more page and conclude from its empty body what the header had already said. Measured on
+	 * 374 GitHub repos: 5 requests for 4 pages of data, the whole saving this header was read
+	 * for.
+	 *
 	 * @param array $response The page's response.
 	 *
 	 * @return void
@@ -10131,23 +10147,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md
 	 */
 	private function recordLastPageFromLinkHeader(array $response): void {
-		// How many pages the source says it has, from the RFC 5988 `Link` header.
-		// The engine only ever inspected the response BODY for a `next` key, so a
-		// source that advertises `rel="last"` — GitHub does, and it is the
-		// conventional way to express this — was still paged blindly until a page
-		// came back empty. That costs one whole extra request per synchronization,
-		// and it is also the fact a parallel fetch needs: you cannot fan out pages
-		// without knowing how many there are.
-		//
-		// Recorded only when a count was actually found, NEVER overwritten with
-		// null. A paginated source stops advertising `rel="last"` on the last
-		// page — there is no page after it, so the link is absent — and this used
-		// to assign that null straight over the answer page one had given. The
-		// count therefore vanished on exactly the page the "stop, this was the
-		// last one" check consults, and the loop went on to request one more page
-		// and conclude from its empty body what the header had already said.
-		// Measured on 374 GitHub repos: 5 requests for 4 pages of data, the whole
-		// saving this header was read for.
 		$parsedLastPage = $this->parseLastPageFromLinkHeader(
 			headers: ($response['headers'] ?? [])
 		);
@@ -11405,6 +11404,15 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * the query string. A source that omits `paginationIn` keeps today's
 	 * query-string substitution byte-for-byte.
 	 *
+	 * `page` is what the SOURCE is sent: a page index, or an offset.
+	 *
+	 * `index` is what WE call this page. Identical to `page` for an index-paginated source, and
+	 * deliberately separate for an offset one: the prefetch cache is keyed by page NUMBER, and
+	 * once `page` started carrying an offset the producer stored key 2 while the consumer looked
+	 * up key 100. Nothing matched, so every prefetched page was fetched a second time serially —
+	 * the fan-out did not merely fail to help, it added a wasted request per page, which is why
+	 * enabling it measured SLOWER.
+	 *
 	 * @param array $config The current request configuration.
 	 * @param array $sourceConfig The source configuration containing pagination settings.
 	 * @param int $currentPage The current page number for pagination.
@@ -11417,15 +11425,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$config['pagination'] = [
 			'paginationQuery' => $sourceConfig['paginationQuery'] ?? 'page',
 			'paginationIn' => $sourceConfig['paginationIn'] ?? 'query',
-			// What the SOURCE is sent: a page index, or an offset.
 			'page' => $this->paginationValueFor(sourceConfig: $sourceConfig, currentPage: $currentPage),
-			// What WE call this page. Identical to `page` for an index-paginated
-			// source, and deliberately separate for an offset one: the prefetch
-			// cache is keyed by page NUMBER, and once `page` started carrying an
-			// offset the producer stored key 2 while the consumer looked up key
-			// 100. Nothing matched, so every prefetched page was fetched a second
-			// time serially — the fan-out did not merely fail to help, it added a
-			// wasted request per page, which is why enabling it measured SLOWER.
 			'index' => $currentPage,
 		];
 
@@ -15262,6 +15262,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * Log a source item that is not an array, so the run log's `invalid` count can be
 	 * traced back to malformed source data rather than to a target-side rejection.
 	 *
+	 * Only a scalar can be previewed; get_debug_type() already names anything else.
+	 *
 	 * @param array $synchronization The synchronization.
 	 * @param mixed $object          The source item.
 	 *
@@ -15270,7 +15272,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/changes/archive/retrofit-2026-05-25-synchronization-engine/tasks.md#task-5
 	 */
 	private function warnNonArrayItem(array $synchronization, mixed $object): void {
-		// Only a scalar can be previewed; get_debug_type() already names anything else.
 		$scalarPreview = '';
 		if (is_scalar($object) === true) {
 			$scalarPreview = (string)$object;

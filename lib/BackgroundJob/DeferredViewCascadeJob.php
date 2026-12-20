@@ -88,6 +88,10 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 	/**
 	 * Delete the extended views recorded in each entry.
 	 *
+	 * OpenRegister disabled between dispatch and this run. Nothing to cascade onto, and
+	 * inventing a fallback would be worse than saying so — the entries are dropped and the
+	 * reason is recorded.
+	 *
 	 * @param DeferredListenerContext $context The captured dispatch-time context.
 	 *
 	 * @return void
@@ -97,9 +101,6 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 	protected function runDeferred(DeferredListenerContext $context): void {
 		$openRegister = $this->objectService->getOpenRegisters();
 		if ($openRegister === null) {
-			// OpenRegister disabled between dispatch and this run. Nothing to
-			// cascade onto, and inventing a fallback would be worse than saying
-			// so — the entries are dropped and the reason is recorded.
 			$this->logger->warning(
 				'Integriq: extended-view cascade skipped, OpenRegister object service unavailable',
 				['entries' => count($context->getEntries())]

@@ -85,6 +85,9 @@ class JwksResolver {
 	/**
 	 * Resolve the key a token names from its owner's key set.
 	 *
+	 * Cache miss OR the cached set does not contain this kid: refetch, but never more than once
+	 * per REFETCH_GUARD_SECONDS per owner.
+	 *
 	 * @param JwksLookup $lookup Whose key set, where, and which key.
 	 *
 	 * @return JWK|null The key, or null when it cannot be found or fetched.
@@ -99,8 +102,6 @@ class JwksResolver {
 			return $cachedKey;
 		}
 
-		// Cache miss OR the cached set does not contain this kid: refetch,
-		// but never more than once per REFETCH_GUARD_SECONDS per owner.
 		if ($this->claimRefetch(lookup: $lookup) === false) {
 			return null;
 		}

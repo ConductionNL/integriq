@@ -79,6 +79,9 @@ class ExpressionSourceController extends Controller {
 	/**
 	 * The listed keys and the registered prefixes.
 	 *
+	 * Key, who added it, when. No value, and no "isSet" either: telling a reader which
+	 * allowlisted variables happen to be populated is a map of what is worth asking for.
+	 *
 	 * @return JSONResponse The list.
 	 *
 	 * @spec openspec/specs/expression-value-sources/spec.md
@@ -92,9 +95,6 @@ class ExpressionSourceController extends Controller {
 
 		$keys = [];
 		foreach ($this->allowlist->entries() as $key => $entry) {
-			// Key, who added it, when. No value, and no "isSet" either: telling
-			// a reader which allowlisted variables happen to be populated is a
-			// map of what is worth asking for.
 			$keys[] = ['key' => $key, 'addedBy' => $entry['addedBy'], 'addedAt' => $entry['addedAt']];
 		}
 

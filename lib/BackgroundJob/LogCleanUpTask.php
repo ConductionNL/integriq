@@ -53,6 +53,12 @@ class LogCleanUpTask extends TimedJob {
 	 * Initializes the log cleanup task with required dependencies and
 	 * configures the background job settings.
 	 *
+	 * Run every minute. @todo change to hour.
+	 *
+	 * Delay until low-load time.
+	 *
+	 * Only run one instance of this job at a time.
+	 *
 	 * @param ITimeFactory $time Time factory for job scheduling.
 	 * @param OrObjectService $orObjectService OR object service for log operations.
 	 * @param BodyCapturePolicyInterface $bodyCapturePolicy Strips call bodies past their expiry.
@@ -66,13 +72,10 @@ class LogCleanUpTask extends TimedJob {
 	) {
 		parent::__construct(time: $time);
 
-		// Run every minute. @todo change to hour.
 		$this->setInterval(seconds: 60);
 
-		// Delay until low-load time.
 		$this->setTimeSensitivity(sensitivity: IJob::TIME_INSENSITIVE);
 
-		// Only run one instance of this job at a time.
 		$this->setAllowParallelRuns(allow: true);
 
 	}//end __construct()
@@ -222,6 +225,20 @@ class LogCleanUpTask extends TimedJob {
 	 * This method removes expired logs from all log schemas to maintain
 	 * database performance and prevent storage bloat.
 	 *
+	 * Strip captured bodies past their expiry; the records stay (REQ-OCD-009).
+	 *
+	 * Clear expired call logs.
+	 *
+	 * Clear StUF-ZDS messages whose retry never concluded: they keep an envelope until
+	 * `expires`. Only rows still `retrying`: a concluded row is an audit record, whatever its
+	 * `expires` says.
+	 *
+	 * Clear expired job logs.
+	 *
+	 * Clear expired synchronization contract logs.
+	 *
+	 * Clear expired synchronization logs.
+	 *
 	 * @param mixed $argument Task arguments (not used in this implementation).
 	 *
 	 * @return void
@@ -232,23 +249,16 @@ class LogCleanUpTask extends TimedJob {
 	 * @spec openspec/specs/job-scheduling/spec.md
 	 */
 	public function run(mixed $argument): void {
-		// Strip captured bodies past their expiry; the records stay (REQ-OCD-009).
 		$this->stripExpiredBodies();
 
-		// Clear expired call logs.
 		$this->cleanupSchema(schema: 'call_log');
 
-		// Clear StUF-ZDS messages whose retry never concluded: they keep an envelope until `expires`.
-		// Only rows still `retrying`: a concluded row is an audit record, whatever its `expires` says.
 		$this->cleanupSchema(schema: 'stuf_message', only: ['status' => 'retrying']);
 
-		// Clear expired job logs.
 		$this->cleanupSchema(schema: 'job_log');
 
-		// Clear expired synchronization contract logs.
 		$this->cleanupSchema(schema: 'synchronization_contract_log');
 
-		// Clear expired synchronization logs.
 		$this->cleanupSchema(schema: 'synchronization_log');
 
 	}//end run()

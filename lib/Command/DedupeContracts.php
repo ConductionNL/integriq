@@ -269,6 +269,14 @@ class DedupeContracts extends Command {
 	/**
 	 * Delete uuids in batches and report what OpenRegister actually removed.
 	 *
+	 * `_rbac`/`_multitenancy` default to TRUE and silently FILTER the uuid list, so a run from
+	 * occ deleted nothing while the command still reported the plan as if it had. This is an
+	 * admin remediation in a system context — the posture the engine uses for its own
+	 * bookkeeping.
+	 *
+	 * COUNT THE RESULT, NEVER THE PLAN. Reporting the plan is how this command claimed 6485
+	 * deletions while the table was untouched.
+	 *
 	 * @param string[] $uuids The contract uuids to delete.
 	 *
 	 * @return array{deleted: int, skipped: int} What happened.
@@ -280,14 +288,8 @@ class DedupeContracts extends Command {
 		$skipped = 0;
 
 		foreach (array_chunk($uuids, self::DELETE_BATCH) as $batch) {
-			// `_rbac`/`_multitenancy` default to TRUE and silently FILTER the uuid
-			// list, so a run from occ deleted nothing while the command still
-			// reported the plan as if it had. This is an admin remediation in a
-			// system context — the posture the engine uses for its own bookkeeping.
 			$result = $this->objects->deleteObjects(uuids: $batch, _rbac: false, _multitenancy: false);
 
-			// COUNT THE RESULT, NEVER THE PLAN. Reporting the plan is how this
-			// command claimed 6485 deletions while the table was untouched.
 			$deleted += count(($result['deleted_uuids'] ?? []));
 			$skipped += count(($result['skipped_uuids'] ?? []));
 		}

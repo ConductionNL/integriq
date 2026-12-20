@@ -4665,6 +4665,16 @@ class EndpointService implements EndpointServiceInterface {
 	/**
 	 * Get a rule by its ID using OR ObjectService
 	 *
+	 * SECURITY (ocon#147 / openregister#459 / #463): an `authentication`-type rule stores its
+	 * inbound apiKey => userId impersonation map at `configuration.authentication.keys`, now
+	 * declared write-only (99-rule-nested-auth-writeonly.json). The write-only strip is
+	 * SCHEMA-gated (RenderObject::schemaHasWriteOnlyRule), NOT `_rbac`-gated — so `_rbac: false`
+	 * alone still comes back stripped and `processAuthenticationRule()` would call
+	 * authorizeApiKey() with an EMPTY keys map, refusing every inbound apiKey. Only `_render:
+	 * false` returns the raw entity BEFORE renderEntity()'s strip, so the engine keeps seeing
+	 * the keys. This mirrors CallService::resolveSourceForDispatch()'s raw source re-resolve
+	 * (ocon#215/#236).
+	 *
 	 * @param string $id The unique identifier of the rule
 	 *
 	 * @return ObjectEntity|null The rule entity if found, or null if not found
@@ -4673,14 +4683,6 @@ class EndpointService implements EndpointServiceInterface {
 	 */
 	private function getRuleById(string $id): ?ObjectEntity {
 		try {
-			// SECURITY (ocon#147 / openregister#459 / #463): an `authentication`-type rule stores
-			// its inbound apiKey => userId impersonation map at `configuration.authentication.keys`,
-			// now declared write-only (99-rule-nested-auth-writeonly.json). The write-only strip is
-			// SCHEMA-gated (RenderObject::schemaHasWriteOnlyRule), NOT `_rbac`-gated — so `_rbac: false`
-			// alone still comes back stripped and `processAuthenticationRule()` would call
-			// authorizeApiKey() with an EMPTY keys map, refusing every inbound apiKey. Only `_render: false`
-			// returns the raw entity BEFORE renderEntity()'s strip, so the engine keeps seeing the keys.
-			// This mirrors CallService::resolveSourceForDispatch()'s raw source re-resolve (ocon#215/#236).
 			return $this->orObjectService->find(
 				id: $id,
 				options: new ObjectFindOptions(register: 'integriq', schema: 'rule', render: false),
@@ -6207,6 +6209,8 @@ class EndpointService implements EndpointServiceInterface {
 	/**
 	 * Updates request object with processed rule data.
 	 *
+	 * Return the overridden request.
+	 *
 	 * @param FlowToken $flowToken The current flow token to be amended.
 	 * @param array $ruleData The processed rule data to update the request with.
 	 *
@@ -6228,6 +6232,5 @@ class EndpointService implements EndpointServiceInterface {
 		$flowToken->setRequestAmended($requestAmended);
 
 		return $flowToken;
-		// Return the overridden request.
 	}//end updateRequestWithRuleData()
 }//end class

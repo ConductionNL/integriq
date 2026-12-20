@@ -182,6 +182,14 @@ class TablesSyncAdapter implements TablesSyncAdapterInterface {
 	/**
 	 * One page of rows flattened to `{id, <columnId>: value, ...}`.
 	 *
+	 * `id` and `data` are guaranteed by TablesClientInterface's return shape (the client
+	 * normalises every row).
+	 *
+	 * Union (not array_merge()): the row `data` is keyed by numeric-string columnId ('7', '8',
+	 * ...); PHP casts numeric string keys to int, and array_merge() RE-INDEXES integer keys as a
+	 * list, which would silently drop the columnId association. The `+` union operator preserves
+	 * every key.
+	 *
 	 * @param array<int, array{id: int|string, data: array}> $batch The page.
 	 *
 	 * @return array<int, array<string|int, mixed>> The flattened rows.
@@ -189,15 +197,8 @@ class TablesSyncAdapter implements TablesSyncAdapterInterface {
 	private function flattenedRows(array $batch): array {
 		$rows = [];
 		foreach ($batch as $row) {
-			// `id` and `data` are guaranteed by TablesClientInterface's
-			// return shape (the client normalises every row).
 			$data = $row['data'];
 
-			// Union (not array_merge()): the row `data` is keyed by
-			// numeric-string columnId ('7', '8', ...); PHP casts numeric
-			// string keys to int, and array_merge() RE-INDEXES integer
-			// keys as a list, which would silently drop the columnId
-			// association. The `+` union operator preserves every key.
 			$flattened = ['id' => (string)$row['id']] + $data;
 			$rows[] = $flattened;
 		}

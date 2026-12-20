@@ -121,6 +121,9 @@ class CallReplayService implements CallReplayServiceInterface {
 	/**
 	 * Replay a recorded call as asked: refuse one whose request is gone, show a dry run, or send it.
 	 *
+	 * The bodies aged out or were never kept (REQ-OCD-009): sending what is left would be a bare
+	 * request the partner takes for a new call, and it would be recorded as a replay.
+	 *
 	 * @param CallReplayRequest $request The replay.
 	 *
 	 * @return array<string,mixed> What happened.
@@ -131,8 +134,6 @@ class CallReplayService implements CallReplayServiceInterface {
 		$payload = $this->requestOf(record: $record);
 
 		if ($this->requestIsKept(record: $record, request: $payload) === false) {
-			// The bodies aged out or were never kept (REQ-OCD-009): sending what is left would be a bare
-			// request the partner takes for a new call, and it would be recorded as a replay.
 			return $this->notSent(call: $call, detail: 'The request is no longer kept, so this call cannot be replayed.');
 		}
 

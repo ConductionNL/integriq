@@ -302,6 +302,8 @@ class EndpointsController extends Controller {
 	 * sends no XML Accept header: the `.xml` path is how such an endpoint says
 	 * what it serves (connectors-job-board-multiposting D3).
 	 *
+	 * Convert JSON response to XML response.
+	 *
 	 * @param Response $response The served answer.
 	 * @param string   $path     The requested path.
 	 *
@@ -316,7 +318,6 @@ class EndpointsController extends Controller {
 			return $response;
 		}
 
-		// Convert JSON response to XML response.
 		return new XMLResponse(
 			data: $response->getData(),
 			status: $response->getStatus(),
@@ -548,6 +549,9 @@ class EndpointsController extends Controller {
 	 * and product-scoped inbound logging apply uniformly to every return
 	 * path below without duplicating them at each `return` statement.
 	 *
+	 * The message can carry OpenRegister or database internals: log it, never return it to the
+	 * caller (ADR-050).
+	 *
 	 * @param ObjectEntity $endpoint The endpoint configuration.
 	 * @param string $path The request path.
 	 *
@@ -564,8 +568,6 @@ class EndpointsController extends Controller {
 
 			return $this->answerSimpleQuery(query: $query);
 		} catch (Exception $e) {
-			// The message can carry OpenRegister or database internals: log it,
-			// never return it to the caller (ADR-050).
 			$this->logger->error('Simple endpoint request failed', ['path' => $path, 'error' => $e->getMessage()]);
 			return new JSONResponse(['error' => $this->l->t('Simple endpoint error')], 500);
 		}//end try

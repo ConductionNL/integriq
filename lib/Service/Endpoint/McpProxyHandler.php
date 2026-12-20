@@ -246,6 +246,12 @@ class McpProxyHandler {
 	/**
 	 * Relay the upstream's status and headers to the caller's output.
 	 *
+	 * Nextcloud sent this response's own status (502) as a raw status line before the callback
+	 * ran, and PHP keeps a raw status line over a later http_response_code(); only a new status
+	 * line replaces it.
+	 *
+	 * A proxy in front of Nextcloud must not hold the events back.
+	 *
 	 * @param ResponseInterface $upstream The upstream response, headers only.
 	 * @param IOutput           $output   The caller's output.
 	 *
@@ -255,9 +261,6 @@ class McpProxyHandler {
 	 */
 	public static function relayHeaders(ResponseInterface $upstream, IOutput $output): void {
 		$output->setHttpResponseCode($upstream->getStatusCode());
-		// Nextcloud sent this response's own status (502) as a raw status line
-		// before the callback ran, and PHP keeps a raw status line over a later
-		// http_response_code(); only a new status line replaces it.
 		$output->setHeader(self::statusLine(upstream: $upstream));
 		foreach (self::RELAYED_HEADERS as $name) {
 			$value = $upstream->getHeaderLine($name);
@@ -267,7 +270,6 @@ class McpProxyHandler {
 		}
 
 		if (stripos($upstream->getHeaderLine('content-type'), 'text/event-stream') !== false) {
-			// A proxy in front of Nextcloud must not hold the events back.
 			$output->setHeader('X-Accel-Buffering: no');
 		}
 	}//end relayHeaders()

@@ -270,6 +270,11 @@ class LtiRegistrationResolverService {
 	/**
 	 * Load an `lti_platform` or `lti_tool` registration by UUID.
 	 *
+	 * Same trust gate as findPlatformByIssuer()/findToolByClientId() (REQ-LTI-011) —
+	 * REQ-LTI-006's Platform-role launch initiation and Deep Linking response signing both
+	 * resolve their own registration via this method, so a pending/suspended registration must
+	 * not be usable to launch/sign through either.
+	 *
 	 * @param string $registrationType `lti_platform` or `lti_tool`.
 	 * @param string $registrationUuid The registration's UUID.
 	 *
@@ -289,11 +294,6 @@ class LtiRegistrationResolverService {
 			return null;
 		}
 
-		// Same trust gate as findPlatformByIssuer()/findToolByClientId()
-		// (REQ-LTI-011) — REQ-LTI-006's Platform-role launch initiation and
-		// Deep Linking response signing both resolve their own registration
-		// via this method, so a pending/suspended registration must not be
-		// usable to launch/sign through either.
 		return $this->requireApproved(registration: $registration, registrationType: $registrationType);
 	}//end findRegistrationByUuid()
 

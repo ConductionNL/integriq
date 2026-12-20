@@ -532,6 +532,11 @@ class SynchronizationRunNode implements
 	/**
 	 * Run the synchronisation once and return its log.
 	 *
+	 * Not a failure, and not something to retry immediately. Caught ahead of the generic handler
+	 * so it never becomes a node failure: an `onError: continue` policy would otherwise skip
+	 * past a rate limit, which reads as "this shard found nothing" rather than "this shard was
+	 * not allowed to look".
+	 *
 	 * @param SynchronizationStepRun $run The step run.
 	 *
 	 * @return array The synchronisation log.
@@ -549,11 +554,6 @@ class SynchronizationRunNode implements
 				force: $run->force
 			);
 		} catch (TooManyRequestsHttpException $rateLimited) {
-			// Not a failure, and not something to retry immediately. Caught
-			// ahead of the generic handler so it never becomes a node failure:
-			// an `onError: continue` policy would otherwise skip past a rate
-			// limit, which reads as "this shard found nothing" rather than
-			// "this shard was not allowed to look".
 			throw $this->suspendUntilTheLimitLifts(exception: $rateLimited, reference: $run->reference);
 		} catch (Throwable $exception) {
 			throw $this->synchronizationFailure(reference: $run->reference, exception: $exception);

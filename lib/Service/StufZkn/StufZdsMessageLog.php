@@ -316,6 +316,9 @@ class StufZdsMessageLog {
 	 * The outbound messages with the referentienummer, at most one, read as
 	 * the engine.
 	 *
+	 * Unscoped (`_multitenancy: false`): matches a confirmation from a remote StUF system to its outbound message, no
+	 * user session.
+	 *
 	 * @param string $referentienummer The outbound message's referentienummer.
 	 *
 	 * @return mixed What findAll() answers.
@@ -332,7 +335,6 @@ class StufZdsMessageLog {
 				'limit' => 1,
 			],
 			_rbac: false,
-			// Unscoped: matches a confirmation from a remote StUF system to its outbound message, no user session.
 			_multitenancy: false
 		);
 	}//end outboundMatches()

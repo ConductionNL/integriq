@@ -269,6 +269,9 @@ class ZgwVersionTranslationService implements ZgwVersionTranslationServiceInterf
 	/**
 	 * Persist one `zgw_version_translation_log` record.
 	 *
+	 * Engine-written record; the schema is admin-only to write through the object API
+	 * (99-audit-records-lockdown, integriq#2145).
+	 *
 	 * @param string $resource The ZGW resource slug.
 	 * @param string $fromVersion The source version.
 	 * @param string $toVersion The target version.
@@ -290,8 +293,6 @@ class ZgwVersionTranslationService implements ZgwVersionTranslationServiceInterf
 				'translatedAt' => (new DateTime())->format('c'),
 			],
 			options: RegisterSave::options(register: self::REGISTER, schema: self::SCHEMA_LOG),
-			// Engine-written record; the schema is admin-only to write through the
-			// object API (99-audit-records-lockdown, integriq#2145).
 			_rbac: false
 		);
 

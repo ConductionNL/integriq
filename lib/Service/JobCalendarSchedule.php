@@ -496,6 +496,9 @@ final class JobCalendarSchedule {
 	 * A wall-clock time inside a daylight saving gap does not exist; the slot
 	 * is then the first valid minute after the gap, the moment of the change.
 	 *
+	 * Inside a gap: PHP moved the time forward by the gap's length. The change itself happened
+	 * at the last transition before that instant.
+	 *
 	 * @param DateTimeImmutable $day  Midnight of the day, in the zone.
 	 * @param string            $time The time as HH:MM.
 	 * @param DateTimeZone      $zone The zone.
@@ -509,8 +512,6 @@ final class JobCalendarSchedule {
 			return $slot;
 		}
 
-		// Inside a gap: PHP moved the time forward by the gap's length. The
-		// change itself happened at the last transition before that instant.
 		$transitions = $zone->getTransitions($slot->getTimestamp() - 86400, $slot->getTimestamp());
 		$last = end($transitions);
 		if (is_array($last) === true && $last['ts'] <= $slot->getTimestamp()) {

@@ -130,6 +130,14 @@ class MigrateInlineSecrets extends Command {
 	/**
 	 * Report the plan of every migratable schema. Writes NOTHING.
 	 *
+	 * Deliberately planEverything() rather than planAll(): the Phase D gate must be true only
+	 * when NO migratable schema holds an unmigrated inline secret. planAll() remains the
+	 * SOURCE-only gate that RemoveMigratedSourceSecretFields reads, because source's property
+	 * removal must not be blocked by an unrelated schema's state.
+	 *
+	 * Log-friendly, no stack trace to stdout per ADR-005. The message is not interpolated with
+	 * any object data.
+	 *
 	 * @param ConsoleRun $run The run: output, limit and output mode.
 	 *
 	 * @return integer Command::SUCCESS, or Command::FAILURE when the plan could not be built.
@@ -138,16 +146,8 @@ class MigrateInlineSecrets extends Command {
 	 */
 	private function runDryRun(ConsoleRun $run): int {
 		try {
-			// Deliberately planEverything() rather than planAll(): the Phase D gate
-			// must be true only when NO migratable schema holds an unmigrated
-			// inline secret. planAll()
-			// remains the SOURCE-only gate that RemoveMigratedSourceSecretFields
-			// reads, because source's property removal must not be blocked by an
-			// unrelated schema's state.
 			$plan = $this->planner->planEverything(limit: $run->limit);
 		} catch (Throwable $e) {
-			// Log-friendly, no stack trace to stdout per ADR-005. The message is
-			// not interpolated with any object data.
 			$run->io->error('Could not build the migration plan: ' . $e->getMessage());
 			return Command::FAILURE;
 		}

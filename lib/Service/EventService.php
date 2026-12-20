@@ -1461,6 +1461,9 @@ class EventService implements EventServiceInterface {
 	 * `_rbac: false` one (ocon#215, openregister#389/#429). `_render: false`
 	 * is what actually preserves it; see the note on deliverMessage().
 	 *
+	 * `$subscriptionId` holds the message's `subscription` uuid FK; the `(string)` cast is
+	 * defensive (find() signs for a string $id).
+	 *
 	 * @param ObjectEntity $message The message being dispatched.
 	 *
 	 * @return ObjectEntity|null The subscription, or null when the message names none that exists.
@@ -1473,8 +1476,6 @@ class EventService implements EventServiceInterface {
 			return null;
 		}
 
-		// `$subscriptionId` holds the message's `subscription` uuid FK; the
-		// `(string)` cast is defensive (find() signs for a string $id).
 		return $this->objectService->find(
 			id: (string)$subscriptionId,
 			options: new ObjectFindOptions(register: 'integriq', schema: 'event_subscription', render: false),
@@ -3135,6 +3136,9 @@ class EventService implements EventServiceInterface {
 	 * {@see dispatchDeliveryConcluded} — ordinary CloudEvent traffic carries
 	 * no `data.delivery` and never produces one.
 	 *
+	 * The route to a Source of its own is integriq's own subscription, made the first time it is
+	 * needed.
+	 *
 	 * @param DeliveryRequestedEvent $request The typed cross-app delivery request.
 	 *
 	 * A payload that names a personal `recipient` (a string, or `{address,
@@ -3160,7 +3164,6 @@ class EventService implements EventServiceInterface {
 		}
 
 		if (RequestedSourceRoute::namesTarget(payload: $run->payload) === true) {
-			// The route to a Source of its own is integriq's own subscription, made the first time it is needed.
 			$this->requestedSources()->ensureSubscription();
 		}
 

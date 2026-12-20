@@ -326,6 +326,9 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	 *   - inside nested `configuration` arrays: keys equal to an entity
 	 *     type or ending in `<type>Id` (rule handler convention)
 	 *
+	 * Top-level source_id / target_id (mapping + rule handlers translate these against the
+	 * source slug map).
+	 *
 	 * @param array{type: string, slug: string, payload: array<string, mixed>} $entity The entity's schema, slug (for reporting) and payload.
 	 * @param array<string,array<string,string>> $slugMaps schema => slug => uuid.
 	 *
@@ -336,8 +339,6 @@ class ConfigurationImportPreviewService implements ConfigurationImportPreviewSer
 	private function findUnresolvedReferences(array $entity, array $slugMaps): array {
 		$payload = $entity['payload'];
 
-		// Top-level source_id / target_id (mapping + rule handlers translate
-		// these against the source slug map).
 		$refs = $this->unresolvedSourceFields(payload: $payload, known: $slugMaps['source']);
 		if ($entity['type'] === 'endpoint') {
 			$refs = array_merge($refs, $this->unresolvedEndpointReferences(payload: $payload, slugMaps: $slugMaps));
