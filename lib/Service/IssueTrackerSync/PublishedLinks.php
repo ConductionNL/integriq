@@ -47,25 +47,21 @@ final class PublishedLinks {
 	/**
 	 * Record that the issue was created from this case, the moment the tracker answers the create
 	 * and before the case is saved with its link. The inbound leg reads it so the issue's own
-	 * `opened` webhook, arriving between the two, does not become a second case.
+	 * `opened` webhook, arriving between the two, does not become a second case; a publish retried
+	 * after a failed case save reads the issue back and links instead of creating another.
 	 *
-	 * @param string                $reference The new issue's reference.
-	 * @param string                $caseId    The published case.
-	 * @param array<string, mixed>  $issue     The new issue's repository, number and URL, kept under the case id.
+	 * @param string               $caseId The published case.
+	 * @param array<string, mixed> $issue  The new issue: `reference`, and when known its repository, number and URL.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
-	public function record(string $reference, string $caseId, array $issue=[]): void {
-		$this->appConfig->setValueString(AppIdentity::APP_ID, IssueSyncState::PUBLISHED_CASE_PREFIX.sha1($reference), $caseId, lazy: true);
-		if ($issue !== []) {
-			$this->appConfig->setValueString(
-				AppIdentity::APP_ID,
-				IssueSyncState::CASE_ISSUE_PREFIX.sha1($caseId),
-				(string) json_encode(['reference' => $reference] + $issue),
-				lazy: true
-			);
+	public function record(string $caseId, array $issue): void {
+		$key = IssueSyncState::PUBLISHED_CASE_PREFIX.sha1((string) $issue['reference']);
+		$this->appConfig->setValueString(AppIdentity::APP_ID, $key, $caseId, lazy: true);
+		if (isset($issue['number']) === true) {
+			$this->appConfig->setValueString(AppIdentity::APP_ID, IssueSyncState::CASE_ISSUE_PREFIX.sha1($caseId), (string) json_encode($issue), lazy: true);
 		}
 	}//end record()
 

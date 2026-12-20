@@ -185,6 +185,7 @@ final class OutboundContentGuardTest extends TestCase {
 	public function testBsn(): void {
 		$this->assertTrue(condition: PersonalDataDetector::elfproef(digits: self::BSN));
 		$this->assertFalse(condition: PersonalDataDetector::elfproef(digits: '111222334'));
+		$this->assertFalse(condition: PersonalDataDetector::elfproef(digits: '11122233'), message: 'eight digits are not a BSN');
 		foreach ([self::BSN.' is het nummer', 'BSN: '.self::BSN, 'bsn 202455907'] as $text) {
 			$this->assertStringContainsString(needle: '[REDACTED:bsn]', haystack: $this->redacted(text: $text), message: $text);
 		}
@@ -205,6 +206,7 @@ final class OutboundContentGuardTest extends TestCase {
 		}
 
 		$this->assertFalse(condition: PersonalDataDetector::isIban(raw: 'NL92ABNA0417164300'));
+		$this->assertFalse(condition: PersonalDataDetector::isIban(raw: 'NL91ABNA04171643'), message: 'too short for NL');
 		foreach (['NL92ABNA0417164300', 'NL91ABNA04171643', 'FR1420041010050500013M02606', 'NLDESIGNTOKENS2024'] as $text) {
 			$this->assertSame(expected: $text, actual: $this->redacted(text: $text), message: $text);
 		}
@@ -232,7 +234,7 @@ final class OutboundContentGuardTest extends TestCase {
 			$this->assertStringContainsString(needle: '[REDACTED:phone]', haystack: $this->redacted(text: $text), message: $text);
 		}
 
-		foreach (['Uitval 2023-01-27 - 2023-01-30', 'gepland op 2024-11-14 om 10:08', 'versie 0.12.345678 uitgerold', 'https://example.slack.com/archives/C03/p01692878770', 'objectnummer 0123456789 verwerkt', '06-1234', 'iban 0612345678'] as $text) {
+		foreach (['Uitval 2023-01-27 - 2023-01-30', 'gepland op 2024-11-14 om 10:08', 'versie 0.12.345678 uitgerold', 'https://example.slack.com/archives/C03/p01692878770', 'objectnummer 0123456789 verwerkt', '06-1234', 'iban 0612345678', 'zie het pad /bellijst/06-12345678 in de app'] as $text) {
 			$this->assertSame(expected: $text, actual: $this->redacted(text: $text), message: $text);
 		}
 	}//end testPhone()

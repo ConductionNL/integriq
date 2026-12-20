@@ -203,7 +203,9 @@ final class CasePublisherTest extends TestCase {
 	 */
 	public function testADryRunListsThePlannedIssues(): void {
 		$candidates = [self::candidate(), self::candidate(values: ['caseId' => 'c-2', 'target' => 'archive']), self::candidate(values: ['caseId' => 'c-3', 'target' => 'private:internal-repo'])];
-		$outcomes   = $this->publisher()->publishAll(target: $this->target(config: ['dryRun' => true]), candidates: $candidates);
+		$publisher  = $this->publisher();
+		$target     = $this->target(config: ['dryRun' => true]);
+		$outcomes   = array_map(static fn ($candidate): array => $publisher->publish(target: $target, candidate: $candidate), $candidates);
 
 		$this->assertSame(expected: [CasePublisher::PLANNED, CasePublisher::SKIPPED, CasePublisher::PLANNED], actual: array_column($outcomes, 'outcome'));
 		$this->assertSame(expected: 'archived', actual: $outcomes[1]['reason']);
@@ -323,7 +325,11 @@ final class CasePublisherTest extends TestCase {
 		];
 		$objects = $this->createMock(originalClassName: ObjectService::class);
 		$objects->method('find')->willReturnCallback(
-			static function (string $id) use ($cases): ObjectEntity {
+			static function (string $id) use ($cases): ?ObjectEntity {
+				if (isset($cases[$id]) === false) {
+					return null;
+				}
+
 				$entity = new ObjectEntity();
 				$entity->setObject(object: $cases[$id]);
 				return $entity;
@@ -352,7 +358,7 @@ final class CasePublisherTest extends TestCase {
 		);
 		$runner   = new CasePublishRunner(settings: new IssueSyncSettings(appConfig: $appConfig), adapters: $adapters, publisher: $this->publisher(), mapper: new PublishCaseMapper(), store: $store, objectService: $objects, notes: $notes);
 
-		$outcomes = $runner->run(caseIds: ['c-1', 'c-2'], http: $http);
+		$outcomes = $runner->run(caseIds: ['c-1', 'c-2', 'c-missing'], http: $http);
 
 		$this->assertSame(expected: [CasePublisher::PUBLISHED, CasePublisher::NEEDS_REVIEW], actual: array_column($outcomes, 'outcome'));
 		$this->assertSame(expected: [['POST', 'https://api.github.com/repos/example-org/example-repo/issues', 'Bearer inst-token']], actual: $sent);

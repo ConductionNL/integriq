@@ -227,7 +227,7 @@ final class InboundIssueSyncTest extends TestCase {
 	public function testTheWebhookOfAJustPublishedIssueCreatesNoSecondCase(): void {
 		$sync = $this->sync();
 		// What CasePublisher records the moment GitHub answers the create.
-		$this->syncState(values: $this->stateValues)->published()->record(reference: 'github:example-org/example-repo#42', caseId: 'case-published');
+		$this->syncState(values: $this->stateValues)->published()->record(caseId: 'case-published', issue: ['reference' => 'github:example-org/example-repo#42']);
 
 		$opened = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json', delivery: 'd-opened'), config: $this->config());
 
@@ -251,7 +251,7 @@ final class InboundIssueSyncTest extends TestCase {
 	 */
 	public function testAnotherIssueIsNotHeldByAPublishedOne(): void {
 		$sync = $this->sync();
-		$this->syncState(values: $this->stateValues)->published()->record(reference: 'github:example-org/example-repo#7', caseId: 'case-published');
+		$this->syncState(values: $this->stateValues)->published()->record(caseId: 'case-published', issue: ['reference' => 'github:example-org/example-repo#7']);
 
 		$outcome = $sync->apply(event: $this->event(event: 'issues', fixture: 'issues.opened.json'), config: $this->config());
 

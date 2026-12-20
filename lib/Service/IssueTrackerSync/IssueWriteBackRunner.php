@@ -59,13 +59,11 @@ final class IssueWriteBackRunner {
 	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function run(array $change, ?ClientInterface $http=null): array {
-		$config  = $this->settings->current();
-		$adapter = $this->adapters->adapterFor(config: $config, http: ($http ?? new Client(['timeout' => 30])));
-		if ($adapter === null) {
+		$target = $this->adapters->targetFor(config: $this->settings->current(), http: ($http ?? new Client(['timeout' => 30])));
+		if ($target === null) {
 			return [];
 		}
 
-		$target = new OutboundTarget(adapter: $adapter, config: $config);
 		if (isset($change['noteId']) === true) {
 			return $this->postNote(target: $target, entry: $change);
 		}
