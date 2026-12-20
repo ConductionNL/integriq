@@ -52,6 +52,7 @@ never runs. A job that was still waiting (`queued`, `pending-parent-review`) MUS
 - WHEN learniq's repair step dispatches the event with that history
 - THEN a disabled `job` row exists with `exchangeStatus` `succeeded` and `migratedFrom` equal to the legacy id
 - AND one `sync_item_dead_letter` row points at it with status `discarded`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeRejectionServiceTest.php::testAFinishedLearniqJobIsMigratedWithItsRejection` (phpunit); the listener with the real job and rejection services on one store writes a disabled succeeded job with migratedFrom and one discarded dead letter whose exchangeJob is that job
 
 #### Scenario: a job that was waiting for parent review is migrated
 - GIVEN a learniq OSO job in `pending-parent-review`
@@ -115,6 +116,7 @@ mapping slug that does not exist MUST fail with `mapping-missing` before the gat
 - GIVEN the job names `learniq-bron-rod-export-learner` and a record with `givenName` "Sanne"
 - WHEN the job runs
 - THEN the handler receives the record with `voornamen` "Sanne"
+- @e2e exclude covered by `tests/Unit/Service/Exchange/LearniqLearnerExportMappingTest.php::testARecordIsMappedOntoTheTargetsFieldNames` (phpunit); the shipped learniq-bron-rod-export-learner row, run through OpenRegister's mapping engine, turns givenName Sanne into voornamen Sanne (the runner hands the mapped data to the handler, ExchangeJobRunnerTest mapped-partial)
 
 #### Scenario: the mapping slug does not exist
 - GIVEN the job names the mapping slug `learniq-nonexistent`
