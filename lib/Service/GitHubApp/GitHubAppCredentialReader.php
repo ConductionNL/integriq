@@ -22,7 +22,10 @@ namespace OCA\Integriq\Service\GitHubApp;
 
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
+use OCA\Integriq\Service\SessionlessCredentials;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use RuntimeException;
 use Throwable;
 
@@ -38,19 +41,44 @@ use Throwable;
  */
 final class GitHubAppCredentialReader {
 	/**
+	 * The audit purpose of a sessionless read.
+	 */
+	public const PURPOSE = 'github-app';
+
+	/**
+	 * OpenRegister's sessionless credential path.
+	 *
+	 * @var SessionlessCredentials
+	 */
+	private readonly SessionlessCredentials $sessionless;
+
+	/**
+	 * The log, for why a sessionless read fell back to the session path.
+	 *
+	 * @var LoggerInterface
+	 */
+	private readonly LoggerInterface $logger;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface $container The server container, to reach the optional broker.
+	 * @param ContainerInterface          $container   The server container, to reach the optional broker.
+	 * @param SessionlessCredentials|null $sessionless OpenRegister's sessionless path; built from the container when absent.
+	 * @param LoggerInterface|null        $logger      The log; none when absent.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
+		?SessionlessCredentials $sessionless = null,
+		?LoggerInterface $logger = null,
 	) {
+		$this->logger      = ($logger ?? new NullLogger());
+		$this->sessionless = ($sessionless ?? new SessionlessCredentials(container: $container, logger: $this->logger));
 	}//end __construct()
 
 	/**
 	 * Read and decode the credential. Every background job (poll, write-back, case publish) reads the App
-	 * through here: this is the seam that switches to OpenRegister's sessionless system-operation resolve
-	 * once lane or-sessionless-inject-resolve lands; today it resolves as the current session.
+	 * through here. With no session it resolves through OpenRegister's system-operation API as the
+	 * credential's owner or organisation; with a session, or without that API, through the session path.
 	 *
 	 * @param string $credentialId The broker credential id.
 	 *
@@ -59,11 +87,11 @@ final class GitHubAppCredentialReader {
 	 * @throws RuntimeException When the broker is missing, refuses, or the secret is not an App credential.
 	 *
 	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
 	 */
 	public function read(string $credentialId): array {
 		try {
-			$broker = $this->container->get(BrokeredCallService::BROKER_CLASS);
-			$secret = $broker->resolveInjectable($credentialId, BrokeredCallServiceInterface::APP_ID);
+			$secret = $this->resolve(credentialId: $credentialId);
 		} catch (Throwable $exception) {
 			throw new RuntimeException(message: 'The GitHub App credential could not be read ('.$exception::class.').');
 		}
@@ -74,6 +102,32 @@ final class GitHubAppCredentialReader {
 
 		return self::decode(secret: $secret);
 	}//end read()
+
+	/**
+	 * The stored secret: sessionless through OpenRegister when that applies, else as the session.
+	 *
+	 * @param string $credentialId The broker credential id.
+	 *
+	 * @return mixed The secret, or null for a proxy credential.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-background-jobs-and-the-webhook-use-the-app-credential-without-a-session-req-gha-008
+	 */
+	private function resolve(string $credentialId): mixed {
+		$reason = $this->sessionless->unavailableReason();
+		if ($reason === null) {
+			return $this->sessionless->resolve(credentialId: $credentialId, purpose: self::PURPOSE);
+		}
+
+		if ($reason === SessionlessCredentials::NO_API) {
+			$this->logger->warning(
+				'[GitHubAppCredentialReader] No session and '.$reason.'; reading through the session path, which the broker refuses for a personal credential.'
+			);
+		}
+
+		$broker = $this->container->get(BrokeredCallService::BROKER_CLASS);
+
+		return $broker->resolveInjectable($credentialId, BrokeredCallServiceInterface::APP_ID);
+	}//end resolve()
 
 	/**
 	 * Decode the stored JSON.

@@ -240,7 +240,8 @@ final class GitHubAppManifestSteps {
 		}
 
 		$facts = GitHubAppConversion::appFacts(app: $app, credentialId: $credentialId);
-		$facts['webhookWired'] = (string) (int) $this->wiring->wireWebhook(userId: $userId, secret: ($secret['webhookSecret'] ?? ''));
+		$wired = $this->wiring->wireWebhook(app: new GitHubAppCredentialWrite(userId: $userId, target: $credentialId, secret: $secret));
+		$facts['webhookWired'] = (string) (int) $wired;
 		$this->wiring->wireSync(credentialId: $credentialId);
 		$this->facts->remember(facts: $facts);
 	}//end storeConverted()
