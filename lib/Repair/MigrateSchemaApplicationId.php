@@ -162,12 +162,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 */
 	private function moveSlug(string $slug, array $taken): string {
 		if (in_array(strtolower($slug), $taken, true) === true) {
-			$this->logger->warning(
-				'MigrateSchemaApplicationId: schema slug already exists under the new application id; '
-				. 'refusing to create a duplicate (application, slug) pair. Merge them by hand.',
-				['slug' => $slug, 'old' => self::OLD_APP_ID, 'new' => self::NEW_APP_ID]
-			);
-			return 'refused';
+			return $this->refusedDuplicate(slug: $slug);
 		}
 
 		if ($this->repoint(slug: $slug) === true) {
@@ -176,6 +171,23 @@ class MigrateSchemaApplicationId implements IRepairStep {
 
 		return 'failed';
 	}//end moveSlug()
+
+	/**
+	 * Refuse a slug the new application id already holds, and say so: they are merged by hand.
+	 *
+	 * @param string $slug The schema slug.
+	 *
+	 * @return string The `refused` outcome.
+	 */
+	private function refusedDuplicate(string $slug): string {
+		$this->logger->warning(
+			'MigrateSchemaApplicationId: schema slug already exists under the new application id; '
+			. 'refusing to create a duplicate (application, slug) pair. Merge them by hand.',
+			['slug' => $slug, 'old' => self::OLD_APP_ID, 'new' => self::NEW_APP_ID]
+		);
+
+		return 'refused';
+	}//end refusedDuplicate()
 
 	/**
 	 * Slugs already claimed under the NEW application id.
