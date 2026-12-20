@@ -41,6 +41,7 @@ existing behaviour for untraced call paths.
 - **WHEN** `CallService::call()` dispatches the test request
 - **THEN** no `ExecutionTraceContext` is present
 - **AND** no `execution_trace` object is created for that call
+- @e2e exclude covered by `tests/Unit/Service/SourceTestServiceTest.php::testResponseOutcome` and `tests/Unit/Controller/SourcesControllerConnectionTestTest.php::testTheRequestBecomesTheCall` (phpunit); SourcesController::test() runs SourceTestService, whose CallService::call() gets trace null and persistLog false, so no trace context exists and no execution_trace is written
 
 #### Notes
 

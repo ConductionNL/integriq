@@ -60,9 +60,13 @@ class SourceTestServiceTest extends TestCase {
 	}//end callLog()
 
 	/**
-	 * A response comes back with its code, and no call log is persisted.
+	 * A response comes back with its code, and no call log is persisted. The
+	 * call carries no ExecutionTraceContext (the null before persistLog), so an
+	 * ad-hoc test call records no trace.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-an-ad-hoc-source-test-call-outside-any-entry-point-produces-no-trace
 	 */
 	public function testResponseOutcome(): void {
 		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
