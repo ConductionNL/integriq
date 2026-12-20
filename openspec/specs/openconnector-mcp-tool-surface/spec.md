@@ -134,6 +134,7 @@ vocabulary; every tool that calls a remote system MUST declare `external`. No ot
 - **WHEN** the tool list is enumerated
 - **THEN** no tool exists for job enable/disable (refused: an object write)
 - **AND** none exists for `resetCursor`, circuit-breaker trip/reset, contract activate/deactivate/execute, event-subscription management, environment promotion, or configuration import/export (deferred: each needs its own risk argument)
+- @e2e exclude covered by `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testOpenRegisterFindsExactlySixToolsWithTheirScopeAndHints` (phpunit); OpenRegister's own attribute scanner finds exactly the six curated tools on IntegriqAgentTools, none of them a job toggle, cursor reset, breaker, contract, subscription, promotion or config import/export
 
 ### Requirement: REQ-MCP-106 — Every curated tool MUST run the existing ADR-023 action check and delegate to the existing controller-backed service path
 

@@ -247,6 +247,15 @@ class IntegriqAgentToolsTest extends TestCase {
 
 	// ---- REQ-MCP-105 / REQ-MCP-101: the catalogue, read by OpenRegister's own scanner.
 
+	/**
+	 * OpenRegister's scanner finds exactly the six curated tools, so no tool
+	 * exists for a refused or deferred action (job enable/disable, resetCursor,
+	 * circuit breakers, contracts, event subscriptions, promotion, config import).
+	 *
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-refused-and-deferred-actions-stay-absent
+	 *
+	 * @return void
+	 */
 	public function testOpenRegisterFindsExactlySixToolsWithTheirScopeAndHints(): void {
 		$this->assertSame([IntegriqAgentTools::class], (new IntegriqScannableServices())->getScannableServiceClasses());
 
@@ -257,6 +266,9 @@ class IntegriqAgentToolsTest extends TestCase {
 			['integriq.discardDeadLetters', 'integriq.listDeadLetters', 'integriq.replayDeadLetters', 'integriq.runSynchronization', 'integriq.testSource', 'integriq.testSynchronization'],
 			array_keys($byId)
 		);
+		foreach (array_keys($byId) as $id) {
+			$this->assertDoesNotMatchRegularExpression('/enable|disable|cursor|breaker|contract|subscription|promot|import|export/i', $id, $id . ' is a refused or deferred action.');
+		}
 
 		$this->assertSame('update', $byId['integriq.runSynchronization']['scope']);
 		$this->assertSame('update', $byId['integriq.replayDeadLetters']['scope']);
