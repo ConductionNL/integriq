@@ -19,7 +19,7 @@ const SETTINGS = '/index.php/settings/admin/integriq#connections'
 
 test.describe('github App one-click creation', () => {
 	// @e2e github-app-connection::the-button-posts-a-manifest-built-from-the-consumers
-	// @e2e github-app-connection::a-local-instance-creates-the-app-without-an-active-webhook
+	// @e2e github-app-connection::a-local-instance-creates-the-app-without-a-webhook
 	test('Create GitHub App posts a manifest with integriq URLs to the organisation', async ({
 		page,
 	}) => {
@@ -58,18 +58,16 @@ test.describe('github App one-click creation', () => {
 			issues: 'write',
 			metadata: 'read',
 		})
-		expect(manifest.default_events).toEqual(['issues', 'issue_comment', 'label'])
 		expect(manifest.redirect_url).toMatch(
 			/\/apps\/integriq\/api\/github-app\/manifest\/callback$/,
 		)
 		expect(manifest.setup_url).toMatch(
 			/\/apps\/integriq\/api\/github-app\/manifest\/installed$/,
 		)
-		expect(manifest.hook_attributes.url).toMatch(
-			/\/apps\/integriq\/api\/issue-tracker\/github\/webhook$/,
-		)
-		// The test stack runs on localhost, which GitHub cannot reach.
-		expect(manifest.hook_attributes.active).toBe(false)
+		// The test stack runs on localhost, which GitHub cannot reach: GitHub refuses such a
+		// hook URL even when inactive, so the manifest carries no webhook and no events.
+		expect(manifest).not.toHaveProperty('hook_attributes')
+		expect(manifest).not.toHaveProperty('default_events')
 	})
 
 	// @e2e github-app-connection::a-callback-without-a-valid-nonce-is-refused

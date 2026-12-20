@@ -85,7 +85,7 @@ export function webhookBanner() {
 		type: 'warning',
 		text: t(
 			'integriq',
-			'Webhooks need a public URL. The App is created with its webhook switched off; polling still works.',
+			'Webhooks need a public URL. The App is created without a webhook and without events; polling still works. Add them in the App settings on GitHub once this instance is public.',
 		),
 	}
 }
