@@ -92,18 +92,8 @@ class MigrateInlineSecrets extends Command {
 	protected function configure(): void {
 		$this->setName(name: 'integriq:migrate-inline-secrets')
 			->setDescription('Report (dry-run) the migration of inline source secrets into the OpenRegister credential broker')
-			->addOption(
-				'dry-run',
-				null,
-				InputOption::VALUE_NONE,
-				'Report what WOULD migrate without writing anything.'
-			)
-			->addOption(
-				'json',
-				null,
-				InputOption::VALUE_NONE,
-				'Emit the machine-readable plan, including the "clean" gate Phase D must check'
-			)
+			->addOption('dry-run', null, InputOption::VALUE_NONE, 'Report what WOULD migrate without writing anything.')
+			->addOption('json', null, InputOption::VALUE_NONE, 'Emit the machine-readable plan, including the "clean" gate Phase D must check')
 			->addOption(
 				'limit',
 				null,

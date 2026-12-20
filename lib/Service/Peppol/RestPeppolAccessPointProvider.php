@@ -98,12 +98,7 @@ class RestPeppolAccessPointProvider implements PeppolAccessPointProviderInterfac
 	 *
 	 * @spec openspec/specs/peppol-access-point-connector/spec.md#scenario-the-rest-provider-brokers-its-api-key
 	 */
-	public function submitDocument(
-		array $sourceConfiguration,
-		string $recipientPeppolId,
-		string $documentType,
-		string $payload,
-	): string {
+	public function submitDocument(array $sourceConfiguration, string $recipientPeppolId, string $documentType, string $payload): string {
 		$baseUrl = rtrim((string)($sourceConfiguration['baseUrl'] ?? ''), '/');
 		$url = $baseUrl . '/documents';
 
@@ -112,11 +107,7 @@ class RestPeppolAccessPointProvider implements PeppolAccessPointProviderInterfac
 			call: new BrokeredCall(
 				method: 'POST',
 				url: $url,
-				json: [
-					'recipientPeppolId' => $recipientPeppolId,
-					'documentType' => $documentType,
-					'payload' => $payload,
-				]
+				json: ['recipientPeppolId' => $recipientPeppolId, 'documentType' => $documentType, 'payload' => $payload]
 			)
 		);
 

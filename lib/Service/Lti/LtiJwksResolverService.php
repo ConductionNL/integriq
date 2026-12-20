@@ -90,11 +90,7 @@ class LtiJwksResolverService {
 	 *
 	 * @spec openspec/changes/archive/2026-11-28-access-oauth-and-token-validation/tasks.md#task-1
 	 */
-	public function __construct(
-		ICacheFactory $cacheFactory,
-		CallService $callService,
-		LoggerInterface $logger,
-	) {
+	public function __construct(ICacheFactory $cacheFactory, CallService $callService, LoggerInterface $logger) {
 		$this->resolver = new JwksResolver(
 			cache: $cacheFactory->createDistributed(self::CACHE_NAMESPACE),
 			callService: $callService,

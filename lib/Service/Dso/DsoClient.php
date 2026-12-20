@@ -205,10 +205,7 @@ class DsoClient implements DsoConnectorProviderInterface {
 
 		$request = $this->authenticatedRequest(
 			sourceConfiguration: $sourceConfiguration,
-			headers: [
-				'Content-Type' => 'application/json',
-				'Accept' => 'application/json',
-			]
+			headers: ['Content-Type' => 'application/json', 'Accept' => 'application/json']
 		);
 		$request->url = $url;
 		$request->options = ['json' => $payload, 'http_errors' => false];

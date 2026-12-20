@@ -2196,14 +2196,7 @@ class CallService implements CallServiceInterface {
 	private function flattenSecretValue($value): array {
 		if (is_array($value) === true) {
 			$out = [];
-			array_walk_recursive(
-				$value,
-				function ($item) use (&$out) {
-					if (is_scalar($item) === true) {
-						$out[] = (string)$item;
-					}
-				}
-			);
+			array_walk_recursive($value, function ($item) use (&$out) { if (is_scalar($item) === true) { $out[] = (string)$item; } });
 
 			return $out;
 		}

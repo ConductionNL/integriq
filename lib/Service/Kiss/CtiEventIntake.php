@@ -136,11 +136,7 @@ class CtiEventIntake implements CtiEventIntakeInterface {
 		}
 
 		try {
-			return $provider->verify(
-				sourceConfiguration: ($source['configuration'] ?? []),
-				headers: $headers,
-				rawBody: $rawBody
-			);
+			return $provider->verify(sourceConfiguration: ($source['configuration'] ?? []), headers: $headers, rawBody: $rawBody);
 		} catch (Throwable $e) {
 			$this->logger->warning('[CtiEventIntake] verification threw, refusing: '.$e->getMessage());
 

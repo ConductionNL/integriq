@@ -5598,11 +5598,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			foreach ($sourceConfig[$this::EXTRA_DATA_CONFIGS_LOCATION] as $extraDataConfig) {
 				$object = array_merge(
 					$object,
-					$this->fetchExtraDataForObject(
-						synchronization: $synchronization,
-						extraDataConfig: $extraDataConfig,
-						object: $object
-					)
+					$this->fetchExtraDataForObject(synchronization: $synchronization, extraDataConfig: $extraDataConfig, object: $object)
 				);
 			}
 		}
@@ -14819,11 +14815,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$newKey = str_replace($toReplace, $replacement, $key);
 
 			if (is_array($value) === true && $value !== []) {
-				$result[$newKey] = $this->encodeArrayKeys(
-					array: $value,
-					toReplace: $toReplace,
-					replacement: $replacement
-				);
+				$result[$newKey] = $this->encodeArrayKeys(array: $value, toReplace: $toReplace, replacement: $replacement);
 				continue;
 			}
 
@@ -15222,17 +15214,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		$this->logger->warning(
 			'Synchronization item skipped: its contract is held by a concurrent run',
-			[
-				'synchronization' => ($item->synchronization['name'] ?? ($item->synchronization['id'] ?? null)),
-				'originId' => $originId,
-			]
+			['synchronization' => ($item->synchronization['name'] ?? ($item->synchronization['id'] ?? null)), 'originId' => $originId]
 		);
 		$this->addItemStep(item: $item, step: ['status' => 'skipped', 'input' => $object]);
 
-		return [
-			'result' => $item->result,
-			'targetId' => $targetId,
-		];
+		return ['result' => $item->result, 'targetId' => $targetId];
 	}//end skipConcurrentlyClaimedItem()
 
 	/**

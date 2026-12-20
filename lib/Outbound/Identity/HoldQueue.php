@@ -203,12 +203,7 @@ class HoldQueue implements HoldQueueInterface {
 	public function holdForReview(string $uuid, string $check, string $reason): ObjectEntity {
 		$record = $this->recorder->read($uuid);
 		$now = $this->now()->format('c');
-		$record['hold'] = [
-			'status' => self::STATUS_REVIEW,
-			'check' => $check,
-			'reason' => $reason,
-			'heldAt' => $now,
-		];
+		$record['hold'] = ['status' => self::STATUS_REVIEW, 'check' => $check, 'reason' => $reason, 'heldAt' => $now];
 		$record['steps'][] = [
 			'step' => 'held',
 			'outcome' => MessageRecorder::OUTCOME_FAILED,

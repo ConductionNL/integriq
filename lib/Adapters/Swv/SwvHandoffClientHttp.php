@@ -82,13 +82,7 @@ final class SwvHandoffClientHttp extends SwvHandoffClient {
 	 * @spec openspec/changes/archive/2026-11-21-connectors-education-live-clients/specs/swv-handoff/spec.md#requirement-a-live-client-hands-a-support-request-to-the-swv-system-req-005
 	 */
 	public function handOff(string $receiverId, array $dossier): array {
-		$answer = $this->calls->json(
-			slug: $receiverId,
-			endpoint: self::ENDPOINT,
-			method: 'POST',
-			config: ['json' => $dossier],
-			withholdBodies: true
-		);
+		$answer = $this->calls->json(slug: $receiverId, endpoint: self::ENDPOINT, method: 'POST', config: ['json' => $dossier], withholdBodies: true);
 
 		$referenceId = (string)($answer['referenceId'] ?? '');
 		if ($referenceId === '') {

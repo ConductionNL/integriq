@@ -114,11 +114,7 @@ class EnvelopeExchangeService implements EnvelopeExchangeServiceInterface {
 		// our hands for as long as the browser held the code, and verifying
 		// it now is what catches an expiry, a `use` claim that is not ours,
 		// and a second redemption of the same jti.
-		$this->envelopeService->verify(
-			token: $token,
-			signingKey: $this->config->signingKey(),
-			audience: $consumer
-		);
+		$this->envelopeService->verify(token: $token, signingKey: $this->config->signingKey(), audience: $consumer);
 
 		return $token;
 

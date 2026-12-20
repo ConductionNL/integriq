@@ -277,13 +277,7 @@ class ExchangeJobService implements ExchangeJobServiceInterface {
 	 *
 	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-006-a-rejected-record-is-a-dead-letter-with-a-correction-loop
 	 */
-	public function createResubmission(
-		array $original,
-		string $recordId,
-		string $ownerRef,
-		string $rejectionId,
-		string $actor
-	): ObjectEntity {
+	public function createResubmission(array $original, string $recordId, string $ownerRef, string $rejectionId, string $actor): ObjectEntity {
 		$resubmitted = $this->resubmissionData(original: $original, recordId: $recordId);
 		$resubmitted['ownerRef']    = $ownerRef;
 		$resubmitted['requestedBy'] = $actor;

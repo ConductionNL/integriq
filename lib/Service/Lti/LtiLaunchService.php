@@ -249,12 +249,7 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 	 *
 	 * @spec openspec/specs/lti-platform/spec.md
 	 */
-	public function validateLaunch(
-		string $idToken,
-		string $deploymentUuid,
-		?string $cookieState,
-		?string $presentedState,
-	): array {
+	public function validateLaunch(string $idToken, string $deploymentUuid, ?string $cookieState, ?string $presentedState): array {
 		$deployment = $this->requireDeployment(deploymentUuid: $deploymentUuid);
 		$this->assertStatePresent(cookieState: $cookieState, presentedState: $presentedState);
 		$this->assertStateMatches(cookieState: $cookieState, presentedState: $presentedState);

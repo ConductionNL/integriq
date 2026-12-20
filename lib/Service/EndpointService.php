@@ -1101,19 +1101,12 @@ class EndpointService implements EndpointServiceInterface {
 	 * @spec openspec/specs/endpoint-runtime/spec.md
 	 */
 	private function failedRequest(Exception $exception, ExecutionTraceContext $trace, ?IRequest $request=null): JSONResponse {
-		$this->logger->error(
-			'Error handling endpoint request: ' . $exception->getMessage(),
-			['exception' => $exception]
-		);
+		$this->logger->error('Error handling endpoint request: ' . $exception->getMessage(), ['exception' => $exception]);
 
 		$this->finalizeTrace(
 			trace: $trace,
 			response: null,
-			error: [
-				'message' => $exception->getMessage(),
-				'ruleType' => null,
-				'ruleName' => null,
-			]
+			error: ['message' => $exception->getMessage(), 'ruleType' => null, 'ruleName' => null]
 		);
 
 		return $this->internalProblem(detail: 'Internal server error', request: $request);

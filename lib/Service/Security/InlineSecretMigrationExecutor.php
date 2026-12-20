@@ -927,13 +927,7 @@ class InlineSecretMigrationExecutor implements InlineSecretMigrationExecutorInte
 		?string $credentialId = null,
 	): array {
 		return [
-			'record' => [
-				'field' => $field,
-				'provider' => $provider,
-				'outcome' => $outcome,
-				'reason' => $reason,
-				'credentialId' => $credentialId,
-			],
+			'record' => ['field' => $field, 'provider' => $provider, 'outcome' => $outcome, 'reason' => $reason, 'credentialId' => $credentialId],
 			'bucket' => $bucket,
 		];
 	}//end fieldRecord()

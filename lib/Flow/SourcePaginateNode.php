@@ -758,22 +758,11 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
-	private function errorItem(
-		array $item,
-		int $index,
-		string $stepId,
-		string $reference,
-		FlowNodeException $exception,
-	): array {
+	private function errorItem(array $item, int $index, string $stepId, string $reference, FlowNodeException $exception): array {
 		$json = (array)($item['json'] ?? []);
 		$json[FlowNodeSupport::ERROR_KEY] = array_merge(
 			$exception->getDetails(),
-			[
-				'step' => $stepId,
-				'node' => self::NODE_ID,
-				'message' => $exception->getMessage(),
-				'synchronization' => $reference,
-			]
+			['step' => $stepId, 'node' => self::NODE_ID, 'message' => $exception->getMessage(), 'synchronization' => $reference]
 		);
 
 		return FlowItems::item(

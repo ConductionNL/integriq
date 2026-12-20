@@ -134,14 +134,7 @@ class ObjectWriteHandler implements ObjectWriteHandlerInterface {
 	 *
 	 * @spec openspec/specs/objecten-api-facade/spec.md
 	 */
-	public function update(
-		string $type,
-		string $uuid,
-		array $body,
-		array $current,
-		string $principal,
-		string $baseUrl = ''
-	): array {
+	public function update(string $type, string $uuid, array $body, array $current, string $principal, string $baseUrl = ''): array {
 		return $this->write(
 			write: new RecordWrite(
 				type: $type,

@@ -91,12 +91,7 @@ class OutboundSendGate implements OutboundSendGateInterface {
 			$recipient['caseRef'] = (string)$options['caseRef'];
 		}
 
-		$decisions = $this->optOuts->decideForSend(
-			channel: $channel,
-			category: $category,
-			recipients: [$recipient],
-			options: $options
-		);
+		$decisions = $this->optOuts->decideForSend(channel: $channel, category: $category, recipients: [$recipient], options: $options);
 
 		return $decisions[$address];
 

@@ -81,12 +81,7 @@ class TranslationService {
 		$pair = new LanguagePair(sourceLocale: $sourceLocale, targetLocale: $targetLocale);
 
 		if ($text === '' || $pair->from === $pair->to) {
-			return [
-				'success'  => true,
-				'text'     => $text,
-				'provider' => 'noop',
-				'message'  => 'Nothing to translate.',
-			];
+			return ['success'  => true, 'text'     => $text, 'provider' => 'noop', 'message'  => 'Nothing to translate.'];
 		}
 
 		$run = new TranslationRun(source: $this->findEnabledSource(), pair: $pair);

@@ -641,14 +641,7 @@ class KissSyncService implements KissSyncServiceInterface {
 	 */
 	private function findByKissId(string $kissId): ?ObjectEntity {
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_KLANTCONTACT,
-					'kissId' => $kissId,
-				],
-				'limit' => 1,
-			],
+			config: ['filters' => [ 'register' => self::REGISTER, 'schema' => self::SCHEMA_KLANTCONTACT, 'kissId' => $kissId, ], 'limit' => 1],
 			_rbac: false,
 			_multitenancy: false
 		);

@@ -73,12 +73,7 @@ class AssertionGuard {
 	 *
 	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#requirement-replay-audience-confusion-and-idp-initiated-flows-are-rejected
 	 */
-	public function assertAcceptable(
-		array $assertion,
-		string $outstandingRequestId,
-		string $expectedAudience,
-		?int $now = null,
-	): void {
+	public function assertAcceptable(array $assertion, string $outstandingRequestId, string $expectedAudience, ?int $now = null): void {
 		$this->assertSolicited(assertion: $assertion, outstandingRequestId: $outstandingRequestId);
 		$this->assertAudience(assertion: $assertion, expectedAudience: $expectedAudience);
 		$this->assertWithinWindow(assertion: $assertion, now: ($now ?? time()));

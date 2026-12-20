@@ -227,15 +227,9 @@ class SourceMappingService implements SourceMappingServiceInterface {
 		$object['pipeline'] = $pipeline;
 		$object['dataSource'] = $config['mongodbCluster'];
 
-		$returnData = $client->post(
-			uri: 'action/aggregate',
-			options: ['json' => $object]
-		);
+		$returnData = $client->post(uri: 'action/aggregate', options: ['json' => $object]);
 
-		return json_decode(
-			json: $returnData->getBody()->getContents(),
-			associative: true
-		);
+		return json_decode(json: $returnData->getBody()->getContents(), associative: true);
 
 	}//end aggregateObjects()
 

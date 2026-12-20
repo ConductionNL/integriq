@@ -143,10 +143,7 @@ class PdokConnector implements PdokConnectorInterface {
 		try {
 			$this->cache = $cacheFactory->createDistributed(self::CACHE_PREFIX);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				'PdokConnector: cache factory unavailable, proceeding uncached',
-				['exception' => $e->getMessage()]
-			);
+			$this->logger->warning('PdokConnector: cache factory unavailable, proceeding uncached', ['exception' => $e->getMessage()]);
 			$this->cache = null;
 		}
 

@@ -82,13 +82,7 @@ class DeferredViewCascadeJob extends ActorForwardedJob {
 		LoggerInterface $logger,
 		private readonly SourceMappingServiceInterface $objectService,
 	) {
-		parent::__construct(
-			time: $time,
-			userSession: $userSession,
-			userManager: $userManager,
-			organisation: $organisation,
-			logger: $logger
-		);
+		parent::__construct(time: $time, userSession: $userSession, userManager: $userManager, organisation: $organisation, logger: $logger);
 	}//end __construct()
 
 	/**

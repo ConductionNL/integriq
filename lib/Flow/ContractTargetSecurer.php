@@ -122,13 +122,7 @@ class ContractTargetSecurer {
 		} catch (FlowNodeException $exception) {
 			$this->logger->warning(
 				'[openconnector.contract] Item left out of the write: ' . $exception->getMessage(),
-				[
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'step' => $this->stepId,
-					'synchronization' => $this->reference,
-					'item' => $index,
-				]
+				['file' => __FILE__, 'line' => __LINE__, 'step' => $this->stepId, 'synchronization' => $this->reference, 'item' => $index]
 			);
 			return null;
 		}

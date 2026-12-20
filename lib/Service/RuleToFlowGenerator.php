@@ -811,26 +811,13 @@ class RuleToFlowGenerator implements RuleToFlowGeneratorInterface {
 		$ids = array_column($nodes, 'id');
 
 		if (in_array('gate', $ids, true) === false) {
-			return [
-				['id' => 'trigger-act', 'from' => 'trigger', 'to' => 'act'],
-				['id' => 'act-end', 'from' => 'act', 'to' => 'end'],
-			];
+			return [['id' => 'trigger-act', 'from' => 'trigger', 'to' => 'act'], ['id' => 'act-end', 'from' => 'act', 'to' => 'end']];
 		}
 
 		return [
 			['id' => 'trigger-gate', 'from' => 'trigger', 'to' => 'gate'],
-			[
-				'id' => 'gate-act',
-				'from' => 'gate',
-				'fromExit' => self::EXIT_MATCH,
-				'to' => 'act',
-			],
-			[
-				'id' => 'gate-end',
-				'from' => 'gate',
-				'fromExit' => self::EXIT_OTHERWISE,
-				'to' => 'end',
-			],
+			['id' => 'gate-act', 'from' => 'gate', 'fromExit' => self::EXIT_MATCH, 'to' => 'act'],
+			['id' => 'gate-end', 'from' => 'gate', 'fromExit' => self::EXIT_OTHERWISE, 'to' => 'end'],
 			['id' => 'act-end', 'from' => 'act', 'to' => 'end'],
 		];
 

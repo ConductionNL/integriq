@@ -95,23 +95,12 @@ class EudiIssuerKeyAdminController extends Controller {
 		try {
 			$active = $this->keyService->resolveActiveKey($organisationId);
 		} catch (Throwable $exception) {
-			$this->logger->error(
-				'EudiIssuerKeyAdminController: failed to resolve active key',
-				['exception' => $exception->getMessage()]
-			);
+			$this->logger->error('EudiIssuerKeyAdminController: failed to resolve active key', ['exception' => $exception->getMessage()]);
 
-			return new JSONResponse(
-				data: ['error' => 'Unable to resolve the current issuer key'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return new JSONResponse(data: ['error' => 'Unable to resolve the current issuer key'], statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 
-		return new JSONResponse(
-			data: [
-				'kid' => $active['kid'],
-				'algorithm' => EudiIssuerKeyServiceInterface::ALGORITHM,
-			]
-		);
+		return new JSONResponse(data: [ 'kid' => $active['kid'], 'algorithm' => EudiIssuerKeyServiceInterface::ALGORITHM, ]);
 
 	}//end status()
 

@@ -387,13 +387,7 @@ class EventService implements EventServiceInterface {
 		// raise an event is decided where it is raised, not here, the same way
 		// emitCloudEvent() saves the event in system context (#2224).
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'event_subscription',
-					'status' => 'active',
-				],
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'event_subscription', 'status' => 'active', ]],
 			_rbac: false,
 			_multitenancy: false
 		);
@@ -1081,17 +1075,8 @@ class EventService implements EventServiceInterface {
 			$this->egressGuard->assertAllowed(url: (string)($subscriptionData['sink'] ?? ''));
 		} catch (EgressRefusedException $exception) {
 			$reason = 'Sink refused by the egress guard: ' . $exception->getMessage();
-			$this->logger->warning(
-				'[EventService] ' . $reason,
-				['subscription' => ($message->getObject()['subscription'] ?? null)]
-			);
-			$this->recordFailure(
-				message: $message,
-				error: $reason,
-				statusCode: null,
-				retryAfter: null,
-				retryPolicy: ['maxRetries' => 0]
-			);
+			$this->logger->warning('[EventService] ' . $reason, ['subscription' => ($message->getObject()['subscription'] ?? null)]);
+			$this->recordFailure(message: $message, error: $reason, statusCode: null, retryAfter: null, retryPolicy: ['maxRetries' => 0]);
 
 			return $reason;
 		}
