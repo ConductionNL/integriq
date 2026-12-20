@@ -8,7 +8,9 @@
  * (idpRegistrationSettings.spec.js) does not walk: editing a stored
  * registration (GET, then PUT on save), the server's own save message in the
  * modal, the failure toast of every row action, closing the modal and the
- * delete dialog without a call, and copying a metadata URL.
+ * delete dialog without a call, and copying a metadata URL. The last block
+ * fills the registration modal in by hand (selects, text fields, level and
+ * attribute lines, switches) and checks the draft and the POSTed payload.
  *
  * @spec openspec/changes/archive/2026-11-30-portal-idp-broker-config/specs/idp-broker-configuration/spec.md#requirement-beheer-authenticatie-configures-the-registrations-req-idpc-008
  */
@@ -419,5 +421,170 @@ describe('the Authenticatie section, failures and edits', () => {
 
 		expect(showError).toHaveBeenCalledWith('Copying failed.')
 		expect(showSuccess).not.toHaveBeenCalled()
+	})
+})
+
+describe('the registration modal, filled in by hand', () => {
+	beforeEach(() => {
+		for (const mock of [get, post, put, del, showSuccess, showError]) {
+			mock.mockReset()
+		}
+		answer({ registrations: [] })
+		post.mockResolvedValue({ data: {} })
+	})
+
+	/**
+	 * Open the modal on a new registration.
+	 *
+	 * @return {Promise<{wrapper: object, modal: object}>} The section and the modal.
+	 */
+	async function opened() {
+		const wrapper = await mounted()
+		await click(wrapper, 'idp-registrations-add-empty')
+		return { wrapper, modal: wrapper.findComponent(IdpRegistrationModal) }
+	}
+
+	/**
+	 * Emit a value from the stub with this data-testid.
+	 *
+	 * @param {object} modal The modal.
+	 * @param {string} name The stub's component name.
+	 * @param {string} testid The data-testid.
+	 * @param {unknown} value The emitted value.
+	 */
+	async function pick(modal, name, testid, value) {
+		modal
+			.findAllComponents({ name })
+			.find((c) => c.attributes('data-testid') === testid)
+			.vm.$emit('update:modelValue', value)
+		await flushPromises()
+	}
+
+	/**
+	 * Type into the text field with this data-testid.
+	 *
+	 * @param {object} modal The modal.
+	 * @param {string} testid The data-testid.
+	 * @param {string} value The text.
+	 */
+	async function type(modal, testid, value) {
+		await modal.find(`[data-testid="${testid}"]`).setValue(value)
+	}
+
+	it('posts a SAML registration exactly as typed and picked in the form', async () => {
+		const { modal } = await opened()
+
+		await pick(modal, 'NcSelect', 'idp-registration-organisation', { id: ORG })
+		await type(modal, 'idp-registration-label', 'Balie')
+		await type(modal, 'idp-registration-metadata-url', 'https://idp.example/md')
+		await type(modal, 'idp-registration-entity-id', 'urn:sp:x')
+		await type(modal, 'idp-registration-subject-bsn', 'urn:bsn')
+		await pick(modal, 'NcSelect', 'idp-registration-pseudonymisation', {
+			id: 'hmac',
+		})
+		await pick(modal, 'NcSelect', 'idp-registration-credential-signing', {
+			id: '7',
+		})
+		await pick(modal, 'NcSelect', 'idp-registration-credential-salt', {
+			id: '8',
+		})
+		await click(modal, 'idp-registration-add-level')
+		const level = modal.findAll('.idp-registration__line input')
+		await level[0].setValue('urn:loa:3')
+		await level[1].setValue('substantial')
+		await pick(modal, 'NcCheckboxRadioSwitch', 'idp-registration-enabled', true)
+		await modal.find('form').trigger('submit')
+		await flushPromises()
+
+		expect(post).toHaveBeenCalledWith(OBJECTS_URL, {
+			organisation: ORG,
+			provider: 'digid',
+			kind: 'saml-sp',
+			enabled: true,
+			pseudonymisation: 'hmac',
+			label: 'Balie',
+			idpMetadataUrl: 'https://idp.example/md',
+			spEntityId: 'urn:sp:x',
+			subjectMapping: { bsn: 'urn:bsn' },
+			assuranceMapping: { 'urn:loa:3': 'substantial' },
+			credentials: { signing: '7', salt: '8' },
+		})
+	})
+
+	it('removes a level line and clears a picked credential', async () => {
+		const { modal } = await opened()
+		await click(modal, 'idp-registration-add-level')
+		await click(modal, 'idp-registration-add-level')
+		expect(modal.vm.draft.assuranceMapping).toHaveLength(2)
+
+		const remove = modal
+			.findAll('.idp-registration__line .NcButton')
+			.filter((b) => b.text() === 'Remove')
+		await remove[0].trigger('click')
+		expect(modal.vm.draft.assuranceMapping).toHaveLength(1)
+
+		await pick(modal, 'NcSelect', 'idp-registration-credential-signing', {
+			id: '7',
+		})
+		await pick(modal, 'NcSelect', 'idp-registration-credential-signing', null)
+		expect(modal.vm.draft.credentials.signing).toBe('')
+	})
+
+	it('keeps the OIDC fields typed after switching the kind', async () => {
+		const { modal } = await opened()
+
+		await pick(modal, 'NcSelect', 'idp-registration-kind', { id: 'oidc-rp' })
+		await type(modal, 'idp-registration-issuer', 'https://op.example')
+		await type(modal, 'idp-registration-client-id', 'client-1')
+		await pick(modal, 'NcSelect', 'idp-registration-client-auth', {
+			id: 'client_secret_basic',
+		})
+
+		expect(modal.vm.draft).toMatchObject({
+			kind: 'oidc-rp',
+			issuer: 'https://op.example',
+			clientId: 'client-1',
+			clientAuth: 'client_secret_basic',
+		})
+	})
+
+	it('edits and removes a Yivi attribute line', async () => {
+		const { modal } = await opened()
+		await pick(modal, 'NcSelect', 'idp-registration-provider', { id: 'yivi' })
+		const before = modal.vm.draft.attributes.length
+		await click(modal, 'idp-registration-add-attribute')
+		const index = before
+		const line = modal.find(
+			`[data-testid="idp-registration-attribute-${index}"]`,
+		)
+		const inputs = line.findAll('input')
+		await inputs[0].setValue('pbdf.gemeente.bsn.bsn')
+		await inputs[1].setValue('bsn')
+		await inputs[2].setValue('BSN')
+		line.findComponent({ name: 'NcCheckboxRadioSwitch' }).vm.$emit(
+			'update:modelValue',
+			true,
+		)
+		await flushPromises()
+
+		expect(modal.vm.draft.attributes[index]).toMatchObject({
+			id: 'pbdf.gemeente.bsn.bsn',
+			claim: 'bsn',
+			label: 'BSN',
+			carriesBsn: true,
+		})
+
+		await line
+			.findAll('.NcButton')
+			.find((b) => b.text() === 'Remove')
+			.trigger('click')
+		expect(modal.vm.draft.attributes).toHaveLength(before)
+	})
+
+	it('closes when the dialog asks to', async () => {
+		const { modal } = await opened()
+		modal.findComponent({ name: 'NcDialog' }).vm.$emit('closing')
+		await flushPromises()
+		expect(modal.props('open')).toBe(false)
 	})
 })
