@@ -80,17 +80,27 @@ class EdurepHealthCheck {
 			return $health;
 		}
 
+		$health = $this->probed();
+		$this->status->rememberHealth(health: $health);
+
+		return $health;
+	}//end check()
+
+	/**
+	 * Probe now: the outcome, how long it took, when, and the last success and failure.
+	 *
+	 * @return array<string, mixed> The health.
+	 */
+	private function probed(): array {
 		$started = microtime(true);
-		$health = self::OUTCOMES[(int)$this->probe()] + [
+
+		return self::OUTCOMES[(int)$this->probe()] + [
 			'responseTimeMs' => (int)round((microtime(true) - $started) * 1000),
 			'checkedAt' => gmdate(DATE_ATOM),
 			'lastSuccess' => $this->status->lastSuccess(),
 			'lastFailure' => $this->status->lastFailure(),
 		];
-		$this->status->rememberHealth(health: $health);
-
-		return $health;
-	}//end check()
+	}//end probed()
 
 	/**
 	 * Send the smallest search Edurep answers.
