@@ -155,11 +155,23 @@ class MigrateMovedJobClasses extends MigrateStoredJobClasses {
 
 			return $query->executeStatement();
 		} catch (Throwable $e) {
-			$this->logger->error(
-				'Integriq: could not rewrite queued background jobs of a moved class',
-				['class' => $oldName, 'exception' => $e->getMessage()]
-			);
+			$this->logRewriteFailure(oldName: $oldName, reason: $e->getMessage());
 			return 0;
 		}
 	}//end moveQueuedJobs()
+
+	/**
+	 * Log a failed rewrite of the queued jobs of a moved class.
+	 *
+	 * @param string $oldName The class the jobs were queued under.
+	 * @param string $reason The failure message.
+	 *
+	 * @return void
+	 */
+	private function logRewriteFailure(string $oldName, string $reason): void {
+		$this->logger->error(
+			'Integriq: could not rewrite queued background jobs of a moved class',
+			['class' => $oldName, 'exception' => $reason]
+		);
+	}//end logRewriteFailure()
 }//end class

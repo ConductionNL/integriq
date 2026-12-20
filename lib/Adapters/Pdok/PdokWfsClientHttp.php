@@ -196,6 +196,15 @@ final class PdokWfsClientHttp extends PdokWfsClient {
 
 		$this->logger->warning('pdok-wfs.http.decode', $logContext + ['bodySize' => strlen($body)]);
 
+		return $this->unansweredCollection();
+	}//end featureCollection()
+
+	/**
+	 * The empty collection answered when the body does not decode.
+	 *
+	 * @return array The empty FeatureCollection flagged unanswered.
+	 */
+	private function unansweredCollection(): array {
 		return [
 			'type' => 'FeatureCollection',
 			'features' => [],
@@ -204,7 +213,7 @@ final class PdokWfsClientHttp extends PdokWfsClient {
 			'numberReturned' => 0,
 			'unanswered' => true,
 		];
-	}//end featureCollection()
+	}//end unansweredCollection()
 
 	/**
 	 * Flavour identifier.

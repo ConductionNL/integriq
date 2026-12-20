@@ -24,6 +24,7 @@ namespace OCA\Integriq\Service\Adapter\DataInfra\Database;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Types\Type;
 use Throwable;
 
@@ -183,11 +184,7 @@ class DbalDatabaseConnection implements DatabaseConnectionInterface {
 		try {
 			$quoted = implode('.', array_map(fn (string $part): string => $this->connection->quoteIdentifier($part), explode('.', $name)));
 			$result = $this->connection->executeQuery('SELECT * FROM ' . $quoted . ' WHERE 1 = 0');
-			$columns = [];
-			for ($index = 0; $index < $result->columnCount(); $index++) {
-				$columns[] = ['name' => $result->getColumnName($index), 'type' => 'unknown', 'nullable' => true];
-			}
-
+			$columns = $this->resultColumns(result: $result);
 			$result->free();
 		} catch (Throwable) {
 			return [];
@@ -195,6 +192,22 @@ class DbalDatabaseConnection implements DatabaseConnectionInterface {
 
 		return $columns;
 	}//end viewColumns()
+
+	/**
+	 * The unknown-typed column list of a result set.
+	 *
+	 * @param Result $result The executed result.
+	 *
+	 * @return array The column descriptors.
+	 */
+	private function resultColumns(Result $result): array {
+		$columns = [];
+		for ($index = 0; $index < $result->columnCount(); $index++) {
+			$columns[] = ['name' => $result->getColumnName($index), 'type' => 'unknown', 'nullable' => true];
+		}
+
+		return $columns;
+	}//end resultColumns()
 
 	/**
 	 * Whether a name belongs to the database's own catalogue, such as
