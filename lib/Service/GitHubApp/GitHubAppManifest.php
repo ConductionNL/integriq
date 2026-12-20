@@ -28,6 +28,8 @@ use InvalidArgumentException;
  * redirect, setup and webhook. A webhook URL GitHub cannot reach is created inactive.
  *
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) GitHubAppPermissions::missing is a pure function over two arrays.
  */
 final class GitHubAppManifest {
 	/**

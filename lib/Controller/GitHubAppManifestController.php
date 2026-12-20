@@ -43,6 +43,9 @@ use RuntimeException;
  * redirect_url. Every route is admin-only and no answer carries a secret.
  *
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The count is the framework's response, attribute and policy types the
+ *                                                 five routes answer with; the logic lives in GitHubAppManifestFlow.
  */
 final class GitHubAppManifestController extends Controller {
 	/**

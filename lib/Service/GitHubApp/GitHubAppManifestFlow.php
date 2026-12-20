@@ -39,6 +39,11 @@ use Throwable;
  *
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
+ *
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects) One flow from manifest to installed connection: URL generator, config,
+ *                                                 broker, nonce, connection test and HTTP client are each one step of it.
+ * @SuppressWarnings(PHPMD.StaticAccess)           GitHubAppManifest and GitHubAppTokenProvider::assertAppCredential are
+ *                                                 pure functions over values, as GitHubAppPermissions::missing already is.
  */
 final class GitHubAppManifestFlow {
 	/**
@@ -340,17 +345,7 @@ final class GitHubAppManifestFlow {
 		$broker = $this->broker();
 		$value  = json_encode($secret, (JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 		try {
-			if (method_exists($broker, 'mintCredential') === true && class_exists(self::MINT) === true) {
-				$mintClass    = self::MINT;
-				$optionsClass = self::MINT_OPTIONS;
-				$credential   = $broker->mintCredential(
-					new $mintClass($label, self::PROVIDER, $userId),
-					new $optionsClass([BrokeredCallServiceInterface::APP_ID], $value, 'personal', null)
-				);
-			} else {
-				$apps       = [BrokeredCallServiceInterface::APP_ID];
-				$credential = $broker->mint($label, self::PROVIDER, $userId, $apps, $value, 'personal', null);
-			}
+			$credential = $this->mintWith(broker: $broker, label: $label, userId: $userId, value: $value);
 		} catch (Throwable $exception) {
 			throw new RuntimeException(message: 'The credential broker refused to store the App ('.$exception::class.').');
 		}
@@ -365,6 +360,28 @@ final class GitHubAppManifestFlow {
 
 		return $credentialId;
 	}//end mint()
+
+	/**
+	 * Mint through the broker's value-object API on OpenRegister main, else its positional one.
+	 *
+	 * @param object $broker The broker.
+	 * @param string $label  The credential name.
+	 * @param string $userId The owner.
+	 * @param string $value  The secret.
+	 *
+	 * @return mixed The minted credential.
+	 */
+	private function mintWith(object $broker, string $label, string $userId, string $value): mixed {
+		$apps = [BrokeredCallServiceInterface::APP_ID];
+		if (method_exists($broker, 'mintCredential') === false || class_exists(self::MINT) === false) {
+			return $broker->mint($label, self::PROVIDER, $userId, $apps, $value, 'personal', null);
+		}
+
+		$mintClass    = self::MINT;
+		$optionsClass = self::MINT_OPTIONS;
+
+		return $broker->mintCredential(new $mintClass($label, self::PROVIDER, $userId), new $optionsClass($apps, $value, 'personal', null));
+	}//end mintWith()
 
 	/**
 	 * The mint value objects of OpenRegister main.
