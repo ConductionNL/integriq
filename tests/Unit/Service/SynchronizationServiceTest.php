@@ -2599,4 +2599,256 @@ HTML;
 
 		$this->assertInstanceOf(\OCA\OpenRegister\Db\ObjectEntity::class, $result);
 	}//end testCallSourceObjectStillReturnsAnObjectEntitySynchronously()
+
+	/**
+	 * The sink handed to CallService::call(): an existing temp-file path or a resource, else null.
+	 *
+	 * @param array $args The call's arguments.
+	 *
+	 * @return mixed
+	 */
+	private function sinkArgument(array $args): mixed {
+		foreach ($args as $arg) {
+			if (is_resource($arg) === true || (is_string($arg) === true && $arg !== '' && is_file($arg) === true)) {
+				return $arg;
+			}
+		}
+
+		return null;
+	}//end sinkArgument()
+
+	/**
+	 * Wire a FileService double whose saveFile() hands each content argument to $onSave,
+	 * and an OpenRegister ObjectService double that finds the object.
+	 *
+	 * @param callable $onSave Receives the FileUpload of every save.
+	 *
+	 * @return void
+	 */
+	private function arrangeRecordingFileService(callable $onSave): void {
+		$fileService = $this->createMock(\OCA\OpenRegister\Service\FileService::class);
+		$fileService->method('saveFile')->willReturnCallback(
+			function ($objectEntity, FileUpload $upload) use ($onSave) {
+				$onSave($upload);
+
+				return $this->createMock(\OCP\Files\File::class);
+			}
+		);
+
+		$objectEntity = new \OCA\OpenRegister\Db\ObjectEntity();
+		$objectEntity->setUuid('11111111-2222-3333-4444-555555555555');
+		$orObjectService = $this->createMock(ORObjectService::class);
+		$orObjectService->method('find')->willReturn($objectEntity);
+
+		$this->container->method('get')->willReturnCallback(
+			function (string $id) use ($fileService, $orObjectService) {
+				if ($id === 'OCA\OpenRegister\Service\FileService') {
+					return $fileService;
+				}
+
+				return $orObjectService;
+			}
+		);
+	}//end arrangeRecordingFileService()
+
+	/**
+	 * Run fetchFile() for one writing fetch_file action.
+	 *
+	 * @param array $config The action configuration.
+	 *
+	 * @return string
+	 */
+	private function runWritingFetchFile(array $config): string {
+		$method = new \ReflectionMethod(SynchronizationService::class, 'fetchFile');
+		$method->setAccessible(true);
+
+		return $method->invokeArgs(
+			$this->service,
+			[
+				new FileFetchRequest(
+					source: ['_transient' => true, 'uuid' => 'source-uuid', 'location' => ''],
+					config: array_merge(['sourceConfiguration' => []], $config),
+					endpoint: '/attachment/1',
+					objectId: '11111111-2222-3333-4444-555555555555',
+					ruleId: 0
+				),
+				new FileFetchItem(endpoint: '/attachment/1', objectId: '11111111-2222-3333-4444-555555555555', filename: 'report.pdf'),
+			]
+		);
+	}//end runWritingFetchFile()
+
+	/**
+	 * A base64-in-JSON response addressed by contentPath stays on the string path: no temp
+	 * file is handed to the transport as a sink, and FileService receives the DECODED bytes
+	 * as a string, unchanged.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-base64-in-json-response-is-not-routed-to-streaming
+	 */
+	public function testABase64InJsonResponseIsDecodedAndSavedOnTheStringPath(): void {
+		$bytes = "%PDF-1.7\n\x00\x01binary\xffpdf-body";
+		$sinks = [];
+
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$sinks, $bytes) {
+				$sinks[] = $this->sinkArgument($args);
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(
+					[
+						'response' => [
+							'body' => json_encode(['document' => ['content' => base64_encode($bytes)]]),
+							'headers' => ['Content-Type' => 'application/json'],
+						],
+					]
+				);
+
+				return $callLog;
+			}
+		);
+
+		$saved = [];
+		$this->arrangeRecordingFileService(
+			function (FileUpload $upload) use (&$saved): void {
+				$saved[] = $upload->content;
+			}
+		);
+
+		$this->runWritingFetchFile(['contentPath' => 'document.content']);
+
+		$this->assertCount(1, $sinks, 'the file is fetched once, synchronously');
+		$this->assertNull($sinks[0], 'no temp-file sink may be opened for a JSON envelope');
+		$this->assertCount(1, $saved);
+		$this->assertIsString($saved[0], 'the string path hands FileService a string, not a stream');
+		$this->assertSame($bytes, $saved[0], 'the decoded content must be saved byte for byte');
+	}//end testABase64InJsonResponseIsDecodedAndSavedOnTheStringPath()
+
+	/**
+	 * A streamed binary download is stored through FileService as a rewound stream holding
+	 * the complete, unmodified bytes, and afterwards both the read handle and the temp file
+	 * are released.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-temporary-stream-is-always-released
+	 */
+	public function testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased(): void {
+		$bytes = "%PDF-1.7\n" . str_repeat("\x00\xffstreamed", 512);
+		$sinkPath = null;
+
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$sinkPath, $bytes) {
+				$sinkPath = $this->sinkArgument($args);
+				file_put_contents((string)$sinkPath, $bytes);
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(['response' => ['body' => '', 'headers' => []]]);
+
+				return $callLog;
+			}
+		);
+
+		$handles = [];
+		$this->arrangeRecordingFileService(
+			function (FileUpload $upload) use (&$handles): void {
+				$handles[] = [
+					'isStream' => is_resource($upload->content),
+					'at' => is_resource($upload->content) ? ftell($upload->content) : null,
+					'content' => is_resource($upload->content) ? stream_get_contents($upload->content) : $upload->content,
+					'handle' => $upload->content,
+				];
+			}
+		);
+
+		$this->runWritingFetchFile([]);
+
+		$this->assertIsString($sinkPath, 'the transport is handed a temp-file path');
+		$this->assertCount(1, $handles);
+		$this->assertTrue($handles[0]['isStream'], 'FileService receives the stream resource as its content');
+		$this->assertSame(0, $handles[0]['at'], 'the stream is rewound before it is handed over');
+		$this->assertSame($bytes, $handles[0]['content'], 'the complete, unmodified file content is stored');
+		$this->assertFalse(is_resource($handles[0]['handle']), 'the read handle is closed in the finally block');
+		$this->assertFileDoesNotExist($sinkPath, 'the temp file is removed afterwards');
+	}//end testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased()
+
+	/**
+	 * When FileService refuses the streamed file, the handle and the temp file are still
+	 * released: the failure leaks nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-temporary-stream-is-always-released
+	 */
+	public function testAFailedSaveStillReleasesTheStreamAndTheTempFile(): void {
+		$sinkPath = null;
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$sinkPath) {
+				$sinkPath = $this->sinkArgument($args);
+				file_put_contents((string)$sinkPath, 'MZ-refused-bytes');
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(['response' => ['body' => '', 'headers' => []]]);
+
+				return $callLog;
+			}
+		);
+
+		$handle = null;
+		$this->arrangeRecordingFileService(
+			function (FileUpload $upload) use (&$handle): void {
+				$handle = $upload->content;
+				throw new \RuntimeException('refused by the storage layer');
+			}
+		);
+
+		try {
+			$this->runWritingFetchFile([]);
+			$this->fail('the refusal must surface');
+		} catch (\Exception $exception) {
+			$this->assertStringContainsString('refused by the storage layer', $exception->getMessage());
+		}
+
+		$this->assertNotNull($handle, 'the save was attempted with the stream');
+		$this->assertFalse(is_resource($handle), 'the read handle is closed even though the save threw');
+		$this->assertFileDoesNotExist((string)$sinkPath, 'the temp file is removed even though the save threw');
+	}//end testAFailedSaveStillReleasesTheStreamAndTheTempFile()
+
+	/**
+	 * Endpoints listed in no particular order, under a cap smaller than the list, are each
+	 * dispatched once and each saved once: nothing is missed or fetched twice.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-unordered-source-still-produces-the-complete-file-set
+	 */
+	public function testAnUnorderedFileListIsFetchedAndSavedExactlyOnce(): void {
+		$this->arrangeAsyncFetchTransport();
+		$dispatchedEndpoints = [];
+		$this->callService->method('call')->willReturnCallback(
+			static fn () => throw new \LogicException('the multi-file path must not fall back to a blocking call')
+		);
+
+		$order = [7, 2, 5, 0, 6, 1, 4, 3];
+		$endpoints = array_map(static fn (int $n): string => '/attachment/' . $n, $order);
+
+		$method = new \ReflectionMethod(SynchronizationService::class, 'processMultipleFilesWithCleanup');
+		$method->setAccessible(true);
+		$method->invoke(
+			$this->service,
+			new FileFetchRequest(
+				source: ['_transient' => true, 'uuid' => 'source-uuid', 'location' => '', 'configuration' => ['maxConcurrentFetches' => 3]],
+				config: ['sourceConfiguration' => []],
+				endpoint: $endpoints,
+				objectId: '11111111-2222-3333-4444-555555555555',
+				ruleId: 0
+			)
+		);
+
+		$this->assertSame(count($order), $this->fetchRun['dispatched'], 'every listed file is dispatched exactly once');
+		$this->assertCount(count($order), $this->fetchRun['saved'], 'every fetched file is saved');
+		$this->assertSame(
+			$this->fetchRun['saved'],
+			array_values(array_unique($this->fetchRun['saved'])),
+			'no file is saved twice'
+		);
+		$this->assertCount(count($order), array_unique($this->fetchRun['sinkPaths']), 'each fetch streams into its own temp file');
+	}//end testAnUnorderedFileListIsFetchedAndSavedExactlyOnce()
 }//end class

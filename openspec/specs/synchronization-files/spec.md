@@ -32,6 +32,7 @@ save throws.
 - WHEN the save succeeds OR `FileService` throws during the save
 - THEN the temporary stream handle is closed (`fclose`) in a `finally` block
 - AND no temporary stream handle is leaked
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` and `tests/Unit/Service/SynchronizationServiceTest.php::testAFailedSaveStillReleasesTheStreamAndTheTempFile` (phpunit); the read handle is closed and the temp file removed after a save and after a refused save
 
 ### Requirement: Executable-file blocking SHALL be preserved on the streamed path
 
@@ -93,6 +94,7 @@ by `config['contentPath']` (for example zaaksysteem responses).
 - WHEN `fetchFile` retrieves and persists that file
 - THEN the existing string path decodes and saves the content unchanged
 - AND the behaviour is identical to before this change
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testABase64InJsonResponseIsDecodedAndSavedOnTheStringPath` (phpunit); no temp-file sink is opened and FileService receives the decoded bytes as a string, byte for byte
 
 ### Requirement: A single object's multiple files SHALL be fetched concurrently
 
@@ -219,3 +221,4 @@ carry missing-file or double-sync risk.
 - WHEN the object's files are fetched concurrently
 - THEN every referenced file is fetched and saved exactly once
 - AND no file is missed or fetched twice regardless of settle order
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testAnUnorderedFileListIsFetchedAndSavedExactlyOnce` (phpunit); eight endpoints listed out of order under a cap of 3 are each dispatched once and saved once, each into its own temp file
