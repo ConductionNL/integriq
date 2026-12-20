@@ -205,6 +205,18 @@ final class PersonalDataDetector implements ContentDetector {
 	];
 
 	/**
+	 * A detector.
+	 *
+	 * @param RegexHits $regex Turns pattern matches into hits.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
+	 */
+	public function __construct(
+		private readonly RegexHits $regex=new RegexHits(),
+	) {
+	}//end __construct()
+
+	/**
 	 * The personal data in a text.
 	 *
 	 * @param string $text The outbound text.
@@ -215,12 +227,12 @@ final class PersonalDataDetector implements ContentDetector {
 	 */
 	public function find(string $text): array {
 		return array_merge(
-			RegexHits::of(pattern: self::NINE_DIGITS, text: $text, type: 'bsn', group: 1, accept: self::isBsn(...)),
-			RegexHits::of(pattern: self::IBAN, text: $text, type: 'iban', group: 1, accept: self::isIban(...)),
-			RegexHits::of(pattern: self::EMAIL, text: $text, type: 'email', accept: self::isEmail(...)),
-			RegexHits::of(pattern: self::PHONE, text: $text, type: 'phone', group: 1, accept: self::isPhone(...)),
-			RegexHits::of(pattern: self::POSTCODE, text: $text, type: 'postcode_huisnummer', accept: self::isAddress(...)),
-			RegexHits::of(pattern: self::DATE, text: $text, type: 'birthdate', accept: self::isBirthdate(...)),
+			$this->regex->matches(pattern: self::NINE_DIGITS, text: $text, type: 'bsn', group: 1, accept: $this->isBsn(...)),
+			$this->regex->matches(pattern: self::IBAN, text: $text, type: 'iban', group: 1, accept: self::isIban(...)),
+			$this->regex->matches(pattern: self::EMAIL, text: $text, type: 'email', accept: self::isEmail(...)),
+			$this->regex->matches(pattern: self::PHONE, text: $text, type: 'phone', group: 1, accept: $this->isPhone(...)),
+			$this->regex->matches(pattern: self::POSTCODE, text: $text, type: 'postcode_huisnummer', accept: self::isAddress(...)),
+			$this->regex->matches(pattern: self::DATE, text: $text, type: 'birthdate', accept: $this->isBirthdate(...)),
 		);
 	}//end find()
 
@@ -255,17 +267,19 @@ final class PersonalDataDetector implements ContentDetector {
 	 *
 	 * @return bool
 	 */
-	private static function isBsn(string $digits, int $at, string $text): bool {
+	private function isBsn(string $digits, int $at, string $text): bool {
 		if (self::elfproef(digits: $digits) === false || count(array_unique(str_split($digits))) === 1) {
 			return false;
 		}
 
 		$before = strtolower(substr($text, max(0, ($at - 30)), min(30, $at)));
-		if (self::containsAny(haystack: $before, needles: self::BSN_POSITIVE) === true) {
+		if ($this->regex->containsAny(haystack: $before, needles: self::BSN_POSITIVE) === true) {
 			return true;
 		}
 
-		return self::bsnShapeHolds(digits: $digits, at: $at, text: $text) && self::containsAny(haystack: $before, needles: self::BSN_NEGATIVE) === false;
+		$negative = $this->regex->containsAny(haystack: $before, needles: self::BSN_NEGATIVE);
+
+		return $this->bsnShapeHolds(digits: $digits, at: $at, text: $text) && $negative === false;
 	}//end isBsn()
 
 	/**
@@ -278,11 +292,11 @@ final class PersonalDataDetector implements ContentDetector {
 	 *
 	 * @return bool
 	 */
-	private static function bsnShapeHolds(string $digits, int $at, string $text): bool {
-		$token = RegexHits::tokenAround(text: $text, start: $at, end: ($at + 9));
+	private function bsnShapeHolds(string $digits, int $at, string $text): bool {
+		$token = $this->regex->tokenAround(text: $text, start: $at, end: ($at + 9));
 		$prev  = substr($text, max(0, ($at - 1)), min(1, $at));
 		$next  = substr($text, ($at + 9), 2);
-		if (self::containsAny(haystack: $token, needles: ['://', '@', 'www.', '/', '_']) === true || ctype_alpha($prev) === true) {
+		if ($this->regex->containsAny(haystack: $token, needles: ['://', '@', 'www.', '/', '_']) === true || ctype_alpha($prev) === true) {
 			return false;
 		}
 
@@ -358,19 +372,21 @@ final class PersonalDataDetector implements ContentDetector {
 	 *
 	 * @return bool
 	 */
-	private static function isPhone(string $raw, int $at, string $text): bool {
-		$token = RegexHits::tokenAround(text: $text, start: $at, end: ($at + strlen($raw)));
+	private function isPhone(string $raw, int $at, string $text): bool {
+		$token = $this->regex->tokenAround(text: $text, start: $at, end: ($at + strlen($raw)));
 		if (preg_match('/\d\.\d+\.\d/', $raw) === 1 || preg_match(self::YEAR_TOKEN, $raw) === 1 || preg_match(self::DATE, $raw) === 1) {
 			return false;
 		}
 
 		$national = self::nationalPhone(raw: $raw);
 		$before   = strtolower(substr($text, max(0, ($at - 25)), min(25, $at)));
-		if ($national === null || self::containsAny(haystack: $token, needles: ['://', 'www.', '/', '_']) === true) {
+		if ($national === null || $this->regex->containsAny(haystack: $token, needles: ['://', 'www.', '/', '_']) === true) {
 			return false;
 		}
 
-		return self::strongPhone(raw: $raw, national: $national) === true && self::containsAny(haystack: $before, needles: self::PHONE_NEGATIVE) === false;
+		$negative = $this->regex->containsAny(haystack: $before, needles: self::PHONE_NEGATIVE);
+
+		return self::strongPhone(raw: $raw, national: $national) === true && $negative === false;
 	}//end isPhone()
 
 	/**
@@ -457,27 +473,9 @@ final class PersonalDataDetector implements ContentDetector {
 	 *
 	 * @return bool
 	 */
-	private static function isBirthdate(string $date, int $at, string $text): bool {
+	private function isBirthdate(string $date, int $at, string $text): bool {
 		$window = strtolower(substr($text, max(0, ($at - 60)), (min(60, $at) + strlen($date) + 60)));
 
-		return self::containsAny(haystack: $window, needles: self::PERSON_CONTEXT);
+		return $this->regex->containsAny(haystack: $window, needles: self::PERSON_CONTEXT);
 	}//end isBirthdate()
-
-	/**
-	 * Whether a haystack contains one of the needles.
-	 *
-	 * @param string       $haystack The text.
-	 * @param list<string> $needles  The needles.
-	 *
-	 * @return bool
-	 */
-	private static function containsAny(string $haystack, array $needles): bool {
-		foreach ($needles as $needle) {
-			if (str_contains($haystack, $needle) === true) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end containsAny()
 }//end class

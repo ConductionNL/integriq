@@ -34,6 +34,18 @@ final class KeyMaterialDetector implements ContentDetector {
 	private const DER = '/(?<![A-Za-z0-9+\/])MI[A-Za-z0-9+\/]{150,}={0,2}/';
 
 	/**
+	 * A detector.
+	 *
+	 * @param RegexHits $regex Turns pattern matches into hits.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
+	 */
+	public function __construct(
+		private readonly RegexHits $regex=new RegexHits(),
+	) {
+	}//end __construct()
+
+	/**
 	 * The key material in a text.
 	 *
 	 * @param string $text The outbound text.
@@ -49,9 +61,9 @@ final class KeyMaterialDetector implements ContentDetector {
 			$hits[] = new ContentHit(type: self::pemType(label: $match[1][0]), start: $match[0][1], end: ($match[0][1] + strlen($match[0][0])));
 		}
 
-		$ssh = RegexHits::of(pattern: self::SSH, text: $text, type: 'ssh_key');
+		$ssh = $this->regex->matches(pattern: self::SSH, text: $text, type: 'ssh_key');
 
-		return array_merge($hits, $ssh, RegexHits::of(pattern: self::DER, text: $text, type: 'der_blob'));
+		return array_merge($hits, $ssh, $this->regex->matches(pattern: self::DER, text: $text, type: 'der_blob'));
 	}//end find()
 
 	/**

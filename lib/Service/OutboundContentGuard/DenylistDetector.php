@@ -32,11 +32,13 @@ final class DenylistDetector implements ContentDetector {
 	 * A detector over the source's entries, read on every check.
 	 *
 	 * @param DenylistSource $source Where the administrator keeps the names.
+	 * @param RegexHits      $regex  Turns pattern matches into hits.
 	 *
 	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function __construct(
 		private readonly DenylistSource $source,
+		private readonly RegexHits $regex=new RegexHits(),
 	) {
 	}//end __construct()
 
@@ -52,7 +54,7 @@ final class DenylistDetector implements ContentDetector {
 	public function find(string $text): array {
 		$hits = [];
 		foreach (self::byType(entries: $this->source->entries()) as $type => $names) {
-			$hits[] = RegexHits::of(pattern: self::pattern(names: $names), text: $text, type: $type);
+			$hits[] = $this->regex->matches(pattern: self::pattern(names: $names), text: $text, type: $type);
 		}
 
 		return array_merge(...$hits);

@@ -220,73 +220,15 @@ final class IssueSyncState {
 	}//end record()
 
 	/**
-	 * Record that the issue was created from this case, the moment the tracker answers the create
-	 * and before the case is saved with its link. The inbound leg reads it so the issue's own
-	 * `opened` webhook, arriving between the two, does not become a second case.
+	 * The links between published cases and the issues created from them (REQ-ITS-010).
 	 *
-	 * @param string                $reference The new issue's reference.
-	 * @param string                $caseId    The published case.
-	 * @param array<string, mixed>  $issue     The new issue's repository, number and URL, kept under the case id.
-	 *
-	 * @return void
+	 * @return PublishedLinks
 	 *
 	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
-	public function recordPublishedCase(string $reference, string $caseId, array $issue=[]): void {
-		$this->appConfig->setValueString(AppIdentity::APP_ID, self::PUBLISHED_CASE_PREFIX.sha1($reference), $caseId, lazy: true);
-		if ($issue !== []) {
-			$this->appConfig->setValueString(
-				AppIdentity::APP_ID,
-				self::CASE_ISSUE_PREFIX.sha1($caseId),
-				(string) json_encode(['reference' => $reference] + $issue),
-				lazy: true
-			);
-		}
-	}//end recordPublishedCase()
-
-	/**
-	 * The issue a case was already published as, or null: the reference, repository, number and URL
-	 * recorded the moment the tracker answered the create.
-	 *
-	 * @param string $caseId The case.
-	 *
-	 * @return array{reference: string, repository: string, number: int, url: string}|null
-	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
-	 */
-	public function publishedIssueOf(string $caseId): ?array {
-		$raw  = $this->appConfig->getValueString(AppIdentity::APP_ID, self::CASE_ISSUE_PREFIX.sha1($caseId), '', lazy: true);
-		$data = json_decode($raw, true);
-		if (is_array($data) === false || is_string($data['reference'] ?? null) === false || is_numeric($data['number'] ?? null) === false) {
-			return null;
-		}
-
-		return [
-			'reference'  => $data['reference'],
-			'repository' => (string) ($data['repository'] ?? ''),
-			'number'     => (int) $data['number'],
-			'url'        => (string) ($data['url'] ?? ''),
-		];
-	}//end publishedIssueOf()
-
-	/**
-	 * The case an issue was published from, or null for an issue the sync did not create.
-	 *
-	 * @param string $reference The issue reference.
-	 *
-	 * @return string|null The case id.
-	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
-	 */
-	public function publishedCase(string $reference): ?string {
-		$caseId = $this->appConfig->getValueString(AppIdentity::APP_ID, self::PUBLISHED_CASE_PREFIX.sha1($reference), '', lazy: true);
-
-		if ($caseId === '') {
-			return null;
-		}
-
-		return $caseId;
-	}//end publishedCase()
+	public function published(): PublishedLinks {
+		return new PublishedLinks(appConfig: $this->appConfig);
+	}//end published()
 
 	/**
 	 * Put a lost value on the case's audit trail.

@@ -62,6 +62,18 @@ final class SecretDetector implements ContentDetector {
 	private const TOKEN = '/(?<![A-Za-z0-9+\/_=-])[A-Za-z0-9+\/_=-]{32,}(?![A-Za-z0-9+\/_=-])/';
 
 	/**
+	 * A detector.
+	 *
+	 * @param RegexHits $regex Turns pattern matches into hits.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
+	 */
+	public function __construct(
+		private readonly RegexHits $regex=new RegexHits(),
+	) {
+	}//end __construct()
+
+	/**
 	 * The secrets in a text.
 	 *
 	 * @param string $text The outbound text.
@@ -73,15 +85,15 @@ final class SecretDetector implements ContentDetector {
 	public function find(string $text): array {
 		$hits = [];
 		foreach (self::PROVIDER_TOKENS as $provider => $pattern) {
-			$hits[] = RegexHits::of(pattern: $pattern, text: $text, type: 'secret:'.$provider);
+			$hits[] = $this->regex->matches(pattern: $pattern, text: $text, type: 'secret:'.$provider);
 		}
 
-		$hits[] = RegexHits::of(pattern: self::CONNECTION_URL, text: $text, type: 'connection_string');
-		$hits[] = RegexHits::of(pattern: self::CONNECTION_KV, text: $text, type: 'connection_string');
-		$hits[] = RegexHits::of(pattern: self::BASIC_AUTH_URL, text: $text, type: 'basic_auth_url');
-		$hits[] = RegexHits::of(pattern: self::JWT, text: $text, type: 'jwt');
-		$hits[] = self::assignments(text: $text);
-		$hits[] = RegexHits::of(pattern: self::TOKEN, text: $text, type: 'high_entropy_token', accept: self::looksLikeToken(...));
+		$hits[] = $this->regex->matches(pattern: self::CONNECTION_URL, text: $text, type: 'connection_string');
+		$hits[] = $this->regex->matches(pattern: self::CONNECTION_KV, text: $text, type: 'connection_string');
+		$hits[] = $this->regex->matches(pattern: self::BASIC_AUTH_URL, text: $text, type: 'basic_auth_url');
+		$hits[] = $this->regex->matches(pattern: self::JWT, text: $text, type: 'jwt');
+		$hits[] = $this->assignments(text: $text);
+		$hits[] = $this->regex->matches(pattern: self::TOKEN, text: $text, type: 'high_entropy_token', accept: self::looksLikeToken(...));
 
 		return array_merge(...$hits);
 	}//end find()
@@ -93,12 +105,12 @@ final class SecretDetector implements ContentDetector {
 	 *
 	 * @return list<ContentHit>
 	 */
-	private static function assignments(string $text): array {
+	private function assignments(string $text): array {
 		$pattern = '/\b(?:'.self::SECRET_WORDS.')\b\s*(?:is\s*)?[:=]\s*["\'`]?([^\s"\'`<>,;]{4,200})/i';
 
 		$accept  = static fn (string $value): bool => preg_match(self::PLACEHOLDER, $value) !== 1;
 
-		return RegexHits::of(pattern: $pattern, text: $text, type: 'password', group: 1, accept: $accept);
+		return $this->regex->matches(pattern: $pattern, text: $text, type: 'password', group: 1, accept: $accept);
 	}//end assignments()
 
 	/**

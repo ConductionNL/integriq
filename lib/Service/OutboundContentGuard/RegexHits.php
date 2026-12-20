@@ -40,7 +40,7 @@ final class RegexHits {
 	 *
 	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
-	public static function of(string $pattern, string $text, string $type, int $group=0, ?callable $accept=null): array {
+	public function matches(string $pattern, string $text, string $type, int $group=0, ?callable $accept=null): array {
 		$hits = [];
 		preg_match_all($pattern, $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
 		foreach ($matches as $match) {
@@ -53,7 +53,7 @@ final class RegexHits {
 		}
 
 		return $hits;
-	}//end of()
+	}//end matches()
 
 	/**
 	 * The whitespace-delimited token around a span, for context checks.
@@ -66,7 +66,7 @@ final class RegexHits {
 	 *
 	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
-	public static function tokenAround(string $text, int $start, int $end): string {
+	public function tokenAround(string $text, int $start, int $end): string {
 		$before = substr($text, 0, $start);
 		$space  = strrpos($before, ' ');
 		$break  = strrpos($before, "\n");
@@ -79,4 +79,24 @@ final class RegexHits {
 
 		return substr($text, $left, ($end + $right - $left));
 	}//end tokenAround()
+
+	/**
+	 * Whether a haystack contains one of the needles.
+	 *
+	 * @param string       $haystack The text.
+	 * @param list<string> $needles  The needles.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 */
+	public function containsAny(string $haystack, array $needles): bool {
+		foreach ($needles as $needle) {
+			if (str_contains($haystack, $needle) === true) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end containsAny()
 }//end class

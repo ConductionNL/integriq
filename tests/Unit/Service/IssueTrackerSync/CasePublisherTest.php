@@ -140,7 +140,7 @@ final class CasePublisherTest extends TestCase {
 		$this->assertSame(expected: ['bug'], actual: $json['labels']);
 		$this->assertStringContainsString(needle: 'Imported from EX-1.', haystack: $json['body']);
 		$this->assertNotSame(expected: [], actual: $this->stateValues, message: 'the hashes of what was written are recorded');
-		$this->assertSame(expected: 'c-1', actual: $this->syncState(values: $this->stateValues)->publishedCase(reference: 'github:example-org/example-repo#7'), message: 'the issue is tied to its case before the link is saved');
+		$this->assertSame(expected: 'c-1', actual: $this->syncState(values: $this->stateValues)->published()->caseOf(reference: 'github:example-org/example-repo#7'), message: 'the issue is tied to its case before the link is saved');
 
 		$again = $this->publisher()->publish(target: $this->target(), candidate: self::candidate(values: ['reference' => $outcome['reference']]));
 		$this->assertSame(expected: [CasePublisher::SKIPPED, 'already linked'], actual: [$again['outcome'], $again['reason']]);

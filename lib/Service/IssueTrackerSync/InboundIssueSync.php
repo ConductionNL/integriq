@@ -131,7 +131,7 @@ final class InboundIssueSync {
 
 		$reference = $this->mapper->referenceFor(adapter: $config->adapter, issue: $issue);
 		$existing  = $this->store->findByReference(config: $config, reference: $reference);
-		$published = $this->state->publishedCase(reference: $reference);
+		$published = $this->state->published()->caseOf(reference: $reference);
 		if ($existing === null && $published !== null) {
 			// The sync created this issue from a case whose link is still being saved (REQ-ITS-010):
 			// the case exists, so a second one is never created; a comment still lands on it as a note.
