@@ -167,12 +167,14 @@ registers via `RegisterMapper::findAll()`.
 - GIVEN a valid `inputObject`, `mapping`, a resolvable `schema` id, and `validation` true
 - WHEN `test()` runs with OpenRegister installed
 - THEN the response includes the mapped `resultObject`, `isValid`, and any `validationErrors`
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testAnInvalidResultReportsTheSchemaErrors` (phpunit); with a schema and validation true the answer carries the mapped resultObject, isValid false and the schema's validationErrors
 
 #### Scenario: Persist requires OpenRegister and an object field
 
 - GIVEN OpenRegister is not installed, OR the `object` field is missing
 - WHEN `saveObject()` runs
 - THEN it returns HTTP 412 (no OpenRegister) or HTTP 400 (missing object) respectively
+- @e2e exclude covered by `tests/Unit/Controller/MappingsControllerTest.php::testSaveObjectWithoutOpenRegisterIs412` and `tests/Unit/Controller/MappingsControllerTest.php::testSaveObjectWithoutAnObjectIs400` (phpunit); 412 'OpenRegister is not installed' and 400 'Missing required `object` field'
 
 ### Requirement: Compile request filters into search queries and merge facets (REQ-005)
 
