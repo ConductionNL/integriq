@@ -557,6 +557,7 @@ rule types already establish.
 - **WHEN** the pipeline reaches that rule
 - **THEN** `FlowRunnerService::run()` is NOT called
 - **AND** the pipeline proceeds to the next rule as normal
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAFlowRulesConditionsGateWhetherTheFlowRuns` (phpunit); a flow rule whose condition is false never reaches the engine runner and the next flow rule in the pipeline still runs
 
 #### Scenario: an anonymous call starts no flow run
 

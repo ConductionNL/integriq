@@ -527,6 +527,67 @@ class EndpointServiceTest extends TestCase {
 	}//end testProcessFlowRuleRunsAndReturnsDataUnmodified()
 
 	/**
+	 * A `flow` rule whose condition is false for this request never asks the
+	 * engine, and the pipeline goes on to the next rule, which does run.
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-a-flow-rules-conditions-gate-whether-the-flow-runs
+	 *
+	 * @return void
+	 */
+	public function testAFlowRulesConditionsGateWhetherTheFlowRuns(): void {
+		$consumer = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'Planning'], 'consumer-1');
+		$this->authService->method('getResolvedConsumer')->willReturn($consumer);
+
+		$gated = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['order' => 20, 'name' => 'Gated flow', 'type' => 'flow', 'timing' => 'before', 'conditions' => ['==' => [1, 2]], 'configuration' => ['flow' => 'flow-gated']],
+			'rule-gated'
+		);
+		$next = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['order' => 30, 'name' => 'Next flow', 'type' => 'flow', 'timing' => 'before', 'configuration' => ['flow' => 'flow-next']],
+			'rule-next'
+		);
+		$this->orObjectService->method('find')->willReturnCallback(
+			static function (string $id, ...$rest) use ($gated, $next) {
+				unset($rest);
+				return match ($id) {
+					'rule-gated' => $gated,
+					'rule-next' => $next,
+					default => null,
+				};
+			}
+		);
+
+		$ran = [];
+		$this->engineFlowRunner->method('run')->willReturnCallback(
+			function (string $flowId) use (&$ran): array {
+				$ran[] = $flowId;
+				return ['status' => 200, 'data' => ['status' => 'completed']];
+			}
+		);
+
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'ep', 'rules' => ['rule-gated', 'rule-next']], 'endpoint-flow-gate');
+		$method = new \ReflectionMethod(EndpointService::class, 'processRules');
+		$method->setAccessible(true);
+		$method->invoke(
+			$this->service,
+			$endpoint,
+			$this->createMock(\OCP\IRequest::class),
+			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'POST', 'body' => []],
+			'before',
+			null,
+			new \OCA\Integriq\Service\Helper\FlowToken(),
+			null,
+			null,
+			false
+		);
+
+		$this->assertSame(['flow-next'], $ran, 'The gated flow never runs; the next rule still does.');
+
+	}//end testAFlowRulesConditionsGateWhetherTheFlowRuns()
+
+	/**
 	 * An anonymous call to an endpoint with a `flow` rule is refused with a 401
 	 * and the engine is never asked, so no run starts (rule-pipeline REQ-RULE-009;
 	 * buildiq REQ-BQTR-003 'a call without the key does nothing').
