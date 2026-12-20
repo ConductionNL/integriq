@@ -33,6 +33,17 @@ namespace OCA\Integriq\Service\JiraTempoSync;
  */
 final class JiraCaseTypes {
 	/**
+	 * The status per Jira status category most profiles share.
+	 *
+	 * @var array<string, string>
+	 */
+	private const BY_CATEGORY = [
+		'new' => 'Nieuw',
+		'indeterminate' => 'In behandeling',
+		'done' => 'Gesloten',
+	];
+
+	/**
 	 * Profile slug => case type id, statuses, properties, results, status routing and closed results.
 	 *
 	 * @var array<string, array<string, mixed>>
@@ -78,11 +89,7 @@ final class JiraCaseTypes {
 				'Opgelost' => '24e20c33-52fe-5ba4-84eb-bc4f03f8318e',
 				'Geen actie nodig' => 'e4f1900d-9723-552e-a940-679285093d04',
 			],
-			'byCategory' => [
-				'new' => 'Nieuw',
-				'indeterminate' => 'In behandeling',
-				'done' => 'Gesloten',
-			],
+			'byCategory' => self::BY_CATEGORY,
 			'byName' => [
 				'refinement' => 'Refinement',
 				'selected for development' => 'Opgepakt',
@@ -116,11 +123,7 @@ final class JiraCaseTypes {
 				'Opgelost' => 'd7d80b3a-d851-59e0-a899-ffec9af01171',
 				'Geen actie nodig' => '6ae1f731-d1d1-51ad-af27-ca4b5b5da7dd',
 			],
-			'byCategory' => [
-				'new' => 'Nieuw',
-				'indeterminate' => 'In behandeling',
-				'done' => 'Gesloten',
-			],
+			'byCategory' => self::BY_CATEGORY,
 			'byName' => [],
 			'closedResults' => ['Opgelost', 'Geen actie nodig'],
 		],
@@ -149,11 +152,7 @@ final class JiraCaseTypes {
 				'Opgelost' => '1d56e5a3-f080-5c1b-aa9e-6a0a346b9bc6',
 				'Geen actie nodig' => '5dc48830-0f64-5774-a965-75a652a24e56',
 			],
-			'byCategory' => [
-				'new' => 'Nieuw',
-				'indeterminate' => 'In behandeling',
-				'done' => 'Gesloten',
-			],
+			'byCategory' => self::BY_CATEGORY,
 			'byName' => [
 				'beoordelen' => 'In review',
 				'review' => 'In review',
@@ -224,11 +223,7 @@ final class JiraCaseTypes {
 				'Afgehandeld' => 'abe61a07-a212-549f-8815-593741239311',
 				'Geaccepteerd risico' => '5e16875c-f94e-5ab4-97ea-1eba90a0cafd',
 			],
-			'byCategory' => [
-				'new' => 'Nieuw',
-				'indeterminate' => 'In behandeling',
-				'done' => 'Gesloten',
-			],
+			'byCategory' => self::BY_CATEGORY,
 			'byName' => [],
 			'closedResults' => ['Afgehandeld', 'Geaccepteerd risico'],
 		],

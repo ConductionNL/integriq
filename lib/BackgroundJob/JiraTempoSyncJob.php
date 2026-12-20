@@ -74,10 +74,9 @@ class JiraTempoSyncJob extends TimedJob {
 	) {
 		parent::__construct(time: $time);
 
-		$this->setInterval(seconds: self::INTERVAL);
-
 		// Two runs at once would read the same window twice.
 		$this->setAllowParallelRuns(allow: false);
+		$this->setInterval(seconds: self::INTERVAL);
 
 	}//end __construct()
 
@@ -93,35 +92,33 @@ class JiraTempoSyncJob extends TimedJob {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function run(mixed $argument): void {
-		try {
-			$registration = $this->webhook?->ensure();
-			if ($registration !== null) {
-				$this->logger->info('jira-tempo-sync.webhook.registration', $registration);
+		$registrations = ['jira-tempo-sync.webhook.registration' => $this->webhook, 'jira-tempo-sync.tempo-webhook.registration' => $this->tempoWebhook];
+		foreach ($registrations as $event => $registration) {
+			$outcome = $this->guarded(event: $event, step: fn (): array|null => $registration?->ensure());
+			if (is_array($outcome) === true) {
+				$this->logger->info($event, $outcome);
 			}
-		} catch (Throwable $e) {
-			$this->logger->error('jira-tempo-sync.webhook.registration.failed', ['exception' => get_class($e)]);
 		}
 
-		try {
-			$tempo = $this->tempoWebhook?->ensure();
-			if ($tempo !== null) {
-				$this->logger->info('jira-tempo-sync.tempo-webhook.registration', $tempo);
-			}
-		} catch (Throwable $e) {
-			$this->logger->error('jira-tempo-sync.tempo-webhook.registration.failed', ['exception' => get_class($e)]);
-		}
-
-		try {
-			$this->run->run();
-		} catch (Throwable $e) {
-			$this->logger->error('jira-tempo-sync.run.failed', ['exception' => get_class($e)]);
-		}
-
-		try {
-			$this->crm?->run();
-		} catch (Throwable $e) {
-			$this->logger->error('jira-tempo-sync.crm.failed', ['exception' => get_class($e)]);
-		}
-
+		$this->guarded(event: 'jira-tempo-sync.run', step: fn (): array => $this->run->run());
+		$this->guarded(event: 'jira-tempo-sync.crm', step: fn (): array|null => $this->crm?->run());
 	}//end run()
+
+	/**
+	 * Run one step; a failure is logged under `<event>.failed` (the exception's
+	 * class only) so the next step still runs.
+	 *
+	 * @param string   $event The log event.
+	 * @param callable $step  The step.
+	 *
+	 * @return mixed The step's answer, null when it failed.
+	 */
+	private function guarded(string $event, callable $step): mixed {
+		try {
+			return $step();
+		} catch (Throwable $e) {
+			$this->logger->error($event.'.failed', ['exception' => get_class($e)]);
+			return null;
+		}
+	}//end guarded()
 }//end class

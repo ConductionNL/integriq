@@ -69,13 +69,12 @@ final class JiraWebhookController extends Controller {
 	#[PublicPage]
 	#[AnonRateLimit(limit: 300, period: 60)]
 	public function receive(): JSONResponse {
-		$answer = $this->receiver->receive(
-			body: $this->rawBody->read(),
-			headers: [
-				'X-Hub-Signature'                => (string) $this->request->getHeader('X-Hub-Signature'),
-				'X-Atlassian-Webhook-Identifier' => (string) $this->request->getHeader('X-Atlassian-Webhook-Identifier'),
-			]
-		);
+		$headers = [];
+		foreach (['X-Hub-Signature', 'X-Atlassian-Webhook-Identifier'] as $name) {
+			$headers[$name] = (string) $this->request->getHeader($name);
+		}
+
+		$answer = $this->receiver->receive(body: $this->rawBody->read(), headers: $headers);
 
 		return new JSONResponse(['outcome' => $answer['outcome']], $answer['status']);
 	}//end receive()

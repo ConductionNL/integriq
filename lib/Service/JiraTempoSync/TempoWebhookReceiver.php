@@ -44,16 +44,16 @@ final class TempoWebhookReceiver {
 	 * Constructor.
 	 *
 	 * @param SyncSettings          $settings   The sync settings.
-	 * @param JiraWebhookSecret     $secrets    Resolves the shared secret from the broker.
 	 * @param JiraWebhookDeliveries $deliveries Remembers handled event ids.
+	 * @param JiraWebhookSecret     $secrets    Resolves the shared secret from the broker.
 	 * @param SourceReader          $reader     Reads Tempo and Jira.
 	 * @param ObjectUpserter        $upserter   Writes the time entries and leave.
 	 * @param LoggerInterface       $logger     Logs outcomes, never values.
 	 */
 	public function __construct(
 		private readonly SyncSettings $settings,
-		private readonly JiraWebhookSecret $secrets,
 		private readonly JiraWebhookDeliveries $deliveries,
+		private readonly JiraWebhookSecret $secrets,
 		private readonly SourceReader $reader,
 		private readonly ObjectUpserter $upserter,
 		private readonly LoggerInterface $logger,
