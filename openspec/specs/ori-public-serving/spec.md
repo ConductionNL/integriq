@@ -32,6 +32,7 @@ decidesk's current `#[PublicPage]` posture.
 - **WHEN** an anonymous caller sends `GET /api/ori/v1/events`
 - **THEN** the request is dispatched and a 200 response is returned
 - **AND** no authentication challenge (401) is issued
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testElevenAnonymousEndpointsCarryOriControllersFilters` (phpunit; the events endpoint carries only mapping rules, no authentication rule, so no challenge is issued) and `tests/Unit/Service/OriPublicEndpointsTest.php::testTheEventsListReachesDecidiqsMeetingsAndOnlyPublishedOnes` (phpunit; the list is dispatched to decidiq's meetings and answers 200)
 
 #### Scenario: Unknown resource slug returns 404
 
@@ -39,6 +40,7 @@ decidesk's current `#[PublicPage]` posture.
 - **WHEN** the path/method is resolved against the registered Endpoints
 - **THEN** the response is HTTP 404 (no matching Endpoint), matching
   `endpoint-runtime` REQ-EP-001's generic "no matching endpoint" behaviour
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testAnUnknownOriResourceSlugAnswers404` (phpunit); the GET on an unknown ORI slug finds no endpoint and answers the generic 404 problem, nothing is served
 
 ### Requirement: Fixed per-resource filter injection (REQ-ORIPUB-002)
 

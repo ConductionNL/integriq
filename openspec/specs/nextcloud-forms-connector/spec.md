@@ -44,6 +44,7 @@ attempting any HTTP call to a Forms endpoint.
 - **AND** `retryCount` remains `0` (a config error, not a transient
   failure — mirrors `events-cloudevents` REQ-008's unrecognised-`kind`
   posture)
+- @e2e exclude covered by `tests/Unit/Service/EventServiceMappingActionTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit, case `forms-disabled`: the message is saved `status: failed` with the adapter's error and no `retryCount` increment, no call is made) and `tests/Unit/Service/Forms/FormsSyncAdapterTest.php::testAssertEnabledThrowsWhenDisabled` (phpunit; the error reads 'The Forms app is not enabled'); backend dispatch with no browser surface
 
 ### Requirement: Nextcloud Form as a synchronization source (REQ-002)
 

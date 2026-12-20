@@ -120,6 +120,7 @@ fails internally.
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message
 - WHEN received
 - THEN the endpoint SHALL still respond `{received: true}` and log the unresolved reference
+- @e2e exclude covered by `tests/Unit/Service/VerzuimloketServiceTest.php::testAnUnresolvedKenmerkIsLoggedAndTheRetourIsStillReceived` (phpunit) and `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAVerifiedDeliveryIsStored` (phpunit, data set `verzuimloket retour`); an unresolved kenmerk is logged with the kenmerk and the retour is received without an exception, and a verified delivery whose service call returns answers 200 `{received: true}`
 
 ### Requirement: REQ-005: Per-message audit persistence and isolated retry
 
