@@ -68,6 +68,7 @@ entry.
 - **GIVEN** `POST /api/jobs/{id}/run` is called by an admin
 - **WHEN** the job completes
 - **THEN** the response includes the resulting `job_log` entry
+- @e2e exclude covered by `tests/Unit/Controller/JobsControllerTest.php::testTheJobRunsWithTheForceFlag` (phpunit); run (and test) executes the job once and answers 200 with the resulting job_log entry as the body
 
 ### Requirement: Job dry-run (test mode) (REQ-JOB-002)
 

@@ -242,6 +242,8 @@ class JobsControllerTest extends TestCase {
 	 * @param array<string, mixed> $params The request parameters.
 	 * @param bool                 $force  The expected force flag.
 	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-run-on-demand-returns-the-resulting-log
+	 *
 	 * @return void
 	 */
 	#[DataProvider('forceFlags')]
