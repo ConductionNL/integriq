@@ -36,8 +36,9 @@ use Throwable;
  * Then the issue is read again through the Jira API (`id = <issueId>`), mapped
  * exactly as the polled sync maps it, and upserted. A deleted issue marks its
  * case `removed-in-jira` through the reconcile's payload; nothing is deleted.
- * Comment notes are left to the cursor-based pass: notes have no idempotency
- * key yet, so posting them here as well would post them twice.
+ * A comment delivery also posts the issue's comments that have no note on
+ * the case yet (CaseNotes::syncMissing, keyed on the note's message), so the
+ * polled pass and the webhook never post one comment twice.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
  */
@@ -51,6 +52,7 @@ final class JiraWebhookReceiver {
 	 * @param SourceReader          $reader     Reads Jira through the brokered source.
 	 * @param ObjectUpserter        $upserter   Writes the case.
 	 * @param JiraCaseRemoval       $removal    Marks the case of a deleted issue.
+	 * @param CaseNotes             $notes      Posts the comments without a note.
 	 * @param LoggerInterface       $logger     Logs outcomes, never values.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
@@ -62,6 +64,7 @@ final class JiraWebhookReceiver {
 		private readonly SourceReader $reader,
 		private readonly ObjectUpserter $upserter,
 		private readonly JiraCaseRemoval $removal,
+		private readonly CaseNotes $notes,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
@@ -127,7 +130,7 @@ final class JiraWebhookReceiver {
 			return $this->removed(settings: $settings, issueId: $event->issueId, dryRun: $dryRun);
 		}
 
-		return $this->reread(settings: $settings, issueId: $event->issueId, dryRun: $dryRun);
+		return $this->reread(settings: $settings, issueId: $event->issueId, dryRun: $dryRun, comments: ($event->kind === 'comment'));
 	}//end answer()
 
 	/**
@@ -136,10 +139,11 @@ final class JiraWebhookReceiver {
 	 * @param array<string, mixed> $settings The sync settings.
 	 * @param string               $issueId  The numeric issue id.
 	 * @param bool                 $dryRun   Count only.
+	 * @param bool                 $comments Also post the comments without a note.
 	 *
 	 * @return array{status: int, outcome: string} The HTTP status and the outcome.
 	 */
-	private function reread(array $settings, string $issueId, bool $dryRun): array {
+	private function reread(array $settings, string $issueId, bool $dryRun, bool $comments): array {
 		$read = (new JiraIssuePager(reader: $this->reader, maxPages: 1))->fetch(jql: 'id = ' . $issueId, fields: [], cursor: null);
 		if ($read->complete === false) {
 			return ['status' => 503, 'outcome' => 'jira-unreadable'];
@@ -162,7 +166,23 @@ final class JiraWebhookReceiver {
 			userMap: (array) $settings['userMap']
 		);
 
-		return $this->write(target: (array) $settings['cases'], payload: $case, dryRun: $dryRun);
+		$answer = $this->write(target: (array) $settings['cases'], payload: $case, dryRun: $dryRun);
+		if ($comments === false || $answer['status'] !== 200) {
+			return $answer;
+		}
+
+		$posted = $this->notes->syncMissing(
+			issue: $issue,
+			caseUuid: (string) $case['@self']['id'],
+			userMap: (array) $settings['userMap'],
+			dryRun: $dryRun
+		);
+		if ($posted['failed'] > 0) {
+			$this->logger->warning('jira-tempo-sync.webhook.notes.failed', ['failed' => $posted['failed']]);
+			return ['status' => 200, 'outcome' => 'notes-failed'];
+		}
+
+		return $answer;
 	}//end reread()
 
 	/**

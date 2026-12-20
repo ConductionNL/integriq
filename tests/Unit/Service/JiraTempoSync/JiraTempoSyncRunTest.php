@@ -334,6 +334,17 @@ class JiraTempoSyncRunTest extends TestCase {
 			public function post(string $caseUuid, string $message, ?string $userId): void {
 				$this->posted->append([$caseUuid, $message, $userId]);
 			}//end post()
+
+			/**
+			 * No notes are read in the polled pass.
+			 *
+			 * @param string $caseUuid The case.
+			 *
+			 * @return list<string> The messages.
+			 */
+			public function messages(string $caseUuid): ?array {
+				return [];
+			}//end messages()
 		};
 
 		return new JiraTempoSyncRun(

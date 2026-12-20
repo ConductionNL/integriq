@@ -40,4 +40,19 @@ interface NoteSink {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
 	public function post(string $caseUuid, string $message, ?string $userId): void;
+
+	/**
+	 * The messages of the notes already on the case, oldest first.
+	 *
+	 * The idempotency key of a Jira comment note: a comment whose message is
+	 * already on the case (counted, so two equal comments need two notes) is not
+	 * posted again.
+	 *
+	 * @param string $caseUuid The case.
+	 *
+	 * @return list<string>|null The messages, or null when the notes cannot be read.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-deliveries-only-name-what-changed-req-jts-010
+	 */
+	public function messages(string $caseUuid): ?array;
 }//end interface

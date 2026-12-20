@@ -27,9 +27,11 @@ use OCA\Integriq\Service\JiraTempoSync\OpenRegisterCaseIndex;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterNoteSink;
 use OCA\Integriq\Service\JiraTempoSync\OpenRegisterObjectUpserter;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
 use OCA\OpenRegister\Kernel\Contracts\Notes\NoteWriterInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\NoteAuthor;
 use OCA\OpenRegister\Kernel\Contracts\Value\NoteDraft;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectNotesQuery;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -96,10 +98,35 @@ class OpenRegisterAdaptersTest extends TestCase {
 		)->willReturn([]);
 		$notes->expects($this->once())->method('createNote')->willReturn([]);
 
-		$sink = new OpenRegisterNoteSink(notes: $notes);
+		$sink = new OpenRegisterNoteSink(notes: $notes, reader: $this->createMock(originalClassName: NoteReaderInterface::class));
 		$sink->post(caseUuid: 'case-1', message: 'Hello', userId: 'alice');
 		$sink->post(caseUuid: 'case-1', message: 'Hello', userId: null);
 	}//end testTheNoteSinkPostsUnderTheUser()
+
+	/**
+	 * The note sink reads every page of the case's notes, and answers null when a page fails.
+	 *
+	 * @return void
+	 */
+	public function testTheNoteSinkReadsEveryPageOfMessages(): void {
+		$full   = array_fill(0, 100, ['message' => 'a']);
+		$reader = $this->createMock(originalClassName: NoteReaderInterface::class);
+		$reader->expects($this->exactly(count: 2))->method('listNotes')->willReturnCallback(
+			static fn (ObjectNotesQuery $query): array => match ($query->page->offset) {
+				0 => $full,
+				default => [['message' => 'b']],
+			}
+		);
+
+		$sink = new OpenRegisterNoteSink(notes: $this->createMock(originalClassName: NoteWriterInterface::class), reader: $reader);
+		$messages = $sink->messages(caseUuid: 'case-1');
+		self::assertCount(expectedCount: 101, haystack: (array)$messages);
+		self::assertSame(expected: 'b', actual: $messages[100]);
+
+		$failing = $this->createMock(originalClassName: NoteReaderInterface::class);
+		$failing->method('listNotes')->willThrowException(new RuntimeException('unreadable'));
+		self::assertNull(actual: (new OpenRegisterNoteSink(notes: $this->createMock(originalClassName: NoteWriterInterface::class), reader: $failing))->messages(caseUuid: 'case-1'));
+	}//end testTheNoteSinkReadsEveryPageOfMessages()
 
 	/**
 	 * The case index pages until a short page and returns each case with its id.

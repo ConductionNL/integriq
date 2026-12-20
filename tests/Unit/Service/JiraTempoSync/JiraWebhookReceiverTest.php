@@ -22,6 +22,7 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 
 use ArrayObject;
 use OCA\Integriq\Service\JiraTempoSync\CaseIndex;
+use OCA\Integriq\Service\JiraTempoSync\CaseNotes;
 use OCA\Integriq\Service\JiraTempoSync\JiraCaseRemoval;
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
 use OCA\Integriq\Service\JiraTempoSync\JiraReconcile;
@@ -29,6 +30,7 @@ use OCA\Integriq\Service\JiraTempoSync\JiraWebhookDeliveries;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookReceiver;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSecret;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
+use OCA\Integriq\Service\JiraTempoSync\NoteSink;
 use OCA\Integriq\Service\JiraTempoSync\PayloadDiff;
 use OCA\Integriq\Service\JiraTempoSync\SyncSettings;
 use OCP\IAppConfig;
@@ -73,6 +75,13 @@ class JiraWebhookReceiverTest extends TestCase {
 	private array $seen = [];
 
 	/**
+	 * The notes posted, per case.
+	 *
+	 * @var ArrayObject<string, list<string>>
+	 */
+	private ArrayObject $notes;
+
+	/**
 	 * Whether the upserter throws.
 	 */
 	private bool $failWrites = false;
@@ -85,6 +94,7 @@ class JiraWebhookReceiverTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->store  = new ArrayObject();
+		$this->notes  = new ArrayObject();
 		$this->config = [
 			SyncSettings::SETTINGS_KEY => (string)json_encode(
 				[
@@ -368,7 +378,80 @@ class JiraWebhookReceiverTest extends TestCase {
 			reader: $reader,
 			upserter: $upserter,
 			removal: new JiraCaseRemoval(cases: $cases, upserter: $upserter),
+			notes: new CaseNotes(reader: $reader, sink: $this->noteSink()),
 			logger: new NullLogger()
 		);
 	}//end receiver()
+
+	/**
+	 * A note sink over the in-memory notes.
+	 *
+	 * @return NoteSink The sink.
+	 */
+	private function noteSink(): NoteSink {
+		return new class($this->notes) implements NoteSink {
+			/**
+			 * Constructor.
+			 *
+			 * @param ArrayObject<string, list<string>> $notes The notes per case.
+			 */
+			public function __construct(private ArrayObject $notes) {
+			}//end __construct()
+
+			/**
+			 * Record the note.
+			 *
+			 * @param string      $caseUuid The case.
+			 * @param string      $message  The note.
+			 * @param string|null $userId   The user.
+			 *
+			 * @return void
+			 */
+			public function post(string $caseUuid, string $message, ?string $userId): void {
+				$this->notes[$caseUuid] = [...($this->notes[$caseUuid] ?? []), $message];
+			}//end post()
+
+			/**
+			 * The notes on the case.
+			 *
+			 * @param string $caseUuid The case.
+			 *
+			 * @return list<string> The messages.
+			 */
+			public function messages(string $caseUuid): ?array {
+				return ($this->notes[$caseUuid] ?? []);
+			}//end messages()
+		};
+	}//end noteSink()
+
+	/**
+	 * A comment delivery posts the comments without a note, once: a repeat posts
+	 * nothing, two equal comments give two notes, a new comment adds one.
+	 *
+	 * @return void
+	 */
+	public function testACommentDeliveryPostsEachCommentOnce(): void {
+		$body     = '{"webhookEvent":"comment_created","issue":{"id":"10001"},"comment":{"id":"5"}}';
+		$comments = [['id' => 1, 'body' => 'Eens'], ['id' => 2, 'body' => 'Eens'], ['id' => 3, 'body' => 'Opgelost']];
+		$reader   = static function (array $comments): ScriptedSourceReader {
+			$issue = self::issue();
+			$issue['fields']['comment'] = ['comments' => $comments, 'total' => count($comments)];
+			return new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true])]);
+		};
+		$caseId = (new JiraIds())->uuid(kind: 'case', ident: '10001');
+
+		$answer = $this->receiver(reader: $reader($comments))->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'c-1');
+		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::CREATED], actual: $answer);
+		self::assertSame(expected: ['Eens', 'Eens', 'Opgelost'], actual: $this->notes[$caseId]);
+
+		$this->receiver(reader: $reader($comments))->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'c-2');
+		self::assertSame(expected: ['Eens', 'Eens', 'Opgelost'], actual: $this->notes[$caseId]);
+
+		$comments[] = ['id' => 4, 'body' => 'Eens'];
+		$this->receiver(reader: $reader($comments))->receive(body: $body, signature: self::sign(body: $body), deliveryId: 'c-3');
+		self::assertSame(expected: ['Eens', 'Eens', 'Opgelost', 'Eens'], actual: $this->notes[$caseId]);
+
+		$this->receiver(reader: self::issueReader())->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'c-4');
+		self::assertCount(expectedCount: 4, haystack: $this->notes[$caseId]);
+	}//end testACommentDeliveryPostsEachCommentOnce()
 }//end class

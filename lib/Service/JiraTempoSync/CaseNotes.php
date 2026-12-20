@@ -99,6 +99,53 @@ final class CaseNotes {
 	}//end sync()
 
 	/**
+	 * Post every comment of the issue that has no note on the case yet.
+	 *
+	 * Used where no cursor says which comments are new (a webhook delivery):
+	 * the key is the note's message, counted, so a comment already posted is
+	 * never posted again and two equal comments still give two notes.
+	 *
+	 * @param array<string,mixed>  $issue    The issue as the search returned it.
+	 * @param string               $caseUuid The case.
+	 * @param array<string,string> $userMap  Atlassian account id => Nextcloud user id.
+	 * @param bool                 $dryRun   Count only.
+	 *
+	 * @return array{posted: int, failed: int} Counts.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-deliveries-only-name-what-changed-req-jts-010
+	 */
+	public function syncMissing(array $issue, string $caseUuid, array $userMap, bool $dryRun): array {
+		$comments = $this->comments(issue: $issue);
+		$present  = $this->sink->messages(caseUuid: $caseUuid);
+		if ($comments === null || $present === null) {
+			return ['posted' => 0, 'failed' => 1];
+		}
+
+		$have   = array_count_values($present);
+		$counts = ['posted' => 0, 'failed' => 0];
+		foreach ($comments as $comment) {
+			$note    = (new JiraIssueCaseMapper())->noteFor(comment: $comment, caseUuid: $caseUuid, userMap: $userMap);
+			$message = (string)$note['message'];
+			if (($have[$message] ?? 0) > 0) {
+				$have[$message]--;
+				continue;
+			}
+
+			try {
+				if ($dryRun === false) {
+					$this->sink->post(caseUuid: $caseUuid, message: $message, userId: $note['author']);
+				}
+
+				$counts['posted']++;
+			} catch (Throwable) {
+				$counts['failed']++;
+			}
+		}//end foreach
+
+		return $counts;
+	}//end syncMissing()
+
+	/**
 	 * Every comment of the issue.
 	 *
 	 * @param array<string, mixed> $issue The issue.

@@ -22,9 +22,13 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
+use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
 use OCA\OpenRegister\Kernel\Contracts\Notes\NoteWriterInterface;
 use OCA\OpenRegister\Kernel\Contracts\Value\NoteAuthor;
 use OCA\OpenRegister\Kernel\Contracts\Value\NoteDraft;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectNotesQuery;
+use Throwable;
 
 /**
  * A {@see NoteSink} over OpenRegister's note writer, the route the issue-tracker sync takes.
@@ -33,12 +37,21 @@ use OCA\OpenRegister\Kernel\Contracts\Value\NoteDraft;
  */
 final class OpenRegisterNoteSink implements NoteSink {
 	/**
+	 * Notes read per page.
+	 *
+	 * @var int
+	 */
+	private const PAGE = 100;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param NoteWriterInterface $notes OpenRegister's note writer.
+	 * @param NoteReaderInterface $reader OpenRegister's note reader.
 	 */
 	public function __construct(
 		private readonly NoteWriterInterface $notes,
+		private readonly NoteReaderInterface $reader,
 	) {
 	}//end __construct()
 
@@ -62,4 +75,34 @@ final class OpenRegisterNoteSink implements NoteSink {
 
 		$this->notes->postNote(draft: $draft, author: new NoteAuthor(type: 'users', id: $userId));
 	}//end post()
+
+	/**
+	 * The messages of the notes already on the case, read page by page.
+	 *
+	 * @param string $caseUuid The case.
+	 *
+	 * @return list<string>|null The messages, or null when a page cannot be read.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-deliveries-only-name-what-changed-req-jts-010
+	 */
+	public function messages(string $caseUuid): ?array {
+		$messages = [];
+		$offset   = 0;
+		do {
+			try {
+				$page = $this->reader->listNotes(query: new ObjectNotesQuery(objectUuid: $caseUuid, page: new ListQuery(limit: self::PAGE, offset: $offset)));
+			} catch (Throwable) {
+				return null;
+			}
+
+			foreach ($page as $note) {
+				$messages[] = (string)($note['message'] ?? '');
+			}
+
+			$offset += self::PAGE;
+			$full    = (count($page) === self::PAGE);
+		} while ($full === true);
+
+		return $messages;
+	}//end messages()
 }//end class
