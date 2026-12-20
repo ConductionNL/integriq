@@ -33,6 +33,7 @@ A claim MUST NOT be rendered as a certification.
 - GIVEN a gateway entry with no `standard`
 - WHEN the adapter metadata registry loads
 - THEN registration fails naming the entry and the missing field
+- @e2e exclude covered by `tests/Unit/Gateway/GatewayRegistryTest.php::testAGatewayWithoutAStandardIsRefusedAtRegistration` (phpunit); a GatewayRegistry built from an entry without `standard` throws, and the message names the entry (corv) and the field (standard)
 
 #### Scenario: a claim is not a certificate
 - GIVEN a `conformant` claim on the Archiefregeling
