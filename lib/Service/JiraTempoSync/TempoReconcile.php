@@ -119,13 +119,24 @@ final class TempoReconcile {
 			return ['skipped' => 'tempo-empty'];
 		}
 
-		$counts = ['listed' => count($listed), 'entries' => count($entries), 'marked' => 0, 'restored' => 0, 'failed' => 0];
+		return $this->tally(entries: $entries);
+	}//end reconcile()
+
+	/**
+	 * Settle every imported entry against the listed worklogs and count the outcomes.
+	 *
+	 * @param list<array<string, mixed>> $entries The imported entries.
+	 *
+	 * @return array<string, int> The counts.
+	 */
+	private function tally(array $entries): array {
+		$counts = ['listed' => count($this->pass['listed']), 'entries' => count($entries), 'marked' => 0, 'restored' => 0, 'failed' => 0];
 		foreach (array_filter(array_map(fn (array $entry): ?string => $this->settle(entry: $entry), $entries)) as $outcome) {
 			$counts[$outcome]++;
 		}
 
 		return $counts;
-	}//end reconcile()
+	}//end tally()
 
 	/**
 	 * The imported time entries of the target.

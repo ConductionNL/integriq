@@ -130,7 +130,7 @@ final class JiraWebhookReceiver {
 
 		$dryRun = ($settings['dryRun'] !== false);
 		if ($event->kind === 'issue-deleted') {
-			return $this->removed(settings: $settings, issueId: $event->issueId, dryRun: $dryRun);
+			return $this->removed(settings: $settings, issueId: $event->issueId);
 		}
 
 		return $this->reread(settings: $settings, issueId: $event->issueId, dryRun: $dryRun, comments: ($event->kind === 'comment'));
@@ -194,12 +194,12 @@ final class JiraWebhookReceiver {
 	 *
 	 * @param array<string, mixed> $settings The sync settings.
 	 * @param string               $issueId  The numeric issue id.
-	 * @param bool                 $dryRun   Count only.
 	 *
 	 * @return array{status: int, outcome: string} The HTTP status and the outcome.
 	 */
-	private function removed(array $settings, string $issueId, bool $dryRun): array {
-		$outcome = $this->removal->mark(target: (array) $settings['cases'], issueId: $issueId, dryRun: $dryRun);
+	private function removed(array $settings, string $issueId): array {
+		$target  = ['dryRun' => ($settings['dryRun'] !== false)] + (array) $settings['cases'];
+		$outcome = $this->removal->mark(target: $target, issueId: $issueId);
 		$status  = ['unknown-case' => 202, 'failed' => 500][$outcome] ?? 200;
 
 		return ['status' => $status, 'outcome' => $outcome];

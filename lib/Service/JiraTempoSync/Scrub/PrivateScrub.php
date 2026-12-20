@@ -45,16 +45,10 @@ final class PrivateScrub {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function redact(string $text): array {
-		$hits = array_merge(
-			(new KeyMaterialDetector())->find(text: $text),
-			(new SecretDetector())->find(text: $text),
-			(new PiiDetector())->find(text: $text)
-		);
-
 		$out    = '';
 		$pos    = 0;
 		$counts = [];
-		foreach ($this->merge(hits: $hits) as $hit) {
+		foreach ($this->merge(hits: $this->hits(text: $text)) as $hit) {
 			$out .= substr($text, $pos, ($hit['start'] - $pos)) . '[REDACTED:' . $hit['type'] . ']';
 			$pos  = $hit['end'];
 			$counts[$hit['type']] = (($counts[$hit['type']] ?? 0) + 1);
@@ -64,6 +58,21 @@ final class PrivateScrub {
 	}//end redact()
 
 	/**
+	 * Every span the three detectors find.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return list<array{type: string, start: int, end: int}> The spans.
+	 */
+	private function hits(string $text): array {
+		return [
+			...(new KeyMaterialDetector())->find(text: $text),
+			...(new SecretDetector())->find(text: $text),
+			...(new PiiDetector())->find(text: $text),
+		];
+	}//end hits()
+
+	/**
 	 * The importer's `_merge`.
 	 *
 	 * @param list<array{type: string, start: int, end: int}> $hits The spans.
@@ -71,19 +80,9 @@ final class PrivateScrub {
 	 * @return list<array{type: string, start: int, end: int}> The spans without overlaps.
 	 */
 	private function merge(array $hits): array {
-		usort(
-			$hits,
-			static fn (array $left, array $right): int => [$left['start'], ($right['end'] - $right['start'])]
-				<=> [$right['start'], ($left['end'] - $left['start'])]
-		);
-
 		$out = [];
-		foreach ($hits as $hit) {
+		foreach (array_filter($this->sorted(hits: $hits), static fn (array $hit): bool => $hit['end'] > $hit['start']) as $hit) {
 			$last = array_key_last($out);
-			if ($hit['end'] <= $hit['start']) {
-				continue;
-			}
-
 			if ($last !== null && $hit['start'] < $out[$last]['end']) {
 				$out[$last]['end'] = max($out[$last]['end'], $hit['end']);
 				continue;
@@ -94,4 +93,21 @@ final class PrivateScrub {
 
 		return $out;
 	}//end merge()
+
+	/**
+	 * Spans by start, the longest first.
+	 *
+	 * @param list<array{type: string, start: int, end: int}> $hits The spans.
+	 *
+	 * @return list<array{type: string, start: int, end: int}> The sorted spans.
+	 */
+	private function sorted(array $hits): array {
+		usort(
+			$hits,
+			static fn (array $left, array $right): int => [$left['start'], ($right['end'] - $right['start'])]
+				<=> [$right['start'], ($left['end'] - $left['start'])]
+		);
+
+		return $hits;
+	}//end sorted()
 }//end class

@@ -89,20 +89,33 @@ final class OpenRegisterNoteSink implements NoteSink {
 		$messages = [];
 		$offset   = 0;
 		do {
-			try {
-				$page = $this->reader->listNotes(query: new ObjectNotesQuery(objectUuid: $caseUuid, page: new ListQuery(limit: self::PAGE, offset: $offset)));
-			} catch (Throwable) {
+			$page = $this->page(caseUuid: $caseUuid, offset: $offset);
+			if ($page === null) {
 				return null;
 			}
 
-			foreach ($page as $note) {
-				$messages[] = (string)($note['message'] ?? '');
-			}
-
+			array_push($messages, ...array_map(static fn (array $note): string => (string)($note['message'] ?? ''), $page));
 			$offset += self::PAGE;
-			$full    = (count($page) === self::PAGE);
-		} while ($full === true);
+		} while (count($page) === self::PAGE);
 
 		return $messages;
 	}//end messages()
+
+	/**
+	 * One page of the notes on a case.
+	 *
+	 * @param string $caseUuid The case.
+	 * @param int    $offset   The offset of the page.
+	 *
+	 * @return list<array<string, mixed>>|null The notes, or null when the page cannot be read.
+	 */
+	private function page(string $caseUuid, int $offset): ?array {
+		try {
+			$query = new ObjectNotesQuery(objectUuid: $caseUuid, page: new ListQuery(limit: self::PAGE, offset: $offset));
+
+			return array_values($this->reader->listNotes(query: $query));
+		} catch (Throwable) {
+			return null;
+		}
+	}//end page()
 }//end class

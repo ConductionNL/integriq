@@ -61,12 +61,8 @@ final class WorklogEntries {
 	 */
 	public function map(array $worklogs, array $issueKeys): array {
 		$issueKeys = $this->withMissingKeys(worklogs: $worklogs, issueKeys: $issueKeys);
-		$caseIndex = [];
-		foreach ($issueKeys as $id => $key) {
-			$caseIndex[$key] = (new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)$id);
-		}
-
-		$out = [];
+		$caseIndex = $this->caseIndex(issueKeys: $issueKeys);
+		$out       = [];
 		foreach ($worklogs as $worklog) {
 			try {
 				$out[] = (new TempoWorklogMapper())->entries(worklog: $worklog, issueKeys: $issueKeys, caseIndex: $caseIndex);
@@ -79,6 +75,22 @@ final class WorklogEntries {
 	}//end map()
 
 	/**
+	 * The case uuid per issue key.
+	 *
+	 * @param array<string, string> $issueKeys Issue id => key.
+	 *
+	 * @return array<string, string> Issue key => case uuid.
+	 */
+	private function caseIndex(array $issueKeys): array {
+		$caseIndex = [];
+		foreach ($issueKeys as $id => $key) {
+			$caseIndex[$key] = (new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)$id);
+		}
+
+		return $caseIndex;
+	}//end caseIndex()
+
+	/**
 	 * Resolve the keys of the issues the worklogs book on that the issue read did not see.
 	 *
 	 * @param list<array<string, mixed>> $worklogs  The worklogs.
@@ -87,15 +99,9 @@ final class WorklogEntries {
 	 * @return array<string, string> Issue id => key.
 	 */
 	private function withMissingKeys(array $worklogs, array $issueKeys): array {
-		$missing = [];
-		foreach ($worklogs as $worklog) {
-			$id = (string)($worklog['issue']['id'] ?? '');
-			if (preg_match('/^\d+$/', $id) === 1 && isset($issueKeys[$id]) === false) {
-				$missing[$id] = $id;
-			}
-		}
-
-		$pager = new JiraIssuePager(reader: $this->reader);
+		$ids     = array_map(static fn (array $worklog): string => (string)($worklog['issue']['id'] ?? ''), $worklogs);
+		$missing = array_unique(array_filter($ids, static fn (string $id): bool => preg_match('/^\d+$/', $id) === 1 && isset($issueKeys[$id]) === false));
+		$pager   = new JiraIssuePager(reader: $this->reader);
 		foreach (array_chunk(array_values($missing), self::KEY_LOOKUP_CHUNK) as $chunk) {
 			$read = $pager->fetch(jql: 'id in (' . implode(', ', $chunk) . ')', fields: ['key'], cursor: null);
 			foreach ($read->items as $issue) {

@@ -49,15 +49,14 @@ final class JiraCaseRemoval {
 	/**
 	 * Mark the case of a deleted issue.
 	 *
-	 * @param array<string, mixed> $target  The register and schema of the cases.
+	 * @param array<string, mixed> $target  The register and schema of the cases, and `dryRun` (count only).
 	 * @param string               $issueId The Jira issue id.
-	 * @param bool                 $dryRun  Count only.
 	 *
 	 * @return string `removed-in-jira`, `unchanged` (already marked), `unknown-case` or `failed`.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
-	public function mark(array $target, string $issueId, bool $dryRun): string {
+	public function mark(array $target, string $issueId): string {
 		$case = $this->cases->find(uuid: (new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: $issueId));
 		if ($case === null) {
 			return 'unknown-case';
@@ -68,17 +67,29 @@ final class JiraCaseRemoval {
 			return PayloadDiff::UNCHANGED;
 		}
 
+		return $this->write(target: $target, payload: $mark->payload(case: $case));
+	}//end mark()
+
+	/**
+	 * Write the removed-in-jira mark.
+	 *
+	 * @param array<string, mixed> $target  The register and schema of the cases, and `dryRun`.
+	 * @param array<string, mixed> $payload The mark.
+	 *
+	 * @return string `removed-in-jira` or `failed`.
+	 */
+	private function write(array $target, array $payload): string {
 		try {
 			$this->upserter->upsert(
 				register: (string) ($target['register'] ?? ''),
 				schema: (string) ($target['schema'] ?? ''),
-				payload: $mark->payload(case: $case),
-				dryRun: $dryRun
+				payload: $payload,
+				dryRun: (($target['dryRun'] ?? true) !== false)
 			);
 		} catch (Throwable) {
 			return 'failed';
 		}
 
 		return JiraReconcile::REMOVED;
-	}//end mark()
+	}//end write()
 }//end class

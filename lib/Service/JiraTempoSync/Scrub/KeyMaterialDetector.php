@@ -43,6 +43,26 @@ final class KeyMaterialDetector {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function find(string $text): array {
+		$hits = $this->pem(text: $text);
+		$ssh = '/\b(?:ssh-(?:rsa|dss|ed25519)|ecdsa-sha2-nistp(?:256|384|521)|sk-ssh-ed25519@openssh\.com)\s+AAAA[A-Za-z0-9+\/]{40,}={0,3}/';
+		foreach ([['ssh_key', $ssh], ['der_blob', '/(?<![A-Za-z0-9+\/])MI[A-Za-z0-9+\/]{150,}={0,2}/']] as [$type, $pattern]) {
+			preg_match_all($pattern, $text, $found, PREG_OFFSET_CAPTURE);
+			foreach ($found[0] as $match) {
+				$hits[] = self::span(type: $type, match: $match);
+			}
+		}
+
+		return $hits;
+	}//end find()
+
+	/**
+	 * The PEM blocks: private keys and certificates.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return list<array{type: string, start: int, end: int}> The spans.
+	 */
+	private function pem(string $text): array {
 		$hits = [];
 		preg_match_all('/-----BEGIN ([A-Z0-9 ]{1,40})-----.*?(?:-----END \1-----|\z)/s', $text, $pem, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
 		foreach ($pem as $match) {
@@ -54,16 +74,8 @@ final class KeyMaterialDetector {
 			$hits[] = self::span(type: $type, match: $match[0]);
 		}
 
-		$ssh = '/\b(?:ssh-(?:rsa|dss|ed25519)|ecdsa-sha2-nistp(?:256|384|521)|sk-ssh-ed25519@openssh\.com)\s+AAAA[A-Za-z0-9+\/]{40,}={0,3}/';
-		foreach ([['ssh_key', $ssh], ['der_blob', '/(?<![A-Za-z0-9+\/])MI[A-Za-z0-9+\/]{150,}={0,2}/']] as [$type, $pattern]) {
-			preg_match_all($pattern, $text, $found, PREG_OFFSET_CAPTURE);
-			foreach ($found[0] as $match) {
-				$hits[] = self::span(type: $type, match: $match);
-			}
-		}
-
 		return $hits;
-	}//end find()
+	}//end pem()
 
 	/**
 	 * A span from a match with its offset.

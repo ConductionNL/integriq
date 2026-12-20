@@ -69,29 +69,63 @@ final class SecretDetector {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function find(string $text): array {
+		return [...$this->patterned(text: $text), ...$this->assignments(text: $text), ...$this->tokens(text: $text)];
+	}//end find()
+
+	/**
+	 * The spans of the known secret patterns.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return list<array{type: string, start: int, end: int}> The spans.
+	 */
+	private function patterned(string $text): array {
 		$hits = [];
 		foreach (self::PATTERNS as $type => $patterns) {
 			foreach ($patterns as $pattern) {
-				array_push($hits, ...$this->spans(type: $type, pattern: $pattern, text: $text));
+				array_push($hits, ...$this->spans(rule: [$type, $pattern], text: $text));
 			}
 		}
 
+		return $hits;
+	}//end patterned()
+
+	/**
+	 * The values of password assignments that are not placeholders.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return list<array{type: string, start: int, end: int}> The spans.
+	 */
+	private function assignments(string $text): array {
 		preg_match_all(self::ASSIGNMENT, $text, $found, PREG_OFFSET_CAPTURE);
+		$hits = [];
 		foreach ($found[1] as [$value, $start]) {
 			if (preg_match(self::PLACEHOLDER, $value) !== 1) {
 				$hits[] = ['type' => 'password', 'start' => $start, 'end' => ($start + strlen($value))];
 			}
 		}
 
-		$tokens = '~(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_=-]{32,}(?![A-Za-z0-9+/_=-])~';
-		foreach ($this->spans(type: 'high_entropy_token', pattern: $tokens, text: $text) as $hit) {
-			if ($this->looksLikeToken(token: substr($text, $hit['start'], ($hit['end'] - $hit['start']))) === true) {
-				$hits[] = $hit;
-			}
-		}
-
 		return $hits;
-	}//end find()
+	}//end assignments()
+
+	/**
+	 * The long runs that look like a high-entropy token.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return list<array{type: string, start: int, end: int}> The spans.
+	 */
+	private function tokens(string $text): array {
+		$tokens = '~(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_=-]{32,}(?![A-Za-z0-9+/_=-])~';
+
+		return array_values(
+			array_filter(
+				$this->spans(rule: ['high_entropy_token', $tokens], text: $text),
+				fn (array $hit): bool => $this->looksLikeToken(token: substr($text, $hit['start'], ($hit['end'] - $hit['start'])))
+			)
+		);
+	}//end tokens()
 
 	/**
 	 * Shannon entropy in bits per character.
@@ -135,17 +169,16 @@ final class SecretDetector {
 	/**
 	 * The whole-match spans of a pattern.
 	 *
-	 * @param string $type    The span type.
-	 * @param string $pattern The pattern.
-	 * @param string $text    The text.
+	 * @param array{0: string, 1: string} $rule The span type and the pattern.
+	 * @param string                     $text The text.
 	 *
 	 * @return list<array{type: string, start: int, end: int}> The spans.
 	 */
-	private function spans(string $type, string $pattern, string $text): array {
-		preg_match_all($pattern, $text, $found, PREG_OFFSET_CAPTURE);
+	private function spans(array $rule, string $text): array {
+		preg_match_all($rule[1], $text, $found, PREG_OFFSET_CAPTURE);
 		$hits = [];
 		foreach ($found[0] as [$value, $start]) {
-			$hits[] = ['type' => $type, 'start' => $start, 'end' => ($start + strlen($value))];
+			$hits[] = ['type' => $rule[0], 'start' => $start, 'end' => ($start + strlen($value))];
 		}
 
 		return $hits;

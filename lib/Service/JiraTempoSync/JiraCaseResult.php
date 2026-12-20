@@ -79,34 +79,75 @@ final class JiraCaseResult {
 			return null;
 		}
 
-		$reason = '';
-		if (empty($fields[self::WONT_FIX_FIELD]) === false) {
-			$reason = trim((new AdfMarkdown())->markdown(node: $fields[self::WONT_FIX_FIELD]));
-		}
+		$reason = $this->reason(fields: $fields);
+		$name   = $this->name(fields: $fields, reason: $reason);
+		$result = ['@self' => ['id' => $this->resultId(issue: $issue)], 'case' => $caseId, 'name' => $name, 'resultType' => self::RESULT_TYPES[$name]];
 
-		$rejected = in_array(strtolower(trim((string) ($fields['status']['name'] ?? ''))), self::REJECTED_STATUSES, true);
-		$name     = 'Opgelost';
-		if ($reason !== '' || $rejected === true) {
-			$name = 'Geen actie nodig';
-		}
-
-		$result = [
-			'@self'      => ['id' => (new JiraIds())->uuid(kind: self::RESULT_KIND, ident: (string) ($issue['id'] ?? ''))],
-			'case'       => $caseId,
-			'name'       => $name,
-			'resultType' => self::RESULT_TYPES[$name],
-		];
-
-		$resolution  = ($fields['resolution']['name'] ?? null);
-		$description = $reason;
-		if ($description === '' && is_string($resolution) === true && $resolution !== '') {
-			$description = 'Jira: ' . $resolution;
-		}
-
+		$description = $this->description(fields: $fields, reason: $reason);
 		if ($description !== '') {
 			$result['description'] = $description;
 		}
 
 		return $result;
 	}//end resultFor()
+
+	/**
+	 * The deterministic id of an issue's result.
+	 *
+	 * @param array<string, mixed> $issue The Jira issue.
+	 *
+	 * @return string The uuid.
+	 */
+	private function resultId(array $issue): string {
+		return (new JiraIds())->uuid(kind: self::RESULT_KIND, ident: (string) ($issue['id'] ?? ''));
+	}//end resultId()
+
+	/**
+	 * The Won't fix text as Markdown, or empty.
+	 *
+	 * @param array<string, mixed> $fields The issue fields.
+	 *
+	 * @return string The reason.
+	 */
+	private function reason(array $fields): string {
+		if (empty($fields[self::WONT_FIX_FIELD]) === true) {
+			return '';
+		}
+
+		return trim((new AdfMarkdown())->markdown(node: $fields[self::WONT_FIX_FIELD]));
+	}//end reason()
+
+	/**
+	 * The result name: no action needed when a reason is given or the status rejects, else solved.
+	 *
+	 * @param array<string, mixed> $fields The issue fields.
+	 * @param string               $reason The Won't fix text.
+	 *
+	 * @return string The name.
+	 */
+	private function name(array $fields, string $reason): string {
+		$rejected = in_array(strtolower(trim((string) ($fields['status']['name'] ?? ''))), self::REJECTED_STATUSES, true);
+		if ($reason !== '' || $rejected === true) {
+			return 'Geen actie nodig';
+		}
+
+		return 'Opgelost';
+	}//end name()
+
+	/**
+	 * The result description: the reason, else the Jira resolution.
+	 *
+	 * @param array<string, mixed> $fields The issue fields.
+	 * @param string               $reason The Won't fix text.
+	 *
+	 * @return string The description, or empty.
+	 */
+	private function description(array $fields, string $reason): string {
+		$resolution = ($fields['resolution']['name'] ?? null);
+		if ($reason !== '' || is_string($resolution) === false || $resolution === '') {
+			return $reason;
+		}
+
+		return 'Jira: ' . $resolution;
+	}//end description()
 }//end class
