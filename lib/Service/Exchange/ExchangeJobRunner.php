@@ -57,6 +57,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 * @param MappingService           $mappings   Applies the job's mapping.
 	 * @param IEventDispatcher         $events     Raises the concluded event.
 	 * @param LoggerInterface          $logger     Logger.
+	 * @param ExchangeRunRules         $rules      The run's pure decisions.
 	 */
 	public function __construct(
 		private readonly ExchangeJobService $jobs,
@@ -66,6 +67,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 		private readonly MappingService $mappings,
 		private readonly IEventDispatcher $events,
 		private readonly LoggerInterface $logger,
+		private readonly ExchangeRunRules $rules = new ExchangeRunRules(),
 	) {
 
 	}//end __construct()
@@ -107,15 +109,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			return ['level' => 'WARNING', 'message' => 'This job is not an exchange job; nothing to do.'];
 		}
 
-		$status = (string)($data['exchangeStatus'] ?? ExchangeJobService::STATUS_QUEUED);
-		if ($status !== ExchangeJobService::STATUS_QUEUED) {
-			return [
-				'level' => 'WARNING',
-				'message' => sprintf('Exchange job is %s, not queued; it did not run again.', $status),
-			];
-		}
-
-		return null;
+		return $this->rules->notQueued(data: $data);
 
 	}//end notRunnable()
 
@@ -133,7 +127,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			return null;
 		}
 
-		return $this->fail(run: $run, outcome: $this->failure(code: 'no-handler', detail: sprintf('No handler for %s %s.', $target, $direction)));
+		return $this->fail(run: $run, outcome: $this->rules->failure(code: 'no-handler', detail: sprintf('No handler for %s %s.', $target, $direction)));
 
 	}//end handlerFailure()
 
@@ -155,7 +149,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			return null;
 		}
 
-		return $this->fail(run: $run, outcome: $this->failure(code: 'mapping-missing', detail: sprintf('No mapping "%s".', $mappingSlug)));
+		return $this->fail(run: $run, outcome: $this->rules->failure(code: 'mapping-missing', detail: sprintf('No mapping "%s".', $mappingSlug)));
 
 	}//end mappingFailure()
 
@@ -170,9 +164,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 * @spec openspec/changes/class-roster-import-target/specs/exchange-jobs/spec.md#requirement-a-class-roster-import-job-reads-the-schools-classes-from-the-oneroster-source-its-scope-names
 	 */
 	private function askAndDispatch(ExchangeJobRun $run, string $jobId): array {
-		$run->data['exchangeStatus'] = ExchangeJobService::STATUS_RUNNING;
-		$run->data['startedAt'] = (new DateTime())->format('c');
-		$this->jobs->saveJob(data: $run->data, uuid: $jobId);
+		$this->markRunning(run: $run, jobId: $jobId);
 
 		$decision = $this->gate->ask(jobId: $jobId, job: $run->data);
 		$records = $decision['records'];
@@ -180,81 +172,73 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 		$run->data['gateDecision'] = $decision;
 
 		if ($decision['decision'] !== ExchangeGateClient::DECISION_ALLOW) {
-			return $this->finish(run: $run, outcome: $this->refusal(data: $run->data, decision: $decision));
+			return $this->finish(run: $run, outcome: $this->rules->refusal(data: $run->data, decision: $decision));
 		}
 
+		return $this->dispatchAllowed(run: $run, records: $records);
+
+	}//end askAndDispatch()
+
+	/**
+	 * Save the job as running, with its start time.
+	 *
+	 * @param ExchangeJobRun $run   The run.
+	 * @param string         $jobId The job's uuid.
+	 *
+	 * @return void
+	 */
+	private function markRunning(ExchangeJobRun $run, string $jobId): void {
+		$run->data['exchangeStatus'] = ExchangeJobService::STATUS_RUNNING;
+		$run->data['startedAt'] = (new DateTime())->format('c');
+		$this->jobs->saveJob(data: $run->data, uuid: $jobId);
+
+	}//end markRunning()
+
+	/**
+	 * Dispatch the records the gate allowed, or those the job's source holds.
+	 *
+	 * @param ExchangeJobRun                   $run     The run.
+	 * @param array<int, array<string, mixed>> $records The records the gate answered.
+	 *
+	 * @return array{level: string, message: string} The job_log entry.
+	 */
+	private function dispatchAllowed(ExchangeJobRun $run, array $records): array {
 		// A class-roster import reads its records from the source its scope names, not from the gate.
 		$read = $this->gate->sourceRecords(job: $run->data);
 		if ($read !== null && $read['failure'] !== null) {
-			return $this->fail(run: $run, outcome: $this->failure(code: $read['failure']['code'], detail: $read['failure']['detail']));
+			return $this->fail(run: $run, outcome: $this->rules->failure(code: $read['failure']['code'], detail: $read['failure']['detail']));
 		}
 
 		if ($read !== null) {
 			$records = $read['records'];
 		}
 
-		return $this->dispatchRecords(run: $run, records: $records);
+		return $this->dispatchRecords(run: $run, records: $this->rules->onlyRequested(records: $records, scope: $this->rules->scopeOf(data: $run->data)));
 
-	}//end askAndDispatch()
-
-	/**
-	 * The outcome of a job the owning app refused.
-	 *
-	 * @param array<string,mixed> $data     The job data.
-	 * @param array<string,mixed> $decision The gate decision.
-	 *
-	 * @return ExchangeJobOutcome The refused outcome.
-	 */
-	private function refusal(array $data, array $decision): ExchangeJobOutcome {
-		return new ExchangeJobOutcome(
-			status: ExchangeJobService::STATUS_REFUSED,
-			message: sprintf('Refused by %s: %s %s', (string)($data['ownerApp'] ?? ''), $decision['code'], $decision['reason'])
-		);
-
-	}//end refusal()
+	}//end dispatchAllowed()
 
 	/**
 	 * Map and dispatch the allowed records, record rejections, and finish.
 	 *
 	 * @param ExchangeJobRun                   $run     The run.
-	 * @param array<int, array<string, mixed>> $records The allowed records.
+	 * @param array<int, array<string, mixed>> $records The allowed records a resubmission narrowed.
 	 *
 	 * @return array{level: string, message: string} The job_log entry.
 	 */
 	private function dispatchRecords(ExchangeJobRun $run, array $records): array {
-		$records = $this->onlyRequested(records: $records, scope: $this->scopeOf(data: $run->data));
 		$mapping = $this->mapRecords(run: $run, records: $records);
 
 		$outcome = $this->dispatcher->dispatch(handOff: $this->handOff(run: $run, mapped: $mapping['mapped']));
 		if ($outcome['refusal'] !== null) {
-			return $this->fail(run: $run, outcome: $this->failure(code: $outcome['refusal'], detail: $this->refusalDetail(code: $outcome['refusal'])));
+			$detail = $this->rules->refusalDetail(code: $outcome['refusal']);
+			return $this->fail(run: $run, outcome: $this->rules->failure(code: $outcome['refusal'], detail: $detail));
 		}
 
 		$this->storeRejections(run: $run, rejected: array_merge($mapping['rejected'], $outcome['rejected']));
 
-		// A landed import answers with a count; an export lists the accepted ids.
-		$counts = new ExchangeRecordCounts(processed: count($records), accepted: ($outcome['acceptedCount'] ?? count($outcome['accepted'])));
-
-		return $this->finish(run: $run, outcome: $this->delivered(run: $run, counts: $counts));
+		return $this->finish(run: $run, outcome: $this->delivered(run: $run, counts: $this->rules->deliveryCounts(records: $records, outcome: $outcome)));
 
 	}//end dispatchRecords()
-
-	/**
-	 * The job's scope, or an empty scope when it is not a list.
-	 *
-	 * @param array<string,mixed> $data The job data.
-	 *
-	 * @return array<string,mixed> The scope.
-	 */
-	private function scopeOf(array $data): array {
-		$scope = $data['exchangeScope'] ?? [];
-		if (is_array($scope) === false) {
-			return [];
-		}
-
-		return $scope;
-
-	}//end scopeOf()
 
 	/**
 	 * Apply the job's mapping to each record; a record that fails mapping becomes a rejection.
@@ -265,20 +249,18 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 * @return array{mapped: array<int, array<string, mixed>>, rejected: array<int, array<string, mixed>>}
 	 */
 	private function mapRecords(ExchangeJobRun $run, array $records): array {
-		$mapped = [];
-		$rejected = [];
+		$result = ['mapped' => [], 'rejected' => []];
 		foreach ($records as $record) {
 			$recordData = $this->mapRecord(run: $run, record: $record);
 			if ($recordData === null) {
-				$rejected[] = $this->rejectionFor(record: $record, code: 'mapping-failed');
+				$result['rejected'][] = $this->rejectionFor(record: $record, code: 'mapping-failed');
 				continue;
 			}
 
-			$record['data'] = $recordData;
-			$mapped[] = $record;
+			$result['mapped'][] = array_merge($record, ['data' => $recordData]);
 		}
 
-		return ['mapped' => $mapped, 'rejected' => $rejected];
+		return $result;
 
 	}//end mapRecords()
 
@@ -300,6 +282,19 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			return $recordData;
 		}
 
+		return $this->executeMapping(run: $run, recordData: $recordData);
+
+	}//end mapRecord()
+
+	/**
+	 * Run the job's mapping over one record's data.
+	 *
+	 * @param ExchangeJobRun       $run        The run, whose mapping is set.
+	 * @param array<string, mixed> $recordData The record data.
+	 *
+	 * @return array<string, mixed>|null The mapped data, or null when the mapping failed.
+	 */
+	private function executeMapping(ExchangeJobRun $run, array $recordData): ?array {
 		try {
 			return $this->mappings->executeMapping(mapping: $run->mapping, input: $recordData);
 		} catch (Throwable $exception) {
@@ -309,7 +304,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			return null;
 		}
 
-	}//end mapRecord()
+	}//end executeMapping()
 
 	/**
 	 * The hand-off of the mapped records to the target's adapter.
@@ -324,7 +319,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			jobId: $run->job->getUuid(),
 			target: (string)$run->data['exchangeTarget'],
 			direction: (string)$run->data['exchangeDirection'],
-			scope: $this->scopeOf(data: $run->data),
+			scope: $this->rules->scopeOf(data: $run->data),
 			records: $mapped,
 			ownerApp: (string)($run->data['ownerApp'] ?? ''),
 			ownerRef: (string)($run->data['ownerRef'] ?? '')
@@ -341,15 +336,8 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	 * @return ExchangeJobOutcome The outcome.
 	 */
 	private function delivered(ExchangeJobRun $run, ExchangeRecordCounts $counts): ExchangeJobOutcome {
-		$status = ExchangeJobService::STATUS_PARTIAL;
-		if ($counts->accepted === $counts->processed) {
-			$status = ExchangeJobService::STATUS_SUCCEEDED;
-		} elseif ($counts->accepted === 0) {
-			$status = ExchangeJobService::STATUS_FAILED;
-		}
-
 		$outcome = new ExchangeJobOutcome(
-			status: $status,
+			status: $this->rules->deliveredStatus(counts: $counts),
 			message: sprintf('%d of %d records accepted by %s.', $counts->accepted, $counts->processed, (string)$run->data['exchangeTarget'])
 		);
 		$outcome->counts = $counts;
@@ -357,48 +345,6 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 		return $outcome;
 
 	}//end delivered()
-
-	/**
-	 * The job error detail for a job-wide refusal.
-	 *
-	 * @param string $code The refusal code.
-	 *
-	 * @return string The detail.
-	 *
-	 * @spec openspec/specs/exchange-jobs/spec.md#requirement-req-012-an-unanswered-import-ends-with-no-owner-answer
-	 */
-	private function refusalDetail(string $code): string {
-		if ($code === ExchangeTargetDispatcher::CODE_NO_OWNER_ANSWER) {
-			return 'The owning app did not take the received records.';
-		}
-
-		return 'The target cannot run this job.';
-
-	}//end refusalDetail()
-
-	/**
-	 * Keep only the records a resubmission asks for.
-	 *
-	 * @param array<int, array<string, mixed>> $records The allowed records.
-	 * @param array<string,mixed>              $scope   The job's scope.
-	 *
-	 * @return array<int, array<string, mixed>> The records to send.
-	 */
-	private function onlyRequested(array $records, array $scope): array {
-		$wanted = $scope['recordIds'] ?? null;
-		if (is_array($wanted) === false || $wanted === []) {
-			return array_values($records);
-		}
-
-		$wanted = array_map('strval', $wanted);
-		return array_values(
-			array_filter(
-				$records,
-				static fn (array $record): bool => in_array((string)($record['recordId'] ?? ''), $wanted, true)
-			)
-		);
-
-	}//end onlyRequested()
 
 	/**
 	 * Store this run's rejections. A resubmission reopens its own rejection.
@@ -446,19 +392,6 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 	}//end storeRejection()
 
 	/**
-	 * A job-wide failure: the error code and a short explanation.
-	 *
-	 * @param string $code   The error code.
-	 * @param string $detail A short explanation.
-	 *
-	 * @return ExchangeJobOutcome The failed outcome, its message `code: detail`.
-	 */
-	private function failure(string $code, string $detail): ExchangeJobOutcome {
-		return new ExchangeJobOutcome(status: ExchangeJobService::STATUS_FAILED, message: $code . ': ' . $detail);
-
-	}//end failure()
-
-	/**
 	 * Fail the job as a whole: the failure's message is also the job's error.
 	 *
 	 * @param ExchangeJobRun     $run     The run.
@@ -486,7 +419,20 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 		$run->data['exchangeResult'] = $outcome->counts->result();
 		$run->data['finishedAt'] = (new DateTime())->format('c');
 		$this->jobs->saveJob(data: $run->data, uuid: $run->job->getUuid());
+		$this->announceConcluded(run: $run);
 
+		return ['level' => $this->logLevel(status: $outcome->status), 'message' => $outcome->message];
+
+	}//end finish()
+
+	/**
+	 * Raise the concluded event for the run's saved terminal state.
+	 *
+	 * @param ExchangeJobRun $run The run.
+	 *
+	 * @return void
+	 */
+	private function announceConcluded(ExchangeJobRun $run): void {
 		try {
 			$this->events->dispatchTyped($this->concludedEvent(run: $run));
 		} catch (Throwable $exception) {
@@ -494,9 +440,7 @@ class ExchangeJobRunner implements ExchangeJobRunnerInterface {
 			$this->logger->warning('[ExchangeJobRunner] a concluded listener failed: ' . $exception->getMessage());
 		}
 
-		return ['level' => $this->logLevel(status: $outcome->status), 'message' => $outcome->message];
-
-	}//end finish()
+	}//end announceConcluded()
 
 	/**
 	 * The concluded event for the run's saved terminal state.
