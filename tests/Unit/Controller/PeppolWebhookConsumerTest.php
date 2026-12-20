@@ -190,6 +190,8 @@ class PeppolWebhookConsumerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-refused-write-is-answered-503
 	 */
 	public function testARefusedWriteAnswers503(): void {
 		$this->worldRefuseWritesTo = ['peppol_transmission'];

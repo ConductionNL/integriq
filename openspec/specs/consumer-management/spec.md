@@ -575,6 +575,7 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - GIVEN a webhook consumer whose account OpenRegister refuses to let write
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 `<channel>_delivery_not_stored`, never 200
+- @e2e exclude covered by `tests/Unit/Controller/PeppolWebhookConsumerTest.php::testARefusedWriteAnswers503` (phpunit); a correctly signed Peppol delivery whose write OpenRegister refuses answers 503 peppol_delivery_not_stored (not 200) and raises the peppol/delivery_not_stored alert
 
 #### Scenario: An upgrade moves the source trust into the consumer
 
@@ -622,6 +623,7 @@ A `consumer` with `authorizationType` `open-formulieren` MUST authenticate a cal
 - GIVEN an `open-formulieren` consumer with secret S and `userId` `of-intake`
 - WHEN a call arrives with a valid timestamped HMAC signature over its raw body under S
 - THEN authentication succeeds and resolves to the user `of-intake`
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testASignedSubmissionCreatesItsCaseAsTheConnectionAccount` (phpunit); an inbound call with a valid timestamped HMAC X-OpenFormulieren-Signature and no login is authenticated and its case is created as the consumer's account of-intake (201, uid of-intake); ::testABadSignatureAnswers401AndWritesNothing is the refused control
 
 #### Scenario: A second open-formulieren consumer is refused
 

@@ -237,6 +237,8 @@ class OpenFormulierenConnectionIntakeTest extends TestCase {
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-case-is-created-as-the-configured-account
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-a-valid-submit-returns-the-case-reference
+	 *
+	 * @spec openspec/specs/consumer-management/spec.md#scenario-a-valid-open-formulieren-signature-resolves-to-the-consumer-s-account
 	 */
 	public function testASignedSubmissionCreatesItsCaseAsTheConnectionAccount(): void {
 		$this->assertNull($this->worldSession->getUser(), 'precondition: no login');
