@@ -37,6 +37,7 @@ The browser start address for `yivi` MUST take a list of attribute ids. Integriq
 #### Scenario: an attribute the organisation did not allow
 - **WHEN** a start names an attribute outside the registration's list
 - **THEN** integriq shows its error page and does not redirect
+- @e2e exclude covered by tests/Unit/Auth/Idp/YiviStartTest.php::testAnAttributeOutsideTheAllowlistOrNoneAtAllIsRefused and tests/Unit/Controller/IdpBrokerControllerTest.php::testARefusedStartShowsTheErrorPageAndRedirectsNowhere (phpunit)
 
 ### Requirement: A Yivi envelope carries only the disclosed attributes (REQ-YIVI-003)
 
