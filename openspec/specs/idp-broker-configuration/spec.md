@@ -59,6 +59,7 @@ reads.
 - **GIVEN** the integriq source tree
 - **WHEN** `lib/`, `src/`, `appinfo/` and `lib/Settings/` are searched for broker vendor names
 - **THEN** there SHALL be no match
+- @e2e exclude covered by `tests/Unit/Auth/Idp/NoBrokerVendorNameTest.php::testNoBrokerVendorIsNamedInShippedCode` (phpunit); every .php/.js/.ts/.vue/.json/.xml/.md file under lib/ (lib/Settings/ included), src/ and appinfo/ is searched for Signicat, OneWelcome, iWelcome, Connectis and Digidentity and none matches; a planted name turns it red
 
 ### Requirement: Each organisation has its own registration per provider (REQ-IDPC-002)
 
