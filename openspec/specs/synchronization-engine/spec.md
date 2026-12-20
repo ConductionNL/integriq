@@ -2030,6 +2030,7 @@ An object whose conditions do not hold SHALL be skipped, never withdrawn.
 - **WHEN** the synchronization is run
 - **THEN** the object SHALL be pushed to the target
 - **AND** the run log SHALL count it as pushed
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRegisterRunTest.php::testReadyObjectsArePushedAndDeliveredOnesAreLeftAlone` (phpunit); a full Run reads every object of register 12 / schema 34; d-1, ready_for_writeback with no contract (saved before the synchronization existed), goes through intern-to-extern once as a push (not a delete) and the run log counts it updated 1 of found 2
 
 #### Scenario: a delivered object is left alone
 
