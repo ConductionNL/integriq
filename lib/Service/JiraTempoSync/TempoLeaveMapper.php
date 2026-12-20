@@ -74,6 +74,19 @@ final class TempoLeaveMapper {
 	}//end requests()
 
 	/**
+	 * Whether a worklog is leave: booked on a leave account.
+	 *
+	 * @param array<string,mixed> $worklog The Tempo worklog.
+	 *
+	 * @return bool Leave.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-leave-becomes-humaniq-leave-requests-req-jts-006
+	 */
+	public static function isLeave(array $worklog): bool {
+		return self::leaveType(worklog: $worklog) !== null;
+	}//end isLeave()
+
+	/**
 	 * Per-day bookings merged into ranges, bridging gaps of at most `gapDays`.
 	 *
 	 * @param list<array{0:string,1:float}> $entries Date (Y-m-d) and hours per booking.

@@ -68,16 +68,46 @@ final class TempoWorklogPager {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function fetch(?string $cursor): PagedRead {
+		$query = ['updatedFrom' => SyncCursor::tempoFrom(cursor: $cursor)];
+
+		return $this->pages(endpoint: self::ENDPOINT, query: $query, cursor: $cursor);
+	}//end fetch()
+
+	/**
+	 * Read every worklog of one person in one calendar year, for leave (REQ-JTS-006).
+	 *
+	 * @param string $accountId The Atlassian account id.
+	 * @param int    $year      The year.
+	 *
+	 * @return PagedRead The read; its cursor is unused.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-leave-becomes-humaniq-leave-requests-req-jts-006
+	 */
+	public function fetchUserYear(string $accountId, int $year): PagedRead {
+		$query = ['from' => sprintf('%04d-01-01', $year), 'to' => sprintf('%04d-12-31', $year)];
+
+		return $this->pages(endpoint: self::ENDPOINT . '/user/' . rawurlencode($accountId), query: $query, cursor: null);
+	}//end fetchUserYear()
+
+	/**
+	 * Page an endpoint by offset while `metadata.next` is set.
+	 *
+	 * @param string               $endpoint The endpoint.
+	 * @param array<string, mixed> $query    The selection.
+	 * @param string|null          $cursor   The stored cursor.
+	 *
+	 * @return PagedRead The read.
+	 */
+	private function pages(string $endpoint, array $query, ?string $cursor): PagedRead {
 		$items  = [];
 		$calls  = 0;
 		$offset = 0;
-		$from   = SyncCursor::tempoFrom(cursor: $cursor);
 
 		while ($calls < $this->maxPages) {
 			$answer = $this->reader->get(
 				slug: self::SOURCE,
-				endpoint: self::ENDPOINT,
-				query: ['updatedFrom' => $from, 'limit' => self::PAGE_SIZE, 'offset' => $offset]
+				endpoint: $endpoint,
+				query: $query + ['limit' => self::PAGE_SIZE, 'offset' => $offset]
 			);
 			$calls++;
 			if ($answer['error'] !== '') {
@@ -95,7 +125,7 @@ final class TempoWorklogPager {
 		}//end while
 
 		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, error: 'The page cap was reached; the next run continues.');
-	}//end fetch()
+	}//end pages()
 
 	/**
 	 * The latest `updatedAt` of the worklogs read.

@@ -34,9 +34,8 @@ use Throwable;
  * One direction only: nothing is ever written to Jira or Tempo. The log carries
  * counts, never field values.
  *
- * Leave (REQ-JTS-006) is not part of this run yet: a range's id hangs on its first
- * day, so leave is coalesced over the person's whole year, which is a read of its
- * own (tasks.md 3.1b).
+ * Leave (REQ-JTS-006) follows the worklogs: {@see LeaveSync} re-reads the year of
+ * each person with a changed leave booking. The worklog cursor waits for it too.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */
@@ -142,7 +141,7 @@ final class JiraTempoSyncRun {
 			$notes['failed'] += $posted['failed'];
 		}
 
-		$this->advance(read: self::READ_ISSUES, paged: $read, dryRun: $dryRun);
+		$this->advance(read: self::READ_ISSUES, complete: $read->complete, cursor: $read->cursor, dryRun: $dryRun);
 
 		return $read->counts() + self::tally(changes: $changes) + ['notes' => $notes, 'issueKeys' => $keys];
 	}//end syncIssues()
@@ -179,7 +178,8 @@ final class JiraTempoSyncRun {
 	 */
 	private function syncWorklogs(array $settings, bool $dryRun, array $issueKeys): array {
 		$cursor = $this->settings->cursor(read: self::READ_WORKLOGS);
-		$read   = (new TempoWorklogPager(reader: $this->reader))->fetch(cursor: $cursor);
+		$pager  = new TempoWorklogPager(reader: $this->reader);
+		$read   = $pager->fetch(cursor: $cursor);
 
 		$changes = [];
 		$mapped  = (new WorklogEntries(reader: $this->reader))->map(worklogs: $read->items, issueKeys: $issueKeys);
@@ -194,9 +194,15 @@ final class JiraTempoSyncRun {
 			}
 		}
 
-		$this->advance(read: self::READ_WORKLOGS, paged: $read, dryRun: $dryRun);
+		$leave = (new LeaveSync(pager: $pager, upserter: $this->upserter))->sync(
+			changed: $read->items,
+			target: (array)$settings['leaveRequests'],
+			userMap: (array)$settings['userMap'],
+			dryRun: $dryRun
+		);
+		$this->advance(read: self::READ_WORKLOGS, complete: ($read->complete && $leave['complete']), cursor: $read->cursor, dryRun: $dryRun);
 
-		return $read->counts() + self::tally(changes: $changes);
+		return $read->counts() + self::tally(changes: $changes) + ['leave' => $leave];
 	}//end syncWorklogs()
 
 	/**
@@ -225,18 +231,19 @@ final class JiraTempoSyncRun {
 	/**
 	 * Store a read's cursor when it read every page, outside a dry run.
 	 *
-	 * @param string    $read   The read.
-	 * @param PagedRead $paged  What it read.
-	 * @param bool      $dryRun Compare only.
+	 * @param string      $read     The read.
+	 * @param bool        $complete Whether it read every page.
+	 * @param string|null $cursor   The cursor after it.
+	 * @param bool        $dryRun   Compare only.
 	 *
 	 * @return void
 	 */
-	private function advance(string $read, PagedRead $paged, bool $dryRun): void {
-		if ($dryRun === true || $paged->complete === false || $paged->cursor === null) {
+	private function advance(string $read, bool $complete, ?string $cursor, bool $dryRun): void {
+		if ($dryRun === true || $complete === false || $cursor === null) {
 			return;
 		}
 
-		$this->settings->setCursor(read: $read, cursor: $paged->cursor);
+		$this->settings->setCursor(read: $read, cursor: $cursor);
 	}//end advance()
 
 	/**

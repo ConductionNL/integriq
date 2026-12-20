@@ -134,6 +134,32 @@ class JiraTempoSyncRunTest extends TestCase {
 	}//end testASecondRunChangesNothing()
 
 	/**
+	 * A leave year that cannot be read holds the worklog cursor back.
+	 *
+	 * @return void
+	 */
+	public function testAFailedLeaveReadKeepsTheWorklogCursor(): void {
+		$this->settings(dryRun: false);
+		$leave  = self::worklog();
+		$leave['attributes'] = ['values' => [['key' => '_Acount_', 'value' => 'VERLOF']]];
+		$reader = new ScriptedSourceReader(
+			answers: [
+				ScriptedSourceReader::ok(body: ['accountId' => 'acc-sync']),
+				ScriptedSourceReader::ok(body: ['issues' => [], 'isLast' => true]),
+				ScriptedSourceReader::ok(body: ['results' => [$leave], 'metadata' => []]),
+				ScriptedSourceReader::ok(body: ['issues' => [['id' => '10001', 'key' => 'ABC-12']], 'isLast' => true]),
+				['status' => 503, 'body' => [], 'retryAfter' => null, 'error' => 'The source answered HTTP 503.'],
+			]
+		);
+
+		$counts = $this->syncRun(reader: $reader)->run();
+
+		self::assertFalse(condition: $counts['tempo-worklogs']['leave']['complete']);
+		self::assertSame(expected: '/worklogs/user/acc-1', actual: $reader->calls[4]['endpoint']);
+		self::assertArrayNotHasKey(key: SyncSettings::CURSORS_KEY, array: $this->config);
+	}//end testAFailedLeaveReadKeepsTheWorklogCursor()
+
+	/**
 	 * An expired Jira token (404 on /myself, empty searches) stops the run before any read.
 	 *
 	 * @return void
