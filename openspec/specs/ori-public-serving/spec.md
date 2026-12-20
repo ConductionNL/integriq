@@ -93,6 +93,7 @@ responses in the ORI envelope its scenario shows, not integriq's default
 - **WHEN** each is projected
 - **THEN** the `Organization` output carries `email`
 - **AND** the `Event` output does not carry `email`: `email` is projected for `Organization`/`Person`-typed resources only
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testOnlyOrganizationsCarryAnEmail` (phpunit); through the shipped after-rules an organisation keeps its email and an events (@type Event) item drops it; a person drops it too, as decidiq's OriController publishes no person email
 
 #### Scenario: Collection envelope shape matches ORI, not the default pagination envelope
 
