@@ -775,7 +775,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param SynchronizationApprovalGate $approvalGate HITL batch-approval gate: the approval_request that pauses a gated run.
 	 * @param TablesSyncAdapter $tablesSyncAdapter The `nextcloud-table` source/target adapter (tables-bridge).
 	 * @param FormsSyncAdapter $formsSyncAdapter The `nextcloud-form` source adapter (nextcloud-forms-connector).
-	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		private readonly CallServiceInterface $callService,
@@ -789,7 +788,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		private readonly SynchronizationApprovalGate $approvalGate,
 		private readonly ?TablesSyncAdapter $tablesSyncAdapter = null,
 		private readonly ?FormsSyncAdapter $formsSyncAdapter = null,
-		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 		$this->synchronizationLogService = $synchronizationLogService;
 
@@ -7105,7 +7103,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		);
 
 		if (($write->sourceConfig['events'] ?? true) === false) {
-			return $this->systemWrite->run(what: 'a synchronised target object', operation: $writeTarget);
+			return (new SystemWrite(container: $this->containerInterface))->run(what: 'a synchronised target object', operation: $writeTarget);
 		}
 
 		return $writeTarget();
@@ -7662,7 +7660,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		);
 
 		if ($group['events'] === false) {
-			$bulkResult = $this->systemWrite->run(what: 'a batch of synchronised target objects', operation: $writeBatch);
+			$bulkResult = (new SystemWrite(container: $this->containerInterface))->run(what: 'a batch of synchronised target objects', operation: $writeBatch);
 		} else {
 			$bulkResult = $writeBatch();
 		}

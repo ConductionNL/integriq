@@ -170,7 +170,7 @@ final class SystemWrite {
 	 * @return object|null The service, or null.
 	 */
 	private function contract(): ?object {
-		if ($this->container === null || interface_exists(self::CONTRACT) === false) {
+		if ($this->canResolveContract() === false) {
 			return null;
 		}
 
@@ -185,4 +185,13 @@ final class SystemWrite {
 			false => null,
 		};
 	}//end contract()
+
+	/**
+	 * Whether there is a container to ask and OpenRegister publishes the contract.
+	 *
+	 * @return bool True when the contract can be looked up.
+	 */
+	private function canResolveContract(): bool {
+		return $this->container !== null && interface_exists(self::CONTRACT) === true;
+	}//end canResolveContract()
 }//end class
