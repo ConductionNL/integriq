@@ -1,0 +1,793 @@
+{
+ "jiraUsers": [
+  {
+   "accountId": "acc:1",
+   "displayName": "Anna de Vries",
+   "emailAddress": "anna@example.org"
+  },
+  {
+   "accountId": "acc:2",
+   "displayName": "Bram Jansen"
+  },
+  {
+   "accountId": "acc:3",
+   "displayName": "",
+   "emailAddress": "c@example.org"
+  }
+ ],
+ "instanceUsers": [
+  {
+   "uid": "anna",
+   "email": "ANNA@example.org",
+   "displayName": "Anna"
+  },
+  {
+   "uid": "bram",
+   "email": "",
+   "displayName": "bram jansen"
+  },
+  {
+   "uid": "bram2",
+   "displayName": "Bram Jansen"
+  },
+  {
+   "uid": "",
+   "displayName": "nobody"
+  }
+ ],
+ "text": {
+  "summary": "Een offerte",
+  "description": "",
+  "comments": [
+   {
+    "created": "2026-01-02T10:11:12.000+0100",
+    "body": "eerste"
+   },
+   {
+    "created": "2026-01-03T09:00:00.000+0100",
+    "body": "tweede"
+   },
+   {
+    "created": "2026-01-04T09:00:00.000+0100",
+    "body": "derde"
+   }
+  ]
+ },
+ "channels": {
+  "9": "Netwerk",
+  "7": "Website"
+ },
+ "epics": {
+  "AQ-1": "epic-aq",
+  "BKISS-1": "epic-bkiss"
+ },
+ "sla": "d6ef1dd9-b120-59ef-a140-adcb82566421",
+ "leads": [
+  {
+   "verified": false,
+   "issue": {
+    "key": "AQ-12",
+    "fields": {
+     "status": {
+      "name": "Order"
+     },
+     "priority": {
+      "name": "High"
+     },
+     "reporter": {
+      "accountId": "acc:2",
+      "displayName": "Bram Jansen"
+     },
+     "assignee": {
+      "accountId": "acc:1",
+      "displayName": "Anna de Vries"
+     },
+     "customfield_10051": 12500,
+     "customfield_10079": 62.5,
+     "customfield_10081": {
+      "id": "10072",
+      "value": "Consultancy"
+     },
+     "customfield_10033": "2026-03-01",
+     "customfield_10052": "2026-02-15T00:00:00.000+0100",
+     "customfield_10094": [
+      "7",
+      "9"
+     ],
+     "customfield_10078": {
+      "value": "Beurs"
+     },
+     "labels": [
+      "woo"
+     ],
+     "parent": {
+      "key": "AQ-1"
+     },
+     "resolutiondate": "2026-02-20T12:00:00.000+0100"
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "d127edc3-ff46-5b83-96d2-581b805ad9d6"
+    },
+    "title": "Een offerte",
+    "pipeline": "pipe-sales",
+    "stage": "Gewonnen",
+    "status": "won",
+    "priority": "high",
+    "externalSystem": "jira",
+    "externalKey": "AQ-12",
+    "notes": "Aangemaakt door bram-jansen in Jira (AQ-12).\n\nAndere einddatum in Jira: 2026-03-01.\n\n[2026-01-02 10:11] anna:\neerste\n\n[2026-01-03 09:00] onbekend:\ntweede",
+    "submitterOrganisation": "Gemeente X",
+    "value": 12500,
+    "currency": "EUR",
+    "probability": 62,
+    "category": "consultancy",
+    "expectedCloseDate": "2026-02-15",
+    "source": "Website",
+    "signals": [
+     {
+      "text": "bron: Beurs",
+      "tone": "info"
+     }
+    ],
+    "assignee": "anna-de-vries",
+    "labels": [
+     "woo",
+     "epic-aq"
+    ],
+    "wonAt": "2026-02-20T12:00:00.000+01:00"
+   }
+  },
+  {
+   "verified": false,
+   "issue": {
+    "key": "AQ-13",
+    "fields": {
+     "status": {
+      "name": "Afgewezen"
+     },
+     "priority": null,
+     "reporter": null,
+     "assignee": {
+      "accountId": "acc:9",
+      "displayName": "Oud Collega"
+     },
+     "customfield_10079": 2.5,
+     "customfield_10094": "9",
+     "resolutiondate": "2026-02-21T12:00:00.000+0000"
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "a0ff6a1a-d741-55fa-ae2f-52611fb8a8b6"
+    },
+    "title": "Een offerte",
+    "pipeline": "pipe-sales",
+    "stage": "Verloren",
+    "status": "lost",
+    "priority": "normal",
+    "externalSystem": "jira",
+    "externalKey": "AQ-13",
+    "notes": "Aangemaakt door onbekend in Jira (AQ-13).\n\n[2026-01-02 10:11] anna:\neerste\n\n[2026-01-03 09:00] onbekend:\ntweede",
+    "probability": 2,
+    "source": "Netwerk",
+    "assignee": "oud-collega",
+    "closedAt": "2026-02-21T12:00:00.000+00:00"
+   }
+  },
+  {
+   "verified": false,
+   "issue": {
+    "key": "AQ-14",
+    "fields": {
+     "status": {
+      "name": "Leads"
+     },
+     "assignee": {
+      "accountId": "acc:3"
+     },
+     "customfield_10051": 99.5,
+     "customfield_10033": "2026-04-01",
+     "customfield_10052": "2026-04-01"
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "81dcde3b-6820-5c5b-85a2-d7f322f7acef"
+    },
+    "title": "Een offerte",
+    "pipeline": "pipe-sales",
+    "stage": "Lead",
+    "status": "open",
+    "priority": "normal",
+    "externalSystem": "jira",
+    "externalKey": "AQ-14",
+    "notes": "Aangemaakt door onbekend in Jira (AQ-14).\n\n[2026-01-02 10:11] anna:\neerste\n\n[2026-01-03 09:00] onbekend:\ntweede",
+    "value": 99.5,
+    "currency": "EUR",
+    "expectedCloseDate": "2026-04-01",
+    "assignee": "acc:3"
+   }
+  },
+  {
+   "verified": true,
+   "issue": {
+    "key": "AQ-12",
+    "fields": {
+     "status": {
+      "name": "Order"
+     },
+     "priority": {
+      "name": "High"
+     },
+     "reporter": {
+      "accountId": "acc:2",
+      "displayName": "Bram Jansen"
+     },
+     "assignee": {
+      "accountId": "acc:1",
+      "displayName": "Anna de Vries"
+     },
+     "customfield_10051": 12500,
+     "customfield_10079": 62.5,
+     "customfield_10081": {
+      "id": "10072",
+      "value": "Consultancy"
+     },
+     "customfield_10033": "2026-03-01",
+     "customfield_10052": "2026-02-15T00:00:00.000+0100",
+     "customfield_10094": [
+      "7",
+      "9"
+     ],
+     "customfield_10078": {
+      "value": "Beurs"
+     },
+     "labels": [
+      "woo"
+     ],
+     "parent": {
+      "key": "AQ-1"
+     },
+     "resolutiondate": "2026-02-20T12:00:00.000+0100"
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "d127edc3-ff46-5b83-96d2-581b805ad9d6"
+    },
+    "title": "Een offerte",
+    "pipeline": "pipe-sales",
+    "stage": "Gewonnen",
+    "status": "won",
+    "priority": "high",
+    "externalSystem": "jira",
+    "externalKey": "AQ-12",
+    "notes": "Aangemaakt door bram-jansen in Jira (AQ-12).\n\nAndere einddatum in Jira: 2026-03-01.\n\n[2026-01-02 10:11] anna:\neerste\n\n[2026-01-03 09:00] onbekend:\ntweede",
+    "submitterOrganisation": "Gemeente X",
+    "value": 12500,
+    "currency": "EUR",
+    "probability": 62,
+    "category": "consultancy",
+    "expectedCloseDate": "2026-02-15",
+    "source": "Website",
+    "signals": [
+     {
+      "text": "bron: Beurs",
+      "tone": "info"
+     }
+    ],
+    "assignee": "anna",
+    "labels": [
+     "woo",
+     "epic-aq"
+    ],
+    "wonAt": "2026-02-20T12:00:00.000+01:00"
+   }
+  },
+  {
+   "verified": true,
+   "issue": {
+    "key": "AQ-13",
+    "fields": {
+     "status": {
+      "name": "Afgewezen"
+     },
+     "priority": null,
+     "reporter": null,
+     "assignee": {
+      "accountId": "acc:9",
+      "displayName": "Oud Collega"
+     },
+     "customfield_10079": 2.5,
+     "customfield_10094": "9",
+     "resolutiondate": "2026-02-21T12:00:00.000+0000"
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "a0ff6a1a-d741-55fa-ae2f-52611fb8a8b6"
+    },
+    "title": "Een offerte",
+    "pipeline": "pipe-sales",
+    "stage": "Verloren",
+    "status": "lost",
+    "priority": "normal",
+    "externalSystem": "jira",
+    "externalKey": "AQ-13",
+    "notes": "Aangemaakt door onbekend in Jira (AQ-13).\n\n[2026-01-02 10:11] anna:\neerste\n\n[2026-01-03 09:00] onbekend:\ntweede",
+    "probability": 2,
+    "source": "Netwerk",
+    "closedAt": "2026-02-21T12:00:00.000+00:00"
+   }
+  },
+  {
+   "verified": true,
+   "issue": {
+    "key": "AQ-14",
+    "fields": {
+     "status": {
+      "name": "Leads"
+     },
+     "assignee": {
+      "accountId": "acc:3"
+     },
+     "customfield_10051": 99.5,
+     "customfield_10033": "2026-04-01",
+     "customfield_10052": "2026-04-01"
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "81dcde3b-6820-5c5b-85a2-d7f322f7acef"
+    },
+    "title": "Een offerte",
+    "pipeline": "pipe-sales",
+    "stage": "Lead",
+    "status": "open",
+    "priority": "normal",
+    "externalSystem": "jira",
+    "externalKey": "AQ-14",
+    "notes": "Aangemaakt door onbekend in Jira (AQ-14).\n\n[2026-01-02 10:11] anna:\neerste\n\n[2026-01-03 09:00] onbekend:\ntweede",
+    "value": 99.5,
+    "currency": "EUR",
+    "expectedCloseDate": "2026-04-01"
+   }
+  }
+ ],
+ "tickets": [
+  {
+   "verified": false,
+   "project": "BKISS",
+   "issue": {
+    "key": "BKISS-3",
+    "fields": {
+     "status": {
+      "name": "Gereed"
+     },
+     "issuetype": {
+      "name": "Verstoring"
+     },
+     "priority": {
+      "name": "Lowest"
+     },
+     "created": "2026-01-01T08:00:00.000+0100",
+     "resolutiondate": "2026-01-02T08:00:00.000+0100",
+     "assignee": {
+      "accountId": "acc:2",
+      "displayName": "Bram Jansen"
+     },
+     "reporter": {
+      "displayName": "Klant Persoon",
+      "emailAddress": "klant@example.org"
+     },
+     "customfield_10038": {
+      "value": "WBSO 2026"
+     },
+     "customfield_10071": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Won't fix: out of scope"
+         }
+        ]
+       }
+      ]
+     },
+     "customfield_10022": "2026-01-01T09:00:00.000+0100",
+     "parent": {
+      "key": "BKISS-1"
+     }
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "6d47e300-2583-5c39-b002-bd555619a7a8"
+    },
+    "title": "BKISS-3",
+    "description": "beschrijving",
+    "ticketType": "request",
+    "category": "verstoring",
+    "pipeline": "pipe-service",
+    "stage": "Opgelost",
+    "status": "resolved",
+    "priority": "low",
+    "channel": "jira",
+    "channelMetadata": {
+     "externalKey": "BKISS-3",
+     "project": "BKISS",
+     "issueType": "Verstoring",
+     "wbso": "WBSO 2026",
+     "slaPolicy": "d6ef1dd9-b120-59ef-a140-adcb82566421",
+     "labels": [
+      "epic-bkiss"
+     ]
+    },
+    "occurredAt": "2026-01-01T08:00:00.000+01:00",
+    "externalSystem": "jira",
+    "externalKey": "BKISS-3",
+    "notes": "[2026-01-02 10:11] onbekend:\neerste",
+    "reporterOrganisation": "Provincie Y",
+    "assignee": "bram-jansen",
+    "reporterName": "Klant Persoon",
+    "reporterEmail": "klant@example.org",
+    "resolvedAt": "2026-01-02T08:00:00.000+01:00",
+    "resolution": "Won't fix: out of scope",
+    "firstResponseAt": "2026-01-01T09:00:00.000+01:00",
+    "agreement": {
+     "kind": "resolution",
+     "state": "met"
+    }
+   }
+  },
+  {
+   "verified": false,
+   "project": "BEHEER",
+   "issue": {
+    "key": "BEHEER-7",
+    "fields": {
+     "status": {
+      "name": "Actief"
+     },
+     "issuetype": {
+      "name": "Story"
+     },
+     "created": "2026-01-05",
+     "customfield_10038": [
+      {
+       "value": "A"
+      },
+      {
+       "id": 3,
+       "x": null,
+       "y": {
+        "name": "n"
+       }
+      }
+     ],
+     "customfield_10071": "",
+     "reporter": {}
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "f22d8741-e10d-5267-a38e-6261583270bd"
+    },
+    "title": "BEHEER-7",
+    "description": "beschrijving",
+    "ticketType": "request",
+    "category": "wens",
+    "pipeline": "pipe-service",
+    "stage": "In behandeling",
+    "status": "in_progress",
+    "priority": "normal",
+    "channel": "jira",
+    "channelMetadata": {
+     "externalKey": "BEHEER-7",
+     "project": "BEHEER",
+     "issueType": "Story",
+     "wbso": [
+      "A",
+      {
+       "id": 3,
+       "y": "n"
+      }
+     ]
+    },
+    "occurredAt": "2026-01-05",
+    "externalSystem": "jira",
+    "externalKey": "BEHEER-7",
+    "notes": "[2026-01-02 10:11] onbekend:\neerste"
+   }
+  },
+  {
+   "verified": false,
+   "project": "BKISS",
+   "issue": {
+    "key": "BKISS-4",
+    "fields": {
+     "status": {
+      "name": "Gesloten"
+     },
+     "issuetype": {
+      "name": "Bug"
+     }
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "2c27584f-59fb-5dcc-a47d-5f34b4fee16e"
+    },
+    "title": "BKISS-4",
+    "description": "beschrijving",
+    "ticketType": "request",
+    "category": "bug",
+    "pipeline": "pipe-service",
+    "stage": "Gesloten",
+    "status": "closed",
+    "priority": "normal",
+    "channel": "jira",
+    "channelMetadata": {
+     "externalKey": "BKISS-4",
+     "project": "BKISS",
+     "issueType": "Bug",
+     "slaPolicy": "d6ef1dd9-b120-59ef-a140-adcb82566421"
+    },
+    "externalSystem": "jira",
+    "externalKey": "BKISS-4",
+    "notes": "[2026-01-02 10:11] onbekend:\neerste",
+    "reporterOrganisation": "Provincie Y",
+    "agreement": {
+     "kind": "resolution",
+     "state": "met"
+    }
+   }
+  },
+  {
+   "verified": true,
+   "project": "BKISS",
+   "issue": {
+    "key": "BKISS-3",
+    "fields": {
+     "status": {
+      "name": "Gereed"
+     },
+     "issuetype": {
+      "name": "Verstoring"
+     },
+     "priority": {
+      "name": "Lowest"
+     },
+     "created": "2026-01-01T08:00:00.000+0100",
+     "resolutiondate": "2026-01-02T08:00:00.000+0100",
+     "assignee": {
+      "accountId": "acc:2",
+      "displayName": "Bram Jansen"
+     },
+     "reporter": {
+      "displayName": "Klant Persoon",
+      "emailAddress": "klant@example.org"
+     },
+     "customfield_10038": {
+      "value": "WBSO 2026"
+     },
+     "customfield_10071": {
+      "type": "doc",
+      "content": [
+       {
+        "type": "paragraph",
+        "content": [
+         {
+          "type": "text",
+          "text": "Won't fix: out of scope"
+         }
+        ]
+       }
+      ]
+     },
+     "customfield_10022": "2026-01-01T09:00:00.000+0100",
+     "parent": {
+      "key": "BKISS-1"
+     }
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "6d47e300-2583-5c39-b002-bd555619a7a8"
+    },
+    "title": "BKISS-3",
+    "description": "beschrijving",
+    "ticketType": "request",
+    "category": "verstoring",
+    "pipeline": "pipe-service",
+    "stage": "Opgelost",
+    "status": "resolved",
+    "priority": "low",
+    "channel": "jira",
+    "channelMetadata": {
+     "externalKey": "BKISS-3",
+     "project": "BKISS",
+     "issueType": "Verstoring",
+     "wbso": "WBSO 2026",
+     "slaPolicy": "d6ef1dd9-b120-59ef-a140-adcb82566421",
+     "labels": [
+      "epic-bkiss"
+     ]
+    },
+    "occurredAt": "2026-01-01T08:00:00.000+01:00",
+    "externalSystem": "jira",
+    "externalKey": "BKISS-3",
+    "notes": "[2026-01-02 10:11] onbekend:\neerste",
+    "reporterOrganisation": "Provincie Y",
+    "assignee": "bram",
+    "reporterName": "Klant Persoon",
+    "reporterEmail": "klant@example.org",
+    "resolvedAt": "2026-01-02T08:00:00.000+01:00",
+    "resolution": "Won't fix: out of scope",
+    "firstResponseAt": "2026-01-01T09:00:00.000+01:00",
+    "agreement": {
+     "kind": "resolution",
+     "state": "met"
+    }
+   }
+  },
+  {
+   "verified": true,
+   "project": "BEHEER",
+   "issue": {
+    "key": "BEHEER-7",
+    "fields": {
+     "status": {
+      "name": "Actief"
+     },
+     "issuetype": {
+      "name": "Story"
+     },
+     "created": "2026-01-05",
+     "customfield_10038": [
+      {
+       "value": "A"
+      },
+      {
+       "id": 3,
+       "x": null,
+       "y": {
+        "name": "n"
+       }
+      }
+     ],
+     "customfield_10071": "",
+     "reporter": {}
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "f22d8741-e10d-5267-a38e-6261583270bd"
+    },
+    "title": "BEHEER-7",
+    "description": "beschrijving",
+    "ticketType": "request",
+    "category": "wens",
+    "pipeline": "pipe-service",
+    "stage": "In behandeling",
+    "status": "in_progress",
+    "priority": "normal",
+    "channel": "jira",
+    "channelMetadata": {
+     "externalKey": "BEHEER-7",
+     "project": "BEHEER",
+     "issueType": "Story",
+     "wbso": [
+      "A",
+      {
+       "id": 3,
+       "y": "n"
+      }
+     ]
+    },
+    "occurredAt": "2026-01-05",
+    "externalSystem": "jira",
+    "externalKey": "BEHEER-7",
+    "notes": "[2026-01-02 10:11] onbekend:\neerste"
+   }
+  },
+  {
+   "verified": true,
+   "project": "BKISS",
+   "issue": {
+    "key": "BKISS-4",
+    "fields": {
+     "status": {
+      "name": "Gesloten"
+     },
+     "issuetype": {
+      "name": "Bug"
+     }
+    }
+   },
+   "expected": {
+    "@self": {
+     "id": "2c27584f-59fb-5dcc-a47d-5f34b4fee16e"
+    },
+    "title": "BKISS-4",
+    "description": "beschrijving",
+    "ticketType": "request",
+    "category": "bug",
+    "pipeline": "pipe-service",
+    "stage": "Gesloten",
+    "status": "closed",
+    "priority": "normal",
+    "channel": "jira",
+    "channelMetadata": {
+     "externalKey": "BKISS-4",
+     "project": "BKISS",
+     "issueType": "Bug",
+     "slaPolicy": "d6ef1dd9-b120-59ef-a140-adcb82566421"
+    },
+    "externalSystem": "jira",
+    "externalKey": "BKISS-4",
+    "notes": "[2026-01-02 10:11] onbekend:\neerste",
+    "reporterOrganisation": "Provincie Y",
+    "agreement": {
+     "kind": "resolution",
+     "state": "met"
+    }
+   }
+  }
+ ],
+ "reports": [
+  {
+   "verified": false,
+   "matched": 0,
+   "unmatched": 0
+  },
+  {
+   "verified": true,
+   "matched": 2,
+   "unmatched": 2
+  }
+ ],
+ "userMap": {
+  "acc:1": "anna-de-vries",
+  "acc:2": "bram-jansen",
+  "acc:3": "acc:3"
+ },
+ "leadNoAssignees": {
+  "issue": {
+   "key": "AQ-14",
+   "fields": {
+    "status": {
+     "name": "Leads"
+    },
+    "assignee": {
+     "accountId": "acc:3"
+    },
+    "customfield_10051": 99.5,
+    "customfield_10033": "2026-04-01",
+    "customfield_10052": "2026-04-01"
+   }
+  },
+  "expected": {
+   "@self": {
+    "id": "81dcde3b-6820-5c5b-85a2-d7f322f7acef"
+   },
+   "title": "Een offerte",
+   "pipeline": "p",
+   "stage": "Lead",
+   "status": "open",
+   "priority": "normal",
+   "externalSystem": "jira",
+   "externalKey": "AQ-14",
+   "notes": "Aangemaakt door onbekend in Jira (AQ-14).",
+   "value": 99.5,
+   "currency": "EUR",
+   "expectedCloseDate": "2026-04-01",
+   "assignee": "acc:3"
+  }
+ }
+}
