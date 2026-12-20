@@ -25,7 +25,7 @@ use OCA\Integriq\Controller\IssueTrackerWebhookController;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\IssueTrackerSync\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubIssueMapper;
 use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
 use OCA\Integriq\Service\IssueTrackerSync\InboundOutcome;

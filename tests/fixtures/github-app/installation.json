@@ -1,0 +1,16 @@
+{
+  "id": 456789,
+  "account": { "login": "example-org", "id": 1, "type": "Organization" },
+  "repository_selection": "selected",
+  "access_tokens_url": "https://api.github.com/app/installations/456789/access_tokens",
+  "repositories_url": "https://api.github.com/installation/repositories",
+  "app_id": 123456,
+  "app_slug": "example-integriq",
+  "target_id": 1,
+  "target_type": "Organization",
+  "permissions": { "issues": "write", "metadata": "read" },
+  "events": ["issues", "issue_comment", "label"],
+  "created_at": "2026-12-20T08:00:00Z",
+  "updated_at": "2026-12-20T08:00:00Z",
+  "suspended_at": null
+}

@@ -39,10 +39,11 @@ test.describe('investigation window for a day', () => {
 		request,
 	}) => {
 		const reason = `melding 4711: verkeerde zaaktypen ${Date.now()}`
+		const name = `E2E zgw-zaken ${Date.now()}`
 		// The instance under test is the partner: its status.php answers with a body.
 		const seed = await request.post(`${OBJECTS}/source`, {
 			data: {
-				name: `E2E zgw-zaken ${Date.now()}`,
+				name,
 				version: '1.0.0',
 				location: `${new URL(BASE_URL).origin}/status.php`,
 				type: 'api',
@@ -59,8 +60,10 @@ test.describe('investigation window for a day', () => {
 			/No investigation window is open/,
 			{ timeout: 30_000 },
 		)
-		// Let the detail page finish its own reads before the window is written.
-		await page.waitForLoadState('networkidle')
+		// Let the detail page load the source before the window is written: its
+		// name renders only once the object read is back (ADR-074 rule 4:
+		// networkidle never settles on Nextcloud).
+		await expect(page.getByText(name).first()).toBeVisible({ timeout: 30_000 })
 		await page.getByTestId('body-capture-open').click()
 		await page.getByTestId('body-capture-hours').fill('24')
 		await page.getByTestId('body-capture-reason').fill(reason)

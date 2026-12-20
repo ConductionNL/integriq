@@ -1,0 +1,16 @@
+{
+  "id": 123456,
+  "slug": "example-integriq",
+  "client_id": "Iv1.0000000000000000",
+  "node_id": "A_kwDOAAAAAAAAAAAA",
+  "owner": { "login": "example-org", "id": 1, "type": "Organization" },
+  "name": "Example integriq",
+  "description": "Recorded after GitHub's REST documentation for GET /app; example values only.",
+  "external_url": "https://integriq.example.org",
+  "html_url": "https://github.com/apps/example-integriq",
+  "created_at": "2026-12-20T08:00:00Z",
+  "updated_at": "2026-12-20T08:00:00Z",
+  "permissions": { "issues": "write", "metadata": "read" },
+  "events": ["issues", "issue_comment", "label"],
+  "installations_count": 1
+}
