@@ -14,11 +14,13 @@ The `openconnector.source-call` and `openconnector.apply-mapping` nodes MUST acc
 - GIVEN humaniq's flow iterating a vacancy over the channels `werk-nl` and `linkedin`
 - WHEN the source call step runs with source `jobboard-{{ json.channel }}`
 - THEN the werk-nl item is sent through `jobboard-werk-nl` and the LinkedIn item through `jobboard-linkedin`
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testTemplatedSourceSendsEachItemThroughItsOwnSource` (phpunit); with source jobboard-{{ json.channel }} the werk-nl item is sent through jobboard-werk-nl and the linkedin item through jobboard-linkedin, each to its own source id
 
 #### Scenario: a board without a source
 - GIVEN a vacancy whose channels include a board with no configured source
 - WHEN the step runs with `onError: continue`
 - THEN that item is an error item saying "no source configured" with the name, and the other boards are posted
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testUnresolvedTemplatedSourceFailsOnlyItsItemUnderContinue` (phpunit); under onError continue the indeed item, whose jobboard-indeed source does not exist, becomes an error item saying No source configured: "jobboard-indeed", while the werk-nl and linkedin items are posted (201)
 
 ### Requirement: LinkedIn and Indeed are job board templates (REQ-JBC-002)
 

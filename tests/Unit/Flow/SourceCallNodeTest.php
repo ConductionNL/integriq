@@ -983,6 +983,8 @@ class SourceCallNodeTest extends TestCase {
 	 * A templated source sends each item through the source its own record names.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-one-vacancy-goes-to-two-boards
 	 */
 	public function testTemplatedSourceSendsEachItemThroughItsOwnSource(): void {
 		$this->givenOwner();
@@ -1029,6 +1031,8 @@ class SourceCallNodeTest extends TestCase {
 	 * Under `continue`, an item whose board has no source fails alone and the others are sent.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-board-connectors/spec.md#scenario-a-board-without-a-source
 	 */
 	public function testUnresolvedTemplatedSourceFailsOnlyItsItemUnderContinue(): void {
 		$this->givenOwner();
@@ -1694,6 +1698,8 @@ class SourceCallNodeTest extends TestCase {
 	 * `bodyFrom` sends the mapped object at that item path whole, as JSON.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/service-desk-connectors/spec.md#scenario-an-outbound-create-posts-the-mapped-record
 	 */
 	public function testBodyFromSendsTheObjectAtThatPathWhole(): void {
 		$this->givenSource();
