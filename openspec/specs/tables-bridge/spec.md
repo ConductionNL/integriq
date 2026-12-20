@@ -82,6 +82,7 @@ order-independent `hashObject()` primitive against each row's `data`.
 - **THEN** all 50 rows are fetched (paginated as needed) and each row's
   `data` is passed through `MappingService`, exactly as an `api`-sourced
   object would be
+- @e2e exclude covered by `tests/Unit/Service/NextcloudSourceMappedRunTest.php::testEveryRowIsMappedAndWritten` and `tests/Unit/Service/Tables/TablesSyncAdapterTest.php::testFetchAllRowsFlattensAndStopsOnShortPage` (phpunit); a synchronize() over a table source of tableId 3 with 50 rows hands every row to MappingService and writes every mapped one, and the adapter pages until a short page, flattening each row's data beside its id
 
 #### Scenario: unchanged row content produces no downstream write
 

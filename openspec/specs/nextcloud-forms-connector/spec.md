@@ -72,6 +72,7 @@ submissions into Forms is out of scope for this capability).
   including its `answers` array
 - **AND** each submission is passed through `MappingService`, exactly as
   an `api`-sourced object would be
+- @e2e exclude covered by `tests/Unit/Service/NextcloudSourceMappedRunTest.php::testEverySubmissionIsMappedAndWritten` and `tests/Unit/Service/Forms/FormsSyncAdapterTest.php::testFetchAllSubmissionsStopsOnShortPage` + `testFetchAllSubmissionsIncludesAnswers` (phpunit); a synchronize() over a form source of formId 4 with 30 submissions hands every submission, answers included, to MappingService and writes every mapped one, and the adapter pages until a short page and keeps each submission's answers
 
 #### Scenario: unchanged submission content produces no downstream write
 
