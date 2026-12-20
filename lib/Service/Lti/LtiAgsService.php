@@ -582,10 +582,28 @@ class LtiAgsService implements LtiAgsServiceInterface {
 	 * @spec openspec/specs/lti-platform/spec.md
 	 */
 	public function pullResourceForDeployment(string $deploymentUuid, string $url, string $scope): array {
+		$accessToken = $this->pullAccessToken(deploymentUuid: $deploymentUuid, scope: $scope);
+
+		return $this->dispatchAgsCall(url: $url, method: 'GET', accessToken: $accessToken, body: null);
+	}//end pullResourceForDeployment()
+
+	/**
+	 * The access token of an outbound pull, from the deployment's platform.
+	 *
+	 * @param string $deploymentUuid The `lti_deployment` (must reference an `lti_platform`).
+	 * @param string $scope          The AGS/NRPS scope to request.
+	 *
+	 * @return string The access token.
+	 *
+	 * @throws LtiValidationException When the platform cannot be resolved or the token endpoint call fails.
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md
+	 */
+	private function pullAccessToken(string $deploymentUuid, string $scope): string {
 		$platform = $this->resolveOutboundPlatform(deploymentUuid: $deploymentUuid);
 
 		try {
-			$accessToken = $this->authenticationService->fetchOAuthTokens(
+			return $this->authenticationService->fetchOAuthTokens(
 				configuration: $this->buildOutboundAssertionConfig(platform: $platform, scope: $scope)
 			);
 		} catch (Throwable $exception) {
@@ -596,8 +614,7 @@ class LtiAgsService implements LtiAgsServiceInterface {
 			throw new LtiValidationException(message: 'Failed to obtain access token from platform', details: [], httpStatus: 502);
 		}
 
-		return $this->dispatchAgsCall(url: $url, method: 'GET', accessToken: $accessToken, body: null);
-	}//end pullResourceForDeployment()
+	}//end pullAccessToken()
 
 	/**
 	 * Resolve the `lti_platform` a deployment's outbound AGS calls target.
