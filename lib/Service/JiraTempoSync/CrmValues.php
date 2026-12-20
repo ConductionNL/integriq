@@ -230,4 +230,22 @@ final class CrmValues {
 	public function falsy(mixed $value): bool {
 		return in_array($value, [null, false, '', 0, 0.0, []], true);
 	}//end falsy()
+
+	/**
+	 * A payload field that is set only when it has a value.
+	 *
+	 * @param string $name  The field name.
+	 * @param mixed  $value The value; null or '' leaves the field out.
+	 *
+	 * @return array<string, mixed> The field, or none.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
+	 */
+	public function field(string $name, mixed $value): array {
+		if ($value === null || $value === '') {
+			return [];
+		}
+
+		return [$name => $value];
+	}//end field()
 }//end class

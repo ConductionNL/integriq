@@ -405,11 +405,10 @@ final class CrmLeadPayload {
 	 * @return array<string, mixed> The fields that have a value.
 	 */
 	private function people(array $fields): array {
-		$out      = [];
-		$assignee = $this->values->actorUid(assignees: $this->assignees, userMap: $this->userMap, actor: ($fields['assignee'] ?? null));
-		if ($assignee !== null && $assignee !== '') {
-			$out['assignee'] = $assignee;
-		}
+		$out = $this->values->field(
+			name: 'assignee',
+			value: $this->values->actorUid(assignees: $this->assignees, userMap: $this->userMap, actor: ($fields['assignee'] ?? null))
+		);
 
 		return array_merge($out, $this->labels(fields: $fields));
 	}//end people()

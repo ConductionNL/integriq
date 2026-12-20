@@ -77,13 +77,6 @@ final class CrmTicketPayload {
 	private const F_WBSO           = 'customfield_10038';
 
 	/**
-	 * The helpers.
-	 *
-	 * @var CrmValues
-	 */
-	private CrmValues $values;
-
-	/**
 	 * The ticket being mapped (see ticket()).
 	 *
 	 * @var array<string, mixed>
@@ -97,14 +90,15 @@ final class CrmTicketPayload {
 	 * @param array<string, string> $epics     Epic key => label.
 	 * @param array<string, string> $userMap   Atlassian account id => uid slug.
 	 * @param CrmAssignees|null     $assignees The instance's accounts, or null for the slug.
+	 * @param CrmValues             $values    The value helpers.
 	 */
 	public function __construct(
 		private readonly string $pipeline,
 		private readonly array $epics,
 		private readonly array $userMap,
 		private readonly CrmAssignees|null $assignees=null,
+		private readonly CrmValues $values=new CrmValues(),
 	) {
-		$this->values = new CrmValues();
 	}//end __construct()
 
 	/**
@@ -354,11 +348,10 @@ final class CrmTicketPayload {
 	 * @return array<string, mixed> The fields that have a value.
 	 */
 	private function people(array $fields): array {
-		$out      = [];
-		$assignee = $this->values->actorUid(assignees: $this->assignees, userMap: $this->userMap, actor: ($fields['assignee'] ?? null));
-		if ($assignee !== null && $assignee !== '') {
-			$out['assignee'] = $assignee;
-		}
+		$out = $this->values->field(
+			name: 'assignee',
+			value: $this->values->actorUid(assignees: $this->assignees, userMap: $this->userMap, actor: ($fields['assignee'] ?? null))
+		);
 
 		$reporter = (array)($fields['reporter'] ?? []);
 		if ($this->values->falsy(value: ($reporter['displayName'] ?? null)) === false) {
