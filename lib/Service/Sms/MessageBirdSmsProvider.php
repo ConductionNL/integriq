@@ -112,14 +112,7 @@ class MessageBirdSmsProvider extends BrokeredSmsProvider {
 	 * @spec openspec/changes/archive/2026-11-24-messaging-sms-providers-and-notifynl-mail/specs/notifynl-sms-channel/spec.md#requirement-cmcom-messagebird-and-twilio-send-through-the-sms-provider-seam-req-smsp-001
 	 */
 	public function send(array $sourceConfiguration, string $to, string $body, array $options = []): DeliveryResult {
-		$json = [
-			'originator' => $this->sender(sourceConfiguration: $sourceConfiguration),
-			'recipients' => [ltrim($to, '+')],
-			'body' => $body,
-		];
-		if ((string)($options['reference'] ?? '') !== '') {
-			$json['reference'] = (string)$options['reference'];
-		}
+		$json = $this->messageJson(sourceConfiguration: $sourceConfiguration, to: $to, body: $body, options: $options);
 
 		$response = $this->decode(
 			body: $this->dispatch(
@@ -132,6 +125,30 @@ class MessageBirdSmsProvider extends BrokeredSmsProvider {
 
 		return $this->result(response: $response);
 	}//end send()
+
+	/**
+	 * The JSON body of a MessageBird send request.
+	 *
+	 * @param array<string,mixed> $sourceConfiguration The source configuration.
+	 * @param string              $to                  The recipient.
+	 * @param string              $body                The message text.
+	 * @param array<string,mixed> $options             Send options (reference).
+	 *
+	 * @return array<string,mixed> The request body.
+	 */
+	private function messageJson(array $sourceConfiguration, string $to, string $body, array $options): array {
+		$json = [
+			'originator' => $this->sender(sourceConfiguration: $sourceConfiguration),
+			'recipients' => [ltrim($to, '+')],
+			'body' => $body,
+		];
+		if ((string)($options['reference'] ?? '') !== '') {
+			$json['reference'] = (string)$options['reference'];
+		}
+
+		return $json;
+
+	}//end messageJson()
 
 	/**
 	 * {@inheritDoc}
