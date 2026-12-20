@@ -40,6 +40,13 @@ namespace OCA\Integriq\Service\JiraTempoSync;
 final class JiraIssueCases {
 
 	/**
+	 * The state of the read being mapped: mapper, split, route flag and pending case ids.
+	 *
+	 * @var array{mapper: JiraIssueCaseMapper, split: JiraCaseSplit, route: bool, pending: array<string, true>}
+	 */
+	private array $scope;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param JiraCaseRelations $relations Adds the parent and linked cases that exist.
@@ -78,40 +85,87 @@ final class JiraIssueCases {
 			return [];
 		}
 
-		$categories = (new JiraStatusCategories())->read(reader: $reader);
-		$pending    = [];
-		foreach ($issues as $issue) {
-			$pending[(new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string) ($issue['id'] ?? ''))] = true;
-		}
+		$categories  = (new JiraStatusCategories())->read(reader: $reader);
+		$split       = new JiraCaseSplit();
+		$this->scope = [
+			'mapper'  => self::mapper(settings: $settings, categories: $categories),
+			'split'   => $split,
+			'route'   => $split->enabled(settings: $settings),
+			'pending' => self::pending(issues: $issues),
+		];
 
-		$split = new JiraCaseSplit();
-		$route = $split->enabled(settings: $settings);
-		$pairs  = [];
-		$mapper = new JiraIssueCaseMapper(
+		return array_values(array_map(fn (array $issue): array => $this->pair(issue: $issue), $this->relations->parentsFirst(issues: $issues)));
+	}//end cases()
+
+	/**
+	 * The mapper for one read.
+	 *
+	 * @param array<string, mixed>  $settings   The sync settings (`site`, `caseType`, `userMap`).
+	 * @param array<string, string> $categories Jira status id => status category key.
+	 *
+	 * @return JiraIssueCaseMapper The mapper.
+	 */
+	private static function mapper(array $settings, array $categories): JiraIssueCaseMapper {
+		return new JiraIssueCaseMapper(
 			userMap: (array) ($settings['userMap'] ?? []),
 			site: (string) ($settings['site'] ?? ''),
 			caseType: (string) ($settings['caseType'] ?? ''),
 			categories: $categories
 		);
-		foreach ($this->relations->parentsFirst(issues: $issues) as $issue) {
-			$case    = $mapper->caseFor(issue: $issue);
-			if ($route === true) {
-				$case = $split->route(case: $case, issue: $issue);
-			}
+	}//end mapper()
 
-			$case   = $this->relations->add(case: $case, issue: $issue, pending: $pending);
-			$result = (new JiraCaseResult())->resultFor(issue: $issue, caseId: (string) $case['@self']['id']);
-			if ($result !== null && $route === true) {
-				$result = $split->result(result: $result, issue: $issue);
-			}
-
-			if ($result !== null) {
-				$case['result'] = $result['@self']['id'];
-			}
-
-			$pairs[] = ['issue' => $issue, 'case' => $case, 'result' => $result];
+	/**
+	 * The case ids of a read, every one counted as written in the same pass.
+	 *
+	 * @param list<array<string, mixed>> $issues The issues of one read.
+	 *
+	 * @return array<string, true> Case uuid => true.
+	 */
+	private static function pending(array $issues): array {
+		$pending = [];
+		foreach ($issues as $issue) {
+			$pending[(new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string) ($issue['id'] ?? ''))] = true;
 		}
 
-		return $pairs;
-	}//end cases()
+		return $pending;
+	}//end pending()
+
+	/**
+	 * One issue with its case and, for a closed issue, its result.
+	 *
+	 * @param array<string, mixed> $issue The Jira issue.
+	 *
+	 * @return array{issue: array<string, mixed>, case: array<string, mixed>, result: array<string, mixed>|null} The pair.
+	 */
+	private function pair(array $issue): array {
+		$case = $this->scope['mapper']->caseFor(issue: $issue);
+		if ($this->scope['route'] === true) {
+			$case = $this->scope['split']->route(case: $case, issue: $issue);
+		}
+
+		$case   = $this->relations->add(case: $case, issue: $issue, pending: $this->scope['pending']);
+		$result = $this->resultFor(issue: $issue, caseId: (string) $case['@self']['id']);
+		if ($result !== null) {
+			$case['result'] = $result['@self']['id'];
+		}
+
+		return ['issue' => $issue, 'case' => $case, 'result' => $result];
+	}//end pair()
+
+	/**
+	 * The result of a closed issue, routed with its case; null for an open one.
+	 *
+	 * @param array<string, mixed> $issue  The Jira issue.
+	 * @param string               $caseId The uuid of its case.
+	 *
+	 * @return array<string, mixed>|null The result.
+	 */
+	private function resultFor(array $issue, string $caseId): array|null {
+		$result = (new JiraCaseResult())->resultFor(issue: $issue, caseId: $caseId);
+		if ($result === null || $this->scope['route'] === false) {
+			return $result;
+		}
+
+		return $this->scope['split']->result(result: $result, issue: $issue);
+	}//end resultFor()
 }//end class
