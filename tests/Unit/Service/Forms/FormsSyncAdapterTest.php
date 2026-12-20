@@ -101,6 +101,7 @@ class FormsSyncAdapterTest extends TestCase {
 		$this->appManager->method('isEnabledForUser')->willReturn(false);
 
 		$this->expectException(FormsFeatureDisabledException::class);
+		$this->expectExceptionMessage('The Forms app is not enabled');
 
 		$this->adapter->assertEnabled();
 
