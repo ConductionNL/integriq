@@ -275,6 +275,66 @@ describe('payment provider step', () => {
 		expect(result.text()).not.toContain('cred-1')
 	})
 
+	it('reports an accepted live key as real payments', async () => {
+		post.mockResolvedValue({
+			data: { provider: 'mollie', ok: true, mode: 'live' },
+		})
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: MOLLIE },
+		})
+		await flushPromises()
+		await wrapper.find('button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[role="status"]').text()).toBe(
+			'The key is accepted. It is a live key: payments are real.',
+		)
+	})
+
+	it('reports the log provider as ready without charging anyone', async () => {
+		post.mockResolvedValue({ data: { provider: 'log', ok: true, mode: null } })
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: { provider: 'log' } },
+		})
+		await flushPromises()
+		await wrapper.find('button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[role="status"]').text()).toBe(
+			'The log provider is ready. It charges nobody.',
+		)
+	})
+
+	it('shows the error of a check that fails to reach the server as a refusal', async () => {
+		post.mockRejectedValue({ response: { data: { message: 'Bad gateway' } } })
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: MOLLIE },
+		})
+		await flushPromises()
+		await wrapper.find('button').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('[role="status"]').text()).toBe(
+			'The provider refused: Bad gateway',
+		)
+	})
+
+	it('falls back to an empty picker when the provider list fails, and ignores an empty pick', async () => {
+		get.mockRejectedValue(new Error('offline'))
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		const wrapper = mount(PaymentProviderFields, {
+			props: { configuration: {} },
+		})
+		await flushPromises()
+
+		const select = wrapper.findComponent({ name: 'NcSelect' })
+		expect(select.props('options')).toEqual([])
+		expect(warn).toHaveBeenCalled()
+		select.vm.$emit('update:modelValue', null)
+		expect(wrapper.emitted('update:configuration')).toBeUndefined()
+		warn.mockRestore()
+	})
+
 	it('reports a refused key with the reason', async () => {
 		post.mockResolvedValue({
 			data: {
