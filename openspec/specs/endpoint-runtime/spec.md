@@ -644,6 +644,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **AND** the object at the requested id has `lifecycle: "published"`
 - **WHEN** `getObjects()`'s id-branch resolves the object
 - **THEN** the object is returned as today, unchanged
+- @e2e exclude covered by `tests/Unit/Service/EndpointIdFetchGuardTest.php::testAnObjectMatchingTheFixedFiltersPasses` (phpunit); EndpointIdFetchGuard admits an object with lifecycle published on an endpoint fixed to lifecycle published, so the id branch returns it as before
 
 #### Scenario: A fetched object failing the fixed filter set 404s instead of returning
 
@@ -659,6 +660,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
   for every existing Endpoint)
 - **WHEN** `getObjects()`'s id-branch resolves an object
 - **THEN** behaviour is unchanged from pre-change — the object is returned
+- @e2e exclude covered by `tests/Unit/Service/EndpointIdFetchGuardTest.php::testNoFixedFiltersAdmitsEverything` (phpunit); with no fixed filters EndpointIdFetchGuard admits even a draft, so an existing endpoint returns any object that exists
   as long as it exists, exactly as today
 
 #### Scenario: The guard checks the object's own field, not a request parameter
@@ -714,6 +716,7 @@ single object without the id-fetch guard.
 - **GIVEN** an Endpoint whose `fixedFilters` are `{lifecycle: "published"}`
 - **WHEN** a caller requests the collection with `lifecycle=draft`
 - **THEN** the query asks for `lifecycle` `published`, so one declaration gates the list and the single objects in it and the two cannot drift apart
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testTheEventsListReachesDecidiqsMeetingsAndOnlyPublishedOnes` (phpunit); a caller asking the events collection for lifecycle draft gets a query for lifecycle published: the endpoint's fixed filter wins over the caller's
 
 #### Scenario: A public endpoint with fixed filters is not served by the fast path
 

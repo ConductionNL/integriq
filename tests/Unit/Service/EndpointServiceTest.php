@@ -1381,6 +1381,8 @@ class EndpointServiceTest extends TestCase {
 	 * /motions/{id} answered an amendment to anyone who knew its uuid.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-fetching-an-amendment-via-the-motions-path-404s
 	 */
 	public function testASingleObjectFailingTheEndpointsFixedFiltersAnswersNotFound(): void {
 		$response = $this->singleObjectGet(
@@ -1402,6 +1404,8 @@ class EndpointServiceTest extends TestCase {
 	 * REQ-EP-010: a draft answers 404 on a published-only endpoint, the same 404 as a missing object.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-fetching-a-draft-meeting-by-id-404s
 	 */
 	public function testADraftAnswersTheSameNotFoundAsAMissingObject(): void {
 		$response = $this->singleObjectGet(

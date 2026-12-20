@@ -118,12 +118,14 @@ publish/depublish window, so that an anonymous caller cannot distinguish
 - **GIVEN** a `Decision` object with `decisionType: amendment` at id `X`
 - **WHEN** a caller requests `GET /api/ori/v1/motions/X`
 - **THEN** the response is HTTP 404, not the amendment object
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testASingleObjectFailingTheEndpointsFixedFiltersAnswersNotFound` (phpunit); GET motions/obj-1 on an endpoint fixed to decisionType motion, where obj-1 is an amendment, answers 404 not found without naming the amendment
 
 #### Scenario: Fetching a draft meeting by id 404s
 
 - **GIVEN** a `Meeting` object with `lifecycle: draft` at id `Y`
 - **WHEN** a caller requests `GET /api/ori/v1/events/Y`
 - **THEN** the response is HTTP 404
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testADraftAnswersTheSameNotFoundAsAMissingObject` (phpunit); GET meetings/obj-1 on a published-only endpoint, where obj-1 is a draft, answers the same 404 as a missing object
 
 #### Scenario: Fetching a future-dated publication payload by id 404s
 

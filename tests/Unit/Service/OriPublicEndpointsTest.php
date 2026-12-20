@@ -608,6 +608,8 @@ class OriPublicEndpointsTest extends TestCase {
 	 * for register 0 and schema 0, and the list path ignored fixedFilters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-collection-is-narrowed-over-the-callers-own-filter
 	 */
 	public function testTheEventsListReachesDecidiqsMeetingsAndOnlyPublishedOnes(): void {
 		$service = $this->service($this->decidiqResolver());
