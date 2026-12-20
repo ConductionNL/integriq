@@ -50,23 +50,17 @@ final class TempoLeaveMapper {
 	 *
 	 * @param list<array<string,mixed>> $worklogs The Tempo worklogs; others than leave are ignored.
 	 * @param array<string,string>      $userMap  Atlassian account id => Nextcloud user id.
-	 * @param int                       $gapDays  The largest gap in days that is bridged.
 	 *
 	 * @return list<array<string,mixed>> The LeaveRequest payloads.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-leave-becomes-humaniq-leave-requests-req-jts-006
 	 */
-	public function requests(array $worklogs, array $userMap, int $gapDays=3): array {
+	public function requests(array $worklogs, array $userMap): array {
 		$requests = [];
 		foreach (self::buckets(worklogs: $worklogs) as $bucket) {
-			$userId = self::userId(userMap: $userMap, accountId: $bucket['accountId']);
-			foreach (self::coalesce(entries: $bucket['entries'], gapDays: $gapDays) as $range) {
-				$requests[] = self::payload(
-					accountId: $bucket['accountId'],
-					userId: $userId,
-					leaveType: $bucket['leaveType'],
-					range: $range
-				);
+			$bucket['userId'] = self::userId(userMap: $userMap, accountId: $bucket['accountId']);
+			foreach (self::coalesce(entries: $bucket['entries']) as $range) {
+				$requests[] = self::payload(bucket: $bucket, range: $range);
 			}
 		}
 
@@ -98,29 +92,35 @@ final class TempoLeaveMapper {
 	 */
 	public static function coalesce(array $entries, int $gapDays=3): array {
 		sort($entries);
-		$ranges  = [];
-		$current = null;
+		$ranges = [];
 		foreach ($entries as [$day, $hours]) {
-			if ($current !== null && self::daysBetween(from: $current['end'], to: $day) <= $gapDays) {
-				$current['end']       = max($current['end'], $day);
-				$current['hours']    += $hours;
-				$current['bookings'] += 1;
+			$last = array_key_last($ranges);
+			if ($last !== null && self::daysBetween(from: $ranges[$last]['end'], to: $day) <= $gapDays) {
+				$ranges[$last] = self::extend(range: $ranges[$last], booking: [$day, $hours]);
 				continue;
 			}
 
-			if ($current !== null) {
-				$ranges[] = $current;
-			}
-
-			$current = ['start' => $day, 'end' => $day, 'hours' => $hours, 'bookings' => 1];
-		}
-
-		if ($current !== null) {
-			$ranges[] = $current;
+			$ranges[] = ['start' => $day, 'end' => $day, 'hours' => $hours, 'bookings' => 1];
 		}
 
 		return $ranges;
 	}//end coalesce()
+
+	/**
+	 * A range with one more booking.
+	 *
+	 * @param array{start:string,end:string,hours:float,bookings:int} $range   The range.
+	 * @param array{0:string,1:float}                                 $booking Date (Y-m-d) and hours.
+	 *
+	 * @return array{start:string,end:string,hours:float,bookings:int} The extended range.
+	 */
+	private static function extend(array $range, array $booking): array {
+		$range['end']       = max($range['end'], $booking[0]);
+		$range['hours']    += $booking[1];
+		$range['bookings'] += 1;
+
+		return $range;
+	}//end extend()
 
 	/**
 	 * Leave bookings per person and leave type, in first-seen order.
@@ -155,13 +155,24 @@ final class TempoLeaveMapper {
 	 */
 	private static function leaveType(array $worklog): string|null {
 		foreach (($worklog['attributes']['values'] ?? []) as $value) {
-			if (is_array($value) === true && ($value['key'] ?? null) === '_Acount_' && is_string($value['value'] ?? null) === true) {
+			if (self::isAccount(value: $value) === true) {
 				return self::LEAVE_ACCOUNTS[strtoupper($value['value'])] ?? null;
 			}
 		}
 
 		return null;
 	}//end leaveType()
+
+	/**
+	 * Whether a worklog attribute is its Tempo account.
+	 *
+	 * @param mixed $value The attribute.
+	 *
+	 * @return bool True for the account attribute.
+	 */
+	private static function isAccount(mixed $value): bool {
+		return is_array($value) === true && ($value['key'] ?? null) === '_Acount_' && is_string($value['value'] ?? null) === true;
+	}//end isAccount()
 
 	/**
 	 * The Nextcloud user of an account, or the importer's `ex-` fallback.
@@ -190,29 +201,41 @@ final class TempoLeaveMapper {
 	/**
 	 * One range as a LeaveRequest payload.
 	 *
-	 * @param string                                                  $accountId The Atlassian account id.
-	 * @param string                                                  $userId    The Nextcloud user id.
-	 * @param string                                                  $leaveType The leave type.
-	 * @param array{start:string,end:string,hours:float,bookings:int} $range     The range.
+	 * @param array{accountId:string,leaveType:string,userId:string}  $bucket The person (account and user) and the leave type.
+	 * @param array{start:string,end:string,hours:float,bookings:int} $range  The range.
 	 *
 	 * @return array<string,mixed> The payload.
 	 */
-	private static function payload(string $accountId, string $userId, string $leaveType, array $range): array {
+	private static function payload(array $bucket, array $range): array {
+		$ids = new JiraIds();
+
+		return [
+			'@self'      => ['id' => $ids->uuid(kind: 'leave', ident: $bucket['accountId'] . ':' . $bucket['leaveType'] . ':' . $range['start'])],
+			'employeeId' => $ids->uuid(kind: 'employee', ident: $bucket['accountId']),
+			'userId'     => $bucket['userId'],
+			'leaveType'  => $bucket['leaveType'],
+			'startDate'  => $range['start'],
+			'endDate'    => $range['end'],
+			'hours'      => round($range['hours'], 2),
+			'status'     => 'approved',
+			'reason'     => self::reason(leaveType: $bucket['leaveType'], bookings: $range['bookings']),
+		];
+	}//end payload()
+
+	/**
+	 * The reason line the importer writes.
+	 *
+	 * @param string $leaveType The leave type.
+	 * @param int    $bookings  The bookings in the range.
+	 *
+	 * @return string The reason.
+	 */
+	private static function reason(string $leaveType, int $bookings): string {
 		$label = 'CONDUCTION/Verzuim';
 		if ($leaveType === 'holiday') {
 			$label = 'VERLOF';
 		}
 
-		return [
-			'@self'      => ['id' => (new JiraIds())->uuid(kind: 'leave', ident: $accountId . ':' . $leaveType . ':' . $range['start'])],
-			'employeeId' => (new JiraIds())->uuid(kind: 'employee', ident: $accountId),
-			'userId'     => $userId,
-			'leaveType'  => $leaveType,
-			'startDate'  => $range['start'],
-			'endDate'    => $range['end'],
-			'hours'      => round($range['hours'], 2),
-			'status'     => 'approved',
-			'reason'     => 'Gemigreerd uit Tempo (' . $range['bookings'] . ' boeking(en), account ' . $label . ')',
-		];
-	}//end payload()
+		return 'Gemigreerd uit Tempo (' . $bookings . ' boeking(en), account ' . $label . ')';
+	}//end reason()
 }//end class
