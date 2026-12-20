@@ -290,6 +290,18 @@ class DSOController extends Controller {
 		);
 		$this->alerts->notify(reason: PortalConnectionAlertsInterface::REASON_NOT_STORED);
 
+		return $this->notStoredResponse(requestId: $requestId);
+
+	}//end notStored()
+
+	/**
+	 * The 503 body that makes the sender retry.
+	 *
+	 * @param string $requestId The verzoek id.
+	 *
+	 * @return JSONResponse The 503 response.
+	 */
+	private function notStoredResponse(string $requestId): JSONResponse {
 		return new JSONResponse(
 			data: [
 				'verzoekId' => $requestId,
@@ -299,7 +311,7 @@ class DSOController extends Controller {
 			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
 		);
 
-	}//end notStored()
+	}//end notStoredResponse()
 
 	/**
 	 * Log a push the DSO connection cannot store and answer 503.

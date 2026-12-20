@@ -256,8 +256,17 @@ class EndpointsController extends Controller {
 			['path' => $path, 'method' => $this->request->getMethod(), 'error' => $exception->getMessage()]
 		);
 
-		$message = $this->l->t('The endpoint for this path could not be resolved uniquely');
+		return $this->ambiguousProblem(message: $this->l->t('The endpoint for this path could not be resolved uniquely'));
+	}//end ambiguousEndpoint()
 
+	/**
+	 * The 409 problem answer for an endpoint path that resolves to several endpoints.
+	 *
+	 * @param string $message The translated message.
+	 *
+	 * @return ProblemResponse The 409 response.
+	 */
+	private function ambiguousProblem(string $message): ProblemResponse {
 		return new ProblemResponse(
 			slug: ProblemResponse::GENERIC,
 			status: 409,
@@ -265,7 +274,7 @@ class EndpointsController extends Controller {
 			instance: $this->request->getId(),
 			extensions: ['error' => $message]
 		);
-	}//end ambiguousEndpoint()
+	}//end ambiguousProblem()
 
 	/**
 	 * Serve the request: simple endpoints (no rules, conditions or mappings)
