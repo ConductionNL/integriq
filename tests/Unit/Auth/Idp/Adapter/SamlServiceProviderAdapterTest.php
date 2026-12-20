@@ -64,6 +64,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(AssertionGuard::class)]
 #[UsesClass(EnvelopeReplayGuard::class)]
 #[UsesClass(AtomicCache::class)]
+#[UsesClass(IdpSecretSeam::class)]
 class SamlServiceProviderAdapterTest extends TestCase {
 
 	private const ENTITY_ID = 'https://nc.example/index.php/apps/integriq/api/idp/metadata/org-x/digid';
@@ -546,6 +547,61 @@ class SamlServiceProviderAdapterTest extends TestCase {
 
 		$this->expectException(exception: IdpAssertionException::class);
 		$adapter->beginAuthentication(['relayState' => 'state-1']);
+	}
+
+	/**
+	 * A signing reference that resolves to nothing refuses the login, and the warning names the
+	 * registration and the role `signing` but no value and no reference.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-missing-secret-refuses-the-login-and-names-its-role
+	 */
+	public function testAMissingSigningSecretRefusesTheLoginAndNamesItsRole(): void {
+		$appManager = $this->createMock(\OCP\App\IAppManager::class);
+		$appManager->method('isEnabledForAnyone')->willReturnCallback(static fn (string $app): bool => $app === 'keepiq');
+		$broker = new class {
+			/**
+			 * Every reference resolves to nothing.
+			 *
+			 * @param mixed ...$args The resolution arguments.
+			 *
+			 * @return string
+			 */
+			public function resolveInjectable(mixed ...$args): string {
+				return '';
+			}
+		};
+		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+		$logged = [];
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$logged): void {
+				$logged[] = [$message, $context];
+			}
+		);
+		$seam = new IdpSecretSeam(appManager: $appManager, container: $container, logger: $logger);
+
+		$adapter = new SamlServiceProviderAdapter(
+			registration: $this->registration(),
+			services: new IdpAdapterServices(secrets: $seam, http: $this->http(), trust: new TrustLevelMapper()),
+			entityId: self::ENTITY_ID,
+			acsUrl: self::ACS
+		);
+
+		try {
+			$adapter->beginAuthentication(['relayState' => 'state-1']);
+			$this->fail('a login without its signing secret must not start');
+		} catch (IdpAssertionException $refusal) {
+			$this->assertNotSame('', $refusal->getMessage());
+		}
+
+		$this->assertNotSame([], $logged, 'the refusal is logged');
+		$this->assertSame('reg-1', $logged[0][1]['registration']);
+		$this->assertSame('signing', $logged[0][1]['role']);
+		$this->assertSame(IdpSecretSeam::REASON_SECRET_MISSING, $logged[0][1]['reason']);
+		$this->assertStringNotContainsString('cred-signing', (string)json_encode($logged), 'the log names the role, not the reference');
 	}
 
 	/**

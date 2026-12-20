@@ -156,6 +156,7 @@ from the next login on.
 - **GIVEN** a `saml-sp` registration whose `signing` reference resolves to nothing
 - **WHEN** a login is started
 - **THEN** the login SHALL be refused and the log SHALL name the registration and the role `signing`, and no value
+- @e2e exclude covered by `tests/Unit/Auth/Idp/Adapter/SamlServiceProviderAdapterTest.php::testAMissingSigningSecretRefusesTheLoginAndNamesItsRole` (phpunit); a real IdpSecretSeam whose broker resolves the signing reference to nothing makes beginAuthentication refuse, and the warning carries registration reg-1, role signing and reason secret-missing, with no reference or value
 
 #### Scenario: A rotated key is used on the next login
 
