@@ -5453,7 +5453,7 @@
         "Installation id": "Installation id",
         "Webhook secret (optional)": "Webhook secret (optional)",
         "Private key (.pem file)": "Private key (.pem file)",
-        "Webhooks need a public URL. The App is created with its webhook switched off; polling still works.": "Webhooks need a public URL. The App is created with its webhook switched off; polling still works.",
+        "Webhooks need a public URL. The App is created without a webhook and without events; polling still works. Add them in the App settings on GitHub once this instance is public.": "Webhooks need a public URL. The App is created without a webhook and without events; polling still works. Add them in the App settings on GitHub once this instance is public.",
         "The App could not be saved.": "The App could not be saved.",
         "The GitHub App is created and installed.": "The GitHub App is created and installed.",
         "The GitHub App is installed, but the connection test failed. Run the test below to see which step.": "The GitHub App is installed, but the connection test failed. Run the test below to see which step.",

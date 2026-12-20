@@ -7,8 +7,10 @@ The Connections tab SHALL offer **Create GitHub App**: the administrator picks t
 organisation slug or their personal account) and may edit the App name. integriq SHALL post a
 manifest to GitHub whose permissions and events are those the consumers need, whose
 `redirect_url`, `setup_url` and webhook URL are absolute integriq routes, and which is private.
-When the instance URL is not publicly reachable the webhook SHALL be created inactive and the
-screen SHALL say that webhooks need a public URL.
+When the instance URL is not publicly reachable the manifest SHALL carry no webhook and no events
+(GitHub refuses a hook URL it cannot reach, even an inactive one) and the screen SHALL say that
+webhooks need a public URL. Before anything is posted, integriq SHALL check that the credential
+broker can store an App, and refuse without issuing a nonce when it cannot.
 
 #### Scenario: The button posts a manifest built from the consumers
 - GIVEN an administrator on the Connections tab
@@ -17,10 +19,17 @@ screen SHALL say that webhooks need a public URL.
 - AND the manifest asks for Issues read & write, Metadata read and events issues, issue_comment, label
 - AND its redirect, setup and webhook URLs are integriq routes, never the instance root
 
-#### Scenario: A local instance creates the App without an active webhook
+#### Scenario: A local instance creates the App without a webhook
 - GIVEN the instance URL is `http://localhost:8080`
 - WHEN the manifest is built
-- THEN `hook_attributes.active` is false and the start answer says webhooks need a public URL
+- THEN it has neither `hook_attributes` nor `default_events` and the start answer says webhooks need a public URL
+
+#### Scenario: A broker that cannot store an App is refused before GitHub
+@e2e exclude needs an OpenRegister without the credential broker; covered by PHPUnit GitHubAppSyncWiringTest
+
+- GIVEN OpenRegister's credential broker is missing or cannot mint
+- WHEN the administrator presses Create GitHub App
+- THEN no nonce is issued and the administrator is told to update OpenRegister
 
 ### Requirement: The manifest callbacks are integriq routes guarded by a one-hour nonce (REQ-GHA-006)
 The callback SHALL check the nonce before anything else: it is bound to the administrator who
@@ -42,6 +51,16 @@ or logged.
 - WHEN the callback runs
 - THEN one broker credential holds the key and webhook secret, app config holds only App id, slug, owner and credential id
 - AND the administrator is sent to `https://github.com/apps/<slug>/installations/new`
+- AND the `github-issues-webhook` consumer verifies deliveries with the App's webhook secret, keeping the account it already names
+- AND the issue sync uses the new credential when it named none
+
+#### Scenario: GitHub created the App but integriq could not store it
+@e2e exclude needs a real GitHub App manifest code from GitHub; covered by PHPUnit GitHubAppManifestFlowTest
+
+- GIVEN a valid callback and a credential broker that refuses the write
+- WHEN the callback runs
+- THEN the administrator sees the App's slug and the recovery path: generate a key and a webhook secret on GitHub, then connect it under "I already have an App"
+- AND nothing is stored in app config
 
 ### Requirement: An existing App is connected by hand (REQ-GHA-007)
 "I already have an App" SHALL take the App id, installation id, an optional webhook secret and a

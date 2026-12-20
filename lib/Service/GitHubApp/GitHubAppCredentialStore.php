@@ -187,6 +187,22 @@ final class GitHubAppCredentialStore {
 		}
 	}//end rewrite()
 
+		/**
+	 * Refuse before anything happens on GitHub when the broker cannot store an App credential.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the broker is missing or cannot mint.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+	 */
+	public function assertCanMint(): void {
+		$broker = $this->broker();
+		if (method_exists($broker, 'mintCredential') === false && method_exists($broker, 'mint') === false) {
+			throw new RuntimeException(message: 'The installed OpenRegister credential broker cannot store a GitHub App. Update OpenRegister first.');
+		}
+	}//end assertCanMint()
+
 	/**
 	 * The OpenRegister credential broker.
 	 *

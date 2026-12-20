@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\GitHubApp;
 
+use SensitiveParameter;
+
 /**
  * Who writes, which credential (a new label on mint, the id on rewrite) and the connection JSON.
  *
@@ -38,7 +40,7 @@ final class GitHubAppCredentialWrite {
 	public function __construct(
 		public readonly string $userId,
 		public readonly string $target,
-		public readonly array $secret,
+		#[SensitiveParameter] public readonly array $secret,
 	) {
 	}//end __construct()
 
