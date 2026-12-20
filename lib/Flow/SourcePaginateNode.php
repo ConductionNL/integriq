@@ -312,12 +312,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->paginateForEachItem(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->paginateForEachItem(call: $call); });
 
 	}//end execute()
 

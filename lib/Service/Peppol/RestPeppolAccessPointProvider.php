@@ -79,15 +79,10 @@ class RestPeppolAccessPointProvider implements PeppolAccessPointProviderInterfac
 
 		$decoded = json_decode($response, true);
 		if (is_array($decoded) === false) {
-			throw new PeppolProviderException(
-				message: 'The Peppol Access Point returned a non-JSON response for the participant lookup.'
-			);
+			throw new PeppolProviderException(message: 'The Peppol Access Point returned a non-JSON response for the participant lookup.');
 		}
 
-		return [
-			'exists' => (bool)($decoded['exists'] ?? false),
-			'supportedDocTypes' => array_values((array)($decoded['supportedDocTypes'] ?? [])),
-		];
+		return ['exists' => (bool)($decoded['exists'] ?? false), 'supportedDocTypes' => array_values((array)($decoded['supportedDocTypes'] ?? []))];
 
 	}//end lookupParticipant()
 

@@ -321,10 +321,7 @@ class DSOController extends Controller {
 		$this->alerts->notify(reason: $exception->getReason());
 
 		return new JSONResponse(
-			data: [
-				'error' => $exception->getErrorCode(),
-				'message' => 'Verzoek kon niet worden opgeslagen, probeer het later opnieuw',
-			],
+			data: ['error' => $exception->getErrorCode(), 'message' => 'Verzoek kon niet worden opgeslagen, probeer het later opnieuw'],
 			statusCode: Http::STATUS_SERVICE_UNAVAILABLE
 		);
 

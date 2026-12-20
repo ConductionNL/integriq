@@ -111,14 +111,7 @@ class ChangeSetBuilder {
 			return null;
 		}
 
-		return [
-			'kind' => 'changed',
-			'item' => [
-				'originId' => (string)$entry['originId'],
-				'targetId' => $entry['targetId'],
-				'fields' => $fields,
-			],
-		];
+		return ['kind' => 'changed', 'item' => [ 'originId' => (string)$entry['originId'], 'targetId' => $entry['targetId'], 'fields' => $fields, ]];
 	}//end entryChange()
 
 	/**

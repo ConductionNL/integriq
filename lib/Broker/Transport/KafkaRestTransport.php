@@ -136,10 +136,7 @@ class KafkaRestTransport implements BrokerTransportInterface {
 	 */
 	private function unconfigured(BrokerPublication $publication, array $configuration): ?BrokerResult {
 		if (trim((string)($configuration['baseUrl'] ?? '')) === '') {
-			return BrokerResult::unconfigured(
-				self::BROKER_ID,
-				'The subscription names no Kafka REST Proxy baseUrl.'
-			);
+			return BrokerResult::unconfigured(self::BROKER_ID, 'The subscription names no Kafka REST Proxy baseUrl.');
 		}
 
 		if ($publication->getTopic() === '') {

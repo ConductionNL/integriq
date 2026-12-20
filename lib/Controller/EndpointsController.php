@@ -198,10 +198,7 @@ class EndpointsController extends Controller {
 	 */
 	private function matchEndpoint(string $path): ObjectEntity|JSONResponse {
 		try {
-			$endpoint = $this->endpointCacheService->findByPathRegex(
-				path: $path,
-				method: $this->request->getMethod()
-			);
+			$endpoint = $this->endpointCacheService->findByPathRegex(path: $path, method: $this->request->getMethod());
 		} catch (\Exception $e) {
 			// Multiple endpoints found (handled by cache service).
 			return $this->ambiguousEndpoint(exception: $e, path: $path);
@@ -418,14 +415,7 @@ class EndpointsController extends Controller {
 		// poll without breaking; once the migration lands this returns a
 		// real result set.
 		return new JSONResponse(
-			[
-				'results' => [],
-				'total' => 0,
-				'page' => 1,
-				'pages' => 1,
-				'limit' => (int)$this->request->getParam('_limit', 20),
-				'offset' => 0,
-			]
+			['results' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'limit' => (int)$this->request->getParam('_limit', 20), 'offset' => 0]
 		);
 
 	}//end logs()

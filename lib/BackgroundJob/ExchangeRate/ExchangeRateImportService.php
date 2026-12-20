@@ -247,14 +247,7 @@ class ExchangeRateImportService {
 	private function hasStoredRates(): bool {
 		// System path: the daily cron import keeps one instance-wide rate table.
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema'   => self::SCHEMA,
-					'source'   => self::RATE_SOURCE,
-				],
-				'limit'   => 1,
-			],
+			config: ['filters' => [ 'register' => self::REGISTER, 'schema'   => self::SCHEMA, 'source'   => self::RATE_SOURCE, ], 'limit'   => 1],
 			_rbac: false,
 			_multitenancy: false
 		);

@@ -170,11 +170,7 @@ class UpstreamSelector {
 			];
 		}
 
-		return [
-			'group' => self::DEFAULT_GROUP,
-			'reason' => 'weight',
-			'targets' => $this->inGroup(targets: $targets, group: self::DEFAULT_GROUP),
-		];
+		return ['group' => self::DEFAULT_GROUP, 'reason' => 'weight', 'targets' => $this->inGroup(targets: $targets, group: self::DEFAULT_GROUP)];
 	}//end candidates()
 
 	/**

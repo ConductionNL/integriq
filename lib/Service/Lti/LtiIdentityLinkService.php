@@ -209,11 +209,7 @@ class LtiIdentityLinkService {
 				_multitenancy: false
 			);
 		} catch (DoesNotExistException $exception) {
-			throw new LtiValidationException(
-				message: 'Unknown lti_platform',
-				details: ['ltiPlatformId' => $ltiPlatformId],
-				httpStatus: 400
-			);
+			throw new LtiValidationException(message: 'Unknown lti_platform', details: ['ltiPlatformId' => $ltiPlatformId], httpStatus: 400);
 		}
 
 		return $platform->getObject();

@@ -323,12 +323,7 @@ class SynchronizationRunNode implements
 
 		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->runForEachItem(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->runForEachItem(call: $call); });
 
 	}//end execute()
 
@@ -421,12 +416,7 @@ class SynchronizationRunNode implements
 	private function recordFailure(SynchronizationStepRun $run, FlowNodeException $exception): void {
 		$this->logger->error(
 			'[openconnector.synchronization-run] ' . $exception->getMessage(),
-			[
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'step' => $run->stepId,
-				'synchronization' => $run->reference,
-			]
+			['file' => __FILE__, 'line' => __LINE__, 'step' => $run->stepId, 'synchronization' => $run->reference]
 		);
 
 		if ($run->onError !== 'continue') {
@@ -607,11 +597,7 @@ class SynchronizationRunNode implements
 	 */
 	private function itemsFor(SynchronizationStepRun $run, array $objects): array {
 		if ($objects === []) {
-			$payload = [
-				'summaryOnly' => true,
-				'synchronization' => $run->reference,
-				'summary' => $run->summary,
-			];
+			$payload = ['summaryOnly' => true, 'synchronization' => $run->reference, 'summary' => $run->summary];
 
 			return [$this->outputItem(run: $run, payload: $payload)];
 		}
@@ -766,12 +752,7 @@ class SynchronizationRunNode implements
 		$json = (array)($run->item['json'] ?? []);
 		$json[FlowNodeSupport::ERROR_KEY] = array_merge(
 			$exception->getDetails(),
-			[
-				'step' => $run->stepId,
-				'node' => self::NODE_ID,
-				'message' => $exception->getMessage(),
-				'synchronization' => $run->reference,
-			]
+			['step' => $run->stepId, 'node' => self::NODE_ID, 'message' => $exception->getMessage(), 'synchronization' => $run->reference]
 		);
 
 		return [

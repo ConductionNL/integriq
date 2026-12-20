@@ -528,11 +528,7 @@ class StufZknClient implements StufZknProviderInterface {
 	 * @throws StufZknProviderException When token mode has no usable token.
 	 */
 	private function soapRequestOptions(SoapCall $call, bool $useMtls): array {
-		$headers = [
-			'Content-Type' => 'text/xml; charset=utf-8',
-			'SOAPAction' => $call->soapAction,
-			'Accept' => 'text/xml, application/soap+xml',
-		];
+		$headers = ['Content-Type' => 'text/xml; charset=utf-8', 'SOAPAction' => $call->soapAction, 'Accept' => 'text/xml, application/soap+xml'];
 		if ($useMtls === false && ($call->sourceConfiguration['authentication']['mode'] ?? 'token') !== 'wsse') {
 			$headers['Authorization'] = $this->buildAuthorizationHeader(sourceConfiguration: $call->sourceConfiguration);
 		}

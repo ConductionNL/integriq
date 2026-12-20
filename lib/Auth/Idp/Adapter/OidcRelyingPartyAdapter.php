@@ -568,10 +568,7 @@ class OidcRelyingPartyAdapter implements GovernmentIdpAdapterInterface {
 	 */
 	private function getJson(string $url, string $what): array {
 		try {
-			$response = $this->http->newClient()->get(
-				$url,
-				['headers' => ['Accept' => 'application/json'], 'timeout' => self::TIMEOUT_SECONDS]
-			);
+			$response = $this->http->newClient()->get($url, ['headers' => ['Accept' => 'application/json'], 'timeout' => self::TIMEOUT_SECONDS]);
 			$document = json_decode(self::body(body: $response->getBody()), true);
 		} catch (Throwable $exception) {
 			throw new IdpAssertionException(message: 'The issuer\'s '.$what.' could not be read ('.$exception::class.').');

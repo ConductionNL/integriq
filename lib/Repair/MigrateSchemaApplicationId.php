@@ -188,10 +188,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 */
 	private function slugsUnderNewAppId(): ?array {
 		try {
-			$rows = $this->db->executeQuery(
-				'SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?',
-				[self::NEW_APP_ID]
-			)->fetchAll();
+			$rows = $this->db->executeQuery('SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?', [self::NEW_APP_ID])->fetchAll();
 		} catch (Exception $e) {
 			$this->logger->warning(
 				'MigrateSchemaApplicationId: could not read schemas on the new application id; skipping.',
@@ -200,10 +197,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 			return null;
 		}
 
-		return array_map(
-			static fn (array $row): string => strtolower((string)($row['slug'] ?? '')),
-			$rows
-		);
+		return array_map(static fn (array $row): string => strtolower((string)($row['slug'] ?? '')), $rows);
 	}//end slugsUnderNewAppId()
 
 	/**
@@ -213,10 +207,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 	 */
 	private function slugsUnderOldAppId(): array {
 		try {
-			$rows = $this->db->executeQuery(
-				'SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?',
-				[self::OLD_APP_ID]
-			)->fetchAll();
+			$rows = $this->db->executeQuery('SELECT slug FROM `*PREFIX*openregister_schemas` WHERE application = ?', [self::OLD_APP_ID])->fetchAll();
 		} catch (Exception $e) {
 			$this->logger->warning(
 				'MigrateSchemaApplicationId: could not read schemas on the old application id; skipping.',
@@ -225,10 +216,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 			return [];
 		}
 
-		return array_values(array_filter(array_map(
-			static fn (array $row): string => (string)($row['slug'] ?? ''),
-			$rows
-		)));
+		return array_values(array_filter(array_map(static fn (array $row): string => (string)($row['slug'] ?? ''), $rows)));
 	}//end slugsUnderOldAppId()
 
 	/**
@@ -248,10 +236,7 @@ class MigrateSchemaApplicationId implements IRepairStep {
 				[self::NEW_APP_ID, self::OLD_APP_ID, $slug]
 			);
 		} catch (Exception $e) {
-			$this->logger->warning(
-				'MigrateSchemaApplicationId: could not move schema.',
-				['slug' => $slug, 'exception' => $e->getMessage()]
-			);
+			$this->logger->warning('MigrateSchemaApplicationId: could not move schema.', ['slug' => $slug, 'exception' => $e->getMessage()]);
 			return false;
 		}
 

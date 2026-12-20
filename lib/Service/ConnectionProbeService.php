@@ -298,10 +298,7 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 		$sourceData = $source->getObject();
 		if (($sourceData['circuitBreakerState'] ?? 'closed') === 'open') {
 			$failures = (int)($sourceData['circuitBreakerFailureCount'] ?? 0);
-			return $this->probeResult(
-				status: 'error',
-				message: 'The circuit breaker is open after ' . $failures . ' failures.'
-			);
+			return $this->probeResult(status: 'error', message: 'The circuit breaker is open after ' . $failures . ' failures.');
 		}
 
 		return $this->describe(test: $this->sourceTest->run(source: $source));

@@ -209,12 +209,7 @@ class FscCallService implements FscCallServiceInterface {
 		}
 
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => self::REGISTER,
-					'schema' => self::SCHEMA_SERVICE,
-				],
-			],
+			config: ['filters' => [ 'register' => self::REGISTER, 'schema' => self::SCHEMA_SERVICE, ]],
 			_rbac: false
 		);
 		$results = ($matches['results'] ?? $matches);

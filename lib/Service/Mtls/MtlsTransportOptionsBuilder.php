@@ -84,10 +84,7 @@ class MtlsTransportOptionsBuilder {
 	 * @spec openspec/specs/mtls-client-certificate-transport/spec.md#requirement-certificate-material-is-materialised-to-disk-only-transiently-with-guaranteed-cleanup-req-002
 	 */
 	public function toGuzzleOptions(MtlsMaterializedFiles $files, ?string $passphrase): array {
-		$options = [
-			'cert' => $files->certificatePath,
-			'ssl_key' => $files->privateKeyPath,
-		];
+		$options = ['cert' => $files->certificatePath, 'ssl_key' => $files->privateKeyPath];
 
 		if ($passphrase !== null && $passphrase !== '') {
 			$options['ssl_key'] = [$files->privateKeyPath, $passphrase];

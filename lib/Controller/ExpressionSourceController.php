@@ -175,9 +175,7 @@ class ExpressionSourceController extends Controller {
 
 		if ($this->groupManager->isAdmin($user->getUID()) !== true) {
 			return new JSONResponse(
-				[
-					'error' => 'Only an instance administrator may change what an expression may read from the environment.',
-				],
+				['error' => 'Only an instance administrator may change what an expression may read from the environment.'],
 				Http::STATUS_FORBIDDEN
 			);
 		}

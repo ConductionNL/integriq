@@ -149,12 +149,7 @@ class StufZdsMessageLog {
 	 */
 	public function open(array $fields): array {
 		$row = array_merge(
-			[
-				'direction' => 'outbound',
-				'status' => 'retrying',
-				'attempts' => 0,
-				'syncedAt' => (new DateTime())->format('c'),
-			],
+			['direction' => 'outbound', 'status' => 'retrying', 'attempts' => 0, 'syncedAt' => (new DateTime())->format('c')],
 			array_filter($fields, static fn ($value): bool => $value !== null && $value !== '')
 		);
 

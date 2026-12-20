@@ -114,9 +114,7 @@ class OutboundDocumentTranslator {
 			}
 		}
 
-		throw new StufZknTranslationException(
-			message: 'The case system answered genereerDocumentIdentificatie without a document identificatie.'
-		);
+		throw new StufZknTranslationException(message: 'The case system answered genereerDocumentIdentificatie without a document identificatie.');
 	}//end identificationFromAnswer()
 
 	/**

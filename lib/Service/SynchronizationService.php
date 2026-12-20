@@ -2137,10 +2137,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		} catch (\Throwable $e) {
 			$this->logger->error(
 				'Failed to handle object event synchronization: ' . $e->getMessage(),
-				[
-					'exception' => $e,
-					'eventMutationType' => $eventMutationType,
-				]
+				['exception' => $e, 'eventMutationType' => $eventMutationType]
 			);
 		}
 	}//end handleObjectEventSynchronization()
@@ -13070,10 +13067,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 */
 	private function getRuleById(string $id): ?array {
 		try {
-			$object = $this->orObjectService->find(
-				id: $id,
-				options: new ObjectFindOptions(register: 'integriq', schema: 'rule')
-			);
+			$object = $this->orObjectService->find(id: $id, options: new ObjectFindOptions(register: 'integriq', schema: 'rule'));
 		} catch (Exception $e) {
 			return null;
 		}

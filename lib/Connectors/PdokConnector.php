@@ -475,13 +475,7 @@ class PdokConnector implements PdokConnectorInterface {
 			return null;
 		}
 
-		return [
-			'type' => 'Point',
-			'coordinates' => [
-				(float)$matches[1],
-				(float)$matches[2],
-			],
-		];
+		return ['type' => 'Point', 'coordinates' => [ (float)$matches[1], (float)$matches[2], ]];
 
 	}//end parseWkt()
 
@@ -742,10 +736,7 @@ class PdokConnector implements PdokConnectorInterface {
 	 */
 	private function storedUuid(ObjectService $objectService, string $pdokId): ?string {
 		$rows = $objectService->findAll(
-			config: [
-				'limit' => 1,
-				'filters' => ['register' => self::OR_REGISTER, 'schema' => self::OR_SCHEMA, 'pdokId' => $pdokId],
-			],
+			config: ['limit' => 1, 'filters' => ['register' => self::OR_REGISTER, 'schema' => self::OR_SCHEMA, 'pdokId' => $pdokId]],
 			_rbac: true,
 			_multitenancy: true,
 		);

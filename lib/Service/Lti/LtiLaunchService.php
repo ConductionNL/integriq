@@ -834,11 +834,7 @@ class LtiLaunchService implements LtiLaunchServiceInterface {
 
 		$run->registration = $this->findIssuerRegistration(run: $run, issuer: (string)$issuer);
 		if ($run->registration === null) {
-			throw new LtiValidationException(
-				message: 'Unregistered id_token issuer',
-				details: ['iss' => $issuer],
-				httpStatus: 400
-			);
+			throw new LtiValidationException(message: 'Unregistered id_token issuer', details: ['iss' => $issuer], httpStatus: 400);
 		}
 
 	}//end resolveIssuerRegistration()

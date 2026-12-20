@@ -127,10 +127,7 @@ class EudiIssuerKeyAdminController extends Controller {
 		try {
 			$entry = $this->keyService->generateKey($this->resolveOrganisationId());
 		} catch (Throwable $exception) {
-			$this->logger->error(
-				'EudiIssuerKeyAdminController: key generation failed',
-				['exception' => $exception->getMessage()]
-			);
+			$this->logger->error('EudiIssuerKeyAdminController: key generation failed', ['exception' => $exception->getMessage()]);
 
 			return new JSONResponse(
 				data: ['error' => 'Key generation failed'],
@@ -153,10 +150,7 @@ class EudiIssuerKeyAdminController extends Controller {
 		try {
 			$entry = $this->keyService->rotateKey($this->resolveOrganisationId());
 		} catch (Throwable $exception) {
-			$this->logger->error(
-				'EudiIssuerKeyAdminController: key rotation failed',
-				['exception' => $exception->getMessage()]
-			);
+			$this->logger->error('EudiIssuerKeyAdminController: key rotation failed', ['exception' => $exception->getMessage()]);
 
 			return new JSONResponse(
 				data: ['error' => 'Key rotation failed'],

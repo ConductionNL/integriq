@@ -144,13 +144,7 @@ class LtiRegistrationResolverService {
 	 */
 	public function findToolByClientId(string $clientId): ?ObjectEntity {
 		$matches = $this->orObjectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'lti_tool',
-					'clientId' => $clientId,
-				],
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'lti_tool', 'clientId' => $clientId, ]],
 			_rbac: false,
 			// Unscoped: the LTI trust anchor, resolved for a caller authenticated by its signed token; only an approved registration is returned.
 			_multitenancy: false

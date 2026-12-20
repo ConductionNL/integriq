@@ -556,9 +556,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 		$jobClass = $this->jobClassOf(job: $job);
 
 		if ($jobClass === '') {
-			return [
-				$this->l10n->t('jobClass is not set, so there is no action for a flow step to stand in for.'),
-			];
+			return [$this->l10n->t('jobClass is not set, so there is no action for a flow step to stand in for.')];
 		}
 
 		$unsupported = $this->unsupportedActionRefusals(jobClass: $jobClass);
@@ -566,10 +564,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 			return $unsupported;
 		}
 
-		return array_merge(
-			$this->targetRefusals(job: $job, jobClass: $jobClass),
-			$this->argumentRefusals(job: $job, jobClass: $jobClass)
-		);
+		return array_merge($this->targetRefusals(job: $job, jobClass: $jobClass), $this->argumentRefusals(job: $job, jobClass: $jobClass));
 
 	}//end actionRefusals()
 
@@ -682,10 +677,7 @@ class JobToFlowGenerator implements JobToFlowGeneratorInterface {
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
 	 */
 	private function argumentRefusals(array $job, string $jobClass): array {
-		$unread = array_diff(
-			array_keys($this->argumentsOf(job: $job)),
-			self::CONSUMED_ARGUMENTS[$jobClass]
-		);
+		$unread = array_diff(array_keys($this->argumentsOf(job: $job)), self::CONSUMED_ARGUMENTS[$jobClass]);
 		if ($unread === []) {
 			return [];
 		}

@@ -426,11 +426,7 @@ class SoftwareCatalogueService implements SoftwareCatalogueServiceInterface {
 			return null;
 		}
 
-		$index = array_search(
-			needle: $node['elementRef'],
-			haystack: array_column(array: $this->elements, column_key: 'identifier'),
-			strict: true
-		);
+		$index = array_search(needle: $node['elementRef'], haystack: array_column(array: $this->elements, column_key: 'identifier'), strict: true);
 
 		if ($index !== false) {
 			return $this->elements[$index];

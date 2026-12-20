@@ -129,10 +129,7 @@ class TranslationService {
 				source: $run->source,
 				endpoint: '/translate',
 				method: 'POST',
-				config: [
-					'body'    => json_encode($body, JSON_THROW_ON_ERROR),
-					'headers' => ['Content-Type' => 'application/json'],
-				]
+				config: ['body'    => json_encode($body, JSON_THROW_ON_ERROR), 'headers' => ['Content-Type' => 'application/json']]
 			);
 		} catch (Throwable $e) {
 			throw new TranslationUnavailableException(

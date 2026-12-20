@@ -208,12 +208,7 @@ class PeppolController extends Controller {
 	 */
 	private function deliverCallback(DsoIdentity $identity, array $body): JSONResponse {
 		try {
-			$this->gate->deliver(
-				identity: $identity,
-				operation: function () use ($body): void {
-					$this->recordCallback(body: $body);
-				}
-			);
+			$this->gate->deliver(identity: $identity, operation: function () use ($body): void { $this->recordCallback(body: $body); });
 		} catch (Throwable $exception) {
 			// The account's write was refused: answer 503 so the access point delivers again.
 			return $this->gate->notStored(profile: WebhookProfilesInterface::PEPPOL, reason: $exception->getMessage());

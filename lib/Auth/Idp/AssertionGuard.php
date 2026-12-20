@@ -110,9 +110,7 @@ class AssertionGuard {
 		$expected = trim($outstandingRequestId);
 
 		if ($expected === '' || $inResponseTo === '') {
-			throw new IdpAssertionException(
-				message: 'The response answers no outstanding request, so it is refused.'
-			);
+			throw new IdpAssertionException(message: 'The response answers no outstanding request, so it is refused.');
 		}
 
 		if (hash_equals($expected, $inResponseTo) === false) {

@@ -3503,10 +3503,7 @@ class CallService implements CallServiceInterface {
 	 * @return CallPreparation The call being prepared.
 	 */
 	private function startPreparation(ObjectEntity $source, CallRequest $request): CallPreparation {
-		$run = new CallPreparation(
-			source: $this->resolveSourceForDispatch(source: $source, overruleAuth: $request->overruleAuth),
-			request: $request
-		);
+		$run = new CallPreparation(source: $this->resolveSourceForDispatch(source: $source, overruleAuth: $request->overruleAuth), request: $request);
 		$run->sourceData = $run->source->getObject();
 		$run->config = $request->config;
 

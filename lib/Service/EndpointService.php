@@ -2919,13 +2919,7 @@ class EndpointService implements EndpointServiceInterface {
 			return null;
 		}
 
-		return new JSONResponse(
-			data: [
-				'error' => 'PUT requires all mandatory fields',
-				'fields' => $missingFields,
-			],
-			statusCode: 400
-		);
+		return new JSONResponse(data: [ 'error' => 'PUT requires all mandatory fields', 'fields' => $missingFields, ], statusCode: 400);
 	}//end missingPutFieldsResponse()
 
 	/**
@@ -5172,10 +5166,7 @@ class EndpointService implements EndpointServiceInterface {
 	private function processErrorRule(ObjectEntity $rule, array $data = []): JSONResponse {
 		$config = $rule->getObject()['configuration'] ?? [];
 
-		$response = [
-			'error' => $config['error']['name'],
-			'message' => $config['error']['message'],
-		];
+		$response = ['error' => $config['error']['name'], 'message' => $config['error']['message']];
 
 		// Include the json logic result as errors array.
 		if ($config['error']['includeJsonLogicResult'] === true) {

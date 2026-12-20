@@ -168,11 +168,7 @@ class PropertySourceResolver implements PropertySourceResolverInterface {
 	private function unreachableAnswer(PropertyLookup $lookup): ResolvedValue {
 		$this->logger->warning(
 			'property-source.resolve.unreachable',
-			[
-				'provider' => $lookup->providerId,
-				'identifier' => $lookup->identifier,
-				'cached' => ($lookup->cached !== null),
-			]
+			['provider' => $lookup->providerId, 'identifier' => $lookup->identifier, 'cached' => ($lookup->cached !== null)]
 		);
 
 		if ($lookup->cached !== null) {

@@ -259,14 +259,7 @@ class EventService implements EventServiceInterface {
 	 */
 	public function hasActiveSubscriptions(): bool {
 		$matches = $this->objectService->findAll(
-			config: [
-				'filters' => [
-					'register' => 'integriq',
-					'schema' => 'event_subscription',
-					'status' => 'active',
-				],
-				'limit' => 1,
-			],
+			config: ['filters' => [ 'register' => 'integriq', 'schema' => 'event_subscription', 'status' => 'active', ], 'limit' => 1],
 			// System context: see processEvent(). The gate runs in sessionless
 			// listeners too, and must not report "no subscriptions" there.
 			_rbac: false,
@@ -1521,10 +1514,7 @@ class EventService implements EventServiceInterface {
 	 * @spec openspec/specs/events-cloudevents/spec.md#requirement-a-subscription-s-action-dispatch-must-support-webhook-synchronization-or-job-kinds-req-008
 	 */
 	private function dispatchSynchronizationAction(ActionDelivery $delivery): bool {
-		$synchronization = $this->findActionTarget(
-			id: (string)($delivery->action['synchronizationId'] ?? ''),
-			schema: 'synchronization'
-		);
+		$synchronization = $this->findActionTarget(id: (string)($delivery->action['synchronizationId'] ?? ''), schema: 'synchronization');
 		if ($synchronization === null) {
 			return $this->failAction(delivery: $delivery, error: 'synchronization not found');
 		}
@@ -3426,10 +3416,7 @@ class EventService implements EventServiceInterface {
 			return $selection;
 		}
 
-		$asked = array_filter(
-			$request->getRecipientDecision(),
-			static fn (mixed $part): bool => (is_array($part) === true && $part !== [])
-		);
+		$asked = array_filter($request->getRecipientDecision(), static fn (mixed $part): bool => (is_array($part) === true && $part !== []));
 		if ($asked !== []) {
 			throw new RuntimeException('The delivery request carries a recipient decision that was not resolved; nothing was sent.');
 		}

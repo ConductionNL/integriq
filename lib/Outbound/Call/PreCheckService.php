@@ -176,14 +176,7 @@ class PreCheckService {
 
 		return $this->clientService->newClient()->post(
 			$url,
-			[
-				'headers' => array_merge(
-					['Accept' => 'application/json'],
-					$extraHeaders
-				),
-				'json' => $run->payload,
-				'timeout' => $run->timeout(),
-			]
+			['headers' => array_merge( ['Accept' => 'application/json'], $extraHeaders ), 'json' => $run->payload, 'timeout' => $run->timeout()]
 		);
 
 	}//end post()

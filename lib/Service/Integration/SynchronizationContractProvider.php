@@ -465,11 +465,7 @@ class SynchronizationContractProvider extends AbstractIntegrationProvider {
 			];
 		}
 
-		return [
-			'status' => 'ok',
-			'authStatus' => 'configured',
-			'message' => null,
-		];
+		return ['status' => 'ok', 'authStatus' => 'configured', 'message' => null];
 
 	}//end health()
 

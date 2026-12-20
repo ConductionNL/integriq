@@ -221,17 +221,10 @@ class DSOSamenwerkingService {
 
 		$this->logger->warning(
 			'DSO-SWF: adviesverzoek post returned non-2xx',
-			[
-				'adviesverzoekId' => $run->adviesverzoekId,
-				'statusCode' => $statusCode,
-			]
+			['adviesverzoekId' => $run->adviesverzoekId, 'statusCode' => $statusCode]
 		);
 
-		return [
-			'success' => false,
-			'adviesverzoekId' => $run->adviesverzoekId,
-			'message' => 'DSO-SWF responded with HTTP ' . $statusCode,
-		];
+		return ['success' => false, 'adviesverzoekId' => $run->adviesverzoekId, 'message' => 'DSO-SWF responded with HTTP ' . $statusCode];
 
 	}//end answered()
 
@@ -338,11 +331,7 @@ class DSOSamenwerkingService {
 
 		$this->logger->info(
 			'DSO-SWF: advies received and stored',
-			[
-				'adviesId' => $adviesId,
-				'organisatieOin' => ($adviesPayload['organisatieOin'] ?? null),
-				'caseId' => $caseId,
-			]
+			['adviesId' => $adviesId, 'organisatieOin' => ($adviesPayload['organisatieOin'] ?? null), 'caseId' => $caseId]
 		);
 
 		return [

@@ -138,12 +138,7 @@ class SynchronizationContractService implements SynchronizationContractServiceIn
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-one-full-run-of-a-synchronization-at-a-time-and-a-failed-run-is-recorded-req-027
 	 */
 	public function findAllObjects(array $filters = []): array {
-		$config = [
-			'filters' => array_merge(
-				['register' => self::REGISTER, 'schema' => self::SCHEMA],
-				$filters
-			),
-		];
+		$config = ['filters' => array_merge( ['register' => self::REGISTER, 'schema' => self::SCHEMA], $filters )];
 		// Never organisation-scoped: a contract's identity is (synchronizationId,
 		// originId), not the organisation of whoever happened to start the run.
 		// OpenRegister's upsert already looks an existing object up without the

@@ -94,10 +94,7 @@ class CallReplayService implements CallReplayServiceInterface {
 
 		return [
 			'request' => $request,
-			'versions' => $this->mappingVersions->choices(
-				(string)($record['mapping'] ?? ''),
-				(string)($record['mappingVersion'] ?? '')
-			),
+			'versions' => $this->mappingVersions->choices((string)($record['mapping'] ?? ''), (string)($record['mappingVersion'] ?? '')),
 		];
 
 	}//end preview()

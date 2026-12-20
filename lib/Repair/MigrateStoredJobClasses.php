@@ -365,11 +365,7 @@ class MigrateStoredJobClasses implements IRepairStep {
 	private function jobPage(JobClassMigrationRun $run): array {
 		try {
 			$result = $run->objects->findAll(
-				config: [
-					'filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA],
-					'limit' => self::PAGE_SIZE,
-					'offset' => $run->offset,
-				],
+				config: ['filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA], 'limit' => self::PAGE_SIZE, 'offset' => $run->offset],
 				// Occ and repair steps run without a user (99-engine-config-lockdown).
 				_rbac: false
 			);

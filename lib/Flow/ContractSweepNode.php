@@ -248,9 +248,7 @@ class ContractSweepNode implements
 		if (array_key_exists('targetIdsPosition', $config) === true
 			&& (is_string($config['targetIdsPosition']) === false || trim($config['targetIdsPosition']) === '')
 		) {
-			throw new UnexpectedValueException(
-				$this->l10n->t('The "%1$s" field must be a non-empty dot-path when set.', ['targetIdsPosition'])
-			);
+			throw new UnexpectedValueException($this->l10n->t('The "%1$s" field must be a non-empty dot-path when set.', ['targetIdsPosition']));
 		}
 
 		$this->assertSweepFlags(config: $config);
@@ -308,12 +306,7 @@ class ContractSweepNode implements
 
 		$owner = $this->flowOwner->resolve(context: $call->context, nodeId: self::NODE_ID);
 
-		return $this->flowOwner->runAs(
-			user: $owner,
-			callback: function () use ($call) {
-				return $this->sweep(call: $call);
-			}
-		);
+		return $this->flowOwner->runAs(user: $owner, callback: function () use ($call) { return $this->sweep(call: $call); });
 
 	}//end execute()
 

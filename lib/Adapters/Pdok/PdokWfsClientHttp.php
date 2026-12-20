@@ -173,16 +173,7 @@ final class PdokWfsClientHttp extends PdokWfsClient {
 		}
 
 		return [
-			'bbox' => implode(
-				',',
-				[
-					(string)(float)$bbox[0],
-					(string)(float)$bbox[1],
-					(string)(float)$bbox[2],
-					(string)(float)$bbox[3],
-					$srsName,
-				]
-			),
+			'bbox' => implode(',', [ (string)(float)$bbox[0], (string)(float)$bbox[1], (string)(float)$bbox[2], (string)(float)$bbox[3], $srsName, ]),
 		];
 	}//end bboxParameter()
 
