@@ -304,8 +304,11 @@ no bespoke `MetricsController` code.
 ### Requirement: Retention-bounded trace persistence (REQ-009)
 
 The `execution_trace` schema's `x-openregister-archival.retention` MUST
-default to `P30D`, with a `P7D` rule for `status == 'success' AND dryRun ==
-false` and a `P1D` rule for `dryRun == true`, mirroring the
+default to `P30D`, with a `P1D` rule for `dryRun == true` listed first and a
+`P7D` rule for `status == 'success'` after it, so the 7-day rule only meets
+traces that are not dry runs (OpenRegister reads a condition as one comparison
+and takes the first matching rule; an `AND` condition is skipped as
+malformed), mirroring the
 condition-branched retention pattern already used by `call_log`
 (`http-call-engine` REQ-002's sibling schema annotation). The schema MUST
 be declared `appendOnly: false, immutable: false` (a deliberate deviation
@@ -320,12 +323,14 @@ fragment's own schema validation, not a runtime test
 - **GIVEN** an `execution_trace` with `status: 'success', dryRun: false`
 - **WHEN** the retention-rebase job evaluates its `expires`
 - **THEN** `expires` is 7 days after `created`
+- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testASuccessfulNonDryRunTraceExpiresAfterSevenDays` (phpunit); the merged execution_trace retention rules, run through OpenRegister's own RetentionConditionEvaluator first-match, give a success/dryRun-false row created 1 Dec an expiry of 8 Dec (a failed one the 30-day default); ::testEveryRuleIsOneComparisonOpenRegisterCanParse keeps every condition inside OR's one-comparison grammar
 
 #### Scenario: a dry-run preview trace expires after 1 day
 
 - **GIVEN** an `execution_trace` with `dryRun: true`
 - **WHEN** the retention-rebase job evaluates its `expires`
 - **THEN** `expires` is 1 day after `created`
+- @e2e exclude covered by `tests/Unit/Settings/ExecutionTraceRetentionRulesTest.php::testADryRunTraceExpiresAfterOneDay` (phpunit); a dryRun row, success or failed, created 1 Dec expires 2 Dec under OpenRegister's own condition evaluator and first-match order
 
 ### Requirement: A persisted trace is exported as OpenTelemetry spans (REQ-OTEL-001)
 
