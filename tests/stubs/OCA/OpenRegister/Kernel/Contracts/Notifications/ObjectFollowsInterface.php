@@ -28,8 +28,6 @@ use OCA\OpenRegister\Db\ObjectEntity;
  *
  * Notifications keeps the follows; `WatcherService` implements this port and is bound
  * to it in Notifications' own service map, as the same shared instance.
- *
- * @spec openspec/specs/object-interactions/spec.md#requirement-being-assigned-an-object-follows-it-with-notifications-on
  */
 interface ObjectFollowsInterface {
 
@@ -45,8 +43,6 @@ interface ObjectFollowsInterface {
 	 * @return void
 	 *
 	 * @throws \OCA\OpenRegister\Exception\NotAuthorizedException When the object carries no uuid to hang the follow on.
-	 *
-	 * @spec openspec/specs/object-interactions/spec.md#requirement-being-assigned-an-object-follows-it-with-notifications-on
 	 */
 	public function followAssignee(ObjectEntity $object, string $userId): void;
 
@@ -56,8 +52,6 @@ interface ObjectFollowsInterface {
 	 * @param string $objectUuid The deleted object's uuid.
 	 *
 	 * @return integer How many follows were removed.
-	 *
-	 * @spec openspec/specs/object-interactions/spec.md#requirement-deleting-an-object-removes-its-watchers
 	 */
 	public function cleanupForObject(string $objectUuid): int;
 
@@ -67,8 +61,6 @@ interface ObjectFollowsInterface {
 	 * @param string $userId The user; an empty uid holds none.
 	 *
 	 * @return list<array{objectUuid: string, register: string|null, schema: string|null, notify: bool|null}> The follows.
-	 *
-	 * @spec openspec/specs/platform-user-migration/spec.md#requirement-a-users-personal-state-is-exported-and-imported-req-pum-001
 	 */
 	public function followsOf(string $userId): array;
 
@@ -79,8 +71,6 @@ interface ObjectFollowsInterface {
 	 * @param string $objectUuid The object's uuid.
 	 *
 	 * @return boolean True when the follow exists.
-	 *
-	 * @spec openspec/specs/object-interactions/spec.md#requirement-watchers-are-a-lens-and-a-list
 	 */
 	public function isFollowing(string $userId, string $objectUuid): bool;
 
@@ -93,8 +83,6 @@ interface ObjectFollowsInterface {
 	 * @param array{objectUuid: string, register?: string|null, schema?: string|null, notify?: bool|null} $follow The follow.
 	 *
 	 * @return void
-	 *
-	 * @spec openspec/specs/platform-user-migration/spec.md#requirement-a-users-personal-state-is-exported-and-imported-req-pum-001
 	 */
 	public function restoreFollow(string $userId, array $follow): void;
 
@@ -105,8 +93,6 @@ interface ObjectFollowsInterface {
 	 * @param string $objectUuid The object's uuid.
 	 *
 	 * @return boolean True when a follow was removed.
-	 *
-	 * @spec openspec/specs/object-interactions/spec.md#requirement-watchers-are-a-lens-and-a-list
 	 */
 	public function forgetFollow(string $userId, string $objectUuid): bool;
 }//end interface
