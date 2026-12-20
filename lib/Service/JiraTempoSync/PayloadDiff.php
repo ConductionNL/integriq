@@ -22,11 +22,15 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
+use DateTimeImmutable;
+use Exception;
+
 /**
  * Compares only the fields the sync writes; other stored fields are not its business.
  * An empty value (null, '' or []) equals an absent one, because the store drops
  * empty fields, and a list of plain values (tags, related cases) compares as a
- * set, because the store may keep it in another order.
+ * set, because the store may keep it in another order. Two date-times compare
+ * as instants, because the store writes them back in UTC.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */
@@ -72,6 +76,10 @@ final class PayloadDiff {
 			return true;
 		}
 
+		if ($this->isDateTime(value: $left) === true && $this->isDateTime(value: $right) === true) {
+			return (new DateTimeImmutable($left))->getTimestamp() === (new DateTimeImmutable($right))->getTimestamp();
+		}
+
 		return $this->sameValue(left: $left, right: $right);
 	}//end same()
 
@@ -111,6 +119,27 @@ final class PayloadDiff {
 
 		return [$left, $right];
 	}//end comparable()
+
+	/**
+	 * Whether a value is an ISO 8601 date-time with a time of day (a bare date is compared as text).
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private function isDateTime(mixed $value): bool {
+		if (is_string($value) === false || preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/', $value) !== 1) {
+			return false;
+		}
+
+		try {
+			new DateTimeImmutable($value);
+		} catch (Exception) {
+			return false;
+		}
+
+		return true;
+	}//end isDateTime()
 
 	/**
 	 * Whether a value is empty for the store: null, an empty string or an empty array.
