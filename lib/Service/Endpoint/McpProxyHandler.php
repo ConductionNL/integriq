@@ -304,21 +304,35 @@ class McpProxyHandler {
 	 */
 	private function relay(McpProxyCall $call, array $config, IOutput $output, bool $storeArguments): void {
 		try {
-			$this->calls->relay(
-				source: $call->source,
-				endpoint: (new McpUpstreamPath())->under(location: (string)($call->source->getObject()['location'] ?? ''), path: $call->upstreamPath),
-				method: $call->request->getMethod(),
-				config: $config,
-				sink: new McpRelayStream(output: $output),
-				onHeaders: static function (ResponseInterface $upstream) use ($output): void {
-					self::relayHeaders(upstream: $upstream, output: $output);
-				},
-				withholdBodies: ($storeArguments === false)
-			);
+			$this->forward(call: $call, config: $config, output: $output, storeArguments: $storeArguments);
 		} catch (Throwable $e) {
 			$this->logger->warning('integriq: the MCP relay failed: ' . $e->getMessage());
 		}
 	}//end relay()
+
+	/**
+	 * Stream the upstream answer to the output.
+	 *
+	 * @param McpProxyCall $call The proxied call.
+	 * @param array $config The call configuration.
+	 * @param IOutput $output The response output.
+	 * @param bool $storeArguments Whether the call log keeps the bodies.
+	 *
+	 * @return void
+	 */
+	private function forward(McpProxyCall $call, array $config, IOutput $output, bool $storeArguments): void {
+		$this->calls->relay(
+			source: $call->source,
+			endpoint: (new McpUpstreamPath())->under(location: (string)($call->source->getObject()['location'] ?? ''), path: $call->upstreamPath),
+			method: $call->request->getMethod(),
+			config: $config,
+			sink: new McpRelayStream(output: $output),
+			onHeaders: static function (ResponseInterface $upstream) use ($output): void {
+				self::relayHeaders(upstream: $upstream, output: $output);
+			},
+			withholdBodies: ($storeArguments === false)
+		);
+	}//end forward()
 
 	/**
 	 * The JSON-RPC method and the tool a call log names, so the log filters on them.
