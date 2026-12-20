@@ -23,6 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 use ArrayObject;
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
 use OCA\Integriq\Service\JiraTempoSync\JiraTempoSyncRun;
+use OCA\Integriq\Service\JiraTempoSync\NoteSink;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\PayloadDiff;
 use OCA\Integriq\Service\JiraTempoSync\SyncSettings;
@@ -51,13 +52,21 @@ class JiraTempoSyncRunTest extends TestCase {
 	private ArrayObject $store;
 
 	/**
+	 * Notes posted: case, message, user.
+	 *
+	 * @var ArrayObject<int, array{0: string, 1: string, 2: string|null}>
+	 */
+	private ArrayObject $posted;
+
+	/**
 	 * A fresh store per test.
 	 *
 	 * @return void
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->store = new ArrayObject();
+		$this->store  = new ArrayObject();
+		$this->posted = new ArrayObject();
 	}//end setUp()
 
 	/**
@@ -86,6 +95,8 @@ class JiraTempoSyncRunTest extends TestCase {
 		self::assertSame(expected: 1, actual: $counts['jira-issues']['created']);
 		self::assertSame(expected: 1, actual: $counts['tempo-worklogs']['created']);
 		self::assertCount(expectedCount: 0, haystack: $this->store);
+		self::assertCount(expectedCount: 0, haystack: $this->posted);
+		self::assertSame(expected: 1, actual: $counts['jira-issues']['notes']['posted']);
 		self::assertArrayNotHasKey(key: SyncSettings::CURSORS_KEY, array: $this->config);
 	}//end testADryRunWritesNothing()
 
@@ -104,6 +115,8 @@ class JiraTempoSyncRunTest extends TestCase {
 		self::assertSame(expected: 1, actual: $first['jira-issues']['created']);
 		self::assertSame(expected: 1, actual: $first['tempo-worklogs']['created']);
 		self::assertArrayHasKey(key: $caseId, array: $this->store);
+		self::assertSame(expected: [[$caseId, 'After the dump', 'alice']], actual: $this->posted->getArrayCopy());
+		self::assertSame(expected: ['posted' => 1, 'failed' => 0], actual: $first['jira-issues']['notes']);
 		self::assertSame(expected: $caseId, actual: $this->store[$entryId]['domainObjectRef']);
 		$cursors = json_decode($this->config[SyncSettings::CURSORS_KEY], true);
 		self::assertSame(expected: '2026-12-20T10:00:00+01:00', actual: $cursors['jira-issues']);
@@ -112,6 +125,8 @@ class JiraTempoSyncRunTest extends TestCase {
 		$second = $this->syncRun(reader: self::recorded())->run();
 
 		self::assertSame(expected: 1, actual: $second['jira-issues']['unchanged']);
+		self::assertSame(expected: 0, actual: $second['jira-issues']['notes']['posted']);
+		self::assertCount(expectedCount: 1, haystack: $this->posted);
 		self::assertSame(expected: 1, actual: $second['tempo-worklogs']['unchanged']);
 		self::assertSame(expected: 0, actual: $second['jira-issues']['created'] + $second['jira-issues']['updated']);
 		self::assertSame(expected: 0, actual: $second['tempo-worklogs']['created'] + $second['tempo-worklogs']['updated']);
@@ -249,7 +264,36 @@ class JiraTempoSyncRunTest extends TestCase {
 			}//end upsert()
 		};
 
-		return new JiraTempoSyncRun(settings: new SyncSettings(appConfig: $appConfig), reader: $reader, upserter: $upserter, logger: new NullLogger());
+		$notes = new class($this->posted) implements NoteSink {
+			/**
+			 * Constructor.
+			 *
+			 * @param ArrayObject<int, array{0: string, 1: string, 2: string|null}> $posted The notes posted.
+			 */
+			public function __construct(private ArrayObject $posted) {
+			}//end __construct()
+
+			/**
+			 * Record the note.
+			 *
+			 * @param string      $caseUuid The case.
+			 * @param string      $message  The note.
+			 * @param string|null $userId   The user.
+			 *
+			 * @return void
+			 */
+			public function post(string $caseUuid, string $message, ?string $userId): void {
+				$this->posted->append([$caseUuid, $message, $userId]);
+			}//end post()
+		};
+
+		return new JiraTempoSyncRun(
+			settings: new SyncSettings(appConfig: $appConfig),
+			reader: $reader,
+			upserter: $upserter,
+			notes: $notes,
+			logger: new NullLogger()
+		);
 	}//end syncRun()
 
 	/**
@@ -267,6 +311,13 @@ class JiraTempoSyncRunTest extends TestCase {
 				'issuetype' => ['name' => 'Bug'],
 				'status'    => ['statusCategory' => ['key' => 'indeterminate']],
 				'assignee'  => ['accountId' => 'acc-1'],
+				'comment'   => [
+					'total'    => 2,
+					'comments' => [
+						['id' => '1', 'author' => ['accountId' => 'acc-1'], 'created' => '2026-08-01T12:00:00.000+0200', 'body' => 'Before the dump'],
+						['id' => '2', 'author' => ['accountId' => 'acc-1'], 'created' => '2026-12-20T09:59:00.000+0100', 'body' => 'After the dump'],
+					],
+				],
 			],
 		];
 

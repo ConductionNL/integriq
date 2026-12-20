@@ -68,6 +68,19 @@ final class SyncCursor {
 	}//end start()
 
 	/**
+	 * The moment everything up to which an earlier complete read has seen: the cursor, or the end of the dump.
+	 *
+	 * @param string|null $cursor The stored cursor.
+	 *
+	 * @return DateTimeImmutable The moment.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public static function seenUntil(?string $cursor): DateTimeImmutable {
+		return (self::parse(value: $cursor) ?? new DateTimeImmutable(self::BACKFILL_FROM));
+	}//end seenUntil()
+
+	/**
 	 * The JQL of an incremental Jira read.
 	 *
 	 * JQL compares `updated` in the Jira account's time zone at minute precision, so

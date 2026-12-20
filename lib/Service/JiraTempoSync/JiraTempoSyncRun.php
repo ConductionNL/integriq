@@ -45,11 +45,6 @@ final class JiraTempoSyncRun {
 	public const READ_WORKLOGS = 'tempo-worklogs';
 
 	/**
-	 * Issue ids resolved to keys per lookup call.
-	 */
-	private const KEY_LOOKUP_CHUNK = 100;
-
-	/**
 	 * The endpoint that proves the Jira credential (design D2).
 	 */
 	public const JIRA_PROBE = '/rest/api/3/myself';
@@ -60,12 +55,14 @@ final class JiraTempoSyncRun {
 	 * @param SyncSettings    $settings Settings and cursors.
 	 * @param SourceReader    $reader   Reads Jira and Tempo.
 	 * @param ObjectUpserter  $upserter Writes cases and time entries.
+	 * @param NoteSink        $notes    Posts comments as case notes.
 	 * @param LoggerInterface $logger   Logs counts.
 	 */
 	public function __construct(
 		private readonly SyncSettings $settings,
 		private readonly SourceReader $reader,
 		private readonly ObjectUpserter $upserter,
+		private readonly NoteSink $notes,
 		private readonly LoggerInterface $logger,
 	) {
 	}//end __construct()
@@ -115,8 +112,11 @@ final class JiraTempoSyncRun {
 		$jql    = SyncCursor::jql(cursor: $cursor, projects: (array)$settings['projects'], timeZone: (string)$settings['timeZone']);
 		$read   = (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, fields: [], cursor: $cursor);
 
-		$keys    = [];
-		$changes = [];
+		$keys     = [];
+		$changes  = [];
+		$notes    = ['posted' => 0, 'failed' => 0];
+		$seen     = SyncCursor::seenUntil(cursor: $cursor);
+		$comments = new CaseNotes(reader: $this->reader, sink: $this->notes);
 		foreach ($read->items as $issue) {
 			$keys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
 			$case = JiraIssueCaseMapper::caseFor(
@@ -125,12 +125,26 @@ final class JiraTempoSyncRun {
 				caseType: (string)$settings['caseType'],
 				userMap: (array)$settings['userMap']
 			);
-			$changes[] = $this->write(target: (array)$settings['cases'], payload: $case, dryRun: $dryRun);
+			$change    = $this->write(target: (array)$settings['cases'], payload: $case, dryRun: $dryRun);
+			$changes[] = $change;
+			if ($change === 'failed') {
+				continue;
+			}
+
+			$posted = $comments->sync(
+				issue: $issue,
+				caseUuid: (string)$case['@self']['id'],
+				after: $seen,
+				userMap: (array)$settings['userMap'],
+				dryRun: $dryRun
+			);
+			$notes['posted'] += $posted['posted'];
+			$notes['failed'] += $posted['failed'];
 		}
 
 		$this->advance(read: self::READ_ISSUES, paged: $read, dryRun: $dryRun);
 
-		return $read->counts() + self::tally(changes: $changes) + ['issueKeys' => $keys];
+		return $read->counts() + self::tally(changes: $changes) + ['notes' => $notes, 'issueKeys' => $keys];
 	}//end syncIssues()
 
 	/**
@@ -167,17 +181,10 @@ final class JiraTempoSyncRun {
 		$cursor = $this->settings->cursor(read: self::READ_WORKLOGS);
 		$read   = (new TempoWorklogPager(reader: $this->reader))->fetch(cursor: $cursor);
 
-		$issueKeys = $this->withMissingKeys(worklogs: $read->items, issueKeys: $issueKeys);
-		$caseIndex = [];
-		foreach ($issueKeys as $id => $key) {
-			$caseIndex[$key] = JiraIds::uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)$id);
-		}
-
 		$changes = [];
-		foreach ($read->items as $worklog) {
-			try {
-				$entries = TempoWorklogMapper::entries(worklog: $worklog, issueKeys: $issueKeys, caseIndex: $caseIndex);
-			} catch (Throwable) {
+		$mapped  = (new WorklogEntries(reader: $this->reader))->map(worklogs: $read->items, issueKeys: $issueKeys);
+		foreach ($mapped as $entries) {
+			if ($entries === null) {
 				$changes[] = 'unmappable';
 				continue;
 			}
@@ -191,34 +198,6 @@ final class JiraTempoSyncRun {
 
 		return $read->counts() + self::tally(changes: $changes);
 	}//end syncWorklogs()
-
-	/**
-	 * Resolve the keys of the issues the worklogs book on that the issue read did not see.
-	 *
-	 * @param list<array<string, mixed>> $worklogs  The worklogs.
-	 * @param array<string, string>      $issueKeys Issue id => key known so far.
-	 *
-	 * @return array<string, string> Issue id => key.
-	 */
-	private function withMissingKeys(array $worklogs, array $issueKeys): array {
-		$missing = [];
-		foreach ($worklogs as $worklog) {
-			$id = (string)($worklog['issue']['id'] ?? '');
-			if (preg_match('/^\d+$/', $id) === 1 && isset($issueKeys[$id]) === false) {
-				$missing[$id] = $id;
-			}
-		}
-
-		$pager = new JiraIssuePager(reader: $this->reader);
-		foreach (array_chunk(array_values($missing), self::KEY_LOOKUP_CHUNK) as $chunk) {
-			$read = $pager->fetch(jql: 'id in (' . implode(', ', $chunk) . ')', fields: ['key'], cursor: null);
-			foreach ($read->items as $issue) {
-				$issueKeys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
-			}
-		}
-
-		return $issueKeys;
-	}//end withMissingKeys()
 
 	/**
 	 * Upsert one payload, counting a failure instead of stopping the run.

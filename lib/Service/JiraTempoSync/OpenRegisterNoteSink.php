@@ -1,0 +1,65 @@
+<?php
+
+/**
+ * Files notes on synced cases through OpenRegister's notes.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+use OCA\OpenRegister\Kernel\Contracts\Notes\NoteWriterInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\NoteAuthor;
+use OCA\OpenRegister\Kernel\Contracts\Value\NoteDraft;
+
+/**
+ * A {@see NoteSink} over OpenRegister's note writer, the route the issue-tracker sync takes.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
+ */
+final class OpenRegisterNoteSink implements NoteSink {
+	/**
+	 * Constructor.
+	 *
+	 * @param NoteWriterInterface $notes OpenRegister's note writer.
+	 */
+	public function __construct(
+		private readonly NoteWriterInterface $notes,
+	) {
+	}//end __construct()
+
+	/**
+	 * Post one note.
+	 *
+	 * @param string      $caseUuid The case.
+	 * @param string      $message  The note.
+	 * @param string|null $userId   The Nextcloud user, or null for the acting account.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
+	 */
+	public function post(string $caseUuid, string $message, ?string $userId): void {
+		$draft = new NoteDraft(objectUuid: $caseUuid, message: $message);
+		if ($userId === null) {
+			$this->notes->createNote(draft: $draft);
+			return;
+		}
+
+		$this->notes->postNote(draft: $draft, author: new NoteAuthor(type: 'users', id: $userId));
+	}//end post()
+}//end class

@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * Files a note on a synced case.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+/**
+ * Posts one note on a case, under a Nextcloud user or as the acting account.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
+ */
+interface NoteSink {
+	/**
+	 * Post one note.
+	 *
+	 * @param string      $caseUuid The case.
+	 * @param string      $message  The note, at most 1,000 characters.
+	 * @param string|null $userId   The Nextcloud user it is filed under, or null.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
+	 */
+	public function post(string $caseUuid, string $message, ?string $userId): void;
+}//end interface

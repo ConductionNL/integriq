@@ -1,0 +1,108 @@
+<?php
+
+/**
+ * Maps a page of Tempo worklogs to time entries linked to their cases.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+use Throwable;
+
+/**
+ * Finds the case of each worklog and maps it with {@see TempoWorklogMapper}.
+ *
+ * Tempo names a worklog's issue by id only. Keys come from the issue read of the
+ * same run, and an `id in (...)` lookup for issues that did not change. The case
+ * uuid is derived from the issue id (design D3), so no case is looked up.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-become-humaniq-time-entries-req-jts-005
+ */
+final class WorklogEntries {
+	/**
+	 * Issue ids resolved to keys per lookup call.
+	 */
+	public const KEY_LOOKUP_CHUNK = 100;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param SourceReader $reader Reads Jira, for the key lookup.
+	 */
+	public function __construct(
+		private readonly SourceReader $reader,
+	) {
+	}//end __construct()
+
+	/**
+	 * The time entries of the worklogs; a worklog that cannot be mapped is null.
+	 *
+	 * @param list<array<string, mixed>> $worklogs  The worklogs.
+	 * @param array<string, string>      $issueKeys Issue id => key known from the issue read.
+	 *
+	 * @return list<list<array<string, mixed>>|null> Per worklog, its entries or null.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-become-humaniq-time-entries-req-jts-005
+	 */
+	public function map(array $worklogs, array $issueKeys): array {
+		$issueKeys = $this->withMissingKeys(worklogs: $worklogs, issueKeys: $issueKeys);
+		$caseIndex = [];
+		foreach ($issueKeys as $id => $key) {
+			$caseIndex[$key] = JiraIds::uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)$id);
+		}
+
+		$out = [];
+		foreach ($worklogs as $worklog) {
+			try {
+				$out[] = TempoWorklogMapper::entries(worklog: $worklog, issueKeys: $issueKeys, caseIndex: $caseIndex);
+			} catch (Throwable) {
+				$out[] = null;
+			}
+		}
+
+		return $out;
+	}//end map()
+
+	/**
+	 * Resolve the keys of the issues the worklogs book on that the issue read did not see.
+	 *
+	 * @param list<array<string, mixed>> $worklogs  The worklogs.
+	 * @param array<string, string>      $issueKeys Issue id => key known so far.
+	 *
+	 * @return array<string, string> Issue id => key.
+	 */
+	private function withMissingKeys(array $worklogs, array $issueKeys): array {
+		$missing = [];
+		foreach ($worklogs as $worklog) {
+			$id = (string)($worklog['issue']['id'] ?? '');
+			if (preg_match('/^\d+$/', $id) === 1 && isset($issueKeys[$id]) === false) {
+				$missing[$id] = $id;
+			}
+		}
+
+		$pager = new JiraIssuePager(reader: $this->reader);
+		foreach (array_chunk(array_values($missing), self::KEY_LOOKUP_CHUNK) as $chunk) {
+			$read = $pager->fetch(jql: 'id in (' . implode(', ', $chunk) . ')', fields: ['key'], cursor: null);
+			foreach ($read->items as $issue) {
+				$issueKeys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
+			}
+		}
+
+		return $issueKeys;
+	}//end withMissingKeys()
+}//end class
