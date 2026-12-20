@@ -36,101 +36,87 @@ namespace OCA\Integriq\Service\JiraTempoSync;
 final class KeptFields {
 
 	/**
+	 * What is kept on update.
+	 *
+	 * @param array{tagPrefixes?: list<string>, properties?: list<string>} $keep The kept tag prefixes and property names.
+	 */
+	public function __construct(
+		private readonly array $keep=[],
+	) {
+	}//end __construct()
+
+	/**
 	 * The fields to write, with the kept parts taken from the stored object.
 	 *
-	 * @param array<string,mixed>|null                                       $stored The stored object, null when it does not exist.
-	 * @param array<string,mixed>                                            $fields The mapped fields.
-	 * @param array{tagPrefixes?: list<string>, properties?: list<string>} $keep   What is kept on update.
+	 * @param array<string,mixed>|null $stored The stored object, null when it does not exist.
+	 * @param array<string,mixed>      $fields The mapped fields.
 	 *
 	 * @return array<string,mixed> The fields to write.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function apply(array|null $stored, array $fields, array $keep): array {
+	public function apply(array|null $stored, array $fields): array {
 		if ($stored === null) {
 			return $fields;
 		}
 
-		$prefixes = (array)($keep['tagPrefixes'] ?? []);
-		if ($prefixes !== [] && isset($fields['tags']) === true) {
-			$fields['tags'] = $this->tags(stored: (array)($stored['tags'] ?? []), mapped: (array)$fields['tags'], prefixes: $prefixes);
-		}
-
-		$names = (array)($keep['properties'] ?? []);
-		if ($names !== [] && isset($fields['properties']) === true) {
-			$fields['properties'] = $this->properties(stored: (array)($stored['properties'] ?? []), mapped: (array)$fields['properties'], names: $names);
-		}
-
-		return $fields;
+		return $this->keepProperties(stored: $stored, fields: $this->keepTags(stored: $stored, fields: $fields));
 	}//end apply()
 
 	/**
 	 * Mapped tags without the kept prefixes, then the stored tags with them.
 	 *
-	 * @param array<int,mixed> $stored   The stored tags.
-	 * @param array<int,mixed> $mapped   The mapped tags.
-	 * @param list<string>     $prefixes The kept prefixes.
+	 * @param array<string,mixed> $stored The stored object.
+	 * @param array<string,mixed> $fields The mapped fields.
 	 *
-	 * @return list<string> The tags to write.
+	 * @return array<string,mixed> The fields with the tags to write.
 	 */
-	private function tags(array $stored, array $mapped, array $prefixes): array {
-		$tags = [];
-		foreach ($mapped as $tag) {
-			if (is_string($tag) === true && $this->kept(tag: $tag, prefixes: $prefixes) === false) {
-				$tags[] = $tag;
-			}
+	private function keepTags(array $stored, array $fields): array {
+		if (($this->keep['tagPrefixes'] ?? []) === [] || isset($fields['tags']) === false) {
+			return $fields;
 		}
 
-		foreach ($stored as $tag) {
-			if (is_string($tag) === true && $this->kept(tag: $tag, prefixes: $prefixes) === true) {
-				$tags[] = $tag;
-			}
-		}
+		$mapped = array_filter((array)$fields['tags'], fn (mixed $tag): bool => is_string($tag) === true && $this->kept(tag: $tag) === false);
+		$kept   = array_filter((array)($stored['tags'] ?? []), fn (mixed $tag): bool => is_string($tag) === true && $this->kept(tag: $tag) === true);
+		$fields['tags'] = array_values(array_unique([...$mapped, ...$kept]));
 
-		return array_values(array_unique($tags));
-	}//end tags()
+		return $fields;
+	}//end keepTags()
 
 	/**
 	 * Whether a tag starts with one of the kept prefixes.
 	 *
-	 * @param string       $tag      The tag.
-	 * @param list<string> $prefixes The kept prefixes.
+	 * @param string $tag The tag.
 	 *
 	 * @return bool True when it is kept.
 	 */
-	private function kept(string $tag, array $prefixes): bool {
-		foreach ($prefixes as $prefix) {
-			if (str_starts_with($tag, $prefix) === true) {
-				return true;
-			}
-		}
+	private function kept(string $tag): bool {
+		$prefixes = (array)($this->keep['tagPrefixes'] ?? []);
 
-		return false;
+		return array_filter($prefixes, static fn (string $prefix): bool => str_starts_with($tag, $prefix)) !== [];
 	}//end kept()
 
 	/**
 	 * Mapped property entries, each kept name replaced by its stored entry (or dropped when none is stored).
 	 *
-	 * @param array<int,mixed> $stored The stored entries.
-	 * @param array<int,mixed> $mapped The mapped entries.
-	 * @param list<string>     $names  The kept property names.
+	 * @param array<string,mixed> $stored The stored object.
+	 * @param array<string,mixed> $fields The mapped fields.
 	 *
-	 * @return list<mixed> The entries to write.
+	 * @return array<string,mixed> The fields with the property entries to write.
 	 */
-	private function properties(array $stored, array $mapped, array $names): array {
-		$entries = [];
-		foreach ($mapped as $entry) {
-			if (in_array(($entry['name'] ?? null), $names, true) === false) {
-				$entries[] = $entry;
-			}
+	private function keepProperties(array $stored, array $fields): array {
+		$names = (array)($this->keep['properties'] ?? []);
+		if ($names === [] || isset($fields['properties']) === false) {
+			return $fields;
 		}
 
-		foreach ($stored as $entry) {
-			if (is_array($entry) === true && in_array(($entry['name'] ?? null), $names, true) === true) {
-				$entries[] = $entry;
-			}
-		}
+		$mapped = array_filter((array)$fields['properties'], static fn (mixed $entry): bool => in_array(($entry['name'] ?? null), $names, true) === false);
+		$kept   = array_filter(
+			(array)($stored['properties'] ?? []),
+			static fn (mixed $entry): bool => is_array($entry) === true && in_array(($entry['name'] ?? null), $names, true) === true
+		);
+		$fields['properties'] = [...array_values($mapped), ...array_values($kept)];
 
-		return $entries;
-	}//end properties()
+		return $fields;
+	}//end keepProperties()
 }//end class

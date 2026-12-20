@@ -56,7 +56,7 @@ class KeptFieldsTest extends TestCase {
 	public function testACreateKeepsTheMappedFields(): void {
 		$this->assertSame(
 			expected: self::mapped(),
-			actual: (new KeptFields())->apply(stored: null, fields: self::mapped(), keep: JiraIssueCaseMapper::KEPT_ON_UPDATE)
+			actual: (new KeptFields(keep: JiraIssueCaseMapper::KEPT_ON_UPDATE))->apply(stored: null, fields: self::mapped())
 		);
 	}//end testACreateKeepsTheMappedFields()
 
@@ -77,7 +77,7 @@ class KeptFieldsTest extends TestCase {
 			],
 		];
 
-		$fields = (new KeptFields())->apply(stored: $stored, fields: self::mapped(), keep: JiraIssueCaseMapper::KEPT_ON_UPDATE);
+		$fields = (new KeptFields(keep: JiraIssueCaseMapper::KEPT_ON_UPDATE))->apply(stored: $stored, fields: self::mapped());
 
 		$this->assertSame(expected: ['klant', 'jira-status:Done', 'publicatie:gepubliceerd'], actual: $fields['tags']);
 		$this->assertSame(
@@ -90,7 +90,7 @@ class KeptFieldsTest extends TestCase {
 		);
 
 		$written = array_replace($stored, $fields);
-		$again   = (new KeptFields())->apply(stored: $written, fields: self::mapped(), keep: JiraIssueCaseMapper::KEPT_ON_UPDATE);
+		$again   = (new KeptFields(keep: JiraIssueCaseMapper::KEPT_ON_UPDATE))->apply(stored: $written, fields: self::mapped());
 		$this->assertSame(expected: PayloadDiff::UNCHANGED, actual: (new PayloadDiff())->change(stored: $written, fields: $again));
 	}//end testAnUpdateKeepsThePublishedState()
 
@@ -100,6 +100,6 @@ class KeptFieldsTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoRuleChangesNothing(): void {
-		$this->assertSame(expected: self::mapped(), actual: (new KeptFields())->apply(stored: ['tags' => ['x']], fields: self::mapped(), keep: []));
+		$this->assertSame(expected: self::mapped(), actual: (new KeptFields(keep: []))->apply(stored: ['tags' => ['x']], fields: self::mapped()));
 	}//end testNoRuleChangesNothing()
 }//end class
