@@ -93,12 +93,9 @@ final class JiraReconcile {
 	 * @return array<string, mixed> Counts, or `['skipped' => reason]`.
 	 */
 	private function reconcile(array $settings, array $projects): array {
-		if ($settings['enabled'] !== true) {
-			return ['skipped' => 'disabled'];
-		}
-
-		if ($projects === []) {
-			return ['skipped' => 'no-projects'];
+		$refused = self::refused(settings: $settings, projects: $projects);
+		if ($refused !== '') {
+			return ['skipped' => $refused];
 		}
 
 		$listed = $this->listedCaseIds(projects: $projects);
@@ -106,45 +103,88 @@ final class JiraReconcile {
 			return ['skipped' => 'jira-unreadable'];
 		}
 
-		$target = (array)$settings['cases'];
-		$cases  = $this->cases->cases(
-			register: (string)($target['register'] ?? ''),
-			schema: (string)($target['schema'] ?? ''),
-			caseType: (string)$settings['caseType']
-		);
+		$cases = $this->storedCases(settings: $settings);
 		if ($listed === [] && $cases !== []) {
 			return ['skipped' => 'jira-empty'];
 		}
 
-		$counts = ['listed' => count($listed), 'cases' => count($cases), 'marked' => 0, 'failed' => 0];
-		foreach ($cases as $case) {
-			if (self::gone(case: $case, listed: $listed, projects: $projects) === false) {
-				continue;
-			}
+		return $this->markGone(cases: $cases, scope: ['listed' => $listed, 'projects' => $projects, 'settings' => $settings]);
+	}//end reconcile()
 
-			$counts[$this->mark(target: $target, case: $case, dryRun: ($settings['dryRun'] !== false))]++;
+	/**
+	 * Why the reconcile does not run, or '' when it does.
+	 *
+	 * @param array<string, mixed> $settings The settings.
+	 * @param list<string>         $projects The project keys.
+	 *
+	 * @return string `disabled`, `no-projects` or ''.
+	 */
+	private static function refused(array $settings, array $projects): string {
+		if ($settings['enabled'] !== true) {
+			return 'disabled';
+		}
+
+		if ($projects === []) {
+			return 'no-projects';
+		}
+
+		return '';
+	}//end refused()
+
+	/**
+	 * The stored cases of the configured case type.
+	 *
+	 * @param array<string, mixed> $settings The settings.
+	 *
+	 * @return list<array<string, mixed>> The cases.
+	 */
+	private function storedCases(array $settings): array {
+		$target = (array)$settings['cases'];
+
+		return $this->cases->cases(
+			register: (string)($target['register'] ?? ''),
+			schema: (string)($target['schema'] ?? ''),
+			caseType: (string)$settings['caseType']
+		);
+	}//end storedCases()
+
+	/**
+	 * Mark every case whose issue is gone, and count.
+	 *
+	 * @param list<array<string, mixed>>                                                                      $cases The stored cases.
+	 * @param array{listed: array<string, true>, projects: list<string>, settings: array<string, mixed>} $scope The listed case uuids,
+	 *                                                                                                        the project keys and the settings.
+	 *
+	 * @return array<string, int> The counts.
+	 */
+	private function markGone(array $cases, array $scope): array {
+		$target = ['dryRun' => ($scope['settings']['dryRun'] !== false)] + (array)$scope['settings']['cases'];
+		$counts = ['listed' => count($scope['listed']), 'cases' => count($cases), 'marked' => 0, 'failed' => 0];
+		foreach ($cases as $case) {
+			if (self::gone(case: $case, scope: $scope) === true) {
+				$counts[$this->mark(target: $target, case: $case)]++;
+			}
 		}
 
 		return $counts;
-	}//end reconcile()
+	}//end markGone()
 
 	/**
 	 * Give one case the removed status.
 	 *
-	 * @param array<string, mixed> $target `{register, schema}`.
+	 * @param array<string, mixed> $target `{register, schema, dryRun}`.
 	 * @param array<string, mixed> $case   The case.
-	 * @param bool                 $dryRun Count only.
 	 *
 	 * @return string `marked` or `failed`.
 	 */
-	private function mark(array $target, array $case, bool $dryRun): string {
+	private function mark(array $target, array $case): string {
 		$payload = (new RemovedInJiraMark())->payload(case: $case);
 		try {
 			$this->upserter->upsert(
 				register: (string)($target['register'] ?? ''),
 				schema: (string)($target['schema'] ?? ''),
 				payload: $payload,
-				dryRun: $dryRun
+				dryRun: $target['dryRun']
 			);
 		} catch (Throwable) {
 			return 'failed';
@@ -161,8 +201,7 @@ final class JiraReconcile {
 	 * @return array<string, true>|null Case uuid => true.
 	 */
 	private function listedCaseIds(array $projects): array|null {
-		$probe = $this->reader->get(slug: JiraIssuePager::SOURCE, endpoint: JiraTempoSyncRun::JIRA_PROBE);
-		if ($probe['error'] !== '' || is_string($probe['body']['accountId'] ?? null) === false) {
+		if ($this->jiraAnswers() === false) {
 			return null;
 		}
 
@@ -174,31 +213,58 @@ final class JiraReconcile {
 			return null;
 		}
 
-		$ids = [];
-		foreach ($read->items as $issue) {
-			$ids[(new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)($issue['id'] ?? ''))] = true;
-		}
+		$ids    = new JiraIds();
+		$listed = array_map(
+			static fn (array $issue): string => $ids->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)($issue['id'] ?? '')),
+			$read->items
+		);
 
-		return $ids;
+		return array_fill_keys($listed, true);
 	}//end listedCaseIds()
+
+	/**
+	 * Whether the Jira probe answers with the account (an expired token answers otherwise).
+	 *
+	 * @return bool True when Jira can be read.
+	 */
+	private function jiraAnswers(): bool {
+		$probe = $this->reader->get(slug: JiraIssuePager::SOURCE, endpoint: JiraTempoSyncRun::JIRA_PROBE);
+
+		return $probe['error'] === '' && is_string($probe['body']['accountId'] ?? null) === true;
+	}//end jiraAnswers()
 
 	/**
 	 * Whether a case belongs to the projects, is not yet marked, and its issue is not listed.
 	 *
-	 * @param array<string, mixed> $case     The case.
-	 * @param array<string, true>  $listed   The listed case uuids.
-	 * @param list<string>         $projects The project keys.
+	 * @param array<string, mixed>                                          $case  The case.
+	 * @param array{listed: array<string, true>, projects: list<string>} $scope The listed case uuids and the project keys.
 	 *
 	 * @return bool Gone.
 	 */
-	private static function gone(array $case, array $listed, array $projects): bool {
+	private static function gone(array $case, array $scope): bool {
 		$values = array_column((array)($case['properties'] ?? []), 'value', 'name');
 		$key    = (string)($values['externeSleutel'] ?? '');
-		$prefix = substr($key, 0, (int)strrpos($key, '-'));
-		if ($key === '' || in_array($prefix, $projects, true) === false || isset($listed[(string)($case['id'] ?? '')]) === true) {
+		$listed = isset($scope['listed'][(string)($case['id'] ?? '')]);
+		if ($listed === true || self::inProjects(key: $key, projects: $scope['projects']) === false) {
 			return false;
 		}
 
 		return ($values[self::STATUS_FIELD] ?? null) !== self::REMOVED;
 	}//end gone()
+
+	/**
+	 * Whether a Jira key belongs to one of the projects.
+	 *
+	 * @param string       $key      The Jira key.
+	 * @param list<string> $projects The project keys.
+	 *
+	 * @return bool True when it does.
+	 */
+	private static function inProjects(string $key, array $projects): bool {
+		if ($key === '') {
+			return false;
+		}
+
+		return in_array(substr($key, 0, (int)strrpos($key, '-')), $projects, true);
+	}//end inProjects()
 }//end class
