@@ -1,0 +1,158 @@
+<?php
+
+/**
+ * The OpenRegister adapters of the Jira and Tempo sync.
+ *
+ * @category Test
+ * @package  OCA\Integriq\Tests\Unit\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
+
+use OCA\Integriq\Service\CallServiceInterface;
+use OCA\Integriq\Service\ConnectionStoreInterface;
+use OCA\Integriq\Service\JiraTempoSync\CallServiceSourceReader;
+use OCA\Integriq\Service\JiraTempoSync\OpenRegisterCaseIndex;
+use OCA\Integriq\Service\JiraTempoSync\OpenRegisterNoteSink;
+use OCA\Integriq\Service\JiraTempoSync\OpenRegisterObjectUpserter;
+use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Kernel\Contracts\Notes\NoteWriterInterface;
+use OCA\OpenRegister\Kernel\Contracts\Value\NoteAuthor;
+use OCA\OpenRegister\Kernel\Contracts\Value\NoteDraft;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
+use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+/**
+ * REQ-JTS-004: the upserter skips unchanged objects and keeps fields the sync does not own.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+ */
+class OpenRegisterAdaptersTest extends TestCase {
+	/**
+	 * A new object is saved under its id; an unchanged one is not saved again.
+	 *
+	 * @return void
+	 */
+	public function testTheUpserterWritesOnlyWhatChanged(): void {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willReturnOnConsecutiveCalls(
+			$this->throwException(exception: new RuntimeException('not found')),
+			self::entity(fields: ['title' => 'Same', 'kept' => 'by dossiq'])
+		);
+		$objects->expects($this->once())->method('saveObject')->with(
+			$this->identicalTo(value: ['title' => 'Same']),
+			$this->callback(callback: static fn (ObjectSaveOptions $options): bool => $options->uuid === 'uuid-1' && $options->target->schema === 'case')
+		)->willReturn(new ObjectEntity());
+
+		$upserter = new OpenRegisterObjectUpserter(objectService: $objects);
+		$payload  = ['@self' => ['id' => 'uuid-1'], 'title' => 'Same'];
+
+		self::assertSame(expected: 'created', actual: $upserter->upsert(register: 'dossiq', schema: 'case', payload: $payload, dryRun: false));
+		self::assertSame(expected: 'unchanged', actual: $upserter->upsert(register: 'dossiq', schema: 'case', payload: $payload, dryRun: false));
+	}//end testTheUpserterWritesOnlyWhatChanged()
+
+	/**
+	 * An update keeps the stored fields the sync does not write; a dry run saves nothing.
+	 *
+	 * @return void
+	 */
+	public function testAnUpdateKeepsOtherFieldsAndADryRunSavesNothing(): void {
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->method('find')->willReturn(self::entity(fields: ['title' => 'Old', 'kept' => 'by dossiq']));
+		$objects->expects($this->once())->method('saveObject')
+			->with($this->identicalTo(value: ['title' => 'New', 'kept' => 'by dossiq']))
+			->willReturn(new ObjectEntity());
+
+		$upserter = new OpenRegisterObjectUpserter(objectService: $objects);
+		$payload  = ['@self' => ['id' => 'uuid-1'], 'title' => 'New'];
+
+		self::assertSame(expected: 'updated', actual: $upserter->upsert(register: 'dossiq', schema: 'case', payload: $payload, dryRun: true));
+		self::assertSame(expected: 'updated', actual: $upserter->upsert(register: 'dossiq', schema: 'case', payload: $payload, dryRun: false));
+	}//end testAnUpdateKeepsOtherFieldsAndADryRunSavesNothing()
+
+	/**
+	 * A note goes under the mapped user, or as the acting account without one.
+	 *
+	 * @return void
+	 */
+	public function testTheNoteSinkPostsUnderTheUser(): void {
+		$notes = $this->createMock(originalClassName: NoteWriterInterface::class);
+		$notes->expects($this->once())->method('postNote')->with(
+			$this->callback(callback: static fn (NoteDraft $draft): bool => $draft->objectUuid === 'case-1' && $draft->message === 'Hello'),
+			$this->callback(callback: static fn (NoteAuthor $author): bool => $author->id === 'alice')
+		)->willReturn([]);
+		$notes->expects($this->once())->method('createNote')->willReturn([]);
+
+		$sink = new OpenRegisterNoteSink(notes: $notes);
+		$sink->post(caseUuid: 'case-1', message: 'Hello', userId: 'alice');
+		$sink->post(caseUuid: 'case-1', message: 'Hello', userId: null);
+	}//end testTheNoteSinkPostsUnderTheUser()
+
+	/**
+	 * The case index pages until a short page and returns each case with its id.
+	 *
+	 * @return void
+	 */
+	public function testTheCaseIndexPagesThroughEveryCase(): void {
+		$full    = array_fill(0, OpenRegisterCaseIndex::PAGE_SIZE, ['@self' => ['id' => 'a'], 'title' => 'x']);
+		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects->expects($this->exactly(count: 2))->method('findAll')->willReturnOnConsecutiveCalls(
+			['results' => $full],
+			[self::entity(fields: ['title' => 'last'])]
+		);
+
+		$cases = (new OpenRegisterCaseIndex(objectService: $objects))->cases(register: 'dossiq', schema: 'case', caseType: 'type-1');
+
+		self::assertCount(expectedCount: (OpenRegisterCaseIndex::PAGE_SIZE + 1), haystack: $cases);
+		self::assertSame(expected: 'a', actual: $cases[0]['id']);
+		self::assertSame(expected: ['title' => 'last', 'id' => 'uuid-last'], actual: $cases[OpenRegisterCaseIndex::PAGE_SIZE]);
+	}//end testTheCaseIndexPagesThroughEveryCase()
+
+	/**
+	 * A missing source or a failed call is an answer with an error, never an exception.
+	 *
+	 * @return void
+	 */
+	public function testTheSourceReaderAnswersFailuresAsErrors(): void {
+		$store = $this->createMock(originalClassName: ConnectionStoreInterface::class);
+		$store->method('findSourceBySlug')->willReturnOnConsecutiveCalls(null, new ObjectEntity(), new ObjectEntity());
+		$calls = $this->createMock(originalClassName: CallServiceInterface::class);
+		$log   = new ObjectEntity();
+		$log->setObject(['statusCode' => 200, 'response' => ['body' => ['accountId' => 'acc-1'], 'headers' => []]]);
+		$calls->method('call')->willReturnOnConsecutiveCalls($this->throwException(exception: new RuntimeException('down')), $log);
+
+		$reader = new CallServiceSourceReader(connectionStore: $store, callService: $calls);
+
+		self::assertStringContainsString(needle: 'jira-cloud', haystack: $reader->get(slug: 'jira-cloud', endpoint: '/x')['error']);
+		self::assertSame(expected: 'down', actual: $reader->get(slug: 'jira-cloud', endpoint: '/x')['error']);
+		self::assertSame(expected: ['accountId' => 'acc-1'], actual: $reader->get(slug: 'jira-cloud', endpoint: '/x')['body']);
+	}//end testTheSourceReaderAnswersFailuresAsErrors()
+
+	/**
+	 * A stored object.
+	 *
+	 * @param array<string, mixed> $fields Its fields.
+	 *
+	 * @return ObjectEntity The entity.
+	 */
+	private static function entity(array $fields): ObjectEntity {
+		$entity = new ObjectEntity();
+		$entity->setObject($fields);
+		$entity->setUuid('uuid-last');
+
+		return $entity;
+	}//end entity()
+}//end class
