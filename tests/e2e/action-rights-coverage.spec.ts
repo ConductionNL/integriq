@@ -158,6 +158,7 @@ test.describe('action rights coverage', () => {
 		).toBeVisible()
 	})
 
+	// @e2e action-authorization::an-administrator-delegates-adapter-pushes
 	test('a group ticked for stuf-zkn.push lets a member push and refuses a non-member', async ({
 		page,
 		baseURL,
