@@ -182,6 +182,7 @@ The adapter MUST validate the received verzoek against the DSO-LV STAM schema de
 #### Scenario: Invalid indieningsdatum format rejected
 - **WHEN** a verzoek contains an `indieningsdatum` in an invalid date format and date validation runs
 - **THEN** the adapter returns a format error specifying the expected ISO 8601 format
+- @e2e exclude covered by `tests/Unit/Service/DSOParserServiceTest.php::testAnInvalidIndieningsdatumIsAFormatErrorNamingIso8601` (phpunit); an otherwise valid verzoek with indieningsdatum 15-06-2024 validates to exactly one error: field indieningsdatum, error invalid_date_format, a message naming ISO 8601
 
 ### Requirement: Activiteiten-to-Zaaktype Mapping (REQ-DSO-010)
 
