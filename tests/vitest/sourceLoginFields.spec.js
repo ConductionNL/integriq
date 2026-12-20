@@ -153,7 +153,7 @@ describe('SourceLoginFields', () => {
 		expect(tokenField.props('modelValue')).toBe('jwt')
 
 		tokenField.vm.$emit('update:modelValue', '')
-		expect(lastConfiguration(wrapper).authentication).toEqual({
+		expect(lastConfiguration(wrapper).authentication).toStrictEqual({
 			grant_type: 'password',
 		})
 		tokenField.vm.$emit('update:modelValue', 'token')
