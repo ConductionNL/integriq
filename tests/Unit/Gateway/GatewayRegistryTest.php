@@ -205,6 +205,8 @@ class GatewayRegistryTest extends TestCase {
 	 * A received message carries the route it arrived on and the obligations
 	 * that route met at that moment.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-a-received-message-carries-its-route-and-its-obligations
+	 *
 	 * @return void
 	 */
 	public function testAReceivedMessageCarriesItsRouteAndItsObligations(): void {

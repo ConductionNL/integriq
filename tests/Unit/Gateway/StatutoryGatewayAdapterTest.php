@@ -255,6 +255,8 @@ class StatutoryGatewayAdapterTest extends TestCase {
 	 * A property reference that does not resolve is refused before sending,
 	 * and the refusal names the reference.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-an-unresolvable-property-is-refused-before-sending
+	 *
 	 * @return void
 	 */
 	public function testAnUnresolvablePropertyIsRefusedBeforeSending(): void {

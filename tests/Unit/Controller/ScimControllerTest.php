@@ -615,6 +615,8 @@ class ScimControllerTest extends TestCase {
 	 * refused write answers 403, and its log line is a refusal, never one of
 	 * the authentication-failure lines.
 	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-valid-credential-is-not-by-itself-permission-to-write-a-group
+	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-valid-credential-is-not-by-itself-permission-to-write-a-group

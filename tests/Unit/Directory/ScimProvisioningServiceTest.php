@@ -271,6 +271,8 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * absent from the incoming list, so a refusal placed after the removal loop
 	 * would pass a test that only checked the add path.
 	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-consumer-cannot-empty-the-administrator-group
+	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
@@ -634,6 +636,8 @@ class ScimProvisioningServiceTest extends TestCase {
 
 	/**
 	 * A declared managed group still reconciles exactly as it did before.
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-managed-group-is-written-normally
 	 *
 	 * @return void
 	 *

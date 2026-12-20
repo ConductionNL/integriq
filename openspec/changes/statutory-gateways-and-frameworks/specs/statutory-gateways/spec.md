@@ -52,11 +52,13 @@ before any call is attempted, naming the missing configuration.
 - GIVEN a WUS profile configured against broker A
 - WHEN an administrator selects broker B and saves
 - THEN subsequent calls run over broker B and the previous configuration is kept in the audit trail
+- @e2e exclude covered by `tests/Unit/Gateway/DigikoppelingBrokerResolverTest.php::testAnInstanceMovesFromOneBrokerToAnother` (phpunit); after selecting gemma the resolver answers broker B's endpoint, and the audit list keeps the move from logius with who made it
 
 #### Scenario: no broker fails before the call
 - GIVEN a Digikoppeling gateway with no broker configured
 - WHEN a message is sent
 - THEN the send fails naming the missing broker configuration and no HTTP call is made
+- @e2e exclude covered by `tests/Unit/Gateway/DigikoppelingBrokerResolverTest.php::testNoBrokerFailsBeforeTheCall` (phpunit); an unconfigured resolver throws BrokerConfigurationException naming the selected-broker key and saying nothing was sent, before any transport exists
 
 ### Requirement: CORV and GGK ship as sector gateways (REQ-SG-003)
 
@@ -93,6 +95,7 @@ the consumer MUST be named, so a consumer can be asked for it.
 - GIVEN a message received on a declared route
 - WHEN the receipt is recorded
 - THEN the record carries the route id and the obligations that route met
+- @e2e exclude covered by `tests/Unit/Gateway/GatewayRegistryTest.php::testAReceivedMessageCarriesItsRouteAndItsObligations` (phpunit); the receipt of a berichtenbox message carries the route id, routeKnown, the message id and the WMEBV obligations met and handed to the consumer
 
 ### Requirement: Official publication is a gateway and the document is published by reference (REQ-SG-005)
 
@@ -185,6 +188,7 @@ and MUST make a refused registration visible as a failed delivery.
 - GIVEN a property reference that does not resolve
 - WHEN the registration is attempted
 - THEN it is refused naming the reference, and nothing is transmitted
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAnUnresolvablePropertyIsRefusedBeforeSending` (phpunit); an unreachable BAG reference makes the WKPB registration not transmitted with a reason naming adres-nope, and the transport's send is never called
 
 ### Requirement: A sibling app sends through a gateway with a typed event (REQ-SG-010)
 
