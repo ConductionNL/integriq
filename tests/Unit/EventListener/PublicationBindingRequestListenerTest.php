@@ -64,6 +64,8 @@ class PublicationBindingRequestListenerTest extends TestCase {
 	 * GIVEN an active binding of decision to besluiten callable by decidiq
 	 * WHEN decidiq asks for the category of a decision THEN it gets besluiten and its label.
 	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-decidiq-asks-for-the-category-of-a-decision
+	 *
 	 * @return void
 	 */
 	public function testDecidiqAsksForTheCategoryOfADecision(): void {
@@ -81,6 +83,8 @@ class PublicationBindingRequestListenerTest extends TestCase {
 
 	/**
 	 * GIVEN no active binding for motion WHEN decidiq asks THEN it is refused not-found.
+	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-an-unbound-type-gets-no-category
 	 *
 	 * @return void
 	 */
@@ -127,6 +131,8 @@ class PublicationBindingRequestListenerTest extends TestCase {
 
 	/**
 	 * GIVEN the council bound to gm0000 WHEN decidiq asks for its identifier THEN it gets gm0000.
+	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-a-publication-names-its-body
 	 *
 	 * @return void
 	 */

@@ -188,6 +188,8 @@ class PublicationRegimeReadAcrossTest extends TestCase {
 	 * GIVEN the read-across has run once WHEN it runs again THEN no binding or
 	 * package is written.
 	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-the-read-across-is-idempotent
+	 *
 	 * @return void
 	 */
 	public function testTheReadAcrossIsIdempotent(): void {

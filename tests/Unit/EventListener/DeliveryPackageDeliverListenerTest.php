@@ -119,6 +119,8 @@ class DeliveryPackageDeliverListenerTest extends TestCase {
 	 * GIVEN a built package and a configured source WHEN it is delivered and
 	 * the register accepts it THEN it is delivered and carries the reference.
 	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-a-delivered-package-keeps-the-remote-reference
+	 *
 	 * @return void
 	 */
 	public function testAnAcceptedPackageIsDelivered(): void {

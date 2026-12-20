@@ -123,6 +123,8 @@ class IdentifierBindingGuardListenerTest extends TestCase {
 	 * GIVEN an active binding for the council WHEN a second active one is saved
 	 * THEN the save is refused and names the existing binding.
 	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-one-body-one-identifier
+	 *
 	 * @return void
 	 */
 	public function testOneBodyOneIdentifier(): void {
