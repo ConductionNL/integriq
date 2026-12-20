@@ -105,7 +105,7 @@ final class PiiDetector {
 
 		$hits = $this->iban(text: $text);
 		foreach ($values as $value => $type) {
-			array_push($hits, ...$this->everywhere(text: $text, value: (string)$value, type: $type));
+			array_push($hits, ...$this->everywhere(text: $text, needle: [$type, (string)$value]));
 		}
 
 		usort($hits, static fn (array $left, array $right): int => $left['start'] <=> $right['start']);
@@ -150,16 +150,11 @@ final class PiiDetector {
 			return false;
 		}
 
-		$rest = 0;
-		foreach (str_split(substr($plain, 4) . substr($plain, 0, 4)) as $char) {
-			$value = $char;
-			if (ctype_alpha($char) === true) {
-				$value = (string)(ord($char) - 55);
-			}
-
-			foreach (str_split($value) as $digit) {
-				$rest = ((($rest * 10) + (int)$digit) % 97);
-			}
+		$rotated = substr($plain, 4) . substr($plain, 0, 4);
+		$digits  = (string)preg_replace_callback('/[A-Z]/', static fn (array $letter): string => (string)(ord($letter[0]) - 55), $rotated);
+		$rest    = 0;
+		foreach (str_split($digits) as $digit) {
+			$rest = ((($rest * 10) + (int)$digit) % 97);
 		}
 
 		return $rest === 1;
@@ -181,7 +176,7 @@ final class PiiDetector {
 				continue;
 			}
 
-			if ($this->bsnLike(text: $text, value: $value, start: $start, end: $end) === true) {
+			if ($this->bsnLike(text: $text, run: ['value' => $value, 'start' => $start, 'end' => $end]) === true) {
 				$hits[] = ['type' => 'bsn', 'start' => $start, 'end' => $end];
 			}
 		}
@@ -192,50 +187,72 @@ final class PiiDetector {
 	/**
 	 * Whether a run passing the 11-proef reads as a BSN in its context.
 	 *
-	 * @param string $text  The text.
-	 * @param string $value The nine digits.
-	 * @param int    $start Its start.
-	 * @param int    $end   Its end.
+	 * @param string                                   $text The text.
+	 * @param array{value: string, start: int, end: int} $run  The nine digits and where they stand.
 	 *
 	 * @return bool A BSN.
 	 */
-	private function bsnLike(string $text, string $value, int $start, int $end): bool {
-		$before   = strtolower(substr($text, max(0, ($start - 30)), min(30, $start)));
-		$positive = $this->contains(haystack: $before, needles: self::BSN_POSITIVE);
-		$prev     = substr($text, max(0, ($start - 1)), min(1, $start));
-		$next     = substr($text, $end, 1);
-		if (ctype_alpha($prev) === true || ctype_alpha($next) === true) {
+	private function bsnLike(string $text, array $run): bool {
+		$before = strtolower(substr($text, max(0, ($run['start'] - 30)), min(30, $run['start'])));
+		if ($this->besideLetter(text: $text, span: [$run['start'], $run['end']]) === true) {
 			return false;
 		}
 
-		if ($positive === true) {
+		if ($this->contains(haystack: $before, needles: self::BSN_POSITIVE) === true) {
 			return true;
 		}
 
-		return $this->unmarked(text: $text, start: $start, end: $end)
-			&& preg_match('/^(?:19|20)\d{2}/', $value) !== 1
+		return $this->unmarked(text: $text, span: [$run['start'], $run['end']])
+			&& preg_match('/^(?:19|20)\d{2}/', $run['value']) !== 1
 			&& $this->contains(haystack: $before, needles: self::BSN_NEGATIVE) === false;
 	}//end bsnLike()
+
+	/**
+	 * Whether a letter touches the span on either side.
+	 *
+	 * @param string                 $text The text.
+	 * @param array{0: int, 1: int} $span Its start and end.
+	 *
+	 * @return bool True when glued to a letter.
+	 */
+	private function besideLetter(string $text, array $span): bool {
+		$prev = substr($text, max(0, ($span[0] - 1)), min(1, $span[0]));
+
+		return ctype_alpha($prev) === true || ctype_alpha(substr($text, $span[1], 1)) === true;
+	}//end besideLetter()
 
 	/**
 	 * Whether a run stands free: not inside a URL, path or identifier token, not
 	 * after a separator, and not the first part of a dotted or dashed number.
 	 *
-	 * @param string $text  The text.
-	 * @param int    $start The run start.
-	 * @param int    $end   The run end.
+	 * @param string                 $text The text.
+	 * @param array{0: int, 1: int} $span The run start and end.
 	 *
 	 * @return bool Free.
 	 */
-	private function unmarked(string $text, int $start, int $end): bool {
-		$prev    = substr($text, max(0, ($start - 1)), min(1, $start));
-		$next    = substr($text, $end, 1);
-		$glued   = ($prev !== '' && str_contains('-.,/+:', $prev) === true);
-		$dotted  = ($next !== '' && str_contains('-.', $next) === true && ctype_digit(substr($text, ($end + 1), 1)) === true);
-		$inToken = (preg_match('#://|@|www\.|/|_#', $this->tokenAround(text: $text, start: $start, end: $end)) === 1);
+	private function unmarked(string $text, array $span): bool {
+		[$start, $end] = $span;
+		$prev          = substr($text, max(0, ($start - 1)), min(1, $start));
+		$glued         = ($prev !== '' && str_contains('-.,/+:', $prev) === true);
+		$dotted        = $this->numberGoesOn(text: $text, end: $end);
+		$inToken       = (preg_match('#://|@|www\.|/|_#', $this->tokenAround(text: $text, span: $span)) === 1);
 
 		return $glued === false && $dotted === false && $inToken === false;
 	}//end unmarked()
+
+	/**
+	 * Whether a dot or dash and another digit follow the run (a dotted or dashed number).
+	 *
+	 * @param string $text The text.
+	 * @param int    $end  The run end.
+	 *
+	 * @return bool True when the number goes on.
+	 */
+	private function numberGoesOn(string $text, int $end): bool {
+		$next = substr($text, $end, 1);
+
+		return $next !== '' && str_contains('-.', $next) === true && ctype_digit(substr($text, ($end + 1), 1)) === true;
+	}//end numberGoesOn()
 
 	/**
 	 * The IBAN spans.
@@ -283,14 +300,14 @@ final class PiiDetector {
 	/**
 	 * Every occurrence of a value, as the importer's `spans_of`.
 	 *
-	 * @param string $text  The text.
-	 * @param string $value The value.
-	 * @param string $type  The span type.
+	 * @param string                     $text   The text.
+	 * @param array{0: string, 1: string} $needle The span type and the value.
 	 *
 	 * @return list<array{type: string, start: int, end: int}> The spans.
 	 */
-	private function everywhere(string $text, string $value, string $type): array {
-		$hits   = [];
+	private function everywhere(string $text, array $needle): array {
+		[$type, $value] = $needle;
+		$hits           = [];
 		$offset = 0;
 		while ($value !== '' && ($found = strpos($text, $value, $offset)) !== false) {
 			$hits[] = ['type' => $type, 'start' => $found, 'end' => ($found + strlen($value))];
@@ -303,14 +320,14 @@ final class PiiDetector {
 	/**
 	 * The whitespace-delimited token around a span.
 	 *
-	 * @param string $text  The text.
-	 * @param int    $start The span start.
-	 * @param int    $end   The span end.
+	 * @param string                 $text The text.
+	 * @param array{0: int, 1: int} $span The span start and end.
 	 *
 	 * @return string The token.
 	 */
-	private function tokenAround(string $text, int $start, int $end): string {
-		$left = 0;
+	private function tokenAround(string $text, array $span): string {
+		[$start, $end] = $span;
+		$left          = 0;
 		if (preg_match_all('/[ \n]/', substr($text, 0, $start), $found, PREG_OFFSET_CAPTURE) > 0) {
 			$left = ((int)end($found[0])[1] + 1);
 		}
