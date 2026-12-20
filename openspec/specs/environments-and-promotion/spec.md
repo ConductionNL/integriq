@@ -62,6 +62,7 @@ source of truth for both.
 - WHEN a promotion is confirmed
 - THEN the system dispatches the import call via `CallService::call()` using that Source
 - AND the resulting `CallLog` is created exactly as it would be for any other Source call against that Source
+- @e2e exclude covered by `tests/Unit/Service/PromotionServiceTest.php::testPromoteWritesSuccessAuditWithCallLogIdAndCountsOnlySummary` (phpunit); promote() resolves the acceptance environment's sourceRef Source and dispatches through CallService::call(), and the CallLog that call returns (calllog-77) is the one the promotion audit and the answer name; testGoldenPromotions pins the POST to /api/configurations/import on that Source for every outcome
 
 ### Requirement: Diff preview merges the target's existing preview response with a credential-rebind classification (REQ-003)
 
