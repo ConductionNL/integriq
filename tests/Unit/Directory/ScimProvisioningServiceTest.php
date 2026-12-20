@@ -180,6 +180,8 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-leaver-is-deactivated-the-same-day
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-leaver-is-deactivated-the-same-day
 	 */
 	public function testADeactivationIsRecorded(): void {
 		$user = $this->createMock(IUser::class);
@@ -244,23 +246,42 @@ class ScimProvisioningServiceTest extends TestCase {
 	}//end testAnUnknownAccountIsCreatedWithoutSurfacingAPassword()
 
 	/**
-	 * The admin group is refused for every caller, before anything is read.
+	 * The admin group is refused for every caller, before anything is read,
+	 * and the refusal is logged naming the consumer and the group.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-consumer-cannot-make-itself-an-administrator
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-must-not-write-the-administrator-group-req-ds-008
 	 */
 	public function testAConsumerCannotMakeItselfAnAdministrator(): void {
-		// The refusal must precede the lookup, so the group is never even resolved.
+		// The refusal must precede the lookup, so the group is never even resolved
+		// and nobody can be added to it.
 		$this->groupManager->expects($this->never())->method('get');
 
-		$this->expectException(DirectorySyncRefusalException::class);
-
-		$this->service()->setGroupMembers(
-			groupId: 'admin',
-			members: [['value' => 'mallory']],
-			consumerLabel: 'consumer-1'
+		$lines  = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string|\Stringable $message) use (&$lines): void {
+				$lines[] = (string)$message;
+			}
 		);
+
+		try {
+			$this->service(logger: $logger)->setGroupMembers(
+				groupId: 'admin',
+				members: [['value' => 'mallory']],
+				consumerLabel: 'consumer-1'
+			);
+			$this->fail('A write to the admin group must be refused.');
+		} catch (DirectorySyncRefusalException $refusal) {
+			$this->assertSame('admin', $refusal->getContext()['group']);
+		}
+
+		$this->assertCount(1, $lines);
+		$this->assertStringContainsString('consumer consumer-1', $lines[0]);
+		$this->assertStringContainsString('the group admin', $lines[0]);
 
 	}//end testAConsumerCannotMakeItselfAnAdministrator()
 
@@ -418,6 +439,8 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
 	 */
 	public function testASmallerPageSizeIsHonoured(): void {
 		$this->userManager->expects($this->once())
@@ -446,6 +469,8 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
 	 */
 	public function testANegativeCountCannotBypassTheCap(): void {
 		$this->userManager->expects($this->never())->method('search');
@@ -622,6 +647,8 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-no-configured-connection-means-no-writable-group
 	 */
 	public function testNoConfiguredConnectionRefusesEveryWrite(): void {
 		$this->groupManager->expects($this->never())->method('get');

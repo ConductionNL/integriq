@@ -134,14 +134,20 @@ class ScimControllerTest extends TestCase {
 	 * The assertion that matters is the second one: the provisioning service is
 	 * never touched, so "rejected" means rejected before the read, not after it.
 	 *
+	 * The rejection is logged, so an operator can see the attempt.
+	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unauthenticated-scim-call-reads-nothing
 	 */
 	public function testAnUnauthenticatedCallReadsNothing(): void {
 		$this->request->method('getHeader')->willReturn('');
 		$this->provisioningService->expects($this->never())->method('listUsers');
 		$this->authorizationService->expects($this->never())->method('authorizeApiKey');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[Scim] rejected a call with no credential');
 
-		$response = $this->controller()->listUsers();
+		$response = $this->controller(logger: $logger)->listUsers();
 
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
 		$this->assertSame('Unauthorized', $response->getData()['detail']);
@@ -149,9 +155,12 @@ class ScimControllerTest extends TestCase {
 	}//end testAnUnauthenticatedCallReadsNothing()
 
 	/**
-	 * A call with an invalid credential is rejected before any account is read.
+	 * A call with an invalid credential is rejected before any account is read,
+	 * logged, and answered with the very body a missing credential gets.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unresolvable-credential-is-refused-without-hinting-why
 	 */
 	public function testAnInvalidCredentialReadsNothing(): void {
 		$this->request->method('getHeader')->willReturn('Bearer wrong-key');
@@ -159,10 +168,19 @@ class ScimControllerTest extends TestCase {
 			new AuthenticationException(message: 'Invalid API key', details: [])
 		);
 		$this->provisioningService->expects($this->never())->method('listUsers');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[Scim] rejected a call with an invalid credential');
 
-		$response = $this->controller()->listUsers();
+		$response = $this->controller(logger: $logger)->listUsers();
 
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+
+		// The body must not hint why: it is byte-for-byte the missing-credential body.
+		$this->request = $this->createMock(IRequest::class);
+		$this->request->method('getHeader')->willReturn('');
+		$missing = $this->controller()->listUsers();
+		$this->assertSame($missing->getData(), $response->getData());
+		$this->assertSame($missing->getStatus(), $response->getStatus());
 
 	}//end testAnInvalidCredentialReadsNothing()
 
@@ -232,6 +250,8 @@ class ScimControllerTest extends TestCase {
 	 * @dataProvider unreadableCountProvider
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
 	 */
 	public function testAnUnreadableCountTakesTheDefault(string $raw, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
@@ -303,6 +323,8 @@ class ScimControllerTest extends TestCase {
 	 * @dataProvider numericCountProvider
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
 	 */
 	public function testANumericCountIsPassedThrough(string $raw, int $expected, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
