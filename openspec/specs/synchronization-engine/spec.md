@@ -1039,6 +1039,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **THEN** the page fails with a warning naming the endpoint and the cap
 - **AND** the process does not run out of memory, and the fetch is not read
   as complete (#2434)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchSinglePageTest.php::testAGzipPageOverTheCapFails` (phpunit); the page fails with no objects and a warning carrying endpoint and max (gzdecode is called with the cap)
 
 #### Scenario: one run reads one batch and the next run resumes
 @e2e exclude a background job rule (one run reading one JSONL batch and the next resuming at currentPage) with no screen of its own; asserted by PHPUnit
@@ -1172,6 +1173,7 @@ unchanged.
   `name`, `url`, `description`, and `tags` (an array of 0 or more entries)
 - **AND** the non-matching lines produce no records and do not raise an
   error
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testMarkdownSourceParsesAwesomeListItemsIntoRecords` (phpunit); name, url, description and 0..n tags per item, headings and the link-less bullet give no record and no error
 
 #### Scenario: an HTML source extracts records via CSS selectors, including attribute values
 @e2e exclude a PHP service call (fetchSinglePageData() extracting HTML records via CSS selectors) with no screen of its own; asserted by PHPUnit
@@ -1865,6 +1867,7 @@ A synchronization MAY carry conditions, written as JsonLogic in the conditions b
 - GIVEN a synchronization with the condition `status == "open"` and a source with three open and two closed cases
 - WHEN the synchronization runs
 - THEN three objects are written and the two closed cases are skipped
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationScalarItemCoercionTest.php::testOnlyRecordsMeetingTheConditionsAreWritten` (phpunit); three open of five reach synchronizeContract, created 3, skipped 2
 
 ### Requirement: A synchronization runs on its job's schedule (REQ-SCB-012)
 
@@ -2206,6 +2209,7 @@ Source: cov-unit-1 note (7 Dec 2026).
 - **GIVEN** a target config `{"extend_input": ["zaak"], "extend_input_fetch_object": false}`
 - **WHEN** an object is pushed
 - **THEN** the object is extended without being fetched again
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationInternToExternTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit); case target-extend-fetch-false extends zaak (mapper.find) with no openRegisters.find of the object, unlike target-extend-fetch-true
 
 #### Scenario: the string true fetches
 
