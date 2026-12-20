@@ -50,32 +50,41 @@ final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex, TimeEntry
 	/**
 	 * Every case of a case type.
 	 *
-	 * @param string $register The register slug.
-	 * @param string $schema   The schema slug.
-	 * @param string $caseType The case type uuid.
+	 * @param array<string, mixed> $target   `register` and `schema` (slugs).
+	 * @param string               $caseType The case type uuid.
 	 *
 	 * @return list<array<string, mixed>> The cases.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function cases(string $register, string $schema, string $caseType): array {
-		return $this->rows(filters: ['register' => $register, 'schema' => $schema, 'caseType' => $caseType]);
+	public function cases(array $target, string $caseType): array {
+		return $this->rows(filters: self::filters(target: $target) + ['caseType' => $caseType]);
 	}//end cases()
 
 	/**
 	 * Every pipeline with this title.
 	 *
-	 * @param string $register The register slug.
-	 * @param string $schema   The schema slug.
-	 * @param string $title    The pipeline title.
+	 * @param array<string, mixed> $target `register` and `schema` (slugs).
+	 * @param string               $title  The pipeline title.
 	 *
 	 * @return list<array<string, mixed>> The pipelines.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function pipelines(string $register, string $schema, string $title): array {
-		return $this->rows(filters: ['register' => $register, 'schema' => $schema, 'title' => $title]);
+	public function pipelines(array $target, string $title): array {
+		return $this->rows(filters: self::filters(target: $target) + ['title' => $title]);
 	}//end pipelines()
+
+	/**
+	 * The register and schema filters of a target.
+	 *
+	 * @param array<string, mixed> $target `register` and `schema`.
+	 *
+	 * @return array{register: string, schema: string} The filters.
+	 */
+	private static function filters(array $target): array {
+		return ['register' => (string) ($target['register'] ?? ''), 'schema' => (string) ($target['schema'] ?? '')];
+	}//end filters()
 
 	/**
 	 * One stored case by its uuid.

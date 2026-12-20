@@ -31,15 +31,14 @@ interface CaseIndex {
 	/**
 	 * Every case of a case type, each with its `id` and stored fields.
 	 *
-	 * @param string $register The register slug.
-	 * @param string $schema   The schema slug.
-	 * @param string $caseType The case type uuid.
+	 * @param array<string, mixed> $target   `register` and `schema` (slugs).
+	 * @param string               $caseType The case type uuid.
 	 *
 	 * @return list<array<string, mixed>> The cases.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function cases(string $register, string $schema, string $caseType): array;
+	public function cases(array $target, string $caseType): array;
 
 	/**
 	 * One stored case by its uuid.

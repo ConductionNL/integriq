@@ -167,7 +167,7 @@ final class CrmRead {
 			'Sales' => $finder->salesStages(),
 			default => $finder->serviceStages(),
 		};
-		$found  = $this->pipelines->pipelines(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''), title: $title);
+		$found  = $this->pipelines->pipelines(target: $target, title: $title);
 
 		return $finder->resolve(pipelines: $found, wanted: ['title' => $title, 'stages' => $stages]);
 	}//end resolvePipelines()

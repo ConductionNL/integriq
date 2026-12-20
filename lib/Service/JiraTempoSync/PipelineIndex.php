@@ -31,13 +31,12 @@ interface PipelineIndex {
 	/**
 	 * Every pipeline with this title, each with its `id`, `title` and `stages`.
 	 *
-	 * @param string $register The register slug.
-	 * @param string $schema   The schema slug.
-	 * @param string $title    The pipeline title.
+	 * @param array<string, mixed> $target `register` and `schema` (slugs).
+	 * @param string               $title  The pipeline title.
 	 *
 	 * @return list<array<string, mixed>> The pipelines.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function pipelines(string $register, string $schema, string $title): array;
+	public function pipelines(array $target, string $title): array;
 }//end interface

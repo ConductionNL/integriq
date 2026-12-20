@@ -123,7 +123,7 @@ class CrmReadTest extends TestCase {
 		);
 		$index = $this->createMock(originalClassName: PipelineIndex::class);
 		$index->method('pipelines')->willReturnCallback(
-			fn (string $register, string $schema, string $title): array => array_values(array_filter($pipelines, fn (array $row): bool => $row['title'] === $title))
+			fn (array $target, string $title): array => array_values(array_filter($pipelines, fn (array $row): bool => $row['title'] === $title))
 		);
 		$upserter = $this->createMock(originalClassName: ObjectUpserter::class);
 		$upserter->method('upsert')->willReturnCallback(

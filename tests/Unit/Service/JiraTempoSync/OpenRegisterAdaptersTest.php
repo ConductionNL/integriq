@@ -141,7 +141,7 @@ class OpenRegisterAdaptersTest extends TestCase {
 			[self::entity(fields: ['title' => 'last'])]
 		);
 
-		$cases = (new OpenRegisterCaseIndex(objectService: $objects))->cases(register: 'dossiq', schema: 'case', caseType: 'type-1');
+		$cases = (new OpenRegisterCaseIndex(objectService: $objects))->cases(target: ['register' => 'dossiq', 'schema' => 'case'], caseType: 'type-1');
 
 		self::assertCount(expectedCount: (OpenRegisterCaseIndex::PAGE_SIZE + 1), haystack: $cases);
 		self::assertSame(expected: 'a', actual: $cases[0]['id']);

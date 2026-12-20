@@ -139,13 +139,7 @@ final class JiraReconcile {
 	 * @return list<array<string, mixed>> The cases.
 	 */
 	private function storedCases(array $settings): array {
-		$target = (array)$settings['cases'];
-
-		return $this->cases->cases(
-			register: (string)($target['register'] ?? ''),
-			schema: (string)($target['schema'] ?? ''),
-			caseType: (string)$settings['caseType']
-		);
+		return $this->cases->cases(target: (array)$settings['cases'], caseType: (string)$settings['caseType']);
 	}//end storedCases()
 
 	/**
