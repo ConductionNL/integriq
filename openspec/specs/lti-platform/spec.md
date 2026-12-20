@@ -85,6 +85,7 @@ window) public keys as a JWKS document; `retired` keys MUST NOT appear.
   `previous` key
 - **AND** a token signed with the `previous` key before rotation SHALL still
   verify successfully against the published set
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiKeyServiceTest.php::testATokenSignedBeforeRotationVerifiesAgainstThePublishedSet` (phpunit); after rotation the published set holds both keys and a token signed with the old active key verifies (jose JWSVerifier) against its kid, not the new one
 
 #### Scenario: a retired key is removed from the published set
 
