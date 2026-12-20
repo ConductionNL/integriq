@@ -282,6 +282,7 @@ with an active subscription when it is `private`.
 - GIVEN the public product `woo-publications` with channel `publications`
 - WHEN a developer requests its AsyncAPI document
 - THEN the document is valid AsyncAPI 3.0 and lists channel `publications` with message `nl.woo.publication.created`
+- @e2e exclude covered by `tests/Unit/Service/AsyncApiDocumentSchemaTest.php::testAProductWithChannelsIsAValidAsyncApiDocument` (phpunit); the document built for woo-publications 2.0.0 validates against the AsyncAPI 3.0.0 schema and channel `publications` references message `nl.woo.publication.created`, which components.messages defines
 
 ### Requirement: Product usage is split per consumer and per endpoint (REQ-APGU-001)
 
