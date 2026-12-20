@@ -212,6 +212,8 @@ class IntakeRoutingServiceTest extends TestCase {
 	 * A message matching no rule is held with its reason, and no case opens.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/intake-channels/spec.md#scenario-without-an-enabled-rule-the-message-is-held
 	 */
 	public function testAnUnroutableMessageIsHeldNotLost(): void {
 		$this->rules = [];
@@ -221,6 +223,7 @@ class IntakeRoutingServiceTest extends TestCase {
 		$object = $stored->getObject();
 
 		$this->assertSame(IntakeRoutingService::STATUS_HELD, $object['status']);
+		$this->assertStringContainsString('No routing rule matched', $object['reason']);
 		$this->assertStringContainsString('messaging', $object['reason']);
 		$this->assertSame('', (string)($object['targetRef'] ?? ''));
 

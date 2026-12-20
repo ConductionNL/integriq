@@ -243,12 +243,14 @@ The routing of an intake message MUST read the routing rules as the engine, with
 - **GIVEN** an enabled rule for the form-submission channel and an app that opens its target
 - **WHEN** a signed submission arrives on the connection's ordinary intake account
 - **THEN** the message is routed, not held
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAnEnabledRuleRoutesWhenTheCallerCannotReadRules` (phpunit); with a caller that cannot read the deny-all rules (the ordinary intake account), the enabled rule is read with RBAC off and the message is routed
 
 #### Scenario: Without an enabled rule the message is held
 
 - **GIVEN** the rule is disabled or deleted
 - **WHEN** a signed submission arrives
 - **THEN** the message is held with "No routing rule matched"
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAnUnroutableMessageIsHeldNotLost` (phpunit); with no rule the message is stored held with 'No routing rule matched channel "messaging"' and no case event is dispatched
 
 #### Scenario: An ordinary account still cannot touch the rules
 
