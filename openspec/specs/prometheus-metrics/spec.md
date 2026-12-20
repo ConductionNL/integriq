@@ -292,6 +292,7 @@ configured) MUST be reported as `0` (closed).
 - **THEN** a zero-value fallback is emitted with a warning logged, and the
   overall endpoint still returns HTTP 200 (degraded-but-not-broken, per
   REQ-PROM-001's partial-failure scenario)
+- @e2e exclude covered by `tests/Unit/Observability/IntegriqMetricsProviderEdgesTest.php::testAFailingCircuitBreakerQueryIsLogged` (phpunit); one zero sample and the warning; the provider does not throw
 
 ### Requirement: Per-API-Product request and error gauges (REQ-PROM-012)
 
