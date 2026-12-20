@@ -85,6 +85,7 @@ enforced on save and would make existing rows unsaveable.
   `"example.com, example.org"` — a value that matched nothing at run time
 - WHEN the operator opens that consumer and saves it
 - THEN `domains` persists as `["example.com", "example.org"]`
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::splits a legacy comma-joined string` (vitest); normaliseList splits the pre-cutover string into trimmed entries; consumerDraftFromItem and buildConsumerPayload both pass domains through it, so the next save persists the array
 
 #### Scenario: the type select preserves an off-list value
 
@@ -524,6 +525,7 @@ retired rather than left unreachable at rest.
 - GIVEN a consumer with a stored credential
 - WHEN the operator uses the clear control and saves
 - THEN the payload carries `authorizationConfiguration: null` and the stored credential is removed
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::sends an explicit null to clear the credential` (vitest); buildConsumerPayload with the clear control's null sends authorizationConfiguration: null, which OpenRegister stores as the removed credential; an untouched credential is omitted instead (OMITS the credential when it was not touched)
 
 #### Scenario: switching to a credential-less type retires the credential
 
@@ -566,12 +568,14 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - GIVEN a webhook consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A refused write is answered 503
 
 - GIVEN a webhook consumer whose account OpenRegister refuses to let write
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 `<channel>_delivery_not_stored`, never 200
+- @e2e exclude covered by `tests/Unit/Controller/PeppolWebhookConsumerTest.php::testARefusedWriteAnswers503` (phpunit); a correctly signed Peppol delivery whose write OpenRegister refuses answers 503 peppol_delivery_not_stored (not 200) and raises the peppol/delivery_not_stored alert
 
 #### Scenario: An upgrade moves the source trust into the consumer
 
@@ -619,6 +623,7 @@ A `consumer` with `authorizationType` `open-formulieren` MUST authenticate a cal
 - GIVEN an `open-formulieren` consumer with secret S and `userId` `of-intake`
 - WHEN a call arrives with a valid timestamped HMAC signature over its raw body under S
 - THEN authentication succeeds and resolves to the user `of-intake`
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testASignedSubmissionCreatesItsCaseAsTheConnectionAccount` (phpunit); an inbound call with a valid timestamped HMAC X-OpenFormulieren-Signature and no login is authenticated and its case is created as the consumer's account of-intake (201, uid of-intake); ::testABadSignatureAnswers401AndWritesNothing is the refused control
 
 #### Scenario: A second open-formulieren consumer is refused
 

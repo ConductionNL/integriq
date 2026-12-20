@@ -65,6 +65,21 @@ class OpenApiControllerTest extends TestCase {
 	}//end testServesTheShippedDocument()
 
 	/**
+	 * A client that is not signed in may read the document: show() is a
+	 * public page without CSRF, so Nextcloud lets an anonymous GET through.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#scenario-anyone-can-read-the-api-description
+	 */
+	public function testTheDocumentIsOpenToAnAnonymousClient(): void {
+		$method = new \ReflectionMethod(OpenApiController::class, 'show');
+
+		$this->assertCount(1, $method->getAttributes(\OCP\AppFramework\Http\Attribute\PublicPage::class));
+		$this->assertCount(1, $method->getAttributes(\OCP\AppFramework\Http\Attribute\NoCSRFRequired::class));
+	}//end testTheDocumentIsOpenToAnAnonymousClient()
+
+	/**
 	 * Empty JSON objects in the document stay objects when served.
 	 *
 	 * @return void

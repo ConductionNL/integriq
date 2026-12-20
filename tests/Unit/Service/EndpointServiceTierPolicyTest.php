@@ -314,6 +314,58 @@ class EndpointServiceTierPolicyTest extends TestCase {
 	}//end testNoActiveSubscriptionReturns403WithoutCallingRateLimiter()
 
 	/**
+	 * A consumer whose only subscription is still pending approval is refused
+	 * with 403, and no tier policy of the product is applied.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/api-product-gateway/spec.md#scenario-a-pending-subscription-grants-no-access
+	 */
+	public function testAPendingSubscriptionIsRefusedWithoutATierPolicy(): void {
+		$endpoint = ObjectServiceMockBuilder::objectEntity($this, ['method' => 'GET'], 'endpoint-uuid-1');
+		$consumer = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['authorizationType' => 'apikey', 'rateLimit' => ['requestsPerWindow' => 1000, 'windowSeconds' => 60]],
+			'consumer-uuid-1'
+		);
+		$product = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['endpoints' => ['endpoint-uuid-1'], 'tiers' => ['gold' => ['rateLimit' => ['requestsPerWindow' => 2, 'windowSeconds' => 60]]], 'status' => 'active', 'name' => 'Zaken API'],
+			'product-uuid-1'
+		);
+		$pending = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['product' => 'product-uuid-1', 'consumer' => 'consumer-uuid-1', 'tier' => 'gold', 'status' => 'pending_approval'],
+			'subscription-pending'
+		);
+
+		// The store answers a subscription query as OpenRegister does: only rows matching every filter.
+		$this->orObjectService->method('findAll')->willReturnCallback(
+			static function (array $config) use ($product, $pending) {
+				$filters = ($config['filters'] ?? []);
+				if (($filters['schema'] ?? null) === 'api_product') {
+					return ['results' => [$product]];
+				}
+
+				if (($filters['schema'] ?? null) === 'api_product_subscription') {
+					$matches = (($filters['status'] ?? 'pending_approval') === 'pending_approval');
+					return ['results' => ($matches === true ? [$pending] : [])];
+				}
+
+				return ['results' => []];
+			}
+		);
+
+		$this->authorizationService->method('getResolvedConsumer')->willReturn($consumer);
+		$this->rateLimitService->expects($this->never())->method('enforce');
+
+		$response = $this->enforceMethod()->invoke($this->service, $this->createMock(IRequest::class), $endpoint);
+
+		$this->assertInstanceOf(JSONResponse::class, $response);
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+	}//end testAPendingSubscriptionIsRefusedWithoutATierPolicy()
+
+	/**
 	 * REQ-DEVP-005: a subscription whose end date has passed is refused with
 	 * 403 naming the date, even while its status still reads active.
 	 *

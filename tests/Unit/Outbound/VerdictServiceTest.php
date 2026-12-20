@@ -75,6 +75,8 @@ final class VerdictServiceTest extends TestCase {
 	 * A verdict is stored trimmed and lower-cased in the integriq register, stamped with its receipt time.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-verdict-changes-nothing-by-itself
 	 */
 	public function testAVerdictIsNormalisedAndStoredInTheRegister(): void {
 		$saved = self::entity('v-1', []);

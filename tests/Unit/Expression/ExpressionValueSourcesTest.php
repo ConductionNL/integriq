@@ -433,6 +433,8 @@ class ExpressionValueSourcesTest extends TestCase {
 	 * `describe()` says the prefix, the write capability and the allowlisting.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-a-caller-can-ask-before-it-tries
 	 */
 	public function testDescribeSaysWhatTheSourceCanAnswer(): void {
 		$described = $this->source(allowlist: $this->allowlist())->describe();

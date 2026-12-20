@@ -166,6 +166,7 @@ describe('the helpers', () => {
 		expect(fileNameOf(' ', 'excel')).toBe('document.xlsx')
 	})
 
+	// @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#scenario-a-word-document-becomes-a-case
 	it('reads a routed answer as a case and anything else as held', () => {
 		expect(documentOutcomeOf({ status: 'routed' })).toBe('routed')
 		expect(documentOutcomeOf({ status: 'held' })).toBe('held')
@@ -232,6 +233,7 @@ describe('the pane', () => {
 		).toBe('Opened a case')
 	})
 
+	// @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#scenario-a-document-no-rule-matches-waits-in-the-inbox
 	it('says the document waits in the inbox when no rule matched', async () => {
 		const { pane, root } = makePane({
 			answer: { status: 201, body: { status: 'held' } },
@@ -242,6 +244,7 @@ describe('the pane', () => {
 		).toBe('In the intake inbox')
 	})
 
+	// @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#scenario-someone-without-the-action-is-told-why
 	it('says why when the person may not send', async () => {
 		const { pane, root } = makePane({ answer: { status: 403, body: {} } })
 		await pane.send()

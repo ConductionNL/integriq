@@ -72,6 +72,7 @@ submissions into Forms is out of scope for this capability).
   including its `answers` array
 - **AND** each submission is passed through `MappingService`, exactly as
   an `api`-sourced object would be
+- @e2e exclude covered by `tests/Unit/Service/NextcloudSourceMappedRunTest.php::testEverySubmissionIsMappedAndWritten` and `tests/Unit/Service/Forms/FormsSyncAdapterTest.php::testFetchAllSubmissionsStopsOnShortPage` + `testFetchAllSubmissionsIncludesAnswers` (phpunit); a synchronize() over a form source of formId 4 with 30 submissions hands every submission, answers included, to MappingService and writes every mapped one, and the adapter pages until a short page and keeps each submission's answers
 
 #### Scenario: unchanged submission content produces no downstream write
 
@@ -81,6 +82,7 @@ submissions into Forms is out of scope for this capability).
 - **THEN** `hashObject()` on the submission's fetched shape matches the
   contract's `sourceHash`, and no downstream target write occurs for that
   submission
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAnUnchangedSourceSubmissionIsNotWrittenAgain` (phpunit); submissions of a nextcloud-form source in fetchAllSubmissions() shape (id beside answers) run twice: the second run hashes each to the origin hash its contract holds, skips it, and makes no target write and no contract save
 
 #### Scenario: nextcloud-form is never selectable as a target type
 
@@ -133,6 +135,7 @@ questions):
 - **THEN** the system SHALL fail with a config-error naming the ambiguous
   text and both matching question ids (`12`, `19`)
 - **AND** SHALL NOT guess by picking either question's answer
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testAmbiguousQuestionTextThrowsNamingBothIds` (phpunit); FormsConfigException naming the text and ids 12 and 19
 
 #### Scenario: a multiple-choice question resolves to an array
 
@@ -232,4 +235,5 @@ Forms directly.
 - **WHEN** the editor calls the question-list endpoint for that form
 - **THEN** each question's `id`/`text`/`name`/`type` is returned, sufficient
   for the mapping helper to indicate array-vs-scalar resolution (REQ-003)
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsSyncAdapterTest.php::testListQuestionsForEditorExtractsQuestions` (phpunit); a short and a multiple question come back with exactly id, text, name and type (the controller answers them as results: FormsBridgeControllerDiscoveryTest::testQuestionsListsTheQuestionsOfTheForm)
 

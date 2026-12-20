@@ -109,6 +109,7 @@ curated template or a recorded reason in the back-office README.
 - GIVEN a curated template with no `verifiedAgainst`
 - WHEN the library is validated
 - THEN validation fails naming the file
+- @e2e exclude covered by `tests/vitest/connectorTemplateValidation.spec.js::refuses a curated template without verifiedAgainst, naming the file` (vitest); validateLibrary returns one problem naming backoffice/alfresco-cmis.json and verifiedAgainst
 
 ### Requirement: Generated SaaS templates come from a pinned directory and a reviewed allow-list (REQ-CCX-003)
 
@@ -157,3 +158,4 @@ Integriq MUST list a dormant source template in its catalogue for the Peppol acc
 - GIVEN a developer adds a bookkeeping template whose slug has no category override
 - WHEN the unit tests run
 - THEN the catalogue category test fails and names the slug
+- @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testEveryBookkeepingTemplateHasABookkeepingCategory` (phpunit); backend behaviour with no browser surface

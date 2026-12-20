@@ -38,6 +38,7 @@ resolves.
 - GIVEN a source with `configuration.provider: edukoppeling` and no `certificateRef`
 - WHEN `send()` is called
 - THEN `VerzuimloketProviderException` SHALL be raised naming the missing certificate reference, and no envelope SHALL be built
+- @e2e exclude covered by `tests/Unit/Service/Verzuimloket/VerzuimloketEdukoppelingClientTest.php::testSendRefusesClosedWhenSigningMaterialUnresolvable` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-002: Outbound envelope translation with a literal-leak guard
 
@@ -113,6 +114,7 @@ fails internally.
 - GIVEN a `POST /api/verzuimloket/retour` request with a missing or invalid signature header
 - WHEN received
 - THEN HTTP 401 SHALL be returned and no `verzuim_message` record SHALL be created
+- @e2e exclude covered by `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAnUnverifiedDeliveryIsTheGatesAnswer` (phpunit); data set for this receiver: the signature gate's 401 is the answer and the service that writes the message record is never called
 
 #### Scenario: a verified retour always acknowledges receipt
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message
@@ -157,6 +159,7 @@ SHA-256-hashed before the record is saved.
 - WHEN `sendMelding()` runs
 - THEN the envelope handed to the provider SHALL contain the raw BSN
 - AND the persisted `verzuim_message` record SHALL contain only a SHA-256 hash of it
+- @e2e exclude covered by `tests/Unit/Service/VerzuimloketServiceTest.php::testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash` (phpunit); an eerste-melding with BSN 999999990 hands the provider an envelope containing it, and the persisted verzuim_message holds its SHA-256 bsnHash and the raw value nowhere
 
 ### Requirement: The retour acts as the Verzuimloket connection's account (REQ-020)
 

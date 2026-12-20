@@ -21,12 +21,14 @@ Integriq MUST expose `POST /api/open-formulieren/submissions` as a `#[PublicPage
 - GIVEN an `open-formulieren` consumer with a configured secret
 - WHEN a submission POST arrives with a signature computed against a different secret
 - THEN the endpoint returns HTTP 401 with no state change and no submission record is created
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testABadSignatureAnswers401AndWritesNothing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Missing signature is rejected
 
 - GIVEN an `open-formulieren` consumer with a configured secret
 - WHEN a submission POST arrives with no signature header at all
 - THEN the endpoint returns HTTP 401 with no state change
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testAMissingSignatureAnswers401AndWritesNothing` (phpunit); a submission without the signature header answers 401 and creates and writes nothing
 
 #### Scenario: No active source configured fails closed
 
@@ -37,6 +39,7 @@ The trust no longer lives on a source: the "source" of this scenario is now the 
 - THEN the endpoint returns HTTP 503 with error `openformulieren_connection_not_configured`
 - AND nothing is written
 - AND the administrators get one notification
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testNoConnectionAnswers503AndWritesNothing` (phpunit); 503 openformulieren_connection_not_configured, nothing written, one alert
 
 ### Requirement: Per-form mapping onto `ns#Case` contract fields (REQ-002)
 
@@ -83,6 +86,7 @@ path/template string as if it were resolved data (the known
 - THEN `FormFieldMapper` throws `MappingResolutionException` naming the
   field and the missing key — it never returns the literal string
   `"toelichting"` as the resolved summary
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testUnresolvableFromEntryThrowsRatherThanLeakingTheLiteral` (phpunit); MappingResolutionException naming toelichting
 
 #### Scenario: Unresolvable template placeholder errors, never leaks the template
 
@@ -92,6 +96,7 @@ path/template string as if it were resolved data (the known
 - THEN `FormFieldMapper` throws `MappingResolutionException` — it never
   returns the unexpanded `"Aanvraag: {{aanvraagType}}"` string as the
   resolved title
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testUnresolvableTemplatePlaceholderThrowsRatherThanLeakingTheTemplate` (phpunit); MappingResolutionException instead of the unexpanded template
 
 ### Requirement: The intake acts as the Open Formulieren connection's account (REQ-006)
 
@@ -102,6 +107,7 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - GIVEN an `open-formulieren` consumer with `userId` `of-intake`, an account with `create` on the destination schema of the enabled mapping
 - WHEN a correctly signed submission arrives without a login
 - THEN the case is created with owner `of-intake`
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testASignedSubmissionCreatesItsCaseAsTheConnectionAccount` (phpunit); a signed submission with no login creates its case as of-intake and restores the anonymous session
 
 #### Scenario: A missing account fails loud
 
@@ -110,6 +116,7 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - THEN the endpoint answers 503 with error `openformulieren_account_unavailable`
 - AND nothing is written
 - AND the administrators are told the Open Formulieren connection has no usable account
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testAConnectionWithoutAnAccountAnswers503` (phpunit); 503 openformulieren_account_unavailable, nothing written, the administrators are alerted with no_account
 
 #### Scenario: An account without rights writes nothing
 
@@ -125,6 +132,7 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - WHEN OpenRegister refuses the case write with a 5xx or fails unexpectedly
 - THEN the endpoint answers 503 with error `submission_not_stored`
 - AND the administrators get one notification
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testARefusedWriteAnswers503` (phpunit); a refused case write answers 503 submission_not_stored, creates nothing and alerts the administrators once
 
 #### Scenario: Existing configuration migrates without an account
 
@@ -167,6 +175,7 @@ Saving an `openformulieren_form_mapping` SHALL run OpenRegister's form destinati
 - **GIVEN** a mapping into dossiq `case` with no source and no fixed value for `caseType`
 - **WHEN** an administrator activates it
 - **THEN** activation is refused with `required-unmapped` on `caseType`
+- @e2e exclude covered by `tests/Unit/EventListener/OpenFormulierenMappingGuardListenerTest.php::testActivatingAMappingWithFindingsIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An Open Formulieren submit MUST create its case in the inbound request (REQ-010)
 
@@ -176,6 +185,7 @@ Saving an `openformulieren_form_mapping` SHALL run OpenRegister's form destinati
 - **GIVEN** an active mapping and a valid Open Formulieren payload
 - **WHEN** it arrives
 - **THEN** the response is 201 with the dossiq case reference, and no `openformulieren_submission` object exists
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testASignedSubmissionCreatesItsCaseAsTheConnectionAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A redelivered submit creates one case
 - **GIVEN** Open Formulieren retries a submit with the same submission id
@@ -230,6 +240,7 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **GIVEN** a case that already has `foto.jpg` from the first delivery
 - **WHEN** Open Formulieren delivers the same submission again and the job runs
 - **THEN** `foto.jpg` is skipped and not downloaded again
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testAFileTheObjectAlreadyHasIsSkipped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Only https attachment URLs are fetched
 
@@ -252,3 +263,4 @@ Integriq MUST store each attachment ref of an Open Formulieren submission as a f
 - **WHEN** the job runs
 - **THEN** the first 50 are stored and the 51st is logged `skipped`, and the oversized attachment is logged `failed` and not written
 - **AND** the files live in the created object's own folder, since the `ns#Case` contract has no attachment field
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/SubmissionAttachmentFetcherTest.php::testTheCountAndSizeLimitsTogether` (phpunit); backend behaviour with no browser surface

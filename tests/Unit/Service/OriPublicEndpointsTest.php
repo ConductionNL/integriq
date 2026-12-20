@@ -429,6 +429,8 @@ class OriPublicEndpointsTest extends TestCase {
 	public function testOneObjectAnswersTheItemWithoutTheListEnvelope(): void {
 		$body = $this->afterRules('events', $this->meeting());
 
+		$this->assertSame(['@context', '@type'], array_slice(array_keys($body), 0, 2));
+		$this->assertSame(self::CONTEXT, $body['@context']);
 		$this->assertSame('Event', $body['@type']);
 		$this->assertSame(self::MEETING_ID, $body['id']);
 		$this->assertArrayNotHasKey('items', $body);
@@ -444,13 +446,19 @@ class OriPublicEndpointsTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-ori-public-serving/specs/ori-public-serving/spec.md#requirement-field-projection-to-ori-popolo-json-ld-shape-req-oripub-003
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-email-is-present-only-for-organizationperson-types
 	 */
 	public function testOnlyOrganizationsCarryAnEmail(): void {
 		$organization = $this->afterRules(resource: 'organizations', body: ['id' => 'o1', 'name' => 'Gemeente Zuiddrecht', 'email' => 'info@example.nl']);
 		$person = $this->afterRules(resource: 'persons', body: ['id' => 'p1', 'name' => 'A. Jansen', 'email' => 'a@example.nl']);
 		$membership = $this->afterRules(resource: 'memberships', body: ['id' => 'm1', 'email' => 'a@example.nl']);
+		$event = $this->afterRules(resource: 'events', body: ['id' => 'e1', 'name' => 'Raadsvergadering', 'email' => 'griffie@example.nl']);
 
 		$this->assertSame(expected: 'info@example.nl', actual: $organization['email']);
+		$this->assertSame(expected: 'Organization', actual: $organization['@type']);
+		$this->assertSame(expected: 'Event', actual: $event['@type']);
+		$this->assertArrayNotHasKey(key: 'email', array: $event, message: 'An Event never carries an email.');
 		$this->assertSame(expected: 'A. Jansen', actual: $person['name'], message: 'name falls back to name when there is no title.');
 		$this->assertArrayNotHasKey(key: 'email', array: $person, message: 'An anonymous endpoint never publishes a person\'s email.');
 		$this->assertArrayNotHasKey(key: 'email', array: $membership);
@@ -606,6 +614,8 @@ class OriPublicEndpointsTest extends TestCase {
 	 * for register 0 and schema 0, and the list path ignored fixedFilters.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-collection-is-narrowed-over-the-callers-own-filter
 	 */
 	public function testTheEventsListReachesDecidiqsMeetingsAndOnlyPublishedOnes(): void {
 		$service = $this->service($this->decidiqResolver());

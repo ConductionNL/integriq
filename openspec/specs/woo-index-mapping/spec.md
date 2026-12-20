@@ -39,6 +39,7 @@ list with code `not-allowed`, and MUST NOT run the mapping. Changing
 - GIVEN the seeded mapping `lowercase-keys` with no `callableBy`
 - WHEN a sibling app dispatches the event with its slug
 - THEN the event is refused with code `not-allowed` and the mapping does not run
+- @e2e exclude covered by `tests/Unit/EventListener/MappingExecutionRequestedListenerTest.php::testAMappingWithoutCallableByIsNotCallable` (phpunit); refused with not-allowed and no output is produced
 
 ### Requirement: Integriq seeds an editable Woo-index mapping (REQ-WOOM-003)
 

@@ -347,6 +347,7 @@ class YiviStartTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/specs/idp-broker-yivi/spec.md#scenario-an-attribute-the-organisation-did-not-allow
 	 * @spec openspec/specs/idp-broker-yivi/spec.md#requirement-a-login-asks-for-exactly-the-attributes-the-consumer-names-req-yivi-002
 	 */
 	public function testAnAttributeOutsideTheAllowlistOrNoneAtAllIsRefused(): void {

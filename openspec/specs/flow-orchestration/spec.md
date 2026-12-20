@@ -599,6 +599,7 @@ would be the regression this requirement exists to prevent.
 - **WHEN** the step's `onError` policy is `continue`
 - **THEN** the failing item carries the error record and the succeeding item
   keeps its response, exactly as it did when the node looped
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testASecondItemsFailureLeavesTheFirstItsResponse` (phpunit); under continue the second item carries the 502 error record and the first keeps its 200 response
 
 #### Scenario: an out-of-bounds endpoint on a later item prevents every call
 
@@ -630,12 +631,14 @@ the editor holds unsaved state.
   and a `callLog`
 - **WHEN** the engine asks the node for that entry's actions
 - **THEN** links to the Source and to the CallLog are returned
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testALoggedCallLinksToItsSourceAndCallLog` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an entry from another node type earns nothing
 
 - **GIVEN** a log entry written by a node this app does not own
 - **WHEN** the engine asks this node for its actions
 - **THEN** no links are returned, rather than links built from absent ids
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testAnEntryWithoutIdsOffersNoLinks` (phpunit); an apply-mapping entry, an entry with a blank sourceId and an empty entry all get no links
 
 ### Requirement: Integriq's Flow pages are the shared canvas over the one native flow store (REQ-017)
 
@@ -706,6 +709,7 @@ types through `RegisterFlowNodesEvent`.
 - GIVEN Integriq's shipped register descriptors
 - WHEN gate-106 checks them against the fleet slug baseline
 - THEN no descriptor declares the slug `flow`
+- @e2e exclude covered by `tests/Unit/Settings/RegisterDeclaresNoFlowSchemaTest.php::testNoDescriptorDeclaresTheFlowSlug` (phpunit); the register, the mock register and every register.d fragment are read
 
 #### Scenario: The live row is removed, not merely undeclared
 - GIVEN an instance that imported Integriq's former `flow` schema
@@ -724,17 +728,20 @@ OpenRegister's flows by uuid.
 - GIVEN a flow id that OpenRegister's engine does not have
 - WHEN any Integriq path asks to run it
 - THEN the answer is 404 and no other runner is asked
+- @e2e exclude covered by `tests/Unit/Service/EngineFlowRunnerTest.php::testAnIdTheEngineLacksIsA404` (phpunit); the runner answers 404 'Flow not found' and asks the engine only
 
 #### Scenario: An OpenRegister without the engine answers unavailable
 - GIVEN an OpenRegister that offers no flow service
 - WHEN any Integriq path asks to run a flow
 - THEN the answer is 503 and names the missing engine
+- @e2e exclude covered by `tests/Unit/Service/EngineFlowRunnerTest.php::testAContainerWithoutTheFlowServiceIsA503` and `::testAnOpenRegisterWithoutTheFlowServiceClassIsA503` (phpunit); both answer 503 naming OpenRegister's flow engine
 
 #### Scenario: A run the retired runner paused cannot be approved
 - GIVEN a pending approval_request that carries a `flowRunId` of the retired runner
 - WHEN an approver approves it
 - THEN the answer is 410 and the request stays pending and unchanged
 - AND when the approver rejects it, the old flow_run is stopped
+- @e2e exclude covered by `tests/Unit/Controller/ApprovalsControllerTest.php::testApproveRetiredFlowRunIsGone` (410, completeApproval never called), `::testRejectFlowStopsFlowRun` and `tests/Unit/Service/RetiredFlowRunCloserTest.php::testTheFlowRunIsClosedWithTheMatchingStatus` (the old flow_run is saved as stopped) (phpunit)
 
 ### Requirement: Integriq MUST contribute a node for every step type it retires
 
@@ -747,12 +754,14 @@ happen.
 - GIVEN the former step vocabulary call, mapping, synchronization, event, approval, branch
 - WHEN the flow node registry is enumerated with Integriq enabled
 - THEN each type resolves to a registered node
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testEveryLegacyTypeHasANode` (each of the six types maps to a node id) and `tests/Unit/Flow/FlowNodeListenerTest.php::testEveryNodeAppearsInThePalette` (the five openconnector ids are registered; openregister.switch is the engine's own) (phpunit)
 
 #### Scenario: An approval step pauses and resumes
 - GIVEN a migrated flow whose approval node awaits a signal
 - WHEN the request is approved
 - THEN the run resumes on the approve edge
 - AND when it is rejected the run takes the reject edge
+- @e2e exclude covered by `tests/Unit/Flow/ApprovalRequestNodeTest.php::testFirstPassOpensRequestAndSuspends`, `::testApprovedSignalResumesWithDecisionOnItems` and `::testRejectedSignalRoutesByDefault` (phpunit); the node pauses, continues on approval, and on rejection writes the decision the author's reject edge routes on
 
 ### Requirement: The migration MUST preserve branch targets
 
@@ -789,11 +798,13 @@ path, where the item has no counterpart.
 - WHEN the flow is translated
 - THEN the switch exit's condition reads `json.response.status`
 - AND it holds on the engine's item for exactly the responses it held for in the runner
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (the switch exit reads json.response.status) and `tests/Unit/Service/FlowTokenConditionTranslatorTest.php::testTheTranslatedConditionAgreesWithTheRunner` (holds for 404, not 200, on both) (phpunit)
 
 #### Scenario: A condition after a mapping reads the record
 - GIVEN a branch after a mapping step whose condition reads `syncInputAmended.urgent`
 - WHEN the flow is translated
 - THEN the switch exit's condition reads `json.urgent`
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testAConditionAfterAMappingReadsTheRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A condition the engine cannot answer is refused
 - GIVEN a branch whose condition reads `requestOriginal.method`, or the result of a synchronization or event step, or a result that differs between the paths into the branch

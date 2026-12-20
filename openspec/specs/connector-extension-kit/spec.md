@@ -37,6 +37,7 @@ refused class and the app that offered it.
 - GIVEN an app that contributes an intake channel adapter claiming `teams`
 - WHEN the intake registry is built
 - THEN integriq's Teams adapter keeps the id, the contribution is refused, and the log names the app
+- @e2e exclude covered by `tests/Unit/Service/Extension/ConnectorExtensionKitTest.php::testAChannelClaimingABuiltInIdIsRefusedAndLogged` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An administrator sees what each extension contributed (REQ-CXK-003)
 

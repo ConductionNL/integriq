@@ -34,6 +34,7 @@ PKIoverheid certificate and a sender OIN and MUST say which is missing.
 - GIVEN a source with `providerId = log`
 - WHEN a message is sent
 - THEN the provider logs it and the message reaches `delivered`
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostProviderTest.php::testTheLogBindingAnswersDeliveredAndSaysSimulated` (phpunit); the log provider writes one digital-post.log.send line (subject, no recipient or body) and answers delivered, marked simulated
 
 ### Requirement: A send is a typed command with a tracked message (REQ-DPA-002)
 
@@ -54,6 +55,7 @@ send MUST keep the message and its attachments.
 - GIVEN the provider answers an error
 - WHEN the send runs
 - THEN the message is `failed` with `lastError` set and the PDF still attached
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testAFailedSendKeepsTheLetterAndItsAttachments` (phpunit); a refusing provider leaves the stored message failed with lastError set and its one PDF attachment kept, and the event carries the provider_refused refusal
 
 ### Requirement: Inbound post feeds the document intake inbox (REQ-DPA-003)
 

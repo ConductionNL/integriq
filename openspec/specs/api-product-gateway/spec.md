@@ -67,6 +67,7 @@ consumer, and the chosen tier. The chosen tier MUST exist in the product's
 - GIVEN an `api_product` whose `tiers` map contains only `free` and `gold`
 - WHEN a subscription request names tier `platinum`
 - THEN the response is HTTP 400 and no `api_product_subscription` is created
+- @e2e exclude covered by `tests/Unit/Controller/ProductSubscriptionsControllerTest.php::testSubscribeToUnknownTierReturns400` (phpunit); 400 and saveObject() is never called
 
 ### Requirement: Subscription approval gate reuses the HITL ApprovalService (REQ-APG-004)
 
@@ -100,6 +101,7 @@ rate-limit/quota policy (`REQ-APG-005`); requests from a consumer with no
 - GIVEN a Consumer with only a `pending_approval` subscription to a product
 - WHEN that consumer calls one of the product's endpoints
 - THEN the response is HTTP 403 and no rate-limit policy from that product is applied
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testAPendingSubscriptionIsRefusedWithoutATierPolicy` (phpunit); the subscription lookup asks only for status active, so a consumer with only a pending_approval subscription gets 403 and the rate limiter is never called
 
 ### Requirement: Per-tier rate-limit enforcement extends the inbound rate limiter (REQ-APG-005)
 
@@ -129,12 +131,14 @@ unchanged.
 - GIVEN a Consumer with its own `rateLimit {requestsPerWindow: 100, windowSeconds: 60}` AND an `active` subscription to a product's `free` tier `{requestsPerWindow: 2, windowSeconds: 60}`
 - WHEN the consumer calls the product's endpoint 3 times in the window
 - THEN the 3rd request receives HTTP 429 from the tier limit even though the consumer's own 100-request budget is far from exhausted
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testOverTierRequestReturns429WithRetryAfter` (phpunit); with a 1000-request consumer budget and a free tier of 2, the tier's limit is enforced under a product:<product>:consumer:<consumer> key and answers 429 with Retry-After
 
 #### Scenario: a non-product endpoint is unaffected
 
 - GIVEN an `Endpoint` that belongs to no `api_product`
 - WHEN its consumer calls it repeatedly within its own `rateLimit`
 - THEN enforcement follows `consumer-management` `REQ-CON-RL-002` exactly as before this change
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTierPolicyTest.php::testNonProductEndpointUsesConsumerLevelPolicyUnchanged` (phpunit); an endpoint in no api_product enforces the consumer's own rateLimit under the plain consumer key
 
 ### Requirement: Deprecated product version carries Sunset and Deprecation headers (REQ-APG-006)
 
@@ -278,6 +282,7 @@ with an active subscription when it is `private`.
 - GIVEN the public product `woo-publications` with channel `publications`
 - WHEN a developer requests its AsyncAPI document
 - THEN the document is valid AsyncAPI 3.0 and lists channel `publications` with message `nl.woo.publication.created`
+- @e2e exclude covered by `tests/Unit/Service/AsyncApiDocumentSchemaTest.php::testAProductWithChannelsIsAValidAsyncApiDocument` (phpunit); the document built for woo-publications 2.0.0 validates against the AsyncAPI 3.0.0 schema and channel `publications` references message `nl.woo.publication.created`, which components.messages defines
 
 ### Requirement: Product usage is split per consumer and per endpoint (REQ-APGU-001)
 

@@ -318,6 +318,8 @@ class EndpointServiceHandleRequestGoldenTest extends TestCase {
 	 * Every request matches the golden file.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-failed-conditions-return-400-with-no-dispatch
 	 */
 	public function testEveryRequestMatchesTheGoldenFile(): void {
 		$server = $_SERVER;

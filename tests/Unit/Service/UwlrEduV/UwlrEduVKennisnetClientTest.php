@@ -119,6 +119,7 @@ class UwlrEduVKennisnetClientTest extends TestCase {
 
 		$this->expectException(UwlrEduVProviderException::class);
 		$this->expectExceptionMessage('UWLR/Edu-V send refused');
+		$this->expectExceptionMessageMatches('/certificateRef/');
 
 		$this->buildClient()->send(
 			['endpoint' => 'https://uwlr-eduv.kennisnet.example.nl'],

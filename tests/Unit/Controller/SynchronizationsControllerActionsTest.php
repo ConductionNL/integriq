@@ -234,6 +234,8 @@ final class SynchronizationsControllerActionsTest extends TestCase {
 	 * A run reads its flags from the request and passes them, the source and the data to the engine.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-run-endpoint-executes-a-synchronization-by-id
 	 */
 	public function testRunPassesTheRequestFlagsToTheEngine(): void {
 		$sync = $this->findsSynchronization();
@@ -311,6 +313,33 @@ final class SynchronizationsControllerActionsTest extends TestCase {
 		$this->assertSame(400, $response->getStatus());
 		$this->assertSame(['error' => 'Synchronization error', 'message' => 'Source down'], $response->getData());
 	}//end testAFailedRunWithoutARunRecordOmitsTheRunId()
+
+	/**
+	 * A failed run answers 400 and passes the rate-limit headers its failure carries.
+	 *
+	 * @return void
+	 */
+	public function testAFailedRunPassesTheExceptionHeadersOn(): void {
+		$this->findsSynchronization();
+		$this->service->method('synchronize')->willThrowException(new class('slow down', 429) extends Exception {
+			/**
+			 * The headers the failure carries.
+			 *
+			 * @return array<string, string>
+			 */
+			public function getHeaders(): array {
+				return ['X-RateLimit-Remaining' => '0', 'Retry-After' => '30'];
+			}//end getHeaders()
+		});
+
+		$response = $this->controller()->run('sync-1');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('slow down', $response->getData()['message']);
+		$headers = (new \ReflectionProperty(\OCP\AppFramework\Http\Response::class, 'headers'))->getValue($response);
+		$this->assertSame('0', $headers['X-RateLimit-Remaining']);
+		$this->assertSame('30', $headers['Retry-After']);
+	}//end testAFailedRunPassesTheExceptionHeadersOn()
 
 	/**
 	 * The statistics count all and enabled synchronizations and give the enabled share.

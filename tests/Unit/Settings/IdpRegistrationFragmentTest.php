@@ -123,6 +123,8 @@ class IdpRegistrationFragmentTest extends TestCase {
 	/**
 	 * Only administrators may read or write a registration.
 	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-non-administrator-cannot-read-a-registration
+	 *
 	 * @return void
 	 */
 	public function testOnlyAdministrators(): void {
