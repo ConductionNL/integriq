@@ -64,7 +64,7 @@ final class PublishedLinksTest extends TestCase {
 	 */
 	public function testRecordsTheCaseOfAReference(): void {
 		$links = $this->links();
-		$links->record(reference: 'pub-1', caseId: 'case-a');
+		$links->record(caseId: 'case-a', issue: ['reference' => 'pub-1']);
 
 		self::assertSame('case-a', $links->caseOf(reference: 'pub-1'));
 		self::assertNull($links->caseOf(reference: 'pub-2'));
@@ -80,9 +80,8 @@ final class PublishedLinksTest extends TestCase {
 	public function testRecordsTheIssueOfACase(): void {
 		$links = $this->links();
 		$links->record(
-			reference: 'pub-1',
 			caseId: 'case-a',
-			issue: ['repository' => 'acme/tracker', 'number' => '42', 'url' => 'https://example.com/acme/tracker/issues/42']
+			issue: ['reference' => 'pub-1', 'repository' => 'acme/tracker', 'number' => '42', 'url' => 'https://example.com/acme/tracker/issues/42']
 		);
 
 		self::assertSame(
@@ -97,19 +96,20 @@ final class PublishedLinksTest extends TestCase {
 	}//end testRecordsTheIssueOfACase()
 
 	/**
-	 * Missing optional parts read empty; a record without a number or reference reads null.
+	 * Missing optional parts read empty; an issue without a number is not stored, and a non-numeric one reads null.
 	 *
 	 * @return void
 	 */
 	public function testIssueOfRefusesAnIncompleteRecord(): void {
 		$links = $this->links();
-		$links->record(reference: 'pub-1', caseId: 'case-a', issue: ['number' => 7]);
+		$links->record(caseId: 'case-a', issue: ['reference' => 'pub-1', 'number' => 7]);
 		self::assertSame(['reference' => 'pub-1', 'repository' => '', 'number' => 7, 'url' => ''], $links->issueOf(caseId: 'case-a'));
 
-		$links->record(reference: 'pub-2', caseId: 'case-b', issue: ['repository' => 'acme/tracker']);
+		$links->record(caseId: 'case-b', issue: ['reference' => 'pub-2', 'repository' => 'acme/tracker']);
 		self::assertNull($links->issueOf(caseId: 'case-b'));
+		self::assertSame('case-b', $links->caseOf(reference: 'pub-2'));
 
-		$links->record(reference: 'pub-3', caseId: 'case-c', issue: ['number' => 'not a number']);
+		$links->record(caseId: 'case-c', issue: ['reference' => 'pub-3', 'number' => 'not a number']);
 		self::assertNull($links->issueOf(caseId: 'case-c'));
 	}//end testIssueOfRefusesAnIncompleteRecord()
 
@@ -120,7 +120,7 @@ final class PublishedLinksTest extends TestCase {
 	 */
 	public function testIssueOfReadsNullForGarbage(): void {
 		$links = $this->links();
-		$links->record(reference: 'pub-1', caseId: 'case-a', issue: ['number' => 1]);
+		$links->record(caseId: 'case-a', issue: ['reference' => 'pub-1', 'number' => 1]);
 		foreach (array_keys($this->stored) as $key) {
 			$this->stored[$key] = '{not json';
 		}

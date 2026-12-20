@@ -20,12 +20,14 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Tests\Unit\Service\OutboundContentGuard;
 
+use OCA\Integriq\Service\OutboundContentGuard\Candidate;
 use OCA\Integriq\Service\OutboundContentGuard\ContentHit;
+use OCA\Integriq\Service\OutboundContentGuard\MatchRule;
 use OCA\Integriq\Service\OutboundContentGuard\RegexHits;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Offsets, capture groups, the accept callback, the token around a hit and the needle check.
+ * Offsets, capture groups, the accept rule and the needle check.
  *
  * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
  */
@@ -36,7 +38,7 @@ final class RegexHitsTest extends TestCase {
 	 * @return void
 	 */
 	public function testMatchesReportsEveryMatchWithItsOffsets(): void {
-		$hits = (new RegexHits())->matches(pattern: '/\d{3}/', text: 'a 123 b 456', type: 'number');
+		$hits = (new RegexHits())->matches(rule: new MatchRule(pattern: '/\d{3}/', type: 'number'), text: 'a 123 b 456');
 
 		self::assertCount(2, $hits);
 		self::assertContainsOnlyInstancesOf(ContentHit::class, $hits);
@@ -52,45 +54,31 @@ final class RegexHitsTest extends TestCase {
 	public function testMatchesUsesTheGroupAndSkipsAnAbsentOne(): void {
 		$regex = new RegexHits();
 
-		$hits = $regex->matches(pattern: '/key=(\w+)/', text: 'x key=abc', type: 'k', group: 1);
+		$hits = $regex->matches(rule: new MatchRule(pattern: '/key=(\w+)/', type: 'k', group: 1), text: 'x key=abc');
 		self::assertSame([6, 9], [$hits[0]->start, $hits[0]->end]);
 
-		self::assertSame([], $regex->matches(pattern: '/a(b)?/', text: 'a', type: 'k', group: 1));
-		self::assertSame([], $regex->matches(pattern: '/a/', text: 'a', type: 'k', group: 3));
+		self::assertSame([], $regex->matches(rule: new MatchRule(pattern: '/a(b)?/', type: 'k', group: 1), text: 'a'));
+		self::assertSame([], $regex->matches(rule: new MatchRule(pattern: '/a/', type: 'k', group: 3), text: 'a'));
 	}//end testMatchesUsesTheGroupAndSkipsAnAbsentOne()
 
 	/**
-	 * The accept callback sees value, offset and text, and only true keeps the hit.
+	 * The accept rule sees each candidate, and only true keeps the hit.
 	 *
 	 * @return void
 	 */
-	public function testMatchesKeepsOnlyWhatTheCallbackAccepts(): void {
+	public function testMatchesKeepsOnlyWhatTheRuleAccepts(): void {
 		$seen   = [];
-		$accept = static function (string $value, int $offset, string $text) use (&$seen) {
-			$seen[] = [$value, $offset, $text];
-			return $value === '22' ? true : 1;
+		$accept = static function (Candidate $candidate) use (&$seen) {
+			$seen[] = [$candidate->value, $candidate->at, $candidate->text];
+			return $candidate->value === '22' ? true : 1;
 		};
 
-		$hits = (new RegexHits())->matches(pattern: '/\d\d/', text: '11 22', type: 't', accept: $accept);
+		$hits = (new RegexHits())->matches(rule: new MatchRule(pattern: '/\d\d/', type: 't', accept: $accept), text: '11 22');
 
 		self::assertCount(1, $hits);
 		self::assertSame(3, $hits[0]->start);
 		self::assertSame([['11', 0, '11 22'], ['22', 3, '11 22']], $seen);
-	}//end testMatchesKeepsOnlyWhatTheCallbackAccepts()
-
-	/**
-	 * The token around a hit runs from the last space or line break before it to the next one after it.
-	 *
-	 * @return void
-	 */
-	public function testTokenAroundWidensToTheWholeWord(): void {
-		$regex = new RegexHits();
-
-		self::assertSame('prefix-123-suffix', $regex->tokenAround(text: 'a prefix-123-suffix b', start: 9, end: 12));
-		self::assertSame('line2word', $regex->tokenAround(text: "one\nline2word\nthree", start: 9, end: 13));
-		self::assertSame('start', $regex->tokenAround(text: 'start of text', start: 0, end: 3));
-		self::assertSame('end', $regex->tokenAround(text: 'at the end', start: 7, end: 8));
-	}//end testTokenAroundWidensToTheWholeWord()
+	}//end testMatchesKeepsOnlyWhatTheRuleAccepts()
 
 	/**
 	 * Whether any needle occurs in the haystack.
