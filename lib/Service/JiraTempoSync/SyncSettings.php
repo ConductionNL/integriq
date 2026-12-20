@@ -79,7 +79,7 @@ final class SyncSettings {
 	public const CRM_DEFAULTS = [
 		'enabled'     => false,
 		'pipelines'   => ['register' => 'pipelinq', 'schema' => 'pipeline'],
-		'slaPolicies' => ['register' => 'pipelinq', 'schema' => 'slaPolicy'],
+		'slaPolicies' => ['register' => 'sla', 'schema' => 'slaPolicy'],
 		'leads'       => ['register' => 'pipelinq', 'schema' => 'lead'],
 		'tickets'     => ['register' => 'pipelinq', 'schema' => 'ticket'],
 	];

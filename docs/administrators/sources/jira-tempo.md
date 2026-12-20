@@ -131,7 +131,7 @@ Then add `crm` to the settings:
 | Setting | Default | What it does |
 |---|---|---|
 | `crm.enabled` | `false` | The CRM read does nothing until this is `true` (and `enabled` above). |
-| `crm.pipelines`, `crm.slaPolicies`, `crm.leads`, `crm.tickets` | `pipelinq`/`pipeline`, `pipelinq`/`slaPolicy`, `pipelinq`/`lead`, `pipelinq`/`ticket` | Where the pipelines are found and the objects written. |
+| `crm.pipelines`, `crm.slaPolicies`, `crm.leads`, `crm.tickets` | `pipelinq`/`pipeline`, `sla`/`slaPolicy` (pipelinq keeps SLA policies in its own `sla` register), `pipelinq`/`lead`, `pipelinq`/`ticket` | Where the pipelines are found and the objects written. |
 
 It follows `dryRun` like the rest of the sync and keeps its own starting point. Titles, descriptions and comments go through the private-mode scrub before anything is written: secrets, key material, BSN, IBAN and birthdates are replaced with `[REDACTED:<type>]`; client names stay. A read that is incomplete writes nothing. The SLA policy is written once as an inactive draft with a placeholder term; fill in the agreed terms and activate it, and later runs leave it alone. The log line is `jira-tempo-sync.crm` (counts only).
 

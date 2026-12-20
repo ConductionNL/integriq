@@ -62,6 +62,19 @@ class CrmReadTest extends TestCase {
 	}//end testOffByDefault()
 
 	/**
+	 * SLA policies are written to pipelinq's own `sla` register, where pipelinq keeps them (55-sla-engine.json);
+	 * the `pipelinq` register has no such schema, so a live run refused every policy write.
+	 *
+	 * @return void
+	 */
+	public function testSlaPoliciesGoToPipelinqsSlaRegister(): void {
+		$crm = (new SyncSettings(appConfig: $this->createMock(originalClassName: IAppConfig::class)))->settings()['crm'];
+
+		self::assertSame(expected: ['register' => 'sla', 'schema' => 'slaPolicy'], actual: $crm['slaPolicies']);
+		self::assertSame(expected: ['register' => 'pipelinq', 'schema' => 'ticket'], actual: $crm['tickets']);
+	}//end testSlaPoliciesGoToPipelinqsSlaRegister()
+
+	/**
 	 * Without the set's pipelines nothing is read or written.
 	 *
 	 * @return void
