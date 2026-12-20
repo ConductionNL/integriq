@@ -23,12 +23,13 @@ Integriq MUST seed a source `github-api` with location `https://api.github.com`,
 - GIVEN a source-call step on `github-raw` with `decode: yaml`
 - WHEN the response is a valid publiccode.yml version 0.4
 - THEN the item's `body` holds `publiccodeYmlVersion` "0.4", the `name` and the `url` from the file
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testDecodeYamlReadsARawPubliccodeFile` and `tests/Unit/Service/ResponseDecoderTest.php::testParsesARealV04File` (phpunit); the source-call step's item body carries publiccodeYmlVersion 0.4, name and url
 
 #### Scenario: a contents API answer becomes an object
 - GIVEN a source-call step with `decode: base64+yaml`
 - WHEN the response is a contents API object whose `content` is a base64 publiccode.yml version 0.2
 - THEN the item's `body` holds the parsed file, not the envelope
-- @e2e exclude covered by `tests/Unit/Service/ResponseDecoderTest.php::testBase64YamlReadsTheContentsEnvelope` (phpunit); the decoded file, without the envelope's fields
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testDecodeBase64YamlReadsAContentsApiAnswer` and `tests/Unit/Service/ResponseDecoderTest.php::testBase64YamlReadsTheContentsEnvelope` (phpunit); the step's item body is the decoded file, without the envelope's fields
 
 #### Scenario: a PHP object tag is refused
 - GIVEN a YAML body carrying `!php/object`
