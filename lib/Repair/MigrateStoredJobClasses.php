@@ -183,12 +183,14 @@ class MigrateStoredJobClasses implements IRepairStep {
 	 *
 	 * @param ContainerInterface $container The container used to resolve the OR object service
 	 * @param LoggerInterface $logger Logger for objects that fail to migrate
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		private ContainerInterface $container,
 		private LoggerInterface $logger,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 	}//end __construct()
 
@@ -297,16 +299,12 @@ class MigrateStoredJobClasses implements IRepairStep {
 	 * @param callable $migrate The migration pass to run
 	 *
 	 * @return array{migrated:int,failed:int} Counts from the pass
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemOperationContext exposes only
-	 * a static entrypoint; there is no instance to inject. Isolated in this
-	 * one-line helper so the static call is the whole of its surface.
 	 */
 	private function runAsSystem(callable $migrate): array {
 		// 🔴 NO FALLBACK. A repair step that silently migrates stored job
 		// classes as the acting user rewrites rows with the wrong principal
 		// recorded, during an upgrade, when nobody is watching a screen.
-		return SystemWrite::run(what: 'the stored job class migration', operation: $migrate);
+		return ($this->systemWrite ?? new SystemWrite())->run(what: 'the stored job class migration', operation: $migrate);
 	}//end runAsSystem()
 
 	/**

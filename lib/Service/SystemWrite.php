@@ -41,33 +41,55 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service;
 
+use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\ContainerInterface;
+use ReflectionMethod;
+
 /**
  * Runs a declared system write, or refuses to run it at all.
+ *
+ * 🔑 THE SCOPE IS OPENREGISTER'S CONTRACT, ASKED FOR THROUGH THE CONTAINER.
+ * OpenRegister publishes `Kernel\Contracts\SystemOperationContextInterface`
+ * as a shared service; integriq resolves it by name through its container
+ * (which hands an `OCA\OpenRegister\…` name to OpenRegister's own container,
+ * so both apps see the same request scope). An OpenRegister from before the
+ * contract still has the static class, and that is used as-is. With neither,
+ * the write is refused. There is no third path that runs it plainly.
  */
 final class SystemWrite {
 
 	/**
-	 * OpenRegister's context class, by name so this file never imports it.
+	 * OpenRegister's scope contract, by name so this file never imports it.
+	 *
+	 * @var string
+	 */
+	public const CONTRACT = 'OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface';
+
+	/**
+	 * OpenRegister's scope class before the contract existed (static run()).
 	 *
 	 * @var string
 	 */
 	public const CONTEXT = '\\OCA\\OpenRegister\\Service\\SystemOperationContext';
 
 	/**
-	 * This class is a static helper and must not be instantiated.
+	 * Constructor.
+	 *
+	 * @param ContainerInterface|null $container Resolves OpenRegister's scope lazily, so integriq runs without it.
+	 *                                           Null (a service built outside the container) leaves only the
+	 *                                           pre-contract static scope, or a refusal.
 	 */
-	private function __construct() {
+	public function __construct(
+		private readonly ?ContainerInterface $container = null,
+	) {
 	}//end __construct()
 
 	/**
 	 * Refuse a declared system write when elevation cannot be granted.
 	 *
-	 * 🔴 SPLIT OUT SO THE RULE IS TESTABLE. Inside `run()` this branch is
-	 * unreachable wherever OpenRegister is installed, which is everywhere the
-	 * suite runs — so mutating the throw away reddened nothing and the most
-	 * important rule in this class was pinned by no test at all. Taking the
-	 * availability as an argument makes the decision itself assertable, rather
-	 * than only the environment that happens to be present.
+	 * 🔴 SPLIT OUT SO THE RULE IS TESTABLE. Taking the availability as an
+	 * argument makes the decision itself assertable, rather than only the
+	 * environment that happens to be present.
 	 *
 	 * @param bool   $available Whether elevation can be granted.
 	 * @param string $what      What is being written.
@@ -93,23 +115,15 @@ final class SystemWrite {
 	 * Whether the platform can grant elevation in this process.
 	 *
 	 * @return bool True when a declared system write can run.
+	 *
+	 * @spec exclude no openspec change describes this; pinned by tests/Unit/Service/SystemWriteTest.php
 	 */
-	public static function isAvailable(): bool {
-		return class_exists(self::CONTEXT);
+	public function isAvailable(): bool {
+		return $this->runner() !== null;
 	}//end isAvailable()
 
 	/**
 	 * Run an operation as the system, or throw.
-	 *
-	 * 🔑 THERE IS ONE ELEVATED PATH, NOT TWO. This preferred `assertSystem()`
-	 * over `run()` and fell back to `run()` "for an OpenRegister old enough not
-	 * to have it". No OpenRegister has it: `assertSystem` appears nowhere in
-	 * that repository, and the stub every test here runs against does not
-	 * declare it either, so `method_exists()` answered false in production and
-	 * in the suite alike. The preference read as a verification the elevation
-	 * never received. It is gone rather than stubbed, because adding the method
-	 * to the stub would make the suite assert an API the peer app does not
-	 * publish.
 	 *
 	 * @param string   $what      What is being written, for the refusal.
 	 * @param callable $operation The trusted operation.
@@ -118,16 +132,58 @@ final class SystemWrite {
 	 *
 	 * @throws SystemWriteUnavailableException When elevation cannot be granted.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemOperationContext is OpenRegister's static scope guard; there is no instance API.
-	 *
 	 * @spec exclude no openspec change describes this; SystemWrite came out of a code
 	 * sweep and its rule is pinned by tests/Unit/Service/SystemWriteTest.php
 	 */
-	public static function run(string $what, callable $operation): mixed {
-		self::refuseWhenUnavailable(available: self::isAvailable(), what: $what);
+	public function run(string $what, callable $operation): mixed {
+		$runner = $this->runner();
+		self::refuseWhenUnavailable(available: $runner !== null, what: $what);
 
-		$context = self::CONTEXT;
-
-		return $context::run($operation);
+		return $runner($operation);
 	}//end run()
+
+	/**
+	 * The callable that runs an operation inside OpenRegister's scope, or null when there is none.
+	 *
+	 * @return callable|null The runner.
+	 */
+	private function runner(): ?callable {
+		$context = $this->contract();
+		if ($context !== null) {
+			return [$context, 'run'];
+		}
+
+		// OpenRegister from before the contract: its run() is static there.
+		if (class_exists(self::CONTEXT) === true
+			&& method_exists(self::CONTEXT, 'run') === true
+			&& (new ReflectionMethod(self::CONTEXT, 'run'))->isStatic() === true
+		) {
+			return [self::CONTEXT, 'run'];
+		}
+
+		return null;
+	}//end runner()
+
+	/**
+	 * OpenRegister's scope service, when OpenRegister publishes the contract.
+	 *
+	 * @return object|null The service, or null.
+	 */
+	private function contract(): ?object {
+		if ($this->container === null || interface_exists(self::CONTRACT) === false) {
+			return null;
+		}
+
+		try {
+			$context = $this->container->get(self::CONTRACT);
+		} catch (ContainerExceptionInterface) {
+			return null;
+		}
+
+		if (is_object($context) === false || is_a($context, self::CONTRACT) === false) {
+			return null;
+		}
+
+		return $context;
+	}//end contract()
 }//end class

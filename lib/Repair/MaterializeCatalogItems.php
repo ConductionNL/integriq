@@ -60,10 +60,12 @@ class MaterializeCatalogItems implements IRepairStep {
 	 * @param LoggerInterface $logger For non-fatal errors that
 	 *                                shouldn't trip the IRepairStep
 	 *                                contract.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		private ContainerInterface $container,
 		private LoggerInterface $logger,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 	}//end __construct()
 
@@ -139,7 +141,7 @@ class MaterializeCatalogItems implements IRepairStep {
 
 		// 🔴 NO FALLBACK. See SystemWrite: the else branch here ran the same
 		// upsert as the acting user and reported the same count.
-		$upserted = SystemWrite::run(what: 'materialising catalog items', operation: $materialise);
+		$upserted = ($this->systemWrite ?? new SystemWrite())->run(what: 'materialising catalog items', operation: $materialise);
 
 		$output->info('Integriq: materialized ' . $upserted . ' of ' . count($entries) . ' catalog_item entries.');
 

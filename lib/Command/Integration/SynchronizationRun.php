@@ -45,12 +45,14 @@ class SynchronizationRun extends IntegrationCommand {
 	 *
 	 * @param IntegrationObjectLookup         $lookup          Finds the synchronization.
 	 * @param SynchronizationServiceInterface $synchronization Runs it.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 *
 	 * @return void
 	 */
 	public function __construct(
 		IntegrationObjectLookup $lookup,
 		private readonly SynchronizationServiceInterface $synchronization,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 		parent::__construct(lookup: $lookup);
 
@@ -89,8 +91,6 @@ class SynchronizationRun extends IntegrationCommand {
 	 *
 	 * @return int 0 when the run completed, 1 when it failed, 2 when not found.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static system-write guard; there is no instance API.
-	 *
 	 * @spec openspec/changes/archive/2026-11-30-platform-integrations-as-code/specs/integrations-as-code/spec.md#requirement-sources-synchronizations-and-jobs-can-be-listed-run-and-tested-with-occ-req-iac-001
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int {
@@ -106,7 +106,7 @@ class SynchronizationRun extends IntegrationCommand {
 		$test = ($input->getOption('test') === true);
 		try {
 			$force  = ($input->getOption('force') === true);
-			$result = SystemWrite::run(
+			$result = ($this->systemWrite ?? new SystemWrite())->run(
 				what: 'an occ synchronization run',
 				operation: fn (): ?array => $this->synchronization->synchronize(
 					synchronization: $synchronization,

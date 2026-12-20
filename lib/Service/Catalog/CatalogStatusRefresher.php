@@ -45,11 +45,13 @@ class CatalogStatusRefresher {
 	 * @param CatalogRegistryServiceInterface $registryService Resolves an item's live status.
 	 * @param ObjectService                   $objectService   OpenRegister's object service.
 	 * @param LoggerInterface                 $logger          Logger for write failures.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		private readonly CatalogRegistryServiceInterface $registryService,
 		private readonly ObjectService $objectService,
 		private readonly LoggerInterface $logger,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 
 	}//end __construct()
@@ -90,8 +92,7 @@ class CatalogStatusRefresher {
 	 *
 	 * @spec openspec/specs/connector-catalog/spec.md#scenario-status-badge-reflects-a-mock-seeded-available-item
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static elevation guard and
-	 * RegisterSave::options() the shared, pure save-options builder; neither has an instance API.
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave::options() is the shared, pure save-options builder.
 	 */
 	public function refresh(ObjectEntity $item): ?string {
 		$data = $item->getObject();
@@ -103,7 +104,7 @@ class CatalogStatusRefresher {
 			}
 
 			$data['status'] = $status;
-			SystemWrite::run(
+			($this->systemWrite ?? new SystemWrite())->run(
 				what: 'refreshing a catalog card status',
 				operation: fn () => $this->objectService->saveObject(
 					object: $data,

@@ -76,11 +76,13 @@ class PublicationRegimeReadAcross {
 	 * @param EngineObjectReader $reader        Reads both sides.
 	 * @param ORObjectService    $objectService Writes integriq's rows.
 	 * @param LoggerInterface    $logger        Logger.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		private readonly EngineObjectReader $reader,
 		private readonly ORObjectService $objectService,
 		private readonly LoggerInterface $logger,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 
 	}//end __construct()
@@ -157,11 +159,11 @@ class PublicationRegimeReadAcross {
 	 *
 	 * @return bool Whether it was saved.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite and RegisterSave are the shared system-write helpers
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave is the shared, pure save-options builder
 	 */
 	private function write(string $target, array $data): bool {
 		try {
-			SystemWrite::run(
+			($this->systemWrite ?? new SystemWrite())->run(
 				what: 'a publication regime read-across',
 				operation: fn () => $this->objectService->saveObject(
 					object: $data,
