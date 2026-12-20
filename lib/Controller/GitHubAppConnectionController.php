@@ -23,7 +23,6 @@ namespace OCA\Integriq\Controller;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
-use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
@@ -65,7 +64,7 @@ final class GitHubAppConnectionController extends Controller {
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function test(mixed $credentialId=null): JSONResponse {
 		if (is_string($credentialId) === false || trim($credentialId) === '') {
-			return new JSONResponse(['message' => 'credentialId is required'], Http::STATUS_BAD_REQUEST);
+			return new JSONResponse(['message' => 'credentialId is required'], 400);
 		}
 
 		return new JSONResponse($this->connection->test(credentialId: trim($credentialId)));
