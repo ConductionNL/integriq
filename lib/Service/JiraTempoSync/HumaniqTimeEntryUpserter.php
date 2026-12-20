@@ -99,43 +99,46 @@ final class HumaniqTimeEntryUpserter implements ObjectUpserter {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-hours-are-booked-through-humaniqs-command-req-jts-018
 	 */
 	public function upsert(string $register, string $schema, array $payload, bool $dryRun): string {
-		if ($this->booksThroughHumaniq(register: $register, schema: $schema, payload: $payload, dryRun: $dryRun) === false) {
+		$target = [$register, strtolower($schema)];
+		if ($dryRun === true || $target !== ['humaniq', 'timeentry'] || $this->bookable(payload: $payload) === false) {
 			return $this->objects->upsert(register: $register, schema: $schema, payload: $payload, dryRun: $dryRun);
 		}
 
-		$request = ['id' => (string) $payload['@self']['id']];
-		foreach (self::KEYS as $key) {
-			if (array_key_exists($key, $payload) === true && $payload[$key] !== null) {
-				$request[$key] = $payload[$key];
-			}
-		}
-
-		$class = $this->eventClass;
-		$event = new $class('integriq', $request);
-		$this->dispatcher->dispatchTyped($event);
-
-		return $this->outcome(refusal: $event->getRefusal(), result: $event->getResult());
+		return $this->book(payload: $payload);
 	}//end upsert()
 
 	/**
-	 * Whether this write is a full time entry booked through the command.
+	 * Whether a humaniq timeEntry payload is a full entry or a source mark, and humaniq offers the command.
 	 *
-	 * @param string               $register The register slug.
-	 * @param string               $schema   The schema slug.
-	 * @param array<string, mixed> $payload  The payload.
-	 * @param bool                 $dryRun   Compare only.
+	 * @param array<string, mixed> $payload The payload.
 	 *
 	 * @return bool True for the command.
 	 */
-	private function booksThroughHumaniq(string $register, string $schema, array $payload, bool $dryRun): bool {
-		return $dryRun === false
-			&& $register === 'humaniq'
-			&& strtolower($schema) === 'timeentry'
-			&& isset($payload['@self']['id']) === true
-			&& (isset($payload['date']) === true || array_keys($payload) === ['@self', 'sourceStatus'])
-			&& class_exists($this->eventClass) === true
-			&& class_exists($this->supportClass) === true;
-	}//end booksThroughHumaniq()
+	private function bookable(array $payload): bool {
+		$shape     = (isset($payload['date']) === true || array_keys($payload) === ['@self', 'sourceStatus']);
+		$installed = (class_exists($this->eventClass) === true && class_exists($this->supportClass) === true);
+
+		return isset($payload['@self']['id']) === true && $shape === true && $installed === true;
+	}//end bookable()
+
+	/**
+	 * Book one entry through humaniq's command.
+	 *
+	 * @param array<string, mixed> $payload The payload, with `@self.id`.
+	 *
+	 * @return string `created`, `updated` or `unchanged`.
+	 *
+	 * @throws RuntimeException When humaniq refuses or does not answer.
+	 */
+	private function book(array $payload): string {
+		$values  = array_map(static fn (string $key): mixed => ($payload[$key] ?? null), array_combine(self::KEYS, self::KEYS));
+		$request = ['id' => (string) $payload['@self']['id']] + array_filter($values, static fn (mixed $value): bool => $value !== null);
+		$class   = $this->eventClass;
+		$event   = new $class('integriq', $request);
+		$this->dispatcher->dispatchTyped($event);
+
+		return $this->outcome(refusal: $event->getRefusal(), result: $event->getResult());
+	}//end book()
 
 	/**
 	 * The change humaniq answered.
@@ -160,10 +163,21 @@ final class HumaniqTimeEntryUpserter implements ObjectUpserter {
 			return PayloadDiff::CREATED;
 		}
 
+		return $this->updatedOrNot(result: $result);
+	}//end outcome()
+
+	/**
+	 * Updated or unchanged, from humaniq's answer.
+	 *
+	 * @param array<string, mixed> $result The answer.
+	 *
+	 * @return string `updated` or `unchanged`.
+	 */
+	private function updatedOrNot(array $result): string {
 		if (($result['updated'] ?? false) === true) {
 			return PayloadDiff::UPDATED;
 		}
 
 		return PayloadDiff::UNCHANGED;
-	}//end outcome()
+	}//end updatedOrNot()
 }//end class
