@@ -5,8 +5,8 @@
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Connect GitHub with a GitHub App | Integriq</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" property="og:image" content="https://integriq.conduction.nl/img/og-integriq.png"><meta data-rh="true" name="twitter:image" content="https://integriq.conduction.nl/img/og-integriq.png"><meta data-rh="true" property="og:url" content="https://integriq.conduction.nl/docs/features/github-app-connection/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="twitter:site" content="@ConductionNL"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:type" content="website"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Connect GitHub with a GitHub App | Integriq"><meta data-rh="true" name="description" content="integriq talks to GitHub as a GitHub App installation, never as a person."><meta data-rh="true" property="og:description" content="integriq talks to GitHub as a GitHub App installation, never as a person."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://integriq.conduction.nl/docs/features/github-app-connection/"><link data-rh="true" rel="alternate" href="https://integriq.conduction.nl/docs/features/github-app-connection/" hreflang="en"><link data-rh="true" rel="alternate" href="https://integriq.conduction.nl/docs/features/github-app-connection/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Integriq Features","item":"https://integriq.conduction.nl/docs/features/"},{"@type":"ListItem","position":2,"name":"Connect GitHub with a GitHub App","item":"https://integriq.conduction.nl/docs/features/github-app-connection"}]}</script><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","@id":"https://integriq.conduction.nl/docs/features/github-app-connection#article","mainEntityOfPage":"https://integriq.conduction.nl/docs/features/github-app-connection","headline":"Connect GitHub with a GitHub App","inLanguage":"en","publisher":{"@id":"https://www.conduction.nl/#org"},"description":"integriq talks to GitHub as a GitHub App installation, never as a person.","author":{"@type":"Organization","name":"Conduction","@id":"https://www.conduction.nl/#org"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://www.conduction.nl/#org","name":"Conduction B.V.","alternateName":"Conduction","url":"https://www.conduction.nl/","logo":"https://www.conduction.nl/img/brand/avatar-conduction-gold-on-white.svg","foundingDate":"2019","description":"Dutch open-source software company building EUPL-1.2 apps for the Nextcloud workspace.","address":{"@type":"PostalAddress","streetAddress":"Lauriergracht 14h","postalCode":"1016 RR","addressLocality":"Amsterdam","addressCountry":"NL"},"email":"info@conduction.nl","telephone":"+31-85-303-6840","taxID":"NL860784241B01","vatID":"NL860784241B01","identifier":{"@type":"PropertyValue","propertyID":"KvK","value":"76741850"},"sameAs":["https://github.com/ConductionNL","https://www.linkedin.com/company/conduction/"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://integriq.conduction.nl/#website","url":"https://integriq.conduction.nl/","name":"Integriq","publisher":{"@id":"https://www.conduction.nl/#org"},"inLanguage":["en"]}</script><link rel="stylesheet" href="/assets/css/styles.debd3827.css">
-<script src="/assets/js/runtime~main.a95a54af.js" defer="defer"></script>
-<script src="/assets/js/main.b3855143.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.b64e7668.js" defer="defer"></script>
+<script src="/assets/js/main.0ded0e4a.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -23,6 +23,10 @@ when a colleague leaves. integriq refuses a personal access token outright.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="quick-route-create-github-app">Quick route: Create GitHub App<a href="#quick-route-create-github-app" class="hash-link" aria-label="Direct link to Quick route: Create GitHub App" title="Direct link to Quick route: Create GitHub App" translate="no">​</a></h2>
 <p>This is the route to take. integriq creates the App for you, so you do not
 copy any value by hand.</p>
+<p>Before you start on a cloud instance, check two things: integriq is installed
+there, and OpenRegister is version 2.2.0-beta.1 or newer (it holds the App&#x27;s
+key). If the credential broker cannot store an App, integriq says so before
+anything is created on GitHub.</p>
 <ol>
 <li class="">In Nextcloud, open <strong>Administration settings</strong>, <strong>integriq</strong>, tab
 <strong>Connections</strong>, section <strong>GitHub App connection</strong>.</li>
@@ -36,12 +40,20 @@ back, change it and press the button again.</li>
 already filled in. Click <strong>Create GitHub App</strong> there too.</li>
 <li class="">GitHub sends you back to integriq, which stores the private key, the
 webhook secret and the client secret straight in the OpenRegister
-credential broker. You never see them. integriq then opens the App&#x27;s
-<strong>Install</strong> page in GitHub.</li>
-<li class="">Choose <strong>Only select repositories</strong>, pick the repositories integriq may
-touch, and click <strong>Install</strong>.</li>
+credential broker. You never see them. It also puts the webhook secret on
+the <code>github-issues-webhook</code> connection (replacing a secret set there by
+hand, keeping its account), and points the issue sync at the new App when
+no App was chosen for it yet. integriq then opens the App&#x27;s <strong>Install</strong> page
+in GitHub.</li>
+<li class="">Choose <strong>Only select repositories</strong> and pick the repositories integriq may
+touch, or choose <strong>All repositories</strong> if integriq may touch every
+repository of the owner. Click <strong>Install</strong>.</li>
 <li class="">GitHub sends you back to the Connections tab. integriq records the
-installation and runs the connection test. A green note means you are done.</li>
+installation and runs the connection test. A green note means the App, its
+key and the installation work for you, right now. Until OpenRegister lets
+background jobs read the key without a signed-in user, the scheduled issue
+sync on a cloud instance may still fail to read it; check the sync&#x27;s
+journal after its first run.</li>
 </ol>
 <p>Good to know:</p>
 <ul>
@@ -49,9 +61,18 @@ installation and runs the connection test. A green note means you are done.</li>
 the administrator who pressed the button. A stale or someone else&#x27;s start
 is refused with &quot;Start again with Create GitHub App&quot;.</li>
 <li class="">If your Nextcloud is not reachable from the internet (<code>localhost</code>, a private
-address or a <code>.local</code> name), the App is created with its webhook switched
-off. integriq says so. Creating, installing and polling still work; turn the
-webhook on in GitHub once the instance has a public address.</li>
+address or a <code>.local</code> name), the App is created <strong>without a webhook and
+without events</strong>: GitHub refuses a webhook address it cannot reach, even a
+switched-off one. integriq says so. Creating, installing and polling still
+work. Once the instance has a public address, open the App&#x27;s settings on
+GitHub, tick <strong>Active</strong> under <strong>Webhook</strong>, set the webhook URL (see step 1.6
+below) and a webhook secret, subscribe to the events <strong>Issues</strong>, <strong>Issue
+comment</strong> and <strong>Label</strong>, and put the same secret on the
+<code>github-issues-webhook</code> connection (step 3.4).</li>
+<li class="">If GitHub created the App but integriq could not store it, the message
+names the App. Open the App&#x27;s settings on GitHub, generate a private key and
+set a webhook secret, install it, and connect it under <strong>I already have an
+App</strong>. Or delete the App on GitHub and start again.</li>
 <li class="">Every address GitHub sends your browser to is an integriq address, never
 the root of your Nextcloud, so it does not matter which app your Nextcloud
 opens by default. If you are logged out on the way back, Nextcloud asks you
@@ -138,7 +159,9 @@ credential</strong> (stored as <code>credentialId</code> in app config
 </li>
 <li class="">
 <p>Put the same webhook secret on the consumer that verifies the feature&#x27;s
-webhook. For the issue-tracker sync that is integriq&#x27;s
+webhook. (An App made with the quick route had its secret put there for
+you, and that secret cannot be copied out of the broker. To set one by
+hand, set a new secret in the App&#x27;s settings on GitHub first.) For the issue-tracker sync that is integriq&#x27;s
 <code>github-issues-webhook</code> consumer, signature scheme <code>github</code>, header
 <code>X-Hub-Signature-256</code>. integriq refuses unsigned or wrongly signed
 deliveries.</p>
