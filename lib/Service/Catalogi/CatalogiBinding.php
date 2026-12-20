@@ -171,26 +171,25 @@ final class CatalogiBinding {
 			'informatieobjectcategorieUri' => (string)$this->read(object: $object, field: 'informatieobjectcategorieUri'),
 			'concept' => ($this->read(object: $object, field: 'concept') === true),
 			'identificatie' => (string)$this->read(object: $object, field: 'identificatie'),
-			'beginGeldigheid' => $this->beginDateOf(object: $object),
+			'beginGeldigheid' => $this->dateOf(value: (string)$this->read(object: $object, field: 'beginGeldigheid')),
 		];
 	}//end mapType()
 
 	/**
-	 * The date part of the type's start of validity, or null when it has none.
+	 * The `YYYY-MM-DD` part of a date value, null when it is blank.
 	 *
-	 * @param array<string,mixed> $object The catalogue object.
+	 * @param string $value The raw value.
 	 *
-	 * @return string|null The yyyy-mm-dd date.
+	 * @return string|null
 	 */
-	private function beginDateOf(array $object): ?string {
-		$begin = trim((string)$this->read(object: $object, field: 'beginGeldigheid'));
-		if ($begin === '') {
+	private function dateOf(string $value): ?string {
+		$trimmed = trim($value);
+		if ($trimmed === '') {
 			return null;
 		}
 
-		return substr($begin, 0, 10);
-
-	}//end beginDateOf()
+		return substr($trimmed, 0, 10);
+	}//end dateOf()
 
 	/**
 	 * A stored object for a new type, from resource fields, through the field map.
