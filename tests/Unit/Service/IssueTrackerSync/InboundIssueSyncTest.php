@@ -36,8 +36,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Inbound events against an in-memory case store, with the recorded GitHub payloads.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class InboundIssueSyncTest extends TestCase {
 	use SyncStateDoubles;
@@ -311,7 +311,7 @@ final class InboundIssueSyncTest extends TestCase {
 	/**
 	 * A dry run plans the write and makes none.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
 	 *
 	 * @return void
 	 */

@@ -32,7 +32,7 @@ use Throwable;
  * the user who saved the case through OpenRegister's actor forwarding. A failure is logged by class
  * name only and does not stop the other entries.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 class IssueWriteBackJob extends QueuedJob {
 	/**
@@ -59,7 +59,7 @@ class IssueWriteBackJob extends QueuedJob {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	protected function run($argument): void {
 		$this->forwarded->runForwarded(argument: $argument, job: self::class, work: fn (array $entries) => $this->writeAll(entries: $entries));

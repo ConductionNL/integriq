@@ -36,7 +36,7 @@ use Throwable;
  * the `github-issues-webhook` consumer before the body is read (REQ-ITS-003); every write runs as
  * that consumer's account, and a write that fails answers 503 so GitHub delivers again.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class IssueTrackerWebhookController extends Controller {
 	/**
@@ -47,7 +47,7 @@ final class IssueTrackerWebhookController extends Controller {
 	 * @param WebhookGateInterface $gate     The consumer model: signature, account and refusals.
 	 * @param IssueWebhookReceiver $receiver Parses, applies and logs a delivery.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(
 		string $appName,
@@ -65,7 +65,7 @@ final class IssueTrackerWebhookController extends Controller {
 	 *
 	 * @contract tests/postman/integriq-issue-tracker-sync.postman_collection.json
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	#[NoCSRFRequired]
 	#[PublicPage]

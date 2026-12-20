@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The publisher against a recorded GitHub API (example repositories only).
  *
- * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
  */
 final class CasePublisherTest extends TestCase {
 	use SyncStateDoubles;

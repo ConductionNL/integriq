@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * case's title, description, status and the `labels` tracker property (REQ-ITS-005). The case is
  * found by its external reference, `<adapter>:<owner>/<name>#<number>`.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class CaseChangeDetector {
 	/**
@@ -42,7 +42,7 @@ final class CaseChangeDetector {
 	 *
 	 * @return array{repository: string, number: int, changed: array<string, mixed>}|null The change.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function detect(IssueSyncConfig $config, array $versions): ?array {
 		$issue   = $this->issueFor(config: $config, reference: self::referenceOf(record: $versions['after']));
@@ -62,7 +62,7 @@ final class CaseChangeDetector {
 	 *
 	 * @return array{repository: string, number: int}|null The issue.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function issueFor(IssueSyncConfig $config, mixed $reference): ?array {
 		$parsed = self::parseReference(reference: $reference);

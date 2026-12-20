@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  * The matched value, where it starts, and the whole text, with the context windows the
  * detectors' checks read. The value stays in memory; nothing here logs or stores it.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
  */
 final class Candidate {
 	/**
@@ -34,7 +34,7 @@ final class Candidate {
 	 * @param integer $at    The byte offset where it starts.
 	 * @param string  $text  The whole outbound text.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function __construct(
 		public readonly string $value,
@@ -48,7 +48,7 @@ final class Candidate {
 	 *
 	 * @return integer
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function end(): int {
 		return ($this->at + strlen($this->value));
@@ -61,7 +61,7 @@ final class Candidate {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function before(int $length): string {
 		return strtolower(substr($this->text, max(0, ($this->at - $length)), min($length, $this->at)));
@@ -74,7 +74,7 @@ final class Candidate {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function after(int $length): string {
 		return substr($this->text, $this->end(), $length);
@@ -85,7 +85,7 @@ final class Candidate {
 	 *
 	 * @return string
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function token(): string {
 		$before = substr($this->text, 0, $this->at);

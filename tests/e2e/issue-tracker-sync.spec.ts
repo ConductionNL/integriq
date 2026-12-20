@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Spec coverage: openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md
+ * Spec coverage: openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md
  * (REQ-ITS-009, the admin screen).
  *
  * Drives IssueTrackerSyncSettings (src/views/admin/IssueTrackerSyncSettings.vue),

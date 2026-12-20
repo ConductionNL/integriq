@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * hits, replaces each with `[REDACTED:<type>]` and fingerprints it with an HMAC keyed on the
  * instance secret. The log line names types and fingerprints only, never a value.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
  */
 class OutboundContentGuard {
 	/**
@@ -50,7 +50,7 @@ class OutboundContentGuard {
 	 * @param IConfig         $config   For the instance secret that keys the fingerprints.
 	 * @param LoggerInterface $logger   Where a blocked check is logged, by type and fingerprint.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function __construct(
 		DenylistSource $denylist,
@@ -68,7 +68,7 @@ class OutboundContentGuard {
 	 *
 	 * @return GuardVerdict
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function check(string $text, string $context=''): GuardVerdict {
 		$hits = [];
@@ -95,7 +95,7 @@ class OutboundContentGuard {
 	 *
 	 * @return list<ContentHit>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public static function merge(array $hits): array {
 		usort($hits, static fn (ContentHit $a, ContentHit $b): int => [$a->start, $b->end] <=> [$b->start, $a->end]);

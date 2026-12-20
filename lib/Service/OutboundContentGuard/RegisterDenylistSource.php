@@ -26,7 +26,7 @@ use OCA\OpenRegister\Service\ObjectService;
  * Reads the active `outbound_denylist_entry` objects of the `integriq` register (ADR-001:
  * data lives in OpenRegister). An entry without `active` counts as active.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
  */
 final class RegisterDenylistSource implements DenylistSource {
 	public const REGISTER = 'integriq';
@@ -43,7 +43,7 @@ final class RegisterDenylistSource implements DenylistSource {
 	 *
 	 * @param ObjectService $objectService OpenRegister's object service.
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
@@ -55,7 +55,7 @@ final class RegisterDenylistSource implements DenylistSource {
 	 *
 	 * @return list<array{name: string, type: string}>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function entries(): array {
 		$config  = ['filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA], 'limit' => self::LIMIT];

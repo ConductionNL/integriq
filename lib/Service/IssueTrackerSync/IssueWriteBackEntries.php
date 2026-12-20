@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * configured or while the inbound sync itself is saving (REQ-ITS-007); a case update yields the
  * changed fields (CaseChangeDetector), a note its case and note id.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class IssueWriteBackEntries {
 	/**
@@ -49,7 +49,7 @@ final class IssueWriteBackEntries {
 	 *
 	 * @return array{repository: string, number: int, changed: array<string, mixed>}|null The entry.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function forUpdate(array $versions): ?array {
 		$config = $this->activeConfig();
@@ -68,7 +68,7 @@ final class IssueWriteBackEntries {
 	 *
 	 * @return array{caseId: string, noteId: string}|null The entry.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function forNote(string $caseId, string $noteId): ?array {
 		if ($this->activeConfig() === null) {

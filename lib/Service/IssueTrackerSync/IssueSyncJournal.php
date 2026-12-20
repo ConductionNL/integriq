@@ -28,7 +28,7 @@ use OCP\IAppConfig;
  * maps, in one lazy app-config entry. The conflicts themselves stay on the case's audit trail;
  * this keeps the latest few so the admin screen can show them without reading every case.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
  */
 final class IssueSyncJournal {
 	/**
@@ -46,7 +46,7 @@ final class IssueSyncJournal {
 	 *
 	 * @param IAppConfig $appConfig The app config holding the journal.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
@@ -61,7 +61,7 @@ final class IssueSyncJournal {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function recordRun(array $report, bool $dryRun): void {
 		$journal = $this->read();
@@ -77,7 +77,7 @@ final class IssueSyncJournal {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function recordConflict(string $caseId, array $conflict): void {
 		$journal = $this->read();
@@ -93,7 +93,7 @@ final class IssueSyncJournal {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function recordUnmapped(array $logins): void {
 		if ($logins === []) {
@@ -111,7 +111,7 @@ final class IssueSyncJournal {
 	 *
 	 * @return array{lastRun: array<string, mixed>|null, conflicts: list<array<string, mixed>>, unmapped: array<string, string>}
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
 	 */
 	public function read(): array {
 		$decoded = json_decode($this->appConfig->getValueString(AppIdentity::APP_ID, self::APP_CONFIG_KEY, '{}', lazy: true), true);

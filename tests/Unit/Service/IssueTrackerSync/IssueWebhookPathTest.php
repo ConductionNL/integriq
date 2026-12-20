@@ -59,7 +59,7 @@ use RuntimeException;
  * REQ-ITS-001 and REQ-ITS-003 on the webhook path (controller, receiver), the OpenRegister case
  * store, and the polling job's wiring (REQ-ITS-004).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class IssueWebhookPathTest extends TestCase {
 	use SyncStateDoubles;

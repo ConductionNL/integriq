@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * ProcessedDeliveries remembers delivery ids in the distributed cache, or in the local one when
  * no distributed cache is configured.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
  */
 final class ProcessedDeliveriesTest extends TestCase {
 	/**

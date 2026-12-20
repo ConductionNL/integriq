@@ -23,7 +23,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
 /**
  * Every detector returns spans over the text; none returns, logs or stores a value.
  *
- * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+ * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
  */
 interface ContentDetector {
 	/**
@@ -33,7 +33,7 @@ interface ContentDetector {
 	 *
 	 * @return list<ContentHit>
 	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function find(string $text): array;
 }//end interface

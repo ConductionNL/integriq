@@ -30,4 +30,5 @@
 ## 5. Close out
 
 - [x] 5.1 Admin docs (`docs/features/issue-tracker-sync.md`, a section on publishing and the guard).
-- [ ] 5.2 Archive the change.
+- [x] 5.2 Archive the change.
+  - Archived 20 Dec 2026 as `openspec/changes/archive/2026-12-20-case-publish-to-github`, after `issue-tracker-sync` (whose capability this change adds to); the requirements are in `openspec/specs/issue-tracker-sync/spec.md` and `openspec/specs/outbound-content-guard/spec.md`.

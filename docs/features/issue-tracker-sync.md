@@ -15,7 +15,7 @@ GitHub is the first tracker. The sync talks to it through one adapter
 (`IssueTrackerAdapter`), so a GitLab or Jira adapter can follow without
 changing the rest.
 
-Spec: `openspec/changes/issue-tracker-sync/`.
+Spec: `openspec/changes/archive/2026-12-20-issue-tracker-sync/`.
 
 ## What lands on the case
 
