@@ -80,7 +80,7 @@ final class GitHubAppPermissions {
 	 *
 	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
 	 */
-	public static function warnings(array $granted, array $events): array {
+	public function warnings(array $granted, array $events): array {
 		$warnings = [];
 		foreach (self::CONSUMERS as $consumer => $needs) {
 			$permissions = self::missing(granted: $granted, required: $needs['permissions']);

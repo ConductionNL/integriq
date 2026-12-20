@@ -43,9 +43,11 @@ final class GitHubAppConnectionCheck {
 	 * Constructor.
 	 *
 	 * @param GitHubAppCredentialReader $credentials The broker read of the App credential.
+	 * @param GitHubAppPermissions      $permissions What each consumer needs.
 	 */
 	public function __construct(
 		private readonly GitHubAppCredentialReader $credentials,
+		private readonly GitHubAppPermissions $permissions=new GitHubAppPermissions(),
 	) {
 	}//end __construct()
 
@@ -105,7 +107,7 @@ final class GitHubAppConnectionCheck {
 			return self::failed(step: $step, message: $failure->getMessage());
 		}
 
-		return self::report(app: $app, installation: $installation, repos: $repos, hasSecret: $hasSecret);
+		return $this->report(app: $app, installation: $installation, repos: $repos, hasSecret: $hasSecret);
 	}//end probe()
 
 	/**
@@ -118,7 +120,7 @@ final class GitHubAppConnectionCheck {
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function report(array $app, array $installation, array $repos, bool $hasSecret): array {
+	private function report(array $app, array $installation, array $repos, bool $hasSecret): array {
 		$permissions = self::objectOf(value: $installation['permissions'] ?? []);
 		$events      = array_values(self::objectOf(value: $installation['events'] ?? []));
 		$names       = [];
@@ -137,7 +139,7 @@ final class GitHubAppConnectionCheck {
 			'repositories'    => $names,
 			'repositoryCount' => (int) ($repos['total_count'] ?? count($names)),
 			'webhookSecret'   => $hasSecret,
-			'warnings'        => GitHubAppPermissions::warnings(granted: $permissions, events: $events),
+			'warnings'        => $this->permissions->warnings(granted: $permissions, events: $events),
 		];
 	}//end report()
 
