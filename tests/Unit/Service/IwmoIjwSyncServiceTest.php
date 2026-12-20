@@ -330,6 +330,32 @@ class IwmoIjwSyncServiceTest extends TestCase {
 	}//end testSendBerichtHashesBsnBeforePersistence()
 
 	/**
+	 * The envelope handed to the provider carries the raw BSN; the persisted record holds only its hash.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/iwmo-ijw-adapter/spec.md#scenario-the-sent-envelope-carries-the-raw-bsn-but-the-audit-record-does-not
+	 */
+	public function testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash(): void {
+		$this->sources[] = $this->sourceEntity(['provider' => 'rest']);
+		$envelopes = [];
+		$this->restProvider->expects($this->once())->method('send')->willReturnCallback(
+			static function (array $sourceConfiguration, string $berichttype, string $envelopeXml) use (&$envelopes): string {
+				$envelopes[] = $envelopeXml;
+				return 'IWMO-OK';
+			}
+		);
+
+		$this->service->sendMessage($this->toewijzingInput());
+
+		$this->assertStringContainsString('999995571', $envelopes[0], 'the receiver needs the BSN itself');
+		$saved = $this->saved[IwmoIjwSyncService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame(hash('sha256', '999995571'), $saved['bsnHash']);
+		$this->assertStringNotContainsString('999995571', (string)json_encode($saved), 'the audit record never holds the raw BSN');
+
+	}//end testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash()
+
+	/**
 	 * A provider send failure persists a failed record with the error, then rethrows.
 	 *
 	 * @return void

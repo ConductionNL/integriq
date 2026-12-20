@@ -15,6 +15,7 @@ Integriq MUST offer `OCA\Integriq\Event\PaymentRequestedEvent`, a typed ADR-041 
 - GIVEN an instance with no payment source
 - WHEN shillinq dispatches the command
 - THEN the event is handled with refusal code `no-source` and a reason, and shillinq receives no exception: every request that cannot be served is marked handled with one of `invalid`, `no-source`, `provider-error` or `unsupported` and a reason, and never throws to the caller
+- @e2e exclude covered by `tests/Unit/EventListener/PaymentRequestedListenerTest.php::testNoPaymentSourceIsRefusedNoSource` (phpunit); with no active source the command is handled (no exception) with refusal code no-source and a reason naming the missing source, and nothing is saved
 
 ### Requirement: Every provider settlement is reported once with its transactions (REQ-LPP-008)
 
@@ -45,6 +46,7 @@ Integriq MUST list the point-of-sale terminals of a payment source to an adminis
 - GIVEN a source on the `log` provider
 - WHEN shillinq asks for a point-of-sale payment
 - THEN the refusal code is `unsupported`, so shillinq can show the checkout as a QR code instead
+- @e2e exclude covered by `tests/Unit/EventListener/PaymentRequestedListenerTest.php::testPointOfSaleOnTheLogProviderIsUnsupported` (phpunit); a pointofsale command on a log-provider source answers no result, refusal code unsupported, and stores nothing
 
 #### Scenario: an administrator looks up the terminals of a source
 - GIVEN an administrator with the `payments.create` action

@@ -46,6 +46,7 @@ only to a principal holding a named permission.
 - GIVEN a principal without the call-log permission
 - WHEN they request the log
 - THEN the request is refused and no call is disclosed
+- @e2e exclude covered by `tests/Unit/Controller/CallLogControllerReplayTest.php::testWithoutTheReadPermissionNoCallIsDisclosed` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A failed call is replayed from the screen, singly and in bulk (REQ-OCD-002)
 
@@ -64,11 +65,13 @@ the same way. The replay's answer MUST name the new row.
 - WHEN an administrator replays it
 - THEN a new row linked by `replayOf` records the replay's request, response and outcome, and the original row with its failed attempt is unchanged
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testAReplayIsANewRowAndNeverTouchesTheCall` (phpunit); the replay is a new row with replayOf, its own attempt, outcome and status code, and the failed call is byte-for-byte unchanged
 
 #### Scenario: a replayed delivery is signed like a first one
 - GIVEN a subscription holding a signing secret
 - WHEN a failed delivery is replayed
 - THEN the replayed request carries a valid signature under the subscription's current secret
+- @e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testAReplayedDeliveryIsSignedLikeAFirstOne` (phpunit); replayMessage() of a failed push message re-delivers once, and the POST's X-OpenConnector-Signature (t=..,v1=..) verifies as HMAC-SHA256 of t.body under the subscription's current signingSecret
 
 #### Scenario: a dry run changes nothing
 - GIVEN a failed call
@@ -89,11 +92,13 @@ triggered one.
 - WHEN an administrator fires the delivery by hand
 - THEN the receiver gets the same shape it would have got, and the record names the principal who fired it
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testFiringByHandRecordsThePrincipal` (phpunit); a hand-fired call sends the receiver the exact request a triggered call would have sent and the record names firedBy beheerder
 
 #### Scenario: firing by hand needs the permission
 - GIVEN a principal without the replay permission
 - WHEN they attempt to fire a call
 - THEN the attempt is refused and nothing is sent
+- @e2e exclude covered by `tests/Unit/Controller/CallLogControllerReplayTest.php::testWithoutTheReplayPermissionNothingIsFired` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The retry schedule is configuration, per connection (REQ-OCD-004)
 
@@ -130,6 +135,7 @@ new version rather than mutating the one past calls ran under.
 - WHEN an administrator replays it
 - THEN both versions are offered, the chosen one is recorded on the replay's row, and neither is applied silently
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testAReplayNamesTheMappingVersionItRanUnder` (phpunit); the preview offers recorded 3 and current 4, a replay naming no version keeps 3, a chosen 4 is recorded on the replay row and its attempt
 
 #### Scenario: an edit versions rather than mutates
 - GIVEN a mapping past calls ran under
@@ -147,11 +153,13 @@ and MUST NOT change the object it judges.
 - GIVEN an external checker posting a `fail` with a reason for a case
 - WHEN the verdict arrives
 - THEN it is stored against that case, readable by dossiq with its source and reason
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testAVerdictIsStoredAgainstItsObject` (phpunit); a fail verdict from ketenpartner is stored against zaak/1 and read back by forObject with its state, source and reason
 
 #### Scenario: a verdict changes nothing by itself
 - GIVEN a stored `fail` verdict
 - WHEN the object is read
 - THEN the object is unchanged and the verdict sits beside it
+- @e2e exclude covered by `tests/Unit/Outbound/VerdictServiceTest.php::testAVerdictIsNormalisedAndStoredInTheRegister` (phpunit); recording a verdict makes exactly one save, into the verdict schema of the integriq register, naming the object by objectRef; the judged object itself is never written
 
 ### Requirement: A blocking pre-check asks an outside system and reports the answer (REQ-OCD-007)
 

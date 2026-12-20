@@ -59,6 +59,7 @@ reads.
 - **GIVEN** the integriq source tree
 - **WHEN** `lib/`, `src/`, `appinfo/` and `lib/Settings/` are searched for broker vendor names
 - **THEN** there SHALL be no match
+- @e2e exclude covered by `tests/Unit/Auth/Idp/NoBrokerVendorNameTest.php::testNoBrokerVendorIsNamedInShippedCode` (phpunit); every .php/.js/.ts/.vue/.json/.xml/.md file under lib/ (lib/Settings/ included), src/ and appinfo/ is searched for Signicat, OneWelcome, iWelcome, Connectis and Digidentity and none matches; a planted name turns it red
 
 ### Requirement: Each organisation has its own registration per provider (REQ-IDPC-002)
 
@@ -83,6 +84,7 @@ MUST no longer be read.
 - **GIVEN** ready DigiD registrations for `gemeente-x` and `gemeente-y`, each with its own EntityID
 - **WHEN** a login started for `gemeente-x` returns an assertion addressed to the EntityID of `gemeente-y`
 - **THEN** the assertion SHALL be refused on the audience check and no code SHALL be issued
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpLoginServiceEdgesTest.php::testAnAssertionForAnotherOrganisationsEntityIdIsRefused` (phpunit); gemeente-x's registration refuses an assertion addressed to another EntityID: error, no code, 'another audience' logged
 
 #### Scenario: A duplicate registration is refused
 
@@ -96,6 +98,7 @@ MUST no longer be read.
 - **GIVEN** a registration and a signed-in user outside the admin group
 - **WHEN** that user requests the `idpRegistration` objects through the OpenRegister API
 - **THEN** no registration SHALL be returned
+- @e2e exclude covered by `tests/Unit/Settings/IdpRegistrationFragmentTest.php::testOnlyAdministrators` (phpunit); the schema's read authorization is admin only, which OpenRegister enforces on every object API read
 
 ### Requirement: Every SP is published at its own metadata URL (REQ-IDPC-003)
 
@@ -116,12 +119,14 @@ NOT include any part of the credential in the response or the log.
 - **WHEN** `GET /apps/integriq/api/idp/metadata/gemeente-x-uuid/digid` is requested without authentication
 - **THEN** the response SHALL be `application/samlmetadata+xml` naming the registration's EntityID and the callback `/apps/integriq/api/idp/digid/callback`
 - **AND** it SHALL contain the certificate and no private key material
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpMetadataServiceTest.php::testTheSamlMetadataNamesTheEntityTheCertificateAndTheCallback` (phpunit); the built SAML metadata names the EntityID, the signing certificate and the broker callback (provider=digid) and contains no private key material; IdpMetadataControllerTest::testASamlRegistrationAnswersItsMetadataXml pins the samlmetadata+xml content type and ::testTheEndpointsArePublicAndThrottled the unauthenticated PublicPage route
 
 #### Scenario: The endpoint does not reveal which organisations exist
 
 - **GIVEN** organisation `gemeente-x` with a disabled registration and an organisation id that does not exist
 - **WHEN** metadata is requested for both
 - **THEN** both SHALL answer 404 with the same body
+- @e2e exclude covered by `tests/Unit/Controller/IdpMetadataControllerTest.php::testAnythingNotPublishedAnswersTheSameThrottled404` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Identity provider secrets are read from Keepiq and fail closed (REQ-IDPC-004)
 
@@ -145,18 +150,21 @@ from the next login on.
 - **WHEN** a login is started
 - **THEN** integriq SHALL refuse on its own error page and SHALL NOT redirect to the identity provider
 - **AND** the registration's status SHALL be `keepiq-missing`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpRegistrationServiceTest.php::testANotReadyRegistrationIsNeverBoundLive` (phpunit); a complete registration with Keepiq disabled binds the refusing LogGovernmentIdpAdapter (no redirect to the provider), builds no live adapter, and its status is keepiq-missing
 
 #### Scenario: A missing secret refuses the login and names its role
 
 - **GIVEN** a `saml-sp` registration whose `signing` reference resolves to nothing
 - **WHEN** a login is started
 - **THEN** the login SHALL be refused and the log SHALL name the registration and the role `signing`, and no value
+- @e2e exclude covered by `tests/Unit/Auth/Idp/Adapter/SamlServiceProviderAdapterTest.php::testAMissingSigningSecretRefusesTheLoginAndNamesItsRole` (phpunit); a real IdpSecretSeam whose broker resolves the signing reference to nothing makes beginAuthentication refuse, and the warning carries registration reg-1, role signing and reason secret-missing, with no reference or value
 
 #### Scenario: A rotated key is used on the next login
 
 - **GIVEN** a ready registration whose signing credential is rotated in Keepiq
 - **WHEN** the next login is started
 - **THEN** the authentication request SHALL be signed with the new key
+- @e2e exclude covered by `tests/Unit/Auth/Idp/Adapter/SamlServiceProviderAdapterTest.php::testARotatedSigningKeyIsUsedOnTheNextLogin` (phpunit); after the signing credential the seam answers is rotated, the next AuthnRequest's redirect signature verifies against the new certificate and not the old one (red when the adapter keeps the first key pair)
 
 ### Requirement: Pseudonymisation mode is chosen per registration (REQ-IDPC-005)
 
@@ -173,6 +181,7 @@ both modes.
 - **GIVEN** a DigiD registration with `pseudonymisation` `polymorphic`
 - **WHEN** the assertion carries a BSN attribute and no polymorphic pseudonym
 - **THEN** no code SHALL be issued and the BSN SHALL NOT appear in any log line
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpLoginServiceEdgesTest.php::testAPlainBsnInPolymorphicModeIsRefusedAndNeverLogged` (phpunit); no code is issued and the BSN is in no log line
 
 #### Scenario: An HMAC registration yields a stable pseudonym per organisation
 
@@ -180,6 +189,7 @@ both modes.
 - **WHEN** the same resident logs in to both twice
 - **THEN** each organisation SHALL see the same pseudonym on both logins
 - **AND** the two organisations SHALL see different pseudonyms
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePseudonymIsStableWithinOneOrganisation` and `::testThePseudonymDiffersAcrossOrganisations` (phpunit)
 
 ### Requirement: Substantial is the assurance floor (REQ-IDPC-006)
 
@@ -207,30 +217,35 @@ the relay state, and MUST NOT issue a code.
 - **THEN** no code SHALL be issued
 - **AND** the page SHALL say that the resident logged in at DigiD Midden, that this service needs at least Substantieel, and that the DigiD app with an identity check provides it
 - **AND** its one action SHALL lead to the return address with `error=assurance_below_floor` and the relay state
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerFloorTest.php::testADigidMiddenLoginIsExplainedNotHidden` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: eHerkenning EH3 is accepted
 
 - **GIVEN** a ready eHerkenning registration and a login started for trust `substantial`
 - **WHEN** the assertion carries EH3
 - **THEN** the envelope SHALL carry `trust` `substantial`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAnEherkenningLoginCarriesItsBranch` (phpunit); a login started for trust substantial through a ready registration, assertion at loa3 (TrustLevelMapper's EH3), redeems an envelope with trust substantial
 
 #### Scenario: eHerkenning EH2+ is refused
 
 - **GIVEN** a ready eHerkenning registration
 - **WHEN** the assertion carries EH2+
 - **THEN** no code SHALL be issued and the page SHALL say that this service needs EH3 or higher
+- @e2e exclude covered by `tests/Unit/Controller/IdpBrokerControllerFloorTest.php::testEachProviderGetsItsOwnAdvice` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A start asking for low is refused
 
 - **GIVEN** a registered consumer
 - **WHEN** the start is called with trust `low`
 - **THEN** integriq's error page SHALL show and the browser SHALL NOT be redirected to the identity provider
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpBrowserLoginTest.php::testAStartBelowTheFloorIsRefused` (phpunit); the start throws the refusal and the adapter is never begun
 
 #### Scenario: The request asks the identity provider for substantial at least
 
 - **GIVEN** a ready `saml-sp` registration whose assurance mapping names the provider's substantial spelling
 - **WHEN** the authentication request is built
 - **THEN** it SHALL carry `RequestedAuthnContext` with `Comparison="minimum"` and that spelling
+- @e2e exclude covered by `tests/Unit/Auth/Idp/Adapter/SamlServiceProviderAdapterTest.php::testTheRequestAsksOnlyForTheSpellingsAtOrAboveTheFloor` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Readiness is one answer for the screen and the runtime (REQ-IDPC-007)
 
@@ -246,6 +261,7 @@ the settings screen MUST show the same status the registry acts on.
 - **WHEN** a login is started for its organisation
 - **THEN** the Log adapter SHALL refuse it
 - **AND** the screen SHALL show `incomplete` naming the client id
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpRegistrationServiceTest.php::testANotReadyRegistrationIsNeverBoundLive` (phpunit); an enabled oidc-rp without clientId binds the refusing LogGovernmentIdpAdapter, builds no live adapter, and its readiness is incomplete with "Missing: clientId."
 
 ### Requirement: Beheer > Authenticatie configures the registrations (REQ-IDPC-008)
 

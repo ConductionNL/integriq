@@ -304,8 +304,30 @@ class ConnectionProbeService implements ConnectionProbeServiceInterface {
 			);
 		}
 
-		return $this->describe(test: $this->sourceTest->run(source: $source, endpoint: self::probeEndpoint(source: $sourceData)));
+		return $this->answered(source: $sourceData, test: $this->sourceTest->run(source: $source, endpoint: self::probeEndpoint(source: $sourceData)));
 	}//end testSource()
+
+	/**
+	 * Describe a source test, refusing an answer that lacks the field the source expects.
+	 *
+	 * @param array<string,mixed>|null $source The source object.
+	 * @param array<string,mixed>      $test   The source test outcome.
+	 *
+	 * @return array{status:string,message:string,at:string}
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	private function answered(array|null $source, array $test): array {
+		$missing = (new ProbeExpectation())->missingField(source: $source, test: $test);
+		if ($missing === null) {
+			return $this->describe(test: $test);
+		}
+
+		return $this->probeResult(
+			status: 'error',
+			message: 'The source answered with HTTP ' . $test['statusCode'] . ' without `' . $missing . '`: the credential was not accepted.'
+		);
+	}//end answered()
 
 	/**
 	 * The path a probe calls on a source: `configuration.probeEndpoint`, or the source root.

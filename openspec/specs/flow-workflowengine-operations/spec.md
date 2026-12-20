@@ -162,6 +162,7 @@ checks unmodified.
 - **GIVEN** an NC instance with per-user Flow enabled (`IManager::SCOPE_USER` active for a non-admin)
 - **WHEN** a non-admin user opens their personal Files > Automation editor
 - **THEN** "Run synchronization", "Call endpoint", and "Fire CloudEvent" SHALL NOT appear in the available
+- @e2e exclude covered by `tests/Unit/WorkflowEngine/FireCloudEventOperationTest.php::testIsAvailableOnlyForAdminScope` (phpunit); isAvailableForScope(SCOPE_USER) is false and SCOPE_ADMIN true, which is what Nextcloud's Flow editor reads to list an operation; RunSynchronizationOperationTest and CallEndpointOperationTest pin the same for the other two operations
   operations list
 
 #### Scenario: the operations are available in the admin Flow editor, scoped to File
@@ -169,6 +170,7 @@ checks unmodified.
 - **GIVEN** an NC admin opens Settings > Flow
 - **WHEN** they view the list of available operations
 - **THEN** "Run synchronization", "Call endpoint", and "Fire CloudEvent" SHALL appear, each usable only
+- @e2e exclude covered by `tests/Unit/WorkflowEngine/RegisterOperationsListenerTest.php::testHandleRegistersAllThreeOperations` (phpunit); the RegisterOperationsEvent handler registers Run synchronization, Call endpoint and Fire CloudEvent; each operation's own test pins isAvailableForScope(SCOPE_ADMIN) true and getEntityId() the File entity
   against File-entity events and File-entity checks (mime type, name, size, system tags)
 
 ### Requirement: `validateOperation()` MUST reject unresolvable or malformed target settings before a rule can be saved (REQ-006)
@@ -187,12 +189,14 @@ synchronization"; `endpointId` for "Call endpoint"; `type` and `source` for "Fir
 - **WHEN** NC's Flow editor calls `validateOperation()` while saving the rule
 - **THEN** `\UnexpectedValueException` SHALL be thrown
 - **AND** the rule SHALL NOT be persisted
+- @e2e exclude covered by `tests/Unit/WorkflowEngine/RunSynchronizationOperationTest.php::testValidateOperationRejectsUnresolvableSynchronization` (phpunit); validateOperation() with a synchronizationId whose lookup throws DoesNotExistException throws UnexpectedValueException, which makes Nextcloud's Flow manager refuse to persist the rule
 
 #### Scenario: saving a Flow rule with malformed settings JSON is rejected
 
 - **GIVEN** an operation settings string that is not valid JSON
 - **WHEN** `validateOperation()` runs
 - **THEN** `\UnexpectedValueException` SHALL be thrown
+- @e2e exclude covered by `tests/Unit/WorkflowEngine/FireCloudEventOperationTest.php::testValidateOperationRejectsMalformedJson` (phpunit); validateOperation() on the settings string not-json throws UnexpectedValueException (the same holds for RunSynchronization and CallEndpoint, each in its own test)
 
 #### Scenario: saving a valid Flow rule succeeds
 
@@ -200,6 +204,7 @@ synchronization"; `endpointId` for "Call endpoint"; `type` and `source` for "Fir
   "/openconnector/flow"}`
 - **WHEN** `validateOperation()` runs
 - **THEN** no exception SHALL be thrown and the rule SHALL be persisted
+- @e2e exclude covered by `tests/Unit/WorkflowEngine/FireCloudEventOperationTest.php::testValidateOperationAcceptsValidSettings` (phpunit); validateOperation() on {"type":"com.example.foo","source":"/openconnector/flow"} throws nothing, so Nextcloud's Flow manager persists the rule
 
 ## Non-Functional Requirements
 

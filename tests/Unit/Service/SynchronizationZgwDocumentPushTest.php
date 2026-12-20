@@ -256,6 +256,8 @@ class SynchronizationZgwDocumentPushTest extends TestCase {
 	/**
 	 * An HR letter lands in the case file: created, two parts, unlocked, related, written back.
 	 *
+	 * @spec openspec/specs/case-system-document-delivery/spec.md#scenario-an-hr-letter-lands-in-the-case-file
+	 *
 	 * @return void
 	 */
 	public function testALetterLandsInTheCaseFileAndTheDeliveryIsWrittenBack(): void {

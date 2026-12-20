@@ -183,6 +183,8 @@ class BagObjectReaderTest extends TestCase {
 	 * A verblijfsobject PDOK holds is found, through a filter on identificatie.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-an-object-the-bag-holds-is-found
 	 */
 	public function testPdokVerblijfsobjectIsFoundThroughAnIdentificatieFilter(): void {
 		$answer = $this->httpReader([self::json(self::pdokVerblijfsobject())], [])->read('verblijfsobject', '0363010000758545');

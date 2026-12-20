@@ -50,6 +50,7 @@ dialog MUST stay open.
 - GIVEN a signed-in user who does not hold `intake.rules`
 - WHEN they post a rule to `/api/intake/routing-rules`
 - THEN the request is refused and no rule is stored
+- @e2e exclude covered by `tests/Unit/Controller/IntakeChannelsControllerTest.php::testAnOrdinaryAccountCannotSaveARule` (phpunit); an account refused `intake.rules` gets OCSForbiddenException (403) from saveRule, the rule is never validated and nothing is saved
 
 ### Requirement: A draft rule is tested against a sample message without side effects (REQ-IRE-002)
 
@@ -69,6 +70,7 @@ object and MUST NOT dispatch `IntakeMessageRoutedEvent`.
 - GIVEN a draft rule that matches the sample
 - WHEN the test runs
 - THEN no `intake_message` is written and no routed event is dispatched
+- @e2e exclude covered by `tests/Unit/Controller/IntakeRuleTestAndRouteAgainTest.php::testADraftThatMatchesShowsItsPayloadAndStoresNothing` (phpunit); a matching draft answers its payload while saveObject (no intake_message) and dispatchTyped (no routed event) are never called
 
 ### Requirement: A held message is routed again on request, with its files (REQ-IRE-003)
 

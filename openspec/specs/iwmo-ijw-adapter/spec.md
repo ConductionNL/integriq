@@ -155,11 +155,13 @@ pipeline may retry on any non-2xx response.
 - GIVEN a `POST /api/iwmo-ijw/retour` request with a missing or invalid signature header
 - WHEN received
 - THEN HTTP 401 SHALL be returned and no `iwmo_ijw_message` record SHALL be created, no OR case updated
+- @e2e exclude covered by `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAnUnverifiedDeliveryIsTheGatesAnswer` (phpunit); data set for this receiver: the signature gate's 401 is the answer and the service that writes the message record is never called
 
 #### Scenario: a verified retour always acknowledges receipt
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message
 - WHEN received
 - THEN the endpoint SHALL still respond `{received: true}` (never a 500) and log the unresolved reference
+- @e2e exclude covered by `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAVerifiedDeliveryIsStored` and `tests/Unit/Service/IwmoIjwSyncServiceTest.php::testReceiveRetourWithUnresolvedKenmerkLogsAndDoesNotCrash` (phpunit); a verified delivery answers 200 {received: true}; an unresolved kenmerk logs a warning and does not throw
 
 ### Requirement: Per-message audit persistence and isolated retry (REQ-005)
 
@@ -205,6 +207,7 @@ SHA-256-hashed before the record is saved, consistent with
 - WHEN `sendBericht()` runs
 - THEN the envelope handed to the provider SHALL contain the raw BSN
 - AND the persisted `iwmo_ijw_message` record SHALL contain only a SHA-256 hash of it, never the raw value
+- @e2e exclude covered by `tests/Unit/Service/IwmoIjwSyncServiceTest.php::testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash` (phpunit); a toewijzing with BSN 999995571 hands the provider an envelope containing it, and the persisted iwmo_ijw_message holds its SHA-256 bsnHash and the raw value nowhere
 
 ### Requirement: The retour acts as the iWMO and iJW connection's account (REQ-020)
 

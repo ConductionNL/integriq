@@ -22,6 +22,7 @@ unlocks the private key — raising `MtlsConfigurationException` with a stable
   encrypted certificate, private key, and no passphrase
 - WHEN `MtlsConfigResolver::resolve()` is called
 - THEN it returns an `MtlsCertificateBundle` with the decrypted PEM strings
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsConfigResolverTest.php::testResolveReturnsBundleForValidConfig` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Missing certificate or key material fails closed before any request
 
@@ -30,6 +31,7 @@ unlocks the private key — raising `MtlsConfigurationException` with a stable
 - WHEN a resolve is attempted
 - THEN `MtlsConfigurationException` is thrown with a stable errorCode and no
   HTTP request is made
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsConfigResolverTest.php::testResolveThrowsWhenMaterialMissing` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An expired certificate is rejected pre-flight
 
@@ -37,6 +39,7 @@ unlocks the private key — raising `MtlsConfigurationException` with a stable
 - WHEN a resolve is attempted
 - THEN `MtlsConfigurationException` is thrown (expired-certificate errorCode)
   before any network call
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsConfigResolverTest.php::testResolveThrowsOnExpiredCertificate` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An incorrect passphrase is rejected pre-flight
 
@@ -45,6 +48,7 @@ unlocks the private key — raising `MtlsConfigurationException` with a stable
 - WHEN a resolve is attempted
 - THEN `MtlsConfigurationException` is thrown (passphrase errorCode) before
   any network call
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsConfigResolverTest.php::testResolveThrowsOnWrongPassphrase` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Certificate material is materialised to disk only transiently, with guaranteed cleanup (REQ-002)
 
@@ -59,6 +63,7 @@ dispatch succeeds or throws.
 - GIVEN a valid `MtlsCertificateBundle`
 - WHEN `MtlsTransportService::request()` completes successfully
 - THEN no materialised temp file remains on disk afterwards
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsTransportServiceTest.php::testRequestMergesTlsOptionsAndCleansUpOnSuccess` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Temp files are removed even when the dispatch throws
 
@@ -67,6 +72,7 @@ dispatch succeeds or throws.
 - WHEN `MtlsTransportService::request()` is called
 - THEN `MtlsHandshakeException` is thrown AND no materialised temp file
   remains on disk afterwards
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsTransportServiceTest.php::testRequestWrapsGuzzleExceptionAndCleansUpOnFailure` (phpunit); handshake exception and both temp files are gone
 
 ### Requirement: mTLS never fails open to plaintext or token auth (REQ-003)
 
@@ -83,6 +89,7 @@ case.
 - WHEN the adapter dispatches its request
 - THEN `MtlsHandshakeException` is thrown (handshake errorCode) and the
   request is never retried in token mode
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsTransportServiceTest.php::testRequestWrapsGuzzleExceptionAndCleansUpOnFailure` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Each adapter routes through the mTLS transport only when configured, proving no orphaned capability (REQ-004)
 
@@ -110,6 +117,7 @@ unchanged.
 - WHEN `FscDirectoryClient::call()` is called
 - THEN the request is dispatched via `MtlsTransportService` carrying the
   resolved certificate bundle
+- @e2e exclude covered by `tests/Unit/Service/Fsc/FscDirectoryClientTest.php::testCallRoutesThroughMtlsTransportWhenConfigured` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: DsoClient routes through the mTLS transport when configured
 
@@ -118,6 +126,7 @@ unchanged.
 - WHEN `DsoClient::send()` is called
 - THEN the request is dispatched via `MtlsTransportService` carrying the
   resolved certificate bundle
+- @e2e exclude covered by `tests/Unit/Service/Dso/DsoClientTest.php::testSendRoutesThroughMtlsTransportWhenConfigured` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Token mode is unchanged when mTLS is not configured
 
@@ -126,6 +135,7 @@ unchanged.
 - WHEN the adapter dispatches a request
 - THEN it uses the existing `encryptedToken` Bearer-header path unchanged
   and `MtlsTransportService` is never invoked
+- @e2e exclude covered by `tests/Unit/Service/Dso/DsoClientTest.php::testSendNeverRoutesThroughMtlsTransportInTokenMode` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: mTLS material may be a keepiq reference (REQ-005)
 

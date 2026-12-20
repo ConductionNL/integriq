@@ -126,8 +126,10 @@ class TrustAndPseudonymTest extends TestCase {
 	}//end testAnUnknownTrustLevelSatisfiesNothing()
 
 	/**
-	 * The same citizen in the same organisation gets the same pseudonym, and
-	 * the BSN is nowhere in it.
+	 * The same citizen in the same organisation gets the same pseudonym, the
+	 * BSN is nowhere in it, and another organisation gets another one.
+	 *
+	 * @spec openspec/specs/digid-eherkenning-auth-adapter/spec.md#scenario-salted-hmac-fallback-pseudonym-when-polymorphie-is-not-contracted
 	 *
 	 * @return void
 	 */
@@ -140,6 +142,7 @@ class TrustAndPseudonymTest extends TestCase {
 		$this->assertSame($first, $second);
 		$this->assertStringNotContainsString('123456782', $first);
 		$this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $first);
+		$this->assertNotSame($first, $service->pseudonymFor('123456782', 'gemeente-y', self::SALT_Y));
 
 	}//end testThePseudonymIsStableWithinOneOrganisation()
 

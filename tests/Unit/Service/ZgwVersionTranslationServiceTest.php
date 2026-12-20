@@ -314,4 +314,56 @@ class ZgwVersionTranslationServiceTest extends TestCase {
 		$this->expectExceptionMessage('Unsupported translation direction "1.0" -> "2.0".');
 		$service->translate('status', '1.0', '2.0', $this->conformantStatusPayload());
 	}//end testAPairWithoutADirectionFailsAndIsLogged()
+	/**
+	 * A call with the same from- and to-version is logged with status passthrough.
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-a-passthrough-call-logs-status-passthrough
+	 *
+	 * @return void
+	 */
+	public function testAPassthroughIsLoggedAsPassthrough(): void {
+		$logs = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (...$args) use (&$logs) {
+				$logs[] = LegacyObjectArgs::positional(method: 'saveObject', args: $args)[0];
+				return \OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder::objectEntity($this, [], 'log-1');
+			}
+		);
+
+		$this->service->translate(resource: 'status', fromVersion: '1.6', toVersion: '1.6', payload: $this->conformantStatusPayload());
+
+		$this->assertCount(1, $logs);
+		$this->assertSame('passthrough', $logs[0]['status']);
+	}//end testAPassthroughIsLoggedAsPassthrough()
+
+	/**
+	 * A translation refused by a literal-leak guard is logged as failed with its error, and the exception still reaches the caller.
+	 *
+	 * @spec openspec/specs/zgw-version-translation/spec.md#scenario-a-rejected-translation-logs-status-failed-with-the-error
+	 *
+	 * @return void
+	 */
+	public function testARejectedTranslationIsLoggedAsFailedWithItsError(): void {
+		$logs = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (...$args) use (&$logs) {
+				$logs[] = LegacyObjectArgs::positional(method: 'saveObject', args: $args)[0];
+				return \OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder::objectEntity($this, [], 'log-1');
+			}
+		);
+		$payload = $this->conformantStatusPayload();
+		unset($payload['statustype']);
+
+		$thrown = null;
+		try {
+			$this->service->translate(resource: 'status', fromVersion: '1.0', toVersion: '1.6', payload: $payload);
+		} catch (ZgwLiteralLeakException $e) {
+			$thrown = $e;
+		}
+
+		$this->assertNotNull($thrown, 'the literal-leak exception must propagate');
+		$this->assertCount(1, $logs);
+		$this->assertSame('failed', $logs[0]['status']);
+		$this->assertSame($thrown->getMessage(), $logs[0]['error']);
+	}//end testARejectedTranslationIsLoggedAsFailedWithItsError()
 }//end class

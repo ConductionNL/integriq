@@ -150,6 +150,8 @@ class KlantinteractiesClientTest extends TestCase {
 	/**
 	 * listKlantcontacten() requests the betrokkenen+onderwerpobjecten expand, sort, and page size.
 	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-the-rest-provider-sends-the-expected-auth-header-and-expansion-params
+	 *
 	 * @return void
 	 */
 	public function testListRequestsExpandSortAndPageSize(): void {
@@ -165,6 +167,7 @@ class KlantinteractiesClientTest extends TestCase {
 		$this->assertSame('registratiedatum', $query['sorteer']);
 		$this->assertSame('25', $query['pageSize']);
 		$this->assertArrayNotHasKey('registratiedatum__gte', $query);
+		$this->assertSame('Token raw-token-value', $request->getHeaderLine('Authorization'));
 
 	}//end testListRequestsExpandSortAndPageSize()
 

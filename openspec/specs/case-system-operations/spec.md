@@ -41,11 +41,13 @@ answer 422 naming the kind, and a failed link MUST remove the document again.
 - GIVEN a source whose kinds table maps decision to a type url
 - WHEN add-document is called with kind decision and confidential true
 - THEN the Documenten API receives that type and vertrouwelijk, and the Zaken API receives the link
+- @e2e exclude covered by `tests/Unit/Service/CaseSystem/ZgwCaseSystemTest.php::testAConfidentialDecisionIsAddedWithItsTypeAndVertrouwelijk` (phpunit); add-document with kind decision and confidential true posts to the Documenten source an EnkelvoudigInformatieObject carrying the mapped decision type url and vertrouwelijk, then posts the zaakinformatieobject link (zaak + informatieobject) to the Zaken source
 
 #### Scenario: A failed link leaves no orphan document
 - GIVEN the Zaken API refuses the link
 - WHEN add-document is called
 - THEN the created document is deleted and the answer carries the refusal's status
+- @e2e exclude covered by `tests/Unit/Service/CaseSystem/ZgwCaseSystemTest.php::testAFailedLinkLeavesNoOrphanDocument` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A seeded zgw-zaken template links a connection at once (REQ-CSO-003)
 

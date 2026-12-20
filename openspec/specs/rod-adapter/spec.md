@@ -36,6 +36,7 @@ PEM by value — and MUST refuse closed, naming what is missing, when no
 - GIVEN a source with `configuration.provider: edukoppeling` and no `certificateRef`
 - WHEN `send()` is called
 - THEN `RodProviderException` SHALL be raised naming the missing certificate reference, and no envelope SHALL be built
+- @e2e exclude covered by `tests/Unit/Service/Rod/RodEdukoppelingClientTest.php::testSendRefusesClosedWhenSigningMaterialUnresolvable` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a future alternative DUO-compatible transport is a drop-in binding
 - GIVEN a future transport implementing `RodProviderInterface`
@@ -120,16 +121,19 @@ even when translation fails internally (logged, never a 500).
 - GIVEN an authenticated session and a configured `log` or `edukoppeling` ROD source
 - WHEN `POST /api/rod/berichten` is called with a complete inschrijving payload
 - THEN HTTP 200 SHALL be returned with `{ref, berichtsoort: "inschrijving", status: "sent"}`
+- @e2e exclude covered by `tests/Unit/Controller/RodControllerTest.php::testBerichtenReturnsResult` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a push request with no active source returns not_configured
 - GIVEN no active `type=rod` source
 - WHEN `POST /api/rod/berichten` is called
 - THEN HTTP 503 `not_configured` SHALL be returned, no envelope built
+- @e2e exclude covered by `tests/Unit/Controller/RodControllerTest.php::testBerichtenReportsNotConfiguredCleanly` (phpunit); POST berichten with no active rod source answers 503 not_configured; RodServiceTest::testResolveActiveSourceThrowsWhenNoneConfigured pins that resolution fails before any envelope is translated
 
 #### Scenario: an unsigned retour is rejected before any processing
 - GIVEN a `POST /api/rod/retour` request with a missing or invalid signature header
 - WHEN received
 - THEN HTTP 401 SHALL be returned and no `rod_message` record SHALL be created or updated
+- @e2e exclude covered by `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAnUnverifiedDeliveryIsTheGatesAnswer` (phpunit); data set for this receiver: the signature gate's 401 is the answer and the service that writes the message record is never called
 
 #### Scenario: a verified retour always acknowledges receipt
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message
@@ -158,6 +162,7 @@ clean no-op.
 - WHEN `sendBericht()` is called
 - THEN a `rod_message` record SHALL be persisted with `status: failed` and `error` set
 - AND WHEN `RodRetryJob` next runs THEN `retryFailed()` SHALL re-attempt that record
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testAFailedSendIsPersistedFailedAndRetriedLater` (phpunit); a provider that throws RodProviderException leaves one rod_message with status failed, its error and kenmerk; the next retryFailed() sends the same kenmerk again and saves that record as sent
 
 #### Scenario: one failing retry does not abort the sweep
 - GIVEN two failed `rod_message` rows, one of which raises on retry
@@ -178,6 +183,7 @@ MUST be SHA-256-hashed before the record is saved, consistent with
 - WHEN `sendBericht()` runs
 - THEN the envelope handed to the provider SHALL contain the raw BSN
 - AND the persisted `rod_message` record SHALL contain only a SHA-256 hash of it, never the raw value
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-007: the persoonsgebonden nummer goes in DUO's choice element
 Every ROD message MUST carry `persoonsgebondenNummer` with exactly one child named by
@@ -238,6 +244,7 @@ job without a mapping slug and with scope `berichtsoort: schooladvies` MUST use 
 - GIVEN learniq requests a `bron-rod` export with scope `berichtsoort: schooladvies` and no mapping
 - WHEN the job is created
 - THEN its mapping is `learniq-bron-rod-export-schooladvies`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testARodJobWithoutAMappingGetsTheDefaultRow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-009: the persoonsgebonden nummer never reaches a log or a stored error
 The ROD path MUST NOT write the persoonsgebonden nummer to a log line, an exception message,

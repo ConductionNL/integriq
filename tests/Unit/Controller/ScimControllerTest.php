@@ -77,15 +77,17 @@ class ScimControllerTest extends TestCase {
 	/**
 	 * The controller under test.
 	 *
+	 * @param LoggerInterface|null $logger The logger, a silent double when null.
+	 *
 	 * @return ScimController The controller.
 	 */
-	private function controller(): ScimController {
+	private function controller(?LoggerInterface $logger=null): ScimController {
 		return new ScimController(
 			appName: 'integriq',
 			request: $this->request,
 			provisioningService: $this->provisioningService,
 			authorizationService: $this->authorizationService,
-			logger: $this->createMock(LoggerInterface::class),
+			logger: ($logger ?? $this->createMock(LoggerInterface::class)),
 			privilegeGate: $this->privilegeGate()
 		);
 	}//end controller()
@@ -132,14 +134,20 @@ class ScimControllerTest extends TestCase {
 	 * The assertion that matters is the second one: the provisioning service is
 	 * never touched, so "rejected" means rejected before the read, not after it.
 	 *
+	 * The rejection is logged, so an operator can see the attempt.
+	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unauthenticated-scim-call-reads-nothing
 	 */
 	public function testAnUnauthenticatedCallReadsNothing(): void {
 		$this->request->method('getHeader')->willReturn('');
 		$this->provisioningService->expects($this->never())->method('listUsers');
 		$this->authorizationService->expects($this->never())->method('authorizeApiKey');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[Scim] rejected a call with no credential');
 
-		$response = $this->controller()->listUsers();
+		$response = $this->controller(logger: $logger)->listUsers();
 
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
 		$this->assertSame('Unauthorized', $response->getData()['detail']);
@@ -147,9 +155,12 @@ class ScimControllerTest extends TestCase {
 	}//end testAnUnauthenticatedCallReadsNothing()
 
 	/**
-	 * A call with an invalid credential is rejected before any account is read.
+	 * A call with an invalid credential is rejected before any account is read,
+	 * logged, and answered with the very body a missing credential gets.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unresolvable-credential-is-refused-without-hinting-why
 	 */
 	public function testAnInvalidCredentialReadsNothing(): void {
 		$this->request->method('getHeader')->willReturn('Bearer wrong-key');
@@ -157,10 +168,19 @@ class ScimControllerTest extends TestCase {
 			new AuthenticationException(message: 'Invalid API key', details: [])
 		);
 		$this->provisioningService->expects($this->never())->method('listUsers');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('[Scim] rejected a call with an invalid credential');
 
-		$response = $this->controller()->listUsers();
+		$response = $this->controller(logger: $logger)->listUsers();
 
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+
+		// The body must not hint why: it is byte-for-byte the missing-credential body.
+		$this->request = $this->createMock(IRequest::class);
+		$this->request->method('getHeader')->willReturn('');
+		$missing = $this->controller()->listUsers();
+		$this->assertSame($missing->getData(), $response->getData());
+		$this->assertSame($missing->getStatus(), $response->getStatus());
 
 	}//end testAnInvalidCredentialReadsNothing()
 
@@ -230,6 +250,8 @@ class ScimControllerTest extends TestCase {
 	 * @dataProvider unreadableCountProvider
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
 	 */
 	public function testAnUnreadableCountTakesTheDefault(string $raw, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
@@ -301,6 +323,8 @@ class ScimControllerTest extends TestCase {
 	 * @dataProvider numericCountProvider
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-provisioning-creates-changes-and-deactivates-accounts-req-ds-003
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-page-size-is-bounded-and-an-unreadable-one-is-treated-as-absent
 	 */
 	public function testANumericCountIsPassedThrough(string $raw, int $expected, string $route): void {
 		$this->request->method('getHeader')->willReturn('Bearer right-key');
@@ -369,6 +393,8 @@ class ScimControllerTest extends TestCase {
 	 * is every match, so a client can page past the first page and `count=0`
 	 * answers how many match.
 	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-pages-past-the-first-page-2116
+	 *
 	 * @return void
 	 */
 	public function testAListPagesWithStartIndexAndCountsEveryMatch(): void {
@@ -379,9 +405,13 @@ class ScimControllerTest extends TestCase {
 				return ($params[$key] ?? $default);
 			}
 		);
-		$this->provisioningService->expects($this->exactly(2))->method('listGroups')
+		$limits = [];
+		$this->provisioningService->expects($this->exactly(3))->method('listGroups')
 			->willReturnCallback(
-				static fn (string $filter, int $limit, int $offset): array => ($limit === 0 ? [] : [['id' => 'g-'.$offset]])
+				static function (string $filter, int $limit, int $offset) use (&$limits): array {
+					$limits[] = $limit;
+					return ($limit === 0 ? [] : [['id' => 'g-'.$offset]]);
+				}
 			);
 		$this->provisioningService->method('countGroups')->willReturn(242);
 
@@ -397,11 +427,22 @@ class ScimControllerTest extends TestCase {
 		$this->assertSame(1, $probe['startIndex']);
 		$this->assertSame([], $probe['Resources']);
 
+		$params = ['startIndex' => '0', 'count' => ''];
+		$this->assertSame(1, $this->controller()->listGroups()->getData()['startIndex']);
+		$this->assertSame([200, 0, 100], $limits, 'a blank count takes the default page size');
+
+		$params = ['count' => 'many'];
+		$refused = $this->controller()->listGroups();
+		$this->assertSame(400, $refused->getStatus());
+		$this->assertSame('invalidValue', $refused->getData()['scimType']);
+
 	}//end testAListPagesWithStartIndexAndCountsEveryMatch()
 
 	/**
 	 * #2116: `attributes` keeps the named attributes, `excludedAttributes`
 	 * drops them; `id` and `schemas` always stay.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-leaves-out-an-expensive-attribute-2116
 	 *
 	 * @return void
 	 */
@@ -443,6 +484,8 @@ class ScimControllerTest extends TestCase {
 	 * #2116: the discovery endpoints answer an authorized consumer and say
 	 * what the server supports.
 	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-discovers-what-the-server-supports-2116
+	 *
 	 * @return void
 	 */
 	public function testTheDiscoveryEndpointsDescribeTheServer(): void {
@@ -452,7 +495,11 @@ class ScimControllerTest extends TestCase {
 
 		$config = $controller->serviceProviderConfig()->getData();
 		$this->assertTrue($config['patch']['supported']);
-		$this->assertFalse($config['bulk']['supported']);
+		$this->assertTrue($config['filter']['supported']);
+		foreach (['bulk', 'sort', 'etag', 'changePassword'] as $unsupported) {
+			$this->assertFalse($config[$unsupported]['supported'], $unsupported);
+		}
+
 		$this->assertSame(200, $config['filter']['maxResults']);
 
 		$types = $controller->resourceTypes()->getData();
@@ -461,8 +508,26 @@ class ScimControllerTest extends TestCase {
 		$schemas = $controller->schemas()->getData();
 		$this->assertSame(2, $schemas['totalResults']);
 		$this->assertContains('members', array_column($schemas['Resources'][1]['attributes'], 'name'));
+		$this->assertNotEmpty($schemas['Resources'][0]['attributes']);
 
 	}//end testTheDiscoveryEndpointsDescribeTheServer()
+
+	/**
+	 * #2116: without a credential every discovery endpoint answers 401.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-discovers-what-the-server-supports-2116
+	 *
+	 * @return void
+	 */
+	public function testTheDiscoveryEndpointsNeedACredential(): void {
+		$this->request->method('getHeader')->willReturn('');
+		$controller = $this->controller();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->serviceProviderConfig()->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->resourceTypes()->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->schemas()->getStatus());
+
+	}//end testTheDiscoveryEndpointsNeedACredential()
 
 	/**
 	 * A deprovision disables the account and never deletes it.
@@ -566,6 +631,45 @@ class ScimControllerTest extends TestCase {
 		$this->assertStringNotContainsString('privileged', (string)json_encode($response->getData()));
 
 	}//end testARefusedGroupWriteAnswersForbidden()
+
+	/**
+	 * A valid credential does not by itself permit a membership write: the
+	 * refused write answers 403, and its log line is a refusal, never one of
+	 * the authentication-failure lines.
+	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-a-valid-credential-is-not-by-itself-permission-to-write-a-group
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-valid-credential-is-not-by-itself-permission-to-write-a-group
+	 */
+	public function testAValidCredentialIsNotByItselfPermissionToWriteAGroup(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParam')->willReturn([]);
+		$this->authorizationService->expects($this->once())->method('authorizeApiKey');
+		$this->provisioningService->method('setGroupMembers')->willThrowException(
+			new DirectorySyncRefusalException(
+				message: 'the group is privileged and is never writable over SCIM',
+				context: ['group' => 'admin', 'consumer' => 'consumer-1', 'detail' => 'This group cannot be managed over SCIM.']
+			)
+		);
+
+		$lines  = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string|\Stringable $message) use (&$lines): void {
+				$lines[] = (string)$message;
+			}
+		);
+
+		$response = $this->controller(logger: $logger)->updateGroup(id: 'admin');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertCount(1, $lines);
+		$this->assertStringContainsString('refused a group write for consumer consumer-1', $lines[0]);
+		$this->assertStringNotContainsString('credential', $lines[0]);
+
+	}//end testAValidCredentialIsNotByItselfPermissionToWriteAGroup()
 
 	/**
 	 * A known user is answered as its SCIM resource.

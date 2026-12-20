@@ -578,4 +578,48 @@ class OptOutRegistryTest extends TestCase {
 
 	}//end testTheRollbackFlagTurnsTheCheckOff()
 
+	/**
+	 * A STOP keyword becomes one opted-out channel row and one change entry from pipelinq.
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-stop-keyword-becomes-a-channel-opt-out
+	 *
+	 * @return void
+	 */
+	public function testAStopKeywordBecomesAChannelOptOut(): void {
+		$registry = $this->fx->registry();
+
+		$registry->record(['address' => '+31612345678', 'state' => 'opted-out', 'scope' => 'channel', 'channel' => 'sms', 'source' => 'keyword-stop', 'sourceApp' => 'pipelinq']);
+
+		$this->assertSame(1, $this->fx->table->countAll());
+		$row = array_values($this->fx->table->rows)[0];
+		$this->assertSame(OptOut::STATE_OPTED_OUT, $row->getState());
+		$this->assertSame('sms', $row->getChannel());
+		$changes = $this->fx->log->ofKind(OptOutLogEntry::KIND_CHANGE);
+		$this->assertCount(1, $changes);
+		$this->assertSame('pipelinq', $changes[0]->getSourceApp());
+		$this->assertSame('opted-out', $changes[0]->detailArray()['state']);
+		$sms = $registry->decideMany('sms', 'service', false, [['address' => '0612345678']], 'pipelinq', '')['0612345678'];
+		$this->assertFalse($sms['send'], 'the row stops the number on sms');
+
+	}//end testAStopKeywordBecomesAChannelOptOut()
+
+	/**
+	 * A probe on an allowed number answers send without minting a link or writing a log row.
+	 *
+	 * @spec openspec/specs/outbound-opt-out-authority/spec.md#scenario-a-probe-on-an-allowed-address-mints-nothing
+	 *
+	 * @return void
+	 */
+	public function testAProbeOnAnAllowedAddressMintsNothing(): void {
+		$registry = $this->fx->registry();
+
+		$decision = $registry->decideMany('sms', 'service', false, [['address' => '+31687654321']], 'pipelinq', 'c-probe', 'https://gem.nl/', null, true)['+31687654321'];
+
+		$this->assertTrue($decision['send']);
+		$this->assertNull($decision['unsubscribe']);
+		$this->assertSame([], $this->fx->shortLinks->rows, 'no short link is minted');
+		$this->assertSame([], $this->fx->log->rows, 'no log row is written');
+
+	}//end testAProbeOnAnAllowedAddressMintsNothing()
+
 }//end class

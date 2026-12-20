@@ -121,6 +121,8 @@ class MigrateEolSchemaSlugsRunTest extends TestCase {
 	 * An install with both old slugs renames both, scoped to this app, then
 	 * re-points both source and target references of both slugs.
 	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-an-existing-install-keeps-its-objects-across-the-rename
+	 *
 	 * @return void
 	 */
 	public function testAnOldInstallIsRenamedAndItsReferencesRepointed(): void {
@@ -186,6 +188,8 @@ class MigrateEolSchemaSlugsRunTest extends TestCase {
 	 * reference is touched either.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-a-second-upgrade-plans-nothing
 	 */
 	public function testAMigratedInstallWithoutSynchronizationsChangesNothing(): void {
 		$this->runStep(['eol_product', 'eol_cycle'], false);

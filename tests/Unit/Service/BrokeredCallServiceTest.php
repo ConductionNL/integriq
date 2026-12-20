@@ -44,6 +44,7 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 
 /**
  * Testable subclass exposing the broker seams (class availability + resolution).
@@ -1882,6 +1883,89 @@ class BrokeredCallServiceTest extends TestCase {
 		$this->assertSame(expected: 'VAULT-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
 		$this->assertSame(expected: 'alice', actual: $broker->resolveCalls[0]['actingUserId']);
 	}//end testSessionlessInjectionPassesTheOwnerAsActingUser()
+
+	/**
+	 * A sessionless injection resolves inside OpenRegister's system operation when OpenRegister offers it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
+	 */
+	public function testSessionlessInjectionResolvesInsideTheSystemOperation(): void {
+		$system = new FakeSystemOperation(secrets: [self::NIL_UUID => 'SYSTEM-SECRET']);
+		$service = $this->sessionlessService(system: $system);
+		$broker = new FakeInjectingBroker();
+		$service->brokerInstance = $broker;
+
+		$this->assertSame(expected: 'SYSTEM-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
+		$this->assertSame(expected: [['resolve', self::NIL_UUID, 'integriq', 'source-call']], actual: $system->calls);
+		$this->assertSame(expected: [], actual: $broker->resolveCalls);
+	}//end testSessionlessInjectionResolvesInsideTheSystemOperation()
+
+	/**
+	 * A refused system-operation resolve falls back to the owner-pinned resolve.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
+	 */
+	public function testARefusedSystemOperationResolveFallsBackToTheOwner(): void {
+		$system = new FakeSystemOperation(secrets: []);
+		$service = $this->sessionlessService(system: $system);
+		$broker = new FakeInjectingBroker();
+		$service->brokerInstance = $broker;
+
+		$this->assertSame(expected: 'VAULT-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
+		$this->assertCount(expectedCount: 1, haystack: $system->calls);
+		$this->assertSame(expected: 'alice', actual: $broker->resolveCalls[0]['actingUserId']);
+	}//end testARefusedSystemOperationResolveFallsBackToTheOwner()
+
+	/**
+	 * With a session the system operation is never asked.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-credentials-are-used-without-a-session-only-inside-openregisters-system-operation-req-jts-020
+	 */
+	public function testASessionNeverUsesTheSystemOperation(): void {
+		$system = new FakeSystemOperation(secrets: [self::NIL_UUID => 'SYSTEM-SECRET']);
+		$service = new TestableBrokeredCallService(
+			$this->objectService,
+			$this->appManager,
+			$this->userSession,
+			$this->userManager,
+			$this->logger,
+			$this->createMock(ContainerInterface::class),
+			$system->credentials(),
+		);
+		$broker = new FakeInjectingBroker();
+		$service->brokerInstance = $broker;
+
+		$this->assertSame(expected: 'VAULT-SECRET', actual: $service->resolveCredentialRef(['credentialId' => self::NIL_UUID]));
+		$this->assertSame(expected: [], actual: $system->calls);
+	}//end testASessionNeverUsesTheSystemOperation()
+
+	/**
+	 * A service without a session user, over the given system-operation double.
+	 *
+	 * @param FakeSystemOperation $system The double.
+	 *
+	 * @return TestableBrokeredCallService The service.
+	 */
+	private function sessionlessService(FakeSystemOperation $system): TestableBrokeredCallService {
+		$this->userSession = $this->createMock(originalClassName: IUserSession::class);
+		$this->userSession->method('getUser')->willReturn(null);
+
+		return new TestableBrokeredCallService(
+			$this->objectService,
+			$this->appManager,
+			$this->userSession,
+			$this->userManager,
+			$this->logger,
+			$this->createMock(ContainerInterface::class),
+			$system->credentials(),
+		);
+	}//end sessionlessService()
 
 	/**
 	 * A placeholder reference with an unknown key is refused, naming the key only.
