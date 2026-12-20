@@ -156,11 +156,12 @@ final class SystemWrite {
 		// run() is an instance method the pair is not callable, and only the
 		// contract above can elevate.
 		$legacy = [self::CONTEXT, 'run'];
-		if (class_exists(self::CONTEXT) === true && is_callable($legacy) === true) {
-			return $legacy;
-		}
+		$usable = class_exists(self::CONTEXT) === true && is_callable($legacy) === true;
 
-		return null;
+		return match ($usable) {
+			true => $legacy,
+			false => null,
+		};
 	}//end runner()
 
 	/**
@@ -179,10 +180,9 @@ final class SystemWrite {
 			return null;
 		}
 
-		if (is_object($context) === false || is_a($context, self::CONTRACT) === false) {
-			return null;
-		}
-
-		return $context;
+		return match (is_a($context, self::CONTRACT)) {
+			true => $context,
+			false => null,
+		};
 	}//end contract()
 }//end class
