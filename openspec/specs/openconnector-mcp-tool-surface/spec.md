@@ -19,6 +19,7 @@ tools and the payload-free read enumerated in REQ-MCP-105. Every curated tool id
 - **WHEN** the tool list is enumerated
 - **THEN** every `integriq.{schema}.{verb}` tool comes from the register dialect
 - **AND** `lib/Mcp/` contains no `IMcpToolProvider` implementation and no derived-read reimplementation
+- @e2e exclude covered by `tests/Unit/Mcp/McpToolSurfaceDeclarationTest.php::testTheReadSurfaceIsSixteenDeclaredReadsAndNothingCoded` (phpunit); the tool surface is read by an agent over MCP, not by a browser
 
 #### Scenario: curated action tools are discovered, not registered as a provider
 - **GIVEN** the app is installed and enabled
@@ -45,7 +46,7 @@ change that argues against the exclusion rationale in `design.md`.
 - **WHEN** the MCP tool list is enumerated
 - **THEN** exactly 16 integriq tools exist (8 schemas x `search` + `get`)
 - **AND** every one of them is `readOnlyHint: true` and `scope: "read"`
-- @e2e exclude the MCP tool surface is consumed by an AI agent over the MCP protocol, not by a browser. The scenarios assert which tools are DERIVED from the schema declarations, which is a property of the derivation and not of any rendered page
+- @e2e exclude covered by `tests/Unit/Mcp/McpToolSurfaceDeclarationTest.php::testTheReadSurfaceIsSixteenDeclaredReadsAndNothingCoded` (phpunit); the tool surface is read by an agent over MCP, not by a browser
 
 #### Scenario: an unknown search filter fails the import rather than shipping
 - **GIVEN** a `search.filters` entry that is not a property of its schema
@@ -70,11 +71,13 @@ agent-principal attribution in the audit trail (REQ-MCP-108).
 - **WHEN** the MCP tool list is enumerated
 - **THEN** no `integriq.*.create`, `integriq.*.update`, or `integriq.*.delete` tool exists
 - **AND** no curated tool accepts an argument that names a schema property to write
+- @e2e exclude covered by `tests/Unit/Mcp/McpToolSurfaceDeclarationTest.php::testNoObjectWriteToolIsDerivableOrCurated` (phpunit); the tool surface is read by an agent over MCP, not by a browser
 
 #### Scenario: an agent still cannot redirect, create, toggle, or destroy a data flow
 - **GIVEN** an agent instructed (or prompt-injected via ingested upstream data) to repoint a source, add an endpoint, disable a job, or delete a mapping
 - **WHEN** it searches the tool registry
 - **THEN** no tool exists for any of those acts, and none of the action tools can be bent to them (they accept object ids to *execute*, never property values to *store*)
+- @e2e exclude covered by `tests/Unit/Mcp/McpToolSurfaceDeclarationTest.php::testNoToolRedirectsCreatesTogglesOrDestroysADataFlow` and `tests/Unit/Mcp/IntegriqAgentToolsTest.php::testAToolTakesIdsNeverContent` (phpunit); the tool surface is read by an agent over MCP, not by a browser
 
 ### Requirement: REQ-MCP-104 — Credential-bearing schemas MUST be excluded from the tool surface entirely, including `get`, because controller-side redaction does not protect a derived tool
 

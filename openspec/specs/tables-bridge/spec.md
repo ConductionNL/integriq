@@ -189,6 +189,7 @@ fetch itself failed or returned a partial page set).
 - **THEN** no row deletion is attempted for this target
 - **AND** the run's log records that deletion was skipped due to an
   incomplete fetch
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeDeletionPassTest.php::testAnIncompleteFetchDeletesNoRowAndLogsWhy` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Permission-denied writes fail the run, not a partial subset of rows (REQ-006)
 
