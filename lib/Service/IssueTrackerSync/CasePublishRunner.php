@@ -72,23 +72,30 @@ final class CasePublishRunner {
 	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function run(array $caseIds, ?ClientInterface $http=null): array {
-		$config  = $this->settings->current();
-		$adapter = $this->adapters->adapterFor(config: $config, http: ($http ?? new Client(['timeout' => 30])));
-		if ($adapter === null) {
+		$target = $this->adapters->targetFor(config: $this->settings->current(), http: self::clientOr(http: $http));
+		if ($target === null) {
 			return [];
 		}
 
-		$target   = new OutboundTarget(adapter: $adapter, config: $config);
-		$outcomes = [];
-		foreach ($caseIds as $caseId) {
-			$case = $this->load(caseId: $caseId);
-			if ($case !== null) {
-				$outcomes[] = $this->publishOne(target: $target, case: $case);
-			}
+		$cases = array_filter(array_map(fn (string $caseId): ?array => $this->load(caseId: $caseId), $caseIds));
+
+		return array_values(array_map(fn (array $case): array => $this->publishOne(target: $target, case: $case), $cases));
+	}//end run()
+
+	/**
+	 * The given HTTP client, or a default one.
+	 *
+	 * @param ClientInterface|null $http The client, or null.
+	 *
+	 * @return ClientInterface
+	 */
+	private static function clientOr(?ClientInterface $http): ClientInterface {
+		if ($http !== null) {
+			return $http;
 		}
 
-		return $outcomes;
-	}//end run()
+		return new Client(['timeout' => 30]);
+	}//end clientOr()
 
 	/**
 	 * Publish one loaded case and save what its outcome writes.
@@ -103,13 +110,27 @@ final class CasePublishRunner {
 	private function publishOne(OutboundTarget $target, array $case): array {
 		$candidate = $this->mapper->candidateOf(case: $case, notes: $this->publicNotes(caseId: (string) $case['id']));
 		$outcome   = $this->publisher->publish(target: $target, candidate: $candidate);
-		$fields  = $this->mapper->fieldsFor(case: $case, outcome: $outcome, definitions: $target->config->propertyDefinitions);
-		if ($fields !== [] && $target->config->dryRun === false) {
-			$this->store->save(config: $target->config, case: ['fields' => $fields, 'id' => (string) $case['id']]);
-		}
+		$this->saveOutcome(target: $target, written: ['case' => $case, 'outcome' => $outcome]);
 
 		return $outcome;
 	}//end publishOne()
+
+	/**
+	 * Save the fields an outcome writes over the case; nothing in a dry run or for an outcome
+	 * that writes nothing.
+	 *
+	 * @param OutboundTarget                                                $target  The adapter and the configuration.
+	 * @param array{case: array<string, mixed>, outcome: array<string, mixed>} $written The stored case and its outcome.
+	 *
+	 * @return void
+	 */
+	private function saveOutcome(OutboundTarget $target, array $written): void {
+		$mapper = $this->mapper->withDefinitions(definitions: $target->config->propertyDefinitions);
+		$fields = $mapper->fieldsFor(case: $written['case'], outcome: $written['outcome']);
+		if ($fields !== [] && $target->config->dryRun === false) {
+			$this->store->save(config: $target->config, case: ['fields' => $fields, 'id' => (string) $written['case']['id']]);
+		}
+	}//end saveOutcome()
 
 	/**
 	 * The case's public notes, oldest first, in the shape CasePublisher folds into the body. An

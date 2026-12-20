@@ -28,7 +28,7 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  *
  * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
  */
-final class PersonalDataDetector implements ContentDetector {
+final class PersonalDataDetector extends RegexDetector {
 	private const NINE_DIGITS = '/(?<!\d)(\d{9})(?!\d)/';
 
 	private const BSN_NEGATIVE = [
@@ -205,18 +205,6 @@ final class PersonalDataDetector implements ContentDetector {
 	];
 
 	/**
-	 * A detector.
-	 *
-	 * @param RegexHits $regex Turns pattern matches into hits.
-	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
-	 */
-	public function __construct(
-		private readonly RegexHits $regex=new RegexHits(),
-	) {
-	}//end __construct()
-
-	/**
 	 * The personal data in a text.
 	 *
 	 * @param string $text The outbound text.
@@ -226,15 +214,29 @@ final class PersonalDataDetector implements ContentDetector {
 	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
 	 */
 	public function find(string $text): array {
-		return array_merge(
-			$this->regex->matches(pattern: self::NINE_DIGITS, text: $text, type: 'bsn', group: 1, accept: $this->isBsn(...)),
-			$this->regex->matches(pattern: self::IBAN, text: $text, type: 'iban', group: 1, accept: self::isIban(...)),
-			$this->regex->matches(pattern: self::EMAIL, text: $text, type: 'email', accept: self::isEmail(...)),
-			$this->regex->matches(pattern: self::PHONE, text: $text, type: 'phone', group: 1, accept: $this->isPhone(...)),
-			$this->regex->matches(pattern: self::POSTCODE, text: $text, type: 'postcode_huisnummer', accept: self::isAddress(...)),
-			$this->regex->matches(pattern: self::DATE, text: $text, type: 'birthdate', accept: $this->isBirthdate(...)),
-		);
+		$hits = [];
+		foreach ($this->rules() as $rule) {
+			$hits[] = $this->regex->matches(rule: $rule, text: $text);
+		}
+
+		return array_merge(...$hits);
 	}//end find()
+
+	/**
+	 * One rule per kind of personal data.
+	 *
+	 * @return list<MatchRule>
+	 */
+	private function rules(): array {
+		return [
+			new MatchRule(pattern: self::NINE_DIGITS, type: 'bsn', group: 1, accept: $this->isBsn(...)),
+			new MatchRule(pattern: self::IBAN, type: 'iban', group: 1, accept: static fn (Candidate $match): bool => self::isIban(raw: $match->value)),
+			new MatchRule(pattern: self::EMAIL, type: 'email', accept: self::isEmail(...)),
+			new MatchRule(pattern: self::PHONE, type: 'phone', group: 1, accept: $this->isPhone(...)),
+			new MatchRule(pattern: self::POSTCODE, type: 'postcode_huisnummer', accept: self::isAddress(...)),
+			new MatchRule(pattern: self::DATE, type: 'birthdate', accept: $this->isBirthdate(...)),
+		];
+	}//end rules()
 
 	/**
 	 * The Dutch 11-proef: the weighted digit sum (9..2, -1) is divisible by 11.
@@ -261,50 +263,74 @@ final class PersonalDataDetector implements ContentDetector {
 	/**
 	 * A 9-digit run that passes the 11-proef and is not a case number, version or identifier.
 	 *
-	 * @param string  $digits The run.
-	 * @param integer $at     Its offset.
-	 * @param string  $text   The whole text.
+	 * @param Candidate $match The run in its text.
 	 *
 	 * @return bool
 	 */
-	private function isBsn(string $digits, int $at, string $text): bool {
-		if (self::elfproef(digits: $digits) === false || count(array_unique(str_split($digits))) === 1) {
+	private function isBsn(Candidate $match): bool {
+		if (self::bsnNumber(digits: $match->value) === false) {
 			return false;
 		}
 
-		$before = strtolower(substr($text, max(0, ($at - 30)), min(30, $at)));
-		if ($this->regex->containsAny(haystack: $before, needles: self::BSN_POSITIVE) === true) {
+		if ($this->regex->containsAny(haystack: $match->before(length: 30), needles: self::BSN_POSITIVE) === true) {
 			return true;
 		}
 
-		$negative = $this->regex->containsAny(haystack: $before, needles: self::BSN_NEGATIVE);
-
-		return $this->bsnShapeHolds(digits: $digits, at: $at, text: $text) && $negative === false;
+		return $this->bsnInPlace(match: $match);
 	}//end isBsn()
+
+	/**
+	 * Without a BSN keyword: the shape holds and no word before it says it is something else.
+	 *
+	 * @param Candidate $match The run in its text.
+	 *
+	 * @return bool
+	 */
+	private function bsnInPlace(Candidate $match): bool {
+		return $this->bsnShapeHolds(match: $match) === true && $this->inNonBsnContext(match: $match) === false;
+	}//end bsnInPlace()
+
+	/**
+	 * Nine digits that pass the 11-proef and are not all the same digit.
+	 *
+	 * @param string $digits The run.
+	 *
+	 * @return bool
+	 */
+	private static function bsnNumber(string $digits): bool {
+		return self::elfproef(digits: $digits) === true && count(array_unique(str_split($digits))) > 1;
+	}//end bsnNumber()
+
+	/**
+	 * Whether a word just before the run says it is something else (tel, kvk, zaak, order).
+	 *
+	 * @param Candidate $match The run in its text.
+	 *
+	 * @return bool
+	 */
+	private function inNonBsnContext(Candidate $match): bool {
+		return $this->regex->containsAny(haystack: $match->before(length: 30), needles: self::BSN_NEGATIVE);
+	}//end inNonBsnContext()
 
 	/**
 	 * Without a BSN keyword: not inside a URL, path or identifier, not glued to letters or
 	 * separators, and not opening with a year.
 	 *
-	 * @param string  $digits The run.
-	 * @param integer $at     Its offset.
-	 * @param string  $text   The whole text.
+	 * @param Candidate $match The run in its text.
 	 *
 	 * @return bool
 	 */
-	private function bsnShapeHolds(string $digits, int $at, string $text): bool {
-		$token = $this->regex->tokenAround(text: $text, start: $at, end: ($at + 9));
-		$prev  = substr($text, max(0, ($at - 1)), min(1, $at));
-		$next  = substr($text, ($at + 9), 2);
-		if ($this->regex->containsAny(haystack: $token, needles: ['://', '@', 'www.', '/', '_']) === true || ctype_alpha($prev) === true) {
+	private function bsnShapeHolds(Candidate $match): bool {
+		if ($this->regex->containsAny(haystack: $match->token(), needles: ['://', '@', 'www.', '/', '_']) === true) {
 			return false;
 		}
 
-		if ($prev !== '' && str_contains('-.,/+:', $prev) === true) {
+		$prev = substr($match->text, max(0, ($match->at - 1)), min(1, $match->at));
+		if (preg_match('/^[a-zA-Z\-.,\/+:]$/', $prev) === 1) {
 			return false;
 		}
 
-		return preg_match('/^[a-zA-Z]|^[-.]\d/', $next) !== 1 && preg_match('/^(?:19|20)\d{2}/', $digits) !== 1;
+		return preg_match('/^[a-zA-Z]|^[-.]\d/', $match->after(length: 2)) !== 1 && preg_match('/^(?:19|20)\d{2}/', $match->value) !== 1;
 	}//end bsnShapeHolds()
 
 	/**
@@ -353,41 +379,48 @@ final class PersonalDataDetector implements ContentDetector {
 	/**
 	 * An address whose top-level domain is not a file extension (`sprite@2x.png`).
 	 *
-	 * @param string $address The candidate.
+	 * @param Candidate $match The candidate.
 	 *
 	 * @return bool
 	 */
-	private static function isEmail(string $address): bool {
-		$tld = strtolower((string) substr((string) strrchr($address, '.'), 1));
+	private static function isEmail(Candidate $match): bool {
+		$tld = strtolower((string) substr((string) strrchr($match->value, '.'), 1));
 
-		return in_array($tld, self::NOT_TLD, true) === false && str_contains($address, '..') === false;
+		return in_array($tld, self::NOT_TLD, true) === false && str_contains($match->value, '..') === false;
 	}//end isEmail()
 
 	/**
 	 * A Dutch phone number that is not a date, version, path or bare digit run.
 	 *
-	 * @param string  $raw  The candidate.
-	 * @param integer $at   Its offset.
-	 * @param string  $text The whole text.
+	 * @param Candidate $match The candidate in its text.
 	 *
 	 * @return bool
 	 */
-	private function isPhone(string $raw, int $at, string $text): bool {
-		$token = $this->regex->tokenAround(text: $text, start: $at, end: ($at + strlen($raw)));
-		if (preg_match('/\d\.\d+\.\d/', $raw) === 1 || preg_match(self::YEAR_TOKEN, $raw) === 1 || preg_match(self::DATE, $raw) === 1) {
+	private function isPhone(Candidate $match): bool {
+		$national = self::nationalPhone(raw: $match->value);
+		if ($national === null || self::dateOrVersion(raw: $match->value) === true) {
 			return false;
 		}
 
-		$national = self::nationalPhone(raw: $raw);
-		$before   = strtolower(substr($text, max(0, ($at - 25)), min(25, $at)));
-		if ($national === null || $this->regex->containsAny(haystack: $token, needles: ['://', 'www.', '/', '_']) === true) {
+		if ($this->regex->containsAny(haystack: $match->token(), needles: ['://', 'www.', '/', '_']) === true) {
 			return false;
 		}
 
-		$negative = $this->regex->containsAny(haystack: $before, needles: self::PHONE_NEGATIVE);
+		$negative = $this->regex->containsAny(haystack: $match->before(length: 25), needles: self::PHONE_NEGATIVE);
 
-		return self::strongPhone(raw: $raw, national: $national) === true && $negative === false;
+		return self::strongPhone(raw: $match->value, national: $national) === true && $negative === false;
 	}//end isPhone()
+
+	/**
+	 * A phone-shaped run that is a dotted version, holds a year, or is a date.
+	 *
+	 * @param string $raw The candidate.
+	 *
+	 * @return bool
+	 */
+	private static function dateOrVersion(string $raw): bool {
+		return preg_match('/\d\.\d+\.\d/', $raw) === 1 || preg_match(self::YEAR_TOKEN, $raw) === 1 || preg_match(self::DATE, $raw) === 1;
+	}//end dateOrVersion()
 
 	/**
 	 * A bare 10-digit run is too weak: a separator, a +31 or 0031 prefix, or an 06 number is needed.
@@ -430,19 +463,17 @@ final class PersonalDataDetector implements ContentDetector {
 	/**
 	 * A postcode with a house number nearby: the combination identifies a person.
 	 *
-	 * @param string  $postcode The candidate.
-	 * @param integer $at       Its offset.
-	 * @param string  $text     The whole text.
+	 * @param Candidate $match The postcode in its text.
 	 *
 	 * @return bool
 	 */
-	private static function isAddress(string $postcode, int $at, string $text): bool {
-		$keyword = str_contains(strtolower(substr($text, max(0, ($at - 20)), min(20, $at))), 'postcode');
-		if ($keyword === false && self::writtenAsPostcode(postcode: $postcode) === false) {
+	private static function isAddress(Candidate $match): bool {
+		$keyword = str_contains($match->before(length: 20), 'postcode');
+		if ($keyword === false && self::writtenAsPostcode(postcode: $match->value) === false) {
 			return false;
 		}
 
-		$around = substr($text, max(0, ($at - 45)), min(45, $at)).' | '.substr($text, ($at + strlen($postcode)), 30);
+		$around = $match->before(length: 45).' | '.$match->after(length: 30);
 
 		return preg_match(self::HOUSE_NUMBER, $around) === 1;
 	}//end isAddress()
@@ -467,14 +498,12 @@ final class PersonalDataDetector implements ContentDetector {
 	/**
 	 * A date within 60 characters of a person-context word (geboren, in dienst per).
 	 *
-	 * @param string  $date The date.
-	 * @param integer $at   Its offset.
-	 * @param string  $text The whole text.
+	 * @param Candidate $match The date in its text.
 	 *
 	 * @return bool
 	 */
-	private function isBirthdate(string $date, int $at, string $text): bool {
-		$window = strtolower(substr($text, max(0, ($at - 60)), (min(60, $at) + strlen($date) + 60)));
+	private function isBirthdate(Candidate $match): bool {
+		$window = $match->before(length: 60).' '.strtolower($match->value.$match->after(length: 60));
 
 		return $this->regex->containsAny(haystack: $window, needles: self::PERSON_CONTEXT);
 	}//end isBirthdate()

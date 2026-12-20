@@ -84,7 +84,7 @@
       "outbound_denylist_entry": {
         "slug": "outbound_denylist_entry",
         "title": "Outbound Denylist Entry",
-        "icon": "ShieldAlertOutline",
+        "icon": "ShieldCheckOutline",
         "version": "1.0.0",
         "summary": "A client or person name that must never leave the instance in a published text",
         "authorization": {

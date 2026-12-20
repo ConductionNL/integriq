@@ -5727,7 +5727,13 @@
         "Check that the credential exists, is inject-only, is allowed for integriq and holds the App id, installation id and private key.": "Controleer of de sleutel bestaat, alleen ingevoegd mag worden, voor integriq is toegestaan en het App-id, het installatie-id en de privésleutel bevat.",
         "Check that the App id belongs to the App whose private key you stored.": "Controleer of het App-id hoort bij de app waarvan je de privésleutel hebt opgeslagen.",
         "Check the installation id and that the App is still installed.": "Controleer het installatie-id en of de app nog geïnstalleerd is.",
-        "Check that the installation is not suspended and that GitHub is reachable from this server.": "Controleer of de installatie niet is opgeschort en of GitHub bereikbaar is vanaf deze server."
+        "Check that the installation is not suspended and that GitHub is reachable from this server.": "Controleer of de installatie niet is opgeschort en of GitHub bereikbaar is vanaf deze server.",
+        "Kind of name": "Soort naam",
+        "Outbound Denylist Entry": "Vermelding op de uitgaande blokkeerlijst",
+        "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.": "De naam van de klant of persoon zoals die in een tekst kan staan; gevonden als heel woord, ongeacht hoofdletters, met willekeurige witruimte tussen de woorden.",
+        "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.": "Of de controle op deze naam let; een inactieve vermelding blijft bewaard, maar houdt een publicatie niet meer tegen.",
+        "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].": "Of de naam een klant (organisatie) of een persoon is; dit wordt het type in [REDACTED:<type>].",
+        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Waarom de naam op de lijst staat, voor de beheerders die de lijst bijhouden; wordt nooit buiten de omgeving getoond."
     },
     "plurals": {}
 }

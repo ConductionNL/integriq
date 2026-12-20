@@ -26,24 +26,12 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
  *
  * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
  */
-final class KeyMaterialDetector implements ContentDetector {
+final class KeyMaterialDetector extends RegexDetector {
 	private const PEM = '/-----BEGIN ([A-Z0-9 ]{1,40})-----.*?(?:-----END \1-----|\z)/s';
 
 	private const SSH = '/\b(?:ssh-(?:rsa|dss|ed25519)|ecdsa-sha2-nistp(?:256|384|521)|sk-ssh-ed25519@openssh\.com)\s+AAAA[A-Za-z0-9+\/]{40,}={0,3}/';
 
 	private const DER = '/(?<![A-Za-z0-9+\/])MI[A-Za-z0-9+\/]{150,}={0,2}/';
-
-	/**
-	 * A detector.
-	 *
-	 * @param RegexHits $regex Turns pattern matches into hits.
-	 *
-	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
-	 */
-	public function __construct(
-		private readonly RegexHits $regex=new RegexHits(),
-	) {
-	}//end __construct()
 
 	/**
 	 * The key material in a text.
@@ -61,9 +49,9 @@ final class KeyMaterialDetector implements ContentDetector {
 			$hits[] = new ContentHit(type: self::pemType(label: $match[1][0]), start: $match[0][1], end: ($match[0][1] + strlen($match[0][0])));
 		}
 
-		$ssh = $this->regex->matches(pattern: self::SSH, text: $text, type: 'ssh_key');
+		$ssh = $this->regex->matches(rule: new MatchRule(pattern: self::SSH, type: 'ssh_key'), text: $text);
 
-		return array_merge($hits, $ssh, $this->regex->matches(pattern: self::DER, text: $text, type: 'der_blob'));
+		return array_merge($hits, $ssh, $this->regex->matches(rule: new MatchRule(pattern: self::DER, type: 'der_blob'), text: $text));
 	}//end find()
 
 	/**

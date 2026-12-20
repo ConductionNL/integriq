@@ -42,6 +42,31 @@ final class PublishCaseMapper {
 	public const TAG_PREFIX = 'publicatie:';
 
 	/**
+	 * A mapper; the definition ids are set per run with withDefinitions().
+	 *
+	 * @param array<string, string> $definitions The property definition ids by name.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function __construct(
+		private readonly array $definitions=[],
+	) {
+	}//end __construct()
+
+	/**
+	 * This mapper with the configuration's property definition ids, written beside each entry.
+	 *
+	 * @param array<string, string> $definitions The property definition ids by name.
+	 *
+	 * @return self
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function withDefinitions(array $definitions): self {
+		return new self(definitions: $definitions);
+	}//end withDefinitions()
+
+	/**
 	 * The candidate a stored case makes.
 	 *
 	 * @param array<string, mixed>                                  $case  The case object (id, title, description, externalReference, properties).
@@ -74,20 +99,19 @@ final class PublishCaseMapper {
 	 *
 	 * @param array<string, mixed> $case    The stored case.
 	 * @param array<string, mixed> $outcome One outcome of CasePublisher.
-	 * @param array<string, string> $definitions The property definition ids by name.
 	 *
 	 * @return array<string, mixed> The fields to write over the case; empty for none.
 	 *
 	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
-	public function fieldsFor(array $case, array $outcome, array $definitions=[]): array {
+	public function fieldsFor(array $case, array $outcome): array {
 		$entries = self::entriesFor(outcome: $outcome);
 		if ($entries === []) {
 			return [];
 		}
 
 		$fields = [
-			'properties' => self::merged(current: ($case['properties'] ?? []), entries: $entries, definitions: $definitions),
+			'properties' => $this->merged(current: ($case['properties'] ?? []), entries: $entries),
 			'tags'       => self::tagged(tags: ($case['tags'] ?? []), status: (string) $entries['publicatieStatus']),
 		];
 		if (($outcome['outcome'] ?? null) === CasePublisher::PUBLISHED) {
@@ -114,6 +138,17 @@ final class PublishCaseMapper {
 			return [];
 		}
 
+		return self::publishedEntries(outcome: $outcome);
+	}//end entriesFor()
+
+	/**
+	 * The entries of a published case: the status and the new issue's link.
+	 *
+	 * @param array<string, mixed> $outcome The published outcome.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function publishedEntries(array $outcome): array {
 		return [
 			'publicatieStatus' => self::PUBLISHED,
 			'repository'       => (string) $outcome['repository'],
@@ -121,36 +156,60 @@ final class PublishCaseMapper {
 			'issueUrl'         => (string) $outcome['url'],
 			'trackerStatus'    => 'open',
 		];
-	}//end entriesFor()
+	}//end publishedEntries()
 
 	/**
 	 * The current entries with the named ones replaced, each with its definition id when known.
 	 *
-	 * @param mixed                 $current     The case's current entries.
-	 * @param array<string, mixed>  $entries     The new values by name.
-	 * @param array<string, string> $definitions The property definition ids by name.
+	 * @param mixed                $current The case's current entries.
+	 * @param array<string, mixed> $entries The new values by name.
 	 *
 	 * @return list<array<string, mixed>>
 	 */
-	private static function merged(mixed $current, array $entries, array $definitions): array {
-		$kept = [];
-		foreach ((array) $current as $entry) {
-			if (is_array($entry) === true && array_key_exists((string) ($entry['name'] ?? ''), $entries) === false) {
-				$kept[] = $entry;
-			}
-		}
-
+	private function merged(mixed $current, array $entries): array {
+		$kept = self::without(current: $current, names: $entries);
 		foreach ($entries as $name => $value) {
-			$entry = ['name' => $name, 'value' => $value];
-			if (isset($definitions[$name]) === true) {
-				$entry = ['propertyDefinition' => $definitions[$name]] + $entry;
-			}
-
-			$kept[] = $entry;
+			$kept[] = $this->entry(name: (string) $name, value: $value);
 		}
 
 		return $kept;
 	}//end merged()
+
+	/**
+	 * The current entries, minus the ones about to be replaced.
+	 *
+	 * @param mixed                $current The case's current entries.
+	 * @param array<string, mixed> $names   The names being replaced, as keys.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function without(mixed $current, array $names): array {
+		$kept = [];
+		foreach ((array) $current as $entry) {
+			if (is_array($entry) === true && array_key_exists((string) ($entry['name'] ?? ''), $names) === false) {
+				$kept[] = $entry;
+			}
+		}
+
+		return $kept;
+	}//end without()
+
+	/**
+	 * One entry, with its property definition id when the configuration names one.
+	 *
+	 * @param string $name  The property name.
+	 * @param mixed  $value The value.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function entry(string $name, mixed $value): array {
+		$entry = ['name' => $name, 'value' => $value];
+		if (isset($this->definitions[$name]) === true) {
+			return ['propertyDefinition' => $this->definitions[$name]] + $entry;
+		}
+
+		return $entry;
+	}//end entry()
 
 	/**
 	 * The case's tags with its publication tag set to the status: one `publicatie:<status>` tag,
@@ -198,21 +257,32 @@ final class PublishCaseMapper {
 	 * @return array{title: string, body: string}|null
 	 */
 	private static function approved(array $values): ?array {
-		$proposal = ($values['publicatieVoorstel'] ?? null);
-		if (is_string($proposal) === true) {
-			$proposal = json_decode($proposal, true);
-		}
-
-		if (($values['publicatieGoedgekeurd'] ?? false) !== true || is_array($proposal) === false) {
+		$proposal = self::proposal(value: ($values['publicatieVoorstel'] ?? null));
+		if (($values['publicatieGoedgekeurd'] ?? false) !== true || $proposal === null) {
 			return null;
 		}
 
-		if (is_string($proposal['title'] ?? null) === false || is_string($proposal['body'] ?? null) === false) {
-			return null;
-		}
-
-		return ['title' => $proposal['title'], 'body' => $proposal['body']];
+		return $proposal;
 	}//end approved()
+
+	/**
+	 * A stored proposal (an array or its JSON) with a title and a body, or null.
+	 *
+	 * @param mixed $value The entry value.
+	 *
+	 * @return array{title: string, body: string}|null
+	 */
+	private static function proposal(mixed $value): ?array {
+		if (is_string($value) === true) {
+			$value = json_decode($value, true);
+		}
+
+		if (is_string($value['title'] ?? null) === false || is_string($value['body'] ?? null) === false) {
+			return null;
+		}
+
+		return ['title' => $value['title'], 'body' => $value['body']];
+	}//end proposal()
 
 	/**
 	 * Labels from an array or the JSON list the sync stores.
