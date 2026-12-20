@@ -25,7 +25,9 @@ use InvalidArgumentException;
 /**
  * The manifest GitHub creates an App from (REQ-GHA-005): the permissions and events every consumer
  * in GitHubAppPermissions::CONSUMERS needs, a private App, and absolute integriq URLs for the
- * redirect, setup and webhook. A webhook URL GitHub cannot reach is created inactive.
+ * redirect, setup and webhook. GitHub refuses a hook URL it cannot reach, even an inactive one, so for
+ * such an instance the manifest carries no webhook and no events; they are added in the App settings once
+ * the instance is public.
  *
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
  *
@@ -50,19 +52,22 @@ final class GitHubAppManifest {
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
 	 */
 	public static function build(string $name, GitHubAppManifestUrls $urls): array {
-		$needs = self::needs();
-
-		return [
+		$needs    = self::needs();
+		$manifest = [
 			'name'                => self::name(name: $name),
 			'url'                 => $urls->homepage,
-			'hook_attributes'     => ['url' => $urls->webhook, 'active' => self::isPublic(url: $urls->webhook)],
 			'redirect_url'        => $urls->redirect,
 			'setup_url'           => $urls->setup,
 			'setup_on_update'     => true,
 			'public'              => false,
 			'default_permissions' => $needs['permissions'],
-			'default_events'      => $needs['events'],
 		];
+		if (self::isPublic(url: $urls->webhook) === true) {
+			$manifest['hook_attributes'] = ['url' => $urls->webhook, 'active' => true];
+			$manifest['default_events']  = $needs['events'];
+		}
+
+		return $manifest;
 	}//end build()
 
 	/**

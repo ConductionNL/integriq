@@ -38,7 +38,7 @@ final class GitHubAppCredentialWrite {
 	public function __construct(
 		public readonly string $userId,
 		public readonly string $target,
-		public readonly array $secret,
+		#[\SensitiveParameter] public readonly array $secret,
 	) {
 	}//end __construct()
 

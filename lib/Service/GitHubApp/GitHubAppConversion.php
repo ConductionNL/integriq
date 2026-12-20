@@ -62,6 +62,22 @@ final class GitHubAppConversion {
 	}//end fetch()
 
 	/**
+	 * The message when GitHub created the App but integriq could not store it: name the App and the way back.
+	 *
+	 * @param string $slug   The App's slug on GitHub.
+	 * @param string $reason Why storing failed (never a secret).
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
+	 */
+	public static function recovery(string $slug, string $reason): string {
+		return 'GitHub created the App "'.$slug.'", but integriq could not store it: '.$reason
+			.' To recover, open https://github.com/settings/apps/'.$slug.' (or the organisation\'s App settings), generate a private key and set a webhook secret,'
+			.' install the App, then connect it under "I already have an App". Or delete the App on GitHub and start again.';
+	}//end recovery()
+
+	/**
 	 * The code GitHub handed back, when it has the shape of one.
 	 *
 	 * @param mixed $code The code.

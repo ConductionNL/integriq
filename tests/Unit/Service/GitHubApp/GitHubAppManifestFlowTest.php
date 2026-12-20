@@ -77,7 +77,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$this->assertSame(expected: ['issues' => 'write', 'metadata' => 'read'], actual: $manifest['default_permissions']);
 		$this->assertSame(expected: ['issues', 'issue_comment', 'label'], actual: $manifest['default_events']);
 		$this->assertFalse(condition: $manifest['public']);
-		$this->assertTrue(condition: $manifest['hook_attributes']['active']);
+		$this->assertSame(expected: ['url' => 'https://cloud.example.org/apps/integriq/api/issue-tracker/github/webhook', 'active' => true], actual: $manifest['hook_attributes']);
 		$this->assertStringEndsWith(suffix: '/apps/integriq/api/github-app/manifest/callback', string: $manifest['redirect_url']);
 		$this->assertStringEndsWith(suffix: '/apps/integriq/api/github-app/manifest/installed', string: $manifest['setup_url']);
 	}//end testTheManifestIsBuiltFromTheConsumers()
@@ -94,7 +94,10 @@ final class GitHubAppManifestFlowTest extends TestCase {
 
 		$this->assertTrue(condition: GitHubAppManifest::isPublic(url: 'https://cloud.conduction.nl/apps/integriq'));
 		$manifest = GitHubAppManifest::build(name: 'x', urls: new GitHubAppManifestUrls(homepage: 'http://localhost:8080/', webhook: 'http://localhost:8080/w', redirect: 'r', setup: 's'));
-		$this->assertFalse(condition: $manifest['hook_attributes']['active']);
+		// GitHub refuses a localhost hook URL even when inactive: no webhook and no events at all.
+		$this->assertArrayNotHasKey(key: 'hook_attributes', array: $manifest);
+		$this->assertArrayNotHasKey(key: 'default_events', array: $manifest);
+		$this->assertSame(expected: ['issues' => 'write', 'metadata' => 'read'], actual: $manifest['default_permissions']);
 	}//end testANonPublicInstanceGetsAnInactiveWebhook()
 
 	/**
@@ -156,7 +159,8 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$this->assertSame(expected: 'client-secret-fixture', actual: $secret['clientSecret']);
 
 		$facts = $flow->facts();
-		$this->assertSame(expected: ['credentialId', 'appId', 'slug', 'name', 'owner', 'installationId'], actual: array_keys($facts));
+		$this->assertSame(expected: ['credentialId', 'appId', 'slug', 'name', 'owner', 'installationId', 'webhookWired'], actual: array_keys($facts));
+		$this->assertSame(expected: 'cred-1', actual: json_decode($this->values['a:integriq:issue_tracker_sync'] ?? '{}', true)['credentialId'] ?? null);
 		$this->assertSame(expected: 'cred-1', actual: $facts['credentialId']);
 		$this->assertSame(expected: 'example-org', actual: $facts['owner']);
 		$stored = implode(' ', $this->values);
@@ -168,6 +172,26 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$this->expectException(RuntimeException::class);
 		$flow->convert(userId: 'admin', query: ['code' => 'code123', 'state' => $query['state']]);
 	}//end testStartIssuesANonceTheCallbackAccepts()
+
+	/**
+	 * When the broker refuses after GitHub created the App, the message names the App and the way back.
+	 *
+	 * @return void
+	 */
+	public function testAFailedStoreAfterTheConversionNamesTheRecovery(): void {
+		$flow  = $this->flow(http: $this->conversionAnswer());
+		$state = $this->nonce()->issue(userId: 'refused-admin', now: time());
+		try {
+			$flow->convert(userId: 'refused-admin', query: ['code' => 'code123', 'state' => $state]);
+			$this->fail('A refused store must throw.');
+		} catch (RuntimeException $exception) {
+			$this->assertStringContainsString(needle: 'GitHub created the App "example-integriq"', haystack: $exception->getMessage());
+			$this->assertStringContainsString(needle: 'I already have an App', haystack: $exception->getMessage());
+			$this->assertStringNotContainsString(needle: 'whsec-fixture', haystack: $exception->getMessage());
+		}
+
+		$this->assertSame(expected: [], actual: $flow->facts());
+	}//end testAFailedStoreAfterTheConversionNamesTheRecovery()
 
 	/**
 	 * A missing state is refused before GitHub is called.
@@ -280,6 +304,10 @@ final class GitHubAppManifestFlowTest extends TestCase {
 			 * @return object
 			 */
 			public function mint(string $name, string $provider, string $owner, array $apps, string $secret, string $scope, ?string $organisation): object {
+				if ($owner === 'refused-admin') {
+					throw new RuntimeException('refused');
+				}
+
 				$this->minted[] = ['name' => $name, 'provider' => $provider, 'owner' => $owner, 'apps' => $apps, 'secret' => $secret, 'scope' => $scope];
 
 				return new class {

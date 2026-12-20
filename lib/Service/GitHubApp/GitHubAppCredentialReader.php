@@ -48,7 +48,9 @@ final class GitHubAppCredentialReader {
 	}//end __construct()
 
 	/**
-	 * Read and decode the credential.
+	 * Read and decode the credential. Every background job (poll, write-back, case publish) reads the App
+	 * through here: this is the seam that switches to OpenRegister's sessionless system-operation resolve
+	 * once lane or-sessionless-inject-resolve lands; today it resolves as the current session.
 	 *
 	 * @param string $credentialId The broker credential id.
 	 *

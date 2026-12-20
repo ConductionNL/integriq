@@ -5579,7 +5579,7 @@ OC.L10N.register(
         "Installation id": "Installatie-id",
         "Webhook secret (optional)": "Webhookgeheim (optioneel)",
         "Private key (.pem file)": "Privésleutel (.pem-bestand)",
-        "Webhooks need a public URL. The App is created with its webhook switched off; polling still works.": "Webhooks hebben een openbare URL nodig. De App wordt aangemaakt met de webhook uitgeschakeld; ophalen via polling werkt wel.",
+        "Webhooks need a public URL. The App is created without a webhook and without events; polling still works. Add them in the App settings on GitHub once this instance is public.": "Webhooks hebben een openbare URL nodig. De App wordt aangemaakt zonder webhook en zonder events; ophalen via polling werkt wel. Voeg ze toe in de App-instellingen op GitHub zodra deze instantie openbaar is.",
         "The App could not be saved.": "De App kon niet worden opgeslagen.",
         "The GitHub App is created and installed.": "De GitHub App is aangemaakt en geïnstalleerd.",
         "The GitHub App is installed, but the connection test failed. Run the test below to see which step.": "De GitHub App is geïnstalleerd, maar de verbindingstest is mislukt. Voer de test hieronder uit om te zien bij welke stap.",

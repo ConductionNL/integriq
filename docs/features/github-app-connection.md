@@ -14,6 +14,11 @@ when a colleague leaves. integriq refuses a personal access token outright.
 This is the route to take. integriq creates the App for you, so you do not
 copy any value by hand.
 
+Before you start on a cloud instance, check two things: integriq is installed
+there, and OpenRegister is version 2.2.0-beta.1 or newer (it holds the App's
+key). If the credential broker cannot store an App, integriq says so before
+anything is created on GitHub.
+
 1. In Nextcloud, open **Administration settings**, **integriq**, tab
    **Connections**, section **GitHub App connection**.
 2. Under **Who owns the App**, pick **A GitHub organisation** and type its
@@ -26,12 +31,20 @@ copy any value by hand.
    already filled in. Click **Create GitHub App** there too.
 5. GitHub sends you back to integriq, which stores the private key, the
    webhook secret and the client secret straight in the OpenRegister
-   credential broker. You never see them. integriq then opens the App's
-   **Install** page in GitHub.
-6. Choose **Only select repositories**, pick the repositories integriq may
-   touch, and click **Install**.
+   credential broker. You never see them. It also puts the webhook secret on
+   the `github-issues-webhook` connection (replacing a secret set there by
+   hand, keeping its account), and points the issue sync at the new App when
+   no App was chosen for it yet. integriq then opens the App's **Install** page
+   in GitHub.
+6. Choose **Only select repositories** and pick the repositories integriq may
+   touch, or choose **All repositories** if integriq may touch every
+   repository of the owner. Click **Install**.
 7. GitHub sends you back to the Connections tab. integriq records the
-   installation and runs the connection test. A green note means you are done.
+   installation and runs the connection test. A green note means the App, its
+   key and the installation work for you, right now. Until OpenRegister lets
+   background jobs read the key without a signed-in user, the scheduled issue
+   sync on a cloud instance may still fail to read it; check the sync's
+   journal after its first run.
 
 Good to know:
 
@@ -39,9 +52,18 @@ Good to know:
   the administrator who pressed the button. A stale or someone else's start
   is refused with "Start again with Create GitHub App".
 - If your Nextcloud is not reachable from the internet (`localhost`, a private
-  address or a `.local` name), the App is created with its webhook switched
-  off. integriq says so. Creating, installing and polling still work; turn the
-  webhook on in GitHub once the instance has a public address.
+  address or a `.local` name), the App is created **without a webhook and
+  without events**: GitHub refuses a webhook address it cannot reach, even a
+  switched-off one. integriq says so. Creating, installing and polling still
+  work. Once the instance has a public address, open the App's settings on
+  GitHub, tick **Active** under **Webhook**, set the webhook URL (see step 1.6
+  below) and a webhook secret, subscribe to the events **Issues**, **Issue
+  comment** and **Label**, and put the same secret on the
+  `github-issues-webhook` connection (step 3.4).
+- If GitHub created the App but integriq could not store it, the message
+  names the App. Open the App's settings on GitHub, generate a private key and
+  set a webhook secret, install it, and connect it under **I already have an
+  App**. Or delete the App on GitHub and start again.
 - Every address GitHub sends your browser to is an integriq address, never
   the root of your Nextcloud, so it does not matter which app your Nextcloud
   opens by default. If you are logged out on the way back, Nextcloud asks you
@@ -132,7 +154,9 @@ value encrypted and never shows it again, not in the API and not in a log.
      credential** (stored as `credentialId` in app config
      `issue_tracker_sync`).
 4. Put the same webhook secret on the consumer that verifies the feature's
-   webhook. For the issue-tracker sync that is integriq's
+   webhook. (An App made with the quick route had its secret put there for
+   you, and that secret cannot be copied out of the broker. To set one by
+   hand, set a new secret in the App's settings on GitHub first.) For the issue-tracker sync that is integriq's
    `github-issues-webhook` consumer, signature scheme `github`, header
    `X-Hub-Signature-256`. integriq refuses unsigned or wrongly signed
    deliveries.
