@@ -613,6 +613,7 @@ The integriq admin settings MUST list every webhook in `WebhookProfiles`, with w
 - GIVEN a webhook whose schema the account may not create in
 - WHEN an administrator chooses that account
 - THEN the save is refused with a field error naming the missing right
+- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testUnusableAccountsAreRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A consumer can authenticate by Open Formulieren webhook signature (REQ-CON-OF-001)
 

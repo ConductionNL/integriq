@@ -177,10 +177,12 @@ The connector MUST poll or receive webhooks for besluit updates from the configu
 #### Scenario: Poll finds no besluit yet
 - **WHEN** the poll finds no besluit yet (vergadering has not occurred) and polling runs
 - **THEN** the sync record remains "synced" and the poll continues at the next interval
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPollDecisionsLeavesASyncedRecordWithoutBesluit` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: RIS API unavailable during poll
 - **WHEN** the RIS API is temporarily unavailable during polling and the poll encounters an HTTP 503
 - **THEN** a CallLog error is recorded and the poll retries at the next scheduled interval
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testPollDecisionsSurvivesAnUnavailableRis` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Sync Audit Trail (REQ-RIS-033)
 

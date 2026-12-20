@@ -126,6 +126,27 @@ class IntakeWebhooksConsumerTest extends TestCase {
 	}//end testAVerdictAccountWithoutCreateAnswers503()
 
 	/**
+	 * A form-submission account that left the intake group (no create right) answers 503 and writes nothing.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/intake-access/spec.md#requirement-intake-messages-and-verdicts-are-open-to-the-intake-account-the-handlers-and-administrators-only-req-iac-002
+	 */
+	public function testAFormSubmissionAccountWithoutCreateAnswers503(): void {
+		$this->addAccount(uid: 'channel-intake', grants: ['read']);
+		$this->addWebhookConsumer(profile: WebhookProfiles::intakeChannel(channelId: 'form-submission'), userId: 'channel-intake');
+		$body = '{"submissionId":"s-2","formId":"melding","data":{"omschrijving":"Losse tegel"},'
+			. '"submitter":{"bsn":"999999990","name":"Test","email":"t@example.invalid"},"summary":"Losse tegel"}';
+
+		$response = $this->channelsController(body: $body, signature: $this->signWebhook($body))->inbound(channel: 'form-submission');
+
+		$this->assertSame(Http::STATUS_SERVICE_UNAVAILABLE, $response->getStatus());
+		$this->assertSame('intakeformsubmission_account_lacks_rights', $response->getData()['error']);
+		$this->assertSame([], $this->worldWrites);
+
+	}//end testAFormSubmissionAccountWithoutCreateAnswers503()
+
+	/**
 	 * A signed form submission without a session is stored as the channel connection's account.
 	 *
 	 * @return void

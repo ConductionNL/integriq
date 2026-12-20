@@ -14,6 +14,7 @@ Intake messages and verdicts hold what citizens send in, so only the account tha
 - GIVEN an account in none of the four groups that is not an administrator
 - WHEN it reads, creates or updates an `intake_message` or a `verdict` through the OpenRegister API
 - THEN every request is refused
+- @e2e exclude covered by `tests/Unit/Settings/IntakeRecordAuthorizationTest.php::testTheRegisterCarriesTheBlock` (phpunit; the intake_message and verdict blocks grant create to the intake group, read to the handlers, update to both, delete to nobody, which OpenRegister enforces); backend behaviour with no browser surface
 
 #### Scenario: A handler reads and updates
 
@@ -21,6 +22,7 @@ Intake messages and verdicts hold what citizens send in, so only the account tha
 - WHEN it reads and updates an intake message and a verdict
 - THEN both succeed
 - AND it cannot create either
+- @e2e exclude covered by `tests/Unit/Settings/IntakeRecordAuthorizationTest.php::testTheRegisterCarriesTheBlock` (phpunit; the intake_message and verdict blocks grant create to the intake group, read to the handlers, update to both, delete to nobody, which OpenRegister enforces); backend behaviour with no browser surface
 
 #### Scenario: The chosen account joins the intake group
 
@@ -29,6 +31,7 @@ Intake messages and verdicts hold what citizens send in, so only the account tha
 - THEN the save succeeds and the account is a member of `intakekanalen-intake`
 - AND a signed delivery is stored as that account
 - AND once the account is removed from the group a delivery answers 503
+- @e2e exclude covered by `tests/Unit/Controller/WebhookConnectionsSettingsControllerTest.php::testAChosenAccountJoinsTheIntakeGroupOfItsSchema`, `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testASignedFormSubmissionIsStoredAsTheConnectionsAccount` and `tests/Unit/Controller/IntakeWebhooksConsumerTest.php::testAFormSubmissionAccountWithoutCreateAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An upgraded instance keeps its webhook accounts
 
