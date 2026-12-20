@@ -98,6 +98,7 @@ MUST no longer be read.
 - **GIVEN** a registration and a signed-in user outside the admin group
 - **WHEN** that user requests the `idpRegistration` objects through the OpenRegister API
 - **THEN** no registration SHALL be returned
+- @e2e exclude covered by `tests/Unit/Settings/IdpRegistrationFragmentTest.php::testOnlyAdministrators` (phpunit); the schema's read authorization is admin only, which OpenRegister enforces on every object API read
 
 ### Requirement: Every SP is published at its own metadata URL (REQ-IDPC-003)
 
