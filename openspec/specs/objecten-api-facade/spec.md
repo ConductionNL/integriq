@@ -107,11 +107,13 @@ through `notificaties-api-connector` in the standard notification body.
 - GIVEN a configured `objecten` kanaal
 - WHEN a consumer creates an object
 - THEN a notification for that object is published on the kanaal
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenWriteTest.php::testAWriteIsAnnouncedOnTheObjectenKanaal` (phpunit); a consumer's create is announced exactly once on the objecten kanaal with actie create and kenmerk objectType of the object; ObjectenWiringTest::testACreateIsWrittenAsThePrincipalAndAnnounced pins the same through the controller
 
 #### Scenario: the audit trail records the token's principal
 - GIVEN a consumer writing with a configured token
 - WHEN the object is created
 - THEN the OpenRegister audit entry names the token's principal, not an anonymous caller
+- @e2e exclude covered by `tests/Unit/Controller/ObjectenApiControllerTest.php::testACreateIsAttributedToTheTokensPrincipal` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A token carries a permission per objecttype (REQ-OAF-005)
 
@@ -138,6 +140,7 @@ and field-level rules MUST still apply.
 - GIVEN a request with no `Authorization` header
 - WHEN it reaches any route of either API
 - THEN the response is 401 and no register is read
+- @e2e exclude covered by `tests/Unit/Controller/ObjectenApiControllerTest.php::testEveryRouteRefusesAnUnauthenticatedCaller` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the key never appears anywhere readable
 - GIVEN a configured token, whose key is resolved through the credential broker
@@ -161,6 +164,7 @@ be throttled under ADR-082.
 - WHEN a consumer reads the objecttype
 - THEN `dataClassification` is `intern` and `namePlural` is the declared one; a declaration naming neither is served as `open` under its `name`
 - AND a classification outside `open`, `intern`, `confidential`, `strictly_confidential` refuses the declaration with its reason instead of publishing it as `open`
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjecttypeDataClassificationTest.php::testTheDeclaredClassificationIsServed`, `tests/Unit/Service/Objecten/ObjecttypeDataClassificationTest.php::testNoClassificationIsServedAsOpen` and `tests/Unit/Service/Objecten/ObjecttypeDataClassificationTest.php::testAnUnknownClassificationIsRefused` (phpunit); intern and the declared namePlural are served, a bare declaration is open under its name, an unknown classification is refused with a reason naming the allowed values
 
 #### Scenario: a burst is throttled
 - GIVEN a token making more requests than the configured rate allows

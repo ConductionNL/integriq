@@ -278,6 +278,7 @@ describe('job descriptors — request routing and locked force', () => {
 describe('job status classification', () => {
 	const { status } = getRunDescriptor('job', 'run')
 
+	// @spec openspec/specs/app-shell-and-logs-ui/spec.md#scenario-a-job-that-did-not-run-is-not-reported-as-having-run
 	it('reports a literal null body as "nothing ran", not as success', () => {
 		// job-scheduling REQ-002: a job that is not due and not forced answers
 		// with literal JSON null. The old toast called that a successful trigger.
@@ -389,6 +390,7 @@ describe('deletion guard reporting', () => {
 		)
 	})
 
+	// @spec openspec/specs/app-shell-and-logs-ui/spec.md#scenario-a-guarded-cleanup-pass-is-explained-not-hidden-behind-deleted-0
 	it('explains a tripped ratio guard ahead of the counters, with its figures', () => {
 		const sections = descriptor.sections(
 			withGuard({

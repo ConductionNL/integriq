@@ -33,6 +33,7 @@ refuse to save a document that does not parse for its kind.
 - WHEN they save
 - THEN the save is refused with the parser's message and nothing is stored
 - e2e: tests/e2e/message-schema-validation.spec.ts
+- @e2e exclude covered by `tests/Unit/EventListener/MessageSchemaDocumentListenerTest.php::testABrokenXsdIsRefusedWithTheParserMessage` (phpunit); the save event is stopped with 400 and the parser's message
 
 ### Requirement: An endpoint validates its request and its proxied answer (REQ-MSV-002)
 
@@ -48,6 +49,7 @@ and the errors MUST be written to the call log.
 - GIVEN an endpoint in mode `refuse` whose request schema requires `bsn`
 - WHEN a consumer posts a body without `bsn`
 - THEN the answer is 400, the problem body names the path `/bsn`, and the target is not called
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testARequestMissingARequiredFieldIsRefusedAndNotDispatched` (phpunit); 400 problem+json naming /bsn; the call service is never called
 
 #### Scenario: record mode lets it through and writes the error
 - GIVEN the same endpoint in mode `record`
@@ -59,6 +61,7 @@ and the errors MUST be written to the call log.
 - GIVEN an endpoint whose request schema is an OpenAPI description with operation `createZaak`
 - WHEN a consumer posts a body whose `startdatum` is not a date
 - THEN in mode `refuse` the answer is 400 naming `/startdatum`
+- @e2e exclude covered by `tests/Unit/Service/MessageValidation/MessageValidationServiceTest.php::testAnOpenApiOperationRefusesABodyWhoseDateIsNotADate` and `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testARequestMissingARequiredFieldIsRefusedAndNotDispatched` (phpunit); the createZaak operation's request schema refuses a startdatum that is not a date at /startdatum, and an endpoint in mode refuse answers a refused body 400 listing the paths
 
 ### Requirement: A synchronization validates source objects and target bodies (REQ-MSV-003)
 
@@ -75,6 +78,7 @@ MUST continue.
 - WHEN it runs
 - THEN nine objects are written, one is in the dead-letter list with the validation error, and the log says so
 - e2e: tests/e2e/message-schema-validation.spec.ts
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMessageValidationTest.php::testOneBadSourceObjectIsDeadLetteredAndTheOtherNineAreWritten` (phpunit); mode refuse over ten people, p4 without geslachtsnaam: nine are mapped and created, p4 is dead-lettered with the error naming geslachtsnaam and the message schema, and the saved run log counts one invalid object
 
 #### Scenario: an invalid outbound body is not sent
 - GIVEN a synchronization in mode `refuse` whose target schema is an XSD

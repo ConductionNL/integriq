@@ -143,6 +143,7 @@ than what it would have done.
   passes through the options step rather than firing straight away
 - AND that offer is withheld for the `incremental_mode` and `fetch_incomplete`
   guards, which `forceDeletion` cannot override
+- @e2e exclude covered by `tests/vitest/runTargets.spec.js::explains a tripped ratio guard ahead of the counters, with its figures` (vitest); a run whose deletionGuard tripped on the ratio renders the deletionGuard warning section FIRST, ahead of the counters, with candidate count 15 / 100, share 15% and threshold 10%
 
 #### Scenario: a job that did not run is not reported as having run
 
@@ -150,6 +151,7 @@ than what it would have done.
 - **WHEN** the endpoint answers with literal JSON `null` (`job-scheduling`
   REQ-002)
 - **THEN** the modal reports that nothing was executed and why
+- @e2e exclude covered by `tests/vitest/runTargets.spec.js::reports a literal null body as "nothing ran", not as success` (vitest); the job run descriptor classifies a literal null answer as a warning whose text says Nothing was executed, not as a success
 
 #### Scenario: the job force-run action does not claim to be a dry run
 

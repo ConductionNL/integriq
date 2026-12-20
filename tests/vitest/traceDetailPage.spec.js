@@ -60,6 +60,19 @@ vi.mock('@nextcloud/vue', async () => {
 	}
 })
 
+vi.mock('@/modals/SaveTestCaseModal.vue', async () => {
+	const { defineComponent, h } = await import('vue')
+	return {
+		__esModule: true,
+		default: defineComponent({
+			name: 'SaveTestCaseModal',
+			props: ['open', 'traceId', 'steps'],
+			emits: ['close'],
+			render: () => h('div', { class: 'save-case-modal' }),
+		}),
+	}
+})
+
 const TRACE_URL = '/index.php/apps/integriq/api/execution-traces/t-7'
 const REPLAY_URL = `${TRACE_URL}/replay`
 
@@ -319,4 +332,34 @@ describe('TraceDetailPage', () => {
 			expect(wrapper.vm.busy).toBe(false)
 		})
 	}
+
+	it('opens Save as test case for a trace with a recordable step and closes it again', async () => {
+		http.get.mockResolvedValue({
+			data: { ...TRACE, steps: [{ id: 's1', name: 'map', type: 'mapping' }] },
+		})
+		const { wrapper } = await mountPage()
+		expect(wrapper.find('.save-case-modal').exists()).toBe(false)
+
+		await button(wrapper, 'Save as test case').trigger('click')
+		await flushPromises()
+		await vi.waitFor(() =>
+			expect(
+				wrapper.findComponent({ name: 'SaveTestCaseModal' }).exists(),
+			).toBe(true),
+		)
+		const modal = wrapper.findComponent({ name: 'SaveTestCaseModal' })
+		expect(modal.props('traceId')).toBe('t-7')
+
+		modal.vm.$emit('close')
+		await flushPromises()
+		expect(wrapper.findComponent({ name: 'SaveTestCaseModal' }).exists()).toBe(
+			false,
+		)
+	})
+
+	it('offers no Save as test case when no step can be recorded', async () => {
+		http.get.mockResolvedValue({ data: TRACE })
+		const { wrapper } = await mountPage()
+		expect(button(wrapper, 'Save as test case')).toBeUndefined()
+	})
 })

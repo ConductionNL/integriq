@@ -114,6 +114,8 @@ class DeliveryPackageBuildListenerTest extends TestCase {
 	 * GIVEN a draft package that references an unsealed version WHEN it is
 	 * built THEN it is saved refused, with an error naming the version.
 	 *
+	 * @spec openspec/changes/publication-regime-mappings-from-decidiq/specs/woo-index-mapping/spec.md#scenario-a-package-without-a-sealed-version-is-refused
+	 *
 	 * @return void
 	 */
 	public function testAnUnsealedVersionRefusesTheBuild(): void {

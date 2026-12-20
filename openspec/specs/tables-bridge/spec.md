@@ -27,6 +27,7 @@ contract's `targetId` exactly like every other target type.
 - **AND** 3 `SynchronizationContract`s are persisted, each with `originId`
   set to the source object's id and `targetId` set to the Tables row id
   returned by the create call
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAFirstRunCreatesOneRowPerObjectAndRecordsItsRowId` (phpunit); three source objects through synchronizeContract() on an api -> nextcloud-table synchronization: three creates (no existing row id), three contracts saved to OpenRegister mapping inv-1/2/3 to the row ids the create returned
 
 #### Scenario: re-sync updates only changed rows
 
@@ -38,6 +39,7 @@ contract's `targetId` exactly like every other target type.
   Tables API
 - **AND** the other rows receive no write call, and their contracts'
   `targetHash` is unchanged
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAReRunWritesOnlyTheChangedRow` (phpunit); the second run with one changed object writes only that row as an update of its row id; the two unchanged contracts skip with targetHash and targetId as before and are not saved
 
 #### Scenario: title-keyed column mapping resolves to the current column id
 
@@ -58,6 +60,7 @@ contract's `targetId` exactly like every other target type.
 - **THEN** the system SHALL fail that row's write with a config-error log
   entry naming the ambiguous title and the match count
 - **AND** SHALL NOT guess by picking the first match
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesSyncAdapterWriteGoldenTest.php::testWrites` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Nextcloud Table as a synchronization source (REQ-002)
 
@@ -79,6 +82,7 @@ order-independent `hashObject()` primitive against each row's `data`.
 - **THEN** all 50 rows are fetched (paginated as needed) and each row's
   `data` is passed through `MappingService`, exactly as an `api`-sourced
   object would be
+- @e2e exclude covered by `tests/Unit/Service/NextcloudSourceMappedRunTest.php::testEveryRowIsMappedAndWritten` and `tests/Unit/Service/Tables/TablesSyncAdapterTest.php::testFetchAllRowsFlattensAndStopsOnShortPage` (phpunit); a synchronize() over a table source of tableId 3 with 50 rows hands every row to MappingService and writes every mapped one, and the adapter pages until a short page, flattening each row's data beside its id
 
 #### Scenario: unchanged row content produces no downstream write
 
@@ -87,6 +91,7 @@ order-independent `hashObject()` primitive against each row's `data`.
 - **WHEN** the synchronization runs again
 - **THEN** `hashObject()` on the row's `data` matches the contract's
   `sourceHash`, and no downstream target write occurs for that row
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAnUnchangedSourceRowIsNotWrittenAgain` (phpunit); rows of a nextcloud-table source in fetchAllRows() shape run twice: the second run hashes each row to the origin hash its contract holds, skips it, and makes no Tables write and no contract save
 
 ### Requirement: Column-type coercion (REQ-003)
 
@@ -108,6 +113,7 @@ MUST be logged and skipped without aborting the rest of the run.
 - **WHEN** the row is written
 - **THEN** the value is coerced to the float `19.999` rounded/represented
   per `numberDecimals` before being sent to the Tables API
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesColumnCoercerTest.php::testNumberRoundsToDecimals` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: non-numeric value fails only that row
 
@@ -127,6 +133,7 @@ MUST be logged and skipped without aborting the rest of the run.
 - **WHEN** that row is written
 - **THEN** the write is skipped with a logged entry naming the column, the
   offending value, and the allowed options
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesSyncAdapterWriteGoldenTest.php::testAnUnmatchedSelectionSkipsTheRowAndNamesColumnValueAndOptions` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Feature detection — Tables app absence hides the type entirely (REQ-004)
 
@@ -186,6 +193,7 @@ fetch itself failed or returned a partial page set).
 - **THEN** no row deletion is attempted for this target
 - **AND** the run's log records that deletion was skipped due to an
   incomplete fetch
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeDeletionPassTest.php::testAnIncompleteFetchDeletesNoRowAndLogsWhy` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Permission-denied writes fail the run, not a partial subset of rows (REQ-006)
 
@@ -222,6 +230,7 @@ column-mapping helper without the frontend talking to Tables directly.
   otherwise exist on the target instance
 - **WHEN** the editor calls the table-list endpoint with that Source's id
 - **THEN** exactly the 2 accessible tables are returned
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesSyncAdapterEdgeCaseTest.php::testListTablesForEditorReturnsClientTables` and `tests/Unit/Service/Tables/TablesOcsClientTest.php::testListTablesReturnsNormalisedEntries` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: column list includes type metadata for the mapping helper
 
@@ -230,4 +239,5 @@ column-mapping helper without the frontend talking to Tables directly.
 - **THEN** each column's `type`/`subtype`/constraints (e.g.
   `selectionOptions`) are returned, sufficient for the mapping helper to
   render an appropriate input control
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesOcsClientTest.php::testListColumnsCarriesSelectionOptionsForTheMappingHelper` and `tests/Unit/Service/Tables/TablesSyncAdapterEdgeCaseTest.php::testListColumnsForEditorIsCachedPerSourceAndTable` (phpunit); backend behaviour with no browser surface
 

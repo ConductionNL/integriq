@@ -73,6 +73,7 @@ class ResponseDecoderTest extends TestCase {
 
 		$this->assertSame('0.4', $parsed['publiccodeYmlVersion']);
 		$this->assertSame('OpenCatalogi', $parsed['name']);
+		$this->assertSame('https://github.com/ConductionNL/opencatalogi', $parsed['url']);
 		$this->assertSame('2026-05-26', $parsed['releaseDate']);
 
 	}//end testParsesARealV04File()

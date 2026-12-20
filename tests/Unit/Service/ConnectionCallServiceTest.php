@@ -139,6 +139,8 @@ class ConnectionCallServiceTest extends TestCase {
 	 * Humaniq looks up a plate on the linked RDW source and gets the vehicle back.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#scenario-an-hr-officer-fills-in-a-company-car-from-its-plate
 	 */
 	public function testALinkedConnectionAnswersTheVehicleRecord(): void {
 		$this->declareVehicleConnection(sourceId: 'src-rdw-open-data');
@@ -171,6 +173,8 @@ class ConnectionCallServiceTest extends TestCase {
 	 * A declared connection without a source is refused with its title, and nothing is called.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#scenario-the-connection-is-not-linked-yet
 	 */
 	public function testAConnectionWithoutASourceIsNotLinked(): void {
 		$this->declareVehicleConnection(sourceId: null);

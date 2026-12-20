@@ -346,6 +346,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that createAgendapunt returns pending when no vergadering available.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-no-upcoming-vergadering-available
 	 */
 	public function testCreateAgendapuntNoVergaderingAvailable(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -365,12 +367,121 @@ class IBabsConnectorServiceTest extends TestCase {
 			->method('call')
 			->willReturn($emptyListLog);
 
-		$result = $this->service->createAgendaItem($source, 'doc-123');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('iBabs: no upcoming vergadering found for agendapunt');
+		$service = new IBabsConnectorService($this->callService, $logger, $this->rootFolder);
+
+		$result = $service->createAgendaItem($source, 'doc-123');
 
 		$this->assertFalse($result['success']);
 		$this->assertStringContainsString('pending', $result['message']);
+		$this->assertNull($result['agendapuntId'], 'no agendapunt is created without a vergadering');
 
 	}//end testCreateAgendapuntNoVergaderingAvailable()
+
+	/**
+	 * Without a chosen vergadering, the upcoming ones are read and the next
+	 * future one carries the agendapunt that links the vergaderstuk.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-auto-select-next-collegevergadering
+	 */
+	public function testAgendaItemGoesToTheNextUpcomingVergadering(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-auto'
+		);
+
+		$listLog = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'statusCode' => 200,
+				'response' => [
+					'statusCode' => 200,
+					'body' => json_encode(
+						[
+							'items' => [
+								['id' => 'verg-past', 'datum' => '2000-01-01'],
+								['id' => 'verg-next', 'datum' => '2999-01-01'],
+							],
+						]
+					),
+				],
+			],
+			'call-log-list'
+		);
+		$createdLog = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 201, 'response' => ['statusCode' => 201, 'body' => json_encode(['agendapuntId' => 'ap-7'])]],
+			'call-log-created'
+		);
+
+		$calls = [];
+		$this->callService
+			->method('call')
+			->willReturnCallback(
+				static function (...$args) use (&$calls, $listLog, $createdLog) {
+					$calls[] = $args;
+					if (($args[2] ?? 'GET') === 'POST') {
+						return $createdLog;
+					}
+
+					return $listLog;
+				}
+			);
+
+		$result = $this->service->createAgendaItem($source, 'doc-123');
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('ap-7', $result['agendapuntId']);
+		$this->assertCount(2, $calls);
+		$this->assertStringEndsWith('/org-123/vergaderingen', $calls[0][1]);
+		$this->assertStringEndsWith('/org-123/vergaderingen/verg-next/agendapunten', $calls[1][1]);
+		$this->assertSame(
+			['vergaderingId' => 'verg-next', 'vergaderstukId' => 'doc-123'],
+			$calls[1][3]['json']
+		);
+
+	}//end testAgendaItemGoesToTheNextUpcomingVergadering()
+
+	/**
+	 * A vergadering the behandelaar chose is used as given: no list read.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-use-behandelaar-selected-vergadering
+	 */
+	public function testAChosenVergaderingIsUsedWithoutReadingTheList(): void {
+		$source = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['configuration' => ['organisatieId' => 'org-123']],
+			'ibabs-source-chosen'
+		);
+		$createdLog = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['statusCode' => 200, 'response' => ['statusCode' => 200, 'body' => json_encode(['id' => 'ap-9'])]],
+			'call-log-chosen'
+		);
+
+		$this->callService
+			->expects($this->once())
+			->method('call')
+			->with(
+				$source,
+				$this->stringEndsWith('/org-123/vergaderingen/verg-chosen/agendapunten'),
+				'POST',
+				['json' => ['vergaderingId' => 'verg-chosen', 'vergaderstukId' => 'doc-5']]
+			)
+			->willReturn($createdLog);
+
+		$result = $this->service->createAgendaItem($source, 'doc-5', 'verg-chosen');
+
+		$this->assertTrue($result['success']);
+		$this->assertSame('ap-9', $result['agendapuntId']);
+
+	}//end testAChosenVergaderingIsUsedWithoutReadingTheList()
 
 	/**
 	 * Test that pollBesluiten returns empty array without organisatieId.

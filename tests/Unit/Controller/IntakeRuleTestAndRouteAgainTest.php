@@ -144,6 +144,8 @@ class IntakeRuleTestAndRouteAgainTest extends TestCase {
 	 * would receive and today's winning rule, and stores and dispatches
 	 * nothing.
 	 *
+	 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#scenario-a-test-opens-no-case
+	 *
 	 * @return void
 	 */
 	public function testADraftThatMatchesShowsItsPayloadAndStoresNothing(): void {

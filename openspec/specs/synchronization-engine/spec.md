@@ -160,6 +160,7 @@ unrecognised `sourceType`.
 - **GIVEN** an `api` source returning multiple pages
 - **WHEN** `getAllObjectsFromApi()` runs
 - **THEN** pages are followed (parallel when available, sequential otherwise) until no next page is found or the 50-page safety cap is reached.
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testNaturalEndOfPaginationIsComplete` and `::testMaxPagesCapMarksIncomplete` (phpunit); getAllObjectsFromApi follows two pages and stops at the first page that finds nothing (3 calls, complete), and a source that always has a next page stops at exactly DEFAULT_MAX_PAGES (50) calls, marked incomplete with max_pages_reached; the parallel path is SynchronizationServiceTest's concurrency cap tests
 
 #### Scenario: OData next link drives pagination
 @e2e exclude a PHP service call (getNextlinkFromCall() following an OData $nextLink) with no screen of its own; asserted by PHPUnit
@@ -392,12 +393,14 @@ strategy/health/enablement.
 - **GIVEN** an authenticated user calls `POST .../synchronizations/{id}/run`
 - **WHEN** the controller resolves the synchronization by id
 - **THEN** `synchronize()` runs and the log/contract result is returned; a missing id returns 404 and a sync error returns 400 (with rate-limit headers when present).
+- @e2e exclude covered by `tests/Unit/Controller/SynchronizationsControllerActionsTest.php::testRunPassesTheRequestFlagsToTheEngine` (phpunit); run(sync-1) resolves the synchronization, calls synchronize() with the request's flags and answers 200 with its result; in the same file testRunRefusesWithoutAUserAndAnswers404ForAnUnknownSynchronization pins the 404, testAFailedRunWithoutARunRecordOmitsTheRunId the 400 and testAFailedRunPassesTheExceptionHeadersOn the rate-limit headers
 
 #### Scenario: ADR-019 provider lists contracts with metadata
 
 - **GIVEN** a request to the ADR-019 provider's `list()` for an object id
 - **WHEN** it runs
 - **THEN** the synchronization contracts for that object are returned, alongside provider metadata from `getId/getLabel/getIcon/getGroup/getRequiredApp/getStorageStrategy/health/isEnabled`.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testTheQueryFiltersOnTheTargetIdOnly` (phpunit); list() for object-7 queries synchronization_contract filtered on targetId object-7 only and answers its contract row with the synchronization link; testTheLeafDeclaresItsMetadataAndAddsNoPermissionOfItsOwn pins getId, getLabel, getIcon, getGroup, getRequiredApp, getStorageStrategy and isEnabled
 
 #### Scenario: unsupported rule type fails as a 500
 
@@ -458,6 +461,7 @@ type that silently no-ops or bypasses the guard.
 - **THEN** the Tables source adapter is invoked and its returned rows are
   used as the fetched objects, exactly as the `api` branch returns
   `getAllObjectsFromApi()`'s result
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testGetAllObjectsFromSourceDispatchesNextcloudTable` (phpunit); a nextcloud-table source calls the Tables adapter's fetchAllRows once and returns its rows unchanged
 
 #### Scenario: target write dispatches to the Tables adapter instead of throwing
 
@@ -467,6 +471,7 @@ type that silently no-ops or bypasses the guard.
 - **AND** no `Unsupported target type` exception is thrown (unlike an
   unrecognised type, which still throws per the base spec's REQ-001
   `default` branch)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testUpdateTargetNextcloudTableCreatesRowAndSetsTargetId` (phpunit); a nextcloud-table target calls the adapter's writeRow and records the row id, and testUpdateTargetUnrecognisedTypeStillThrows keeps the default branch throwing
 
 #### Scenario: an unrecognised type (not nextcloud-table) still throws
 
@@ -734,6 +739,7 @@ itself (including its `targetLastSynced` timestamp).
 - AND no lookup is attempted for the contract references it never assigned —
   persisting the contract is what would have assigned a uuid, and this
   requirement forbids that
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTestRunContractEmbedTest.php::testTestRunWithUnpersistedContractDoesNotThrow` and `tests/Unit/Service/SynchronizationServiceTestRunContractEmbedTest.php::testUnresolvableContractsEmbedAsNull` (phpunit); a lookup of a never-assigned reference is typed string|int and would throw, so the completed run proves none was attempted
 
 #### Scenario: reference lists report references, not one slot per object
 @e2e exclude a pure data rule (run-log contracts, logs and _embed.contracts compacted in lockstep) with no screen of its own; asserted by SynchronizationServiceTestRunContractEmbedTest
@@ -867,6 +873,7 @@ impossible rather than merely reportable.
 - WHEN a run creates a new target object
 - THEN the contract is claimed once before the write and updated after it
 - AND exactly one contract row exists for that `(synchronizationId, originId)`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testTheHappyPathClaimsOnceAndUpdatesTheSameRowAfterTheWrite` (phpunit); one new object through synchronize(): one claim save, the claim carries no originHash when the write starts, a later save updates the same derived-uuid row with originHash and the written targetId, and exactly one contract row exists for (synchronizationId, originId)
 
 #### Scenario: an unchanged object still skips without writing a contract
 
@@ -874,6 +881,7 @@ impossible rather than merely reportable.
 - WHEN a run processes it
 - THEN the run returns `skip` before the target write
 - AND no contract write occurs
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testAnUnchangedObjectSkipsWithoutWritingAContract` (phpunit); a second synchronize() of the same source object writes no target and saves no contract (save count and stored contract unchanged after the first run)
 
 #### Scenario: a contract that cannot be saved fails the item, not the run
 
@@ -1039,6 +1047,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **THEN** the page fails with a warning naming the endpoint and the cap
 - **AND** the process does not run out of memory, and the fetch is not read
   as complete (#2434)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchSinglePageTest.php::testAGzipPageOverTheCapFails` (phpunit); the page fails with no objects and a warning carrying endpoint and max (gzdecode is called with the cap)
 
 #### Scenario: one run reads one batch and the next run resumes
 @e2e exclude a background job rule (one run reading one JSONL batch and the next resuming at currentPage) with no screen of its own; asserted by PHPUnit
@@ -1058,6 +1067,7 @@ exact pre-existing JSON-then-XML-fallback code path, unchanged.
 - **AND** the deletion pass does not run, its guard reads `batch_run`, and no
   fetch-incomplete warning is logged
 - **AND** the run result carries `resume: {page, reason}`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testJsonlBatchRunBlocksDeletionAndPersistsTheNextBatch` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a file larger than one batch never runs the disappearance pass
 @e2e exclude a background job rule (a multi-batch JSONL cycle never running the disappearance pass) with no screen of its own; asserted by PHPUnit
@@ -1171,6 +1181,7 @@ unchanged.
   `name`, `url`, `description`, and `tags` (an array of 0 or more entries)
 - **AND** the non-matching lines produce no records and do not raise an
   error
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testMarkdownSourceParsesAwesomeListItemsIntoRecords` (phpunit); name, url, description and 0..n tags per item, headings and the link-less bullet give no record and no error
 
 #### Scenario: an HTML source extracts records via CSS selectors, including attribute values
 @e2e exclude a PHP service call (fetchSinglePageData() extracting HTML records via CSS selectors) with no screen of its own; asserted by PHPUnit
@@ -1561,6 +1572,7 @@ target/write direction).
 - **THEN** the Forms source adapter is invoked and its returned submissions
   are used as the fetched objects, exactly as the `api` branch returns
   `getAllObjectsFromApi()`'s result
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationSourceReadHelpersTest.php::testFormSourceDispatchesToTheFormsAdapter` (phpunit); a nextcloud-form source calls the Forms adapter's fetchAllSubmissions once and returns every submission unchanged
 
 #### Scenario: nextcloud-form is not a recognised target type
 
@@ -1582,6 +1594,7 @@ target/write direction).
   identical to the base spec REQ-002's documented no-op behaviour for
   `register/schema`/`database` — this requirement does not change that
   fallthrough behaviour for any type outside `nextcloud-form`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationSourceReadHelpersTest.php::testAnUnrecognisedSourceTypeIsASilentNoOp` (phpunit); some-future-type returns [] with no lookup and no adapter call
 
 ### Requirement: Mid-run progress is observable without slowing the run (REQ-022)
 
@@ -1623,6 +1636,7 @@ reads as hung to every watcher.
 - **AND WHEN** the run completes
 - **THEN** the same record is updated with the terminal status, `finishedAt`,
   and the final counters — unthrottled, so the record is never left `running`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunProgressServiceCoverageTest.php::testARunOpensARunningRecordAndClosesTheSameOneUnthrottled` (phpunit); start() creates one synchronization_run record with status running, startedAt and zeroed counters; finish() inside the throttle window still writes, to the same run uuid, the terminal status, finishedAt and the final counters
 
 #### Scenario: progress recording can be switched off entirely
 @e2e exclude no screen exists yet for switching off synchronization_run progress recording; asserted by PHPUnit
@@ -1770,6 +1784,7 @@ object was written under.
 - AND the commit step updates that same contract with the uuid the object was
   written under
 - AND a contract without a target uuid gets one saved before the write
+- @e2e exclude covered by `tests/Unit/Flow/ContractMatchNodeTest.php::testOneBulkLookupDecidesTheWholePage`, `tests/Unit/Service/SynchronizationFlowGeneratorTest.php::testWriteStepEnumeratesTheMappingsOutputProperties` + `testTargetUuidIsComputedWithAnEmptyDefault`, `tests/Unit/Flow/ContractCommitNodeTest.php::testACreateCommitsTheClaimedContract` and `tests/Unit/Flow/ContractMatchNodeTest.php::testAContractWithoutTargetGetsOneBeforeTheWrite` (phpunit); a new origin id is claimed under its derived uuid with a random target uuid and targetLastAction claimed before the item leaves the step, the generated write step upserts matched on @self.uuid = contract.targetId, the commit step persists the claimed contract uuid with the written uuid as targetId, and a contract without a target gets one persisted before the write
 
 #### Scenario: an item the flow cannot secure is not written
 
@@ -1863,6 +1878,7 @@ A synchronization MAY carry conditions, written as JsonLogic in the conditions b
 - GIVEN a synchronization with the condition `status == "open"` and a source with three open and two closed cases
 - WHEN the synchronization runs
 - THEN three objects are written and the two closed cases are skipped
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationScalarItemCoercionTest.php::testOnlyRecordsMeetingTheConditionsAreWritten` (phpunit); three open of five reach synchronizeContract, created 3, skipped 2
 
 ### Requirement: A synchronization runs on its job's schedule (REQ-SCB-012)
 
@@ -1880,11 +1896,13 @@ A job whose `jobClass` is `SynchronizationAction` MUST run the synchronization n
 - GIVEN the same job with `isEnabled` false
 - WHEN the cron pass runs
 - THEN the synchronization does not run
+- @e2e exclude covered by `tests/Unit/Service/JobServiceExecuteJobTest.php::testADisabledSynchronizationJobDoesNotRun` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a job without a synchronization says so
 - GIVEN a `SynchronizationAction` job without a `synchronizationId` argument
 - WHEN the job runs
 - THEN the job log reads "No synchronization ID provided" and nothing is synchronised
+- @e2e exclude covered by `tests/Unit/Service/Job/SynchronizationActionTest.php::testAJobWithoutASynchronizationIdSaysSoAndRunsNothing` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A push can carry the objects that point at the pushed object (REQ-HRX-003)
 
@@ -1894,11 +1912,13 @@ A push from a `register/schema` source MUST be able to declare, in `sourceConfig
 - GIVEN a push declaring `mutations` as the `PayrollHandoffMutation` objects whose `handoffId` is the pushed object's `id`
 - WHEN a handoff with three such mutations is pushed
 - THEN the mapping reads the three mutations under `mutations`
+- @e2e exclude covered by `tests/Unit/Service/Synchronization/RelatedObjectEmbedderTest.php::testTheRelatedObjectsAreEmbedded` and `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testThePushEmbedsTheDeclaredRelations` (phpunit); the declared mutations are embedded under `mutations` before mapping
 
 #### Scenario: a filter reads nothing
 - GIVEN a declared relation whose filter path is empty on the pushed object
 - WHEN the object is pushed
 - THEN the relation is embedded empty and no query is made
+- @e2e exclude covered by `tests/Unit/Service/Synchronization/RelatedObjectEmbedderTest.php::testAFilterThatReadsNothingNeverWidensTheQuery` (phpunit); the relation embeds empty and no query is made
 
 ### Requirement: A pull can move the object its written objects point at (REQ-HRX-004)
 
@@ -1908,6 +1928,7 @@ A pull into a register schema MUST be able to declare, in `targetConfig.relatedW
 - GIVEN a `verzonden` handoff and a pull that writes two payslips naming it
 - WHEN the run finishes
 - THEN the handoff is saved once with status `ontvangen` and `receivedAt`
+- @e2e exclude covered by `tests/Unit/Service/Synchronization/RelatedWriteBackTest.php::testTheHandoffIsMovedOnceAfterTheRun` and `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testAPullRunMovesTheRelatedObjectOnce` (phpunit); one save, status `ontvangen`, `receivedAt` stamped
 
 ### Requirement: A push can deliver a file to an SFTP or FTPS server (REQ-HRX-005)
 
@@ -1917,6 +1938,7 @@ A push MUST accept the target types `sftp` and `ftps`. The mapped object MUST na
 - GIVEN a push with target type `sftp` and path `incoming`
 - WHEN a handoff mapped to `812345671L01-2026-09.csv` with three rows is pushed
 - THEN `incoming/812345671L01-2026-09.csv` holds a header and three rows, and the handoff's delivery reference is that path
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testAnSftpTargetDeliversTheFileAndWritesTheOutcomeBack` (phpunit); the CSV (header plus rows) lands at incoming/<name>.csv and the handoff's deliveryReference is that path
 
 ### Requirement: A write-back can stamp the time (REQ-HRX-006)
 
@@ -1926,6 +1948,7 @@ A push's `writeBack` MUST offer `{{ now }}`, the time of the write-back in ISO 8
 - GIVEN a push whose write-back sets `deliveredAt` to `{{ now }}`
 - WHEN the target accepts the object
 - THEN the source object's `deliveredAt` holds the time of the delivery
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationPayrollExchangeTest.php::testAnApiPushStampsTheDeliveryTime` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A synchronization can purge a vanished record and its files (REQ-SDP-001)
 
@@ -1969,6 +1992,7 @@ nothing when the synchronization has no owner that still exists.
 - GIVEN a call to the destroyed route with a bad signature
 - WHEN it arrives
 - THEN it is refused before the body is read, and nothing is deleted
+- @e2e exclude covered by `tests/Unit/Controller/SourceDestroyedControllerTest.php::testAForgedCallIsRefusedBeforeTheBodyIsRead` (phpunit); 401, getParams() and applySourceDestruction() are never called
 
 #### Scenario: a signed notice acts as the synchronization's owner
 - GIVEN a synchronization owned by its administrator, and a signed destruction call with no signed-in user
@@ -2008,6 +2032,7 @@ An object whose conditions do not hold SHALL be skipped, never withdrawn.
 - **WHEN** the synchronization is run
 - **THEN** the object SHALL be pushed to the target
 - **AND** the run log SHALL count it as pushed
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRegisterRunTest.php::testReadyObjectsArePushedAndDeliveredOnesAreLeftAlone` (phpunit); a full Run reads every object of register 12 / schema 34; d-1, ready_for_writeback with no contract (saved before the synchronization existed), goes through intern-to-extern once as a push (not a delete) and the run log counts it updated 1 of found 2
 
 #### Scenario: a delivered object is left alone
 
@@ -2046,6 +2071,7 @@ that fails SHALL say why:
 - **THEN** a run log is saved with the exception class, message and place
 - **AND** the run progress and trace are finished as `failed`
 - **AND** the run lock is released
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunLockTest.php::testAFailedRunLeavesARunLogAndReleasesItsLock` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a cron run finds the contracts a manual run wrote
 
@@ -2067,6 +2093,7 @@ stored value out and an import SHALL drop it.
 - **WHEN** it is imported
 - **THEN** the imported synchronization has no `targetSourceMapping`
 - **AND** its `sourceTargetMapping` is resolved as before
+- @e2e exclude covered by `tests/Unit/Service/ConfigurationHandlers/SynchronizationHandlerGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit); case mapping-slugs imports {sourceTargetMapping: 7} with targetSourceMapping dropped (tests/fixtures/configuration/synchronization-handler.json)
 
 #### Scenario: the editor offers one mapping direction
 
@@ -2103,6 +2130,7 @@ apply step conditions (the gate would be ignored). Source: integriq#1968.
 - **THEN** it is not refused
 - **AND** the `map` step carries `conditionMode: "drop"` and a `condition`
   reading `json.source.status`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFlowGeneratorTest.php::testConditionsBecomeADropGateOnTheFirstPerItemStep` (phpunit); no refusals, map step conditionMode drop, condition reads json.source.status
 
 #### Scenario: Conditions the gate cannot carry are refused by name
 
@@ -2139,6 +2167,7 @@ with its own.
   answers `{"id": "only", "name": "The one object"}`
 - **WHEN** the generated flow's fetch step runs
 - **THEN** the page's results are that one object
+- @e2e exclude covered by `tests/Unit/Flow/SourcePaginateNodeTest.php::testASingleObjectSourceYieldsTheObjectNotItsFields` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A message schema is refused
 
@@ -2193,6 +2222,7 @@ Source: cov-unit-1 note (7 Dec 2026).
 - **GIVEN** a target config `{"extend_input": ["zaak"], "extend_input_fetch_object": false}`
 - **WHEN** an object is pushed
 - **THEN** the object is extended without being fetched again
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationInternToExternTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit); case target-extend-fetch-false extends zaak (mapper.find) with no openRegisters.find of the object, unlike target-extend-fetch-true
 
 #### Scenario: the string true fetches
 

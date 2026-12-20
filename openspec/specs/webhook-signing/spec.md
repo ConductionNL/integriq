@@ -223,6 +223,7 @@ it was signed, for immediate attempts, retries and operator replays alike.
 - GIVEN an unsigned subscription with three delivery attempts
 - WHEN an operator reads its delivery log
 - THEN each attempt records that it was sent unsigned
+- @e2e exclude covered by `tests/Unit/Service/Subscriptions/SubscriptionSigningPolicyTest.php::testEveryKindOfAttemptRecordsWhetherItWasSigned` and `tests/Unit/Service/EventServiceTest.php::testAnUnsignedSubscriptionSendsNoSignatureAndTheAttemptSaysSo` (phpunit); every attempt of an unsigned subscription (immediate, retry, replay) records signed false with the unsigned posture, and a delivered message's attempt says so
 
 ### Requirement: Inbound verification reads the Microsoft Teams scheme (REQ-WHS-005)
 
@@ -254,6 +255,7 @@ there SHALL be no configuration that lets it be.
 - **WHEN** the request arrives
 - **THEN** the response SHALL be HTTP 401
 - **AND** no message SHALL have been created
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testTeamsSchemeRefusesASignatureMadeUnderTheLiteralSecret` and `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit; case webhook-root-config-fail in tests/fixtures/endpoint/rule-processors.json); a Teams signature under the literal secret is refused, and a refused signature answers 401 'invalid signature' with no further call
 
 #### Scenario: Tolerance is ignored rather than refused
 
@@ -261,3 +263,4 @@ there SHALL be no configuration that lets it be.
 - **WHEN** a correctly signed request arrives
 - **THEN** it SHALL pass
 - **AND** the ignored setting SHALL be logged as a warning
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testTeamsSchemeIgnoresToleranceWithAWarning` (phpunit); the signed post verifies and one warning is logged

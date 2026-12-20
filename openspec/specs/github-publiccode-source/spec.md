@@ -23,11 +23,13 @@ Integriq MUST seed a source `github-api` with location `https://api.github.com`,
 - GIVEN a source-call step on `github-raw` with `decode: yaml`
 - WHEN the response is a valid publiccode.yml version 0.4
 - THEN the item's `body` holds `publiccodeYmlVersion` "0.4", the `name` and the `url` from the file
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testDecodeYamlReadsARawPubliccodeFile` and `tests/Unit/Service/ResponseDecoderTest.php::testParsesARealV04File` (phpunit); the source-call step's item body carries publiccodeYmlVersion 0.4, name and url
 
 #### Scenario: a contents API answer becomes an object
 - GIVEN a source-call step with `decode: base64+yaml`
 - WHEN the response is a contents API object whose `content` is a base64 publiccode.yml version 0.2
 - THEN the item's `body` holds the parsed file, not the envelope
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testDecodeBase64YamlReadsAContentsApiAnswer` and `tests/Unit/Service/ResponseDecoderTest.php::testBase64YamlReadsTheContentsEnvelope` (phpunit); the step's item body is the decoded file, without the envelope's fields
 
 #### Scenario: a PHP object tag is refused
 - GIVEN a YAML body carrying `!php/object`
@@ -43,6 +45,7 @@ A response that does not decode in the asked mode MUST fail that item with kind 
 - GIVEN three items whose files are a valid v0.2, a malformed file and a valid v0.4, and `onError: continue`
 - WHEN the step runs
 - THEN two items carry a parsed body and the second carries `__error` with kind `decode`
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testMalformedFileFailsOnlyItsItem` (phpunit); v0.2, malformed and v0.4 files under onError continue: items one and three carry the parsed body, item two carries __error with kind decode and no body
 
 ### Requirement: A spent quota suspends the run (REQ-GHP-004)
 
@@ -52,3 +55,4 @@ When a synchronization page answers 403 or 429 and its headers say `X-RateLimit-
 - GIVEN a code search synchronization whose source answers page 3 with 403 and `X-RateLimit-Remaining: 0`
 - WHEN the synchronization-run step runs
 - THEN the run is suspended until `X-RateLimit-Reset`, clamped to between 60 seconds and one hour
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationGithubPageTest.php::testA403WithRemainingZeroRaisesTheRateLimit`, `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testItWaitsUntilTheSourceSaysTheLimitLifts`, `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testAResetInThePastIsFlooredRatherThanSpinning` and `tests/Unit/Flow/SynchronizationRunNodeRateLimitTest.php::testAnAbsurdResetIsCapped` (phpunit); a page answered 403 with X-RateLimit-Remaining 0 raises the rate limit, and the synchronization-run step suspends until X-RateLimit-Reset, floored at 60 seconds and capped at one hour

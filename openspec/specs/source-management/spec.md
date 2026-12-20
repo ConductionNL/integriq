@@ -52,18 +52,21 @@ persisted as `call_log` objects in OpenRegister.
 - **GIVEN** a source with bearer auth configured
 - **WHEN** a call is dispatched
 - **THEN** the `Authorization: Bearer <token>` header is included.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testGuzzlePathCallLogRedactsAuthorizationHeaderWithoutAffectingRealRequest` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: rate-limit zero blocks the call
 
 - **GIVEN** a source whose rate-limit remaining reaches zero
 - **WHEN** a call is attempted
 - **THEN** a 429 exception is raised and the call is not dispatched.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTailBranchesTest.php::testExhaustedRateLimitIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: dispatched call is logged
 
 - **GIVEN** a dispatched call
 - **WHEN** the response is received
 - **THEN** a `call_log` record is persisted with the source id, status code, and duration.
+- @e2e exclude covered by `tests/Unit/Service/CallServiceTest.php::testADispatchedCallIsLoggedWithSourceStatusAndDuration` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Source connection test (REQ-SRC-002)
 
@@ -77,12 +80,14 @@ status code without persisting a log record.
 - **GIVEN** a source with a reachable URL
 - **WHEN** the test endpoint is called
 - **THEN** the response contains the upstream status code and body.
+- @e2e exclude covered by `tests/Unit/Controller/SourcesControllerConnectionTestTest.php::testAReachableSourceAnswersTheUpstreamStatusAndBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: unreachable source returns a descriptive error
 
 - **GIVEN** a source with an unreachable URL
 - **WHEN** the test endpoint is called
 - **THEN** a descriptive error response is returned rather than a 500 crash.
+- @e2e exclude covered by `tests/Unit/Controller/SourcesControllerConnectionTestTest.php::testFailedOutcomesAnswer502` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: External integration sources SHALL support mock-mode fixtures
 
@@ -173,6 +178,7 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   `configuration.authentication.grant_type` is `client_credentials` with an
   empty `client_id` / `client_secret` / `scope`, and `configuration.cert` /
   `configuration.ssl_key` are empty placeholders
+- @e2e exclude covered by `tests/Unit/Settings/BrpHaalCentraalSourceSeedTest.php::testTheSeedShipsOauth2AndMtlsConfigWithoutSecrets` (phpunit); the shipped brp-haalcentraal seed renders Bearer {{ oauthToken(source) }}, grants client_credentials with empty client_id, client_secret and scope, and leaves cert and ssl_key empty
 
 #### Scenario: BRP seed re-import is idempotent
 
@@ -345,6 +351,7 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **WHEN** the synchronization runs
 - **THEN** it reads the two records from one page
 - **AND** no request is sent to the source's location
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testAMockSourceAnswersFromItsConfigurationWithoutACall` (phpunit); the canned records come back as one complete page and the call service is never reached
 
 #### Scenario: a mock source that stopped carrying a record
 
@@ -359,3 +366,4 @@ whose `configuration.mock` is absent or false MUST be fetched as before.
 - **GIVEN** a source whose `configuration.mock` is absent or false
 - **WHEN** a synchronization over it runs
 - **THEN** the source's location is called as before
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationMockSourceFetchTest.php::testALiveSourceStillCallsOut` (phpunit); a source with the flag off still reaches the call service

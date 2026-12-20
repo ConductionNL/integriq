@@ -56,6 +56,8 @@ describe('normaliseList', () => {
 		])
 	})
 
+	// @spec openspec/specs/consumer-management/spec.md#scenario-a-legacy-comma-joined-allowlist-is-repaired-on-save
+
 	it('splits a legacy comma-joined string', () => {
 		// Rows written by the pre-cutover EditConsumer.vue persisted a textarea
 		// verbatim. Those values never matched anything (isAllowed reads arrays
@@ -247,6 +249,8 @@ describe('buildConsumerPayload — write-only credential (integriq#245)', () => 
 		)
 		expect('authorizationConfiguration' in payload).toBe(false)
 	})
+
+	// @spec openspec/specs/consumer-management/spec.md#scenario-clearing-the-credential-is-explicit
 
 	it('sends an explicit null to clear the credential', () => {
 		const payload = buildConsumerPayload(

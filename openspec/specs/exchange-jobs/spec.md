@@ -23,12 +23,14 @@ pass runs it once.
 - WHEN learniq dispatches `ExchangeJobRequestedEvent` for target `bron-rod`, direction `export`
 - THEN a `job` row exists with `jobClass` `OCA\Integriq\Service\Job\ExchangeJobAction`, `exchangeTarget` `bron-rod`, `ownerApp` `learniq`, `singleRun` true, `isEnabled` true and `exchangeStatus` `queued`
 - AND the event's `getJobId()` returns that row's uuid
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testAnAppAsksIntegriqToCarryARodExport` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unknown target is refused
 - GIVEN integriq is installed
 - WHEN an app dispatches `ExchangeJobRequestedEvent` for target `fax`
 - THEN no job row is created
 - AND the event carries the refusal code `target-unknown`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobServiceTest.php::testAnUnknownTargetIsRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a direction the target does not support is refused
 - GIVEN integriq is installed
@@ -50,6 +52,7 @@ never runs. A job that was still waiting (`queued`, `pending-parent-review`) MUS
 - WHEN learniq's repair step dispatches the event with that history
 - THEN a disabled `job` row exists with `exchangeStatus` `succeeded` and `migratedFrom` equal to the legacy id
 - AND one `sync_item_dead_letter` row points at it with status `discarded`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeRejectionServiceTest.php::testAFinishedLearniqJobIsMigratedWithItsRejection` (phpunit); the listener with the real job and rejection services on one store writes a disabled succeeded job with migratedFrom and one discarded dead letter whose exchangeJob is that job
 
 #### Scenario: a job that was waiting for parent review is migrated
 - GIVEN a learniq OSO job in `pending-parent-review`
@@ -113,6 +116,7 @@ mapping slug that does not exist MUST fail with `mapping-missing` before the gat
 - GIVEN the job names `learniq-bron-rod-export-learner` and a record with `givenName` "Sanne"
 - WHEN the job runs
 - THEN the handler receives the record with `voornamen` "Sanne"
+- @e2e exclude covered by `tests/Unit/Service/Exchange/LearniqLearnerExportMappingTest.php::testARecordIsMappedOntoTheTargetsFieldNames` (phpunit); the shipped learniq-bron-rod-export-learner row, run through OpenRegister's mapping engine, turns givenName Sanne into voornamen Sanne (the runner hands the mapped data to the handler, ExchangeJobRunnerTest mapped-partial)
 
 #### Scenario: the mapping slug does not exist
 - GIVEN the job names the mapping slug `learniq-nonexistent`
@@ -146,6 +150,7 @@ direction MUST fail the job with `no-handler` without asking the gate.
 - GIVEN an exchange job for `surfconext`
 - WHEN the job runs
 - THEN `exchangeStatus` is `failed` with `no-handler` and no gate event is dispatched
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobRunnerTest.php::testATargetWithoutAnAdapter` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an SWV hand-off without a receiver
 - GIVEN an `swv` export job whose scope has no `receiverId`
@@ -168,6 +173,7 @@ from the generic dead letter screen MUST resubmit it.
 - WHEN an authorised user resubmits it
 - THEN a new enabled exchange job exists whose scope `recordIds` holds only that record
 - AND the rejection is `replayed`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeRejectionServiceTest.php::testResubmitARejection` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the resubmission is rejected again
 - GIVEN a resubmission job for rejection R
@@ -179,6 +185,7 @@ from the generic dead letter screen MUST resubmit it.
 - GIVEN a rejection in status `failed`
 - WHEN a user waives it with an empty reason
 - THEN the request is refused with 400 and the rejection stays `failed`
+- @e2e exclude covered by `tests/Unit/Controller/ExchangeControllerTest.php::testWaiveWithoutAReason` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-007: The vocabulary ships as integriq seed rows
 Integriq MUST seed, as `mapping` rows, the 23 learniq mapping profiles under the slugs listed in
@@ -197,6 +204,7 @@ and fall back to the bare code when it is not catalogued.
 - GIVEN a rejection with code `BRON-999`
 - WHEN the read model lists it
 - THEN `errorLabel` is `BRON-999`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeReadModelTest.php::testRejectionLabels` (phpunit); the rejection with errorCode BRON-999 lists errorLabel BRON-999
 
 ### Requirement: REQ-008: Apps read their own jobs through the read model
 Integriq MUST serve `GET /api/exchange/jobs`, `GET /api/exchange/jobs/{id}`,
@@ -215,6 +223,7 @@ with at most 200 rows per call. Resubmit and waive MUST require `exchange.resubm
 - GIVEN a job owned by `dossiq`
 - WHEN `GET /api/exchange/jobs/{id}?ownerApp=learniq` is called
 - THEN the response is 404
+- @e2e exclude covered by `tests/Unit/Controller/ExchangeControllerTest.php::testAnotherAppsJob` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-009: A terminal job raises a concluded event
 After a run ends `succeeded`, `partial`, `failed` or `refused`, integriq MUST dispatch
@@ -225,6 +234,7 @@ status, result and gate decision. A migrated job MUST NOT raise it.
 - GIVEN a job run that ends `partial`
 - WHEN the run finishes
 - THEN one `ExchangeJobConcludedEvent` with status `partial` and the counts is dispatched
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeJobRunnerTest.php::testGoldenRunPinsEveryPath` (phpunit); case mapped-partial records exactly one ExchangeJobConcludedEvent, status partial, with recordsProcessed 3, accepted 1, rejected 2
 
 ### Requirement: REQ-010: an import job hands its records to the owning app
 For `lvs-results` import, `oso` import and `migration-import` import, integriq MUST dispatch
@@ -236,6 +246,7 @@ reference, scope and the mapped records. It MUST NOT end these jobs with `no-han
 - GIVEN a queued `lvs-results` import job owned by `learniq` and a gate that allows two records
 - WHEN the job runs
 - THEN `ExchangeRecordsReceivedEvent` is dispatched with `ownerApp` `learniq` and both records
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeImportLandingTest.php::testTheRecordsAreHandedToTheOwningApp` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-011: the owning app's answer ends the job
 The first `accept(acceptedCount, rejected)` MUST count; later calls MUST be ignored. Each
@@ -249,6 +260,7 @@ dropped, and the accepted count MUST be clamped to the records not rejected.
 - WHEN the owning app calls `accept(1, [{recordId: b, errorCode: LVS-DUPLICATE}])`
 - THEN the job ends `partial` with 1 of 2 accepted
 - AND a rejection for `b` with code `LVS-DUPLICATE` is stored
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeImportLandingTest.php::testTheAnswerEndsTheJob` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-012: an unanswered import ends with no-owner-answer
 When no listener calls `accept()`, or a listener throws, the job MUST end `failed` with
@@ -258,6 +270,7 @@ When no listener calls `accept()`, or a listener throws, the job MUST end `faile
 - GIVEN an `oso` import job and no listener
 - WHEN the job runs
 - THEN the job ends `failed` with `no-owner-answer`
+- @e2e exclude covered by `tests/Unit/Service/Exchange/ExchangeImportLandingTest.php::testAnUnansweredImportEndsNoOwnerAnswer` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-013: the authority acknowledgement for a record is reported against its job
 When a ROD, Verzuimloket, OSO or UWLR and Edu-V acknowledgement arrives whose kenmerk is
@@ -274,11 +287,13 @@ acknowledgement event MUST still fire.
 - GIVEN a `bron-rod` job owned by `learniq` whose record `lp-9` was sent with kenmerk `<jobId>:lp-9`
 - WHEN DUO's retour arrives with a rejecting signaalcode
 - THEN integriq dispatches one `ExchangeJobAcknowledgedEvent` for that job and record with `accepted` false and the signaalcode, and stores one rejection of `lp-9` on the job with the signaalcode as its error code
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeAcknowledgementListenerTest.php::testDuoRejectingARodBerichtIsReportedAndStoredAsARejection` (phpunit); one ExchangeJobAcknowledgedEvent with accepted false and the signaalcode; one rejection row for lp-9 with the signaalcode as errorCode
 
 #### Scenario: the Verzuimloket accepts a melding
 - GIVEN a `leerplicht` job owned by `learniq` whose melding was sent with kenmerk `<jobId>:<recordId>`
 - WHEN the Verzuimloket's acknowledgement arrives accepted
 - THEN integriq dispatches one `ExchangeJobAcknowledgedEvent` with `accepted` true, and stores no rejection
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeAcknowledgementListenerTest.php::testAnAcceptedVerzuimloketMeldingIsReportedAndStoresNothing` (phpunit); one event with accepted true, no rejection stored
 
 #### Scenario: a kenmerk that is no exchange job
 - GIVEN a ROD retour whose kenmerk was sent over the ROD route by another caller

@@ -32,6 +32,7 @@ save throws.
 - WHEN the save succeeds OR `FileService` throws during the save
 - THEN the temporary stream handle is closed (`fclose`) in a `finally` block
 - AND no temporary stream handle is leaked
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` and `tests/Unit/Service/SynchronizationServiceTest.php::testAFailedSaveStillReleasesTheStreamAndTheTempFile` (phpunit); the read handle is closed and the temp file removed after a save and after a refused save
 
 ### Requirement: Executable-file blocking SHALL be preserved on the streamed path
 
@@ -93,6 +94,7 @@ by `config['contentPath']` (for example zaaksysteem responses).
 - WHEN `fetchFile` retrieves and persists that file
 - THEN the existing string path decodes and saves the content unchanged
 - AND the behaviour is identical to before this change
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testABase64InJsonResponseIsDecodedAndSavedOnTheStringPath` (phpunit); no temp-file sink is opened and FileService receives the decoded bytes as a string, byte for byte
 
 ### Requirement: A single object's multiple files SHALL be fetched concurrently
 
@@ -154,6 +156,7 @@ that throttling occurred.
 - GIVEN more files than the concurrency cap are queued for one object
 - WHEN requests are held back to respect the cap
 - THEN a log entry records that fetches were throttled
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchFileRuleTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit); golden case indexed-lazy-byte-budget (three 20-byte files against a 10-byte in-flight budget) records the info line 'File fetches for this object were throttled: concurrency cap 5, in-flight byte budget 10 bytes.', and indexed-lazy-under-budget records none; SynchronizationBatchGuardsCoverageTest::testFetchAdmissionGateThrottlesAtTheCap pins the flag at the cap
 
 ### Requirement: Saves SHALL be pipelined behind the fetch window and remain serialized
 
@@ -173,6 +176,7 @@ write.
 - WHEN its fetch promise settles
 - THEN its save runs from the promise's `then()` callback without waiting for the other downloads to finish
 - AND the saved file carries its filename, tags, and publish state exactly as the sequential path produced
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testResolvedFetchIsSavedBeforeTheLastSiblingIsDispatched` and `tests/Unit/Service/SynchronizationServiceTest.php::testAConcurrentSaveKeepsTheFilenameTagsAndPublishStateOfTheSequentialPath` (phpunit); a save runs while siblings are still being dispatched, and three files with their own filename, tags/labels and published value hand FileService the same filename, tags and share flag, and publish the same files, on the concurrent path as on the sequential fetchFile() path
 
 #### Scenario: Saves are not run concurrently
 - GIVEN several file downloads resolve close together
@@ -218,3 +222,4 @@ carry missing-file or double-sync risk.
 - WHEN the object's files are fetched concurrently
 - THEN every referenced file is fetched and saved exactly once
 - AND no file is missed or fetched twice regardless of settle order
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testAnUnorderedFileListIsFetchedAndSavedExactlyOnce` (phpunit); eight endpoints listed out of order under a cap of 3 are each dispatched once and saved once, each into its own temp file

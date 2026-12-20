@@ -59,6 +59,7 @@ driven tally (D21).
 - **GIVEN** an identity on `gemeente.nl` with no DKIM record
 - **WHEN** the administrator opens the identity
 - **THEN** DKIM reads absent, with the record to publish shown in full
+- @e2e exclude covered by `tests/Unit/Outbound/SenderIdentityTest.php::testAMissingDkimRecordSaysWhatToPublish` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A failing identity still sends, with the risk shown
 
@@ -117,6 +118,7 @@ Candidate C-communication-24, `should`, one driven passer (odoo).
 - **GIVEN** an address on the opt-out list
 - **WHEN** a case status update is sent to it
 - **THEN** the send is suppressed and the log records the suppression and its reason
+- @e2e exclude covered by `tests/Unit/Service/EventServiceDeliveryOptOutTest.php::testAnOptedOutRecipientIsNotRouted` (phpunit); a case-update delivery to an address on the opt-out list is refused opted-out and never routed, and exactly one suppressed opt-out log row names the address, the category and the reason code opted-out
 
 #### Scenario: A besluit is still delivered
 
@@ -146,6 +148,7 @@ Candidate C-communication-66, `should`, one driven passer (gitlab).
 - **GIVEN** a message in the protected category `besluit`
 - **WHEN** it is rendered
 - **THEN** it contains no unsubscribe link
+- @e2e exclude covered by `tests/Unit/Outbound/OptOutAndHoldTest.php::testAStatutoryMessageCarriesNoUnsubscribeLink` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-006 How much history is quoted is chosen
 
@@ -179,6 +182,7 @@ one documented (youtrack).
 - **GIVEN** an identity with a 30 second hold window
 - **WHEN** the sender withdraws the message after 10 seconds
 - **THEN** nothing is sent and the log records the withdrawal with its actor
+- @e2e exclude covered by `tests/Unit/Outbound/OptOutAndHoldTest.php::testAMessageIsWithdrawnInsideItsWindow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: After the window nothing can be recalled
 
@@ -201,6 +205,7 @@ Candidate C-communication-45, `could`, one driven passer (freescout).
 - **GIVEN** a no-reply identity configured to divert to the KCC mailbox
 - **WHEN** a citizen replies to it
 - **THEN** the message arrives in the KCC mailbox and the diversion is recorded
+- @e2e exclude covered by `tests/Unit/Outbound/OptOutAndHoldTest.php::testAReplyToANoReplyAddressIsDiverted` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A refusal says where to write
 
@@ -227,6 +232,7 @@ Candidate C-communication-65, `could`, one documented passer
 - **WHEN** the timeline entry is rendered
 - **THEN** the disclaimer is absent from the entry
 - **AND** the stored message still contains it, and the entry offers the original
+- @e2e exclude covered by `tests/Unit/Outbound/SenderIdentityTest.php::testADisclaimerIsStrippedFromTheTimelineOnly` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-010 A message that fails a send check is held for review
 
@@ -237,12 +243,14 @@ When a message fails a send check, such as an alignment, signing or opt-out chec
 - **GIVEN** an identity whose send check refuses a message
 - **WHEN** a sibling app hands that message over for sending
 - **THEN** the message is held and listed with the reason, and nothing is sent
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/HoldQueueReviewTest.php::testARefusedMessageIsHeldWithTheCheckAndReason` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A held message is released
 
 - **GIVEN** a held message
 - **WHEN** a person with the send right releases it
 - **THEN** it is sent, and the log records the release with that person
+- @e2e exclude covered by `tests/Unit/Outbound/Identity/HeldMessageReleaseTest.php::testTheReleaseIsRecordedThenTheMessageIsSent` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-011 Signing keeps working once the key is brokered
 
@@ -260,12 +268,14 @@ cause was the latter.
 - GIVEN an identity configured to sign, whose key is held in the broker
 - WHEN a message is protected
 - THEN the key is obtained and the message is signed
+- @e2e exclude covered by `tests/Unit/Outbound/SenderIdentityTest.php::testABrokeredReferenceYieldsKeyMaterial` and `tests/Unit/Outbound/OutboundSecurityCryptoTest.php::testASignedMessageVerifiesAgainstTheSenderCertificate` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unresolvable key is reported as such, not as an absent one
 - GIVEN an identity configured to sign, whose reference the broker cannot resolve
 - WHEN a message is protected
 - THEN the message is not reported as signed
 - AND the recorded reason says the key could not be resolved, not that none is configured
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundSecurityTest.php::testAnUnresolvableCredentialSaysSo` and `tests/Unit/Outbound/OutboundSecurityTest.php::testTheTwoFailureReasonsAreDistinguishable` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-012 An inline secret is refused where a reference belongs
 
@@ -306,6 +316,7 @@ beneficiary is a developer who can already use the broker locally.
 - WHEN a write leaves the reference field empty
 - THEN the write is accepted, because an identity that has not been enrolled yet
   is a normal state and not a violation
+- @e2e exclude covered by `tests/Unit/Settings/SenderIdentityRefPatternTest.php::testALegitimateReferenceIsNeverRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-OSI-013 A signing key is held in the broker, not in the register
 
@@ -357,12 +368,14 @@ The system MUST store opt-outs in its own database table, written through a mapp
 - **GIVEN** an opt-out for an address on one case
 - **WHEN** a status update for that case is decided
 - **THEN** it is not sent, while an update on another case and a besluit on the same case are
+- @e2e exclude covered by `tests/Unit/Outbound/UnsubscribeLinkTest.php::testTheDecisionReadsTheTable` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: The old opt-out schema is retired
 
 - **GIVEN** the register and repair steps as shipped
 - **WHEN** they are read
 - **THEN** no register declares, lists or seeds `recipient_opt_out`, and no repair step reads it
+- @e2e exclude covered by `tests/Unit/Settings/RetiredOptOutSchemaTest.php::testNoRegisterShipsTheRetiredSchema` (phpunit); no register file or register.d fragment declares, lists or seeds recipient_opt_out; testTheCopyStepIsRetired pins that no lib/Repair step reads it and the copy step is gone
 
 ### Requirement: REQ-OSI-015 A new unsubscribe link expires and an old one still works
 

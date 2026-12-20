@@ -18,6 +18,7 @@ The system MUST provide a `MigrationMappingPresetRegistry` that loads presets fr
 - GIVEN the `parnassys-export` preset
 - WHEN `MigrationMappingPresetRegistry::get('parnassys-export')` is called
 - THEN it returns a `ColumnMapping` whose `getKind()` is `pupil` and whose `getIdentifierColumn()` is non-empty
+- @e2e exclude covered by `tests/Unit/Migration/MigrationMappingPresetRegistryTest.php::testGetReturnsUsableColumnMapping` (phpunit); get('parnassys-export') is a ColumnMapping of kind pupil with a non-empty identifier column
 
 ### Requirement: An operator can list presets over the existing migration-sources HTTP surface (REQ-002)
 The system MUST expose `GET /api/migration-sources/column-mapping/presets` on the existing `MigrationSourcesController`, read-only, `#[NoAdminRequired]` + `#[NoCSRFRequired]` (matching `validateMapping()`'s posture — pure computation over static seed data, no per-object authorization to scope).
@@ -26,3 +27,4 @@ The system MUST expose `GET /api/migration-sources/column-mapping/presets` on th
 - GIVEN an authenticated non-admin user
 - WHEN they call `GET /api/migration-sources/column-mapping/presets`
 - THEN the response lists the four seeded presets with their `mapping` field shaped as `ColumnMapping::toArray()`
+- @e2e exclude covered by `tests/Unit/Controller/MigrationSourcesControllerPresetsTest.php::testPresetsListsFourSeededPresetsForAnAuthenticatedNonAdmin` and `tests/Unit/Migration/MigrationMappingPresetRegistryTest.php::testDescribeAllSerialisesMappingAsArray` (phpunit); a signed-in non-admin gets the four seeded presets, each mapping serialised as ColumnMapping::toArray()

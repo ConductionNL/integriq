@@ -33,6 +33,7 @@ libxml error, letting each caller raise its own domain exception.
 - GIVEN a raw XML string carrying a `<!ENTITY xxe SYSTEM "file:///etc/passwd">` external entity reference
 - WHEN `StufXmlParser::parse()` is called
 - THEN the entity SHALL NEVER be expanded — the parse SHALL either fail (return null) or leave the entity reference inert
+- @e2e exclude covered by `tests/Unit/Service/Stuf/StufXmlParserTest.php::testAnExternalEntityToAKnownFileIsNeverExpanded` (phpunit); an entity pointing at a temp file with a random canary never puts the canary in the parse result (fails when parsed with LIBXML_NOENT)
 
 #### Scenario: iwmo-ijw-adapter's own retour parsing is unaffected by the extraction
 - GIVEN `IwmoIjw\InboundRetourTranslator` refactored to delegate to `StufXmlParser`
@@ -51,6 +52,7 @@ rendered envelope.
 - GIVEN a rendered XML string containing `{{identificatie}}` or the literal `%%UNRESOLVED%%`
 - WHEN `StufLiteralLeakGuard::hasUnresolvedPlaceholder()` is called
 - THEN it SHALL return true, and the calling translator SHALL refuse to send the envelope
+- @e2e exclude covered by `tests/Unit/Service/Stuf/StufLiteralLeakGuardTest.php::testDetectsCurlyBraceMarker`, `::testDetectsUnresolvedLiteral` and `tests/Unit/Service/StufZkn/OutboundNotificationTranslatorTest.php::testGoldenEnvelopesAndRefusals` (the translator refuses a toelichting of {{ zaak.toelichting }}) (phpunit)
 
 ### Requirement: Inbound zakLk01/edcLk01 translation with a literal-leak guard (REQ-002)
 
@@ -179,11 +181,13 @@ never throws out to the controller.
 - GIVEN an active source with a configured webhook secret
 - WHEN a request arrives with a missing or invalid signature
 - THEN the response SHALL be 401 with an undifferentiated error body, and `receiveInbound()` SHALL never be called
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAnUnsignedOrTamperedStufZknKennisgevingIsRefusedAlikeAndNothingIsProcessed` (phpunit); unsigned, wrong-secret and altered-after-signing deliveries each answer 401 with the same body and store nothing (the real StufZknSyncService never runs)
 
 #### Scenario: a verified request always receives an XML Bv03/Fo03 reply
 - GIVEN a verified signature
 - WHEN the request is processed (successfully or not)
 - THEN the HTTP response SHALL be 200 with `Content-Type: text/xml; charset=utf-8` carrying the sync service's `Bv03`/`Fo03` reply verbatim
+- @e2e exclude covered by `tests/Unit/Controller/StufZknControllerTest.php::testInboundAnswersTheReplyOrTheGatesRefusal` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: StufZkn outbound provider abstraction with log and REST bindings (REQ-001)
 
@@ -292,6 +296,7 @@ invocation, not merely declared.
 - GIVEN `lib/Settings/integriq_register.json`
 - WHEN `RegisterDescriptorTest` runs
 - THEN `stuf_message` SHALL appear in both the register's `schemas[]` list and `components.schemas`, with a non-empty `properties` block
+- @e2e exclude covered by `tests/Unit/Settings/RegisterDescriptorTest.php::testRegisterDeclaresAllSchemaSlugs`, `::testAllSchemasAreDefined` and `::testEachSchemaDeclaresSomeProperties` (phpunit); stuf_message is in SCHEMA_SLUGS
 
 #### Scenario: the retry job actually invokes the sync service
 - GIVEN `StufZknRetryJob::run()`
@@ -355,6 +360,7 @@ relation from a `zaaktype` element, so a peer that still writes the old element 
 - WHEN it is translated to a zakLk01
 - THEN the object carries `isVan/gerelateerde` with omschrijving `Kapvergunning` and code `B0337`
 - AND no `zaaktype` element
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/OutboundNotificationTranslatorTest.php::testCompleteZaakCreateTranslatesToValidZakLk01` (phpunit); a zaak with zaaktypeCode B0337 and zaaktypeOmschrijving Kapvergunning renders isVan/gerelateerde (ZKT) with omschrijving Kapvergunning and code B0337, and no zaaktype element
 
 #### Scenario: A legacy zaaktype element is still read
 

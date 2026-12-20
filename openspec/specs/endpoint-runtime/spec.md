@@ -76,6 +76,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` runs
 - **THEN** the request is routed to that endpoint and a CORS-decorated response
   is returned.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testTheServedAnswerIsConvertedAndGetsItsHeaders` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: no matching endpoint returns 404
 
@@ -83,6 +84,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` runs
 - **THEN** the response is HTTP 404 with a localised "No matching endpoint"
   message.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testNoMatchAndAnAmbiguousMatchAreRefused` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ambiguous match returns 409
 
@@ -97,6 +99,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `handlePath` finishes
 - **THEN** the response is converted to an `XMLResponse` preserving status and
   headers.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testTheServedAnswerIsConvertedAndGetsItsHeaders` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: OPTIONS preflight carries configured CORS headers
 
@@ -104,6 +107,7 @@ allowed methods, headers, max-age, and `Access-Control-Allow-Credentials: false`
 - **WHEN** `preflightedCors` runs
 - **THEN** the response carries the configured Allow-Methods / Allow-Headers /
   Max-Age and `Access-Control-Allow-Credentials: false`.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerTest.php::testPreflightedCorsEchoesTheOriginAndAdvertisesTheConfiguredPolicy` (phpunit); backend behaviour with no browser surface
 
 **Notes:**
 - `getPathParameters` (controller) and `buildPaginationUrl` are helpers of this
@@ -131,6 +135,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
   `targetType` `register/schema`, and a standard method
 - **WHEN** `isSimpleEndpoint` is evaluated
 - **THEN** it returns true and the request bypasses `EndpointService`.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerHandlePathTest.php::testASimpleEndpointTakesTheFastPath` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: simple GET collection is paginated
 
@@ -138,6 +143,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
 - **WHEN** `handleSimpleSchemaRequest` runs
 - **THEN** objects are returned paginated with `count`, `results`, and
   `next`/`previous` links where applicable.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testACollectionAnswersCountResultsAndPageLinks` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: simple POST creates and returns 201
 
@@ -151,6 +157,7 @@ mapper operations, returning HTTP 405 for unsupported methods.
 - **WHEN** the fast path runs
 - **THEN** it logs the misconfiguration and returns HTTP 500 with a descriptive
   error.
+- @e2e exclude covered by `tests/Unit/Controller/EndpointsControllerSimplePathTest.php::testAMisconfiguredTargetAnswersFiveHundred` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: mutating request without id returns 400
 
@@ -192,6 +199,7 @@ with neither a schema nor a source target MUST raise an error.
 - **WHEN** `checkConditions` runs
 - **THEN** `handleRequest` returns HTTP 400 with the list of offending fields
   and no target dispatch occurs.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceHandleRequestGoldenTest.php::testEveryRequestMatchesTheGoldenFile` (phpunit); golden case conditions-refuse answers 400 'The following parameters are not correctly set' with fields ['q may not be zoek'] and records an empty collaborator trace (no source find, no call, no trace persisted), while conditions-pass records the source call
 
 #### Scenario: endpoint with no target raises an error
 
@@ -199,6 +207,7 @@ with neither a schema nor a source target MUST raise an error.
 - **WHEN** `handleRequest` runs
 - **THEN** an exception "Endpoint must specify either a schema or source
   connection" is thrown.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAnEndpointThatOnlyStartsAFlowAnswersTheRun` (phpunit); without a target and without a flow run the dispatch throws 'Endpoint must specify either a schema or source connection'
 
 #### Scenario: an endpoint that only starts a flow answers the run
 
@@ -214,6 +223,7 @@ with neither a schema nor a source target MUST raise an error.
 - **GIVEN** a GET request for a single object id that does not exist
 - **WHEN** `getObjects` runs
 - **THEN** it sets status 404 and returns a "not found" payload.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceSchemaRequestTest.php::testExpandOnASingleObjectAndNotOnAnError` (phpunit); GET things/missing answers 404 with error 'not found'
 
 **Notes:**
 - **Information disclosure (flagged):** the `handleRequest` top-level
@@ -487,6 +497,7 @@ An endpoint's address MAY name placeholders such as `{owner}`. Integriq MUST tak
 - GIVEN an endpoint `/labels/{owner}/{repo}` that proxies to `/hydra/label/{owner}/{repo}`
 - WHEN a consumer calls `/labels/conduction/integriq`
 - THEN the source receives a call on `/hydra/label/conduction/integriq`
+- @e2e exclude covered by `tests/Unit/Service/EndpointUpstreamPathPassOnTest.php::testARepositoryPathIsPassedOn` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Endpoints answer without a Nextcloud session (REQ-SCB-005)
 
@@ -618,6 +629,7 @@ Integriq MUST answer every error from an endpoint with an RFC 9457 problem docum
 - GIVEN a consumer with a wrong key
 - WHEN it calls a protected endpoint
 - THEN the answer is 401 with content type `application/problem+json`, a `type` URI for authentication failures, and the old `error` member still present
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceErrorHeadersTest.php::testTheErrorTransformKeepsTheChallenge` (phpunit); a 401 becomes a ProblemResponse with content type application/problem+json, type .../authentication-failed and error 'unauthorized'
 
 ### Requirement: Declarative id-fetch guard for single-object GET (REQ-EP-010)
 
@@ -634,6 +646,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **AND** the object at the requested id has `lifecycle: "published"`
 - **WHEN** `getObjects()`'s id-branch resolves the object
 - **THEN** the object is returned as today, unchanged
+- @e2e exclude covered by `tests/Unit/Service/EndpointIdFetchGuardTest.php::testAnObjectMatchingTheFixedFiltersPasses` (phpunit); EndpointIdFetchGuard admits an object with lifecycle published on an endpoint fixed to lifecycle published, so the id branch returns it as before
 
 #### Scenario: A fetched object failing the fixed filter set 404s instead of returning
 
@@ -641,6 +654,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **AND** the object at the requested id has `lifecycle: "draft"`
 - **WHEN** `getObjects()`'s id-branch resolves the object
 - **THEN** the response is HTTP 404, not the draft object
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testADraftAnswersTheSameNotFoundAsAMissingObject` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: An Endpoint with no declared fixed filter set is unaffected
 
@@ -648,6 +662,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
   for every existing Endpoint)
 - **WHEN** `getObjects()`'s id-branch resolves an object
 - **THEN** behaviour is unchanged from pre-change — the object is returned
+- @e2e exclude covered by `tests/Unit/Service/EndpointIdFetchGuardTest.php::testNoFixedFiltersAdmitsEverything` (phpunit); with no fixed filters EndpointIdFetchGuard admits even a draft, so an existing endpoint returns any object that exists
   as long as it exists, exactly as today
 
 #### Scenario: The guard checks the object's own field, not a request parameter
@@ -657,6 +672,7 @@ sibling. The guard is opt-in per Endpoint and generic, not ORI-specific.
 - **WHEN** the fetched object's own `decisionType` field is `"amendment"`
 - **THEN** the response is HTTP 404, regardless of what (if anything) the
   caller supplied in the request
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testTheGuardIgnoresTheCallersOwnDiscriminator` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint may name its target register and schema by slug (REQ-EP-011)
 
@@ -673,18 +689,21 @@ hold, MUST NOT resolve to any other register's schema.
 - **AND** an Endpoint with `targetId: "decidiq/meeting"`
 - **WHEN** a request reaches the endpoint
 - **THEN** it reads decidiq's `meeting` schema
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testATargetNamedBySlugReachesTheRegistersOwnSchema` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A schema outside the register does not resolve
 
 - **GIVEN** an Endpoint with `targetId: "decidiq/vote"` and decidiq's register holds no `vote` schema
 - **WHEN** the target is resolved
 - **THEN** it is not found, even when another register holds a `vote` schema
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testASchemaOutsideTheRegisterDoesNotResolve` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A target of two ids is unchanged
 
 - **GIVEN** an Endpoint with `targetId: "20/111"`
 - **WHEN** the target is resolved
 - **THEN** it is register 20 and schema 111, used as it is, with no lookup
+- @e2e exclude covered by `tests/Unit/Service/EndpointTargetResolverTest.php::testATargetOfTwoIdsIsUsedWithoutALookup` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint's fixed filters narrow its collection, and no path skips them (REQ-EP-012)
 
@@ -699,6 +718,7 @@ single object without the id-fetch guard.
 - **GIVEN** an Endpoint whose `fixedFilters` are `{lifecycle: "published"}`
 - **WHEN** a caller requests the collection with `lifecycle=draft`
 - **THEN** the query asks for `lifecycle` `published`, so one declaration gates the list and the single objects in it and the two cannot drift apart
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testTheEventsListReachesDecidiqsMeetingsAndOnlyPublishedOnes` (phpunit); a caller asking the events collection for lifecycle draft gets a query for lifecycle published: the endpoint's fixed filter wins over the caller's
 
 #### Scenario: A public endpoint with fixed filters is not served by the fast path
 
@@ -730,6 +750,7 @@ endpoints, which runs no rate limit.
 - **GIVEN** an Endpoint without `anonymousRateLimit`
 - **WHEN** an unidentified caller sends a request
 - **THEN** the endpoint applies no rate limit of its own: an Endpoint without `anonymousRateLimit` is unchanged
+- @e2e exclude covered by `tests/Unit/Service/OriPublicEndpointsTest.php::testAnEndpointWithoutAnAnonymousLimitIsNotThrottled` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: An endpoint may declare its own CORS policy (REQ-EP-014)
 

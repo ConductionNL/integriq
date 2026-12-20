@@ -275,6 +275,65 @@ describe('IssueTrackerSyncSettings', () => {
 		)
 	})
 
+	it('keeps everything typed and picked in the form', async () => {
+		get.mockResolvedValue({ data: { configuration: STORED, journal: {} } })
+		const wrapper = mount(IssueTrackerSyncSettings)
+		await flushPromises()
+		const emit = async (component, value) => {
+			component.vm.$emit('update:modelValue', value)
+			await flushPromises()
+		}
+		const byTestId = (name, id) =>
+			wrapper
+				.findAllComponents({ name })
+				.find((c) => c.attributes('data-testid') === id)
+
+		await emit(
+			byTestId('NcCheckboxRadioSwitch', 'issue-sync-dry-run-switch'),
+			false,
+		)
+		await emit(
+			byTestId('NcCheckboxRadioSwitch', 'issue-sync-backfill-switch'),
+			true,
+		)
+		await emit(byTestId('NcTextField', 'issue-sync-credential'), 'gh-app')
+		await emit(
+			byTestId('NcTextArea', 'issue-sync-repositories'),
+			'example-org/a\nexample-org/b',
+		)
+		await emit(byTestId('NcTextField', 'issue-sync-default-case-type'), 'bug')
+		expect(wrapper.vm.form).toMatchObject({
+			dryRun: false,
+			backfillClosed: true,
+			credentialId: 'gh-app',
+			repositories: 'example-org/a\nexample-org/b',
+			defaultCaseType: 'bug',
+		})
+
+		const users = wrapper.find('[data-testid="issue-sync-users"]')
+		const [key, value] = users
+			.find('.issueSync__row')
+			.findAllComponents({ name: 'NcTextField' })
+		await emit(key, 'octocat')
+		await emit(value, 'admin')
+		expect(wrapper.vm.form.users[0]).toEqual({ key: 'octocat', value: 'admin' })
+
+		const status = wrapper
+			.find('[data-testid="issue-sync-statuses"]')
+			.findComponent({ name: 'NcSelect' })
+		await emit(status, { id: 'closed:completed' })
+		expect(wrapper.vm.form.statuses[0].value).toBe('closed:completed')
+		await emit(status, null)
+		expect(wrapper.vm.form.statuses[0].value).toBe('open')
+
+		const before = wrapper.vm.form.users.length
+		await users
+			.find('.issueSync__row')
+			.findComponent({ name: 'NcButton' })
+			.trigger('click')
+		expect(wrapper.vm.form.users).toHaveLength(before - 1)
+	})
+
 	it('names a load or save failure', async () => {
 		get.mockRejectedValue({ response: { data: {} } })
 		const wrapper = mount(IssueTrackerSyncSettings)

@@ -22,6 +22,7 @@ yields and the identifier each is keyed on.
 - GIVEN a configured migration source
 - WHEN a read runs to completion
 - THEN records are yielded in the declared shape and the source system is unchanged
+- @e2e exclude covered by `tests/Unit/Migration/Source/RedmineMigrationSourceTest.php::testAReadPagesThroughTheSource` and `tests/Unit/Migration/Source/RedmineMigrationSourceTest.php::testARehearsalOnlyEverReads` (phpunit); a read pages through the source and yields MigrationRecords keyed on the Redmine id, and the adapter only calls the read-only RegistrySourceGateway
 
 #### Scenario: describe says what an adapter can yield
 - GIVEN an adapter for an incumbent
@@ -70,11 +71,13 @@ write nothing.
 - GIVEN a configured incumbent adapter against a live source
 - WHEN the test run executes
 - THEN the counts and a sample are reported and nothing is written anywhere
+- @e2e exclude covered by `tests/Unit/Migration/Source/RedmineMigrationSourceTest.php::testARehearsalOnlyEverReads` and `tests/Unit/Migration/MigrationSourceRegistryTest.php::testThePreviewReportsCountsAndSamplesAndWritesNothing` (phpunit); the configured source is read through the gateway, and the pass reports counts and a sample with wrote false
 
 #### Scenario: a second incumbent needs no engine change
 - GIVEN a new adapter registered for a second incumbent
 - WHEN a migration is configured against it
 - THEN it runs through the same contract and no engine or consumer code changed
+- @e2e exclude covered by `tests/Unit/Migration/MigrationSourceRegistryTest.php::testASecondAdapterIsJustAnotherRegistration` (phpunit); a second adapter is one registration on the registry, served by id beside the first
 
 ### Requirement: A read-only pass reports what a migration would bring (REQ-MSA-004)
 
@@ -88,6 +91,7 @@ consumes these and integriq draws no conclusion from them.
 - GIVEN a configured source holding 14,000 cases and 61,000 documents
 - WHEN the read-only pass runs
 - THEN both counts and a sample of each kind are reported
+- @e2e exclude covered by `tests/Unit/Migration/MigrationSourceRegistryTest.php::testThePreviewReportsCountsAndSamplesAndWritesNothing` (phpunit); each kind gets a complete count and a sample, and nothing is written
 
 #### Scenario: a truncated read says truncated, not small
 - GIVEN a source that stops answering halfway through pagination
@@ -107,8 +111,10 @@ MUST NOT decide what the engine does with a match.
 - GIVEN a completed migration and a second run of the same source
 - WHEN the read runs
 - THEN each record carries the same foreign identifier and source, and the engine is told it is a match
+- @e2e exclude covered by `tests/Unit/Migration/Source/RedmineMigrationSourceTest.php::testEveryIssueCarriesItsRedmineIdentity` (phpunit); each record carries provider redmine and its Redmine id as sourceIdentifier, and is marked matchable
 
 #### Scenario: a source with no stable identifier says so before the run
 - GIVEN an adapter for a record kind whose source has no stable key
 - WHEN `describe()` is read
 - THEN it declares that kind as having no stable identifier, so the engine can refuse or ask
+- @e2e exclude covered by `tests/Unit/Migration/Source/RedmineMigrationSourceTest.php::testDescribeDeclaresWhichKindsHaveAStableKey` (phpunit); describe() declares the journal kind as stableIdentifier false while issue and project are true
