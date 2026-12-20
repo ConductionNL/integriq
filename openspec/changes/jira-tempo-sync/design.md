@@ -23,6 +23,8 @@ Alternative considered: a top-level `credentialRef`, which the broker proxies ho
 
 `JiraIds::uuid(kind, ident)` is a PHP port of `deterministic_uuid`, tested against values computed by the Python function. Every mapping writes `@self.id` from it. A historical load and a live run therefore converge on the same objects.
 
+One exception: the importer gives `jira:issue:<id>` to the planniq task of an issue. A dossiq case of the same issue takes `jira:dossiq-case:<id>`, so no uuid is on two objects (the importer's CRM pipeline does the same with `pipelinq-<kind>`).
+
 ### D4: Incremental by the remote's own clock
 
 Jira: JQL `updated >= "<cursor>" ORDER BY updated ASC`, cursor in the source's time zone, minus one minute of overlap. Tempo: `updatedFrom=<date>`. The cursor advances only after a complete fetch (REQ-017). The overlap re-reads a few objects; the hash mapping makes them no-ops.

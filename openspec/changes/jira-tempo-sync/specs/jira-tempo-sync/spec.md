@@ -79,3 +79,13 @@ Worklogs on the Tempo accounts VERLOF (holiday) and CONDUCTION (sick) MUST becom
 - **GIVEN** VERLOF bookings of 8 hours on Friday 9 and Monday 12 January
 - **WHEN** they are mapped
 - **THEN** they become one approved holiday request from 9 to 12 January of 16 hours, with the importer's id
+
+### Requirement: Jira issues become dossiq Issue cases (REQ-JTS-007)
+
+A Jira issue MUST become a case of the `conduction-issues` Issue case type, with the Jira key in `externeSleutel`, the description flattened as the importer flattens it (`adf_plain`), and type, priority, component, reporter, assignee, URL, tracker status and labels in the case's fields. The case id MUST be `jira:dossiq-case:<issue id>`, because the importer already gives `jira:issue:<issue id>` to the planniq task of the same issue.
+
+#### Scenario: A bug in progress
+@e2e exclude a data mapping; covered by PHPUnit against the importer's id and flattening
+- **GIVEN** Jira bug `WOO-589` with priority Highest, in status category "indeterminate"
+- **WHEN** it is mapped
+- **THEN** the case has `externeSleutel` `WOO-589`, type `bug`, priority `kritiek` and tracker status `in behandeling`

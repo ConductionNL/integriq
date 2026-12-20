@@ -1,0 +1,161 @@
+<?php
+
+/**
+ * Jira issue to dossiq Issue case (package conduction-issues).
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+/**
+ * One Jira Cloud issue (REST v3 shape) as a dossiq Issue case.
+ *
+ * The case id is `jira:dossiq-case:<issue id>`, not the importer's
+ * `jira:issue:<issue id>`: the importer already gives that id to the planniq
+ * task of the same issue, and one uuid on two objects would make an upsert
+ * overwrite the wrong one. The importer's CRM pipeline keys its objects the same
+ * way (`pipelinq-<kind>`). Users resolve as the importer's `map_user()` does.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
+ */
+final class JiraIssueCaseMapper {
+
+	/**
+	 * The id kind of a dossiq case made from a Jira issue.
+	 */
+	public const CASE_KIND = 'dossiq-case';
+
+	/**
+	 * Jira issue type => case field `type` (bug, wens, vraag, taak).
+	 */
+	private const TYPES = [
+		'Bug'                => 'bug',
+		'Verstoring'         => 'bug',
+		'Story'              => 'wens',
+		'Verhaal'            => 'wens',
+		'Epic'               => 'wens',
+		'Klantvraag'         => 'vraag',
+		'Implementatievraag' => 'vraag',
+	];
+
+	/**
+	 * Jira priority => case field `prioriteit`.
+	 */
+	private const PRIORITIES = [
+		'Lowest'  => 'laag',
+		'Low'     => 'laag',
+		'Medium'  => 'normaal',
+		'High'    => 'hoog',
+		'Highest' => 'kritiek',
+	];
+
+	/**
+	 * Jira status category => case field `trackerStatus`.
+	 */
+	private const TRACKER_STATUS = [
+		'new'           => 'open',
+		'indeterminate' => 'in behandeling',
+		'done'          => 'gesloten',
+	];
+
+	/**
+	 * The case of one issue.
+	 *
+	 * @param array<string,mixed>  $issue       The Jira issue.
+	 * @param string               $site        The Jira site, `https://<site>.atlassian.net`.
+	 * @param string               $caseType    The uuid of the Issue case type.
+	 * @param array<string,string> $userMap     Atlassian account id => Nextcloud user id.
+	 * @param array<string,string> $definitions Property name => property definition uuid.
+	 *
+	 * @return array<string,mixed> The case payload.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
+	 */
+	public static function caseFor(array $issue, string $site, string $caseType, array $userMap, array $definitions=[]): array {
+		$fields = (array)($issue['fields'] ?? []);
+		$key    = (string)($issue['key'] ?? '');
+		$values = [
+			'externeSleutel' => $key,
+			'type'           => self::TYPES[(string)($fields['issuetype']['name'] ?? '')] ?? 'taak',
+			'prioriteit'     => self::PRIORITIES[(string)($fields['priority']['name'] ?? '')] ?? 'normaal',
+			'component'      => implode(', ', array_column((array)($fields['components'] ?? []), 'name')),
+			'melder'         => self::user(userMap: $userMap, actor: ($fields['reporter'] ?? $fields['creator'] ?? null)),
+			'behandelaar'    => self::user(userMap: $userMap, actor: ($fields['assignee'] ?? null)),
+			'issueUrl'       => rtrim($site, '/') . '/browse/' . $key,
+			'trackerStatus'  => self::TRACKER_STATUS[(string)($fields['status']['statusCategory']['key'] ?? '')] ?? 'open',
+			'labels'         => (string)json_encode(array_values((array)($fields['labels'] ?? []))),
+		];
+
+		$properties = [];
+		foreach ($values as $name => $value) {
+			if ($value === null || $value === '') {
+				continue;
+			}
+
+			$entry = ['name' => $name, 'value' => $value];
+			if (isset($definitions[$name]) === true) {
+				$entry = ['propertyDefinition' => $definitions[$name]] + $entry;
+			}
+
+			$properties[] = $entry;
+		}
+
+		$title = (string)($fields['summary'] ?? '');
+		if ($title === '') {
+			$title = $key;
+		}
+
+		return [
+			'@self'       => ['id' => JiraIds::uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? ''))],
+			'title'       => $title,
+			'description' => AdfText::plain(node: ($fields['description'] ?? null)),
+			'caseType'    => $caseType,
+			'properties'  => $properties,
+		];
+	}//end caseFor()
+
+	/**
+	 * A Jira user as a Nextcloud user id, with the importer's fallbacks.
+	 *
+	 * @param array<string,string> $userMap Atlassian account id => Nextcloud user id.
+	 * @param mixed                $actor   The Jira user object.
+	 *
+	 * @return string|null The user id.
+	 */
+	private static function user(array $userMap, mixed $actor): ?string {
+		if (is_array($actor) === false || $actor === []) {
+			return null;
+		}
+
+		$accountId = (string)($actor['accountId'] ?? '');
+		if ($accountId !== '' && isset($userMap[$accountId]) === true) {
+			return $userMap[$accountId];
+		}
+
+		$display = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower((string)($actor['displayName'] ?? ''))), '-');
+		if ($display !== '') {
+			return $display;
+		}
+
+		if ($accountId !== '') {
+			return 'ex-' . substr(str_replace(':', '', $accountId), 0, 8);
+		}
+
+		return null;
+	}//end user()
+}//end class
