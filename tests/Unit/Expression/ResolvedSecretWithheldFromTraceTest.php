@@ -84,6 +84,8 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 	 * under a key name-based redaction does not recognise.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-redaction-happens-before-the-write-not-on-read
 	 */
 	public function testAnAllowlistedSecretNeverReachesATrace(): void {
 		$registry = $this->registry(environment: ['SMTP_PASSWORD' => 'hunter2-s3cret']);
@@ -119,6 +121,8 @@ class ResolvedSecretWithheldFromTraceTest extends TestCase {
 	 * resolved is scrubbed the moment it is, so the buffer never holds it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-redaction-happens-before-the-write-not-on-read
 	 */
 	public function testABufferedStepIsScrubbedWhenTheSecretIsResolvedLater(): void {
 		$registry = $this->registry(environment: ['SMTP_HOST' => 'mail.example.org']);

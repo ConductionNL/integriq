@@ -61,6 +61,18 @@ class FileService {
 	}
 
 	/**
+	 * Publish a file of an object through a public share (signature as OpenRegister main).
+	 *
+	 * @param ObjectEntity|string $object      The object or its id.
+	 * @param string|int          $file        The file name or id.
+	 * @param \DateTime|null      $depublished When the share ends.
+	 * @return File
+	 */
+	public function publishFile(ObjectEntity|string $object, string|int $file, ?\DateTime $depublished = null): File {
+		throw new \RuntimeException('FileService stub: publishFile() has no default implementation, use createMock()->method(\'publishFile\')->willReturn(...).');
+	}
+
+	/**
 	 * Retrieve all files attached to an object.
 	 *
 	 * @param ObjectEntity|string $object

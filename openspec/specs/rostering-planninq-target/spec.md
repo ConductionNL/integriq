@@ -35,6 +35,7 @@ The system MUST ship `lib/roster-mapping-presets.seed.json` with a preset for ea
 - WHEN lessons are imported for each of the four sources
 - THEN every session carries `externalRef`, `subject`, `startsAt` and `endsAt`
 - AND none carries `startTime` or `endTime`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/RosterImportSourceAdapterTest.php::testEverySourceMapsOntoPlanninqSessions` (phpunit); all four mock sources yield sessions with externalRef, subject, startsAt and endsAt and without startTime or endTime
 
 ### Requirement: A per-source target configuration links school codes to fleet ids (REQ-003)
 `RosterTargetConfiguration` MUST name planninq as the target and read `roster.<systemId>.group_map` and `roster.<systemId>.teacher_map` from integriq app config as JSON objects, treating an unreadable value as empty. Maps passed with a delivery MUST be merged over the stored maps, the delivery's entries winning.
@@ -52,11 +53,13 @@ The system MUST ship `lib/roster-mapping-presets.seed.json` with a preset for ea
 - GIVEN planninq's event class exists and a listener answers it
 - WHEN two sessions are delivered for `roster-zermelo`
 - THEN the result is planninq's upsert result
+- @e2e exclude covered by `tests/Unit/Sources/Roster/PlanninqTimetableTargetTest.php::testPlanninqAnswerIsReturned` (phpunit); two sessions for roster-zermelo dispatch planninq's typed event and its upsert result comes back
 
 #### Scenario: Planninq is not installed
 - GIVEN planninq's event class does not exist
 - WHEN a delivery is attempted
 - THEN it fails with `planninq-absent`
+- @e2e exclude covered by `tests/Unit/Sources/Roster/PlanninqTimetableTargetTest.php::testAbsentPlanninqFailsClosedWithoutDispatching` (phpunit); without planninq's event class nothing is dispatched and the delivery fails planninq-absent
 
 ### Requirement: Learniq asks for a delivery through integriq's typed event (REQ-005)
 Integriq MUST publish `OCA\Integriq\Event\RosterImportRequestedEvent` (contract version 1) and a listener that runs `RosterDeliveryService::deliver()` for the event's source, options and correlation id, and always answers: `status: delivered` with planninq's result, or `status: failed` with an `errorCode` (`unknown-source`, `fetch-failed`, `planninq-absent`, `planninq-refused`).
@@ -80,6 +83,7 @@ Integriq MUST publish `OCA\Integriq\Event\RosterImportRequestedEvent` (contract 
 - GIVEN the application's service registrations
 - WHEN `RosterImportClient` is resolved
 - THEN a `RosterImportClientMock` is returned
+- @e2e exclude covered by `tests/Unit/Adapters/AdaptersBindingsLiveOrMockTest.php::testTheFlagPicksLiveOrMock` (phpunit); with the roster flag at its default the RosterImportClient binding resolves to RosterImportClientMock
 
 ### Requirement: A live rostering client reads lessons from the school's scheduling package (REQ-007)
 

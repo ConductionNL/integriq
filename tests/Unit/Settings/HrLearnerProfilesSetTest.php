@@ -74,10 +74,12 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	/**
 	 * The fragment's objects, by schema and slug.
 	 *
+	 * @param string $file The register.d fragment to read.
+	 *
 	 * @return array<string, array<string, array<string, mixed>>> The objects.
 	 */
-	private function seeds(): array {
-		$path = dirname(__DIR__, 3) . '/lib/Settings/register.d/hr-learner-profiles.json';
+	private function seeds(string $file = 'hr-learner-profiles.json'): array {
+		$path = dirname(__DIR__, 3) . '/lib/Settings/register.d/' . $file;
 		$fragment = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
 		$seeds = [];
 		foreach ($fragment['components']['objects'] as $object) {
@@ -190,6 +192,9 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	/**
 	 * A humaniq employee with a profile updates that profile: same id and tenant, HR fields from the feed, roles kept.
 	 *
+	 * @spec openspec/specs/hr-learner-profile-feed/spec.md#scenario-a-humaniq-employee-changes-department
+	 * @spec openspec/specs/hr-learner-profile-feed/spec.md#scenario-a-teachers-roles-survive-the-feed
+	 *
 	 * @return void
 	 */
 	public function testAHumaniqEmployeeUpdatesTheProfileHeAlreadyHas(): void {
@@ -293,6 +298,8 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	/**
 	 * A record without a Nextcloud user is skipped by the synchronization's condition, in both feeds.
 	 *
+	 * @spec openspec/specs/hr-learner-profile-feed/spec.md#scenario-the-feed-holds-someone-without-a-nextcloud-user
+	 *
 	 * @return void
 	 */
 	public function testARecordWithoutANextcloudUserIsSkipped(): void {
@@ -353,6 +360,8 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-connectors-hr-learner-profiles/specs/hr-learner-profile-feed/spec.md#requirement-the-hr-templates-ship-dormant-and-need-the-lookup-allowlist-req-hlp-003
 	 *
+	 * @spec openspec/specs/hr-learner-profile-feed/spec.md#scenario-the-allowlist-is-not-set
+	 *
 	 * @return void
 	 */
 	public function testWithoutTheAllowlistTheMappingRefuses(): void {
@@ -397,6 +406,8 @@ final class HrLearnerProfilesSetTest extends TestCase {
 	 *
 	 * @spec openspec/changes/archive/2026-11-29-connectors-hr-learner-profiles/specs/hr-learner-profile-feed/spec.md#requirement-the-hr-templates-ship-dormant-and-need-the-lookup-allowlist-req-hlp-003
 	 *
+	 * @spec openspec/specs/hr-learner-profile-feed/spec.md#scenario-a-fresh-install
+	 *
 	 * @return void
 	 */
 	public function testTheAfasSourceIsDormantAndBrokered(): void {
@@ -407,5 +418,10 @@ final class HrLearnerProfilesSetTest extends TestCase {
 		$this->assertSame(expected: ['credentialRef' => ['credentialName' => 'afas-profit-hr-token']], actual: $configuration['authentication']['token']);
 		$this->assertSame(expected: 'AfasToken {{ source.configuration.authentication.token }}', actual: $configuration['headers']['Authorization']);
 		$this->assertSame(expected: '', actual: $source['location']);
+
+		$this->assertFalse(condition: $this->seeds(file: 'studytube-lms-source.json')['source']['humaniq-learning-people']['isEnabled']);
+		$synchronizations = $this->seeds()['synchronization'];
+		$this->assertSame(expected: 'humaniq-learning-people', actual: $synchronizations['hr-humaniq-to-learniq-profiles']['sourceId']);
+		$this->assertSame(expected: 'afas-profit-hr', actual: $synchronizations['hr-afas-to-learniq-profiles']['sourceId']);
 	}//end testTheAfasSourceIsDormantAndBrokered()
 }//end class

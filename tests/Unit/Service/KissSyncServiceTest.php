@@ -231,6 +231,8 @@ class KissSyncServiceTest extends TestCase {
 	 * @return void
 	 */
 	public function testPullAllWithNoSourceIsCleanNoOp(): void {
+		$this->logger->expects($this->never())->method('error');
+
 		$processed = $this->service->pullAll();
 
 		$this->assertSame(0, $processed);
@@ -361,13 +363,15 @@ class KissSyncServiceTest extends TestCase {
 			]
 		);
 
+		$this->logger->expects($this->once())->method('warning');
+		$this->logger->expects($this->never())->method('error');
+
 		$outcome = $this->service->pullSource(source: $source);
 
 		$this->assertSame(2, $outcome['processed']);
 		$this->assertSame(1, $outcome['skipped']);
 		// Cursor still advances to the page max despite the one skipped record.
 		$this->assertSame('2026-07-01T12:00:00+00:00', $outcome['cursor']);
-		$this->logger->expects($this->never())->method('error');
 
 	}//end testPullSourceIsolatesOneFailingRecord()
 

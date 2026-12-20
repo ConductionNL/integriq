@@ -183,6 +183,8 @@ class SharedApprovalTaskListenerTest extends TestCase {
 	 * action matrix refuses, or a completer that is no user, changes
 	 * nothing.
 	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-a-completer-outside-the-approver-group-decides-nothing
+	 *
 	 * @return void
 	 */
 	public function testAnUnauthorizedCompleterChangesNothing(): void {
@@ -197,10 +199,34 @@ class SharedApprovalTaskListenerTest extends TestCase {
 			}
 		);
 		$this->decisions->expects($this->never())->method('approve');
+		$this->decisions->expects($this->never())->method('reject');
+
+		$warnings = [];
+		$logger   = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$this->listener = new SharedApprovalTaskListener(
+			$this->approvals,
+			$this->decisions,
+			$this->actionAuth,
+			$this->users,
+			$l10n,
+			$logger,
+		);
 
 		$this->listener->handle(new TaskTerminalEvent($this->task('approved')));
 		$this->listener->handle(new TaskTerminalEvent($this->task('approved')));
 		$this->listener->handle(new TaskTerminalEvent($this->task('approved', completedBy: 'integriq:bob')));
+
+		$this->assertCount(3, $warnings);
+		foreach ($warnings as $warning) {
+			$this->assertStringContainsString('stays pending', $warning);
+		}
 
 	}//end testAnUnauthorizedCompleterChangesNothing()
 

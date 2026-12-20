@@ -89,6 +89,7 @@ REQ-002/REQ-009).
 - **THEN** `SynchronizationService::synchronize` SHALL be invoked with the resolved synchronization
 - **AND** no HTTP request SHALL be made to any `sink`
 - **AND** on success the message SHALL be persisted `status='delivered'` with `replayedBy` set
+- @e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testReplayActionAwareRerunsSynchronization` (phpunit); the replay runs synchronize() with the resolved synchronization, never builds an HTTP client, records replayedBy alice and ends delivered
 
 ### Requirement: Audited discard as a distinct terminal state (REQ-DLR-004)
 
@@ -218,6 +219,7 @@ and a truncated `error` preview. The endpoint MUST NOT carry
 - **GIVEN** an authenticated non-admin user
 - **WHEN** they call any `/api/sync-dead-letter*` endpoint
 - **THEN** the request SHALL be rejected by NC's admin requirement
+- @e2e exclude covered by `tests/Unit/AppInfo/AdminOnlyRoutesTest.php::testEverySyncDeadLetterEndpointIsAdminOnly` (phpunit); all six /api/sync-dead-letter routes go to methods without NoAdminRequired or PublicPage and with AuthorizedAdminSetting(IntegriqAdmin), which Nextcloud's middleware refuses to a non-admin
 
 ### Requirement: Sync-item dead-letter inspection (REQ-DLR-008)
 
@@ -272,7 +274,7 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
 - **THEN** `status` SHALL remain `failed`
 - **AND** `retryCount` SHALL increment and a new `attempts[]` entry SHALL be
   appended
-- @e2e exclude covered by tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testReplayRenewedFailureStaysFailedAndAppendsAttempt (phpunit)
+- @e2e exclude covered by `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testReplayRenewedFailureStaysFailedAndAppendsAttempt` (phpunit); status stays failed, retryCount 1, a second attempts[] entry
 
 ### Requirement: Audited discard of a dead-lettered sync item (REQ-DLR-010)
 

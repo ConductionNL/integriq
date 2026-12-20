@@ -64,6 +64,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(AssertionGuard::class)]
 #[UsesClass(EnvelopeReplayGuard::class)]
 #[UsesClass(AtomicCache::class)]
+#[UsesClass(IdpSecretSeam::class)]
 class SamlServiceProviderAdapterTest extends TestCase {
 
 	private const ENTITY_ID = 'https://nc.example/index.php/apps/integriq/api/idp/metadata/org-x/digid';
@@ -267,6 +268,9 @@ class SamlServiceProviderAdapterTest extends TestCase {
 		}
 
 		$this->assertSame(expected: ['urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard'], actual: $classRefs);
+		$contexts = $request->getElementsByTagNameNS(SamlStubIdentityProvider::NS_SAMLP, 'RequestedAuthnContext');
+		$this->assertSame(expected: 1, actual: $contexts->length);
+		$this->assertSame(expected: 'minimum', actual: $contexts->item(0)->getAttribute('Comparison'), message: 'one floor spelling is asked as a minimum');
 	}
 
 	/**
@@ -543,6 +547,104 @@ class SamlServiceProviderAdapterTest extends TestCase {
 
 		$this->expectException(exception: IdpAssertionException::class);
 		$adapter->beginAuthentication(['relayState' => 'state-1']);
+	}
+
+	/**
+	 * A signing reference that resolves to nothing refuses the login, and the warning names the
+	 * registration and the role `signing` but no value and no reference.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-missing-secret-refuses-the-login-and-names-its-role
+	 */
+	public function testAMissingSigningSecretRefusesTheLoginAndNamesItsRole(): void {
+		$appManager = $this->createMock(\OCP\App\IAppManager::class);
+		$appManager->method('isEnabledForAnyone')->willReturnCallback(static fn (string $app): bool => $app === 'keepiq');
+		$broker = new class {
+			/**
+			 * Every reference resolves to nothing.
+			 *
+			 * @param mixed ...$args The resolution arguments.
+			 *
+			 * @return string
+			 */
+			public function resolveInjectable(mixed ...$args): string {
+				return '';
+			}
+		};
+		$container = $this->createMock(\Psr\Container\ContainerInterface::class);
+		$container->method('get')->willReturn($broker);
+		$logged = [];
+		$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			static function (string $message, array $context = []) use (&$logged): void {
+				$logged[] = [$message, $context];
+			}
+		);
+		$seam = new IdpSecretSeam(appManager: $appManager, container: $container, logger: $logger);
+
+		$adapter = new SamlServiceProviderAdapter(
+			registration: $this->registration(),
+			services: new IdpAdapterServices(secrets: $seam, http: $this->http(), trust: new TrustLevelMapper()),
+			entityId: self::ENTITY_ID,
+			acsUrl: self::ACS
+		);
+
+		try {
+			$adapter->beginAuthentication(['relayState' => 'state-1']);
+			$this->fail('a login without its signing secret must not start');
+		} catch (IdpAssertionException $refusal) {
+			$this->assertNotSame('', $refusal->getMessage());
+		}
+
+		$this->assertNotSame([], $logged, 'the refusal is logged');
+		$this->assertSame('reg-1', $logged[0][1]['registration']);
+		$this->assertSame('signing', $logged[0][1]['role']);
+		$this->assertSame(IdpSecretSeam::REASON_SECRET_MISSING, $logged[0][1]['reason']);
+		$this->assertStringNotContainsString('cred-signing', (string)json_encode($logged), 'the log names the role, not the reference');
+	}
+
+	/**
+	 * The signing credential is read for every login: after it is rotated in Keepiq the next
+	 * AuthnRequest verifies against the new certificate and no longer against the old one.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-rotated-key-is-used-on-the-next-login
+	 */
+	public function testARotatedSigningKeyIsUsedOnTheNextLogin(): void {
+		$rotated = new SamlStubIdentityProvider(spEntityId: self::ENTITY_ID, acsUrl: self::ACS);
+		$current = $this->idp->spSigningCredential();
+		$seam = $this->createMock(originalClassName: IdpSecretSeam::class);
+		$seam->method('read')->willReturnCallback(
+			function (string $registration, string $organisation, string $role, string $reference) use (&$current): string {
+				return match ($role) {
+					'signing' => $current,
+					'decryption' => $this->idp->spDecryptionCredential(),
+					default => throw new IdpSecretRefusedException(reason: 'secret-missing', detail: 'missing'),
+				};
+			}
+		);
+		$adapter = new SamlServiceProviderAdapter(
+			registration: $this->registration(),
+			services: new IdpAdapterServices(secrets: $seam, http: $this->http(), trust: new TrustLevelMapper()),
+			entityId: self::ENTITY_ID,
+			acsUrl: self::ACS
+		);
+		$verifies = static function (array $begun, string $certificate): int {
+			$query = self::rawQuery(url: $begun['redirectUrl']);
+			$signed = 'SAMLRequest='.$query['SAMLRequest'].'&RelayState='.$query['RelayState'].'&SigAlg='.$query['SigAlg'];
+
+			return openssl_verify($signed, base64_decode(urldecode($query['Signature'])), $certificate, OPENSSL_ALGO_SHA256);
+		};
+
+		$before = $adapter->beginAuthentication(['relayState' => 'state-1']);
+		$this->assertSame(1, $verifies($before, $this->idp->spSigningCertificate()), 'the first login is signed with the current key');
+
+		$current = $rotated->spSigningCredential();
+		$after = $adapter->beginAuthentication(['relayState' => 'state-2']);
+		$this->assertSame(1, $verifies($after, $rotated->spSigningCertificate()), 'the next login is signed with the rotated key');
+		$this->assertSame(0, $verifies($after, $this->idp->spSigningCertificate()), 'the old key no longer signs');
 	}
 
 	/**

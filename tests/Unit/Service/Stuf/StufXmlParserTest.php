@@ -106,4 +106,30 @@ class StufXmlParserTest extends TestCase {
 		}
 
 	}//end testXxePayloadIsNeverResolved()
+
+	/**
+	 * An external entity pointing at a file this test wrote is never expanded:
+	 * the file's unique content appears nowhere in what the parse returns.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-an-xxe-payload-is-rejected-or-left-unexpanded-never-resolved
+	 */
+	public function testAnExternalEntityToAKnownFileIsNeverExpanded(): void {
+		$canary = 'xxe-canary-' . bin2hex(random_bytes(8));
+		$file = tempnam(sys_get_temp_dir(), 'xxe');
+		file_put_contents($file, $canary);
+
+		try {
+			$root = $this->parser->parse(
+				xml: '<?xml version="1.0"?><!DOCTYPE root [<!ENTITY xxe SYSTEM "file://' . $file . '">]><root><child>&xxe;</child></root>'
+			);
+		} finally {
+			unlink($file);
+		}
+
+		$seen = ($root === null) ? '' : (string)$root->asXML();
+		$this->assertStringNotContainsString($canary, $seen, 'The external entity was resolved');
+
+	}//end testAnExternalEntityToAKnownFileIsNeverExpanded()
 }//end class

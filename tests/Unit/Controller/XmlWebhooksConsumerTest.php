@@ -223,6 +223,9 @@ class XmlWebhooksConsumerTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-10-07-public-webhooks-on-the-consumer-model/specs/consumer-management/spec.md#scenario-a-wrong-signature-is-refused-with-401
 	 */
 	#[DataProvider('webhooks')]
+	/**
+	 * @spec openspec/specs/uwlr-eduv-adapter/spec.md#scenario-an-unsigned-retour-is-rejected-before-processing
+	 */
 	public function testAWrongSignatureAnswers401(string $profile, string $method, string $body, ?array $outbound, string $schema): void {
 		$objectService = $this->world(profile: WebhookProfiles::$profile(), outbound: $outbound, schema: $schema);
 
@@ -237,6 +240,39 @@ class XmlWebhooksConsumerTest extends TestCase {
 		$this->assertSame([], $this->worldWrites);
 
 	}//end testAWrongSignatureAnswers401()
+
+	/**
+	 * A StUF-ZKN kennisgeving that is unsigned, signed with the wrong secret, or altered after
+	 * signing is refused with the same 401 body each time, and nothing is processed or stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-an-unsigned-or-tampered-request-is-rejected-before-any-processing
+	 */
+	public function testAnUnsignedOrTamperedStufZknKennisgevingIsRefusedAlikeAndNothingIsProcessed(): void {
+		$stuf = self::webhooks()['stuf-zkn kennisgeving'];
+		$body = $stuf[2];
+		$tampered = str_replace('</soap:Envelope>', '<!-- altered --></soap:Envelope>', $body);
+
+		$attempts = [
+			'unsigned' => [$body, ''],
+			'wrong secret' => [$body, $this->signWebhook($body, secret: 'not-the-secret')],
+			'tampered' => [$tampered, $this->signWebhook($body)],
+		];
+
+		$bodies = [];
+		foreach ($attempts as $label => [$sent, $signature]) {
+			$objectService = $this->world(profile: WebhookProfiles::stufZkn(), outbound: $stuf[3], schema: $stuf[4]);
+			$response = $this->controller(profile: 'stufZkn', objectService: $objectService, body: $sent, signature: $signature)->inbound();
+
+			$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus(), $label . ' must be refused with 401');
+			$this->assertSame([], $this->worldWrites, $label . ' must not reach receiveInbound: nothing is stored');
+			$bodies[$label] = $response->getData();
+		}
+
+		$this->assertCount(1, array_unique(array_map('json_encode', $bodies)), 'the error body does not say which check failed');
+
+	}//end testAnUnsignedOrTamperedStufZknKennisgevingIsRefusedAlikeAndNothingIsProcessed()
 
 	/**
 	 * A StUF-ZKN kennisgeving over the body ceiling: 413 before the signature is checked, nothing written.

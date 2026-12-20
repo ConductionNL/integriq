@@ -110,13 +110,13 @@ object, both of which are evaluated before the declared rule lists.
 - WHEN its declared `authorization` block is inspected
 - THEN the block is non-empty
 - AND every rule list it declares is present and empty
-- @e2e exclude covered by tests/Unit/Settings/MailSchemaLockdownTest.php::testNoSchemaUsesAnEmptyBlockWhichWouldCloseNothing and tests/Unit/Settings/MailSchemaLockdownTest.php::testEveryActionIsDeclaredAndGrantedToNobody (phpunit)
+- @e2e exclude covered by `tests/Unit/Settings/MailSchemaLockdownTest.php::testNoSchemaUsesAnEmptyBlockWhichWouldCloseNothing` and `tests/Unit/Settings/MailSchemaLockdownTest.php::testEveryActionIsDeclaredAndGrantedToNobody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a schema added later is not silently open
 - GIVEN a schema holding message content added after this change
 - WHEN it declares no `authorization` block
 - THEN the omission is detectable rather than defaulting to readable
-- @e2e exclude covered by tests/Unit/Settings/SchemaAuthorizationRatchetTest.php::testNoNewSchemaShipsWorldReadable and tests/Unit/Settings/MailSchemaLockdownTest.php::testEverySchemaDeclaresAnAuthorizationBlock (phpunit)
+- @e2e exclude covered by `tests/Unit/Settings/SchemaAuthorizationRatchetTest.php::testNoNewSchemaShipsWorldReadable` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A mailbox's handler group reads that mailbox's mail (REQ-MAIL-011)
 
@@ -139,10 +139,10 @@ and after every save or delete of a mailbox source.
 - GIVEN a mailbox source without `handlerGroup`
 - WHEN the rules are written
 - THEN no read rule names that source
-- @e2e exclude covered by tests/Unit/Service/Mail/MailHandlerAccessTest.php::testNoGroupOrReservedGroupAddsNoRule (phpunit)
+- @e2e exclude covered by `tests/Unit/Service/Mail/MailHandlerAccessTest.php::testNoGroupOrReservedGroupAddsNoRule` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an import does not take the access away
 - GIVEN a mailbox source with a handler group
 - WHEN the register is imported again on upgrade
 - THEN the repair step ApplyMailHandlerAccess writes the source's read rule back
-- @e2e exclude covered by tests/Unit/Repair/ApplyMailHandlerAccessTest.php::testAppliedGroupsAreReported and tests/Unit/Service/Mail/MailHandlerAccessTest.php::testApplyWritesTheRulesOntoTheSchema (phpunit)
+- @e2e exclude covered by `tests/Unit/Repair/ApplyMailHandlerAccessTest.php::testAppliedGroupsAreReported` and `tests/Unit/Service/Mail/MailHandlerAccessTest.php::testApplyWritesTheRulesOntoTheSchema` (phpunit); backend behaviour with no browser surface

@@ -79,6 +79,7 @@ shape as `eol`/`support`).
 - THEN `product`, `cycle`, `releaseDate`, `eol`, `support`, `latest`, and
   `lts` are all present, matching the field list a consuming app needs to
   match a catalog module's version against its EOL window
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testSchemasFragmentDeclaresEolProductAndEolCycleWithRequiredFields` (phpunit); eol_cycle declares product, cycle, releaseDate, eol, support, latest and lts
 
 ### Requirement: a curated starter set of tracked products is seeded declaratively
 
@@ -204,6 +205,7 @@ default 10% guard and block correct cleanup.
 - WHEN the same synchronization runs again with unchanged source data
 - THEN the same N `eol_cycle` objects exist afterward (no duplicates, no
   new objects created)
+- @e2e exclude covered by `tests/Unit/Service/EndoflifeDateSyncTest.php::testRepeatedSyncIsIdempotent` (phpunit); second run creates 0, skips 2; still 2 contracts and 2 eol_cycle objects
 
 #### Scenario: a retired cycle is garbage-collected within the raised deletion-ratio guard
 
@@ -314,6 +316,7 @@ exist, and SHALL never throw.
   object binds to its schema by numeric id and the shard tables are named from
   ids, so no slug appears anywhere in the physical layout
 - AND the eight endoflife-date synchronizations address `integriq/eol_cycle`
+- @e2e exclude covered by `tests/Unit/Repair/MigrateEolSchemaSlugsRunTest.php::testAnOldInstallIsRenamedAndItsReferencesRepointed` and `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testEveryCuratedProductHasAWiredMappingSynchronizationJobTriple` (phpunit); the upgrade runs exactly the two slug renames plus the synchronization source/target re-points (no statement touches an object, magic table or register), and all eight synchronizations target `integriq/eol_cycle`
 
 #### Scenario: a second upgrade plans nothing
 
@@ -321,3 +324,4 @@ exist, and SHALL never throw.
 - WHEN the app is upgraded again
 - THEN the step reports nothing renamed and nothing refused
 - AND no schema is created, deleted or merged
+- @e2e exclude covered by `tests/Unit/Repair/MigrateEolSchemaSlugsRunTest.php::testAMigratedInstallWithoutSynchronizationsChangesNothing` (phpunit); a run over snake_case slugs issues no SQL statement at all (no schema created, deleted or merged) and reports '0 schema slug(s) renamed, 0 refused'; MigrateEolSchemaSlugsTest::testASecondRunPlansNothing pins the empty renames/refused plan

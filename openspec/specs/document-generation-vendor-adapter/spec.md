@@ -28,6 +28,7 @@ a `credentialRef` and MUST say so.
 - GIVEN a source with `providerId = log`
 - WHEN a render is requested
 - THEN a one-page PDF naming the template id and the data hash is returned and the job is `rendered`
+- @e2e exclude covered by `tests/Unit/Service/DocumentGeneration/DocumentGenerationProviderRegistryTest.php::testTheLogBindingRendersAPlaceholderNamingTheTemplateAndTheHash` (phpunit); the log binding's render answers status rendered and the fetched document starts with a %PDF- header and names the template id and the sha256 data hash
 
 ### Requirement: A render is a typed command with a tracked job (REQ-DGV-002)
 
@@ -51,6 +52,7 @@ the requesting app can file it; the job keeps only its length
 - GIVEN the provider answers an error
 - WHEN the render runs
 - THEN the job is `failed` with `lastError` set and `DocumentRenderedEvent` carries the failure
+- @e2e exclude covered by `tests/Unit/Service/DocumentGeneration/DocumentGenerationServiceTest.php::testARefusalIsRecordedWithItsReasonAndAnnounced` (phpunit); a vendor refusal leaves the job failed with lastError and dispatches one DocumentRenderedEvent with status failed
 
 ### Requirement: Credentials are resolved by reference, never passed by value (REQ-DGV-003)
 

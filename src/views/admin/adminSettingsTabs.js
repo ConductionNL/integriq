@@ -89,6 +89,11 @@ function inboundConnectionSections() {
 function outboundConnectionSections() {
 	return [
 		section('OutlookAddinSettings', t('integriq', 'Outlook add-in')),
+		// The shared GitHub App connection every GitHub feature uses (board IqGitHubAppConnection).
+		section(
+			'GitHubAppConnectionSettings',
+			t('integriq', 'GitHub App connection'),
+		),
 		// Full width: three key-value maps and the run journal (board IqIssueTrackerSync).
 		section('IssueTrackerSyncSettings', t('integriq', 'Issue sync'), true),
 	]

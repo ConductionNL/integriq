@@ -251,6 +251,48 @@ class LtiKeyServiceTest extends TestCase {
 	}//end testRotateKeyKeepsPreviousPublishedDuringGraceWindow()
 
 	/**
+	 * A token signed with the key that was active before a rotation still
+	 * verifies against the published set after it, by its kid.
+	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-rotation-keeps-previously-signed-tokens-verifiable-through-the-grace-window
+	 *
+	 * @return void
+	 */
+	public function testATokenSignedBeforeRotationVerifiesAgainstThePublishedSet(): void {
+		$service = $this->makeService();
+		$this->seedRegistration('plat-1', 'lti_platform');
+
+		$first = $service->generateKey('lti_platform', 'plat-1');
+		$before = $service->getActiveKeyEntry('lti_platform', 'plat-1');
+		$privateJwk = \Jose\Component\KeyManagement\JWKFactory::createFromKey(
+			(string)base64_decode((string)$before['privateKeySecret'], true),
+			null,
+			['kid' => $first['kid'], 'alg' => 'RS256', 'use' => 'sig']
+		);
+		$algorithms = new \Jose\Component\Core\AlgorithmManager([new \Jose\Component\Signature\Algorithm\RS256()]);
+		$token = (new \Jose\Component\Signature\Serializer\CompactSerializer())->serialize(
+			(new \Jose\Component\Signature\JWSBuilder($algorithms))
+				->create()
+				->withPayload('{"iss":"integriq","sub":"launch"}')
+				->addSignature($privateJwk, ['alg' => 'RS256', 'kid' => $first['kid']])
+				->build(),
+			0
+		);
+
+		$second = $service->rotateKey('lti_platform', 'plat-1');
+		$this->assertNotSame($first['kid'], $second['kid']);
+
+		$published = \Jose\Component\Core\JWKSet::createFromKeyData($service->getPublishableJwks('lti_platform', 'plat-1'));
+		$this->assertCount(2, $published);
+		$jws = (new \Jose\Component\Signature\Serializer\CompactSerializer())->unserialize($token);
+		$verifier = new \Jose\Component\Signature\JWSVerifier($algorithms);
+
+		$this->assertTrue($verifier->verifyWithKey($jws, $published->get($first['kid']), 0), 'the pre-rotation token verifies against the previous key still published');
+		$this->assertFalse($verifier->verifyWithKey($jws, $published->get($second['kid']), 0), 'and not against the new active key');
+
+	}//end testATokenSignedBeforeRotationVerifiesAgainstThePublishedSet()
+
+	/**
 	 * A retired key (grace window elapsed) is dropped from the published JWKS.
 	 *
 	 * @return void

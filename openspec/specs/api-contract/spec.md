@@ -59,6 +59,7 @@ When Nextcloud's dispatcher refuses a controller parameter as out of range (an `
 - WHEN it requests `/index.php/apps/integriq/api/v1/openapi.json`
 - THEN it MUST receive the OpenAPI document with status 200
 - AND the response MUST carry `Access-Control-Allow-Origin: *`
+- @e2e exclude covered by `tests/Unit/Controller/OpenApiControllerTest.php::testTheDocumentIsOpenToAnAnonymousClient` and `tests/Unit/Controller/OpenApiControllerTest.php::testServesTheShippedDocument` (phpunit); show() is a PublicPage without CSRF and answers the shipped document with 200 and Access-Control-Allow-Origin *
 
 ### Requirement: Every API path is served under its major version
 
@@ -79,6 +80,7 @@ Every route under `/api/` MUST also be served under `/api/v1/`, with the same co
 - GIVEN a route `/api/settings`
 - WHEN a client calls `/index.php/apps/integriq/api/v1/settings`
 - THEN the same controller method MUST answer it, without a `Deprecation` header
+- @e2e exclude covered by `tests/Unit/Middleware/Support/ApiPathAliasesTest.php::testEveryDeprecatedRouteHasAReachableTwin` and `tests/Unit/Middleware/ApiContractMiddlewareTest.php::testVersionedPathIsNotDeprecated` (phpunit); every /api/ route has a reachable /api/v1/ twin with the same controller, requirements and defaults, and a versioned path gets no Deprecation header
 
 ### Requirement: Standard protocol paths keep their own formats
 

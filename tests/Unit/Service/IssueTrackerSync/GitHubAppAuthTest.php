@@ -23,7 +23,7 @@ namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
-use OCA\Integriq\Service\IssueTrackerSync\GitHubAppTokenProvider;
+use OCA\Integriq\Service\GitHubApp\GitHubAppTokenProvider;
 use OCA\Integriq\Service\IssueTrackerSync\RequestBudget;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

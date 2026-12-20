@@ -39,6 +39,7 @@ supported Nextcloud version this app targets (NC 28–34; `NodeCreatedEvent` has
 - **WHEN** a user applies a system tag to a file and NC dispatches `MapperEvent`
 - **THEN** the persisted `event.type` SHALL be `com.nextcloud.files.node.tagged`, distinct from the create/
   update/delete types, so a subscription can filter on tagging specifically
+- @e2e exclude covered by `tests/Unit/EventListener/NextcloudFileTagEventListenerTest.php::testFileTagAssignmentProducesDistinctType` and `tests/Unit/Service/EventServiceNextcloudEventTest.php::testHandleNextcloudEventPersistsAndProcesses` (phpunit); a MapperEvent assign on files is handed on as com.nextcloud.files.node.tagged, and handleNextcloudEvent persists the event under the type it is handed
 
 ### Requirement: Calendar events MUST be normalized to CloudEvents, with an OCA stability caveat (REQ-002)
 
@@ -60,6 +61,7 @@ DAV event signature change degrades this one listener rather than breaking event
 - **WHEN** a user creates a calendar event and NC dispatches `CachedCalendarObjectCreatedEvent`
 - **THEN** a new `event` record SHALL be persisted with `type =
   'com.nextcloud.calendar.object.created'` and `data.calendarId`/`data.objectUri` populated
+- @e2e exclude covered by `tests/Unit/EventListener/NextcloudCalendarEventListenerTest.php::testCalendarObjectCreatedEventProducesMatchingCloudEvent` and `tests/Unit/Service/EventServiceNextcloudEventTest.php::testHandleNextcloudEventPersistsAndProcesses` (phpunit); the created event is handed on as com.nextcloud.calendar.object.created with data.calendarId and data.objectUri, and handleNextcloudEvent persists the type and data it is handed
 
 #### Scenario: an unexpected DAV event shape does not break dispatch
 
@@ -206,6 +208,7 @@ group via the existing `PUT /api/admin/action-matrix` flow, unchanged.
 - **GIVEN** a fresh install (or an upgrade) after this change
 - **WHEN** an admin opens the existing Action authorization matrix editor
 - **THEN** all four `event.subscribe-nextcloud-*` actions SHALL be listed, each defaulting to `["admin"]`
+- @e2e exclude covered by `tests/Unit/Controller/ActionMatrixControllerTest.php::testTheFourNextcloudEventActionsAreListedDefaultingToAdmin` (phpunit); with nothing stored, the matrix read the editor renders lists event.subscribe-nextcloud-files/calendar/tables/forms each with a label and area Events, and actions.seed.json defaults each to exactly [admin]
 
 #### Scenario: an admin opens up the Tables family to a group via the existing matrix endpoint
 
@@ -248,11 +251,13 @@ browser surface is the picker below.
 - GIVEN a subscription for `com.nextcloud.files.node.created` with `action: {kind: "flow", flowId: F}`
 - WHEN a matching CloudEvent is processed
 - THEN flow F is started with the event envelope as input
+- @e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testAttemptDeliveryDispatchesFlowActionOnSuccess` (phpunit); an action of kind flow runs flow-1 on the engine as the subscription's runAs with the message's event payload as input
 
 #### Scenario: A failed start dead-letters like any delivery
 - GIVEN the flow-run entrypoint throws
 - WHEN the subscription fires
 - THEN a delivery failure is recorded and retried per the subscription's retry policy
+- @e2e exclude covered by `tests/Unit/Service/EventServiceActionDispatchGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit; cases flow-run-fails and flow-retry-policy in tests/fixtures/event/action-dispatch.json); a throwing run marks the message failed with retryCount, error and nextAttempt, and a subscription retryPolicy maxRetries 1 abandons it
 
 ### Requirement: The subscription modal offers the flow action kind
 

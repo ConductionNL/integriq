@@ -448,7 +448,9 @@ class IntakeChannelsControllerTest extends TestCase {
 
 	/**
 	 * An account without the rules action cannot change routing, which is a
-	 * decision about what opens a case.
+	 * decision about what opens a case: the request is refused and no rule is stored.
+	 *
+	 * @spec openspec/changes/messaging-intake-routing-rules/specs/intake-channels/spec.md#scenario-a-principal-without-the-rules-action-cannot-save
 	 *
 	 * @return void
 	 */
@@ -459,8 +461,15 @@ class IntakeChannelsControllerTest extends TestCase {
 		);
 		$this->routingService->expects($this->never())->method('validateRule');
 
-		$this->expectException(OCSForbiddenException::class);
-		$this->controller->saveRule();
+		$refused = false;
+		try {
+			$this->controller->saveRule();
+		} catch (OCSForbiddenException) {
+			$refused = true;
+		}
+
+		$this->assertTrue($refused);
+		$this->assertSame([], $this->saved);
 
 	}//end testAnOrdinaryAccountCannotSaveARule()
 

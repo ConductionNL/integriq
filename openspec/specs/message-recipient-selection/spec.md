@@ -25,6 +25,7 @@ the record.
 - WHEN the message is recorded
 - THEN the record carries all three parts, and the suppressed recipient is present and marked suppressed
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/RecipientResolverTest.php::testThreePartsAreKeptAndTheTransportGetsTheResolvedList` (phpunit); three standing, one addition and one suppression keep all three parts, the suppressed buur stays present in suppressed and out of resolved; testASuppressedRecipientIsRecordedAsSuppressed pins its state suppressed with reason, user and time
 
 #### Scenario: the transport receives the resolved list
 - GIVEN the same message
@@ -50,6 +51,7 @@ unless the caller adds it again.
 - WHEN a second message is sent for the same subject with no addition
 - THEN the second message goes to the standing recipients only
 - e2e: `tests/e2e/message-recipient-selection.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/RecipientResolverTest.php::testAnAdditionDoesNotCarryToTheNextMessage` (phpunit); the first message resolves to the standing aanvrager plus the added gemachtigde; a second message for the same subject without an addition resolves to the standing recipient only, with no additions
 
 #### Scenario: nothing outside the message is written
 - GIVEN a message with an addition
@@ -73,6 +75,7 @@ NOT be sent until the request is corrected.
 - GIVEN a delivery request suppressing a recipient with no reason
 - WHEN it is handled
 - THEN it is refused, nothing is sent, no record of a send is written, and the refusal says a reason is required
+- @e2e exclude covered by `tests/Unit/Service/EventServiceRecipientSelectionTest.php::testASuppressionWithoutAReasonWritesNothing` (phpunit); refusal suppression_without_reason, nothing saved, no HTTP client or call service used
 
 ### Requirement: A required recipient cannot be suppressed (REQ-MRS-004)
 
@@ -111,6 +114,7 @@ their reasons. The preview MUST run the same resolution as the send.
 - GIVEN a preview of a message
 - WHEN it returns
 - THEN no message record exists and no transport was called
+- @e2e exclude covered by `tests/Unit/Controller/OutboundRecipientsControllerTest.php::testAPreviewHoldsNothingThatCouldRecordOrSend` (phpunit); the preview controller is constructed from request, session, translator and the recipient resolver only, and the resolver from the translator only, so the preview path holds no object service or transport that could record a message or send; the preview answers 200
 
 ### Requirement: The recipient decision travels on the delivery request (REQ-MRS-006)
 

@@ -39,6 +39,7 @@ fully attributed in the log.
 - THEN it is refused before any account is read
 - AND the response body is identical to the body returned for a missing credential
 - AND the refusal is logged
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAnInvalidCredentialReadsNothing` (phpunit); an unmatched key never reaches the provisioning service, logs one warning, and its 401 body equals the missing-credential body
 
 ### Requirement: SCIM MUST NOT write the administrator group (REQ-DS-008)
 
@@ -65,6 +66,7 @@ tracked separately rather than assumed here.
 - THEN the write is refused before any membership is changed
 - AND the user is not added to `admin`
 - AND the refusal is logged naming the consumer and the group
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAConsumerCannotMakeItselfAnAdministrator` (phpunit); a write naming admin is refused before the group is looked up, and the one warning line names consumer-1 and the group admin
 
 #### Scenario: a consumer cannot empty the administrator group
 - GIVEN a SCIM request presenting a valid consumer API key
@@ -72,6 +74,7 @@ tracked separately rather than assumed here.
 - WHEN it sends a reconciling membership write naming `admin` with an empty member list
 - THEN the write is refused
 - AND every existing member of `admin` remains a member
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAConsumerCannotEmptyTheAdministratorGroup` (phpunit); an empty member list for admin is refused (DirectorySyncRefusalException) before the group is even looked up, so no member is removed
 
 ### Requirement: SCIM writes only the groups a connection declares it manages (REQ-DS-009)
 
@@ -92,12 +95,14 @@ out of scope and requires a permission property on the `consumer` schema.
 - THEN the write is refused before any membership is changed
 - AND the refusal names `finance`
 - AND the refusal is logged naming the consumer
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAnUnmanagedGroupIsRefusedAndNamed` (phpunit); with only vergunningen managed, a write to finance is refused before the group is looked up, and the refusal's group, consumer and detail name finance
 
 #### Scenario: a managed group is written normally
 - GIVEN a directory connection whose mapping declares `vergunningen` as managed
 - GIVEN a SCIM request presenting a valid consumer API key
 - WHEN it sends a membership write naming `vergunningen`
 - THEN the membership is reconciled as before this change
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAManagedGroupIsWrittenNormally` (phpunit); with vergunningen declared managed the write reconciles: dana is added, nobody removed, and the write reports true
 
 #### Scenario: no configured connection means no writable group
 - GIVEN an instance with no directory connection configured
@@ -105,6 +110,7 @@ out of scope and requires a permission property on the `consumer` schema.
 - WHEN it sends any membership write
 - THEN the write is refused
 - AND no group is created or modified
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testNoConfiguredConnectionRefusesEveryWrite` (phpunit); with no managed group declared the write is refused before any group is looked up
 
 ## MODIFIED Requirements
 
@@ -132,23 +138,27 @@ Reads are not constrained by the write rules of this requirement; see Notes for 
 - GIVEN an identity system that sends a SCIM deactivation for a user
 - WHEN the call is processed
 - THEN the Nextcloud account is disabled, remains present, and the act is recorded
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testADeactivationIsRecorded` (phpunit); the account is disabled, never deleted, and the deactivation is logged by account id
 
 #### Scenario: an unauthenticated SCIM call reads nothing
 - GIVEN a SCIM request with no valid credential
 - WHEN it arrives
 - THEN it is rejected before any user is read and the rejection is logged
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAnUnauthenticatedCallReadsNothing` (phpunit); with no credential the provisioning service is never touched, the call answers 401 and one warning line records the rejection
 
 #### Scenario: a valid credential is not by itself permission to write a group
 - GIVEN a SCIM request presenting the valid API key of a registered consumer
 - WHEN it sends a membership write that REQ-DS-008 or REQ-DS-009 refuses
 - THEN the call is refused although the credential is valid
 - AND the refusal is distinguishable in the log from an authentication failure
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAValidCredentialIsNotByItselfPermissionToWriteAGroup` (phpunit); a valid key whose admin-group write is refused answers 403 and logs one refusal line naming the consumer, with none of the credential-failure lines
 
 #### Scenario: a page size is bounded, and an unreadable one is treated as absent
 - GIVEN a SCIM list call on `Users` or `Groups`
 - WHEN it names a `count` that is not a number, or names none
 - THEN the default page size is used
 - AND a numeric `count` is honoured, clamped to the server maximum, with a value of 0 or less answering no resources
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAnUnreadableCountTakesTheDefault` (phpunit); blank or non-numeric counts take the default on both list routes, testANumericCountIsPassedThrough passes a number on, and ScimProvisioningServiceTest clamps it (testASmallerPageSizeIsHonoured, testANegativeCountCannotBypassTheCap: no search at all)
 
 ## Non-Functional Requirements
 

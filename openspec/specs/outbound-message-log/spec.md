@@ -61,6 +61,7 @@ recorded.
 - GIVEN a message whose render context carries a credential
 - WHEN the body is stored
 - THEN the credential is redacted before the write, not after
+- @e2e exclude covered by `tests/Unit/Outbound/MessageRecorderTest.php::testSecretsAreRedactedBeforeTheWrite` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A failed send is retried from the screen, and the retry is recorded (REQ-OCL-003)
 
@@ -75,11 +76,13 @@ per-item outcome for a bulk retry.
 - WHEN an administrator retries it
 - THEN a new attempt is appended to the same record and its outcome is shown
 - e2e: `tests/e2e/outbound-message-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundLogServicesTest.php::testARetryAppendsAnAttemptToTheSameRecord` (phpunit); one attempt appended to the same record, status sent
 
 #### Scenario: a bulk retry reports each item
 - GIVEN nine failed messages selected, two of which fail again
 - WHEN the bulk retry runs
 - THEN seven succeed, two report their reason, and no item is silently skipped
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundLogServicesTest.php::testABulkRetryReportsEachItem` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A message is forwarded onward and the forwarding is a record (REQ-OCL-004)
 
@@ -111,6 +114,7 @@ from a delivery. A channel that cannot report a state MUST render
 - GIVEN a channel that returns a delivery receipt
 - WHEN the receipt arrives
 - THEN the recipient's delivery state reads `reported` with its timestamp
+- @e2e exclude covered by `tests/Unit/Outbound/MessageRecorderTest.php::testAReportedDeliveryIsRecorded` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: silence is not delivery
 - GIVEN a channel that reports nothing after a successful handover
@@ -136,6 +140,7 @@ integriq stores on anyone else's record.
 - GIVEN a case with three messages to the requester, the latest six weeks ago
 - WHEN the last-contact query runs for that requester
 - THEN it answers that timestamp
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundLogServicesTest.php::testLastContactAnswersTheNewestMessageThatLeft` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: never contacted answers never, not now
 - GIVEN a case with no message to a given recipient
@@ -160,3 +165,4 @@ it from a send.
 - GIVEN an external address the transport refuses
 - WHEN the send runs
 - THEN that recipient is marked failed with the transport's reason and the other recipients are unaffected
+- @e2e exclude covered by `tests/Unit/Outbound/MessageRecorderTest.php::testAFailedExternalAddressLeavesTheOthersAlone` (phpunit); backend behaviour with no browser surface

@@ -167,6 +167,8 @@ final class StudytubeLmsSetTest extends TestCase {
 	 * Pulling the same completion twice gives the same origin id and the same record, so one TrainingRecord exists.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hr-data-exchange/spec.md#scenario-a-bhv-refresher-is-finished-in-studytube
 	 */
 	public function testARepeatPullOfTheSameCompletionKeepsOneRecord(): void {
 		$sync = $this->seeds()['synchronization']['lms-completions-pull'];

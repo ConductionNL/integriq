@@ -86,6 +86,7 @@ async function seedFiling(
 }
 
 test.describe('Digipoort filings', () => {
+	// @e2e digipoort-sbr-connector::an-administrator-checks-a-filing
 	test('an administrator checks a filing', async ({ page, request }) => {
 		const reference = `LOG-SBR-E2E-${Date.now()}`
 		const id = await seedFiling(request, reference)

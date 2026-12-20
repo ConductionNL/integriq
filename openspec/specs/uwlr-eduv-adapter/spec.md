@@ -37,6 +37,7 @@ resolves.
 - GIVEN a source with `configuration.provider: uwlr-eduv` and no `certificateRef`
 - WHEN `send()` is called
 - THEN `UwlrEduVProviderException` SHALL be raised naming the missing certificate reference, and no envelope SHALL be built
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/UwlrEduVKennisnetClientTest.php::testSendRefusesClosedWhenSigningMaterialUnresolvable` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-002: UWLR export envelope translation across three subtypes
 
@@ -50,6 +51,7 @@ the field before any envelope is built (literal-leak guard).
 - GIVEN a `uwlr` export payload with subtype `pupil`, `eckId` and `schoolBrin`
 - WHEN `UwlrExportEnvelopeTranslator::translate()` is called
 - THEN the envelope carries `eckId` and `schoolBrin`
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduV/UwlrExportEnvelopeTranslatorTest.php::testEachSubtypeCarriesEckId` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing eckId never reaches the envelope
 - GIVEN a `uwlr` export payload for any subtype with no `eckId`
@@ -152,6 +154,7 @@ in the same sweep.
 - GIVEN two failed `uwlr_eduv_message` rows across different targets, one of which raises again on retry
 - WHEN `UwlrEduVRetryJob::run()` executes
 - THEN the failing row is logged and skipped while the other row is retried
+- @e2e exclude covered by `tests/Unit/Service/UwlrEduVServiceTest.php::testRetryFailedRetriesOnlyFailedRows` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: REQ-008: Push/sync endpoints and a shared signed retour endpoint
 
@@ -171,6 +174,7 @@ if internal processing fails).
 - GIVEN a `POST /api/uwlr-eduv/retour` request with a missing or invalid HMAC header
 - WHEN the controller receives it
 - THEN HTTP 401 is returned and no `uwlr_eduv_message` record is created
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); data set 'uwlr-eduv retour': a retour signed with the wrong secret answers 401 and writes nothing (no uwlr_eduv_message)
 
 ### Requirement: REQ-009: Catalogue descriptor (ADR-017 Rule 1)
 

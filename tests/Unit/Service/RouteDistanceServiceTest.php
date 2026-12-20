@@ -146,6 +146,8 @@ class RouteDistanceServiceTest extends TestCase {
 	 * Delft to Rotterdam by car on OpenRouteService is 15.8 km one way.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#scenario-a-commuting-allowance-needs-a-distance
 	 */
 	public function testACommuteByCarIsAnsweredByOpenRouteService(): void {
 		$source = $this->linkPlanner(slug: 'route-planner-openrouteservice', configuration: ['routeProvider' => 'openrouteservice']);
@@ -195,6 +197,8 @@ class RouteDistanceServiceTest extends TestCase {
 	 * A postcode that is not a Dutch postcode is refused by name, without asking PDOK.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/sources-route-distance-and-rdw-lookup/specs/connection-calls/spec.md#scenario-a-postcode-that-does-not-exist
 	 */
 	public function testAPostcodeThatDoesNotExistIsUnknown(): void {
 		$this->linkPlanner(slug: 'route-planner-openrouteservice', configuration: ['routeProvider' => 'openrouteservice']);

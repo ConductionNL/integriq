@@ -25,7 +25,7 @@ use OCA\Integriq\EventListener\IssueCaseWriteBackListener;
 use OCA\Integriq\EventListener\IssueNoteWriteBackListener;
 use OCA\Integriq\Service\IssueTrackerSync\CaseChangeDetector;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\IssueTrackerSync\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\IssueTrackerSync\InboundWriteGuard;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssueNoteComment;

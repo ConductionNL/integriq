@@ -373,6 +373,7 @@ final class StaffToUntisSetTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#scenario-a-bsn-never-leaves-humaniq
 	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-only-allow-listed-fields-leave-the-hr-register-req-hrs-003
 	 */
 	public function testABsnAndAnIbanNeverLeaveHumaniq(): void {
@@ -468,6 +469,7 @@ final class StaffToUntisSetTest extends TestCase {
 	 *
 	 * @return void
 	 *
+	 * @spec openspec/specs/staff-timetable-sync/spec.md#scenario-a-submitted-request-stays-in-humaniq
 	 * @spec openspec/specs/staff-timetable-sync/spec.md#requirement-only-approved-leave-becomes-an-untis-teacher-absence-req-hrs-002
 	 */
 	public function testOnlyApprovedLeaveIsSentAndAWithdrawalDeletes(): void {
