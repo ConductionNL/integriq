@@ -58,6 +58,21 @@ class TempoWorklogMapperTest extends TestCase {
 	}//end onIssue()
 
 	/**
+	 * A leave booking becomes no time entry: it is a leave request, as in the importer.
+	 *
+	 * @return void
+	 */
+	public function testALeaveBookingBecomesNoEntry(): void {
+		$mapper = new TempoWorklogMapper(issueKeys: self::ISSUE_KEYS, caseIndex: self::CASE_INDEX);
+		foreach (['VERLOF', 'verlof', 'CONDUCTION'] as $account) {
+			$worklog               = self::onIssue();
+			$worklog['attributes'] = ['values' => [['key' => '_Acount_', 'value' => $account]]];
+
+			$this->assertSame(expected: [], actual: $mapper->entries(worklog: $worklog), message: $account);
+		}
+	}//end testALeaveBookingBecomesNoEntry()
+
+	/**
 	 * The entry equals the importer's.
 	 *
 	 * @return void

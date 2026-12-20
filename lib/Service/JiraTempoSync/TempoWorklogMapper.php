@@ -74,6 +74,10 @@ final class TempoWorklogMapper {
 	 *
 	 * @param array<string,mixed> $worklog The Tempo worklog (API v4 shape).
 	 *
+	 * A leave booking (VERLOF, CONDUCTION) becomes none: it is a leave request
+	 * (REQ-JTS-006), and the importer's worklogs pipeline leaves it out too, so
+	 * its hours are not counted twice.
+	 *
 	 * @return list<array<string,mixed>> The payloads; part 0 keeps the worklog's own id.
 	 *
 	 * @throws InvalidArgumentException When the worklog has no Tempo id.
@@ -81,6 +85,10 @@ final class TempoWorklogMapper {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-become-humaniq-time-entries-req-jts-005
 	 */
 	public function entries(array $worklog): array {
+		if ((new TempoLeaveMapper())->isLeave(worklog: $worklog) === true) {
+			return [];
+		}
+
 		$entry = $this->entry(worklog: $worklog);
 		$hours = (float)$entry['hours'];
 		$out   = [];

@@ -70,6 +70,12 @@ A Tempo worklog MUST become a humaniq TimeEntry with the id and fields the jira-
 - **WHEN** it is mapped
 - **THEN** it becomes three entries of 16.67, 16.67 and 16.66 hours on that date, the first with the worklog's id and the others with the importer's part ids
 
+#### Scenario: A leave booking
+@e2e exclude a data mapping; covered by PHPUnit against the importer's own output
+- **GIVEN** a worklog on the Tempo account VERLOF or CONDUCTION
+- **WHEN** it is mapped
+- **THEN** it becomes no time entry, only part of a leave request (REQ-JTS-006), as the importer's worklogs pipeline leaves leave out, so its hours are not counted twice
+
 ### Requirement: Tempo leave becomes humaniq leave requests (REQ-JTS-006)
 
 Worklogs on the Tempo accounts VERLOF (holiday) and CONDUCTION (sick) MUST become humaniq leave requests per person and leave type, merged into ranges that bridge gaps of up to three days, with the importer's ids (`build_leave_objects`). Because a range's id hangs on its first day, the sync MUST coalesce over all leave of the person's year, not only the changed bookings.
