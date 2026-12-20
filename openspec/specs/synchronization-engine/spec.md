@@ -876,6 +876,7 @@ impossible rather than merely reportable.
 - WHEN a run processes it
 - THEN the run returns `skip` before the target write
 - AND no contract write occurs
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationContractFirstTest.php::testAnUnchangedObjectSkipsWithoutWritingAContract` (phpunit); a second synchronize() of the same source object writes no target and saves no contract (save count and stored contract unchanged after the first run)
 
 #### Scenario: a contract that cannot be saved fails the item, not the run
 
@@ -1629,6 +1630,7 @@ reads as hung to every watcher.
 - **AND WHEN** the run completes
 - **THEN** the same record is updated with the terminal status, `finishedAt`,
   and the final counters — unthrottled, so the record is never left `running`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunProgressServiceCoverageTest.php::testARunOpensARunningRecordAndClosesTheSameOneUnthrottled` (phpunit); start() creates one synchronization_run record with status running, startedAt and zeroed counters; finish() inside the throttle window still writes, to the same run uuid, the terminal status, finishedAt and the final counters
 
 #### Scenario: progress recording can be switched off entirely
 @e2e exclude no screen exists yet for switching off synchronization_run progress recording; asserted by PHPUnit

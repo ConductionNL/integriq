@@ -186,6 +186,8 @@ class MigrateEolSchemaSlugsRunTest extends TestCase {
 	 * reference is touched either.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-a-second-upgrade-plans-nothing
 	 */
 	public function testAMigratedInstallWithoutSynchronizationsChangesNothing(): void {
 		$this->runStep(['eol_product', 'eol_cycle'], false);

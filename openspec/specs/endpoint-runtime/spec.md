@@ -199,6 +199,7 @@ with neither a schema nor a source target MUST raise an error.
 - **WHEN** `checkConditions` runs
 - **THEN** `handleRequest` returns HTTP 400 with the list of offending fields
   and no target dispatch occurs.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceHandleRequestGoldenTest.php::testEveryRequestMatchesTheGoldenFile` (phpunit); golden case conditions-refuse answers 400 'The following parameters are not correctly set' with fields ['q may not be zoek'] and records an empty collaborator trace (no source find, no call, no trace persisted), while conditions-pass records the source call
 
 #### Scenario: endpoint with no target raises an error
 

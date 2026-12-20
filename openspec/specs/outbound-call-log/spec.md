@@ -71,6 +71,7 @@ the same way. The replay's answer MUST name the new row.
 - GIVEN a subscription holding a signing secret
 - WHEN a failed delivery is replayed
 - THEN the replayed request carries a valid signature under the subscription's current secret
+- @e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testAReplayedDeliveryIsSignedLikeAFirstOne` (phpunit); replayMessage() of a failed push message re-delivers once, and the POST's X-OpenConnector-Signature (t=..,v1=..) verifies as HMAC-SHA256 of t.body under the subscription's current signingSecret
 
 #### Scenario: a dry run changes nothing
 - GIVEN a failed call

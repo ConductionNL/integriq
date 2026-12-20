@@ -81,6 +81,7 @@ account and MUST NOT delete it.
 - WHEN it sends a membership write that REQ-DS-008 or REQ-DS-009 refuses
 - THEN the call is refused although the credential is valid
 - AND the refusal is distinguishable in the log from an authentication failure
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAValidCredentialIsNotByItselfPermissionToWriteAGroup` (phpunit); a valid key whose admin-group write is refused answers 403 and logs one refusal line naming the consumer, with none of the credential-failure lines
 
 #### Scenario: a SCIM client pages past the first page (#2116)
 - GIVEN 242 accounts and a client that lists `/Users?startIndex=201&count=200`

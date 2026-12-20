@@ -77,15 +77,17 @@ class ScimControllerTest extends TestCase {
 	/**
 	 * The controller under test.
 	 *
+	 * @param LoggerInterface|null $logger The logger, a silent double when null.
+	 *
 	 * @return ScimController The controller.
 	 */
-	private function controller(): ScimController {
+	private function controller(?LoggerInterface $logger=null): ScimController {
 		return new ScimController(
 			appName: 'integriq',
 			request: $this->request,
 			provisioningService: $this->provisioningService,
 			authorizationService: $this->authorizationService,
-			logger: $this->createMock(LoggerInterface::class),
+			logger: ($logger ?? $this->createMock(LoggerInterface::class)),
 			privilegeGate: $this->privilegeGate()
 		);
 	}//end controller()
@@ -607,6 +609,43 @@ class ScimControllerTest extends TestCase {
 		$this->assertStringNotContainsString('privileged', (string)json_encode($response->getData()));
 
 	}//end testARefusedGroupWriteAnswersForbidden()
+
+	/**
+	 * A valid credential does not by itself permit a membership write: the
+	 * refused write answers 403, and its log line is a refusal, never one of
+	 * the authentication-failure lines.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-valid-credential-is-not-by-itself-permission-to-write-a-group
+	 */
+	public function testAValidCredentialIsNotByItselfPermissionToWriteAGroup(): void {
+		$this->request->method('getHeader')->willReturn('Bearer right-key');
+		$this->request->method('getParam')->willReturn([]);
+		$this->authorizationService->expects($this->once())->method('authorizeApiKey');
+		$this->provisioningService->method('setGroupMembers')->willThrowException(
+			new DirectorySyncRefusalException(
+				message: 'the group is privileged and is never writable over SCIM',
+				context: ['group' => 'admin', 'consumer' => 'consumer-1', 'detail' => 'This group cannot be managed over SCIM.']
+			)
+		);
+
+		$lines  = [];
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->method('warning')->willReturnCallback(
+			function (string|\Stringable $message) use (&$lines): void {
+				$lines[] = (string)$message;
+			}
+		);
+
+		$response = $this->controller(logger: $logger)->updateGroup(id: 'admin');
+
+		$this->assertSame(Http::STATUS_FORBIDDEN, $response->getStatus());
+		$this->assertCount(1, $lines);
+		$this->assertStringContainsString('refused a group write for consumer consumer-1', $lines[0]);
+		$this->assertStringNotContainsString('credential', $lines[0]);
+
+	}//end testAValidCredentialIsNotByItselfPermissionToWriteAGroup()
 
 	/**
 	 * A known user is answered as its SCIM resource.

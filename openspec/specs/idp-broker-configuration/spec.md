@@ -117,6 +117,7 @@ NOT include any part of the credential in the response or the log.
 - **WHEN** `GET /apps/integriq/api/idp/metadata/gemeente-x-uuid/digid` is requested without authentication
 - **THEN** the response SHALL be `application/samlmetadata+xml` naming the registration's EntityID and the callback `/apps/integriq/api/idp/digid/callback`
 - **AND** it SHALL contain the certificate and no private key material
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpMetadataServiceTest.php::testTheSamlMetadataNamesTheEntityTheCertificateAndTheCallback` (phpunit); the built SAML metadata names the EntityID, the signing certificate and the broker callback (provider=digid) and contains no private key material; IdpMetadataControllerTest::testASamlRegistrationAnswersItsMetadataXml pins the samlmetadata+xml content type and ::testTheEndpointsArePublicAndThrottled the unauthenticated PublicPage route
 
 #### Scenario: The endpoint does not reveal which organisations exist
 

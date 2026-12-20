@@ -28,6 +28,7 @@ a `credentialRef` and MUST say so.
 - GIVEN a source with `providerId = log`
 - WHEN a render is requested
 - THEN a one-page PDF naming the template id and the data hash is returned and the job is `rendered`
+- @e2e exclude covered by `tests/Unit/Service/DocumentGeneration/DocumentGenerationProviderRegistryTest.php::testTheLogBindingRendersAPlaceholderNamingTheTemplateAndTheHash` (phpunit); the log binding's render answers status rendered and the fetched document starts with a %PDF- header and names the template id and the sha256 data hash
 
 ### Requirement: A render is a typed command with a tracked job (REQ-DGV-002)
 

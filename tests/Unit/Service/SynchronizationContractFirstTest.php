@@ -101,6 +101,13 @@ class SynchronizationContractFirstTest extends TestCase {
 	private array $deletes = [];
 
 	/**
+	 * How many contract saves succeeded.
+	 *
+	 * @var integer
+	 */
+	private int $contractSaves = 0;
+
+	/**
 	 * Origin ids whose target write throws (once each).
 	 *
 	 * @var array<string, bool>
@@ -177,6 +184,7 @@ class SynchronizationContractFirstTest extends TestCase {
 
 				$object['uuid'] = $key;
 				$this->contractStore[$key] = $object;
+				$this->contractSaves++;
 
 				return ObjectServiceMockBuilder::objectEntity($this, $object, $key);
 			}
@@ -396,6 +404,29 @@ class SynchronizationContractFirstTest extends TestCase {
 		$this->assertSame([$targetId], $this->writtenTargetIds, 'The object is written under that uuid');
 		$this->assertSame($targetId, $this->contractStore[$this->contractUuid('o-1')]['targetId']);
 	}//end testANewObjectHasItsContractBeforeItIsWritten()
+
+	/**
+	 * An object whose hash matches its contract is skipped before the target
+	 * write, and the skip writes no contract.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-unchanged-object-still-skips-without-writing-a-contract
+	 */
+	public function testAnUnchangedObjectSkipsWithoutWritingAContract(): void {
+		$this->source([['id' => 'o-1', 'name' => 'One']]);
+		$this->service->synchronize(synchronization: $this->synchronization());
+		$this->assertSame(['o-1'], $this->writes);
+		$savesAfterFirstRun = $this->contractSaves;
+		$contractAfterFirstRun = $this->contractStore;
+		$this->assertGreaterThan(0, $savesAfterFirstRun);
+
+		$this->service->synchronize(synchronization: $this->synchronization());
+
+		$this->assertSame(['o-1'], $this->writes, 'The unchanged object is not written again');
+		$this->assertSame($savesAfterFirstRun, $this->contractSaves, 'The skip writes no contract');
+		$this->assertSame($contractAfterFirstRun, $this->contractStore);
+	}//end testAnUnchangedObjectSkipsWithoutWritingAContract()
 
 	/**
 	 * A contract update lost after the write does not lead to a second object.

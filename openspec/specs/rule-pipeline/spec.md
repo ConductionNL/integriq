@@ -643,6 +643,7 @@ Integriq MUST take back only `query`, `headers` and `body` (and `status` on an `
 - WHEN a `script` rule runs on it
 - THEN the item sent to the runner carries no `authorization` header
 - AND a credential header the script adds is not applied
+- @e2e exclude covered by `tests/Unit/Service/Script/ScriptRuleTest.php::testTheRunnerGetsNoCredentialAndNoNetwork` (phpunit); a request carrying Authorization reaches the runner with only content-type in the item's headers; ::testAScriptCannotAddACredentialOrChangeTheRoute pins that an authorization header the script returns is dropped and the original credential kept
 
 ### Requirement: A script that exceeds a limit fails the request (REQ-GTP-005)
 

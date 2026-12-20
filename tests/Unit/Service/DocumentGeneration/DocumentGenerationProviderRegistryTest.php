@@ -118,6 +118,8 @@ class DocumentGenerationProviderRegistryTest extends TestCase {
 	 * The log binding renders a placeholder that names the template and the data hash.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/document-generation-vendor-adapter/spec.md#scenario-the-log-binding-answers-a-placeholder
 	 */
 	public function testTheLogBindingRendersAPlaceholderNamingTheTemplateAndTheHash(): void {
 		$data = ['naam' => 'De Vries'];
@@ -131,6 +133,7 @@ class DocumentGenerationProviderRegistryTest extends TestCase {
 
 		$document = $this->logProvider->fetch(sourceConfiguration: [], fileReference: $outcome->fileReference);
 
+		$this->assertStringStartsWith('%PDF-', $document);
 		$this->assertStringContainsString('mock-beschikking', $document);
 		$this->assertStringContainsString(hash('sha256', json_encode($data)), $document);
 		$this->assertStringContainsString('not by a vendor', $document);

@@ -935,6 +935,61 @@ class EventServiceTest extends TestCase {
 	}//end testReplayMessageResetsAndStamps()
 
 	/**
+	 * A replayed failed delivery is signed exactly as a first delivery is: the
+	 * replayed POST carries a signature that verifies under the subscription's
+	 * current secret over the bytes that were sent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/outbound-call-log/spec.md#scenario-a-replayed-delivery-is-signed-like-a-first-one
+	 */
+	public function testAReplayedDeliveryIsSignedLikeAFirstOne(): void {
+		$secret = 'current-secret';
+		$failed = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'status' => 'failed',
+				'retryCount' => 3,
+				'subscription' => 'sub-uuid',
+				'payload' => ['type' => 'nl.example.event', 'id' => 'e-1'],
+				'attempts' => [['at' => 'x', 'statusCode' => 503, 'error' => null]],
+			],
+			'msg-uuid'
+		);
+		$subscription = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['style' => 'push', 'sink' => 'https://sink.example/hook', 'protocolSettings' => ['signingSecret' => $secret]],
+			'sub-uuid'
+		);
+		$this->objectService->method('find')->willReturnCallback(
+			static fn (string $id, ?ObjectFindOptions $options = null) => ($options?->schema === 'event_subscription' ? $subscription : $failed)
+		);
+		$this->objectService->method('saveObject')->willReturn($failed);
+
+		$posts = [];
+		$response = $this->createMock(IResponse::class);
+		$response->method('getStatusCode')->willReturn(200);
+		$response->method('getBody')->willReturn('ok');
+		$client = $this->createMock(IClient::class);
+		$client->method('post')->willReturnCallback(
+			function (string $url, array $opts) use (&$posts, $response) {
+				$posts[] = $opts;
+				return $response;
+			}
+		);
+		$this->clientService->method('newClient')->willReturn($client);
+
+		$this->service->replayMessage('msg-uuid', 'alice');
+
+		$this->assertCount(1, $posts, 'the replay re-enters delivery once');
+		$header = ($posts[0]['headers']['X-OpenConnector-Signature'] ?? '');
+		$this->assertMatchesRegularExpression('/^t=\d+,v1=[0-9a-f]{64}$/', $header);
+		preg_match('/t=(\d+),v1=([0-9a-f]+)/', $header, $m);
+		$this->assertSame(hash_hmac('sha256', $m[1] . '.' . $posts[0]['body'], $secret), $m[2]);
+		$this->assertSame('msg-uuid', $posts[0]['headers']['X-OpenConnector-Event-Id']);
+	}//end testAReplayedDeliveryIsSignedLikeAFirstOne()
+
+	/**
 	 * REQ-DLR-003: replaying a delivered message is rejected with a state error.
 	 *
 	 * @return void

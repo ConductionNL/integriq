@@ -323,3 +323,4 @@ exist, and SHALL never throw.
 - WHEN the app is upgraded again
 - THEN the step reports nothing renamed and nothing refused
 - AND no schema is created, deleted or merged
+- @e2e exclude covered by `tests/Unit/Repair/MigrateEolSchemaSlugsRunTest.php::testAMigratedInstallWithoutSynchronizationsChangesNothing` (phpunit); a run over snake_case slugs issues no SQL statement at all (no schema created, deleted or merged) and reports '0 schema slug(s) renamed, 0 refused'; MigrateEolSchemaSlugsTest::testASecondRunPlansNothing pins the empty renames/refused plan

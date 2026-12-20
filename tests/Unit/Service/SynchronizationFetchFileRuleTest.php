@@ -594,6 +594,8 @@ class SynchronizationFetchFileRuleTest extends TestCase {
 	 * Every case behaves as the golden file records.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-throttling-is-logged
 	 */
 	public function testEveryCaseMatchesTheGoldenFile(): void {
 		$actual = [];

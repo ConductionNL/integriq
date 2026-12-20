@@ -97,6 +97,8 @@ class CtiControllerTest extends TestCase {
 	 * A request that fails verification is unauthorised and never handled.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-an-unsigned-pbx-post-is-refused
 	 */
 	public function testFailedVerificationIsUnauthorised(): void {
 		$source = ['id' => 'src-1', 'secret' => 's'];

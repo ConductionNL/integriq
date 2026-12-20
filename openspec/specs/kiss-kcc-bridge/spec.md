@@ -164,6 +164,7 @@ apiKey mechanism, answer 401 without processing on failure, and treat
 - GIVEN a CTI source with a consumer apiKey
 - WHEN a request arrives without a valid key
 - THEN the endpoint answers 401 and no event is dispatched
+- @e2e exclude covered by `tests/Unit/Controller/CtiControllerTest.php::testFailedVerificationIsUnauthorised` (phpunit); a request that fails key verification answers 401 and handle() (the only dispatch path) is never called; CtiPlaceholderSecretTest::testARealSecretAdmitsOnlyItsKey pins that a missing or wrong x-api-key fails verification for every provider
 
 #### Scenario: A repeated event is processed once
 - GIVEN a `ringing` event for `callId = 42` already processed

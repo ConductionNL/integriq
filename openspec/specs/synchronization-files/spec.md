@@ -154,6 +154,7 @@ that throttling occurred.
 - GIVEN more files than the concurrency cap are queued for one object
 - WHEN requests are held back to respect the cap
 - THEN a log entry records that fetches were throttled
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchFileRuleTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit); golden case indexed-lazy-byte-budget (three 20-byte files against a 10-byte in-flight budget) records the info line 'File fetches for this object were throttled: concurrency cap 5, in-flight byte budget 10 bytes.', and indexed-lazy-under-budget records none; SynchronizationBatchGuardsCoverageTest::testFetchAdmissionGateThrottlesAtTheCap pins the flag at the cap
 
 ### Requirement: Saves SHALL be pipelined behind the fetch window and remain serialized
 
