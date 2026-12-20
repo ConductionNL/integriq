@@ -85,83 +85,127 @@ final class JiraTempoSyncRun {
 			return ['skipped' => 'disabled'];
 		}
 
-		$dryRun   = ($settings['dryRun'] !== false);
-		$issues   = ['skipped' => 'webhook', 'issueKeys' => []];
+		$issues = ['skipped' => 'webhook', 'issueKeys' => []];
 		if ($this->pollDue() === true) {
-			$issues = $this->syncIssues(settings: $settings, dryRun: $dryRun);
+			$issues = $this->syncIssues(settings: $settings);
 		}
 
-		$worklogs = ['skipped' => 'jira-refused'];
-		if (isset($issues['probe']) === false) {
-			$worklogs = ['skipped' => 'webhook'];
-		}
-
-		if (isset($issues['probe']) === false && $this->tempoPollDue() === true) {
-			$worklogs = $this->syncWorklogs(settings: $settings, dryRun: $dryRun, issueKeys: $issues['issueKeys']);
-		}
-
+		$worklogs = $this->worklogs(settings: $settings, issues: $issues);
 		unset($issues['issueKeys']);
-		$counts = ['dryRun' => $dryRun, self::READ_ISSUES => $issues, self::READ_WORKLOGS => $worklogs];
+		$counts = ['dryRun' => ($settings['dryRun'] !== false), self::READ_ISSUES => $issues, self::READ_WORKLOGS => $worklogs];
 		$this->logger->info('jira-tempo-sync.run', $counts);
 
 		return $counts;
 	}//end run()
 
 	/**
+	 * The worklog read of this pass: skipped when Jira refused the credential or
+	 * while Tempo's webhooks carry the changes, else read and written.
+	 *
+	 * @param array<string, mixed> $settings The settings.
+	 * @param array<string, mixed> $issues   The issue read's counts and `issueKeys`.
+	 *
+	 * @return array<string, mixed> Counts, or `['skipped' => reason]`.
+	 */
+	private function worklogs(array $settings, array $issues): array {
+		if (isset($issues['probe']) === true) {
+			return ['skipped' => 'jira-refused'];
+		}
+
+		if ($this->tempoPollDue() === false) {
+			return ['skipped' => 'webhook'];
+		}
+
+		return $this->syncWorklogs(settings: $settings, issueKeys: $issues['issueKeys']);
+	}//end worklogs()
+
+	/**
 	 * Read the changed issues and upsert their cases.
 	 *
 	 * @param array<string, mixed> $settings The settings.
-	 * @param bool                 $dryRun   Compare only.
 	 *
 	 * @return array<string, mixed> Counts, and `issueKeys` (issue id => key) for the worklogs.
 	 */
-	private function syncIssues(array $settings, bool $dryRun): array {
+	private function syncIssues(array $settings): array {
 		$refused = $this->jiraRefuses();
 		if ($refused !== null) {
 			return ['complete' => false, 'probe' => 'refused', 'error' => $refused, 'issueKeys' => []];
 		}
 
-		$cursor = $this->settings->cursor(read: self::READ_ISSUES);
-		$jql    = (new SyncCursor())->jql(
+		$cursor   = $this->settings->cursor(read: self::READ_ISSUES);
+		$read     = $this->readIssues(settings: $settings, cursor: $cursor);
+		$followUp = $this->followUps->pass(reader: $this->reader, settings: $settings, after: (new SyncCursor())->seenUntil(cursor: $cursor));
+		$writable = $this->cases->writable(issues: $read->items);
+		$written  = $this->writeCases(settings: $settings, pass: ['issues' => $writable['issues'], 'followUp' => $followUp]);
+		$this->finish(read: self::READ_ISSUES, pass: ['dryRun' => $settings['dryRun'] !== false, 'complete' => $read->complete, 'cursor' => $read->cursor]);
+
+		$counts = ($read->counts() + self::tally(changes: $written['changes']) + ['restricted' => $writable['restricted']]);
+		$results = ['results' => self::tally(changes: array_values(array_filter($written['results'], 'is_string')))];
+		return $counts + $results + $followUp->counts() + ['issueKeys' => $written['keys']];
+	}//end syncIssues()
+
+	/**
+	 * Read the issues changed since the cursor, with their changelog.
+	 *
+	 * @param array<string, mixed> $settings The settings.
+	 * @param string|null          $cursor   The issue read's cursor.
+	 *
+	 * @return PagedRead The read.
+	 */
+	private function readIssues(array $settings, string|null $cursor): PagedRead {
+		$jql = (new SyncCursor())->jql(
 			cursor: $cursor,
 			scope: ['projects' => (array)$settings['projects'], 'timeZone' => (string)$settings['timeZone']]
 		);
-		$read   = (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, options: ['cursor' => $cursor, 'expand' => 'changelog']);
 
-		$keys     = [];
-		$changes  = [];
-		$results  = [];
-		$followUp = $this->followUps->pass(reader: $this->reader, settings: $settings, after: (new SyncCursor())->seenUntil(cursor: $cursor));
-		$writable = $this->cases->writable(issues: $read->items);
-		foreach ($this->cases->cases(reader: $this->reader, issues: $writable['issues'], settings: $settings) as $pair) {
-			$issue     = $pair['issue'];
-			$case      = $pair['case'];
-			if ($pair['result'] !== null) {
-				$results[] = $this->write(target: ['dryRun' => $dryRun] + (array)$settings['results'], payload: $pair['result']);
-				if (end($results) === 'failed') {
-					unset($case['result']);
-				}
+		return (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, options: ['cursor' => $cursor, 'expand' => 'changelog']);
+	}//end readIssues()
+
+	/**
+	 * Upsert the case of every writable issue (its result first) and follow up the written ones.
+	 *
+	 * @param array<string, mixed> $settings The settings.
+	 * @param array<string, mixed> $pass     `issues` (the writable issues) and `followUp` (this pass's CaseFollowUpPass).
+	 *
+	 * @return array<string, mixed> `keys` (issue id => key), `changes` (per case), `results` (per case: the result's change, or null).
+	 */
+	private function writeCases(array $settings, array $pass): array {
+		$written = ['keys' => [], 'changes' => [], 'results' => []];
+		foreach ($this->cases->cases(reader: $this->reader, issues: $pass['issues'], settings: $settings) as $pair) {
+			$withResult           = $this->writeResult(settings: $settings, pair: $pair);
+			$written['results'][] = $withResult['result'];
+			$written['keys'][(string)($pair['issue']['id'] ?? '')] = (string)($pair['issue']['key'] ?? '');
+			$change = $this->write(target: ['dryRun' => ($settings['dryRun'] !== false)] + (array)$settings['cases'], payload: $withResult['case']);
+			$written['changes'][] = $change;
+			if ($change !== 'failed') {
+				$pass['followUp']->written(issue: $pair['issue'], case: $withResult['case']);
 			}
-
-			$keys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
-			$change    = $this->write(target: ['dryRun' => $dryRun] + (array)$settings['cases'], payload: $case);
-			$changes[] = $change;
-			if ($change === 'failed') {
-				continue;
-			}
-
-			$followUp->written(issue: $issue, case: $case);
 		}
 
-		$this->advance(read: self::READ_ISSUES, complete: $read->complete, cursor: $read->cursor, dryRun: $dryRun);
-		if ($dryRun === false && $read->complete === true) {
-			$this->settings->setPolledAt(time: time());
+		return $written;
+	}//end writeCases()
+
+	/**
+	 * Upsert a closed issue's result before its case; a failed write drops `case.result`.
+	 *
+	 * @param array<string, mixed> $settings The settings.
+	 * @param array<string, mixed> $pair     The issue, its case and its result (or null).
+	 *
+	 * @return array{case: array<string, mixed>, result: string|null} The case to write and the result's change (null without a result).
+	 */
+	private function writeResult(array $settings, array $pair): array {
+		$case = $pair['case'];
+		if ($pair['result'] === null) {
+			return ['case' => $case, 'result' => null];
 		}
 
-		$counts = ($read->counts() + self::tally(changes: $changes) + ['restricted' => $writable['restricted']]);
-		$counts = ($counts + ['results' => self::tally(changes: $results)]);
-		return $counts + $followUp->counts() + ['issueKeys' => $keys];
-	}//end syncIssues()
+		$result = $this->write(target: ['dryRun' => ($settings['dryRun'] !== false)] + (array)$settings['results'], payload: $pair['result']);
+		if ($result === 'failed') {
+			unset($case['result']);
+		}
+
+		return ['case' => $case, 'result' => $result];
+	}//end writeResult()
 
 	/**
 	 * Whether the polled Jira read runs now: always until the webhook is registered
@@ -228,18 +272,37 @@ final class JiraTempoSyncRun {
 	 * Read the changed worklogs and upsert their time entries.
 	 *
 	 * @param array<string, mixed>  $settings  The settings.
-	 * @param bool                  $dryRun    Compare only.
 	 * @param array<string, string> $issueKeys Issue id => key, from the issue read.
 	 *
 	 * @return array<string, mixed> Counts.
 	 */
-	private function syncWorklogs(array $settings, bool $dryRun, array $issueKeys): array {
-		$cursor = $this->settings->cursor(read: self::READ_WORKLOGS);
-		$pager  = new TempoWorklogPager(reader: $this->reader);
-		$read   = $pager->fetch(cursor: $cursor);
-
-		$changes = [];
+	private function syncWorklogs(array $settings, array $issueKeys): array {
+		$dryRun  = ($settings['dryRun'] !== false);
+		$pager   = new TempoWorklogPager(reader: $this->reader);
+		$read    = $pager->fetch(cursor: $this->settings->cursor(read: self::READ_WORKLOGS));
 		$mapped  = (new WorklogEntries(reader: $this->reader))->map(worklogs: $read->items, issueKeys: $issueKeys);
+		$changes = $this->writeEntries(target: ['dryRun' => $dryRun] + (array)$settings['timeEntries'], mapped: $mapped);
+
+		$leave = (new LeaveSync(pager: $pager, upserter: $this->upserter))->sync(
+			changed: $read->items,
+			options: ['target' => (array)$settings['leaveRequests'], 'userMap' => (array)$settings['userMap'], 'dryRun' => $dryRun]
+		);
+		$finished = ['dryRun' => $dryRun, 'complete' => ($read->complete && $leave['complete']), 'cursor' => $read->cursor];
+		$this->finish(read: self::READ_WORKLOGS, pass: $finished);
+
+		return $read->counts() + self::tally(changes: $changes) + ['leave' => $leave];
+	}//end syncWorklogs()
+
+	/**
+	 * Upsert the time entries of every mapped worklog; an unmappable one is counted.
+	 *
+	 * @param array<string, mixed>                  $target `{register, schema, dryRun}`.
+	 * @param list<list<array<string, mixed>>|null> $mapped The entries per worklog, null when unmappable.
+	 *
+	 * @return list<string> The changes.
+	 */
+	private function writeEntries(array $target, array $mapped): array {
+		$changes = [];
 		foreach ($mapped as $entries) {
 			if ($entries === null) {
 				$changes[] = 'unmappable';
@@ -247,21 +310,12 @@ final class JiraTempoSyncRun {
 			}
 
 			foreach ($entries as $entry) {
-				$changes[] = $this->write(target: ['dryRun' => $dryRun] + (array)$settings['timeEntries'], payload: $entry);
+				$changes[] = $this->write(target: $target, payload: $entry);
 			}
 		}
 
-		$leave = (new LeaveSync(pager: $pager, upserter: $this->upserter))->sync(
-			changed: $read->items,
-			options: ['target' => (array)$settings['leaveRequests'], 'userMap' => (array)$settings['userMap'], 'dryRun' => $dryRun]
-		);
-		$this->advance(read: self::READ_WORKLOGS, complete: ($read->complete && $leave['complete']), cursor: $read->cursor, dryRun: $dryRun);
-		if ($dryRun === false && $read->complete === true && $leave['complete'] === true) {
-			$this->settings->setPolledAt(time: time(), read: self::READ_WORKLOGS);
-		}
-
-		return $read->counts() + self::tally(changes: $changes) + ['leave' => $leave];
-	}//end syncWorklogs()
+		return $changes;
+	}//end writeEntries()
 
 	/**
 	 * Upsert one payload, counting a failure instead of stopping the run.
@@ -277,22 +331,25 @@ final class JiraTempoSyncRun {
 	}//end write()
 
 	/**
-	 * Store a read's cursor when it read every page, outside a dry run.
+	 * After a read that read every page, outside a dry run: store its cursor
+	 * (when it has one) and when this complete poll ended.
 	 *
-	 * @param string      $read     The read.
-	 * @param bool        $complete Whether it read every page.
-	 * @param string|null $cursor   The cursor after it.
-	 * @param bool        $dryRun   Compare only.
+	 * @param string               $read The read.
+	 * @param array<string, mixed> $pass `dryRun`, `complete` and `cursor` (string or null).
 	 *
 	 * @return void
 	 */
-	private function advance(string $read, bool $complete, string|null $cursor, bool $dryRun): void {
-		if ($dryRun === true || $complete === false || $cursor === null) {
+	private function finish(string $read, array $pass): void {
+		if ($pass['dryRun'] === true || $pass['complete'] === false) {
 			return;
 		}
 
-		$this->settings->setCursor(read: $read, cursor: $cursor);
-	}//end advance()
+		if ($pass['cursor'] !== null) {
+			$this->settings->setCursor(read: $read, cursor: (string) $pass['cursor']);
+		}
+
+		$this->settings->setPolledAt(time: time(), read: $read);
+	}//end finish()
 
 	/**
 	 * Count the changes per kind.
