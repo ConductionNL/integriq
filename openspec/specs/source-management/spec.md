@@ -178,6 +178,7 @@ materialised idempotently by `@self.slug` via OpenRegister's `ImportHandler`.
   `configuration.authentication.grant_type` is `client_credentials` with an
   empty `client_id` / `client_secret` / `scope`, and `configuration.cert` /
   `configuration.ssl_key` are empty placeholders
+- @e2e exclude covered by `tests/Unit/Settings/BrpHaalCentraalSourceSeedTest.php::testTheSeedShipsOauth2AndMtlsConfigWithoutSecrets` (phpunit); the shipped brp-haalcentraal seed renders Bearer {{ oauthToken(source) }}, grants client_credentials with empty client_id, client_secret and scope, and leaves cert and ssl_key empty
 
 #### Scenario: BRP seed re-import is idempotent
 
