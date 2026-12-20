@@ -76,7 +76,10 @@ final class CrmSync {
 	public function sync(array $settings, array $pipelines, array $userMap, ?string $cursor, bool $dryRun, ?CrmAssignees $assignees=null): array {
 		$projects = array_merge([CrmObjects::LEAD_PROJECT], CrmObjects::TICKET_PROJECTS);
 		$pager    = new JiraIssuePager(reader: $this->reader);
-		$jql      = (new SyncCursor())->jql(cursor: $cursor, projects: $projects, timeZone: (string)($settings['timeZone'] ?? 'Europe/Amsterdam'));
+		$jql      = (new SyncCursor())->jql(
+			cursor: $cursor,
+			scope: ['projects' => $projects, 'timeZone' => (string)($settings['timeZone'] ?? 'Europe/Amsterdam')]
+		);
 		$changed  = $pager->fetch(jql: $jql, fields: [], cursor: $cursor);
 		$lookups  = $pager->fetch(
 			jql: 'project in (' . implode(', ', $projects) . ') AND issuetype in ("Epic", "Sales Kanaal") ORDER BY key ASC',

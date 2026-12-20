@@ -55,13 +55,27 @@ final class TempoWebhookEvent {
 			return null;
 		}
 
-		$kind      = (self::WORKLOG_EVENTS[(string) ($decoded['eventType'] ?? '')] ?? null);
-		$worklogId = (string) ($decoded['payload']['tempoWorklogId'] ?? '');
-		$eventId   = (string) ($decoded['eventId'] ?? '');
-		if ($kind === null || ctype_digit($worklogId) === false || $eventId === '') {
+		$event = [
+			'eventId'   => (string) ($decoded['eventId'] ?? ''),
+			'kind'      => (self::WORKLOG_EVENTS[(string) ($decoded['eventType'] ?? '')] ?? null),
+			'worklogId' => (string) ($decoded['payload']['tempoWorklogId'] ?? ''),
+		];
+
+		if ($this->complete(event: $event) === false) {
 			return null;
 		}
 
-		return ['eventId' => $eventId, 'kind' => $kind, 'worklogId' => $worklogId];
+		return $event;
 	}//end read()
+
+	/**
+	 * Whether a decoded event names a known kind, a numeric worklog and a delivery id.
+	 *
+	 * @param array{eventId: string, kind: string|null, worklogId: string} $event The event fields.
+	 *
+	 * @return bool True when the sync reads it.
+	 */
+	private function complete(array $event): bool {
+		return $event['kind'] !== null && ctype_digit($event['worklogId']) === true && $event['eventId'] !== '';
+	}//end complete()
 }//end class

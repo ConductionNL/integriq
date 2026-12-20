@@ -74,16 +74,20 @@ final class JiraIds {
 		$namespace = (string)hex2bin(str_replace('-', '', self::NAMESPACE_URL));
 		$hash      = sha1($namespace . $this->key(kind: $kind, ident: $ident));
 
+		return $this->formatted(hash: $hash);
+	}//end uuid()
+
+	/**
+	 * A SHA-1 hash laid out as a version-5 UUID.
+	 *
+	 * @param string $hash The hex SHA-1 hash.
+	 *
+	 * @return string The lower-case UUIDv5.
+	 */
+	private function formatted(string $hash): string {
 		$timeHi = ((hexdec(substr($hash, 12, 4)) & 0x0fff) | 0x5000);
 		$clock  = ((hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000);
 
-		return sprintf(
-			'%s-%s-%04x-%04x-%s',
-			substr($hash, 0, 8),
-			substr($hash, 8, 4),
-			$timeHi,
-			$clock,
-			substr($hash, 20, 12)
-		);
-	}//end uuid()
+		return sprintf('%s-%s-%04x-%04x-%s', substr($hash, 0, 8), substr($hash, 8, 4), $timeHi, $clock, substr($hash, 20, 12));
+	}//end formatted()
 }//end class

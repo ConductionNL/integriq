@@ -118,19 +118,30 @@ final class CrmPayloads {
 	 * @return array<string, mixed>|null The customer with a name, or null.
 	 */
 	private function customerOf(array $account): ?array {
-		$customer = ($account['customer'] ?? null);
-		if (is_string($customer) === true) {
-			try {
-				$customer = json_decode(str_replace("'", '"', $customer), true, 8, JSON_THROW_ON_ERROR);
-			} catch (JsonException) {
-				$customer = null;
-			}
-		}
-
+		$customer = $this->decoded(customer: ($account['customer'] ?? null));
 		if (is_array($customer) === false || (string)($customer['name'] ?? '') === '') {
 			return null;
 		}
 
 		return $customer;
 	}//end customerOf()
+
+	/**
+	 * A customer as an array, also when Tempo gave it as a Python-style string.
+	 *
+	 * @param mixed $customer The customer as Tempo gave it.
+	 *
+	 * @return mixed The decoded customer, the value as given, or null when the string does not parse.
+	 */
+	private function decoded(mixed $customer): mixed {
+		if (is_string($customer) === false) {
+			return $customer;
+		}
+
+		try {
+			return json_decode(str_replace("'", '"', $customer), true, 8, JSON_THROW_ON_ERROR);
+		} catch (JsonException) {
+			return null;
+		}
+	}//end decoded()
 }//end class

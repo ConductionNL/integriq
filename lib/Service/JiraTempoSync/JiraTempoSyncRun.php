@@ -123,7 +123,10 @@ final class JiraTempoSyncRun {
 		}
 
 		$cursor = $this->settings->cursor(read: self::READ_ISSUES);
-		$jql    = (new SyncCursor())->jql(cursor: $cursor, projects: (array)$settings['projects'], timeZone: (string)$settings['timeZone']);
+		$jql    = (new SyncCursor())->jql(
+			cursor: $cursor,
+			scope: ['projects' => (array)$settings['projects'], 'timeZone' => (string)$settings['timeZone']]
+		);
 		$read   = (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, fields: [], cursor: $cursor, expand: 'changelog');
 
 		$keys     = [];

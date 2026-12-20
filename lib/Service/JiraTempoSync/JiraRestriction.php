@@ -53,13 +53,9 @@ final class JiraRestriction {
 			return false;
 		}
 
-		foreach ($restrictions as $restriction) {
-			if ($restriction !== [] && $restriction !== null && $restriction !== '') {
-				return true;
-			}
-		}
+		$set = array_filter($restrictions, static fn (mixed $restriction): bool => in_array($restriction, [[], null, ''], true) === false);
 
-		return false;
+		return $set !== [];
 	}//end restricted()
 
 	/**

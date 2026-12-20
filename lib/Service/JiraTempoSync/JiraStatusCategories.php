@@ -56,13 +56,27 @@ final class JiraStatusCategories {
 		}
 
 		$categories = [];
-		foreach ($answer['body'] as $status) {
-			$key = ($status['statusCategory']['key'] ?? null);
-			if (is_array($status) === true && isset($status['id']) === true && is_string($key) === true && $key !== '') {
-				$categories[(string) $status['id']] = $key;
-			}
+		foreach (array_filter($answer['body'], [$this, 'readable']) as $status) {
+			$categories[(string) $status['id']] = $status['statusCategory']['key'];
 		}
 
 		return $categories;
 	}//end read()
+
+	/**
+	 * Whether a status carries an id and a category key.
+	 *
+	 * @param mixed $status One entry of the answer.
+	 *
+	 * @return bool True when it can be read.
+	 */
+	private function readable(mixed $status): bool {
+		if (is_array($status) === false || isset($status['id']) === false) {
+			return false;
+		}
+
+		$key = ($status['statusCategory']['key'] ?? null);
+
+		return is_string($key) === true && $key !== '';
+	}//end readable()
 }//end class

@@ -52,20 +52,35 @@ final class CommentParts {
 		}
 
 		$chunks = $this->chunks(full: (string) ($note['fullMessage'] ?? $note['message'] ?? ''));
-		$base   = array_diff_key($note, ['fullMessage' => true, 'message' => true]);
 		$parts  = [];
 		foreach ($chunks as $index => $chunk) {
-			$part = $base + ['message' => '('.($index + 1).'/'.count($chunks).') '.$chunk, 'part' => ($index + 1), 'parts' => count($chunks)];
-			$part['truncated'] = false;
-			if (isset($note['jiraCommentId']) === true) {
-				$part['jiraCommentId'] = $note['jiraCommentId'].'#'.($index + 1);
-			}
-
-			$parts[] = $part;
+			$parts[] = $this->part(note: $note, chunk: ['text' => $chunk, 'number' => ($index + 1), 'of' => count($chunks)]);
 		}
 
 		return $parts;
 	}//end split()
+
+	/**
+	 * One numbered part of a long comment note.
+	 *
+	 * @param array<string, mixed>                          $note  The whole note.
+	 * @param array{text: string, number: int, of: int} $chunk The chunk text with its number and the part count.
+	 *
+	 * @return array<string, mixed> The part note.
+	 */
+	private function part(array $note, array $chunk): array {
+		$part = array_diff_key($note, ['fullMessage' => true, 'message' => true]) + [
+			'message' => '('.$chunk['number'].'/'.$chunk['of'].') '.$chunk['text'],
+			'part'    => $chunk['number'],
+			'parts'   => $chunk['of'],
+		];
+		$part['truncated'] = false;
+		if (isset($note['jiraCommentId']) === true) {
+			$part['jiraCommentId'] = $note['jiraCommentId'].'#'.$chunk['number'];
+		}
+
+		return $part;
+	}//end part()
 
 	/**
 	 * The text cut into chunks that fit with their prefix.

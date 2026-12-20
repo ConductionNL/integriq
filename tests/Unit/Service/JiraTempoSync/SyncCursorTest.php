@@ -37,7 +37,7 @@ class SyncCursorTest extends TestCase {
 	 */
 	public function testAFirstRunBackfillsFromTheEndOfTheDump(): void {
 		self::assertSame(expected: '2026-08-24T00:00:00Z', actual: (new SyncCursor())->tempoFrom(cursor: null));
-		$jql = (new SyncCursor())->jql(cursor: null, projects: [], timeZone: 'Europe/Amsterdam');
+		$jql = (new SyncCursor())->jql(cursor: null, scope: ['projects' => [], 'timeZone' => 'Europe/Amsterdam']);
 		self::assertSame(expected: 'updated >= "2026/08/24 02:00" ORDER BY updated ASC', actual: $jql);
 	}//end testAFirstRunBackfillsFromTheEndOfTheDump()
 
@@ -47,7 +47,7 @@ class SyncCursorTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheReadOverlapsTheCursorByOneMinute(): void {
-		$jql = (new SyncCursor())->jql(cursor: '2026-12-20T09:15:30+00:00', projects: ['ABC', 'DEF'], timeZone: 'Europe/Amsterdam');
+		$jql = (new SyncCursor())->jql(cursor: '2026-12-20T09:15:30+00:00', scope: ['projects' => ['ABC', 'DEF'], 'timeZone' => 'Europe/Amsterdam']);
 
 		self::assertSame(expected: 'project in (ABC, DEF) AND updated >= "2026/12/20 10:14" ORDER BY updated ASC', actual: $jql);
 		self::assertSame(expected: '2026-12-20T09:14:30Z', actual: (new SyncCursor())->tempoFrom(cursor: '2026-12-20T10:15:30+01:00'));
@@ -59,7 +59,7 @@ class SyncCursorTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyProjectKeysReachTheJql(): void {
-		$jql = (new SyncCursor())->jql(cursor: null, projects: ['ABC', 'x) OR (1=1', ''], timeZone: 'UTC');
+		$jql = (new SyncCursor())->jql(cursor: null, scope: ['projects' => ['ABC', 'x) OR (1=1', ''], 'timeZone' => 'UTC']);
 
 		self::assertStringStartsWith(prefix: 'project in (ABC) AND ', string: $jql);
 	}//end testOnlyProjectKeysReachTheJql()

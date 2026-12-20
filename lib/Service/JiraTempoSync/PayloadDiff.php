@@ -101,11 +101,23 @@ final class PayloadDiff {
 		}
 
 		foreach ($right as $key => $value) {
-			if (array_key_exists($key, $left) === false || $this->same(left: $left[$key], right: $value) === false) {
+			if ($this->sameEntry(left: $left, entry: [$key, $value]) === false) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end sameArray()
+
+	/**
+	 * Whether the stored array holds one payload entry with an equal value.
+	 *
+	 * @param array<array-key, mixed>   $left  The stored array.
+	 * @param array{0: array-key, 1: mixed} $entry The payload's key and value.
+	 *
+	 * @return bool Equal.
+	 */
+	private function sameEntry(array $left, array $entry): bool {
+		return array_key_exists($entry[0], $left) === true && $this->same(left: $left[$entry[0]], right: $entry[1]) === true;
+	}//end sameEntry()
 }//end class

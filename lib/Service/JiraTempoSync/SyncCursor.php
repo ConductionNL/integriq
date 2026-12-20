@@ -87,17 +87,17 @@ final class SyncCursor {
 	 * the start is rendered in that zone.
 	 *
 	 * @param string|null  $cursor   The stored cursor.
-	 * @param list<string> $projects Project keys to read; empty reads every project the account sees.
-	 * @param string       $timeZone The Jira account's time zone.
+	 * @param array{projects: list<string>, timeZone: string} $scope Project keys to read (empty reads every project
+	 *                                                              the account sees) and the Jira account's time zone.
 	 *
 	 * @return string The JQL.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function jql(?string $cursor, array $projects, string $timeZone): string {
-		$start  = $this->start(cursor: $cursor)->setTimezone(new DateTimeZone($timeZone));
+	public function jql(?string $cursor, array $scope): string {
+		$start  = $this->start(cursor: $cursor)->setTimezone(new DateTimeZone($scope['timeZone']));
 		$clause = sprintf('updated >= "%s"', $start->format('Y/m/d H:i'));
-		$keys   = array_values(array_filter($projects, static fn ($key): bool => preg_match('/^[A-Z][A-Z0-9_]*$/', (string)$key) === 1));
+		$keys   = array_values(array_filter($scope['projects'], static fn ($key): bool => preg_match('/^[A-Z][A-Z0-9_]*$/', (string)$key) === 1));
 		if ($keys !== []) {
 			$clause = sprintf('project in (%s) AND %s', implode(', ', $keys), $clause);
 		}
@@ -129,22 +129,31 @@ final class SyncCursor {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function later(?string $current, mixed $candidate): ?string {
-		$next = null;
-		if (is_string($candidate) === true) {
-			$next = $this->parse(value: $candidate);
-		}
-
-		if ($next === null) {
+		if (is_string($candidate) === false) {
 			return $current;
 		}
 
-		$now = $this->parse(value: $current);
-		if ($now !== null && $now >= $next) {
+		$next = $this->parse(value: $candidate);
+		if ($next === null || $this->notBefore(current: $current, next: $next) === true) {
 			return $current;
 		}
 
 		return $next->format(DATE_ATOM);
 	}//end later()
+
+	/**
+	 * Whether the latest moment so far is at or after a candidate.
+	 *
+	 * @param string|null       $current The latest moment so far.
+	 * @param DateTimeImmutable $next    The candidate.
+	 *
+	 * @return bool True when the candidate does not move the cursor.
+	 */
+	private function notBefore(?string $current, DateTimeImmutable $next): bool {
+		$now = $this->parse(value: $current);
+
+		return $now !== null && $now >= $next;
+	}//end notBefore()
 
 	/**
 	 * Parse a moment, or null when it is absent or unreadable.
@@ -154,7 +163,7 @@ final class SyncCursor {
 	 * @return DateTimeImmutable|null The parsed moment.
 	 */
 	private function parse(?string $value): ?DateTimeImmutable {
-		if ($value === null || trim($value) === '') {
+		if (trim((string) $value) === '') {
 			return null;
 		}
 
