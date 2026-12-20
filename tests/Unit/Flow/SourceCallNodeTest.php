@@ -1830,12 +1830,18 @@ class SourceCallNodeTest extends TestCase {
 	}//end testALoggedCallLinksToItsSourceAndCallLog()
 
 	/**
-	 * An entry without either id offers no links at all.
+	 * An entry without either id offers no links at all, including one a
+	 * node of another type wrote (its item carries no sourceId or callLog).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-an-entry-from-another-node-type-earns-nothing
 	 */
 	public function testAnEntryWithoutIdsOffersNoLinks(): void {
 		$node = $this->nodeWithAppRoot(root: '/index.php/apps/integriq/');
+
+		$mappingEntry = ['node' => 'integriq.apply-mapping', 'output' => ['items' => [['json' => ['name' => 'Zaak 1', 'id' => 'obj-1']]]]];
+		$this->assertSame([], $node->logActions($mappingEntry));
 
 		$this->assertSame([], $node->logActions(['output' => ['items' => [['json' => ['sourceId' => '  ']]]]]));
 		$this->assertSame([], $node->logActions([]));

@@ -637,6 +637,7 @@ the editor holds unsaved state.
 - **GIVEN** a log entry written by a node this app does not own
 - **WHEN** the engine asks this node for its actions
 - **THEN** no links are returned, rather than links built from absent ids
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testAnEntryWithoutIdsOffersNoLinks` (phpunit); an apply-mapping entry, an entry with a blank sourceId and an empty entry all get no links
 
 ### Requirement: Integriq's Flow pages are the shared canvas over the one native flow store (REQ-017)
 
