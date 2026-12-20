@@ -81,15 +81,11 @@ final class CrmValues {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
 	public function datetime(mixed $value): string|null {
-		if ($this->falsy(value: $value) === true || is_string($value) === false) {
+		if (is_string($value) === false || $this->falsy(value: $value) === true || trim($value) === '') {
 			return null;
 		}
 
 		$value = trim($value);
-		if ($value === '') {
-			return null;
-		}
-
 		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
 			return $value;
 		}
@@ -115,25 +111,28 @@ final class CrmValues {
 			return array_map(fn (mixed $item): mixed => $this->simplify(value: $item), $value);
 		}
 
-		foreach (['value', 'name', 'displayName'] as $key) {
-			if (array_key_exists($key, $value) === true) {
-				return $value[$key];
-			}
+		return $this->simplifyMap(value: $value);
+	}//end simplify()
+
+	/**
+	 * A Jira object reduced to its value, name or display name, its plain text, or its simplified entries.
+	 *
+	 * @param array<string, mixed> $value The object.
+	 *
+	 * @return mixed The simplified value.
+	 */
+	private function simplifyMap(array $value): mixed {
+		$named = array_intersect_key(array_flip(['value', 'name', 'displayName']), $value);
+		if ($named !== []) {
+			return $value[array_key_first($named)];
 		}
 
 		if (($value['type'] ?? null) === 'doc') {
 			return (new AdfText())->plain(node: $value);
 		}
 
-		$out = [];
-		foreach ($value as $key => $item) {
-			if ($item !== null) {
-				$out[$key] = $this->simplify(value: $item);
-			}
-		}
-
-		return $out;
-	}//end simplify()
+		return array_map(fn (mixed $item): mixed => $this->simplify(value: $item), array_filter($value, static fn (mixed $item): bool => $item !== null));
+	}//end simplifyMap()
 
 	/**
 	 * The extra lines, then the comments oldest first with author and date.
