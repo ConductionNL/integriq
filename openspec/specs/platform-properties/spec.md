@@ -19,6 +19,7 @@ Integriq SHALL install and run as a Nextcloud app on a server the customer opera
 - GIVEN a seeded source that points at an outside system
 - WHEN an administrator disables it on the sources page
 - THEN no synchronization or call reaches that system until it is enabled again
+- @e2e exclude covered by `tests/Unit/Service/CallServiceFeedSourceTest.php::testADisabledFeedSourceIsRefused`, `tests/Unit/Service/CallServiceTailBranchesTest.php::testEarlyErrorLogCarriesExpiry` and `tests/Unit/Flow/SourceCallNodeTest.php::testDisabledSourceRefusalSurfacesAsError` (phpunit); CallService, which every synchronization and call goes through, answers a source with isEnabled false with a 409 'This source is not enabled' log and no response, before any request
 
 ### Requirement: The app runs on the Nextcloud database (REQ-PLTP-002)
 
