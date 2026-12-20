@@ -113,6 +113,8 @@ final class RemoteFileSessionFactoryTest extends TestCase {
 	/**
 	 * A key that differs from the pin is refused and the password is never sent.
 	 *
+	 * @spec openspec/specs/data-infra-connectors/spec.md#scenario-a-changed-host-key-stops-the-connection
+	 *
 	 * @return void
 	 */
 	public function testAChangedKeyIsRefusedBeforeTheLogin(): void {

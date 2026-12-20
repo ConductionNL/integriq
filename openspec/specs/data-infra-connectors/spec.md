@@ -363,6 +363,7 @@ Integriq MUST ship SFTP and FTPS adapters in the data infrastructure category wi
 - GIVEN a source pinned to one fingerprint
 - WHEN the server presents a different key
 - THEN the connection is refused and the message gives both fingerprints
+- @e2e exclude covered by `tests/Unit/Service/Adapter/DataInfra/RemoteFiles/RemoteFileSessionFactoryTest.php::testAChangedKeyIsRefusedBeforeTheLogin` (phpunit); a server key that differs from the pin is refused before login, and the message names both the pinned and the presented fingerprint
 
 ### Requirement: New files are picked up and archived after a safe local write (REQ-SFTP-002)
 
