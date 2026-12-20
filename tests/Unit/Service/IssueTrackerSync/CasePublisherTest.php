@@ -148,6 +148,28 @@ final class CasePublisherTest extends TestCase {
 	}//end testAReadyCaseBecomesALinkedIssue()
 
 	/**
+	 * A publish retried after the case save failed (the case still unlinked) links the case to the
+	 * issue it already made, and sends nothing: GitHub never gets a second issue for one case.
+	 *
+	 * @return void
+	 */
+	public function testARetryAfterAFailedCaseSaveCreatesNoSecondIssue(): void {
+		$first = $this->publisher()->publish(target: $this->target(), candidate: self::candidate());
+		$retry = $this->publisher()->publish(target: $this->target(), candidate: self::candidate());
+
+		$this->assertCount(expectedCount: 1, haystack: $this->sent, message: 'one create for one case');
+		$this->assertSame(expected: CasePublisher::PUBLISHED, actual: $retry['outcome']);
+		$this->assertSame(
+			expected: [$first['number'], $first['url'], $first['reference'], $first['repository']],
+			actual: [$retry['number'], $retry['url'], $retry['reference'], $retry['repository']]
+		);
+
+		$other = $this->publisher()->publish(target: $this->target(), candidate: self::candidate(values: ['caseId' => 'c-2']));
+		$this->assertSame(expected: CasePublisher::PUBLISHED, actual: $other['outcome']);
+		$this->assertCount(expectedCount: 2, haystack: $this->sent, message: 'another case still gets its own issue');
+	}//end testARetryAfterAFailedCaseSaveCreatesNoSecondIssue()
+
+	/**
 	 * Scenario "A body with personal data goes to review instead".
 	 *
 	 * @return void

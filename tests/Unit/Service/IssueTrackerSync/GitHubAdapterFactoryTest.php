@@ -67,8 +67,8 @@ final class GitHubAdapterFactoryTest extends TestCase {
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
-		$this->assertSame('https://api.github.com', $this->factory(override: null, logger: $logger)->apiBase());
-		$this->assertSame('https://api.github.com', $this->factory(override: '  ', logger: $logger)->apiBase());
+		$this->assertSame(expected: 'https://api.github.com', actual: $this->factory(override: null, logger: $logger)->apiBase());
+		$this->assertSame(expected: 'https://api.github.com', actual: $this->factory(override: '  ', logger: $logger)->apiBase());
 	}//end testWithoutAnOverrideTheRealApiIsUsed()
 
 	/**
@@ -80,9 +80,14 @@ final class GitHubAdapterFactoryTest extends TestCase {
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->never())->method('warning');
 
-		$this->assertSame('http://127.0.0.1:8089', $this->factory(override: 'http://127.0.0.1:8089/', logger: $logger)->apiBase());
-		$this->assertSame('http://localhost:8089/api', $this->factory(override: 'http://localhost:8089/api', logger: $logger)->apiBase());
-		$this->assertSame('https://[::1]:8443', $this->factory(override: 'https://[::1]:8443', logger: $logger)->apiBase());
+		$cases = [
+			'http://127.0.0.1:8089/'    => 'http://127.0.0.1:8089',
+			'http://localhost:8089/api' => 'http://localhost:8089/api',
+			'https://[::1]:8443'        => 'https://[::1]:8443',
+		];
+		foreach ($cases as $override => $expected) {
+			$this->assertSame(expected: $expected, actual: $this->factory(override: $override, logger: $logger)->apiBase());
+		}
 	}//end testALoopbackMockIsUsed()
 
 	/**
@@ -92,13 +97,15 @@ final class GitHubAdapterFactoryTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnythingElseIsIgnoredWithAWarning(): void {
-		foreach (['https://mock.example.org', 'ftp://127.0.0.1', 'http://user:pass@localhost:8089', 'http://localhost.example.org', 'not a url'] as $override) {
+		$overrides = ['https://mock.example.org', 'ftp://127.0.0.1', 'http://user:pass@localhost:8089', 'http://localhost.example.org', 'not a url'];
+		foreach ($overrides as $override) {
 			$logger = $this->createMock(originalClassName: LoggerInterface::class);
 			$logger->expects($this->once())
 				->method('warning')
-				->with($this->logicalNot($this->stringContains($override)));
+				->with($this->logicalNot(constraint: $this->stringContains(string: $override)));
 
-			$this->assertSame('https://api.github.com', $this->factory(override: $override, logger: $logger)->apiBase(), $override);
+			$actual = $this->factory(override: $override, logger: $logger)->apiBase();
+			$this->assertSame(expected: 'https://api.github.com', actual: $actual, message: $override);
 		}
 	}//end testAnythingElseIsIgnoredWithAWarning()
 }//end class

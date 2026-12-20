@@ -41,9 +41,23 @@ final class IssueSyncState {
 	public const APP_CONFIG_PREFIX = 'issue_sync_state_';
 
 	/**
-	 * The app-config prefix of the case a just-published issue belongs to (REQ-ITS-010).
+	 * The app-config prefix of the case a just-published issue belongs to (REQ-ITS-010). With the
+	 * 40-character sha1 after it the key must stay within Nextcloud's 64-character app-config key
+	 * limit: the earlier `issue_sync_published_case_` made 66 and every real publish failed after
+	 * GitHub had created the issue, leaving the case unlinked.
 	 */
-	public const PUBLISHED_CASE_PREFIX = 'issue_sync_published_case_';
+	public const PUBLISHED_CASE_PREFIX = 'issue_sync_published_';
+
+	/**
+	 * The app-config prefix of the issue a case was published as, keyed by the case id, so a publish
+	 * retried after a failed case save links the case instead of creating a second issue.
+	 */
+	public const CASE_ISSUE_PREFIX = 'issue_sync_case_issue_';
+
+	/**
+	 * Nextcloud's maximum app-config key length.
+	 */
+	public const MAX_KEY_LENGTH = 64;
 
 	/**
 	 * The fields both directions carry (IssueCaseFields), in the issue's names.
@@ -210,16 +224,50 @@ final class IssueSyncState {
 	 * and before the case is saved with its link. The inbound leg reads it so the issue's own
 	 * `opened` webhook, arriving between the two, does not become a second case.
 	 *
-	 * @param string $reference The new issue's reference.
-	 * @param string $caseId    The published case.
+	 * @param string                $reference The new issue's reference.
+	 * @param string                $caseId    The published case.
+	 * @param array<string, mixed>  $issue     The new issue's repository, number and URL, kept under the case id.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
-	public function recordPublishedCase(string $reference, string $caseId): void {
+	public function recordPublishedCase(string $reference, string $caseId, array $issue=[]): void {
 		$this->appConfig->setValueString(AppIdentity::APP_ID, self::PUBLISHED_CASE_PREFIX.sha1($reference), $caseId, lazy: true);
+		if ($issue !== []) {
+			$this->appConfig->setValueString(
+				AppIdentity::APP_ID,
+				self::CASE_ISSUE_PREFIX.sha1($caseId),
+				(string) json_encode(['reference' => $reference] + $issue),
+				lazy: true
+			);
+		}
 	}//end recordPublishedCase()
+
+	/**
+	 * The issue a case was already published as, or null: the reference, repository, number and URL
+	 * recorded the moment the tracker answered the create.
+	 *
+	 * @param string $caseId The case.
+	 *
+	 * @return array{reference: string, repository: string, number: int, url: string}|null
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function publishedIssueOf(string $caseId): ?array {
+		$raw  = $this->appConfig->getValueString(AppIdentity::APP_ID, self::CASE_ISSUE_PREFIX.sha1($caseId), '', lazy: true);
+		$data = json_decode($raw, true);
+		if (is_array($data) === false || is_string($data['reference'] ?? null) === false || is_numeric($data['number'] ?? null) === false) {
+			return null;
+		}
+
+		return [
+			'reference'  => $data['reference'],
+			'repository' => (string) ($data['repository'] ?? ''),
+			'number'     => (int) $data['number'],
+			'url'        => (string) ($data['url'] ?? ''),
+		];
+	}//end publishedIssueOf()
 
 	/**
 	 * The case an issue was published from, or null for an issue the sync did not create.

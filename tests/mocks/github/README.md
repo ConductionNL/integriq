@@ -29,12 +29,16 @@ For the publish flow (REQ-ITS-010) it answers the two calls a GitHub App install
 Nothing leaves the machine: the mock only records what it received. Point integriq at it with the test-only system value, which is honoured for a loopback host only (`localhost`, `127.0.0.1`, `::1`), so the App's token can never be sent elsewhere through it:
 
 ```bash
-python3 tests/mocks/github/server.py &   # PORT=8080 HOST=0.0.0.0
-php occ config:system:set integriq.github_api_base_override --value=http://127.0.0.1:8080
-# ... publish, then GET http://127.0.0.1:8080/__issues
+PORT=18089 HOST=127.0.0.1 python3 tests/mocks/github/server.py &
+php occ config:system:set integriq.github_api_base_override --value=http://127.0.0.1:18089
+newman run tests/postman/integriq-issue-tracker-sync.postman_collection.json \
+  -e tests/postman/integriq.postman_environment.json \
+  --env-var github_mock_url=http://127.0.0.1:18089
 php occ config:system:delete integriq.github_api_base_override
 ```
 
+Section 5 of that collection (IT.18-IT.25, cleanup IT.26/IT.27) then stores the mock's throwaway App key (`GET /__app-key`, generated with openssl at start, never committed) as an inject-only credential, puts a synthetic `klaar` case in dossiq, publishes it, and checks what the mock received, that the case is `gepubliceerd` with the issue's number, and that a second publish sends nothing. Without `github_mock_url`, or without dossiq, the section is skipped and nothing is sent to the mock (Newman counts a refused connection as a failed run), which is the case in CI today.
+
 In a Docker stack, run the mock in the Nextcloud container's network namespace (`--network container:<nextcloud>`) so it is on Nextcloud's loopback.
 
-Control endpoints, not part of GitHub: `POST /__reset?limit=N` resets the quota, the request log and the created issues; `GET /__requests` lists the requests served (method, path, whether an `Authorization` header came along, never its value); `GET /__issues` lists the issues created, with the title, body and labels received.
+Control endpoints, not part of GitHub: `POST /__reset?limit=N` resets the quota, the request log and the created issues; `GET /__requests` lists the requests served (method, path, whether an `Authorization` header came along, never its value); `GET /__issues` lists the issues created, with the title, body and labels received; `GET /__app-key` answers a throwaway App credential (`appId`, `installationId`, `privateKeyPem`) generated with openssl when first asked.

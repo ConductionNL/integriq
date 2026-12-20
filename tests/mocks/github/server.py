@@ -27,6 +27,10 @@ Standard library only. Control endpoints (not part of GitHub):
                           the request log and the created issues
   GET  /__requests        the requests served so far, as JSON
   GET  /__issues          the issues created so far, with the body received
+  GET  /__app-key         a throwaway GitHub App credential (appId,
+                          installationId, privateKeyPem) generated with
+                          openssl when the mock starts, so a test can store
+                          it in the credential broker; no key is committed
 
 Environment: PORT (8080), LIMIT (10, GitHub's code search per minute),
 TOTAL (25 repositories in the corpus), WINDOW (60 seconds until reset).
@@ -34,6 +38,7 @@ TOTAL (25 repositories in the corpus), WINDOW (60 seconds until reset).
 
 import json
 import os
+import subprocess
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlparse
@@ -53,6 +58,15 @@ KNOWN = [
 ]
 
 state = {"remaining": LIMIT, "reset": int(time.time()) + WINDOW, "log": [], "issues": []}
+
+
+def app_key():
+    """A throwaway App credential; the mock never checks the JWT it signs."""
+    if "app_key" not in state:
+        pem = subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"],
+                             check=True, capture_output=True, text=True).stdout
+        state["app_key"] = {"appId": "123456", "installationId": "7890123", "privateKeyPem": pem}
+    return state["app_key"]
 
 
 def iso(epoch):
@@ -201,6 +215,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, state["log"])
         if url.path == "/__issues":
             return self.send_json(200, state["issues"])
+        if url.path == "/__app-key":
+            return self.send_json(200, app_key())
 
         self.record()
 

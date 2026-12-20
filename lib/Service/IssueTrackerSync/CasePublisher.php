@@ -183,10 +183,20 @@ final class CasePublisher {
 			return $outcome + ['outcome' => self::PLANNED];
 		}
 
+		// A publish retried after the case save failed: the issue exists, link the case to it again.
+		$earlier = $this->state->publishedIssueOf(caseId: (string) $write['caseId']);
+		if ($earlier !== null) {
+			return ['outcome' => self::PUBLISHED, 'number' => $earlier['number'], 'url' => $earlier['url'], 'reference' => $earlier['reference']] + $outcome;
+		}
+
 		$issue     = $target->adapter->create(repository: $repository, fields: $write['fields']);
 		$reference = $target->config->adapter.':'.strtolower($issue->repository).'#'.$issue->number;
 		$this->state->record(reference: $reference, values: array_intersect_key($write['fields'], array_flip(IssueSyncState::FIELDS)));
-		$this->state->recordPublishedCase(reference: $reference, caseId: (string) $write['caseId']);
+		$this->state->recordPublishedCase(
+			reference: $reference,
+			caseId: (string) $write['caseId'],
+			issue: ['repository' => $repository, 'number' => $issue->number, 'url' => $issue->url]
+		);
 
 		return $outcome + ['outcome' => self::PUBLISHED, 'number' => $issue->number, 'url' => $issue->url, 'reference' => $reference];
 	}//end create()

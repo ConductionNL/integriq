@@ -117,7 +117,7 @@ final class PublishCaseMapper {
 		return [
 			'publicatieStatus' => self::PUBLISHED,
 			'repository'       => (string) $outcome['repository'],
-			'issueNummer'      => (int) $outcome['number'],
+			'issueNummer'      => (string) $outcome['number'],
 			'issueUrl'         => (string) $outcome['url'],
 			'trackerStatus'    => 'open',
 		];

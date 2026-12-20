@@ -91,6 +91,38 @@
 		{
 			"key": "echoAuditCount",
 			"value": ""
+		},
+		{
+			"key": "pubMock",
+			"value": ""
+		},
+		{
+			"key": "pubReady",
+			"value": "no"
+		},
+		{
+			"key": "pubKey",
+			"value": ""
+		},
+		{
+			"key": "pubTitle",
+			"value": ""
+		},
+		{
+			"key": "pubAppSecret",
+			"value": ""
+		},
+		{
+			"key": "pubCredentialId",
+			"value": ""
+		},
+		{
+			"key": "pubCaseId",
+			"value": ""
+		},
+		{
+			"key": "pubNumber",
+			"value": ""
 		}
 	],
 	"event": [
@@ -996,6 +1028,319 @@
 			]
 		},
 		{
+			"name": "5. Publish to a mock of GitHub (REQ-ITS-010)",
+			"item": [
+				{
+					"name": "IT.18 the mock of GitHub answers on this machine and lends a throwaway App key",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/status.php",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Opt-in: tests/mocks/github/server.py on the Nextcloud host, config.php pointing integriq at it, and",
+									"// newman run ... --env-var github_mock_url=http://127.0.0.1:18089   (see tests/mocks/github/README.md):",
+									"//   occ config:system:set integriq.github_api_base_override --value=http://127.0.0.1:18089",
+									"// Without github_mock_url (CI today) or without dossiq (no case type) the whole section is skipped and",
+									"// nothing is sent to the mock: Newman counts a refused connection as a failed run.",
+									"const mock = pm.environment.get('github_mock_url') || pm.variables.get('github_mock_url') || '';",
+									"const run = Date.now() + '-' + Math.random().toString(36).slice(2, 8);",
+									"pm.collectionVariables.set('pubMock', mock);",
+									"pm.collectionVariables.set('pubKey', 'NEWMAN-PUB-' + run);",
+									"pm.collectionVariables.set('pubTitle', 'Newman publish ' + run);",
+									"pm.collectionVariables.set('pubReady', 'no');",
+									"pm.collectionVariables.set('pubAppSecret', '');",
+									"pm.collectionVariables.set('pubCredentialId', '');",
+									"pm.collectionVariables.set('pubCaseId', '');",
+									"if (mock === '' || pm.collectionVariables.get('itsCaseType') === '') { return; }",
+									"pm.sendRequest({ url: mock + '/__reset', method: 'POST' }, (err, res) => {",
+									"\tif (err || res.code !== 200) { return; }",
+									"\tpm.sendRequest({ url: mock + '/__app-key', method: 'GET' }, (err2, res2) => {",
+									"\t\tif (err2 || res2.code !== 200) { return; }",
+									"\t\tpm.collectionVariables.set('pubAppSecret', JSON.stringify(JSON.stringify(res2.json())).slice(1, -1));",
+									"\t\tpm.collectionVariables.set('pubReady', 'yes');",
+									"\t});",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const off = pm.collectionVariables.get('pubReady') !== 'yes';",
+									"(off ? pm.test.skip : pm.test)('the mock and dossiq are there', () => pm.expect(pm.collectionVariables.get('pubReady')).to.eql('yes'));",
+									"if (off) { const jump = 'IT.14 cleanup — DELETE the case, or dossiq keeps it under its archival rule'; (pm.execution && pm.execution.setNextRequest) ? pm.execution.setNextRequest(jump) : postman.setNextRequest(jump); }"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.19 the throwaway App key as an inject-only credential",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/index.php/apps/openregister/api/credentials",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"newman-github-app-{{pubKey}}\", \"provider\": \"generic-private-key\", \"allowedApps\": [\"integriq\"], \"secret\": \"{{pubAppSecret}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('created', () => pm.expect(pm.response.code).to.be.below(300));",
+									"const b = pm.response.json(); const id = b.id || b.uuid || (b['@self'] && b['@self'].id) || '';",
+									"pm.collectionVariables.set('pubCredentialId', String(id));",
+									"pm.test('the key is not answered back', () => pm.expect(pm.response.text()).to.not.include('PRIVATE KEY'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.20 the scope: the sandbox repository, with the App credential",
+					"request": {
+						"method": "PUT",
+						"url": "{{ocBase}}/issue-tracker/settings",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"configuration\": {\"adapter\": \"github\", \"repositories\": [\"example-org/example-repo\", \"example-org/sandbox\"], \"defaultCaseType\": \"{{itsCaseType}}\", \"dryRun\": false, \"credentialId\": \"{{pubCredentialId}}\"}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('saved', () => pm.response.to.have.status(200));",
+									"pm.test('the sandbox is in scope', () => pm.expect(pm.response.json().configuration.repositories).to.include('example-org/sandbox'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.21 a synthetic case marked ready to publish to the sandbox",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"{{pubTitle}}\", \"description\": \"A synthetic case for the publish flow; nothing in it is real.\", \"caseType\": \"{{itsCaseType}}\", \"tags\": [\"publicatie:klaar\"], \"properties\": [{\"name\": \"externeSleutel\", \"value\": \"{{pubKey}}\"}, {\"name\": \"publishTarget\", \"value\": \"example-org/sandbox\"}, {\"name\": \"publicatieStatus\", \"value\": \"klaar\"}, {\"name\": \"labels\", \"value\": \"[\\\"newman\\\"]\"}]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+									"const b = pm.response.json(); const id = b.id || b.uuid || (b['@self'] && b['@self'].id) || '';",
+									"pm.collectionVariables.set('pubCaseId', String(id));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.22 publishing it creates one issue on the mock and links the case",
+					"request": {
+						"method": "POST",
+						"url": "{{ocBase}}/issue-tracker/publish",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"caseIds\": [\"{{pubCaseId}}\"]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', () => pm.response.to.have.status(200));",
+									"const out = (pm.response.json().outcomes || [])[0] || {};",
+									"pm.test('published', () => pm.expect(out.outcome).to.eql('published'));",
+									"pm.test('the issue is on the sandbox repository', () => pm.expect(String(out.url || '')).to.include('example-org/sandbox/issues/'));",
+									"pm.collectionVariables.set('pubNumber', String(out.number || ''));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.23 the mock received the title, the body with the external key, and the token",
+					"request": {
+						"method": "GET",
+						"url": "{{pubMock}}/__issues",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const issues = pm.response.json();",
+									"pm.test('exactly one issue', () => pm.expect(issues.length).to.eql(1));",
+									"const issue = issues[0] || {};",
+									"pm.test('on the sandbox', () => pm.expect(issue.repository).to.eql('example-org/sandbox'));",
+									"pm.test('the case title', () => pm.expect(issue.title).to.eql(pm.collectionVariables.get('pubTitle')));",
+									"pm.test('the external key in the footer', () => pm.expect(String(issue.body)).to.include(pm.collectionVariables.get('pubKey')));",
+									"pm.test('the number the case got', () => pm.expect(String(issue.number)).to.eql(pm.collectionVariables.get('pubNumber')));",
+									"pm.sendRequest({ url: pm.collectionVariables.get('pubMock') + '/__requests', method: 'GET' }, (err, res) => {",
+									"\tconst posts = (!err && res.code === 200 ? res.json() : []).filter((r) => r.method === 'POST' && /\\/issues$/.test(r.path));",
+									"\tpm.test('the create carried an Authorization header', () => pm.expect(posts.length > 0 && posts.every((r) => r.authorization === 'present')).to.eql(true));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.24 the case is marked published with the issue's number and URL",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case/{{pubCaseId}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', () => pm.response.to.have.status(200));",
+									"const c = pm.response.json();",
+									"const v = {}; (c.properties || []).forEach((e) => { v[e.name] = e.value; });",
+									"pm.test('gepubliceerd', () => pm.expect(v.publicatieStatus).to.eql('gepubliceerd'));",
+									"pm.test('the issue number', () => pm.expect(String(v.issueNummer)).to.eql(pm.collectionVariables.get('pubNumber')));",
+									"pm.test('the publication tag', () => pm.expect(c.tags || []).to.include('publicatie:gepubliceerd'));",
+									"pm.test('linked by reference', () => pm.expect(String(c.externalReference || '')).to.include('example-org/sandbox'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.25 publishing it again is skipped and creates no second issue",
+					"request": {
+						"method": "POST",
+						"url": "{{ocBase}}/issue-tracker/publish",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"caseIds\": [\"{{pubCaseId}}\"]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', () => pm.response.to.have.status(200));",
+									"const out = (pm.response.json().outcomes || [])[0] || {};",
+									"pm.test('skipped', () => pm.expect(out.outcome).to.eql('skipped'));",
+									"pm.sendRequest({ url: pm.collectionVariables.get('pubMock') + '/__issues', method: 'GET' }, (err, res) => {",
+									"\tpm.test('still one issue on the mock', () => pm.expect(!err && res.code === 200 ? res.json().length : -1).to.eql(1));",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "9. Teardown (via OpenRegister)",
 			"item": [
 				{
@@ -1036,6 +1381,36 @@
 					]
 				},
 				{
+					"name": "IT.26 cleanup — DELETE the published case, or dossiq keeps it under its archival rule",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case/{{pubCaseId}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const none = pm.collectionVariables.get('pubCaseId') === '';",
+									"const archival = pm.response.code === 403 && pm.response.json().error === 'SCHEMA_ARCHIVAL_IMMUTABLE';",
+									"(none ? pm.test.skip : pm.test)('deleted or kept by the archival rule', () => pm.expect(archival || [200, 204].includes(pm.response.code)).to.eql(true));"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "IT.15 cleanup — put the stored sync configuration back",
 					"request": {
 						"method": "PUT",
@@ -1067,6 +1442,35 @@
 								"type": "text/javascript",
 								"exec": [
 									"pm.test('restored', () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.27 cleanup — DELETE the throwaway App credential",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/index.php/apps/openregister/api/credentials/{{pubCredentialId}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const none = pm.collectionVariables.get('pubCredentialId') === '';",
+									"(none ? pm.test.skip : pm.test)('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
 								]
 							}
 						}

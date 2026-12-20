@@ -110,7 +110,7 @@ final class PublishCaseMapperTest extends TestCase {
 		$byName = array_column($fields['properties'], null, 'name');
 		$this->assertSame(expected: ['name' => 'prioriteit', 'value' => 'hoog', 'propertyDefinition' => 'p-1'], actual: $byName['prioriteit']);
 		$this->assertSame(expected: 'gepubliceerd', actual: $byName['publicatieStatus']['value']);
-		$this->assertSame(expected: ['propertyDefinition' => 'd-9', 'name' => 'issueNummer', 'value' => 7], actual: $byName['issueNummer']);
+		$this->assertSame(expected: ['propertyDefinition' => 'd-9', 'name' => 'issueNummer', 'value' => '7'], actual: $byName['issueNummer']);
 		$this->assertCount(expectedCount: 6, haystack: $fields['properties']);
 		$this->assertSame(expected: ['publicatie:gepubliceerd'], actual: $fields['tags']);
 	}//end testAPublishedOutcomeLinksTheCase()
