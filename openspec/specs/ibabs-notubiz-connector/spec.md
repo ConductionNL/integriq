@@ -73,6 +73,7 @@ The connector MUST create or update an agendapunt in iBabs linked to the uploade
 #### Scenario: No upcoming vergadering available
 - **WHEN** no upcoming vergadering exists in iBabs and the connector attempts to create an agendapunt
 - **THEN** a warning is logged and the sync record is set to "pending" until a vergadering becomes available
+- @e2e exclude covered by `tests/Unit/Service/IBabsConnectorServiceTest.php::testCreateAgendapuntNoVergaderingAvailable` (phpunit); with an empty vergaderingen list createAgendaItem logs the warning 'no upcoming vergadering found', creates no agendapunt and answers that the sync is set to pending
 
 ### Requirement: Besluit Retrieval from iBabs (REQ-RIS-004)
 

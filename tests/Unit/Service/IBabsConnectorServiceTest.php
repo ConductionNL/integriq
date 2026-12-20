@@ -346,6 +346,8 @@ class IBabsConnectorServiceTest extends TestCase {
 	 * Test that createAgendapunt returns pending when no vergadering available.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ibabs-notubiz-connector/spec.md#scenario-no-upcoming-vergadering-available
 	 */
 	public function testCreateAgendapuntNoVergaderingAvailable(): void {
 		$source = ObjectServiceMockBuilder::objectEntity(
@@ -365,10 +367,15 @@ class IBabsConnectorServiceTest extends TestCase {
 			->method('call')
 			->willReturn($emptyListLog);
 
-		$result = $this->service->createAgendaItem($source, 'doc-123');
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with('iBabs: no upcoming vergadering found for agendapunt');
+		$service = new IBabsConnectorService($this->callService, $logger, $this->rootFolder);
+
+		$result = $service->createAgendaItem($source, 'doc-123');
 
 		$this->assertFalse($result['success']);
 		$this->assertStringContainsString('pending', $result['message']);
+		$this->assertNull($result['agendapuntId'], 'no agendapunt is created without a vergadering');
 
 	}//end testCreateAgendapuntNoVergaderingAvailable()
 
