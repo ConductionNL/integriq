@@ -5741,10 +5741,10 @@
         "Webhook secret (optional)": "Webhookgeheim (optioneel)",
         "Private key (.pem file)": "Privésleutel (.pem-bestand)",
         "Webhooks need a public URL. The App is created with its webhook switched off; polling still works.": "Webhooks hebben een openbare URL nodig. De App wordt aangemaakt met de webhook uitgeschakeld; ophalen via polling werkt wel.",
-        "The App creation could not start.": "Het aanmaken van de App kon niet starten.",
         "The App could not be saved.": "De App kon niet worden opgeslagen.",
         "The GitHub App is created and installed.": "De GitHub App is aangemaakt en geïnstalleerd.",
-        "The GitHub App is installed, but the connection test failed. Run the test below to see which step.": "De GitHub App is geïnstalleerd, maar de verbindingstest is mislukt. Voer de test hieronder uit om te zien bij welke stap."
+        "The GitHub App is installed, but the connection test failed. Run the test below to see which step.": "De GitHub App is geïnstalleerd, maar de verbindingstest is mislukt. Voer de test hieronder uit om te zien bij welke stap.",
+        "Continue to GitHub": "Doorgaan naar GitHub"
     },
     "plurals": {}
 }
