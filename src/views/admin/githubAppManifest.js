@@ -26,40 +26,29 @@ export async function loadConnection() {
 }
 
 /**
- * Ask integriq for the manifest and where to post it.
+ * Post the owner and App name to integriq as a top-level form. integriq
+ * answers with a page that posts its manifest on to GitHub's "Create GitHub
+ * App" page: Nextcloud pages may only post to themselves, so the hop to
+ * github.com is made from integriq's own page with its own policy.
  *
  * @param {{ownerType: string, organization: string, name: string}} owner Who owns the App and its name.
- * @return {Promise<{action: string, manifest: string, webhookActive: boolean}>} The start answer.
- * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
- */
-export async function startCreation(owner) {
-	const { data } = await axios.post(
-		generateUrl('/apps/integriq/api/github-app/manifest'),
-		owner,
-	)
-	return data
-}
-
-/**
- * Post the manifest to GitHub as a top-level form, so GitHub opens its
- * "Create GitHub App" page in this tab.
- *
- * @param {string} action The GitHub form target, state included.
- * @param {string} manifest The manifest JSON.
+ * @param {string} requestToken The Nextcloud request token.
  * @param {Document} doc The document to build the form in.
  * @return {HTMLFormElement} The form that was submitted.
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
  */
-export function postManifest(action, manifest, doc = document) {
+export function startCreation(owner, requestToken, doc = document) {
 	const form = doc.createElement('form')
 	form.method = 'post'
-	form.action = action
-	form.dataset.testid = 'github-app-manifest-form'
-	const field = doc.createElement('input')
-	field.type = 'hidden'
-	field.name = 'manifest'
-	field.value = manifest
-	form.appendChild(field)
+	form.action = generateUrl('/apps/integriq/api/github-app/manifest')
+	const fields = { ...owner, requesttoken: requestToken }
+	for (const [name, value] of Object.entries(fields)) {
+		const field = doc.createElement('input')
+		field.type = 'hidden'
+		field.name = name
+		field.value = value
+		form.appendChild(field)
+	}
 	doc.body.appendChild(form)
 	form.submit()
 	return form

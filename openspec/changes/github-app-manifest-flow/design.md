@@ -21,3 +21,9 @@
   runs the connection test; the administrator lands on the Connections tab with the result.
 - **Logged out**: the callbacks are page routes, so Nextcloud's security middleware sends a
   logged-out administrator to the login with `redirect_url` = the full request URI (query included).
+- **The hop to GitHub**: Nextcloud's content security policy only lets a page post to its own origin
+  (`form-action 'self'`), so the Connections tab cannot post the manifest to github.com itself. It posts
+  the owner and name (with the request token) to `integriq.gitHubAppManifest.start`, which answers with a
+  blank page (`templates/github-app-manifest.php`) whose own policy adds `https://github.com` as a form
+  action and which posts the manifest on at once (a Continue button when scripts do not run), the same
+  pattern as the LTI auto-post page.

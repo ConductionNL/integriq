@@ -13,7 +13,7 @@ screen SHALL say that webhooks need a public URL.
 #### Scenario: The button posts a manifest built from the consumers
 - GIVEN an administrator on the Connections tab
 - WHEN they enter an organisation and press Create GitHub App
-- THEN the browser posts a manifest to `https://github.com/organizations/<org>/settings/apps/new?state=<nonce>`
+- THEN integriq's own page posts a manifest to `https://github.com/organizations/<org>/settings/apps/new?state=<nonce>`
 - AND the manifest asks for Issues read & write, Metadata read and events issues, issue_comment, label
 - AND its redirect, setup and webhook URLs are integriq routes, never the instance root
 

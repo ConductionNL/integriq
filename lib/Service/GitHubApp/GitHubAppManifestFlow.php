@@ -109,6 +109,17 @@ final class GitHubAppManifestFlow {
 	}//end start()
 
 	/**
+	 * Whether GitHub can reach this instance's webhook URL.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+	 */
+	public function webhookPublic(): bool {
+		return GitHubAppManifest::isPublic(url: $this->urls->linkToRouteAbsolute('integriq.issueTrackerWebhook.github'));
+	}//end webhookPublic()
+
+	/**
 	 * The default App name: "<instance name> integriq".
 	 *
 	 * @return string

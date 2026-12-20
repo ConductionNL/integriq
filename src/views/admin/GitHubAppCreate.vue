@@ -114,6 +114,7 @@
 </template>
 
 <script>
+import { getRequestToken } from '@nextcloud/auth'
 import { translate as t } from '@nextcloud/l10n'
 import {
 	NcButton,
@@ -124,7 +125,6 @@ import {
 } from '@nextcloud/vue'
 import {
 	loadConnection,
-	postManifest,
 	resultBanner,
 	saveManual,
 	startCreation,
@@ -177,6 +177,15 @@ export default {
 			const data = await loadConnection()
 			this.connection = data.connection || {}
 			this.name = data.defaultName || ''
+			if (data.webhookPublic === false && !this.banner) {
+				this.banner = {
+					type: 'warning',
+					text: t(
+						'integriq',
+						'Webhooks need a public URL. The App is created with its webhook switched off; polling still works.',
+					),
+				}
+			}
 			if (this.connection.credentialId) {
 				this.$emit('connected', this.connection.credentialId)
 			}
@@ -189,36 +198,21 @@ export default {
 		t,
 
 		/**
-		 * Start the creation and hand the manifest to GitHub.
+		 * Start the creation: integriq answers with a page that hands the manifest to GitHub.
 		 *
-		 * @return {Promise<void>}
+		 * @return {void}
 		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
 		 */
-		async create() {
+		create() {
 			this.busy = true
-			this.error = ''
-			try {
-				const start = await startCreation({
+			startCreation(
+				{
 					ownerType: this.ownerType,
 					organization: this.organization.trim(),
 					name: this.name.trim(),
-				})
-				if (!start.webhookActive) {
-					this.banner = {
-						type: 'warning',
-						text: t(
-							'integriq',
-							'Webhooks need a public URL. The App is created with its webhook switched off; polling still works.',
-						),
-					}
-				}
-				postManifest(start.action, start.manifest)
-			} catch (exception) {
-				this.error =
-					exception?.response?.data?.message
-					|| t('integriq', 'The App creation could not start.')
-				this.busy = false
-			}
+				},
+				getRequestToken(),
+			)
 		},
 
 		/**

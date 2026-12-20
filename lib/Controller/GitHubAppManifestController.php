@@ -26,8 +26,11 @@ use OCA\Integriq\Settings\IntegriqAdmin;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\RedirectResponse;
+use OCP\AppFramework\Http\TemplateResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
@@ -50,6 +53,7 @@ final class GitHubAppManifestController extends Controller {
 	 * @param GitHubAppManifestFlow $flow     The creation flow.
 	 * @param IUserSession          $session  The user session.
 	 * @param IURLGenerator         $urls     The URL generator.
+	 * @param IL10N                 $l10n     The translator.
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
 	 */
@@ -59,6 +63,7 @@ final class GitHubAppManifestController extends Controller {
 		private readonly GitHubAppManifestFlow $flow,
 		private readonly IUserSession $session,
 		private readonly IURLGenerator $urls,
+		private readonly IL10N $l10n,
 	) {
 		parent::__construct(appName: $appName, request: $request);
 	}//end __construct()
@@ -72,34 +77,52 @@ final class GitHubAppManifestController extends Controller {
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	public function show(): JSONResponse {
-		return new JSONResponse(['connection' => $this->flow->facts(), 'defaultName' => $this->flow->defaultName()]);
+		return new JSONResponse(
+			[
+				'connection'    => $this->flow->facts(),
+				'defaultName'   => $this->flow->defaultName(),
+				'webhookPublic' => $this->flow->webhookPublic(),
+			]
+		);
 	}//end show()
 
 	/**
-	 * Start a creation.
+	 * Start a creation: a page that posts integriq's manifest to GitHub. The administrator's browser posts
+	 * here from the Connections tab (CSRF-checked, Nextcloud pages may only post to themselves); this page's
+	 * own policy lets its one form post on to https://github.com.
 	 *
 	 * @param mixed $ownerType    'organization' or 'user'.
 	 * @param mixed $organization The organisation login.
 	 * @param mixed $name         The App name.
 	 *
-	 * @return JSONResponse
+	 * @return TemplateResponse|RedirectResponse
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
-	public function start(mixed $ownerType='organization', mixed $organization='', mixed $name=''): JSONResponse {
+	public function start(mixed $ownerType='organization', mixed $organization='', mixed $name=''): TemplateResponse|RedirectResponse {
 		try {
-			return new JSONResponse(
-				$this->flow->start(
-					userId: $this->userId(),
-					ownerType: self::text(value: $ownerType),
-					organization: self::text(value: $organization),
-					name: self::text(value: $name)
-				)
+			$start = $this->flow->start(
+				userId: $this->userId(),
+				ownerType: self::text(value: $ownerType),
+				organization: self::text(value: $organization),
+				name: self::text(value: $name)
 			);
 		} catch (InvalidArgumentException | RuntimeException $exception) {
-			return new JSONResponse(['message' => $exception->getMessage()], 400);
+			return $this->back(query: ['githubAppError' => $exception->getMessage()]);
 		}
+
+		$response = new TemplateResponse(
+			appName: $this->appName,
+			templateName: 'github-app-manifest',
+			params: ['action' => $start['action'], 'manifest' => $start['manifest'], 'continueLabel' => $this->l10n->t('Continue to GitHub')],
+			renderAs: TemplateResponse::RENDER_AS_BLANK
+		);
+		$policy   = new ContentSecurityPolicy();
+		$policy->addAllowedFormActionDomain(domain: 'https://github.com');
+		$response->setContentSecurityPolicy(csp: $policy);
+
+		return $response;
 	}//end start()
 
 	/**

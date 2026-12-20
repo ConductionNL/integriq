@@ -6,19 +6,20 @@
  *
  * The one-click GitHub App creation (github-app-manifest-flow): the manifest
  * is posted to GitHub as a top-level form, the result GitHub's redirects bring
- * back becomes a banner, and Create GitHub App asks integriq for the manifest
- * with the chosen owner and name.
+ * back becomes a banner, and Create GitHub App posts
+ * the chosen owner and name to integriq.
  *
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
  */
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import GitHubAppCreate from '@/views/admin/GitHubAppCreate.vue'
-import { postManifest, resultBanner } from '@/views/admin/githubAppManifest.js'
+import { resultBanner, startCreation } from '@/views/admin/githubAppManifest.js'
 
 const { post, get } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }))
 vi.mock('@nextcloud/axios', () => ({ default: { post, get } }))
 vi.mock('@nextcloud/router', () => ({ generateUrl: (url) => url }))
+vi.mock('@nextcloud/auth', () => ({ getRequestToken: () => 'token-1' }))
 
 vi.mock('@nextcloud/vue', async () => {
 	const { defineComponent, h } = await import('vue')
@@ -52,21 +53,30 @@ vi.mock('@nextcloud/vue', async () => {
 enableAutoUnmount(afterEach)
 
 describe('github App manifest helpers', () => {
-	it('posts the manifest as a hidden field of a top-level form', () => {
+	it('posts the owner, name and request token to integriq as a top-level form', () => {
 		const submit = vi
 			.spyOn(HTMLFormElement.prototype, 'submit')
 			.mockImplementation(() => {})
-		const form = postManifest(
-			'https://github.com/organizations/example-org/settings/apps/new?state=abc',
-			'{"name":"x"}',
+		const form = startCreation(
+			{ ownerType: 'organization', organization: 'example-org', name: 'x' },
+			'token-1',
 		)
 		expect(form.method).toBe('post')
-		expect(form.action).toBe(
-			'https://github.com/organizations/example-org/settings/apps/new?state=abc',
+		expect(form.getAttribute('action')).toBe(
+			'/apps/integriq/api/github-app/manifest',
 		)
-		expect(form.querySelector('input[name="manifest"]').value).toBe(
-			'{"name":"x"}',
+		const fields = Object.fromEntries(
+			[...form.querySelectorAll('input')].map((input) => [
+				input.name,
+				input.value,
+			]),
 		)
+		expect(fields).toEqual({
+			ownerType: 'organization',
+			organization: 'example-org',
+			name: 'x',
+			requesttoken: 'token-1',
+		})
 		expect(submit).toHaveBeenCalledOnce()
 		submit.mockRestore()
 	})
@@ -109,46 +119,28 @@ describe('GitHubAppCreate', () => {
 		expect(wrapper.emitted('connected')).toEqual([['cred-1']])
 	})
 
-	it('asks integriq for the manifest and posts it to GitHub', async () => {
+	it('posts the chosen owner and name to integriq', async () => {
 		const submit = vi
 			.spyOn(HTMLFormElement.prototype, 'submit')
 			.mockImplementation(() => {})
-		post.mockResolvedValue({
-			data: {
-				action: 'https://github.com/organizations/example-org/settings/apps/new?state=s1',
-				manifest: '{"name":"Example Cloud integriq"}',
-				webhookActive: false,
-			},
-		})
 		const wrapper = mount(GitHubAppCreate)
 		await flushPromises()
-		wrapper.vm.organization = 'example-org'
-		await wrapper.vm.create()
-		expect(post).toHaveBeenCalledWith('/apps/integriq/api/github-app/manifest', {
-			ownerType: 'organization',
-			organization: 'example-org',
-			name: 'Example Cloud integriq',
-		})
-		expect(submit).toHaveBeenCalledOnce()
-		expect(wrapper.vm.banner.type).toBe('warning')
+		wrapper.vm.organization = ' example-org '
+		wrapper.vm.create()
+		const form = submit.mock.contexts[0]
+		expect(new FormData(form).get('organization')).toBe('example-org')
+		expect(new FormData(form).get('name')).toBe('Example Cloud integriq')
+		expect(wrapper.vm.busy).toBe(true)
 		submit.mockRestore()
 	})
 
-	it('shows why the creation could not start', async () => {
-		post.mockRejectedValue({
-			response: {
-				data: {
-					message:
-						'Name a GitHub organisation, or choose your personal account.',
-				},
-			},
+	it('warns when webhooks cannot reach this instance', async () => {
+		get.mockResolvedValue({
+			data: { connection: {}, defaultName: 'x', webhookPublic: false },
 		})
 		const wrapper = mount(GitHubAppCreate)
 		await flushPromises()
-		await wrapper.vm.create()
-		await flushPromises()
-		expect(
-			wrapper.find('[data-testid="github-app-create-error"]').text(),
-		).toContain('Name a GitHub organisation')
+		expect(wrapper.vm.banner.type).toBe('warning')
+		expect(wrapper.emitted('connected')).toBeUndefined()
 	})
 })
