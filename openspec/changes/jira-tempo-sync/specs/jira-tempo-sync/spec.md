@@ -199,7 +199,7 @@ Tempo Cloud v4 offers webhook subscriptions, so Tempo MUST NOT stay a polled sou
 
 ### Requirement: Restricted Jira issues are held back (REQ-JTS-017)
 
-An issue whose `fields.issuerestriction.issuerestrictions` holds a group, project role or other restriction MUST NOT become a case, a CRM object, a note or a follow, in the polled read, the CRM read and a webhook delivery alike, until it can map to a confidential case with an access grant for the restriction's groups or roles. Each run MUST count the held issues as `restricted`, never drop them silently, and a delivery for one MUST answer 202 `restricted`. The empty restriction Jira Cloud returns on every issue (`{"issuerestrictions": {}}`) MUST NOT hold an issue back.
+An issue with a non-empty `fields.issuerestriction.issuerestrictions` MUST NOT become a case, CRM object, note or follow, in the polled read, the CRM read or a webhook delivery, until it can map to a confidential case for the restriction's groups. Each run MUST count such issues as `restricted`, and a delivery for one MUST answer 202 `restricted`. The empty restriction Jira returns on every issue MUST NOT hold an issue back.
 
 #### Scenario: A restricted issue is counted, not written
 @e2e exclude a background job with no screen; covered by PHPUnit (JiraRestrictionTest, JiraTempoSyncRunTest::testARestrictedIssueIsCountedNotWritten)
