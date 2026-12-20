@@ -312,3 +312,4 @@ message fields, so no channel message could open a dossiq case.
 - GIVEN a rule whose `caseType` source is `{"value": "..."}` without `"type": "const"`
 - WHEN the administrator saves it
 - THEN the save answers 400 naming `caseType` and nothing is stored
+- @e2e exclude covered by `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAMalformedFixedValueIsRefusedAtSave` and `tests/Unit/Controller/IntakeChannelsControllerTest.php::testARuleWithABadMappingIsRefusedAtSave` (phpunit); a {value} without type const makes validateRule() refuse naming "caseType", and saveRule() answers a refused rule with 400 naming the field and stores nothing
