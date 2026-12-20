@@ -177,6 +177,7 @@ The opt-out list and its category rules MUST run before the subscription check, 
 - WHEN a case update is sent through a live Berichtenbox source
 - THEN the send is refused with `opted-out`
 - AND the fake records no `ValidateAbonnementen` call
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testAnInstanceWideOptOutRefusesACaseUpdateBeforeTheProvider` (phpunit); an instance-scope opt-out refuses a case update with opted-out before the Berichtenbox provider's send (which runs ValidateAbonnementen) is called, and nothing is stored
 
 #### Scenario: A besluit overrides the opt-out and still needs a subscription
 - GIVEN a recipient opted out at instance scope and not subscribed in the fake
