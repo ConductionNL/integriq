@@ -149,6 +149,8 @@ class CatalogRegistryServiceTest extends TestCase {
 		// ideal-ouderbijdrage-source: dormant/mock payment source template —
 		// @spec openspec/specs/psp-source-template/spec.md#requirement-a-seeded-mock-mode-ideal-payment-source-template-is-discoverable-in-the-catalog-req-001
 		$this->assertContains('source-template:ideal-ouderbijdrage', $slugs);
+		// The payment type's label is its category.
+		$this->assertSame('Payments / open banking', $entries[array_search('source-template:ideal-ouderbijdrage', $slugs, true)]['category']);
 		// slo-kerndoelen-import: dormant SLO curriculum source template:
 		// @spec openspec/specs/slo-curriculum-import/spec.md#requirement-a-dormant-slo-source-template-carries-the-set-profiles-and-the-attribution-req-001
 		$this->assertContains('source-template:slo-curriculum', $slugs);
