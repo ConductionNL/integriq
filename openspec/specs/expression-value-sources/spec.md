@@ -90,6 +90,7 @@ it.
 - GIVEN a principal who is not an instance administrator
 - WHEN they attempt to add a key
 - THEN the attempt is refused and the allowlist is unchanged
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionSourceControllerTest.php::testAnOrdinaryUserCannotAddAKey` (phpunit); a signed-in non-admin adding DATABASE_PASSWORD is answered 403 and the allowlist's entries stay empty
 
 ### Requirement: A resolved external value is redacted before it is buffered (REQ-EVS-004)
 
@@ -108,6 +109,7 @@ declared MUST be redacted even when the surrounding step is not.
 - GIVEN a buffered step carrying a resolved secret
 - WHEN the buffer is inspected directly
 - THEN the value is already absent
+- @e2e exclude covered by `tests/Unit/Expression/ResolvedSecretWithheldFromTraceTest.php::testABufferedStepIsScrubbedWhenTheSecretIsResolvedLater` (phpunit); reading the trace buffer (getSteps) directly after the secret is resolved shows the placeholder, also for a step buffered before the resolve; ::testAnAllowlistedSecretNeverReachesATrace pins that no step in the buffer holds the value
 
 ### Requirement: Writing back is declared, and absent unless declared (REQ-EVS-005)
 
@@ -125,3 +127,4 @@ not MUST refuse a write naming the prefix, and MUST NOT succeed silently. The
 - GIVEN a caller reading `describe()` for a prefix
 - WHEN it checks the write capability
 - THEN it learns whether a write is possible without attempting one
+- @e2e exclude covered by `tests/Unit/Expression/ExpressionValueSourcesTest.php::testDescribeSaysWhatTheSourceCanAnswer` (phpunit); describe() of the env source answers writable false (and its prefix and allowlisting) without any write being attempted; ::testEnvRefusesAWrite pins that the attempted write would be refused

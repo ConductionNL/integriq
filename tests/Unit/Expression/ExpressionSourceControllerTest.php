@@ -115,6 +115,8 @@ class ExpressionSourceControllerTest extends TestCase {
 	 * signed-in user adding a key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/expression-value-sources/spec.md#scenario-a-non-administrator-cannot-edit-the-allowlist
 	 */
 	public function testAnOrdinaryUserCannotAddAKey(): void {
 		$allowlist = $this->allowlist();
