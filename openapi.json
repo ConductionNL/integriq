@@ -386,6 +386,10 @@
         {
             "name": "issue-tracker-sync",
             "description": "The two-way sync between GitHub issues and dossiq cases: its admin configuration and journal."
+        },
+        {
+            "name": "github-app-connection",
+            "description": "The shared GitHub App connection: its connection test and the permissions each GitHub feature needs."
         }
     ],
     "paths": {
@@ -13200,6 +13204,58 @@
                 "responses": {
                     "200": {
                         "description": "`{configuration}` as stored.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    }
+                }
+            }
+        },
+        "/github-app/connections/test": {
+            "post": {
+                "operationId": "gitHubAppConnection-test",
+                "summary": "Test a GitHub App connection",
+                "description": "Body `credentialId`: the broker credential id of the connection. Calls GET /app, GET /app/installations/{id} and GET /installation/repositories, stopping at the first that fails. Answers `{ok: true, app, account, permissions, events, repositories, repositoryCount, webhookSecret, warnings}` or `{ok: false, step, message}`. Never carries the key, a token or the webhook secret. Admin only.",
+                "tags": [
+                    "github-app-connection"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "credentialId"
+                                ],
+                                "properties": {
+                                    "credentialId": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The test result.",
                         "headers": {
                             "API-Version": {
                                 "$ref": "#/components/headers/API-Version"
