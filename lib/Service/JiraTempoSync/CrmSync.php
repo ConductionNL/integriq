@@ -67,12 +67,13 @@ final class CrmSync {
 	 * @param array<string, string>                 $userMap   Atlassian account id => uid slug.
 	 * @param ?string                               $cursor    The stored cursor.
 	 * @param bool                                  $dryRun    Whether to only report.
+	 * @param CrmAssignees|null                     $assignees The instance's accounts, or null for the importer's slug.
 	 *
 	 * @return array<string, mixed> Counts, plus `cursor` and `complete` for the caller.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public function sync(array $settings, array $pipelines, array $userMap, ?string $cursor, bool $dryRun): array {
+	public function sync(array $settings, array $pipelines, array $userMap, ?string $cursor, bool $dryRun, ?CrmAssignees $assignees=null): array {
 		$projects = array_merge([CrmObjects::LEAD_PROJECT], CrmObjects::TICKET_PROJECTS);
 		$pager    = new JiraIssuePager(reader: $this->reader);
 		$jql      = (new SyncCursor())->jql(cursor: $cursor, projects: $projects, timeZone: (string)($settings['timeZone'] ?? 'Europe/Amsterdam'));
@@ -88,7 +89,8 @@ final class CrmSync {
 			return $changed->counts() + ['written' => false, 'cursor' => $cursor];
 		}
 
-		$objects = new CrmObjects(userMap: $userMap, customers: (new CrmPayloads())->customers(accounts: $accounts), pipelines: $pipelines);
+		$customers = (new CrmPayloads())->customers(accounts: $accounts);
+		$objects   = new CrmObjects(userMap: $userMap, customers: $customers, pipelines: $pipelines, assignees: $assignees);
 		$built   = $objects->build(issues: $changed->items, lookups: $lookups->items, comments: $comments, migratedAt: gmdate('c'));
 
 		$changes = [
@@ -110,6 +112,7 @@ final class CrmSync {
 			'organisations'     => $built['organisations'],
 			'unmatchedAccounts' => $built['unmatchedAccounts'],
 			'scrubFindings'     => $built['scrubFindings'],
+			'assignees'         => $built['assignees'],
 		];
 	}//end sync()
 

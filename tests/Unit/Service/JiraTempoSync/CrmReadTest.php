@@ -27,6 +27,8 @@ use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\PipelineIndex;
 use OCA\Integriq\Service\JiraTempoSync\SyncSettings;
 use OCP\IAppConfig;
+use OCP\IUser;
+use OCP\IUserManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -40,6 +42,13 @@ class CrmReadTest extends TestCase {
 	 * @var array<string, string>
 	 */
 	private array $config = [];
+
+	/**
+	 * The payloads written.
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	private array $written = [];
 
 	/**
 	 * Off by default, also when the sync itself is on.
@@ -88,6 +97,8 @@ class CrmReadTest extends TestCase {
 		$this->config[SyncSettings::SETTINGS_KEY] = (string)json_encode(value: $settings);
 		$real = $this->crmRead(pipelines: $sets)->run();
 		self::assertTrue(condition: $real['written']);
+		self::assertSame(expected: ['verified' => true, 'matched' => 1, 'unmatched' => 0], actual: $real['assignees']);
+		self::assertSame(expected: 'anna', actual: end($this->written)['assignee']);
 		self::assertSame(
 			expected: ['jira-crm' => '2026-12-20T10:00:00+01:00'],
 			actual: json_decode(json: $this->config[SyncSettings::CURSORS_KEY], associative: true)
@@ -115,10 +126,31 @@ class CrmReadTest extends TestCase {
 			fn (string $register, string $schema, string $title): array => array_values(array_filter($pipelines, fn (array $row): bool => $row['title'] === $title))
 		);
 		$upserter = $this->createMock(originalClassName: ObjectUpserter::class);
-		$upserter->method('upsert')->willReturn('created');
+		$upserter->method('upsert')->willReturnCallback(
+			function (string $register, string $schema, array $payload, bool $dryRun): string {
+				$this->written[] = $payload;
+				return 'created';
+			}
+		);
+		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users->method('callForAllUsers')->willReturnCallback(
+			function (\Closure $callback): void {
+				$user = $this->createMock(originalClassName: IUser::class);
+				$user->method('getUID')->willReturn('anna');
+				$user->method('getEMailAddress')->willReturn('anna@example.org');
+				$user->method('getDisplayName')->willReturn('Anna de Vries');
+				$callback($user);
+			}
+		);
 		$issue  = [
 			'key'    => 'BKISS-3',
-			'fields' => ['summary' => 'Vraag', 'updated' => '2026-12-20T10:00:00.000+0100', 'issuetype' => ['name' => 'Bug'], 'status' => ['name' => 'Actief']],
+			'fields' => [
+				'summary'   => 'Vraag',
+				'updated'   => '2026-12-20T10:00:00.000+0100',
+				'issuetype' => ['name' => 'Bug'],
+				'status'    => ['name' => 'Actief'],
+				'assignee'  => ['accountId' => 'acc:1', 'displayName' => 'Anna de Vries'],
+			],
 		];
 		$reader = new ScriptedSourceReader(
 			answers: [
@@ -134,7 +166,8 @@ class CrmReadTest extends TestCase {
 			upserter: $upserter,
 			notes: $this->createMock(originalClassName: NoteSink::class),
 			pipelines: $index,
-			logger: new NullLogger()
+			logger: new NullLogger(),
+			users: $users
 		);
 	}//end crmRead()
 }//end class

@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
+use OCP\IUser;
+use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
@@ -46,6 +48,7 @@ final class CrmRead {
 	 * @param NoteSink        $notes     Needed by the comment reader.
 	 * @param PipelineIndex   $pipelines Finds pipelinq's pipelines.
 	 * @param LoggerInterface $logger    Logs counts.
+	 * @param IUserManager    $users     The instance's accounts, so an assignee is a real uid.
 	 */
 	public function __construct(
 		private readonly SyncSettings $settings,
@@ -54,6 +57,7 @@ final class CrmRead {
 		private readonly NoteSink $notes,
 		private readonly PipelineIndex $pipelines,
 		private readonly LoggerInterface $logger,
+		private readonly IUserManager $users,
 	) {
 	}//end __construct()
 
@@ -84,7 +88,8 @@ final class CrmRead {
 			pipelines: $pipelines,
 			userMap: (array)$settings['userMap'],
 			cursor: $this->settings->cursor(read: self::READ),
-			dryRun: $dryRun
+			dryRun: $dryRun,
+			assignees: new CrmAssignees(jiraUsers: [], instanceUsers: $this->accounts())
 		);
 		if ($dryRun === false && $result['written'] === true && $result['cursor'] !== null) {
 			$this->settings->setCursor(read: self::READ, cursor: (string)$result['cursor']);
@@ -96,6 +101,22 @@ final class CrmRead {
 
 		return $result;
 	}//end run()
+
+	/**
+	 * The instance's accounts: uid, e-mail and display name.
+	 *
+	 * @return list<array{uid: string, email: string, displayName: string}> The accounts.
+	 */
+	private function accounts(): array {
+		$accounts = [];
+		$this->users->callForAllUsers(
+			function (IUser $user) use (&$accounts): void {
+				$accounts[] = ['uid' => $user->getUID(), 'email' => (string)$user->getEMailAddress(), 'displayName' => $user->getDisplayName()];
+			}
+		);
+
+		return $accounts;
+	}//end accounts()
 
 	/**
 	 * The uuids of the set's Sales and Service pipelines.
