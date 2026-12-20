@@ -180,7 +180,7 @@ final class JiraReconcile {
 
 		$ids = [];
 		foreach ($read->items as $issue) {
-			$ids[JiraIds::uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)($issue['id'] ?? ''))] = true;
+			$ids[(new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)($issue['id'] ?? ''))] = true;
 		}
 
 		return $ids;

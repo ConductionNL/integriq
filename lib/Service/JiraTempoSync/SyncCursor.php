@@ -58,8 +58,8 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public static function start(?string $cursor): DateTimeImmutable {
-		$moment = self::parse(value: $cursor);
+	public function start(?string $cursor): DateTimeImmutable {
+		$moment = $this->parse(value: $cursor);
 		if ($moment === null) {
 			return new DateTimeImmutable(self::BACKFILL_FROM);
 		}
@@ -76,8 +76,8 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public static function seenUntil(?string $cursor): DateTimeImmutable {
-		return (self::parse(value: $cursor) ?? new DateTimeImmutable(self::BACKFILL_FROM));
+	public function seenUntil(?string $cursor): DateTimeImmutable {
+		return ($this->parse(value: $cursor) ?? new DateTimeImmutable(self::BACKFILL_FROM));
 	}//end seenUntil()
 
 	/**
@@ -94,8 +94,8 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public static function jql(?string $cursor, array $projects, string $timeZone): string {
-		$start  = self::start(cursor: $cursor)->setTimezone(new DateTimeZone($timeZone));
+	public function jql(?string $cursor, array $projects, string $timeZone): string {
+		$start  = $this->start(cursor: $cursor)->setTimezone(new DateTimeZone($timeZone));
 		$clause = sprintf('updated >= "%s"', $start->format('Y/m/d H:i'));
 		$keys   = array_values(array_filter($projects, static fn ($key): bool => preg_match('/^[A-Z][A-Z0-9_]*$/', (string)$key) === 1));
 		if ($keys !== []) {
@@ -114,8 +114,8 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public static function tempoFrom(?string $cursor): string {
-		return self::start(cursor: $cursor)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+	public function tempoFrom(?string $cursor): string {
+		return $this->start(cursor: $cursor)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
 	}//end tempoFrom()
 
 	/**
@@ -128,17 +128,17 @@ final class SyncCursor {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public static function later(?string $current, mixed $candidate): ?string {
+	public function later(?string $current, mixed $candidate): ?string {
 		$next = null;
 		if (is_string($candidate) === true) {
-			$next = self::parse(value: $candidate);
+			$next = $this->parse(value: $candidate);
 		}
 
 		if ($next === null) {
 			return $current;
 		}
 
-		$now = self::parse(value: $current);
+		$now = $this->parse(value: $current);
 		if ($now !== null && $now >= $next) {
 			return $current;
 		}
@@ -153,7 +153,7 @@ final class SyncCursor {
 	 *
 	 * @return DateTimeImmutable|null The parsed moment.
 	 */
-	private static function parse(?string $value): ?DateTimeImmutable {
+	private function parse(?string $value): ?DateTimeImmutable {
 		if ($value === null || trim($value) === '') {
 			return null;
 		}

@@ -42,13 +42,13 @@ final class PayloadDiff {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
-	public static function change(?array $stored, array $fields): string {
+	public function change(?array $stored, array $fields): string {
 		if ($stored === null) {
 			return self::CREATED;
 		}
 
 		foreach ($fields as $name => $value) {
-			if (self::same(left: ($stored[$name] ?? null), right: $value) === false) {
+			if ($this->same(left: ($stored[$name] ?? null), right: $value) === false) {
 				return self::UPDATED;
 			}
 		}
@@ -64,13 +64,13 @@ final class PayloadDiff {
 	 *
 	 * @return bool Equal.
 	 */
-	private static function same(mixed $left, mixed $right): bool {
-		if (self::isNumber(value: $left) === true && self::isNumber(value: $right) === true) {
+	private function same(mixed $left, mixed $right): bool {
+		if ($this->isNumber(value: $left) === true && $this->isNumber(value: $right) === true) {
 			return abs((float)$left - (float)$right) < 0.000001;
 		}
 
 		if (is_array($left) === true && is_array($right) === true) {
-			return self::sameArray(left: $left, right: $right);
+			return $this->sameArray(left: $left, right: $right);
 		}
 
 		return $left === $right;
@@ -83,7 +83,7 @@ final class PayloadDiff {
 	 *
 	 * @return bool A number.
 	 */
-	private static function isNumber(mixed $value): bool {
+	private function isNumber(mixed $value): bool {
 		return is_int($value) === true || is_float($value) === true;
 	}//end isNumber()
 
@@ -95,13 +95,13 @@ final class PayloadDiff {
 	 *
 	 * @return bool Equal.
 	 */
-	private static function sameArray(array $left, array $right): bool {
+	private function sameArray(array $left, array $right): bool {
 		if (array_is_list($left) !== array_is_list($right) || count($left) !== count($right)) {
 			return false;
 		}
 
 		foreach ($right as $key => $value) {
-			if (array_key_exists($key, $left) === false || self::same(left: $left[$key], right: $value) === false) {
+			if (array_key_exists($key, $left) === false || $this->same(left: $left[$key], right: $value) === false) {
 				return false;
 			}
 		}

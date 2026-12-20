@@ -96,7 +96,7 @@ final class JiraIssueCaseMapper {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public static function caseFor(array $issue, string $site, string $caseType, array $userMap, array $definitions=[]): array {
+	public function caseFor(array $issue, string $site, string $caseType, array $userMap, array $definitions=[]): array {
 		$fields = (array)($issue['fields'] ?? []);
 		$key    = (string)($issue['key'] ?? '');
 		$values = [
@@ -153,7 +153,7 @@ final class JiraIssueCaseMapper {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public static function noteFor(array $comment, string $caseUuid, array $userMap): array {
+	public function noteFor(array $comment, string $caseUuid, array $userMap): array {
 		$body = $comment['body'] ?? null;
 		$full = (new AdfText())->plain(node: $body);
 		if (is_string($body) === true) {

@@ -109,8 +109,8 @@ class JiraTempoSyncRunTest extends TestCase {
 		$this->settings(dryRun: false);
 
 		$first = $this->syncRun(reader: self::recorded())->run();
-		$caseId  = JiraIds::uuid(kind: 'dossiq-case', ident: '10001');
-		$entryId = JiraIds::uuid(kind: 'worklog', ident: '4242');
+		$caseId  = (new JiraIds())->uuid(kind: 'dossiq-case', ident: '10001');
+		$entryId = (new JiraIds())->uuid(kind: 'worklog', ident: '4242');
 
 		self::assertSame(expected: 1, actual: $first['jira-issues']['created']);
 		self::assertSame(expected: 1, actual: $first['tempo-worklogs']['created']);
@@ -214,8 +214,8 @@ class JiraTempoSyncRunTest extends TestCase {
 		$this->syncRun(reader: $reader)->run();
 
 		self::assertSame(expected: 'id in (10001)', actual: $reader->calls[3]['query']['jql']);
-		$entry = $this->store[JiraIds::uuid(kind: 'worklog', ident: '4242')];
-		self::assertSame(expected: JiraIds::uuid(kind: 'dossiq-case', ident: '10001'), actual: $entry['domainObjectRef']);
+		$entry = $this->store[(new JiraIds())->uuid(kind: 'worklog', ident: '4242')];
+		self::assertSame(expected: (new JiraIds())->uuid(kind: 'dossiq-case', ident: '10001'), actual: $entry['domainObjectRef']);
 		self::assertArrayNotHasKey(key: 'jira-issues', array: (array)json_decode($this->config[SyncSettings::CURSORS_KEY], true));
 	}//end testAWorklogOnAnUnchangedIssueFindsItsCase()
 
@@ -281,7 +281,7 @@ class JiraTempoSyncRunTest extends TestCase {
 				$uuid   = (string)$payload['@self']['id'];
 				$fields = $payload;
 				unset($fields['@self']);
-				$change = PayloadDiff::change(stored: ($this->store[$uuid] ?? null), fields: $fields);
+				$change = (new PayloadDiff())->change(stored: ($this->store[$uuid] ?? null), fields: $fields);
 				if ($dryRun === false && $change !== PayloadDiff::UNCHANGED) {
 					$this->store[$uuid] = array_replace(($this->store[$uuid] ?? []), $fields);
 				}

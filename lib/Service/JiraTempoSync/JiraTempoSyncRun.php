@@ -108,17 +108,17 @@ final class JiraTempoSyncRun {
 		}
 
 		$cursor = $this->settings->cursor(read: self::READ_ISSUES);
-		$jql    = SyncCursor::jql(cursor: $cursor, projects: (array)$settings['projects'], timeZone: (string)$settings['timeZone']);
+		$jql    = (new SyncCursor())->jql(cursor: $cursor, projects: (array)$settings['projects'], timeZone: (string)$settings['timeZone']);
 		$read   = (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, fields: [], cursor: $cursor);
 
 		$keys     = [];
 		$changes  = [];
 		$notes    = ['posted' => 0, 'failed' => 0];
-		$seen     = SyncCursor::seenUntil(cursor: $cursor);
+		$seen     = (new SyncCursor())->seenUntil(cursor: $cursor);
 		$comments = new CaseNotes(reader: $this->reader, sink: $this->notes);
 		foreach ($read->items as $issue) {
 			$keys[(string)($issue['id'] ?? '')] = (string)($issue['key'] ?? '');
-			$case = JiraIssueCaseMapper::caseFor(
+			$case = (new JiraIssueCaseMapper())->caseFor(
 				issue: $issue,
 				site: (string)$settings['site'],
 				caseType: (string)$settings['caseType'],

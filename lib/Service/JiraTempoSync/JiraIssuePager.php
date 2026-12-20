@@ -25,7 +25,7 @@ namespace OCA\Integriq\Service\JiraTempoSync;
 /**
  * Pages `/rest/api/3/search/jql` with `nextPageToken` (`/search` answers 410).
  *
- * The JQL comes from {@see SyncCursor::jql()}. An expired token answers a search
+ * The JQL comes from {@see (new SyncCursor())->jql()}. An expired token answers a search
  * with an empty page, not 401, so a run probes the source before it trusts an
  * empty read (design D2); that probe is not this class's job.
  *
@@ -134,7 +134,7 @@ final class JiraIssuePager {
 	 */
 	private static function latest(array $items, ?string $cursor): ?string {
 		foreach ($items as $issue) {
-			$cursor = SyncCursor::later(current: $cursor, candidate: ($issue['fields']['updated'] ?? null));
+			$cursor = (new SyncCursor())->later(current: $cursor, candidate: ($issue['fields']['updated'] ?? null));
 		}
 
 		return $cursor;

@@ -64,7 +64,7 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 		unset($fields['@self']);
 
 		$stored = $this->stored(uuid: $uuid);
-		$change = PayloadDiff::change(stored: $stored, fields: $fields);
+		$change = (new PayloadDiff())->change(stored: $stored, fields: $fields);
 		if ($change === PayloadDiff::UNCHANGED || $dryRun === true) {
 			return $change;
 		}

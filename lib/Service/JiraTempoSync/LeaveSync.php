@@ -30,7 +30,7 @@ use Throwable;
  * A leave range's id hangs on its first day, so a changed booking is never mapped
  * alone: for every person and year with a changed leave booking, the person's
  * whole year is read from `/worklogs/user/{accountId}` and mapped with
- * {@see TempoLeaveMapper::requests()} (REQ-JTS-006). Unchanged ranges are then
+ * {@see (new TempoLeaveMapper())->requests()} (REQ-JTS-006). Unchanged ranges are then
  * skipped by the upsert. A range that a removed booking shortened at its start
  * gets a new id; the old one stays until the reconcile (task 3.2) marks it.
  *
@@ -71,7 +71,7 @@ final class LeaveSync {
 				continue;
 			}
 
-			foreach (TempoLeaveMapper::requests(worklogs: $read->items, userMap: $userMap) as $request) {
+			foreach ((new TempoLeaveMapper())->requests(worklogs: $read->items, userMap: $userMap) as $request) {
 				$change = $this->write(target: $target, payload: $request, dryRun: $dryRun);
 				$counts[$change]++;
 			}
@@ -92,7 +92,7 @@ final class LeaveSync {
 		foreach ($worklogs as $worklog) {
 			$accountId = ($worklog['author']['accountId'] ?? null);
 			$date      = (string)($worklog['startDate'] ?? '');
-			if (TempoLeaveMapper::isLeave(worklog: $worklog) === false || is_string($accountId) === false || $accountId === '') {
+			if ((new TempoLeaveMapper())->isLeave(worklog: $worklog) === false || is_string($accountId) === false || $accountId === '') {
 				continue;
 			}
 

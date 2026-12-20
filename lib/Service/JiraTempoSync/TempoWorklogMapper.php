@@ -70,7 +70,7 @@ final class TempoWorklogMapper {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-worklogs-become-humaniq-time-entries-req-jts-005
 	 */
-	public static function entries(array $worklog, array $issueKeys, array $caseIndex): array {
+	public function entries(array $worklog, array $issueKeys, array $caseIndex): array {
 		$entry = self::entry(worklog: $worklog, issueKeys: $issueKeys, caseIndex: $caseIndex);
 		$hours = (float)$entry['hours'];
 		$parts = 1;

@@ -56,7 +56,7 @@ final class TempoLeaveMapper {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-leave-becomes-humaniq-leave-requests-req-jts-006
 	 */
-	public static function requests(array $worklogs, array $userMap, int $gapDays=3): array {
+	public function requests(array $worklogs, array $userMap, int $gapDays=3): array {
 		$requests = [];
 		foreach (self::buckets(worklogs: $worklogs) as $bucket) {
 			$userId = self::userId(userMap: $userMap, accountId: $bucket['accountId']);
@@ -82,7 +82,7 @@ final class TempoLeaveMapper {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-tempo-leave-becomes-humaniq-leave-requests-req-jts-006
 	 */
-	public static function isLeave(array $worklog): bool {
+	public function isLeave(array $worklog): bool {
 		return self::leaveType(worklog: $worklog) !== null;
 	}//end isLeave()
 

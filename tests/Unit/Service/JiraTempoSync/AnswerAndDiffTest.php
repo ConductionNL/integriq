@@ -55,11 +55,11 @@ class AnswerAndDiffTest extends TestCase {
 	public function testTheUnchangedCheck(): void {
 		$fields = ['hours' => 1.5, 'billable' => true, 'properties' => [['name' => 'type', 'value' => 'bug']]];
 
-		self::assertSame(expected: PayloadDiff::CREATED, actual: PayloadDiff::change(stored: null, fields: $fields));
+		self::assertSame(expected: PayloadDiff::CREATED, actual: (new PayloadDiff())->change(stored: null, fields: $fields));
 		$stored = ['hours' => 1.50, 'other' => 'kept'] + $fields;
-		self::assertSame(expected: PayloadDiff::UNCHANGED, actual: PayloadDiff::change(stored: $stored, fields: $fields));
-		self::assertSame(expected: PayloadDiff::UPDATED, actual: PayloadDiff::change(stored: ['hours' => 2] + $fields, fields: $fields));
-		self::assertSame(expected: PayloadDiff::UPDATED, actual: PayloadDiff::change(stored: ['properties' => []] + $fields, fields: $fields));
-		self::assertSame(expected: PayloadDiff::UPDATED, actual: PayloadDiff::change(stored: ['hours' => '1.5'] + $fields, fields: $fields));
+		self::assertSame(expected: PayloadDiff::UNCHANGED, actual: (new PayloadDiff())->change(stored: $stored, fields: $fields));
+		self::assertSame(expected: PayloadDiff::UPDATED, actual: (new PayloadDiff())->change(stored: ['hours' => 2] + $fields, fields: $fields));
+		self::assertSame(expected: PayloadDiff::UPDATED, actual: (new PayloadDiff())->change(stored: ['properties' => []] + $fields, fields: $fields));
+		self::assertSame(expected: PayloadDiff::UPDATED, actual: (new PayloadDiff())->change(stored: ['hours' => '1.5'] + $fields, fields: $fields));
 	}//end testTheUnchangedCheck()
 }//end class

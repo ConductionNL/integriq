@@ -64,7 +64,7 @@ class LeaveSyncTest extends TestCase {
 		self::assertSame(expected: '/worklogs/user/acc-1', actual: $reader->calls[0]['endpoint']);
 		self::assertSame(expected: '2026-01-01', actual: $reader->calls[0]['query']['from']);
 		self::assertSame(expected: '2026-12-31', actual: $reader->calls[0]['query']['to']);
-		self::assertSame(expected: JiraIds::uuid(kind: 'leave', ident: 'acc-1:holiday:2026-01-09'), actual: $written[0][2]['@self']['id']);
+		self::assertSame(expected: (new JiraIds())->uuid(kind: 'leave', ident: 'acc-1:holiday:2026-01-09'), actual: $written[0][2]['@self']['id']);
 		self::assertSame(expected: '2026-01-12', actual: $written[0][2]['endDate']);
 		self::assertSame(expected: 'leaveRequest', actual: $written[0][1]);
 	}//end testAChangedBookingRecoalescesThePersonsYear()

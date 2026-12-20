@@ -64,7 +64,7 @@ class TempoLeaveMapperTest extends TestCase {
 			self::worklog(accountId: 'acc-1', day: '2026-01-14', seconds: 28800, account: 'PROJ'),
 		];
 
-		$requests = TempoLeaveMapper::requests(worklogs: $worklogs, userMap: ['acc-1' => 'jdoe']);
+		$requests = (new TempoLeaveMapper())->requests(worklogs: $worklogs, userMap: ['acc-1' => 'jdoe']);
 
 		$this->assertSame(
 			expected: [

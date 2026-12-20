@@ -63,13 +63,13 @@ final class WorklogEntries {
 		$issueKeys = $this->withMissingKeys(worklogs: $worklogs, issueKeys: $issueKeys);
 		$caseIndex = [];
 		foreach ($issueKeys as $id => $key) {
-			$caseIndex[$key] = JiraIds::uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)$id);
+			$caseIndex[$key] = (new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string)$id);
 		}
 
 		$out = [];
 		foreach ($worklogs as $worklog) {
 			try {
-				$out[] = TempoWorklogMapper::entries(worklog: $worklog, issueKeys: $issueKeys, caseIndex: $caseIndex);
+				$out[] = (new TempoWorklogMapper())->entries(worklog: $worklog, issueKeys: $issueKeys, caseIndex: $caseIndex);
 			} catch (Throwable) {
 				$out[] = null;
 			}

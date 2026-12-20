@@ -83,7 +83,7 @@ final class CaseNotes {
 				continue;
 			}
 
-			$note = JiraIssueCaseMapper::noteFor(comment: $comment, caseUuid: $caseUuid, userMap: $userMap);
+			$note = (new JiraIssueCaseMapper())->noteFor(comment: $comment, caseUuid: $caseUuid, userMap: $userMap);
 			try {
 				if ($dryRun === false) {
 					$this->sink->post(caseUuid: $caseUuid, message: (string)$note['message'], userId: $note['author']);

@@ -68,7 +68,7 @@ final class TempoWorklogPager {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function fetch(?string $cursor): PagedRead {
-		$query = ['updatedFrom' => SyncCursor::tempoFrom(cursor: $cursor)];
+		$query = ['updatedFrom' => (new SyncCursor())->tempoFrom(cursor: $cursor)];
 
 		return $this->pages(endpoint: self::ENDPOINT, query: $query, cursor: $cursor);
 	}//end fetch()
@@ -137,7 +137,7 @@ final class TempoWorklogPager {
 	 */
 	private static function latest(array $items, ?string $cursor): ?string {
 		foreach ($items as $worklog) {
-			$cursor = SyncCursor::later(current: $cursor, candidate: ($worklog['updatedAt'] ?? null));
+			$cursor = (new SyncCursor())->later(current: $cursor, candidate: ($worklog['updatedAt'] ?? null));
 		}
 
 		return $cursor;
