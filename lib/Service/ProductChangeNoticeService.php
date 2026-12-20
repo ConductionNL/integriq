@@ -198,11 +198,7 @@ class ProductChangeNoticeService {
 		);
 
 		return $this->writeNotice(
-			product: $product,
-			subscription: $subscription,
-			kind: 'subscription-expiring',
-			message: $message,
-			effectiveDate: $expiresAt
+			product: $product, subscription: $subscription, kind: 'subscription-expiring', message: $message, effectiveDate: $expiresAt
 		);
 	}//end notifyExpiring()
 
