@@ -51,6 +51,7 @@ absence. A draft or submitted request MUST NOT reach Untis.
 - GIVEN a leave request with status `submitted`
 - WHEN it is saved
 - THEN nothing is sent to Untis
+- @e2e exclude covered by `tests/Unit/Settings/StaffToUntisSetTest.php::testOnlyApprovedLeaveIsSentAndAWithdrawalDeletes` (phpunit); the absence synchronization's conditions refuse a submitted (or draft, manager-approved, rejected) request, so nothing is sent
 
 ### Requirement: Only allow-listed fields leave the HR register (REQ-HRS-003)
 
@@ -63,6 +64,7 @@ Untis.
 - GIVEN an employee with a BSN and an IBAN
 - WHEN the employee is pushed to Untis
 - THEN the request to Untis carries neither
+- @e2e exclude covered by `tests/Unit/Settings/StaffToUntisSetTest.php::testABsnAndAnIbanNeverLeaveHumaniq` (phpunit); the teacher and absence bodies mapped from an employee with bsn 999993653 and an IBAN contain neither value
 
 ### Requirement: A nightly run repairs drift without making teachers inactive on a partial read (REQ-HRS-004)
 
