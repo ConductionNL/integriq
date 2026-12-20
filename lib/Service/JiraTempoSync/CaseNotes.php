@@ -85,7 +85,7 @@ final class CaseNotes {
 				continue;
 			}
 
-			$note = (new JiraIssueCaseMapper())->noteFor(comment: $comment, caseUuid: $caseUuid, userMap: $userMap);
+			$note = (new JiraIssueCaseMapper(userMap: $userMap))->noteFor(comment: $comment, caseUuid: $caseUuid);
 			foreach ((new CommentParts())->split(note: $note) as $part) {
 				$counts[$this->post(caseUuid: $caseUuid, note: $part, dryRun: $dryRun)]++;
 			}
@@ -120,7 +120,7 @@ final class CaseNotes {
 		$have   = array_count_values($present);
 		$counts = ['posted' => 0, 'failed' => 0];
 		foreach ($comments as $comment) {
-			$note = (new JiraIssueCaseMapper())->noteFor(comment: $comment, caseUuid: $caseUuid, userMap: $userMap);
+			$note = (new JiraIssueCaseMapper(userMap: $userMap))->noteFor(comment: $comment, caseUuid: $caseUuid);
 			foreach ((new CommentParts())->split(note: $note) as $part) {
 				$message = (string)$part['message'];
 				if (($have[$message] ?? 0) > 0) {

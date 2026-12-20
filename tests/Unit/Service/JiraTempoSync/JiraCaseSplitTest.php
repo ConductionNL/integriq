@@ -50,7 +50,7 @@ class JiraCaseSplitTest extends TestCase {
 	public function testCasesLandOnTheImportersCaseType(): void {
 		foreach (self::fixture() as $expected) {
 			$issue = $expected['issue'];
-			$case  = (new JiraIssueCaseMapper())->caseFor(issue: $issue, site: '', caseType: 'issue-type', userMap: []);
+			$case  = (new JiraIssueCaseMapper(site: '', caseType: 'issue-type', userMap: []))->caseFor(issue: $issue);
 			$case  = (new JiraCaseSplit())->route(case: $case, issue: $issue);
 			$key   = (string) $issue['key'];
 

@@ -61,13 +61,13 @@ class JiraIssueCaseMapperTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnIssueBecomesACase(): void {
-		$case = (new JiraIssueCaseMapper())->caseFor(
-			issue: self::issue(),
+		$mapper = new JiraIssueCaseMapper(
 			site: 'https://example.atlassian.net/',
 			caseType: 'case-type-1',
 			userMap: [],
 			definitions: ['externeSleutel' => 'def-key']
 		);
+		$case = $mapper->caseFor(issue: self::issue());
 
 		$this->assertSame(expected: ['id' => 'c0c3b556-be80-55e8-9b1e-6b33ba7f9c6c', 'keep' => JiraIssueCaseMapper::KEPT_ON_UPDATE], actual: $case['@self']);
 		$this->assertSame(expected: 'WOO-589', actual: $case['identifier']);
@@ -101,7 +101,7 @@ class JiraIssueCaseMapperTest extends TestCase {
 		unset($issue['fields']['priority'], $issue['fields']['assignee'], $issue['fields']['summary']);
 
 		$userMap = ['557058:abcdef12-3456' => 'jdoe'];
-		$case    = (new JiraIssueCaseMapper())->caseFor(issue: $issue, site: 'https://example.atlassian.net', caseType: 'ct', userMap: $userMap);
+		$case    = (new JiraIssueCaseMapper(site: 'https://example.atlassian.net', caseType: 'ct', userMap: $userMap))->caseFor(issue: $issue);
 		$values = array_column($case['properties'], 'value', 'name');
 
 		$this->assertSame(expected: 'WOO-589', actual: $case['title']);
@@ -131,7 +131,7 @@ class JiraIssueCaseMapperTest extends TestCase {
 		$issue['fields']['customfield_10078'] = ['value' => 'Kickoff'];
 		$issue['fields']['customfield_10041'] = [['value' => 'Geen WBSO'], ['value' => 'WBSO 2026']];
 
-		$case   = (new JiraIssueCaseMapper())->caseFor(issue: $issue, site: 'https://example.atlassian.net', caseType: 'ct', userMap: []);
+		$case   = (new JiraIssueCaseMapper(site: 'https://example.atlassian.net', caseType: 'ct', userMap: []))->caseFor(issue: $issue);
 		$values = array_column($case['properties'], 'value', 'name');
 
 		$this->assertSame(expected: 'c0c3b556-be80-55e8-9b1e-6b33ba7f9c6c', actual: $case['@self']['id']);
@@ -166,7 +166,7 @@ class JiraIssueCaseMapperTest extends TestCase {
 		$issue = self::issue();
 		$issue['fields']['resolutiondate'] = '2026-08-15T14:50:20.300+0200';
 
-		$case = (new JiraIssueCaseMapper())->caseFor(issue: $issue, site: 'https://example.atlassian.net', caseType: 'ct', userMap: []);
+		$case = (new JiraIssueCaseMapper(site: 'https://example.atlassian.net', caseType: 'ct', userMap: []))->caseFor(issue: $issue);
 
 		$this->assertArrayNotHasKey(key: 'endDate', array: $case);
 		$this->assertArrayNotHasKey(key: 'startDate', array: $case);
@@ -196,7 +196,7 @@ class JiraIssueCaseMapperTest extends TestCase {
 				'fullLength'    => 15,
 				'jiraCommentId' => '777',
 			],
-			actual: (new JiraIssueCaseMapper())->noteFor(comment: $comment, caseUuid: '84365a04-4215-5789-8cb5-1d7f340b9015', userMap: [])
+			actual: (new JiraIssueCaseMapper(userMap: []))->noteFor(comment: $comment, caseUuid: '84365a04-4215-5789-8cb5-1d7f340b9015')
 		);
 	}//end testACommentBecomesANote()
 
@@ -206,7 +206,7 @@ class JiraIssueCaseMapperTest extends TestCase {
 	 * @return void
 	 */
 	public function testALongCommentIsCutAndKept(): void {
-		$note = (new JiraIssueCaseMapper())->noteFor(comment: ['body' => str_repeat('a', 1200)], caseUuid: 'x', userMap: []);
+		$note = (new JiraIssueCaseMapper(userMap: []))->noteFor(comment: ['body' => str_repeat('a', 1200)], caseUuid: 'x');
 
 		$this->assertSame(expected: 1000, actual: mb_strlen($note['message']));
 		$this->assertStringEndsWith(suffix: 'aa [...]', string: $note['message']);

@@ -86,15 +86,15 @@ final class JiraIssueCases {
 
 		$split = new JiraCaseSplit();
 		$route = $split->enabled(settings: $settings);
-		$pairs = [];
+		$pairs  = [];
+		$mapper = new JiraIssueCaseMapper(
+			userMap: (array) ($settings['userMap'] ?? []),
+			site: (string) ($settings['site'] ?? ''),
+			caseType: (string) ($settings['caseType'] ?? ''),
+			categories: $categories
+		);
 		foreach ($this->relations->parentsFirst(issues: $issues) as $issue) {
-			$case    = (new JiraIssueCaseMapper())->caseFor(
-				issue: $issue,
-				site: (string) ($settings['site'] ?? ''),
-				caseType: (string) ($settings['caseType'] ?? ''),
-				userMap: (array) ($settings['userMap'] ?? []),
-				categories: $categories
-			);
+			$case    = $mapper->caseFor(issue: $issue);
 			if ($route === true) {
 				$case = $split->route(case: $case, issue: $issue);
 			}

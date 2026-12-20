@@ -116,35 +116,97 @@ final class JiraIssueCaseMapper {
 	];
 
 	/**
-	 * The case of one issue.
+	 * Constructor.
 	 *
-	 * @param array<string,mixed>  $issue       The Jira issue.
+	 * @param array<string,string> $userMap     Atlassian account id => Nextcloud user id.
 	 * @param string               $site        The Jira site, `https://<site>.atlassian.net`.
 	 * @param string               $caseType    The uuid of the Issue case type.
-	 * @param array<string,string> $userMap     Atlassian account id => Nextcloud user id.
 	 * @param array<string,string> $definitions Property name => property definition uuid.
 	 * @param array<string,string> $categories  Jira status id => status category key, for the changelog.
+	 */
+	public function __construct(
+		private readonly array $userMap=[],
+		private readonly string $site='',
+		private readonly string $caseType='',
+		private readonly array $definitions=[],
+		private readonly array $categories=[],
+	) {
+	}//end __construct()
+
+	/**
+	 * The case of one issue.
+	 *
+	 * @param array<string,mixed> $issue The Jira issue.
 	 *
 	 * @return array<string,mixed> The case payload.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function caseFor(array $issue, string $site, string $caseType, array $userMap, array $definitions=[], array $categories=[]): array {
+	public function caseFor(array $issue): array {
 		$fields = (array)($issue['fields'] ?? []);
 		$key    = (string)($issue['key'] ?? '');
-		$values = [
-			'externeSleutel' => $key,
-			'type'           => self::TYPES[(string)($fields['issuetype']['name'] ?? '')] ?? 'taak',
-			'prioriteit'     => self::PRIORITIES[(string)($fields['priority']['name'] ?? '')] ?? 'normaal',
-			'component'      => (string)(array_column((array)($fields['components'] ?? []), 'name')[0] ?? ''),
-			'melder'         => self::user(userMap: $userMap, actor: ($fields['reporter'] ?? $fields['creator'] ?? null)),
-			'behandelaar'    => self::user(userMap: $userMap, actor: ($fields['assignee'] ?? null)),
-			'issueUrl'       => rtrim($site, '/') . '/browse/' . $key,
-			'trackerStatus'  => self::TRACKER_STATUS[(string)($fields['status']['statusCategory']['key'] ?? '')] ?? 'open',
-			'sprint'         => $this->lastSprint(fields: $fields),
+		$case   = [
+			'@self'       => ['id' => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? '')), 'keep' => self::KEPT_ON_UPDATE],
+			'identifier'  => $key,
+			'title'       => self::title(fields: $fields, key: $key),
+			'description' => (new AdfMarkdown())->markdown(node: ($fields['description'] ?? null)),
+			'caseType'    => $this->caseType,
+			'tags'        => (new JiraCaseTags())->tags(fields: $fields),
+			'properties'  => $this->properties(values: $this->values(fields: $fields, key: $key)),
+		];
+		$case  += (new JiraCaseStatus())->fields(issue: $issue, userMap: $this->userMap, categories: $this->categories);
+
+		return $case + (new JiraCaseTags())->dates(fields: $fields);
+	}//end caseFor()
+
+	/**
+	 * The case title: the summary, else the key.
+	 *
+	 * @param array<string,mixed> $fields The issue's fields.
+	 * @param string              $key    The issue key.
+	 *
+	 * @return string The title.
+	 */
+	private static function title(array $fields, string $key): string {
+		$title = (string)($fields['summary'] ?? '');
+		if ($title === '') {
+			return $key;
+		}
+
+		return $title;
+	}//end title()
+
+	/**
+	 * The case property values of an issue, empty ones included.
+	 *
+	 * @param array<string,mixed> $fields The issue's fields.
+	 * @param string              $key    The issue key.
+	 *
+	 * @return array<string,mixed> Property name => value.
+	 */
+	private function values(array $fields, string $key): array {
+		return [
+			'externeSleutel'   => $key,
+			'type'             => self::TYPES[(string)($fields['issuetype']['name'] ?? '')] ?? 'taak',
+			'prioriteit'       => self::PRIORITIES[(string)($fields['priority']['name'] ?? '')] ?? 'normaal',
+			'component'        => (string)(array_column((array)($fields['components'] ?? []), 'name')[0] ?? ''),
+			'melder'           => self::user(userMap: $this->userMap, actor: ($fields['reporter'] ?? $fields['creator'] ?? null)),
+			'behandelaar'      => self::user(userMap: $this->userMap, actor: ($fields['assignee'] ?? null)),
+			'issueUrl'         => rtrim($this->site, '/') . '/browse/' . $key,
+			'trackerStatus'    => self::TRACKER_STATUS[(string)($fields['status']['statusCategory']['key'] ?? '')] ?? 'open',
+			'sprint'           => $this->lastSprint(fields: $fields),
 			'publicatieStatus' => self::NOT_YET,
 		];
+	}//end values()
 
+	/**
+	 * The case properties: non-empty values, with their definition where known.
+	 *
+	 * @param array<string,mixed> $values Property name => value.
+	 *
+	 * @return list<array<string,mixed>> The properties.
+	 */
+	private function properties(array $values): array {
 		$properties = [];
 		foreach ($values as $name => $value) {
 			if ($value === null || $value === '') {
@@ -152,35 +214,15 @@ final class JiraIssueCaseMapper {
 			}
 
 			$entry = ['name' => $name, 'value' => $value];
-			if (isset($definitions[$name]) === true) {
-				$entry = ['propertyDefinition' => $definitions[$name]] + $entry;
+			if (isset($this->definitions[$name]) === true) {
+				$entry = ['propertyDefinition' => $this->definitions[$name]] + $entry;
 			}
 
 			$properties[] = $entry;
 		}
 
-		$title = (string)($fields['summary'] ?? '');
-		if ($title === '') {
-			$title = $key;
-		}
-
-		$case = [
-			'@self'       => [
-				'id'   => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? '')),
-				'keep' => self::KEPT_ON_UPDATE,
-			],
-			'identifier'  => $key,
-			'title'       => $title,
-			'description' => (new AdfMarkdown())->markdown(node: ($fields['description'] ?? null)),
-			'caseType'    => $caseType,
-			'tags'        => (new JiraCaseTags())->tags(fields: $fields),
-			'properties'  => $properties,
-		];
-
-		$case += (new JiraCaseStatus())->fields(issue: $issue, userMap: $userMap, categories: $categories);
-
-		return $case + (new JiraCaseTags())->dates(fields: $fields);
-	}//end caseFor()
+		return $properties;
+	}//end properties()
 
 	/**
 	 * One Jira comment as a note on its case, cut to 1,000 characters as the importer cuts it.
@@ -188,50 +230,93 @@ final class JiraIssueCaseMapper {
 	 * Nextcloud comments hold at most 1,000 characters, marker included; a longer
 	 * one is kept whole in `fullMessage`. A port of the importer's `build_comment_job()`.
 	 *
-	 * @param array<string,mixed>  $comment  The Jira comment (REST v3 shape).
-	 * @param string               $caseUuid The case the comment belongs to.
-	 * @param array<string,string> $userMap  Atlassian account id => Nextcloud user id.
+	 * @param array<string,mixed> $comment  The Jira comment (REST v3 shape).
+	 * @param string              $caseUuid The case the comment belongs to.
 	 *
 	 * @return array<string,mixed> The note.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function noteFor(array $comment, string $caseUuid, array $userMap): array {
-		$body = $comment['body'] ?? null;
-		$full = (new AdfText())->plain(node: $body);
-		if (is_string($body) === true) {
-			$full = trim($body);
-		}
-
-		$message = $full;
-		if (mb_strlen($full) > self::COMMENT_MAX_CHARS) {
-			$message = mb_substr($full, 0, (self::COMMENT_MAX_CHARS - mb_strlen(self::TRUNCATION_MARKER))) . self::TRUNCATION_MARKER;
-		}
-
-		$created = $comment['created'] ?? null;
-		if (is_string($created) === true) {
-			$created = (string)preg_replace('/([+-]\\d{2})(\\d{2})$/', '$1:$2', trim($created));
-		}
-
+	public function noteFor(array $comment, string $caseUuid): array {
+		$full = self::commentText(body: ($comment['body'] ?? null));
 		$note = [
 			'objectUuid' => $caseUuid,
 			'objectType' => 'openregister',
-			'author'     => self::user(userMap: $userMap, actor: ($comment['author'] ?? null)),
-			'created'    => $created,
-			'message'    => $message,
+			'author'     => self::user(userMap: $this->userMap, actor: ($comment['author'] ?? null)),
+			'created'    => self::created(value: ($comment['created'] ?? null)),
+			'message'    => self::cut(full: $full),
 			'truncated'  => mb_strlen($full) > self::COMMENT_MAX_CHARS,
 			'fullLength' => mb_strlen($full),
 		];
-		if ($note['truncated'] === true) {
-			$note['fullMessage'] = $full;
+
+		return $note + self::noteExtras(comment: $comment, full: $full);
+	}//end noteFor()
+
+	/**
+	 * A comment body as text: a string trimmed, an ADF document flattened.
+	 *
+	 * @param mixed $body The body.
+	 *
+	 * @return string The text.
+	 */
+	private static function commentText(mixed $body): string {
+		if (is_string($body) === true) {
+			return trim($body);
+		}
+
+		return (new AdfText())->plain(node: $body);
+	}//end commentText()
+
+	/**
+	 * A comment cut to the comment limit, marker included.
+	 *
+	 * @param string $full The whole comment.
+	 *
+	 * @return string The message.
+	 */
+	private static function cut(string $full): string {
+		if (mb_strlen($full) <= self::COMMENT_MAX_CHARS) {
+			return $full;
+		}
+
+		return mb_substr($full, 0, (self::COMMENT_MAX_CHARS - mb_strlen(self::TRUNCATION_MARKER))) . self::TRUNCATION_MARKER;
+	}//end cut()
+
+	/**
+	 * A Jira timestamp with its offset as RFC 3339 (`+0200` => `+02:00`); a non-string as is.
+	 *
+	 * @param mixed $value The timestamp.
+	 *
+	 * @return mixed The timestamp.
+	 */
+	private static function created(mixed $value): mixed {
+		if (is_string($value) === false) {
+			return $value;
+		}
+
+		return (string)preg_replace('/([+-]\\d{2})(\\d{2})$/', '$1:$2', trim($value));
+	}//end created()
+
+	/**
+	 * The whole text of a cut comment and the Jira comment id, where there are.
+	 *
+	 * @param array<string,mixed> $comment The Jira comment.
+	 * @param string              $full    The whole comment text.
+	 *
+	 * @return array<string,string> fullMessage and jiraCommentId, each when present.
+	 */
+	private static function noteExtras(array $comment, string $full): array {
+		$extras = [];
+		if (mb_strlen($full) > self::COMMENT_MAX_CHARS) {
+			$extras['fullMessage'] = $full;
 		}
 
 		if (isset($comment['id']) === true) {
-			$note['jiraCommentId'] = (string)$comment['id'];
+			$extras['jiraCommentId'] = (string)$comment['id'];
 		}
 
-		return $note;
-	}//end noteFor()
+		return $extras;
+	}//end noteExtras()
 
 	/**
 	 * The name of the last sprint the issue was in, as the importer's `last_sprint`.
@@ -241,19 +326,31 @@ final class JiraIssueCaseMapper {
 	 * @return string The sprint name, or '' when the issue was in none.
 	 */
 	private function lastSprint(array $fields): string {
-		$names = [];
+		$last = '';
 		foreach ((array)($fields[self::SPRINT_FIELD] ?? []) as $sprint) {
-			if (is_array($sprint) === true && is_string($sprint['name'] ?? null) === true && $sprint['name'] !== '') {
-				$names[] = $sprint['name'];
+			$name = self::sprintName(sprint: $sprint);
+			if ($name !== '') {
+				$last = $name;
 			}
 		}
 
-		if ($names === []) {
+		return $last;
+	}//end lastSprint()
+
+	/**
+	 * The name of one sprint entry, '' when it has none.
+	 *
+	 * @param mixed $sprint The sprint entry.
+	 *
+	 * @return string The name.
+	 */
+	private static function sprintName(mixed $sprint): string {
+		if (is_array($sprint) === false || is_string($sprint['name'] ?? null) === false) {
 			return '';
 		}
 
-		return (string)end($names);
-	}//end lastSprint()
+		return $sprint['name'];
+	}//end sprintName()
 
 	/**
 	 * A Jira user as a Nextcloud user id, with the importer's fallbacks (`map_user`).
@@ -275,6 +372,18 @@ final class JiraIssueCaseMapper {
 			return $userMap[$accountId];
 		}
 
+		return self::unmappedUser(actor: $actor, accountId: $accountId);
+	}//end user()
+
+	/**
+	 * A user id for a Jira user outside the map: the slugged display name, else `ex-` and the account id.
+	 *
+	 * @param array<string,mixed> $actor     The Jira user object.
+	 * @param string              $accountId Its account id.
+	 *
+	 * @return string|null The user id.
+	 */
+	private static function unmappedUser(array $actor, string $accountId): string|null {
 		$display = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower((string)($actor['displayName'] ?? ''))), '-');
 		if ($display !== '') {
 			return $display;
@@ -285,5 +394,5 @@ final class JiraIssueCaseMapper {
 		}
 
 		return null;
-	}//end user()
+	}//end unmappedUser()
 }//end class

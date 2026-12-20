@@ -118,13 +118,13 @@ class JiraCaseStatusTest extends TestCase {
 	public function testTheCaseCarriesTheStatusAndThePagerExpandsTheChangelog(): void {
 		$fixture = json_decode((string) file_get_contents(__DIR__ . '/fixtures/jira-status-history.json'), true);
 
-		$case = (new JiraIssueCaseMapper())->caseFor(
-			issue: $fixture['issue'],
+		$mapper = new JiraIssueCaseMapper(
 			site: 'https://example.atlassian.net',
 			caseType: 'ct',
 			userMap: $fixture['userMap'],
 			categories: $fixture['categories']
 		);
+		$case = $mapper->caseFor(issue: $fixture['issue']);
 
 		self::assertSame(expected: $fixture['status'], actual: $case['status']);
 		self::assertSame(expected: $fixture['statusHistory'], actual: $case['statusHistory']);
