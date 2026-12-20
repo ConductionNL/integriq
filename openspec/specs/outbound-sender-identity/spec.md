@@ -374,6 +374,7 @@ The system MUST store opt-outs in its own database table, written through a mapp
 - **GIVEN** the register and repair steps as shipped
 - **WHEN** they are read
 - **THEN** no register declares, lists or seeds `recipient_opt_out`, and no repair step reads it
+- @e2e exclude covered by `tests/Unit/Settings/RetiredOptOutSchemaTest.php::testNoRegisterShipsTheRetiredSchema` (phpunit); no register file or register.d fragment declares, lists or seeds recipient_opt_out; testTheCopyStepIsRetired pins that no lib/Repair step reads it and the copy step is gone
 
 ### Requirement: REQ-OSI-015 A new unsubscribe link expires and an old one still works
 

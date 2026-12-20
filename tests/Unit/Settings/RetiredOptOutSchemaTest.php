@@ -46,6 +46,8 @@ class RetiredOptOutSchemaTest extends TestCase {
 	/**
 	 * Neither register declares the schema, lists it on the register or seeds an object of it.
 	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-the-old-opt-out-schema-is-retired
+	 *
 	 * @return void
 	 */
 	public function testNoRegisterShipsTheRetiredSchema(): void {
@@ -71,6 +73,8 @@ class RetiredOptOutSchemaTest extends TestCase {
 	/**
 	 * The repair step that copied the schema into the table is no longer registered or present.
 	 *
+	 * @spec openspec/specs/outbound-sender-identity/spec.md#scenario-the-old-opt-out-schema-is-retired
+	 *
 	 * @return void
 	 */
 	public function testTheCopyStepIsRetired(): void {
@@ -83,5 +87,13 @@ class RetiredOptOutSchemaTest extends TestCase {
 		);
 		$this->assertFileDoesNotExist(filename: $root . '/lib/Repair/MigrateOptOutsToTable.php');
 		$this->assertFileDoesNotExist(filename: $root . '/lib/Outbound/Identity/OptOutTableMigrator.php');
+
+		foreach ((glob($root . '/lib/Repair/*.php') ?: []) as $step) {
+			$this->assertStringNotContainsString(
+				needle: self::SLUG,
+				haystack: (string)file_get_contents($step),
+				message: basename($step) . ' still reads the retired ' . self::SLUG . ' schema.'
+			);
+		}
 	}//end testTheCopyStepIsRetired()
 }//end class
