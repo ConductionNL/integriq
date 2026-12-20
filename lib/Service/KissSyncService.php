@@ -409,14 +409,27 @@ class KissSyncService implements KissSyncServiceInterface {
 		$item = $payload;
 		unset($item['involvedParty']);
 		$item['registratiedatum'] = (new DateTime())->format('c');
-		$item['betrokkenen'] = [];
-		if ($involvedParty !== null) {
-			$item['betrokkenen'] = [$involvedParty];
-		}
+		$item['betrokkenen'] = $this->partiesOf(involvedParty: $involvedParty);
 
 		return $item;
 
 	}//end mirrorItem()
+
+	/**
+	 * The `betrokkenen` list of a mirror item: the one involved party, or none.
+	 *
+	 * @param mixed $involvedParty The party, or null.
+	 *
+	 * @return array<int, mixed> The list.
+	 */
+	private function partiesOf(mixed $involvedParty): array {
+		if ($involvedParty === null) {
+			return [];
+		}
+
+		return [$involvedParty];
+
+	}//end partiesOf()
 
 	/**
 	 * The call fields of a contact moment recorded from a call.
