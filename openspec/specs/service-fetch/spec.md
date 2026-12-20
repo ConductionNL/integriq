@@ -18,6 +18,7 @@ Integriq MUST store a service fetch as a `serviceFetch` object holding a source,
 #### Scenario: a non-admin cannot read a fetch's source
 - **WHEN** a user outside the admin group lists `serviceFetch` objects
 - **THEN** nothing is returned
+- @e2e exclude covered by `tests/Unit/Settings/ServiceFetchLockdownTest.php::testEveryVerbOnTheServiceFetchSchemaGrantsNoGroup` (phpunit); every verb on `serviceFetch` grants no group (OpenRegister admits administrators and refuses a verb with an empty rule list, and a non-admin cannot create, so cannot own, a fetch), so a non-admin listing returns nothing
 
 ### Requirement: An app calls a service fetch with inputs and gets mapped outputs (REQ-SF-002)
 
