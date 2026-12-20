@@ -94,27 +94,33 @@ final class GitHubAppManifestController extends Controller {
 	 * here from the Connections tab (CSRF-checked, Nextcloud pages may only post to themselves); this page's
 	 * own policy lets its one form post on to https://github.com.
 	 *
-	 * @param mixed $ownerType    'organization' or 'user'.
-	 * @param mixed $organization The organisation login.
-	 * @param mixed $name         The App name.
+	 * The form fields are `ownerType` ('organization' or 'user'), `organization` (the login) and `name`.
 	 *
 	 * @return TemplateResponse|RedirectResponse
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
-	public function start(mixed $ownerType='organization', mixed $organization='', mixed $name=''): TemplateResponse|RedirectResponse {
+	public function start(): TemplateResponse|RedirectResponse {
 		try {
-			$start = $this->flow->start(
-				userId: $this->userId(),
-				ownerType: self::text(value: $ownerType),
-				organization: self::text(value: $organization),
-				name: self::text(value: $name)
-			);
+			$start = $this->flow->start(userId: $this->userId(), form: $this->request->getParams());
 		} catch (InvalidArgumentException | RuntimeException $exception) {
 			return $this->back(query: ['githubAppError' => $exception->getMessage()]);
 		}
 
+		return $this->postToGitHub(start: $start);
+	}//end start()
+
+	/**
+	 * The page that posts the manifest on to GitHub; its own policy allows that one form action.
+	 *
+	 * @param array{action: string, manifest: string, webhookActive: bool} $start The started creation.
+	 *
+	 * @return TemplateResponse
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+	 */
+	private function postToGitHub(array $start): TemplateResponse {
 		$response = new TemplateResponse(
 			appName: $this->appName,
 			templateName: 'github-app-manifest',
@@ -126,7 +132,7 @@ final class GitHubAppManifestController extends Controller {
 		$response->setContentSecurityPolicy(csp: $policy);
 
 		return $response;
-	}//end start()
+	}//end postToGitHub()
 
 	/**
 	 * GitHub's redirect after the App was created: check the nonce, exchange the code, go install.
@@ -142,7 +148,7 @@ final class GitHubAppManifestController extends Controller {
 	#[NoCSRFRequired]
 	public function callback(mixed $code=null, mixed $state=null): RedirectResponse {
 		try {
-			return new RedirectResponse($this->flow->convert(userId: $this->userId(), code: $code, state: $state));
+			return new RedirectResponse($this->flow->convert(userId: $this->userId(), query: ['code' => $code, 'state' => $state]));
 		} catch (RuntimeException $exception) {
 			return $this->back(query: ['githubAppError' => $exception->getMessage()]);
 		}
@@ -177,46 +183,20 @@ final class GitHubAppManifestController extends Controller {
 	/**
 	 * Store an App the administrator already has.
 	 *
-	 * @param mixed $appId          The App id.
-	 * @param mixed $installationId The installation id.
-	 * @param mixed $privateKeyPem  The private key file's content.
-	 * @param mixed $webhookSecret  The webhook secret.
+	 * The form fields are `appId`, `installationId`, `privateKeyPem` (the key file's content) and `webhookSecret`.
 	 *
 	 * @return JSONResponse
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-existing-app-is-connected-by-hand-req-gha-007
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
-	public function manual(mixed $appId='', mixed $installationId='', mixed $privateKeyPem='', mixed $webhookSecret=''): JSONResponse {
+	public function manual(): JSONResponse {
 		try {
-			return new JSONResponse(
-				$this->flow->manual(
-					userId: $this->userId(),
-					appId: self::text(value: $appId),
-					installationId: self::text(value: $installationId),
-					privateKeyPem: self::text(value: $privateKeyPem),
-					webhookSecret: self::text(value: $webhookSecret)
-				)
-			);
+			return new JSONResponse($this->flow->manual(userId: $this->userId(), form: $this->request->getParams()));
 		} catch (InvalidArgumentException | RuntimeException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], 400);
 		}
 	}//end manual()
-
-	/**
-	 * A request value as trimmed text; anything but a scalar is ''.
-	 *
-	 * @param mixed $value The request value.
-	 *
-	 * @return string
-	 */
-	private static function text(mixed $value): string {
-		if (is_scalar($value) === false) {
-			return '';
-		}
-
-		return trim((string) $value);
-	}//end text()
 
 	/**
 	 * The signed-in administrator's id.

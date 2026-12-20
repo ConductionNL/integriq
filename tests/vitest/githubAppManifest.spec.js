@@ -57,10 +57,12 @@ describe('github App manifest helpers', () => {
 		const submit = vi
 			.spyOn(HTMLFormElement.prototype, 'submit')
 			.mockImplementation(() => {})
-		const form = startCreation(
-			{ ownerType: 'organization', organization: 'example-org', name: 'x' },
-			'token-1',
-		)
+		const form = startCreation({
+			ownerType: 'organization',
+			organization: 'example-org',
+			name: 'x',
+			requesttoken: 'token-1',
+		})
 		expect(form.method).toBe('post')
 		expect(form.getAttribute('action')).toBe(
 			'/apps/integriq/api/github-app/manifest',
@@ -89,6 +91,7 @@ describe('github App manifest helpers', () => {
 			text: 'Start again',
 		})
 		expect(resultBanner('')).toBeNull()
+		expect(resultBanner('?githubApp=constructor')).toBeNull()
 	})
 })
 

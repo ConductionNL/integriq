@@ -125,9 +125,11 @@ import {
 } from '@nextcloud/vue'
 import {
 	loadConnection,
+	emptyManualApp,
 	resultBanner,
 	saveManual,
 	startCreation,
+	webhookBanner,
 } from './githubAppManifest.js'
 
 export default {
@@ -152,12 +154,7 @@ export default {
 			banner: resultBanner(window.location.search),
 			busy: false,
 			error: '',
-			manual: {
-				appId: '',
-				installationId: '',
-				webhookSecret: '',
-				privateKeyPem: '',
-			},
+			manual: emptyManualApp(),
 		}
 	},
 
@@ -174,21 +171,7 @@ export default {
 
 	async mounted() {
 		try {
-			const data = await loadConnection()
-			this.connection = data.connection || {}
-			this.name = data.defaultName || ''
-			if (data.webhookPublic === false && !this.banner) {
-				this.banner = {
-					type: 'warning',
-					text: t(
-						'integriq',
-						'Webhooks need a public URL. The App is created with its webhook switched off; polling still works.',
-					),
-				}
-			}
-			if (this.connection.credentialId) {
-				this.$emit('connected', this.connection.credentialId)
-			}
+			this.applyConnection(await loadConnection())
 		} catch {
 			// The section still works without the stored facts.
 		}
@@ -198,6 +181,35 @@ export default {
 		t,
 
 		/**
+		 * Take over the stored facts: prefill the name, warn about webhooks, hand a connected App's id up.
+		 *
+		 * @param {{connection: object, defaultName: string, webhookPublic: boolean}} data The facts.
+		 * @return {void}
+		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+		 */
+		applyConnection(data) {
+			this.connection = data.connection || {}
+			this.name = data.defaultName || ''
+			this.warnAboutWebhook(data.webhookPublic)
+			if (this.connection.credentialId) {
+				this.$emit('connected', this.connection.credentialId)
+			}
+		},
+
+		/**
+		 * Show the webhook warning when GitHub cannot reach this instance and no result banner is up.
+		 *
+		 * @param {boolean} webhookPublic Whether GitHub can reach the webhook URL.
+		 * @return {void}
+		 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+		 */
+		warnAboutWebhook(webhookPublic) {
+			if (webhookPublic === false && !this.banner) {
+				this.banner = webhookBanner()
+			}
+		},
+
+		/**
 		 * Start the creation: integriq answers with a page that hands the manifest to GitHub.
 		 *
 		 * @return {void}
@@ -205,14 +217,12 @@ export default {
 		 */
 		create() {
 			this.busy = true
-			startCreation(
-				{
-					ownerType: this.ownerType,
-					organization: this.organization.trim(),
-					name: this.name.trim(),
-				},
-				getRequestToken(),
-			)
+			startCreation({
+				ownerType: this.ownerType,
+				organization: this.organization.trim(),
+				name: this.name.trim(),
+				requesttoken: getRequestToken(),
+			})
 		},
 
 		/**

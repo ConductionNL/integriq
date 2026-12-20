@@ -40,11 +40,8 @@ final class GitHubAppManifest {
 	/**
 	 * Build the manifest.
 	 *
-	 * @param string $name                The App name (GitHub names are global).
-	 * @param string $homepage        The instance URL.
-	 * @param string $webhookUrl    The absolute issue webhook URL.
-	 * @param string $redirectUrl  The absolute manifest callback URL.
-	 * @param string $setupUrl        The absolute install callback URL.
+	 * @param string                $name The App name (GitHub names are global).
+	 * @param GitHubAppManifestUrls $urls The homepage and the absolute integriq URLs.
 	 *
 	 * @return array<string, mixed>
 	 *
@@ -52,12 +49,50 @@ final class GitHubAppManifest {
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
 	 */
-	public static function build(string $name, string $homepage, string $webhookUrl, string $redirectUrl, string $setupUrl): array {
+	public static function build(string $name, GitHubAppManifestUrls $urls): array {
+		$needs = self::needs();
+
+		return [
+			'name'                => self::name(name: $name),
+			'url'                 => $urls->homepage,
+			'hook_attributes'     => ['url' => $urls->webhook, 'active' => self::isPublic(url: $urls->webhook)],
+			'redirect_url'        => $urls->redirect,
+			'setup_url'           => $urls->setup,
+			'setup_on_update'     => true,
+			'public'              => false,
+			'default_permissions' => $needs['permissions'],
+			'default_events'      => $needs['events'],
+		];
+	}//end build()
+
+	/**
+	 * The trimmed App name.
+	 *
+	 * @param string $name The App name.
+	 *
+	 * @return string
+	 *
+	 * @throws InvalidArgumentException When the name is empty or longer than 34 characters.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+	 */
+	public static function name(string $name): string {
 		$name = trim($name);
 		if ($name === '' || mb_strlen($name) > 34) {
 			throw new InvalidArgumentException(message: 'The App name must be 1 to 34 characters.');
 		}
 
+		return $name;
+	}//end name()
+
+	/**
+	 * The permissions and events every consumer in GitHubAppPermissions::CONSUMERS needs together.
+	 *
+	 * @return array{permissions: array<string, string>, events: list<string>}
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+	 */
+	public static function needs(): array {
 		$permissions = [];
 		$events      = [];
 		foreach (GitHubAppPermissions::CONSUMERS as $needs) {
@@ -70,25 +105,14 @@ final class GitHubAppManifest {
 			$events = array_merge($events, $needs['events']);
 		}
 
-		return [
-			'name'                => $name,
-			'url'                 => $homepage,
-			'hook_attributes'     => ['url' => $webhookUrl, 'active' => self::isPublic(url: $webhookUrl)],
-			'redirect_url'        => $redirectUrl,
-			'setup_url'           => $setupUrl,
-			'setup_on_update'     => true,
-			'public'              => false,
-			'default_permissions' => $permissions,
-			'default_events'      => array_values(array_unique($events)),
-		];
-	}//end build()
+		return ['permissions' => $permissions, 'events' => array_values(array_unique($events))];
+	}//end needs()
 
 	/**
 	 * Where the browser posts the manifest: an organisation's or the personal App settings.
 	 *
-	 * @param string $ownerType    'organization' or 'user'.
-	 * @param string $organization The organisation login (ignored for 'user').
-	 * @param string $state        The nonce.
+	 * @param GitHubAppOwner $owner The owner ('organization' with a login, or 'user').
+	 * @param string         $state The nonce.
 	 *
 	 * @return string
 	 *
@@ -96,16 +120,16 @@ final class GitHubAppManifest {
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
 	 */
-	public static function action(string $ownerType, string $organization, string $state): string {
-		if ($ownerType === 'user') {
+	public static function action(GitHubAppOwner $owner, string $state): string {
+		if ($owner->type === 'user') {
 			return 'https://github.com/settings/apps/new?state='.rawurlencode($state);
 		}
 
-		if ($ownerType !== 'organization' || preg_match(self::LOGIN, $organization) !== 1) {
+		if ($owner->type !== 'organization' || preg_match(self::LOGIN, $owner->organization) !== 1) {
 			throw new InvalidArgumentException(message: 'Name a GitHub organisation, or choose your personal account.');
 		}
 
-		return 'https://github.com/organizations/'.rawurlencode($organization).'/settings/apps/new?state='.rawurlencode($state);
+		return 'https://github.com/organizations/'.rawurlencode($owner->organization).'/settings/apps/new?state='.rawurlencode($state);
 	}//end action()
 
 	/**

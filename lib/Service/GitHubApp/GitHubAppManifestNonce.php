@@ -70,11 +70,11 @@ final class GitHubAppManifestNonce {
 	}//end issue()
 
 	/**
-	 * Check and use up a nonce. The stored nonce is removed whatever the outcome, except when there is none.
+	 * Check and use up a nonce against the current time. The stored nonce is removed whatever the
+	 * outcome, except when there is none.
 	 *
 	 * @param string $userId The administrator the callback arrives for.
 	 * @param mixed  $state  The state GitHub handed back.
-	 * @param int    $now    The current time.
 	 *
 	 * @return void
 	 *
@@ -82,23 +82,40 @@ final class GitHubAppManifestNonce {
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
 	 */
-	public function consume(string $userId, mixed $state, int $now): void {
+	public function consume(string $userId, mixed $state): void {
 		if (is_string($state) === false || $state === '') {
 			throw new RuntimeException(message: 'The answer from GitHub carries no state. Start again with Create GitHub App.');
 		}
 
+		$stored = $this->take(userId: $userId);
+		if (hash_equals($stored['nonce'], $state) === false) {
+			throw new RuntimeException(message: 'The answer from GitHub does not match the App creation you started. Start again with Create GitHub App.');
+		}
+
+		if ($stored['expires'] < time()) {
+			throw new RuntimeException(message: 'The App creation started more than an hour ago. Start again with Create GitHub App.');
+		}
+	}//end consume()
+
+	/**
+	 * Read and remove the user's stored nonce.
+	 *
+	 * @param string $userId The administrator.
+	 *
+	 * @return array{nonce: string, expires: int}
+	 *
+	 * @throws RuntimeException When the user has no nonce.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
+	 */
+	private function take(string $userId): array {
 		$stored = json_decode($this->config->getUserValue($userId, 'integriq', self::KEY, ''), true);
 		if (is_array($stored) === false || is_string($stored['nonce'] ?? null) === false) {
 			throw new RuntimeException(message: 'No App creation was started by you. Start again with Create GitHub App.');
 		}
 
 		$this->config->deleteUserValue($userId, 'integriq', self::KEY);
-		if (hash_equals($stored['nonce'], $state) === false) {
-			throw new RuntimeException(message: 'The answer from GitHub does not match the App creation you started. Start again with Create GitHub App.');
-		}
 
-		if ((int) ($stored['expires'] ?? 0) < $now) {
-			throw new RuntimeException(message: 'The App creation started more than an hour ago. Start again with Create GitHub App.');
-		}
-	}//end consume()
+		return ['nonce' => $stored['nonce'], 'expires' => (int) ($stored['expires'] ?? 0)];
+	}//end take()
 }//end class

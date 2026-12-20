@@ -29,6 +29,9 @@ use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifest;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestFlow;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestNonce;
+use OCA\Integriq\Service\GitHubApp\GitHubAppManifestUrls;
+use OCA\Integriq\Service\GitHubApp\GitHubAppManualApp;
+use OCA\Integriq\Service\GitHubApp\GitHubAppOwner;
 use OCP\IConfig;
 use OCP\IURLGenerator;
 use PHPUnit\Framework\TestCase;
@@ -62,10 +65,12 @@ final class GitHubAppManifestFlowTest extends TestCase {
 	public function testTheManifestIsBuiltFromTheConsumers(): void {
 		$manifest = GitHubAppManifest::build(
 			name: 'Example integriq',
-			homepage: 'https://cloud.example.org/',
-			webhookUrl: 'https://cloud.example.org/apps/integriq/api/issue-tracker/github/webhook',
-			redirectUrl: 'https://cloud.example.org/apps/integriq/api/github-app/manifest/callback',
-			setupUrl: 'https://cloud.example.org/apps/integriq/api/github-app/manifest/installed'
+			urls: new GitHubAppManifestUrls(
+				homepage: 'https://cloud.example.org/',
+				webhook: 'https://cloud.example.org/apps/integriq/api/issue-tracker/github/webhook',
+				redirect: 'https://cloud.example.org/apps/integriq/api/github-app/manifest/callback',
+				setup: 'https://cloud.example.org/apps/integriq/api/github-app/manifest/installed'
+			)
 		);
 
 		$this->assertSame(expected: ['issues' => 'write', 'metadata' => 'read'], actual: $manifest['default_permissions']);
@@ -87,7 +92,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		}
 
 		$this->assertTrue(condition: GitHubAppManifest::isPublic(url: 'https://cloud.conduction.nl/apps/integriq'));
-		$manifest = GitHubAppManifest::build(name: 'x', homepage: 'http://localhost:8080/', webhookUrl: 'http://localhost:8080/w', redirectUrl: 'r', setupUrl: 's');
+		$manifest = GitHubAppManifest::build(name: 'x', urls: new GitHubAppManifestUrls(homepage: 'http://localhost:8080/', webhook: 'http://localhost:8080/w', redirect: 'r', setup: 's'));
 		$this->assertFalse(condition: $manifest['hook_attributes']['active']);
 	}//end testANonPublicInstanceGetsAnInactiveWebhook()
 
@@ -99,12 +104,29 @@ final class GitHubAppManifestFlowTest extends TestCase {
 	public function testTheFormTargetsTheOwner(): void {
 		$this->assertSame(
 			expected: 'https://github.com/organizations/ConductionNL/settings/apps/new?state=abc',
-			actual: GitHubAppManifest::action(ownerType: 'organization', organization: 'ConductionNL', state: 'abc')
+			actual: GitHubAppManifest::action(owner: new GitHubAppOwner(type: 'organization', organization: 'ConductionNL', name: ''), state: 'abc')
 		);
-		$this->assertSame(expected: 'https://github.com/settings/apps/new?state=abc', actual: GitHubAppManifest::action(ownerType: 'user', organization: '', state: 'abc'));
+		$this->assertSame(expected: 'https://github.com/settings/apps/new?state=abc', actual: GitHubAppManifest::action(owner: new GitHubAppOwner(type: 'user', organization: '', name: ''), state: 'abc'));
 		$this->expectException(InvalidArgumentException::class);
-		GitHubAppManifest::action(ownerType: 'organization', organization: '../evil', state: 'abc');
+		GitHubAppManifest::action(owner: new GitHubAppOwner(type: 'organization', organization: '../evil', name: ''), state: 'abc');
 	}//end testTheFormTargetsTheOwner()
+
+	/**
+	 * The forms are read as trimmed text: no owner type means an organisation, a non-scalar is empty,
+	 * and an empty webhook secret stays out of the stored connection.
+	 *
+	 * @return void
+	 */
+	public function testTheFormsAreReadAsTrimmedText(): void {
+		$owner = GitHubAppOwner::fromForm(form: ['organization' => ' example-org ', 'name' => ['not', 'text']]);
+		$this->assertSame(expected: ['organization', 'example-org', ''], actual: [$owner->type, $owner->organization, $owner->name]);
+		$this->assertSame(expected: 'user', actual: GitHubAppOwner::fromForm(form: ['ownerType' => 'user'])->type);
+
+		$app = GitHubAppManualApp::fromForm(form: ['appId' => ' 42 ', 'installationId' => '7', 'privateKeyPem' => 'pem', 'webhookSecret' => '']);
+		$this->assertSame(expected: ['appId' => '42', 'installationId' => '7', 'privateKeyPem' => 'pem'], actual: $app->secret());
+		$withSecret = GitHubAppManualApp::fromForm(form: ['appId' => '42', 'webhookSecret' => 'whsec']);
+		$this->assertSame(expected: 'whsec', actual: $withSecret->secret()['webhookSecret']);
+	}//end testTheFormsAreReadAsTrimmedText()
 
 	/**
 	 * Start answers the manifest and a state that the callback then accepts once.
@@ -113,14 +135,14 @@ final class GitHubAppManifestFlowTest extends TestCase {
 	 */
 	public function testStartIssuesANonceTheCallbackAccepts(): void {
 		$flow  = $this->flow(http: $this->conversionAnswer());
-		$start = $flow->start(userId: 'admin', ownerType: 'organization', organization: 'example-org', name: '');
+		$start = $flow->start(userId: 'admin', form: ['ownerType' => 'organization', 'organization' => 'example-org', 'name' => '']);
 		$this->assertStringStartsWith(prefix: 'https://github.com/organizations/example-org/settings/apps/new?state=', string: $start['action']);
 		$manifest = json_decode($start['manifest'], true);
 		$this->assertSame(expected: 'Example Cloud integriq', actual: $manifest['name']);
 		$this->assertTrue(condition: $start['webhookActive']);
 
 		parse_str((string) parse_url($start['action'], PHP_URL_QUERY), $query);
-		$next = $flow->convert(userId: 'admin', code: 'code123', state: $query['state']);
+		$next = $flow->convert(userId: 'admin', query: ['code' => 'code123', 'state' => $query['state']]);
 
 		$this->assertSame(expected: 'https://github.com/apps/example-integriq/installations/new', actual: $next);
 		$this->assertCount(expectedCount: 1, haystack: $this->minted);
@@ -143,7 +165,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 
 		// The nonce is used up.
 		$this->expectException(RuntimeException::class);
-		$flow->convert(userId: 'admin', code: 'code123', state: $query['state']);
+		$flow->convert(userId: 'admin', query: ['code' => 'code123', 'state' => $query['state']]);
 	}//end testStartIssuesANonceTheCallbackAccepts()
 
 	/**
@@ -191,7 +213,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$flow  = $this->flow(http: $this->client(status: 404, body: '{"message":"Not Found"}'));
 		$state = $this->nonce()->issue(userId: 'admin', now: time());
 		try {
-			$flow->convert(userId: 'admin', code: 'expired', state: $state);
+			$flow->convert(userId: 'admin', query: ['code' => 'expired', 'state' => $state]);
 			$this->fail('A refused conversion must throw.');
 		} catch (RuntimeException $exception) {
 			$this->assertStringContainsString(needle: 'HTTP 404', haystack: $exception->getMessage());
@@ -220,7 +242,7 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		}
 
 		try {
-			$this->flow(http: $http)->convert(userId: $user, code: 'code123', state: $state);
+			$this->flow(http: $http)->convert(userId: $user, query: ['code' => 'code123', 'state' => $state]);
 			$this->fail('The callback must be refused.');
 		} catch (RuntimeException $exception) {
 			$this->assertStringContainsString(needle: $message, haystack: $exception->getMessage());

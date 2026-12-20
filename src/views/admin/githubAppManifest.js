@@ -26,32 +26,68 @@ export async function loadConnection() {
 }
 
 /**
- * Post the owner and App name to integriq as a top-level form. integriq
- * answers with a page that posts its manifest on to GitHub's "Create GitHub
- * App" page: Nextcloud pages may only post to themselves, so the hop to
+ * Post the owner, App name and request token to integriq as a top-level form.
+ * integriq answers with a page that posts its manifest on to GitHub's "Create
+ * GitHub App" page: Nextcloud pages may only post to themselves, so the hop to
  * github.com is made from integriq's own page with its own policy.
  *
- * @param {{ownerType: string, organization: string, name: string}} owner Who owns the App and its name.
- * @param {string} requestToken The Nextcloud request token.
+ * @param {{ownerType: string, organization: string, name: string, requesttoken: string}} fields The form fields.
  * @param {Document} doc The document to build the form in.
  * @return {HTMLFormElement} The form that was submitted.
  * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
  */
-export function startCreation(owner, requestToken, doc = document) {
+export function startCreation(fields, doc = document) {
 	const form = doc.createElement('form')
 	form.method = 'post'
 	form.action = generateUrl('/apps/integriq/api/github-app/manifest')
-	const fields = { ...owner, requesttoken: requestToken }
-	for (const [name, value] of Object.entries(fields)) {
-		const field = doc.createElement('input')
-		field.type = 'hidden'
-		field.name = name
-		field.value = value
-		form.appendChild(field)
+	for (const entry of Object.entries(fields)) {
+		form.appendChild(hiddenField(doc, entry))
 	}
 	doc.body.appendChild(form)
 	form.submit()
 	return form
+}
+
+/**
+ * One hidden form field.
+ *
+ * @param {Document} doc The document to build the field in.
+ * @param {[string, string]} entry The field's name and value.
+ * @return {HTMLInputElement} The field.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+ */
+function hiddenField(doc, [name, value]) {
+	const field = doc.createElement('input')
+	field.type = 'hidden'
+	field.name = name
+	field.value = value
+	return field
+}
+
+/**
+ * An empty manual-fallback form.
+ *
+ * @return {{appId: string, installationId: string, webhookSecret: string, privateKeyPem: string}} The fields.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-existing-app-is-connected-by-hand-req-gha-007
+ */
+export function emptyManualApp() {
+	return { appId: '', installationId: '', webhookSecret: '', privateKeyPem: '' }
+}
+
+/**
+ * The warning shown when GitHub cannot reach this instance's webhook.
+ *
+ * @return {{type: string, text: string}} The banner.
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+ */
+export function webhookBanner() {
+	return {
+		type: 'warning',
+		text: t(
+			'integriq',
+			'Webhooks need a public URL. The App is created with its webhook switched off; polling still works.',
+		),
+	}
 }
 
 /**
@@ -70,6 +106,25 @@ export async function saveManual(app) {
 }
 
 /**
+ * The banners for the results GitHub's setup redirect can bring back.
+ *
+ * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
+ */
+const RESULT_BANNERS = {
+	installed: () => ({
+		type: 'success',
+		text: t('integriq', 'The GitHub App is created and installed.'),
+	}),
+	'installed-test-failed': () => ({
+		type: 'warning',
+		text: t(
+			'integriq',
+			'The GitHub App is installed, but the connection test failed. Run the test below to see which step.',
+		),
+	}),
+}
+
+/**
  * The banner for the result GitHub's redirect brought back in the query.
  *
  * @param {string} search The location's query string.
@@ -83,20 +138,5 @@ export function resultBanner(search) {
 		return { type: 'error', text: error }
 	}
 	const result = query.get('githubApp')
-	if (result === 'installed') {
-		return {
-			type: 'success',
-			text: t('integriq', 'The GitHub App is created and installed.'),
-		}
-	}
-	if (result === 'installed-test-failed') {
-		return {
-			type: 'warning',
-			text: t(
-				'integriq',
-				'The GitHub App is installed, but the connection test failed. Run the test below to see which step.',
-			),
-		}
-	}
-	return null
+	return Object.hasOwn(RESULT_BANNERS, result) ? RESULT_BANNERS[result]() : null
 }
