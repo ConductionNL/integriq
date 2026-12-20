@@ -316,6 +316,7 @@ exist, and SHALL never throw.
   object binds to its schema by numeric id and the shard tables are named from
   ids, so no slug appears anywhere in the physical layout
 - AND the eight endoflife-date synchronizations address `integriq/eol_cycle`
+- @e2e exclude covered by `tests/Unit/Repair/MigrateEolSchemaSlugsRunTest.php::testAnOldInstallIsRenamedAndItsReferencesRepointed` and `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testEveryCuratedProductHasAWiredMappingSynchronizationJobTriple` (phpunit); the upgrade runs exactly the two slug renames plus the synchronization source/target re-points (no statement touches an object, magic table or register), and all eight synchronizations target `integriq/eol_cycle`
 
 #### Scenario: a second upgrade plans nothing
 
