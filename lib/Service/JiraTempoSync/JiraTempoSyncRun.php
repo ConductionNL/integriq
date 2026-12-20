@@ -59,7 +59,7 @@ final class JiraTempoSyncRun {
 	 * @param SyncSettings    $settings Settings and cursors.
 	 * @param SourceReader    $reader   Reads Jira and Tempo.
 	 * @param ObjectUpserter  $upserter Writes cases and time entries.
-	 * @param NoteSink        $notes    Posts comments as case notes.
+	 * @param CaseFollowUps   $followUps Posts comments as case notes and makes watchers follow.
 	 * @param LoggerInterface $logger   Logs counts.
 	 * @param JiraIssueCases  $cases    Maps a read of issues to their cases.
 	 */
@@ -67,7 +67,7 @@ final class JiraTempoSyncRun {
 		private readonly SyncSettings $settings,
 		private readonly SourceReader $reader,
 		private readonly ObjectUpserter $upserter,
-		private readonly NoteSink $notes,
+		private readonly CaseFollowUps $followUps,
 		private readonly LoggerInterface $logger,
 		private readonly JiraIssueCases $cases,
 	) {
@@ -125,9 +125,7 @@ final class JiraTempoSyncRun {
 		$keys     = [];
 		$changes  = [];
 		$results  = [];
-		$notes    = ['posted' => 0, 'failed' => 0];
-		$seen     = (new SyncCursor())->seenUntil(cursor: $cursor);
-		$comments = new CaseNotes(reader: $this->reader, sink: $this->notes);
+		$followUp = $this->followUps->pass(reader: $this->reader, settings: $settings, after: (new SyncCursor())->seenUntil(cursor: $cursor));
 		foreach ($this->cases->cases(reader: $this->reader, issues: $read->items, settings: $settings) as $pair) {
 			$issue     = $pair['issue'];
 			$case      = $pair['case'];
@@ -145,15 +143,7 @@ final class JiraTempoSyncRun {
 				continue;
 			}
 
-			$posted = $comments->sync(
-				issue: $issue,
-				caseUuid: (string)$case['@self']['id'],
-				after: $seen,
-				userMap: (array)$settings['userMap'],
-				dryRun: $dryRun
-			);
-			$notes['posted'] += $posted['posted'];
-			$notes['failed'] += $posted['failed'];
+			$followUp->written(issue: $issue, case: $case);
 		}
 
 		$this->advance(read: self::READ_ISSUES, complete: $read->complete, cursor: $read->cursor, dryRun: $dryRun);
@@ -161,7 +151,8 @@ final class JiraTempoSyncRun {
 			$this->settings->setPolledAt(time: time());
 		}
 
-		return $read->counts() + self::tally(changes: $changes) + ['results' => self::tally(changes: $results), 'notes' => $notes, 'issueKeys' => $keys];
+		$counts = ($read->counts() + self::tally(changes: $changes) + ['results' => self::tally(changes: $results)]);
+		return $counts + $followUp->counts() + ['issueKeys' => $keys];
 	}//end syncIssues()
 
 	/**

@@ -170,3 +170,13 @@ A closed issue (status category done) MUST get a result object with the importer
 - **GIVEN** an issue closed with status Afgewezen and resolution Declined
 - **WHEN** the sync maps it
 - **THEN** its result is "Geen actie nodig" with description `Jira: Declined`, as the importer's `case_result` gives it
+
+### Requirement: Jira watchers follow the case (REQ-JTS-015)
+
+With `watchers` on (the default), every watcher of a synced issue whose account is in `userMap` MUST follow its case through OpenRegister's follows, in Jira's order and each once, as the importer's `case_watchers` gives them. The sync MUST only add follows and MUST leave an existing follow as it is. A dry run MUST store no follow.
+
+#### Scenario: Watchers follow once
+@e2e exclude a data mapping; covered by PHPUnit (CaseWatchersTest, JiraTempoSyncRunTest::testJiraWatchersFollowTheCase)
+- **GIVEN** an issue watched by two mapped accounts, one twice, and by an account outside the user map
+- **WHEN** the sync writes its case, and runs again
+- **THEN** the two users follow the case in Jira's order, the outside account follows nothing, and the second run stores no follow

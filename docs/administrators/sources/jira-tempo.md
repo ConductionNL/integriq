@@ -70,6 +70,7 @@ occ config:app:set integriq jira_tempo_sync --value '{
 | `timeZone` | `Europe/Amsterdam` | The time zone of the Jira account, which Jira uses to compare `updated`. |
 | `caseType` | empty | The Issue case type of the conduction-issues package in dossiq. |
 | `userMap` | empty | Atlassian account id to Nextcloud user id, for reporter and assignee. |
+| `watchers` | `true` | Jira watchers who are in `userMap` follow their case, so they get its notifications. |
 | `webhookSecret` | empty | The credential id of the Jira webhook secret in the credential broker. Empty refuses every webhook delivery. |
 | `cases`, `timeEntries`, `leaveRequests` | `dossiq`/`case`, `humaniq`/`timeEntry`, `humaniq`/`leaveRequest` | Where cases, hours and leave are written. |
 
@@ -77,7 +78,9 @@ No token goes in here: the tokens stay in the credential broker.
 
 Each run first checks the Jira credential, then reads the issues changed since the last complete run (`updated`) with their new comments, then the Tempo worklogs (`updatedFrom`). For each person with a changed booking on VERLOF or CONDUCTION, it reads that person's whole year again and merges the leave into ranges, as the importer does. The first run starts from the end of the dump, 24 August 2026. Each read starts one minute before where the last one ended, and an object whose fields did not change is skipped, so a run over unchanged data writes nothing. A read that stops early (an error, or Jira or Tempo asking to wait) leaves its starting point where it was, and the next run reads the same window again.
 
-Check the counts in the Nextcloud log (`jira-tempo-sync.run`: created, updated, unchanged and failed per read; never values). When they look right, set `dryRun` to `false`.
+The watchers of a changed issue who are in `userMap` follow its case, the same follow as the case's Follow button, so they get its notifications. A watcher without a Nextcloud account follows nothing. The sync only adds follows: someone who stops watching the issue in Jira keeps following the case until they unfollow it in Nextcloud, and a follow someone switched to quiet stays quiet.
+
+Check the counts in the Nextcloud log (`jira-tempo-sync.run`: created, updated, unchanged and failed per read, plus followed, present, refused and failed for the watchers; never values). When they look right, set `dryRun` to `false`.
 
 The sync never deletes anything in Nextcloud. Once a week a second job lists every issue of the configured `projects` and gives the case of an issue that is gone from Jira the tracker status *removed in Jira*; the case keeps everything else. It only runs with `projects` set, and it marks nothing when the Jira credential is refused or Jira lists no issue at all.
 

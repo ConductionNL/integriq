@@ -36,6 +36,7 @@ use OCP\IAppConfig;
  * - `timeZone` (Europe/Amsterdam): the Jira account's time zone, for JQL.
  * - `caseType`: the uuid of the conduction-issues Issue case type.
  * - `userMap`: Atlassian account id => Nextcloud user id.
+ * - `watchers` (true): Jira watchers in the user map follow their case.
  * - `cases`, `results`, `timeEntries`, `leaveRequests`: `{register, schema}` targets.
  * Settings hold no token: the credentials are broker credentials of the sources.
  *
@@ -63,6 +64,7 @@ final class SyncSettings {
 		'leaveRequests' => ['register' => 'humaniq', 'schema' => 'leaveRequest'],
 		'crm'           => self::CRM_DEFAULTS,
 		'webhookSecret' => '',
+		'watchers'      => true,
 	];
 
 	/**

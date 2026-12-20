@@ -23,6 +23,8 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 use ArrayObject;
 use OCA\Integriq\Service\JiraTempoSync\CaseIndex;
 use OCA\Integriq\Service\JiraTempoSync\JiraCaseRelations;
+use OCA\Integriq\Service\JiraTempoSync\CaseFollowUps;
+use OCA\Integriq\Service\JiraTempoSync\FollowSink;
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
 use OCA\Integriq\Service\JiraTempoSync\JiraIssueCases;
 use OCA\Integriq\Service\JiraTempoSync\JiraTempoSyncRun;
@@ -63,6 +65,13 @@ class JiraTempoSyncRunTest extends TestCase {
 	private ArrayObject $posted;
 
 	/**
+	 * Follows stored: case, user.
+	 *
+	 * @var ArrayObject<int, array{0: string, 1: string}>
+	 */
+	private ArrayObject $followed;
+
+	/**
 	 * A fresh store per test.
 	 *
 	 * @return void
@@ -71,6 +80,7 @@ class JiraTempoSyncRunTest extends TestCase {
 		parent::setUp();
 		$this->store  = new ArrayObject();
 		$this->posted = new ArrayObject();
+		$this->followed = new ArrayObject();
 	}//end setUp()
 
 	/**
@@ -136,6 +146,25 @@ class JiraTempoSyncRunTest extends TestCase {
 		self::assertSame(expected: 0, actual: $second['tempo-worklogs']['created'] + $second['tempo-worklogs']['updated']);
 		self::assertSame(expected: $cursors, actual: json_decode($this->config[SyncSettings::CURSORS_KEY], true));
 	}//end testASecondRunChangesNothing()
+
+	/**
+	 * REQ-JTS-015: a watcher in the user map follows the case; a second run follows nobody again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-watchers-follow-the-case-req-jts-015
+	 */
+	public function testJiraWatchersFollowTheCase(): void {
+		$this->settings(dryRun: false);
+		$caseId = (new JiraIds())->uuid(kind: 'case', ident: '10001');
+
+		$first  = $this->syncRun(reader: self::recorded(watched: true))->run();
+		$second = $this->syncRun(reader: self::recorded(watched: true))->run();
+
+		self::assertSame(expected: [[$caseId, 'alice']], actual: $this->followed->getArrayCopy());
+		self::assertSame(expected: ['followed' => 1, 'present' => 0, 'refused' => 0, 'failed' => 0], actual: $first['jira-issues']['watchers']);
+		self::assertSame(expected: ['followed' => 0, 'present' => 1, 'refused' => 0, 'failed' => 0], actual: $second['jira-issues']['watchers']);
+	}//end testJiraWatchersFollowTheCase()
 
 	/**
 	 * With the webhook registered (REQ-JTS-008), Jira is polled only as the daily safety net; Tempo keeps its own pace.
@@ -353,11 +382,26 @@ class JiraTempoSyncRunTest extends TestCase {
 		$cases = $this->createMock(originalClassName: CaseIndex::class);
 		$cases->method('find')->willReturnCallback(fn (string $uuid): ?array => ($this->store[$uuid] ?? null));
 
+		$follows = $this->createMock(originalClassName: FollowSink::class);
+		$follows->method('follows')->willReturnCallback(
+			fn (string $caseUuid, string $userId): bool => in_array([$caseUuid, $userId], $this->followed->getArrayCopy(), true)
+		);
+		$follows->method('follow')->willReturnCallback(
+			function (array $case, string $userId): string {
+				if (in_array([$case['id'], $userId], $this->followed->getArrayCopy(), true) === true) {
+					return 'present';
+				}
+
+				$this->followed->append([$case['id'], $userId]);
+				return 'followed';
+			}
+		);
+
 		return new JiraTempoSyncRun(
 			settings: new SyncSettings(appConfig: $appConfig),
 			reader: $reader,
 			upserter: $upserter,
-			notes: $notes,
+			followUps: new CaseFollowUps(notes: $notes, follows: $follows),
 			logger: new NullLogger(),
 			cases: new JiraIssueCases(relations: new JiraCaseRelations(index: $cases))
 		);
@@ -366,9 +410,11 @@ class JiraTempoSyncRunTest extends TestCase {
 	/**
 	 * One recorded issue page and one recorded worklog page, synthetic.
 	 *
+	 * @param bool $watched Whether the issue has watchers (then their list is recorded too).
+	 *
 	 * @return ScriptedSourceReader The reader.
 	 */
-	private static function recorded(): ScriptedSourceReader {
+	private static function recorded(bool $watched=false): ScriptedSourceReader {
 		$issue = [
 			'id'     => '10001',
 			'key'    => 'ABC-12',
@@ -378,6 +424,7 @@ class JiraTempoSyncRunTest extends TestCase {
 				'issuetype' => ['name' => 'Bug'],
 				'status'    => ['statusCategory' => ['key' => 'indeterminate']],
 				'assignee'  => ['accountId' => 'acc-1'],
+				'watches'   => ['watchCount' => ($watched === true) ? 2 : 0],
 				'comment'   => [
 					'total'    => 2,
 					'comments' => [
@@ -388,14 +435,17 @@ class JiraTempoSyncRunTest extends TestCase {
 			],
 		];
 
-		return new ScriptedSourceReader(
-			answers: [
-				ScriptedSourceReader::ok(body: ['accountId' => 'acc-sync']),
-				ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true]),
-				ScriptedSourceReader::ok(body: [['id' => '3', 'statusCategory' => ['key' => 'indeterminate']]]),
-				ScriptedSourceReader::ok(body: ['results' => [self::worklog()], 'metadata' => []]),
-			]
-		);
+		$answers = [
+			ScriptedSourceReader::ok(body: ['accountId' => 'acc-sync']),
+			ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true]),
+			ScriptedSourceReader::ok(body: [['id' => '3', 'statusCategory' => ['key' => 'indeterminate']]]),
+		];
+		if ($watched === true) {
+			$answers[] = ScriptedSourceReader::ok(body: ['watchCount' => 2, 'watchers' => [['accountId' => 'acc-1'], ['accountId' => 'acc-ext']]]);
+		}
+
+		$answers[] = ScriptedSourceReader::ok(body: ['results' => [self::worklog()], 'metadata' => []]);
+		return new ScriptedSourceReader(answers: $answers);
 	}//end recorded()
 
 	/**
