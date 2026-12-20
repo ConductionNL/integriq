@@ -27,6 +27,7 @@ use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\GitHubApp\GitHubAppPermissions;
+use OCA\Integriq\Tests\Support\FunctionShadow;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -184,15 +185,54 @@ final class GitHubAppConnectionTest extends TestCase {
 	}//end testTheEndpointNeedsACredentialId()
 
 	/**
+	 * GitHub answers that are not a JSON object fail their step, and odd fields read as empty.
+	 *
+	 * @return void
+	 */
+	public function testAnswersThatAreNotAnObjectFailTheirStep(): void {
+		$calls = [];
+		$this->assertSame(
+			expected: ['ok' => false, 'step' => 'app', 'message' => 'GitHub answered invalid JSON.'],
+			actual: $this->check(installation: 'installation.json', calls: $calls, override: ['GET https://api.github.com/app' => [200, 'body:not json']])
+		);
+		$this->assertSame(
+			expected: ['ok' => false, 'step' => 'app', 'message' => 'GitHub answered without an object.'],
+			actual: $this->check(installation: 'installation.json', calls: $calls, override: ['GET https://api.github.com/app' => [200, 'body:"text"']])
+		);
+		$odd    = ['GET https://api.github.com/app/installations/456789' => [200, 'body:{"permissions":"all","events":7}']];
+		$result = $this->check(installation: 'installation.json', calls: $calls, override: $odd);
+		$this->assertSame(expected: [[], []], actual: [$result['permissions'], $result['events']]);
+	}//end testAnswersThatAreNotAnObjectFailTheirStep()
+
+	/**
+	 * A key that cannot sign fails the first step without a secret in the message.
+	 *
+	 * @return void
+	 */
+	public function testAKeyThatCannotSignFailsTheAppStep(): void {
+		FunctionShadow::override('openssl_sign', static fn (): bool => false);
+		try {
+			$calls  = [];
+			$result = $this->check(installation: 'installation.json', calls: $calls);
+		} finally {
+			FunctionShadow::reset();
+		}
+
+		$this->assertSame(expected: ['ok' => false, 'step' => 'app', 'message' => 'Could not sign the GitHub App JWT.'], actual: $result);
+		$this->assertSame(expected: [], actual: $calls);
+	}//end testAKeyThatCannotSignFailsTheAppStep()
+
+	/**
 	 * Run the check against the recorded answers.
 	 *
 	 * @param string|null          $installation The installation fixture, or null for a 404.
 	 * @param array<int, mixed>    $calls        Collects each call made.
 	 * @param array<string, mixed> $secret       Extra credential fields.
+	 * @param array<string, array> $override     Answers replaced by call; a `body:` value is the body itself.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function check(?string $installation, array &$calls, array $secret=[]): array {
+	private function check(?string $installation, array &$calls, array $secret=[], array $override=[]): array {
 		$credential = json_encode(array_merge(['appId' => 123456, 'installationId' => 456789, 'privateKeyPem' => self::$pem], $secret));
 		$found      = [404, null];
 		if ($installation !== null) {
@@ -205,6 +245,7 @@ final class GitHubAppConnectionTest extends TestCase {
 			'POST https://api.github.com/app/installations/456789/access_tokens' => [201, 'access-token.json'],
 			'GET https://api.github.com/installation/repositories?per_page=100' => [200, 'repositories.json'],
 		];
+		$answers    = array_merge($answers, $override);
 		$http       = $this->createMock(originalClassName: ClientInterface::class);
 		$http->method('request')->willReturnCallback(
 			static function (string $method, string $url, array $options) use (&$calls, $answers): Response {
@@ -212,7 +253,9 @@ final class GitHubAppConnectionTest extends TestCase {
 				$calls[] = ['call' => $call, 'auth' => $options['headers']['Authorization'] ?? ''];
 				[$status, $file] = $answers[$call] ?? [500, null];
 				$body = '{"message":"Not Found"}';
-				if ($file !== null) {
+				if ($file !== null && str_starts_with($file, 'body:') === true) {
+					$body = substr($file, 5);
+				} else if ($file !== null) {
 					$body = (string) file_get_contents(__DIR__.'/../../../fixtures/github-app/'.$file);
 				}
 
