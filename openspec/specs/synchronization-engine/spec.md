@@ -460,6 +460,7 @@ type that silently no-ops or bypasses the guard.
 - **THEN** the Tables source adapter is invoked and its returned rows are
   used as the fetched objects, exactly as the `api` branch returns
   `getAllObjectsFromApi()`'s result
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testGetAllObjectsFromSourceDispatchesNextcloudTable` (phpunit); a nextcloud-table source calls the Tables adapter's fetchAllRows once and returns its rows unchanged
 
 #### Scenario: target write dispatches to the Tables adapter instead of throwing
 
@@ -469,6 +470,7 @@ type that silently no-ops or bypasses the guard.
 - **AND** no `Unsupported target type` exception is thrown (unlike an
   unrecognised type, which still throws per the base spec's REQ-001
   `default` branch)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testUpdateTargetNextcloudTableCreatesRowAndSetsTargetId` (phpunit); a nextcloud-table target calls the adapter's writeRow and records the row id, and testUpdateTargetUnrecognisedTypeStillThrows keeps the default branch throwing
 
 #### Scenario: an unrecognised type (not nextcloud-table) still throws
 
@@ -1567,6 +1569,7 @@ target/write direction).
 - **THEN** the Forms source adapter is invoked and its returned submissions
   are used as the fetched objects, exactly as the `api` branch returns
   `getAllObjectsFromApi()`'s result
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationSourceReadHelpersTest.php::testFormSourceDispatchesToTheFormsAdapter` (phpunit); a nextcloud-form source calls the Forms adapter's fetchAllSubmissions once and returns every submission unchanged
 
 #### Scenario: nextcloud-form is not a recognised target type
 

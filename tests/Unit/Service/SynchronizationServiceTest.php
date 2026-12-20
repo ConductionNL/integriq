@@ -1654,6 +1654,8 @@ HTML;
 	 * REQ-014; tables-bridge REQ-002).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-source-fetch-dispatches-to-the-tables-adapter
 	 */
 	public function testGetAllObjectsFromSourceDispatchesNextcloudTable(): void {
 		$this->stubSource(['uuid' => 'source-uuid-nt-1', 'location' => 'https://nc.example.test']);
@@ -1760,6 +1762,8 @@ HTML;
 	 * the contract's `targetId` (tables-bridge REQ-001).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-target-write-dispatches-to-the-tables-adapter-instead-of-throwing
 	 */
 	public function testUpdateTargetNextcloudTableCreatesRowAndSetsTargetId(): void {
 		$this->stubSynchronizationAndSource(
@@ -1891,6 +1895,8 @@ HTML;
 	 * throws" scenario.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-target-write-dispatches-to-the-tables-adapter-instead-of-throwing
 	 */
 	public function testUpdateTargetUnrecognisedTypeStillThrows(): void {
 		$this->stubSynchronizationAndSource(

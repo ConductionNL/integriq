@@ -309,6 +309,30 @@ class SynchronizationSourceReadHelpersTest extends TestCase {
 	}//end testFormSourceWithoutFormIdIsRefused()
 
 	/**
+	 * A form source, dispatched by source type, hands every submission the
+	 * Forms adapter returned to the run unchanged, as the api branch does.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-source-fetch-dispatches-to-the-forms-adapter
+	 */
+	public function testFormSourceDispatchesToTheFormsAdapter(): void {
+		$source = ObjectServiceMockBuilder::objectEntity($this, ['name' => 'forms'], 'src-forms');
+		$this->orObjectService->method('find')->willReturn($source);
+		$submissions = [['id' => 1, 'answers' => ['naam' => 'Anja']], ['id' => 2, 'answers' => ['naam' => 'Bram']]];
+		$forms = $this->createMock(FormsSyncAdapter::class);
+		$forms->expects($this->once())->method('assertEnabled');
+		$forms->expects($this->once())->method('fetchAllSubmissions')->with($source, 12)->willReturn($submissions);
+
+		$objects = $this->service(null, $forms)->getAllObjectsFromSource(
+			['sourceType' => 'nextcloud-form', 'sourceId' => 'src-forms', 'sourceConfig' => ['formId' => '12']]
+		);
+
+		$this->assertSame($submissions, $objects);
+
+	}//end testFormSourceDispatchesToTheFormsAdapter()
+
+	/**
 	 * A test run of a form source, dispatched by source type, returns only the first submission.
 	 *
 	 * @return void
