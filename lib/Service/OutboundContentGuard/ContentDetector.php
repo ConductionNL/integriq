@@ -32,6 +32,8 @@ interface ContentDetector {
 	 * @param string $text The outbound text.
 	 *
 	 * @return list<ContentHit>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public function find(string $text): array;
 }//end interface

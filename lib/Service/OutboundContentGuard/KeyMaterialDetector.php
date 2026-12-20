@@ -39,6 +39,8 @@ final class KeyMaterialDetector implements ContentDetector {
 	 * @param string $text The outbound text.
 	 *
 	 * @return list<ContentHit>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
 	 */
 	public function find(string $text): array {
 		$hits = [];
@@ -47,7 +49,9 @@ final class KeyMaterialDetector implements ContentDetector {
 			$hits[] = new ContentHit(type: self::pemType(label: $match[1][0]), start: $match[0][1], end: ($match[0][1] + strlen($match[0][0])));
 		}
 
-		return array_merge($hits, RegexHits::of(pattern: self::SSH, text: $text, type: 'ssh_key'), RegexHits::of(pattern: self::DER, text: $text, type: 'der_blob'));
+		$ssh = RegexHits::of(pattern: self::SSH, text: $text, type: 'ssh_key');
+
+		return array_merge($hits, $ssh, RegexHits::of(pattern: self::DER, text: $text, type: 'der_blob'));
 	}//end find()
 
 	/**

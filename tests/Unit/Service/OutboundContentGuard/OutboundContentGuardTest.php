@@ -62,11 +62,11 @@ final class OutboundContentGuardTest extends TestCase {
 	 * @return OutboundContentGuard
 	 */
 	private function guard(array $denylist=[], string $secret='test-secret'): OutboundContentGuard {
-		$source = $this->createMock(DenylistSource::class);
+		$source = $this->createMock(originalClassName: DenylistSource::class);
 		$source->method('entries')->willReturn($denylist);
-		$config = $this->createMock(IConfig::class);
+		$config = $this->createMock(originalClassName: IConfig::class);
 		$config->method('getSystemValueString')->willReturn($secret);
-		$logger = $this->createMock(LoggerInterface::class);
+		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (string $message, array $context): void {
 			$this->logged[] = [$message, $context];
 		});

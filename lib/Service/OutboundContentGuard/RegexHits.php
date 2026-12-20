@@ -37,6 +37,8 @@ final class RegexHits {
 	 * @param callable|null $accept  Keeps a match when it returns true; receives the group text, its offset and the text.
 	 *
 	 * @return list<ContentHit>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public static function of(string $pattern, string $text, string $type, int $group=0, ?callable $accept=null): array {
 		$hits = [];
@@ -61,12 +63,18 @@ final class RegexHits {
 	 * @param integer $end   Where the span ends.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-every-publish-passes-the-outbound-content-guard-req-ocg-001
 	 */
 	public static function tokenAround(string $text, int $start, int $end): string {
 		$before = substr($text, 0, $start);
 		$space  = strrpos($before, ' ');
 		$break  = strrpos($before, "\n");
-		$left   = (max(($space === false ? -1 : $space), ($break === false ? -1 : $break)) + 1);
+		$left   = (max((int) $space, (int) $break) + 1);
+		if ($space === false && $break === false) {
+			$left = 0;
+		}
+
 		$right  = strcspn($text, " \n", $end);
 
 		return substr($text, $left, ($end + $right - $left));

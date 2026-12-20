@@ -82,13 +82,13 @@ final class CasePublisherTest extends TestCase {
 	 * @return CasePublisher
 	 */
 	private function publisher(): CasePublisher {
-		$source = $this->createMock(DenylistSource::class);
+		$source = $this->createMock(originalClassName: DenylistSource::class);
 		$source->method('entries')->willReturn([]);
-		$config = $this->createMock(IConfig::class);
+		$config = $this->createMock(originalClassName: IConfig::class);
 		$config->method('getSystemValueString')->willReturn('test-secret');
-		$guard = new OutboundContentGuard(denylist: $source, config: $config, logger: $this->createMock(LoggerInterface::class));
+		$guard = new OutboundContentGuard(denylist: $source, config: $config, logger: $this->createMock(originalClassName: LoggerInterface::class));
 
-		return new CasePublisher(guard: $guard, state: $this->syncState(values: $this->stateValues), logger: $this->createMock(LoggerInterface::class));
+		return new CasePublisher(guard: $guard, state: $this->syncState(values: $this->stateValues), logger: $this->createMock(originalClassName: LoggerInterface::class));
 	}//end publisher()
 
 	/**

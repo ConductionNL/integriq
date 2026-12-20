@@ -31,6 +31,8 @@ interface DenylistSource {
 	 * The denylisted names, as written by the administrator.
 	 *
 	 * @return list<array{name: string, type: string}> Each entry's type is `client_name` or `person_name`.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function entries(): array;
 }//end interface

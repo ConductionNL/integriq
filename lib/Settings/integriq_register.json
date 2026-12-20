@@ -87,6 +87,20 @@
         "icon": "ShieldAlertOutline",
         "version": "1.0.0",
         "summary": "A client or person name that must never leave the instance in a published text",
+        "authorization": {
+          "create": [
+            "admin"
+          ],
+          "read": [
+            "admin"
+          ],
+          "update": [
+            "admin"
+          ],
+          "delete": [
+            "admin"
+          ]
+        },
         "description": "An administrator keeps client and person names here. The outbound content guard (openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md, REQ-OCG-003) reads every active entry before a case is published to an issue tracker, and a whole-word, case-insensitive match blocks the publish and is redacted as [REDACTED:client_name] or [REDACTED:person_name]. The names live in this register so no client or person name is ever written in code.",
         "required": [
           "name",

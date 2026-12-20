@@ -49,6 +49,8 @@ class OutboundContentGuard {
 	 * @param DenylistSource  $denylist The administrator's denylist.
 	 * @param IConfig         $config   For the instance secret that keys the fingerprints.
 	 * @param LoggerInterface $logger   Where a blocked check is logged, by type and fingerprint.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public function __construct(
 		DenylistSource $denylist,
@@ -76,7 +78,11 @@ class OutboundContentGuard {
 
 		$verdict = $this->redact(text: $text, hits: self::merge(hits: array_merge(...$hits)));
 		if ($verdict->blocked() === true) {
-			$this->logger->warning('Outbound content guard blocked {context}: {counts}', ['app' => 'integriq', 'context' => $context, 'counts' => json_encode($verdict->countsByType()), 'fingerprints' => array_column($verdict->findings, 'fingerprint')]);
+			$fingerprints = array_column($verdict->findings, 'fingerprint');
+			$this->logger->warning(
+				'Outbound content guard blocked {context}: {counts}',
+				['app' => 'integriq', 'context' => $context, 'counts' => json_encode($verdict->countsByType()), 'fingerprints' => $fingerprints]
+			);
 		}
 
 		return $verdict;
@@ -88,6 +94,8 @@ class OutboundContentGuard {
 	 * @param list<ContentHit> $hits The hits of all detectors.
 	 *
 	 * @return list<ContentHit>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-a-hit-is-redacted-and-sent-to-review-req-ocg-005
 	 */
 	public static function merge(array $hits): array {
 		usort($hits, static fn (ContentHit $a, ContentHit $b): int => [$a->start, $b->end] <=> [$b->start, $a->end]);

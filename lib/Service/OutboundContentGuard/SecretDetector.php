@@ -44,11 +44,14 @@ final class SecretDetector implements ContentDetector {
 		'anthropic' => '/\bsk-ant-[A-Za-z0-9_-]{32,}\b/',
 	];
 
-	private const SECRET_WORDS = 'password|passwd|passwort|pwd|wachtwoord|ww|pass|secret|client[_ -]?secret|api[_ -]?key|apikey|access[_ -]?key|auth[_ -]?token|token|pincode|pin';
+	private const SECRET_WORDS = 'password|passwd|passwort|pwd|wachtwoord|ww|pass|secret|client[_ -]?secret|api[_ -]?key|apikey'
+		.'|access[_ -]?key|auth[_ -]?token|token|pincode|pin';
 
-	private const PLACEHOLDER = '/^(?:\*+|x+|\.+|<.*>|\{.*\}|\$\{?\w+\}?|%\w+%|null|none|true|false|changeme|password|wachtwoord|secret|example|voorbeeld|redacted|\[redacted.*)$/i';
+	private const PLACEHOLDER = '/^(?:\*+|x+|\.+|<.*>|\{.*\}|\$\{?\w+\}?|%\w+%|null|none|true|false'
+		.'|changeme|password|wachtwoord|secret|example|voorbeeld|redacted|\[redacted.*)$/i';
 
-	private const CONNECTION_URL = '/\b(?:mysql|mariadb|postgres(?:ql)?|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql|sqlserver|oracle|jdbc:[a-z]+|ldaps?|smtps?|ftps?|sftp):\/\/[^\s"\'<>]+/i';
+	private const CONNECTION_URL = '/\b(?:mysql|mariadb|postgres(?:ql)?|mongodb(?:\+srv)?|redis|rediss|amqps?|mssql|sqlserver|oracle'
+		.'|jdbc:[a-z]+|ldaps?|smtps?|ftps?|sftp):\/\/[^\s"\'<>]+/i';
 
 	private const CONNECTION_KV = '/\b(?:server|host|data source)\s*=[^;\n]{1,100};(?:[^;\n]{0,100};){0,6}?\s*(?:password|pwd)\s*=[^;\n]{1,100};?/i';
 
@@ -64,6 +67,8 @@ final class SecretDetector implements ContentDetector {
 	 * @param string $text The outbound text.
 	 *
 	 * @return list<ContentHit>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
 	 */
 	public function find(string $text): array {
 		$hits = [];
@@ -76,7 +81,7 @@ final class SecretDetector implements ContentDetector {
 		$hits[] = RegexHits::of(pattern: self::BASIC_AUTH_URL, text: $text, type: 'basic_auth_url');
 		$hits[] = RegexHits::of(pattern: self::JWT, text: $text, type: 'jwt');
 		$hits[] = self::assignments(text: $text);
-		$hits[] = RegexHits::of(pattern: self::TOKEN, text: $text, type: 'high_entropy_token', accept: static fn (string $token): bool => self::looksLikeToken(token: $token));
+		$hits[] = RegexHits::of(pattern: self::TOKEN, text: $text, type: 'high_entropy_token', accept: self::looksLikeToken(...));
 
 		return array_merge(...$hits);
 	}//end find()
@@ -91,7 +96,9 @@ final class SecretDetector implements ContentDetector {
 	private static function assignments(string $text): array {
 		$pattern = '/\b(?:'.self::SECRET_WORDS.')\b\s*(?:is\s*)?[:=]\s*["\'`]?([^\s"\'`<>,;]{4,200})/i';
 
-		return RegexHits::of(pattern: $pattern, text: $text, type: 'password', group: 1, accept: static fn (string $value): bool => preg_match(self::PLACEHOLDER, $value) !== 1);
+		$accept  = static fn (string $value): bool => preg_match(self::PLACEHOLDER, $value) !== 1;
+
+		return RegexHits::of(pattern: $pattern, text: $text, type: 'password', group: 1, accept: $accept);
 	}//end assignments()
 
 	/**
@@ -101,10 +108,12 @@ final class SecretDetector implements ContentDetector {
 	 * @param string $token The candidate.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
 	 */
 	public static function looksLikeToken(string $token): bool {
 		$core     = trim($token, '=');
-		$segments = preg_split('/[\/_.-]/', $core) ?: [];
+		$segments = (array) preg_split('/[\/_.-]/', $core);
 		if (strlen($core) < 32 || preg_match('/^[0-9a-fA-F-]+$/', $core) === 1 || max(array_map('strlen', $segments)) < 24) {
 			return false;
 		}
@@ -120,6 +129,8 @@ final class SecretDetector implements ContentDetector {
 	 * @param string $value The string.
 	 *
 	 * @return float
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-secrets-and-key-material-block-a-publish-req-ocg-002
 	 */
 	public static function entropy(string $value): float {
 		$length = strlen($value);

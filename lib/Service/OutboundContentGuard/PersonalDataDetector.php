@@ -31,33 +31,178 @@ namespace OCA\Integriq\Service\OutboundContentGuard;
 final class PersonalDataDetector implements ContentDetector {
 	private const NINE_DIGITS = '/(?<!\d)(\d{9})(?!\d)/';
 
-	private const BSN_NEGATIVE = ['tel', 'telefoon', 'phone', 'mobiel', 'gsm', 'fax', 'kvk', 'btw', 'iban', 'rekening', 'issue', 'id=', 'id:', 'accountid', 'order', 'factuurnummer', 'versie', 'version', 'build', 'port', 'poort', 'sprint', 'epoch', 'timestamp', 'bytes', 'regel', 'line', 'sha', 'commit', 'pr ', 'pull request', 'kenmerk', 'postcode', 'bedrag', '€', 'eur', 'px', 'zaak', 'dossier', 'transactienummer', 'referentienummer', 'objectid', 'uuid'];
+	private const BSN_NEGATIVE = [
+		'tel',
+		'telefoon',
+		'phone',
+		'mobiel',
+		'gsm',
+		'fax',
+		'kvk',
+		'btw',
+		'iban',
+		'rekening',
+		'issue',
+		'id=',
+		'id:',
+		'accountid',
+		'order',
+		'factuurnummer',
+		'versie',
+		'version',
+		'build',
+		'port',
+		'poort',
+		'sprint',
+		'epoch',
+		'timestamp',
+		'bytes',
+		'regel',
+		'line',
+		'sha',
+		'commit',
+		'pr ',
+		'pull request',
+		'kenmerk',
+		'postcode',
+		'bedrag',
+		'€',
+		'eur',
+		'px',
+		'zaak',
+		'dossier',
+		'transactienummer',
+		'referentienummer',
+		'objectid',
+		'uuid',
+	];
 
-	private const BSN_POSITIVE = ['bsn', 'burgerservice', 'sofinummer', 'sofi-nummer', 'persoonsnummer'];
+	private const BSN_POSITIVE = [
+		'bsn',
+		'burgerservice',
+		'sofinummer',
+		'sofi-nummer',
+		'persoonsnummer',
+	];
 
-	private const IBAN = '/(?<![A-Za-z0-9])(NL\d{2} ?[A-Za-z]{4}(?: ?\d{4}){2} ?\d{2}|BE\d{2}(?: ?\d{4}){3}|DE\d{2}(?: ?\d{4}){4} ?\d{2})(?![A-Za-z0-9])/i';
+	private const IBAN = '/(?<![A-Za-z0-9])(NL\d{2} ?[A-Za-z]{4}(?: ?\d{4}){2} ?\d{2}'
+		.'|BE\d{2}(?: ?\d{4}){3}|DE\d{2}(?: ?\d{4}){4} ?\d{2})(?![A-Za-z0-9])/i';
 
 	private const IBAN_LENGTH = ['NL' => 18, 'BE' => 16, 'DE' => 22];
 
-	private const EMAIL = '/(?<![A-Za-z0-9._%+-])[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\.([A-Za-z]{2,24})(?![A-Za-z0-9.-])/';
+	private const EMAIL = '/(?<![A-Za-z0-9._%+-])[A-Za-z0-9](?:[A-Za-z0-9._%+-]{0,62}[A-Za-z0-9])?'
+		.'@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?\.([A-Za-z]{2,24})(?![A-Za-z0-9.-])/';
 
-	private const NOT_TLD = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico', 'css', 'js', 'ts', 'vue', 'php', 'py', 'json', 'yml', 'yaml', 'md', 'html', 'xml', 'sql', 'log', 'txt', 'zip', 'pdf', 'csv', 'sh', 'lock', 'map', 'min', 'test', 'spec', 'example'];
+	private const NOT_TLD = [
+		'png',
+		'jpg',
+		'jpeg',
+		'gif',
+		'svg',
+		'webp',
+		'ico',
+		'css',
+		'js',
+		'ts',
+		'vue',
+		'php',
+		'py',
+		'json',
+		'yml',
+		'yaml',
+		'md',
+		'html',
+		'xml',
+		'sql',
+		'log',
+		'txt',
+		'zip',
+		'pdf',
+		'csv',
+		'sh',
+		'lock',
+		'map',
+		'min',
+		'test',
+		'spec',
+		'example',
+	];
 
 	private const PHONE = '/(?<!\d)((?:\+\s?31|0031|\(\+31\))[\s\-.()]*\d[\d\s\-.()]{6,13}\d|0[\d\s\-.()]{7,13}\d)(?!\d)/';
 
-	private const PHONE_NEGATIVE = ['iban', 'kvk', 'btw', 'ordernummer', 'factuurnummer', 'issue', 'versie', 'version', 'bsn', 'zaaknummer', 'dossier', 'postcode', 'rekening', 'van ', 'tot ', 'periode', 'sprint', 'release'];
+	private const PHONE_NEGATIVE = [
+		'iban',
+		'kvk',
+		'btw',
+		'ordernummer',
+		'factuurnummer',
+		'issue',
+		'versie',
+		'version',
+		'bsn',
+		'zaaknummer',
+		'dossier',
+		'postcode',
+		'rekening',
+		'van ',
+		'tot ',
+		'periode',
+		'sprint',
+		'release',
+	];
 
 	private const POSTCODE = '/(?<![A-Za-z0-9])([1-9]\d{3}) ?([A-Za-z]{2})(?![A-Za-z0-9])/';
 
 	private const HOUSE_NUMBER = '/(?<![A-Za-z0-9])\d{1,4} ?[a-zA-Z]?(?![A-Za-z0-9])/';
 
-	private const POSTCODE_STOP = ['am', 'pm', 'eu', 'nl', 'en', 'de', 'be', 'kb', 'mb', 'gb', 'tb', 'ms', 'px', 'id', 'vs', 'ce', 'ad', 'bc', 'hz', 'kw', 'mw', 'cm', 'mm', 'km', 'st', 'nr'];
+	private const POSTCODE_STOP = [
+		'am',
+		'pm',
+		'eu',
+		'nl',
+		'en',
+		'de',
+		'be',
+		'kb',
+		'mb',
+		'gb',
+		'tb',
+		'ms',
+		'px',
+		'id',
+		'vs',
+		'ce',
+		'ad',
+		'bc',
+		'hz',
+		'kw',
+		'mw',
+		'cm',
+		'mm',
+		'km',
+		'st',
+		'nr',
+	];
 
-	private const DATE = '/(?<!\d)(?:\d{1,2}[-\/ ](?:\d{1,2}|jan\w*|feb\w*|maart|mrt|apr\w*|mei|jun\w*|jul\w*|aug\w*|sep\w*|okt\w*|nov\w*|dec\w*)[-\/ ]\d{2,4}|\d{4}-\d{2}-\d{2})(?!\d)/i';
+	private const DATE = '/(?<!\d)(?:\d{1,2}[-\/ ](?:\d{1,2}|jan\w*|feb\w*|maart|mrt|apr\w*|mei|jun\w*|jul\w*|aug\w*|sep\w*|okt\w*|nov\w*|dec\w*)'
+		.'[-\/ ]\d{2,4}|\d{4}-\d{2}-\d{2})(?!\d)/i';
 
 	private const YEAR_TOKEN = '/(?<!\d)(?:19|20)\d{2}(?!\d)/';
 
-	private const PERSON_CONTEXT = ['geboren', 'geboortedatum', 'geb.', 'geboortedag', 'date of birth', 'born', 'overleden op', 'datum overlijden', 'in dienst per', 'uit dienst per', 'einddatum contract', 'startdatum contract'];
+	private const PERSON_CONTEXT = [
+		'geboren',
+		'geboortedatum',
+		'geb.',
+		'geboortedag',
+		'date of birth',
+		'born',
+		'overleden op',
+		'datum overlijden',
+		'in dienst per',
+		'uit dienst per',
+		'einddatum contract',
+		'startdatum contract',
+	];
 
 	/**
 	 * The personal data in a text.
@@ -65,15 +210,17 @@ final class PersonalDataDetector implements ContentDetector {
 	 * @param string $text The outbound text.
 	 *
 	 * @return list<ContentHit>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
 	 */
 	public function find(string $text): array {
 		return array_merge(
-			RegexHits::of(pattern: self::NINE_DIGITS, text: $text, type: 'bsn', group: 1, accept: static fn (string $value, int $at, string $all): bool => self::isBsn(digits: $value, at: $at, text: $all)),
-			RegexHits::of(pattern: self::IBAN, text: $text, type: 'iban', group: 1, accept: static fn (string $value): bool => self::isIban(raw: $value)),
-			RegexHits::of(pattern: self::EMAIL, text: $text, type: 'email', accept: static fn (string $value): bool => self::isEmail(address: $value)),
-			RegexHits::of(pattern: self::PHONE, text: $text, type: 'phone', group: 1, accept: static fn (string $value, int $at, string $all): bool => self::isPhone(raw: $value, at: $at, text: $all)),
-			RegexHits::of(pattern: self::POSTCODE, text: $text, type: 'postcode_huisnummer', accept: static fn (string $value, int $at, string $all): bool => self::isAddress(postcode: $value, at: $at, text: $all)),
-			RegexHits::of(pattern: self::DATE, text: $text, type: 'birthdate', accept: static fn (string $value, int $at, string $all): bool => self::isBirthdate(date: $value, at: $at, text: $all)),
+			RegexHits::of(pattern: self::NINE_DIGITS, text: $text, type: 'bsn', group: 1, accept: self::isBsn(...)),
+			RegexHits::of(pattern: self::IBAN, text: $text, type: 'iban', group: 1, accept: self::isIban(...)),
+			RegexHits::of(pattern: self::EMAIL, text: $text, type: 'email', accept: self::isEmail(...)),
+			RegexHits::of(pattern: self::PHONE, text: $text, type: 'phone', group: 1, accept: self::isPhone(...)),
+			RegexHits::of(pattern: self::POSTCODE, text: $text, type: 'postcode_huisnummer', accept: self::isAddress(...)),
+			RegexHits::of(pattern: self::DATE, text: $text, type: 'birthdate', accept: self::isBirthdate(...)),
 		);
 	}//end find()
 
@@ -83,6 +230,8 @@ final class PersonalDataDetector implements ContentDetector {
 	 * @param string $digits Nine digits.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
 	 */
 	public static function elfproef(string $digits): bool {
 		if (preg_match('/^\d{9}$/', $digits) !== 1) {
@@ -131,9 +280,13 @@ final class PersonalDataDetector implements ContentDetector {
 	 */
 	private static function bsnShapeHolds(string $digits, int $at, string $text): bool {
 		$token = RegexHits::tokenAround(text: $text, start: $at, end: ($at + 9));
-		$prev  = ($at > 0 ? $text[($at - 1)] : '');
+		$prev  = substr($text, max(0, ($at - 1)), min(1, $at));
 		$next  = substr($text, ($at + 9), 2);
-		if (self::containsAny(haystack: $token, needles: ['://', '@', 'www.', '/', '_']) === true || ctype_alpha($prev) === true || ($prev !== '' && str_contains('-.,/+:', $prev) === true)) {
+		if (self::containsAny(haystack: $token, needles: ['://', '@', 'www.', '/', '_']) === true || ctype_alpha($prev) === true) {
+			return false;
+		}
+
+		if ($prev !== '' && str_contains('-.,/+:', $prev) === true) {
 			return false;
 		}
 
@@ -146,6 +299,8 @@ final class PersonalDataDetector implements ContentDetector {
 	 * @param string $raw The candidate, possibly with spaces.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-personal-data-blocks-a-publish-req-ocg-004
 	 */
 	public static function isIban(string $raw): bool {
 		$iban = strtoupper(str_replace(' ', '', $raw));
@@ -155,7 +310,7 @@ final class PersonalDataDetector implements ContentDetector {
 
 		$numeric = '';
 		foreach (str_split(substr($iban, 4).substr($iban, 0, 4)) as $char) {
-			$numeric .= (ctype_digit($char) === true ? $char : (string) (ord($char) - 55));
+			$numeric .= (string) self::ibanDigit(char: $char);
 		}
 
 		$remainder = 0;
@@ -165,6 +320,21 @@ final class PersonalDataDetector implements ContentDetector {
 
 		return $remainder === 1;
 	}//end isIban()
+
+	/**
+	 * An IBAN character as its mod-97 value: a digit as itself, a letter as 10 to 35.
+	 *
+	 * @param string $char One character.
+	 *
+	 * @return integer
+	 */
+	private static function ibanDigit(string $char): int {
+		if (ctype_digit($char) === true) {
+			return (int) $char;
+		}
+
+		return (ord($char) - 55);
+	}//end ibanDigit()
 
 	/**
 	 * An address whose top-level domain is not a file extension (`sprite@2x.png`).
@@ -190,17 +360,35 @@ final class PersonalDataDetector implements ContentDetector {
 	 */
 	private static function isPhone(string $raw, int $at, string $text): bool {
 		$token = RegexHits::tokenAround(text: $text, start: $at, end: ($at + strlen($raw)));
-		if (preg_match('/\d\.\d+\.\d/', $raw) === 1 || preg_match(self::YEAR_TOKEN, $raw) === 1 || preg_match(self::DATE, $raw) === 1 || self::containsAny(haystack: $token, needles: ['://', 'www.', '/', '_']) === true) {
+		if (preg_match('/\d\.\d+\.\d/', $raw) === 1 || preg_match(self::YEAR_TOKEN, $raw) === 1 || preg_match(self::DATE, $raw) === 1) {
 			return false;
 		}
 
 		$national = self::nationalPhone(raw: $raw);
-		$compact  = (string) preg_replace('/[\s\-.()]/', '', $raw);
-		$strong   = ($compact !== trim($raw) || str_starts_with($compact, '+') === true || str_starts_with($compact, '0031') === true || str_starts_with((string) $national, '06') === true);
 		$before   = strtolower(substr($text, max(0, ($at - 25)), min(25, $at)));
+		if ($national === null || self::containsAny(haystack: $token, needles: ['://', 'www.', '/', '_']) === true) {
+			return false;
+		}
 
-		return $national !== null && $strong === true && self::containsAny(haystack: $before, needles: self::PHONE_NEGATIVE) === false;
+		return self::strongPhone(raw: $raw, national: $national) === true && self::containsAny(haystack: $before, needles: self::PHONE_NEGATIVE) === false;
 	}//end isPhone()
+
+	/**
+	 * A bare 10-digit run is too weak: a separator, a +31 or 0031 prefix, or an 06 number is needed.
+	 *
+	 * @param string $raw      The candidate as written.
+	 * @param string $national The number in national form.
+	 *
+	 * @return bool
+	 */
+	private static function strongPhone(string $raw, string $national): bool {
+		$compact = (string) preg_replace('/[\s\-.()]/', '', $raw);
+		if ($compact !== trim($raw) || str_starts_with($national, '06') === true) {
+			return true;
+		}
+
+		return str_starts_with($compact, '+') === true || str_starts_with($compact, '0031') === true;
+	}//end strongPhone()
 
 	/**
 	 * A phone number in national form (0 and nine digits), or null when it is not one.
@@ -216,7 +404,11 @@ final class PersonalDataDetector implements ContentDetector {
 			$number = substr($number, 1);
 		}
 
-		return (preg_match('/^0[1-9]\d{8}$/', $number) === 1 ? $number : null);
+		if (preg_match('/^0[1-9]\d{8}$/', $number) !== 1) {
+			return null;
+		}
+
+		return $number;
 	}//end nationalPhone()
 
 	/**
@@ -229,10 +421,8 @@ final class PersonalDataDetector implements ContentDetector {
 	 * @return bool
 	 */
 	private static function isAddress(string $postcode, int $at, string $text): bool {
-		$digits  = (int) substr($postcode, 0, 4);
-		$letters = substr($postcode, -2);
 		$keyword = str_contains(strtolower(substr($text, max(0, ($at - 20)), min(20, $at))), 'postcode');
-		if ($keyword === false && (ctype_upper($letters) === false || in_array(strtolower($letters), self::POSTCODE_STOP, true) === true || ($digits >= 1990 && $digits <= 2035))) {
+		if ($keyword === false && self::writtenAsPostcode(postcode: $postcode) === false) {
 			return false;
 		}
 
@@ -240,6 +430,23 @@ final class PersonalDataDetector implements ContentDetector {
 
 		return preg_match(self::HOUSE_NUMBER, $around) === 1;
 	}//end isAddress()
+
+	/**
+	 * Without the word "postcode": capitals, not a unit or word (KB, AM), and not a year (2024 AB).
+	 *
+	 * @param string $postcode The candidate.
+	 *
+	 * @return bool
+	 */
+	private static function writtenAsPostcode(string $postcode): bool {
+		$digits  = (int) substr($postcode, 0, 4);
+		$letters = substr($postcode, -2);
+		if (ctype_upper($letters) === false || in_array(strtolower($letters), self::POSTCODE_STOP, true) === true) {
+			return false;
+		}
+
+		return $digits < 1990 || $digits > 2035;
+	}//end writtenAsPostcode()
 
 	/**
 	 * A date within 60 characters of a person-context word (geboren, in dienst per).

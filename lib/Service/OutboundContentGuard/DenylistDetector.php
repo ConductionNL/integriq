@@ -32,6 +32,8 @@ final class DenylistDetector implements ContentDetector {
 	 * A detector over the source's entries, read on every check.
 	 *
 	 * @param DenylistSource $source Where the administrator keeps the names.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function __construct(
 		private readonly DenylistSource $source,
@@ -44,6 +46,8 @@ final class DenylistDetector implements ContentDetector {
 	 * @param string $text The outbound text.
 	 *
 	 * @return list<ContentHit>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function find(string $text): array {
 		$hits = [];
@@ -65,7 +69,11 @@ final class DenylistDetector implements ContentDetector {
 		$names = [];
 		foreach ($entries as $entry) {
 			$name = trim((string) preg_replace('/\s+/u', ' ', $entry['name']));
-			$type = ($entry['type'] === 'person_name' ? 'person_name' : 'client_name');
+			$type = 'client_name';
+			if ($entry['type'] === 'person_name') {
+				$type = 'person_name';
+			}
+
 			if (mb_strlen($name) >= 3) {
 				$names[$type][$name] = $name;
 			}
@@ -95,7 +103,8 @@ final class DenylistDetector implements ContentDetector {
 	 * @return string
 	 */
 	private static function pattern(array $names): string {
-		$alternatives = array_map(static fn (string $name): string => implode('\s+', array_map(static fn (string $word): string => preg_quote($word, '/'), explode(' ', $name))), $names);
+		$quote        = static fn (string $word): string => preg_quote($word, '/');
+		$alternatives = array_map(static fn (string $name): string => implode('\s+', array_map($quote, explode(' ', $name))), $names);
 
 		return '/(?<![\p{L}\p{N}_])(?:'.implode('|', $alternatives).')(?![\p{L}\p{N}_])/iu';
 	}//end pattern()

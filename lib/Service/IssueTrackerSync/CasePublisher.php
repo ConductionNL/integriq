@@ -47,6 +47,8 @@ final class CasePublisher {
 	 * @param OutboundContentGuard $guard  The outbound content guard.
 	 * @param IssueSyncState       $state  The sync hashes, recorded before the write.
 	 * @param LoggerInterface      $logger The logger; never given case content.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function __construct(
 		private readonly OutboundContentGuard $guard,
@@ -63,7 +65,9 @@ final class CasePublisher {
 	 *
 	 * @return list<array<string, mixed>> One outcome per case, in order.
 	 *
-	 * @throws RequestBudgetPaused When the request budget is under its floor; the outcomes so far are lost to the caller, the published cases are linked by then.
+	 * @throws RequestBudgetPaused When the request budget is under its floor; the cases published so far have their outcome logged.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function publishAll(OutboundTarget $target, array $candidates): array {
 		return array_map(fn (PublishCandidate $candidate): array => $this->publish(target: $target, candidate: $candidate), $candidates);
@@ -75,9 +79,12 @@ final class CasePublisher {
 	 * @param OutboundTarget   $target    The adapter and the sync configuration.
 	 * @param PublishCandidate $candidate The case.
 	 *
-	 * @return array<string, mixed> `caseId`, `outcome` and, per outcome: `reason`; `proposal` and `findings`; `repository`, `number`, `url` and `reference`.
+	 * @return array<string, mixed> `caseId`, `outcome` and, per outcome: `reason`; `proposal` and `findings`;
+	 *                              `repository`, `number`, `url` and `reference`.
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function publish(OutboundTarget $target, PublishCandidate $candidate): array {
 		$repository = $candidate->repository(privateOwner: $target->config->privateOwner);
@@ -91,7 +98,9 @@ final class CasePublisher {
 			return ['caseId' => $candidate->caseId, 'outcome' => self::NEEDS_REVIEW] + $fields;
 		}
 
-		return $this->create(target: $target, repository: (string) $repository, write: ['caseId' => $candidate->caseId, 'fields' => $fields + ['labels' => $candidate->labels]]);
+		$write = ['caseId' => $candidate->caseId, 'fields' => $fields + ['labels' => $candidate->labels]];
+
+		return $this->create(target: $target, repository: (string) $repository, write: $write);
 	}//end publish()
 
 	/**
@@ -108,7 +117,11 @@ final class CasePublisher {
 			return 'publish target names no repository';
 		}
 
-		return ($config->inScope(repository: $repository) === true ? null : 'repository not in the sync scope');
+		if ($config->inScope(repository: $repository) === false) {
+			return 'repository not in the sync scope';
+		}
+
+		return null;
 	}//end targetReason()
 
 	/**
@@ -134,11 +147,14 @@ final class CasePublisher {
 	 * @param PublishCandidate $candidate The case.
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public static function body(PublishCandidate $candidate): string {
 		$parts = [trim($candidate->body)];
 		if ($candidate->comments !== []) {
-			$folded  = array_map(static fn (array $note): string => '**'.$note['author'].'** ('.$note['at']."):\n\n".trim($note['text']), $candidate->comments);
+			$fold    = static fn (array $note): string => '**'.$note['author'].'** ('.$note['at']."):\n\n".trim($note['text']);
+			$folded  = array_map($fold, $candidate->comments);
 			$parts[] = "<details>\n<summary>".count($candidate->comments)." earlier comments</summary>\n\n".implode("\n\n---\n\n", $folded)."\n\n</details>";
 		}
 

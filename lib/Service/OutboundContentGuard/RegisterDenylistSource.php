@@ -42,6 +42,8 @@ final class RegisterDenylistSource implements DenylistSource {
 	 * A source over OpenRegister.
 	 *
 	 * @param ObjectService $objectService OpenRegister's object service.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function __construct(
 		private readonly ObjectService $objectService,
@@ -52,12 +54,15 @@ final class RegisterDenylistSource implements DenylistSource {
 	 * The active denylisted names.
 	 *
 	 * @return list<array{name: string, type: string}>
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/outbound-content-guard/spec.md#requirement-an-administrator-maintains-a-denylist-in-a-register-req-ocg-003
 	 */
 	public function entries(): array {
-		$found   = $this->objectService->findAll(config: ['filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA], 'limit' => self::LIMIT], _rbac: false, _multitenancy: false);
+		$config  = ['filters' => ['register' => self::REGISTER, 'schema' => self::SCHEMA], 'limit' => self::LIMIT];
+		$found   = (array) $this->objectService->findAll(config: $config, _rbac: false, _multitenancy: false);
 		$entries = [];
-		foreach ((is_array($found) === true && isset($found['results']) === true ? (array) $found['results'] : (array) $found) as $row) {
-			$object = (is_object($row) === true && method_exists($row, 'jsonSerialize') === true ? (array) $row->jsonSerialize() : (array) $row);
+		foreach ((array) ($found['results'] ?? $found) as $row) {
+			$object = self::asArray(row: $row);
 			if (is_string($object['name'] ?? null) === true && ($object['active'] ?? true) !== false) {
 				$entries[] = ['name' => $object['name'], 'type' => (string) ($object['type'] ?? 'client_name')];
 			}
@@ -65,4 +70,19 @@ final class RegisterDenylistSource implements DenylistSource {
 
 		return $entries;
 	}//end entries()
+
+	/**
+	 * A found row as an array.
+	 *
+	 * @param mixed $row An object entity or an array.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function asArray(mixed $row): array {
+		if (is_object($row) === true && method_exists($row, 'jsonSerialize') === true) {
+			return (array) $row->jsonSerialize();
+		}
+
+		return (array) $row;
+	}//end asArray()
 }//end class

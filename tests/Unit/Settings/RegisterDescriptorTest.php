@@ -117,6 +117,7 @@ class RegisterDescriptorTest extends TestCase {
 		'IntakeMessage' => 'intake_message',
 		'IntakeRoutingRule' => 'intake_routing_rule',
 		'OutboundMessage' => 'outbound_message',
+		'OutboundDenylistEntry' => 'outbound_denylist_entry',
 		'SenderIdentity' => 'sender_identity',
 		'RecipientKey' => 'recipient_key',
 		'MappingVersion' => 'mapping_version',

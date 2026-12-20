@@ -51,6 +51,8 @@ final class PublishCandidate {
 	 * @param bool                                         $ready        True when the case is in the "ready to publish" status.
 	 * @param array{title: string, body: string}|null      $approved     The redacted version a reviewer approved, null when none.
 	 * @param string|null                                  $reference    The sync's external reference, null while unlinked.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function __construct(
 		public readonly string $caseId,
@@ -70,6 +72,8 @@ final class PublishCandidate {
 	 * Why this case is not published, or null when it may be.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function skipReason(): ?string {
 		$reasons = [
@@ -79,7 +83,13 @@ final class PublishCandidate {
 			'not ready to publish' => ($this->ready === false),
 		];
 
-		return (array_search(true, $reasons, true) ?: null);
+		foreach ($reasons as $reason => $applies) {
+			if ($applies === true) {
+				return $reason;
+			}
+		}
+
+		return null;
 	}//end skipReason()
 
 	/**
@@ -88,13 +98,22 @@ final class PublishCandidate {
 	 * @param string|null $privateOwner The owner a `private:<repo>` target resolves to.
 	 *
 	 * @return string|null
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
 	 */
 	public function repository(?string $privateOwner): ?string {
 		$target = trim((string) $this->target);
 		if (str_starts_with($target, self::PRIVATE_PREFIX) === true) {
-			$target = ($privateOwner === null ? '' : $privateOwner.'/'.substr($target, strlen(self::PRIVATE_PREFIX)));
+			$target = $privateOwner.'/'.substr($target, strlen(self::PRIVATE_PREFIX));
+			if ($privateOwner === null) {
+				return null;
+			}
 		}
 
-		return (preg_match('/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/', $target) === 1 ? $target : null);
+		if (preg_match('/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/', $target) !== 1) {
+			return null;
+		}
+
+		return $target;
 	}//end repository()
 }//end class
