@@ -59,3 +59,6 @@
   - First version at `docs/administrators/sources/jira-tempo.md` (sources, credentials, probe, switching off). Finish the dry-run and job steps once 3.1 names the synchronisations.
 - [ ] 4.2 A local run against fixtures converges with ids from the Python importer. Verify: compare ids with `python3 -m importer` output on the same fixtures.
 - [ ] 4.3 Archive. Verify: `openspec validate jira-tempo-sync --strict`.
+- [ ] 2.7 Case-type routing (conduction-issues 1.2.0, dossiq#10108): route by Jira issue type to Issue / Epic / Beheermelding / Partnerbesluit / ISO-registratie, per-type statuses, result types and declared properties, as jira-migration#10 `case_types.py` + `cases.py`.
+  - Done: `JiraCaseTypes` (tables generated from case_types.py; `route()`, `profile()`, `status()`), pinned by `JiraCaseTypesTest` against the Python's own output (fixtures/case-types.json).
+  - Not yet: wiring into `JiraIssueCaseMapper` / `JiraCaseStatus` / `JiraCaseResult` behind a setting (the importer's `JIRA_MIG_CASE_TYPES=split`), writing only the routed type's declared properties; waits until dossiq#10108 is merged.
