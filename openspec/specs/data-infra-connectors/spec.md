@@ -459,6 +459,7 @@ failed save SHALL move the file to `failedPath`, or tag it
 - GIVEN a mapping that writes `published` from the file's modification time
 - WHEN a file is ingested
 - THEN the saved object has no `published` value, and the run log names the removed key
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFileIngestJobTest.php::testThePublicationDateIsStripped` (phpunit); saved without published/publicatiedatum, one info line naming each removed key
 
 #### Scenario: a failed save leaves the file unmarked
 - GIVEN `ObjectService::saveObject()` throwing for a file

@@ -140,6 +140,13 @@ final class WatchedFileIngestJobTest extends TestCase {
 	private bool $saveFails = false;
 
 	/**
+	 * Info lines the writer and marker logged.
+	 *
+	 * @var string[]
+	 */
+	private array $infoLogged = [];
+
+	/**
 	 * Whether attaching the file fails.
 	 *
 	 * @var boolean
@@ -215,6 +222,9 @@ final class WatchedFileIngestJobTest extends TestCase {
 		$this->assertSame(expected: 'ingested', actual: $this->service()->ingest(synchronizationId: 'sync-1', fileId: 42, now: self::NOW));
 
 		$this->assertSame(expected: [['title' => 'Besluit 12']], actual: $this->saved);
+		$this->assertCount(expectedCount: 2, haystack: $this->infoLogged, message: 'Each removed key is logged once.');
+		$this->assertStringContainsString(needle: '"published"', haystack: $this->infoLogged[0]);
+		$this->assertStringContainsString(needle: '"publicatiedatum"', haystack: $this->infoLogged[1]);
 	}//end testThePublicationDateIsStripped()
 
 	/**
@@ -421,6 +431,11 @@ final class WatchedFileIngestJobTest extends TestCase {
 		$files->method('folder')->willReturn($inbox);
 
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger->method('info')->willReturnCallback(
+			function (string|\Stringable $message): void {
+				$this->infoLogged[] = (string)$message;
+			}
+		);
 
 		return new WatchedFolderService(
 			folders: $folders,

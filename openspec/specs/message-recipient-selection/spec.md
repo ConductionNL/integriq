@@ -73,6 +73,7 @@ NOT be sent until the request is corrected.
 - GIVEN a delivery request suppressing a recipient with no reason
 - WHEN it is handled
 - THEN it is refused, nothing is sent, no record of a send is written, and the refusal says a reason is required
+- @e2e exclude covered by `tests/Unit/Service/EventServiceRecipientSelectionTest.php::testASuppressionWithoutAReasonWritesNothing` (phpunit); refusal suppression_without_reason, nothing saved, no HTTP client or call service used
 
 ### Requirement: A required recipient cannot be suppressed (REQ-MRS-004)
 
