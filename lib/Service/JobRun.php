@@ -78,10 +78,12 @@ final class JobRun {
 	 *
 	 * @param ObjectEntity $job      The job.
 	 * @param bool         $forceRun Whether this is a force run.
+	 * @param SystemWrite $systemWrite The declared-system-write runner.
 	 */
 	public function __construct(
 		public readonly ObjectEntity $job,
 		public readonly bool $forceRun,
+		private readonly SystemWrite $systemWrite = new SystemWrite(),
 	) {
 		$this->jobData = $job->getObject();
 
@@ -106,8 +108,6 @@ final class JobRun {
 	 *
 	 * @return mixed The action's result.
 	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) SystemWrite is integriq's static system-write guard; there is no instance API.
-	 *
 	 * @spec openspec/changes/archive/2026-11-25-scheduled-jobs-without-a-user-run-as-system/specs/job-scheduling/spec.md
 	 */
 	public function callAction(mixed $action, array $arguments): mixed {
@@ -115,7 +115,7 @@ final class JobRun {
 			return $action->run($arguments);
 		}
 
-		return SystemWrite::run(
+		return $this->systemWrite->run(
 			what: sprintf('scheduled job %s', $this->job->getUuid()),
 			operation: static fn (): mixed => $action->run($arguments)
 		);
