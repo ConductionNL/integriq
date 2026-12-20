@@ -53,3 +53,19 @@ The Jira synchronisations MUST select by `updated >= <cursor>` through `/rest/ap
 - **GIVEN** a case synced from an issue that Jira no longer lists
 - **WHEN** the reconcile runs
 - **THEN** the case keeps its data and gets the status `removed-in-jira`
+
+### Requirement: Tempo worklogs become humaniq time entries (REQ-JTS-005)
+
+A Tempo worklog MUST become a humaniq TimeEntry with the id and fields the jira-migration importer gives it (`worklog_to_humaniq_entry`). A worklog over 24 hours MUST become equal parts on the same day whose hours add up to the worklog's, rounded to the cent. The Tempo account and customer, WBSO attribute and Jira issue MUST be kept as provenance beside it.
+
+#### Scenario: A worklog on a synced issue
+@e2e exclude a data mapping; covered by PHPUnit against the importer's own output
+- **GIVEN** a worklog of 1.5 hours on issue `ABC-12`, whose case exists
+- **WHEN** it is mapped
+- **THEN** the entry has the importer's id, 1.5 hours, the project id of `ABC` and the case as its domain object
+
+#### Scenario: A worklog of 50 hours on one day
+@e2e exclude a data mapping; covered by PHPUnit against the importer's own output
+- **GIVEN** a worklog of 50 hours booked on one date
+- **WHEN** it is mapped
+- **THEN** it becomes three entries of 16.67, 16.67 and 16.66 hours on that date, the first with the worklog's id and the others with the importer's part ids

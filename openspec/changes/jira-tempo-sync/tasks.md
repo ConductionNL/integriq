@@ -10,7 +10,8 @@
 - [x] 2.1 `JiraIds::uuid()`, the PHP port of `deterministic_uuid` (REQ-JTS-003). Verify: `tests/Unit/Service/JiraTempoSync/JiraIdsTest.php` against ids computed by the Python function.
 - [ ] 2.2 Mapping Jira issue and comments → dossiq Issue case (package `conduction-issues`, `externeSleutel` = Jira key), per `transform.py` and `pipelines/issues.py`, `pipelines/comments.py`. Verify: PHPUnit on a synthetic issue shaped like the dump.
   - Note (20 Dec 2026): the importer's `issue_to_task()` writes a planniq `task` under `jira:issue:<id>`. The case gets the same id, so a historical load into dossiq (or a later importer pipeline for it) converges with the sync; check which registers the importer loads on the test instance before building the mapping.
-- [ ] 2.3 Mapping Tempo worklog → humaniq TimeEntry, linked to the case by key, provenance (Tempo account, customer, WBSO attribute) as `worklog_provenance`, split over the cap as `humaniq_entry_ids`. Verify: PHPUnit.
+- [x] 2.3 Mapping Tempo worklog → humaniq TimeEntry, linked to the case by key, provenance (Tempo account, customer, WBSO attribute) as `worklog_provenance`, split over the cap as `humaniq_entry_ids` (REQ-JTS-005). Verify: PHPUnit.
+  - `TempoWorklogMapper` (pure, no I/O), `tests/Unit/Service/JiraTempoSync/TempoWorklogMapperTest.php` against the importer's output on the same synthetic worklogs. The importer rounds hours to the cent per person-month; a sync sees a few worklogs, so it rounds per worklog (parts still add up). Wiring it into a synchronisation is 3.1.
 - [ ] 2.4 Mapping CRM, BEHEER and ISO projects → pipelinq, per `10b-crm-mapping.md` and `pipelines/crm.py`. Verify: PHPUnit.
 - [ ] 2.5 Mapping leave → humaniq, per `pipelines/leave.py`. Verify: PHPUnit.
 - [ ] 2.6 Strippenkaarten → shillinq: waits on jira-migration `10c` (lane jira-strippenkaart-shillinq-1220). Not a stub until then.
