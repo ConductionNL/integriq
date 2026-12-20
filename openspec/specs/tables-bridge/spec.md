@@ -27,6 +27,7 @@ contract's `targetId` exactly like every other target type.
 - **AND** 3 `SynchronizationContract`s are persisted, each with `originId`
   set to the source object's id and `targetId` set to the Tables row id
   returned by the create call
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAFirstRunCreatesOneRowPerObjectAndRecordsItsRowId` (phpunit); three source objects through synchronizeContract() on an api -> nextcloud-table synchronization: three creates (no existing row id), three contracts saved to OpenRegister mapping inv-1/2/3 to the row ids the create returned
 
 #### Scenario: re-sync updates only changed rows
 
@@ -38,6 +39,7 @@ contract's `targetId` exactly like every other target type.
   Tables API
 - **AND** the other rows receive no write call, and their contracts'
   `targetHash` is unchanged
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAReRunWritesOnlyTheChangedRow` (phpunit); the second run with one changed object writes only that row as an update of its row id; the two unchanged contracts skip with targetHash and targetId as before and are not saved
 
 #### Scenario: title-keyed column mapping resolves to the current column id
 

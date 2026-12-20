@@ -1,0 +1,224 @@
+<?php
+
+/**
+ * A nextcloud-table target synchronization, run contract by contract.
+ *
+ * @category Test
+ * @package  OCA\Integriq\Tests\Unit\Service\Tables
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @spec openspec/specs/tables-bridge/spec.md#requirement-nextcloud-table-as-a-synchronization-target-req-001
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Tests\Unit\Service\Tables;
+
+use OCA\Integriq\Service\CallService;
+use OCA\Integriq\Service\Helper\FlowToken;
+use OCA\Integriq\Service\MappingService;
+use OCA\Integriq\Service\ObjectService;
+use OCA\Integriq\Service\SynchronizationApprovalGate;
+use OCA\Integriq\Service\SynchronizationLogService;
+use OCA\Integriq\Service\SynchronizationService;
+use OCA\Integriq\Service\Tables\TablesSyncAdapter;
+use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
+use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Drives SynchronizationService::synchronizeContract() — the per-record step
+ * of a run — over an `api` source and a `nextcloud-table` target, with the
+ * Tables adapter recorded and OpenRegister's contract saves captured.
+ *
+ * @spec openspec/specs/tables-bridge/spec.md#requirement-nextcloud-table-as-a-synchronization-target-req-001
+ */
+#[CoversClass(SynchronizationService::class)]
+class TablesBridgeContractRunTest extends TestCase {
+
+	/**
+	 * Every contract OpenRegister was asked to save, in order.
+	 *
+	 * @var array<int,array<string,mixed>>
+	 */
+	private array $saved = [];
+
+	/**
+	 * Every row write the Tables adapter received: [existingRowId, mappedObject].
+	 *
+	 * @var array<int,array{0:?string,1:array<string,mixed>}>
+	 */
+	private array $writes = [];
+
+	/**
+	 * The three source objects of the run, keyed by their source id.
+	 *
+	 * @var array<string,array<string,mixed>>
+	 */
+	private array $sourceObjects = [
+		'inv-1' => ['id' => 'inv-1', 'total' => 100],
+		'inv-2' => ['id' => 'inv-2', 'total' => 250],
+		'inv-3' => ['id' => 'inv-3', 'total' => 75],
+	];
+
+	/**
+	 * The service under test, over a recording Tables adapter.
+	 *
+	 * @return SynchronizationService The service.
+	 */
+	private function service(): SynchronizationService {
+		$orObjectService = ObjectServiceMockBuilder::make($this);
+		$orObjectService->method('find')->willReturnCallback(
+			fn (...$args) => ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://nc.example.test'], (string)($args['id'] ?? $args[0]))
+		);
+		$orObjectService->method('saveObject')->willReturnCallback(
+			function (...$args) {
+				$object = ($args['object'] ?? $args[0]);
+				$this->saved[] = $object;
+				return ObjectServiceMockBuilder::objectEntity($this, $object, (string)($object['uuid'] ?? 'saved'));
+			}
+		);
+
+		$tables = $this->createMock(TablesSyncAdapter::class);
+		$tables->method('writeRow')->willReturnCallback(
+			function (...$args): array {
+				$existing = ($args['existingRowId'] ?? $args[2]);
+				$this->writes[] = [$existing, ($args['mappedObject'] ?? $args[3])];
+				// The Tables API answers a create with the new row id.
+				return ['id' => ($existing ?? (string)(100 + count($this->writes)))];
+			}
+		);
+
+		$callService = $this->createMock(CallService::class);
+		$callService->method('applyConfigDot')->willReturnArgument(0);
+
+		return new SynchronizationService(
+			$callService,
+			$this->createMock(MappingService::class),
+			$this->createMock(ContainerInterface::class),
+			$orObjectService,
+			$this->createMock(ObjectService::class),
+			$this->createMock(LoggerInterface::class),
+			$this->createMock(SynchronizationLogService::class),
+			$this->createMock(IAppConfig::class),
+			$this->createMock(SynchronizationApprovalGate::class),
+			$tables
+		);
+
+	}//end service()
+
+	/**
+	 * An `api` source into a nextcloud-table target.
+	 *
+	 * @return array<string,mixed> The synchronization.
+	 */
+	private function synchronization(): array {
+		return [
+			'id' => 'sync-tab',
+			'sourceType' => 'api',
+			'sourceId' => 'invoices-api',
+			'targetType' => 'nextcloud-table',
+			'targetId' => 'tables-target',
+			'targetConfig' => ['tableId' => 7, 'columnMapping' => [['column' => 'Amount', 'value' => 'total']]],
+		];
+
+	}//end synchronization()
+
+	/**
+	 * Run one source object through its contract.
+	 *
+	 * @param SynchronizationService $service  The service.
+	 * @param array<string,mixed>    $contract The contract.
+	 * @param array<string,mixed>    $object   The source object.
+	 *
+	 * @return array<string,mixed> The result of synchronizeContract().
+	 */
+	private function runContract(SynchronizationService $service, array $contract, array $object): array {
+		$flowToken = new FlowToken(syncInputOriginal: $object);
+
+		return $service->synchronizeContract($contract, $flowToken, $this->synchronization(), $object);
+
+	}//end runContract()
+
+	/**
+	 * The first run over an empty table creates three rows and persists three
+	 * contracts mapping each origin id to the row id the create returned.
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-first-sync-creates-rows-with-contract-originid-to-rowid-mapping
+	 *
+	 * @return void
+	 */
+	public function testAFirstRunCreatesOneRowPerObjectAndRecordsItsRowId(): void {
+		$service = $this->service();
+		foreach ($this->sourceObjects as $originId => $object) {
+			$result = $this->runContract($service, ['synchronizationId' => 'sync-tab', 'originId' => $originId], $object);
+			$this->assertSame('update', $result['resultAction']);
+		}
+
+		// Three creates: no existing row id was handed to the Tables API.
+		$this->assertSame([null, null, null], array_column($this->writes, 0));
+		$this->assertSame(array_values($this->sourceObjects), array_column($this->writes, 1));
+
+		// Three contracts persisted, each origin id mapped to its new row id.
+		$this->assertCount(3, $this->saved);
+		$this->assertSame(
+			['inv-1' => '101', 'inv-2' => '102', 'inv-3' => '103'],
+			array_combine(array_column($this->saved, 'originId'), array_column($this->saved, 'targetId'))
+		);
+		foreach ($this->saved as $contract) {
+			$this->assertNotEmpty($contract['targetHash'], 'a created row records its targetHash');
+		}
+
+	}//end testAFirstRunCreatesOneRowPerObjectAndRecordsItsRowId()
+
+	/**
+	 * A second run where only one object changed writes only that row (an
+	 * update of its existing row id); the others get no write and keep their
+	 * targetHash.
+	 *
+	 * @spec openspec/specs/tables-bridge/spec.md#scenario-re-sync-updates-only-changed-rows
+	 *
+	 * @return void
+	 */
+	public function testAReRunWritesOnlyTheChangedRow(): void {
+		$service = $this->service();
+		$contracts = [];
+		foreach ($this->sourceObjects as $originId => $object) {
+			$result = $this->runContract($service, ['synchronizationId' => 'sync-tab', 'originId' => $originId], $object);
+			$contracts[$originId] = $result['contract'];
+		}
+
+		$this->writes = [];
+		$this->saved = [];
+		$changed = $this->sourceObjects;
+		$changed['inv-2']['total'] = 300;
+
+		$results = [];
+		foreach ($changed as $originId => $object) {
+			$results[$originId] = $this->runContract($service, $contracts[$originId], $object);
+		}
+
+		$this->assertSame([['102', ['id' => 'inv-2', 'total' => 300]]], $this->writes, 'only the changed row is written, as an update');
+		$this->assertSame('update', $results['inv-2']['resultAction']);
+		$this->assertNotSame($contracts['inv-2']['targetHash'], $results['inv-2']['contract']['targetHash']);
+
+		foreach (['inv-1', 'inv-3'] as $unchanged) {
+			$this->assertSame('skip', $results[$unchanged]['resultAction']);
+			$this->assertSame($contracts[$unchanged]['targetHash'], $results[$unchanged]['contract']['targetHash']);
+			$this->assertSame($contracts[$unchanged]['targetId'], $results[$unchanged]['contract']['targetId']);
+		}
+
+		$this->assertSame(['inv-2'], array_column($this->saved, 'originId'), 'only the changed contract is saved');
+
+	}//end testAReRunWritesOnlyTheChangedRow()
+
+}//end class
