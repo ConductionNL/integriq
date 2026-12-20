@@ -90,6 +90,7 @@ class OutboundNotificationTranslatorTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-07-16-stuf-zkn-bridge/specs/stuf-zkn-bridge/spec.md#scenario-a-complete-zaak-create-translates-to-a-valid-zaklk01-toevoeging
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-an-outbound-kennisgeving-relates-its-zaaktype
 	 */
 	public function testCompleteZaakCreateTranslatesToValidZakLk01(): void {
 		$result = $this->translator->translate($this->case(), 'T', 'Procest', 'Gemeente X');
@@ -99,6 +100,12 @@ class OutboundNotificationTranslatorTest extends TestCase {
 		$this->assertStringContainsString('<zkn:zakLk01>', $result['xml']);
 		$this->assertStringContainsString('StUF:verwerkingssoort="T"', $result['xml']);
 		$this->assertStringContainsString('<zkn:identificatie>ZAAK-2026-001</zkn:identificatie>', $result['xml']);
+		$this->assertStringContainsString(
+			'<zkn:isVan StUF:entiteittype="ZAKZKT"><zkn:gerelateerde StUF:entiteittype="ZKT"><zkn:omschrijving>Kapvergunning</zkn:omschrijving><zkn:code>B0337</zkn:code></zkn:gerelateerde></zkn:isVan>',
+			$result['xml'],
+			'the zaaktype travels as the related ZKT entity'
+		);
+		$this->assertStringNotContainsString('<zkn:zaaktype', $result['xml'], 'there is no zaaktype element');
 
 	}//end testCompleteZaakCreateTranslatesToValidZakLk01()
 

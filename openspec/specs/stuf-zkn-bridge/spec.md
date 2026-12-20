@@ -359,6 +359,7 @@ relation from a `zaaktype` element, so a peer that still writes the old element 
 - WHEN it is translated to a zakLk01
 - THEN the object carries `isVan/gerelateerde` with omschrijving `Kapvergunning` and code `B0337`
 - AND no `zaaktype` element
+- @e2e exclude covered by `tests/Unit/Service/StufZkn/OutboundNotificationTranslatorTest.php::testCompleteZaakCreateTranslatesToValidZakLk01` (phpunit); a zaak with zaaktypeCode B0337 and zaaktypeOmschrijving Kapvergunning renders isVan/gerelateerde (ZKT) with omschrijving Kapvergunning and code B0337, and no zaaktype element
 
 #### Scenario: A legacy zaaktype element is still read
 
