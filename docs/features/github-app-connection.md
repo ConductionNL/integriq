@@ -166,3 +166,6 @@ places from step 3, then send a test delivery from the App's **Advanced** tab.
 
 Set up the first feature that uses the connection: the
 [issue-tracker sync](issue-tracker-sync.md), starting with a dry run.
+
+The same rule holds for Gmail in Nextcloud Mail: own the OAuth client. See
+[Connect Google (Gmail) with your own OAuth app](google-oauth-app.md).
