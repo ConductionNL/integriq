@@ -96,7 +96,8 @@ final class OpenRegisterNoteSink implements NoteSink {
 
 			array_push($messages, ...array_map(static fn (array $note): string => (string)($note['message'] ?? ''), $page));
 			$offset += self::PAGE;
-		} while (count($page) === self::PAGE);
+			$full    = (count($page) === self::PAGE);
+		} while ($full === true);
 
 		return $messages;
 	}//end messages()
