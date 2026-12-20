@@ -144,7 +144,7 @@ final class JiraIssueCases {
 			$case = $this->scope['split']->route(case: $case, issue: $issue);
 		}
 
-		$case   = $this->relations->add(case: $case, issue: $issue, pending: $this->scope['pending']);
+		$case   = $this->relations->add(pair: ['case' => $case, 'issue' => $issue], pending: $this->scope['pending']);
 		$result = $this->resultFor(issue: $issue, caseId: (string) $case['@self']['id']);
 		if ($result !== null) {
 			$case['result'] = $result['@self']['id'];

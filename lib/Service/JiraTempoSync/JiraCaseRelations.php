@@ -116,17 +116,17 @@ final class JiraCaseRelations {
 	/**
 	 * The case with its `parentCase`, `blockingCases` and `associatedCases`.
 	 *
-	 * @param array<string, mixed> $case    The case payload.
-	 * @param array<string, mixed> $issue   The Jira issue.
+	 * @param array<string, mixed> $pair    `case` (the case payload) and `issue` (the Jira issue).
 	 * @param array<string, true>  $pending Case uuids written in this pass, so they exist by its end.
 	 *
 	 * @return array<string, mixed> The case.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-names-its-parent-and-linked-cases-req-jts-013
 	 */
-	public function add(array $case, array $issue, array $pending=[]): array {
+	public function add(array $pair, array $pending=[]): array {
+		$case       = (array) $pair['case'];
 		$this->pass = ['here' => (string) ($case['@self']['id'] ?? ''), 'pending' => $pending];
-		$fields     = (array) ($issue['fields'] ?? []);
+		$fields     = (array) ($pair['issue']['fields'] ?? []);
 		$parent     = $this->caseOf(issueId: ($fields['parent']['id'] ?? null));
 		if ($parent !== null) {
 			$case['parentCase'] = $parent;

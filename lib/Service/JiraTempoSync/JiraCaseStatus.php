@@ -117,15 +117,15 @@ final class JiraCaseStatus {
 	/**
 	 * The status fields of the case: `status`, and with a changelog `statusHistory` and `currentStatusEnteredAt`.
 	 *
-	 * @param array<string, mixed>  $issue      The Jira issue, with `changelog` when it was expanded.
-	 * @param array<string, string> $userMap    Atlassian account id => Nextcloud user id.
-	 * @param array<string, string> $categories Jira status id => status category key.
+	 * @param array<string, mixed> $issue   The Jira issue, with `changelog` when it was expanded.
+	 * @param array<string, mixed> $lookups `userMap` (Atlassian account id => Nextcloud user id) and optionally
+	 *                                      `categories` (Jira status id => status category key).
 	 *
 	 * @return array<string, string> The fields to merge into the case.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-follows-the-jira-status-and-keeps-its-history-req-jts-012
 	 */
-	public function fields(array $issue, array $userMap, array $categories=[]): array {
+	public function fields(array $issue, array $lookups): array {
 		$fields    = (array) ($issue['fields'] ?? []);
 		$current   = (array) ($fields['status'] ?? []);
 		$result    = ['status' => self::currentStatus(current: $current)];
@@ -134,7 +134,7 @@ final class JiraCaseStatus {
 			return $result;
 		}
 
-		$this->scope = ['userMap' => $userMap, 'categories' => $categories + self::currentCategory(current: $current)];
+		$this->prime(lookups: $lookups, current: $current);
 		$history     = $this->history(fields: $fields, histories: $histories);
 		if ($history === []) {
 			return $result;
@@ -142,6 +142,19 @@ final class JiraCaseStatus {
 
 		return $result + ['statusHistory' => self::json(entries: $history), 'currentStatusEnteredAt' => (string) end($history)['enteredAt']];
 	}//end fields()
+
+	/**
+	 * Set the user map and the status categories (with the current status's own) for the history.
+	 *
+	 * @param array<string, mixed> $lookups `userMap` and optionally `categories`.
+	 * @param array<string, mixed> $current The issue's current status.
+	 *
+	 * @return void
+	 */
+	private function prime(array $lookups, array $current): void {
+		$categories  = ((array) ($lookups['categories'] ?? []) + self::currentCategory(current: $current));
+		$this->scope = ['userMap' => (array) ($lookups['userMap'] ?? []), 'categories' => $categories];
+	}//end prime()
 
 	/**
 	 * The package status of the current Jira status, `new` when it maps to none.

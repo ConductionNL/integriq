@@ -44,7 +44,8 @@ class JiraCaseStatusTest extends TestCase {
 	public function testTheHistoryIsTheImportersText(): void {
 		$fixture = json_decode((string) file_get_contents(__DIR__ . '/fixtures/jira-status-history.json'), true);
 
-		$fields = (new JiraCaseStatus())->fields(issue: $fixture['issue'], userMap: $fixture['userMap'], categories: $fixture['categories']);
+		$lookups = ['userMap' => $fixture['userMap'], 'categories' => $fixture['categories']];
+		$fields  = (new JiraCaseStatus())->fields(issue: $fixture['issue'], lookups: $lookups);
 
 		self::assertSame(
 			expected: [
@@ -66,7 +67,7 @@ class JiraCaseStatusTest extends TestCase {
 		self::assertSame(expected: JiraCaseStatus::BY_CATEGORY['done'], actual: JiraCaseStatus::packageStatus(name: 'Klaar', category: 'done'));
 		self::assertNull(actual: JiraCaseStatus::packageStatus(name: 'Mystery', category: null));
 
-		$fields = (new JiraCaseStatus())->fields(issue: ['fields' => ['status' => ['name' => 'Mystery']]], userMap: []);
+		$fields = (new JiraCaseStatus())->fields(issue: ['fields' => ['status' => ['name' => 'Mystery']]], lookups: ['userMap' => []]);
 
 		self::assertSame(expected: ['status' => JiraCaseStatus::BY_CATEGORY['new']], actual: $fields);
 	}//end testTheStatusFollowsNameThenCategory()
@@ -80,7 +81,7 @@ class JiraCaseStatusTest extends TestCase {
 		$status = ['id' => '3', 'name' => 'In Progress', 'statusCategory' => ['key' => 'indeterminate']];
 		$issue  = ['fields' => ['created' => '2026-03-02T09:00:00.000+0100', 'status' => $status]];
 
-		$fields = (new JiraCaseStatus())->fields(issue: $issue, userMap: []);
+		$fields = (new JiraCaseStatus())->fields(issue: $issue, lookups: ['userMap' => []]);
 
 		self::assertSame(expected: ['status' => JiraCaseStatus::BY_CATEGORY['indeterminate']], actual: $fields);
 	}//end testNoChangelogWritesNoHistory()
@@ -100,7 +101,7 @@ class JiraCaseStatusTest extends TestCase {
 			'changelog' => ['histories' => []],
 		];
 
-		$fields = (new JiraCaseStatus())->fields(issue: $issue, userMap: ['acc-1' => 'alice']);
+		$fields = (new JiraCaseStatus())->fields(issue: $issue, lookups: ['userMap' => ['acc-1' => 'alice']]);
 
 		self::assertSame(
 			expected: '[{"status": "deda0675-65ac-5f9d-a61a-c956ac409d44", "enteredAt": "2026-03-02T09:00:00.000+01:00", '

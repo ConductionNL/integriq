@@ -154,7 +154,7 @@ final class JiraIssueCaseMapper {
 			'tags'        => (new JiraCaseTags())->tags(fields: $fields),
 			'properties'  => $this->properties(values: $this->values(fields: $fields, key: $key)),
 		];
-		$case  += (new JiraCaseStatus())->fields(issue: $issue, userMap: $this->userMap, categories: $this->categories);
+		$case  += (new JiraCaseStatus())->fields(issue: $issue, lookups: ['userMap' => $this->userMap, 'categories' => $this->categories]);
 
 		return $case + (new JiraCaseTags())->dates(fields: $fields);
 	}//end caseFor()

@@ -53,7 +53,7 @@ class JiraCaseRelationsTest extends TestCase {
 		foreach ($relations->parentsFirst(issues: $fixture['issues']) as $issue) {
 			$id         = self::caseId(issueId: $issue['id']);
 			$order[]    = $id;
-			$case       = $relations->add(case: ['@self' => ['id' => $id], 'title' => $issue['key']], issue: $issue, pending: $pending);
+			$case       = $relations->add(pair: ['case' => ['@self' => ['id' => $id], 'title' => $issue['key']], 'issue' => $issue], pending: $pending);
 			$found[$id] = array_diff_key($case, ['@self' => true, 'title' => true]);
 		}
 
@@ -83,7 +83,7 @@ class JiraCaseRelationsTest extends TestCase {
 			],
 		];
 
-		$case = $relations->add(case: ['@self' => ['id' => self::caseId(issueId: '202')]], issue: $issue);
+		$case = $relations->add(pair: ['case' => ['@self' => ['id' => self::caseId(issueId: '202')]], 'issue' => $issue]);
 
 		self::assertSame(expected: $parent, actual: $case['parentCase']);
 		self::assertSame(expected: [$parent], actual: $case['blockingCases']);
