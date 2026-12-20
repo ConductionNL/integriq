@@ -400,6 +400,7 @@ invalid configuration and MUST NOT be dispatched.
 - **WHEN** the pipeline evaluates rules for either phase
 - **THEN** the rule is never matched to the `approval` dispatch case (timing
   mismatch is invalid configuration, not a runtime skip)
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessApprovalRuleAfterThrows` (phpunit); an approval rule reaching dispatch in the after phase is refused as invalid configuration and ApprovalService::suspend is never called
 
 #### Notes
 

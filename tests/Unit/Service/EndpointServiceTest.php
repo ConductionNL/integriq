@@ -466,6 +466,8 @@ class EndpointServiceTest extends TestCase {
 	 * rejected as invalid configuration (no suspension attempted) —
 	 * rule-pipeline REQ-RULE-008 / approval-workflow REQ-001 / TC-3.
 	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-an-approval-rule-configured-for-the-after-phase-never-dispatches
+	 *
 	 * @return void
 	 */
 	public function testProcessApprovalRuleAfterThrows(): void {
