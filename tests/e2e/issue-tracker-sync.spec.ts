@@ -80,9 +80,10 @@ test.describe('issue sync settings', () => {
 			timeout: 20_000,
 		})
 		await expect(page.getByTestId('issue-sync-dry-run')).toBeVisible()
-		await expect(
-			page.getByTestId('issue-sync-repositories').locator('textarea'),
-		).toHaveValue(REPOSITORY)
+		// NcTextArea forwards data-testid to the textarea itself.
+		await expect(page.getByTestId('issue-sync-repositories')).toHaveValue(
+			REPOSITORY,
+		)
 		await expect(page.getByTestId('issue-sync-last-run')).toBeVisible()
 		await expect(page.getByTestId('issue-sync-conflicts')).toBeVisible()
 		await expect(page.getByTestId('issue-sync-unmapped')).toBeVisible()
