@@ -61,6 +61,7 @@ different organisations.
 - WHEN a DigiD assertion containing a BSN is processed for organisation `gemeente-x`
 - THEN the envelope `sub` is `HMAC-SHA256(salt_gemeente-x, bsn)` computed in memory during that callback only
 - AND a later login by the same citizen for `gemeente-x` yields the same `sub`, while a login for `gemeente-y` yields a different `sub`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/TrustAndPseudonymTest.php::testThePseudonymIsStableWithinOneOrganisation` (phpunit); the salted HMAC-SHA256 pseudonym (64 hex, no BSN in it) is the same for one citizen in gemeente-x twice and different for gemeente-y
 
 ### Requirement: Trust levels map to the eIDAS-aligned vocabulary
 
