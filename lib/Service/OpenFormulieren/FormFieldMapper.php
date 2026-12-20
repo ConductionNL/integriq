@@ -194,16 +194,11 @@ class FormFieldMapper {
 		$type = (string)$expression['type'];
 		$value = (string)$expression['value'];
 
-		if ($type === 'const') {
-			return $value;
-		}
-
-		if ($type === 'from') {
-			return $this->submitted(key: $value, resolution: $resolution);
-		}
-
-		// $type === 'template'.
-		return $this->interpolateTemplate(template: $value, resolution: $resolution);
+		return match ($type) {
+			'const' => $value,
+			'from' => $this->submitted(key: $value, resolution: $resolution),
+			default => $this->interpolateTemplate(template: $value, resolution: $resolution),
+		};
 	}//end resolveExpression()
 
 	/**
