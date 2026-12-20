@@ -620,6 +620,7 @@ Integriq MUST NOT offer a JavaScript rule in the rule editor, MUST refuse to sto
 - GIVEN the rule editor
 - WHEN an administrator opens the rule type list
 - THEN JavaScript is not in it
+- @e2e exclude covered by `tests/vitest/ruleDraft.spec.js::offers script only when the runner is there, and never javascript` (vitest); offeredActionTypes, which both rule editors (RuleEditorModal and RuleActionConfig) render their type list from, never contains javascript, with or without the runner
 
 ### Requirement: A script rule runs in the isolated runner (REQ-GTP-004)
 
@@ -672,6 +673,7 @@ The `javascript` type MUST stay refused whether or not the runner is present (RE
 - WHEN an administrator opens the rule type list
 - THEN `script` is not in it
 - AND JavaScript is not in it either
+- @e2e exclude covered by `tests/vitest/ruleDraft.spec.js::offers script only when the runner is there, and never javascript` (vitest); offeredActionTypes(false), the list both rule editors render when the script_runtime initial state is not true, contains neither script nor javascript
 
 ## Non-Functional Requirements
 
