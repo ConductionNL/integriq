@@ -81,6 +81,7 @@ submissions into Forms is out of scope for this capability).
 - **THEN** `hashObject()` on the submission's fetched shape matches the
   contract's `sourceHash`, and no downstream target write occurs for that
   submission
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAnUnchangedSourceSubmissionIsNotWrittenAgain` (phpunit); submissions of a nextcloud-form source in fetchAllSubmissions() shape (id beside answers) run twice: the second run hashes each to the origin hash its contract holds, skips it, and makes no target write and no contract save
 
 #### Scenario: nextcloud-form is never selectable as a target type
 

@@ -234,38 +234,72 @@ class TablesBridgeContractRunTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnchangedSourceRowIsNotWrittenAgain(): void {
-		$service = $this->service();
-		$synchronization = array_merge(
-			$this->synchronization(),
-			['sourceType' => 'nextcloud-table', 'sourceId' => 'tables-source', 'sourceConfig' => ['tableId' => 3]]
+		$this->assertAnUnchangedSourceObjectIsNotWrittenAgain(
+			['sourceType' => 'nextcloud-table', 'sourceId' => 'tables-source', 'sourceConfig' => ['tableId' => 3]],
+			[
+				'11' => ['id' => '11', '7' => 'Alice', '8' => 42],
+				'12' => ['id' => '12', '7' => 'Bob', '8' => 7],
+			]
 		);
-		$rows = [
-			'11' => ['id' => '11', '7' => 'Alice', '8' => 42],
-			'12' => ['id' => '12', '7' => 'Bob', '8' => 7],
-		];
+
+	}//end testAnUnchangedSourceRowIsNotWrittenAgain()
+
+	/**
+	 * The same for a nextcloud-form SOURCE: a submission in the shape
+	 * FormsSyncAdapter::fetchAllSubmissions() hands the engine (its id beside
+	 * its answers) that has not changed hashes to its contract's origin hash
+	 * and is not written again.
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-unchanged-submission-content-produces-no-downstream-write
+	 *
+	 * @return void
+	 */
+	public function testAnUnchangedSourceSubmissionIsNotWrittenAgain(): void {
+		$this->assertAnUnchangedSourceObjectIsNotWrittenAgain(
+			['sourceType' => 'nextcloud-form', 'sourceId' => 'forms-source', 'sourceConfig' => ['formId' => 4]],
+			[
+				'21' => ['id' => '21', 'formId' => 4, 'userId' => 'alice', 'answers' => [['questionId' => 1, 'text' => 'Yes']]],
+				'22' => ['id' => '22', 'formId' => 4, 'userId' => 'bob', 'answers' => [['questionId' => 1, 'text' => 'No']]],
+			]
+		);
+
+	}//end testAnUnchangedSourceSubmissionIsNotWrittenAgain()
+
+	/**
+	 * Run the source objects twice into the table target and assert the second
+	 * run skips each one on its origin hash and writes nothing.
+	 *
+	 * @param array<string,mixed>               $source  The synchronization's source keys.
+	 * @param array<string,array<string,mixed>> $objects The source objects by origin id.
+	 *
+	 * @return void
+	 */
+	private function assertAnUnchangedSourceObjectIsNotWrittenAgain(array $source, array $objects): void {
+		$service = $this->service();
+		$synchronization = array_merge($this->synchronization(), $source);
 
 		$contracts = [];
-		foreach ($rows as $originId => $row) {
-			$flowToken = new FlowToken(syncInputOriginal: $row);
-			$result = $service->synchronizeContract(['synchronizationId' => 'sync-tab', 'originId' => $originId], $flowToken, $synchronization, $row);
+		foreach ($objects as $originId => $object) {
+			$flowToken = new FlowToken(syncInputOriginal: $object);
+			$result = $service->synchronizeContract(['synchronizationId' => 'sync-tab', 'originId' => (string)$originId], $flowToken, $synchronization, $object);
 			$contracts[$originId] = $result['contract'];
 		}
 
-		$this->assertCount(2, $this->writes, 'the first run writes both rows');
+		$this->assertCount(count($objects), $this->writes, 'the first run writes every object');
 		$this->writes = [];
 		$this->saved = [];
 
-		foreach ($rows as $originId => $row) {
-			$flowToken = new FlowToken(syncInputOriginal: $row);
-			$result = $service->synchronizeContract($contracts[$originId], $flowToken, $synchronization, $row);
-			$this->assertSame('skip', $result['resultAction'], 'an unchanged row is skipped');
+		foreach ($objects as $originId => $object) {
+			$flowToken = new FlowToken(syncInputOriginal: $object);
+			$result = $service->synchronizeContract($contracts[$originId], $flowToken, $synchronization, $object);
+			$this->assertSame('skip', $result['resultAction'], 'an unchanged source object is skipped');
 			$this->assertNotEmpty($contracts[$originId]['originHash']);
-			$this->assertSame($contracts[$originId]['originHash'], $result['contract']['originHash'], 'the row hashes to the hash its contract holds');
+			$this->assertSame($contracts[$originId]['originHash'], $result['contract']['originHash'], 'it hashes to the hash its contract holds');
 		}
 
-		$this->assertSame([], $this->writes, 'no downstream write for an unchanged row');
-		$this->assertSame([], $this->saved, 'no contract is saved for an unchanged row');
+		$this->assertSame([], $this->writes, 'no downstream write for an unchanged source object');
+		$this->assertSame([], $this->saved, 'no contract is saved for an unchanged source object');
 
-	}//end testAnUnchangedSourceRowIsNotWrittenAgain()
+	}//end assertAnUnchangedSourceObjectIsNotWrittenAgain()
 
 }//end class
