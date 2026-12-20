@@ -61,24 +61,7 @@ final class CallServiceSourceReader implements SourceReader, SourceWriter {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function get(string $slug, string $endpoint, array $query=[]): array {
-		$source = $this->connectionStore->findSourceBySlug(slug: $slug);
-		if ($source instanceof ObjectEntity === false) {
-			return self::failed(error: sprintf('No source is configured under "%s".', $slug));
-		}
-
-		try {
-			$callLog = $this->callService->call(
-				source: $source,
-				endpoint: $endpoint,
-				method: 'GET',
-				config: ['query' => $query],
-				withholdBodies: true
-			);
-		} catch (Throwable $e) {
-			return self::failed(error: $e->getMessage());
-		}
-
-		return self::answer(data: $callLog->getObject());
+		return $this->call(slug: $slug, request: ['endpoint' => $endpoint, 'method' => 'GET', 'config' => ['query' => $query]]);
 	}//end get()
 
 	/**
@@ -94,22 +77,46 @@ final class CallServiceSourceReader implements SourceReader, SourceWriter {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
 	 */
 	public function send(string $slug, string $endpoint, string $method, array $body=[]): array {
-		$source = $this->connectionStore->findSourceBySlug(slug: $slug);
-		if ($source instanceof ObjectEntity === false) {
-			return self::failed(error: sprintf('No source is configured under "%s".', $slug));
-		}
-
 		$config = [];
 		if ($body !== []) {
 			$config['json'] = $body;
 		}
 
+		return $this->call(slug: $slug, request: ['endpoint' => $endpoint, 'method' => $method, 'config' => $config]);
+	}//end send()
+
+	/**
+	 * One call on the source a slug names, its bodies withheld from the call log.
+	 *
+	 * @param string                                                          $slug    The source slug.
+	 * @param array{endpoint: string, method: string, config: array<string, mixed>} $request The call.
+	 *
+	 * @return array{status: int, body: array<string, mixed>, retryAfter: int|null, error: string} The answer.
+	 */
+	private function call(string $slug, array $request): array {
+		$source = $this->connectionStore->findSourceBySlug(slug: $slug);
+		if ($source instanceof ObjectEntity === false) {
+			return self::failed(error: sprintf('No source is configured under "%s".', $slug));
+		}
+
+		return $this->attempt(source: $source, request: $request);
+	}//end call()
+
+	/**
+	 * Make the call; an exception becomes a failed answer.
+	 *
+	 * @param ObjectEntity                                                    $source  The source.
+	 * @param array{endpoint: string, method: string, config: array<string, mixed>} $request The call.
+	 *
+	 * @return array{status: int, body: array<string, mixed>, retryAfter: int|null, error: string} The answer.
+	 */
+	private function attempt(ObjectEntity $source, array $request): array {
 		try {
 			$callLog = $this->callService->call(
 				source: $source,
-				endpoint: $endpoint,
-				method: $method,
-				config: $config,
+				endpoint: $request['endpoint'],
+				method: $request['method'],
+				config: $request['config'],
 				withholdBodies: true
 			);
 		} catch (Throwable $e) {
@@ -117,7 +124,7 @@ final class CallServiceSourceReader implements SourceReader, SourceWriter {
 		}
 
 		return self::answer(data: $callLog->getObject());
-	}//end send()
+	}//end attempt()
 
 	/**
 	 * An answer for a call that was not made or did not finish.
@@ -141,27 +148,38 @@ final class CallServiceSourceReader implements SourceReader, SourceWriter {
 	 */
 	public static function answer(array $data): array {
 		$status = (int)($data['statusCode'] ?? 0);
-		$body   = ($data['response']['body'] ?? null);
-		if (is_string($body) === true) {
-			$body = json_decode($body, true);
-		}
-
-		if (is_array($body) === false) {
-			$body = [];
-		}
-
-		$error = '';
+		$error  = '';
 		if ($status < 200 || $status > 299) {
 			$error = sprintf('The source answered HTTP %d.', $status);
 		}
 
 		return [
 			'status'     => $status,
-			'body'       => $body,
+			'body'       => self::bodyOf(data: $data),
 			'retryAfter' => self::retryAfter(headers: (array)($data['response']['headers'] ?? [])),
 			'error'      => $error,
 		];
 	}//end answer()
+
+	/**
+	 * The decoded response body of a call log; [] when it holds no JSON object or list.
+	 *
+	 * @param array<string, mixed> $data The call log's object.
+	 *
+	 * @return array<mixed> The body.
+	 */
+	private static function bodyOf(array $data): array {
+		$body = ($data['response']['body'] ?? null);
+		if (is_string($body) === true) {
+			$body = json_decode($body, true);
+		}
+
+		if (is_array($body) === false) {
+			return [];
+		}
+
+		return $body;
+	}//end bodyOf()
 
 	/**
 	 * Seconds the source asked to wait, from a `Retry-After` header.

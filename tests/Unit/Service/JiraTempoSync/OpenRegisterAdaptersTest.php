@@ -169,6 +169,37 @@ class OpenRegisterAdaptersTest extends TestCase {
 	}//end testTheSourceReaderAnswersFailuresAsErrors()
 
 	/**
+	 * A read sends its query as GET; a send carries its body as JSON, or no config without one.
+	 *
+	 * @return void
+	 */
+	public function testTheSourceReaderShapesEachCall(): void {
+		$source = new ObjectEntity();
+		$store  = $this->createMock(originalClassName: ConnectionStoreInterface::class);
+		$store->method('findSourceBySlug')->willReturn($source);
+		$log = new ObjectEntity();
+		$log->setObject(['statusCode' => 201, 'response' => ['body' => '{"id":7}', 'headers' => ['Retry-After' => ['3']]]]);
+		$seen  = [];
+		$calls = $this->createMock(originalClassName: CallServiceInterface::class);
+		$calls->method('call')->willReturnCallback(
+			static function (...$args) use (&$seen, $log): ObjectEntity {
+				$seen[] = [$args[0], $args[1], $args[2], $args[3], $args[12]];
+				return $log;
+			}
+		);
+
+		$reader = new CallServiceSourceReader(connectionStore: $store, callService: $calls);
+		$answer = $reader->get(slug: 'jira-cloud', endpoint: '/rest/api/3/myself', query: ['a' => 1]);
+		$reader->send(slug: 'jira-cloud', endpoint: '/rest/webhooks/1.0/webhook', method: 'POST', body: ['name' => 'n']);
+		$reader->send(slug: 'jira-cloud', endpoint: '/rest/webhooks/1.0/webhook/9', method: 'DELETE');
+
+		self::assertSame(expected: ['status' => 201, 'body' => ['id' => 7], 'retryAfter' => 3, 'error' => ''], actual: $answer);
+		self::assertSame(expected: [$source, '/rest/api/3/myself', 'GET', ['query' => ['a' => 1]], true], actual: $seen[0]);
+		self::assertSame(expected: [$source, '/rest/webhooks/1.0/webhook', 'POST', ['json' => ['name' => 'n']], true], actual: $seen[1]);
+		self::assertSame(expected: [$source, '/rest/webhooks/1.0/webhook/9', 'DELETE', [], true], actual: $seen[2]);
+	}//end testTheSourceReaderShapesEachCall()
+
+	/**
 	 * A stored object.
 	 *
 	 * @param array<string, mixed> $fields Its fields.
