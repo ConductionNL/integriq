@@ -101,6 +101,7 @@ below is the cross-layer contract test
 - **WHEN** the step is appended to the trace buffer
 - **THEN** the persisted step's `input.headers.authorization` value is
   `***REDACTED***`
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testAnAuthenticationRuleStepRecordsTheAuthorizationHeaderRedacted` (phpunit); the authentication rule's trace step records `input.headers.authorization` as `***REDACTED***` and the bearer token appears nowhere in the steps
 
 #### Scenario: the call step's snapshot matches the call_log's redacted request/response byte-for-byte
 

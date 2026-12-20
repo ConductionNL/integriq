@@ -1511,7 +1511,7 @@ class EndpointServiceTest extends TestCase {
 			$service,
 			$endpoint,
 			$this->createMock(\OCP\IRequest::class),
-			['parameters' => [], 'headers' => [], 'path' => '/x', 'method' => 'GET', 'body' => ($options['body'] ?? [])],
+			['parameters' => [], 'headers' => ($options['headers'] ?? []), 'path' => '/x', 'method' => 'GET', 'body' => ($options['body'] ?? [])],
 			($options['timing'] ?? 'before'),
 			null,
 			new \OCA\Integriq\Service\Helper\FlowToken(),
@@ -1634,6 +1634,30 @@ class EndpointServiceTest extends TestCase {
 		$this->assertNotSame('in-secret', $step['input']['body']['password']);
 		$this->assertNotSame('out-secret', $step['output']['body']['password']);
 	}//end testProcessRulesSuccessStepIsRedacted()
+
+	/**
+	 * An authentication rule's step is recorded with the Authorization header of the request it
+	 * saw replaced by the redaction marker, never the credential itself.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-redacted-rule-step-snapshot-never-contains-a-plaintext-secret
+	 */
+	public function testAnAuthenticationRuleStepRecordsTheAuthorizationHeaderRedacted(): void {
+		$trace = new \OCA\Integriq\Service\Helper\ExecutionTraceContext(entryPoint: 'endpoint', entryPointId: 'endpoint-pipeline');
+
+		$this->runRulePipeline(
+			['r-1' => ['order' => 1, 'name' => 'auth', 'type' => 'authentication', 'timing' => 'before', 'configuration' => []]],
+			$this->createMock(RuleService::class),
+			['trace' => $trace, 'headers' => ['authorization' => 'Bearer plain-s3cret-token']]
+		);
+
+		$steps = $trace->getSteps();
+		$this->assertCount(1, $steps);
+		$this->assertSame('authentication', $steps[0]['output']['ruleType']);
+		$this->assertSame('***REDACTED***', $steps[0]['input']['headers']['authorization']);
+		$this->assertStringNotContainsString('plain-s3cret-token', (string)json_encode($steps));
+	}//end testAnAuthenticationRuleStepRecordsTheAuthorizationHeaderRedacted()
 
 	/**
 	 * A custom-rule service that records the uuid of every rule it runs and returns the data unchanged.
