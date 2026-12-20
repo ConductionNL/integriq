@@ -12,7 +12,7 @@
  *
  * @spec openspec/changes/office-document-intake-pane/specs/intake-channels/spec.md#requirement-a-word-or-excel-user-sends-the-open-document-to-intake-from-a-task-pane-req-odi-001
  */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
 	documentOutcomeOf,
 	DocumentPane,
@@ -287,5 +287,109 @@ describe('Office.js', () => {
 		expect(
 			OFFICE_JS_URL.startsWith('https://appsforoffice.microsoft.com/'),
 		).toBe(true)
+	})
+})
+
+describe('the pane, beyond the happy send', () => {
+	it('keeps a title the person already typed', () => {
+		const { pane, root } = makePane()
+		root.querySelector('.integriq-office-pane__title').value = 'Mijn titel'
+		pane.render()
+		expect(root.querySelector('.integriq-office-pane__title').value).toBe(
+			'Mijn titel',
+		)
+	})
+
+	it('reads an unreadable stored credential as none, and stores a new one as JSON', async () => {
+		const storage = fakeStorage(null)
+		storage.setItem(CREDENTIAL_KEY, '{broken')
+		const { pane } = makePane({ storage })
+		expect(pane.credential()).toBeNull()
+
+		await pane.storeCredential({
+			loginName: 'anna',
+			appPassword: 'secret',
+			server: 'x',
+		})
+		expect(JSON.parse(storage.getItem(CREDENTIAL_KEY))).toEqual({
+			loginName: 'anna',
+			appPassword: 'secret',
+		})
+	})
+
+	it('asks for a sign-in instead of sending without a credential', async () => {
+		const { pane, fetch, root } = makePane({ storage: fakeStorage(null) })
+		await pane.send()
+		expect(fetch).not.toHaveBeenCalled()
+		expect(
+			root.querySelector('.integriq-outlook-pane__actions').textContent,
+		).toBe('Sign in to Nextcloud')
+	})
+
+	it('says it failed when the server answers an error', async () => {
+		const { pane, root } = makePane({ answer: { status: 500, body: {} } })
+		await pane.send()
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe('Failed')
+	})
+
+	it('says it failed when the application cannot hand over the document', async () => {
+		const office = fakeOffice()
+		office.context.document.getFileAsync = (type, options, done) =>
+			done({ status: 'failed' })
+		const { pane, fetch, root } = makePane({ office })
+		await pane.send()
+		expect(fetch).not.toHaveBeenCalled()
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe('Failed')
+	})
+})
+
+describe('the pane bootstrap', () => {
+	afterEach(() => {
+		document.body.innerHTML = ''
+		delete window.Office
+		vi.resetModules()
+	})
+
+	it('renders once Office is ready', async () => {
+		const root = paneElement()
+		root.id = 'integriq-office-pane'
+		document.body.appendChild(root)
+		window.Office = { ...fakeOffice(), onReady: (done) => done() }
+
+		vi.resetModules()
+		await import('../../src/office/pane.js')
+
+		await vi.waitFor(() =>
+			expect(
+				root.querySelector('.integriq-outlook-pane__actions').textContent,
+			).not.toBe(''),
+		)
+		expect(root.querySelector('.integriq-office-pane__title').value).toBe(
+			'Aanvraag dakkapel',
+		)
+	})
+
+	it('says the application is not supported when Office.js does not load', async () => {
+		const root = paneElement()
+		root.id = 'integriq-office-pane'
+		document.body.appendChild(root)
+
+		vi.resetModules()
+		const { OFFICE_JS_URL } = await import('../../src/office/pane.js')
+		const script = [...document.head.querySelectorAll('script')].find(
+			(s) => s.src === OFFICE_JS_URL,
+		)
+		script.onerror()
+
+		await vi.waitFor(() =>
+			expect(
+				root.querySelector('.integriq-outlook-pane__status').textContent,
+			).toBe('Not supported'),
+		)
+		script.remove()
 	})
 })
