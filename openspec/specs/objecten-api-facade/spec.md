@@ -107,6 +107,7 @@ through `notificaties-api-connector` in the standard notification body.
 - GIVEN a configured `objecten` kanaal
 - WHEN a consumer creates an object
 - THEN a notification for that object is published on the kanaal
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenWriteTest.php::testAWriteIsAnnouncedOnTheObjectenKanaal` (phpunit); a consumer's create is announced exactly once on the objecten kanaal with actie create and kenmerk objectType of the object; ObjectenWiringTest::testACreateIsWrittenAsThePrincipalAndAnnounced pins the same through the controller
 
 #### Scenario: the audit trail records the token's principal
 - GIVEN a consumer writing with a configured token
