@@ -180,3 +180,13 @@ With `watchers` on (the default), every watcher of a synced issue whose account 
 - **GIVEN** an issue watched by two mapped accounts, one twice, and by an account outside the user map
 - **WHEN** the sync writes its case, and runs again
 - **THEN** the two users follow the case in Jira's order, the outside account follows nothing, and the second run stores no follow
+
+### Requirement: Tempo worklogs arrive by webhook (REQ-JTS-016)
+
+Tempo Cloud v4 offers webhook subscriptions, so Tempo MUST NOT stay a polled source once its subscriptions are registered. A delivery MUST be refused unread unless `Tempo-Signature` is the HMAC-SHA256 of its raw body followed by `Tempo-Timestamp`, under the subscription's broker-held shared secret. Only `worklog.created`, `worklog.updated` and `worklog.deleted` MUST be read, by event id at most once, and only the worklog id MUST be taken from the body.
+
+#### Scenario: A signed worklog delivery names its worklog
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (TempoWebhookTest)
+- **GIVEN** a `worklog.updated` delivery for worklog 38, signed over body and timestamp
+- **WHEN** integriq checks it
+- **THEN** it verifies and names worklog 38, and the same delivery with another timestamp, another secret or a plan event is not read
