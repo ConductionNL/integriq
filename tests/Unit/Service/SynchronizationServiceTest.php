@@ -2128,6 +2128,45 @@ HTML;
 	}//end testADryRunOfABase64InJsonFileAnswersTheFileBytes()
 
 	/**
+	 * A dry run of a JSON response that names only its file name (filenamePath, no
+	 * contentPath) answers the JSON document itself, base64 encoded, instead of a TypeError.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#requirement-base64-in-json-content-shall-continue-on-the-existing-string-path
+	 */
+	public function testADryRunOfAJsonResponseWithoutContentPathAnswersTheDocument(): void {
+		$document = ['document' => ['name' => 'besluit.pdf', 'size' => 12]];
+
+		$this->callService->method('call')->willReturnCallback(
+			static function () use ($document) {
+				$callLog = new \OCA\OpenRegister\Db\ObjectEntity();
+				$callLog->setObject(['response' => ['body' => json_encode($document), 'headers' => []]]);
+
+				return $callLog;
+			}
+		);
+
+		$method = new \ReflectionMethod(SynchronizationService::class, 'fetchFile');
+		$method->setAccessible(true);
+		$result = $method->invokeArgs(
+			$this->service,
+			[
+				new FileFetchRequest(
+					source: ['_transient' => true, 'uuid' => 'source-uuid', 'location' => ''],
+					config: ['write' => false, 'filenamePath' => 'document.name', 'sourceConfiguration' => []],
+					endpoint: '/attachment/1',
+					objectId: 'object-1',
+					ruleId: 0
+				),
+				new FileFetchItem(endpoint: '/attachment/1', objectId: 'object-1'),
+			]
+		);
+
+		$this->assertSame(base64_encode((string)json_encode($document)), $result);
+	}//end testADryRunOfAJsonResponseWithoutContentPathAnswersTheDocument()
+
+	/**
 	 * Shared observation record for the concurrent-fetch tests.
 	 *
 	 * @var array
