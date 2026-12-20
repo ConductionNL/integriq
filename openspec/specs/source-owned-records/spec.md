@@ -97,11 +97,13 @@ the whole set.
 - GIVEN a synchronisation with `markEnded` whose fetch is marked incomplete
 - WHEN the run finishes
 - THEN no end date is written, no object is flagged, and the run records that the policy was skipped and why
+- @e2e exclude covered by `tests/Unit/Service/Ownership/SourceOwnedRecordsGuardTest.php::testATruncatedPageEndsNobody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the ratio guard stops flagging too
 - GIVEN a synchronisation with `keepAndFlag` and a complete fetch that would affect more objects than the configured ratio allows
 - WHEN the run reaches the policy
 - THEN nothing is flagged, the run names the ratio it hit, and an override is still required to proceed
+- @e2e exclude covered by `tests/Unit/Service/Ownership/SourceOwnedRecordsGuardTest.php::testTheRatioGuardStopsFlaggingToo` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A local delete of a source-owned record is refused unless somebody says why (REQ-SOR-005)
 
