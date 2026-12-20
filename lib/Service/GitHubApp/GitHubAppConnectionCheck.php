@@ -84,13 +84,8 @@ final class GitHubAppConnectionCheck {
 	 * @throws GitHubAppCallFailed Naming the step that failed.
 	 */
 	private static function answers(GitHubAppApi $api, string $installationId): array {
-		$steps   = [
-			'app'          => static fn (): array => $api->asApp(path: '/app'),
-			'installation' => static fn (): array => $api->asApp(path: '/app/installations/'.$installationId),
-			'repositories' => static fn (): array => $api->asInstallation(path: '/installation/repositories?per_page=100'),
-		];
 		$answers = [];
-		foreach ($steps as $step => $call) {
+		foreach (self::steps(api: $api, installationId: $installationId) as $step => $call) {
 			try {
 				$answers[$step] = $call();
 			} catch (Throwable $failure) {
@@ -100,6 +95,22 @@ final class GitHubAppConnectionCheck {
 
 		return $answers;
 	}//end answers()
+
+	/**
+	 * The three calls, in order, by step name.
+	 *
+	 * @param GitHubAppApi $api            The calls.
+	 * @param string       $installationId The installation id.
+	 *
+	 * @return array<string, callable(): array<string, mixed>>
+	 */
+	private static function steps(GitHubAppApi $api, string $installationId): array {
+		return [
+			'app'          => static fn (): array => $api->asApp(path: '/app'),
+			'installation' => static fn (): array => $api->asApp(path: '/app/installations/'.$installationId),
+			'repositories' => static fn (): array => $api->asInstallation(path: '/installation/repositories?per_page=100'),
+		];
+	}//end steps()
 
 	/**
 	 * The successful answer.
@@ -112,20 +123,30 @@ final class GitHubAppConnectionCheck {
 	private function report(array $answers, bool $hasSecret): array {
 		$permissions = self::objectOf(value: $answers['installation']['permissions'] ?? []);
 		$events      = array_values(self::objectOf(value: $answers['installation']['events'] ?? []));
-		$names       = self::repositoryNames(repos: $answers['repositories']);
 
 		return [
 			'ok'              => true,
-			'app'             => ['slug' => (string) ($answers['app']['slug'] ?? ''), 'name' => (string) ($answers['app']['name'] ?? '')],
+			'app'             => self::appOf(app: $answers['app']),
 			'account'         => (string) ($answers['installation']['account']['login'] ?? ''),
 			'permissions'     => $permissions,
 			'events'          => $events,
-			'repositories'    => $names,
-			'repositoryCount' => (int) ($answers['repositories']['total_count'] ?? count($names)),
+			'repositories'    => self::repositoryNames(repos: $answers['repositories']),
+			'repositoryCount' => (int) ($answers['repositories']['total_count'] ?? 0),
 			'webhookSecret'   => $hasSecret,
 			'warnings'        => $this->permissions->warnings(granted: $permissions, events: $events),
 		];
 	}//end report()
+
+	/**
+	 * The App's slug and name.
+	 *
+	 * @param array<string, mixed> $app The `GET /app` answer.
+	 *
+	 * @return array{slug: string, name: string}
+	 */
+	private static function appOf(array $app): array {
+		return ['slug' => (string) ($app['slug'] ?? ''), 'name' => (string) ($app['name'] ?? '')];
+	}//end appOf()
 
 	/**
 	 * The full names of the listed repositories.
