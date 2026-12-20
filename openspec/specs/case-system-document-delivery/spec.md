@@ -30,6 +30,7 @@ For a filinq `caseSystemDelivery` or a redacted `externalDocument` in `ready_for
 - GIVEN humaniq generated a letter that filinq stored and queued for the Open Zaak source with a `zaakUrl`
 - WHEN the push runs
 - THEN an EnkelvoudigInformatieObject with the letter exists, related to that case, and the delivery reads `written_back` with the informatieobject URL
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationZgwDocumentPushTest.php::testALetterLandsInTheCaseFileAndTheDeliveryIsWrittenBack` (phpunit); the push creates the EnkelvoudigInformatieObject with the letter's name, format and both bestandsdelen, relates it to the zaak through zaakinformatieobjecten, and saves the delivery written_back with the informatieobject URL as resultExternalId
 
 #### Scenario: a redacted copy finds its case by identificatie
 - GIVEN a redacted `externalDocument` in `ready_for_writeback` whose `zaakIdentificatie` names one case in Open Zaak, and one whose identificatie names no case
