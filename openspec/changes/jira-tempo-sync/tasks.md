@@ -27,7 +27,9 @@
   - Still open in 3.1: the Newman dry run and real run against recorded fixtures, and the humaniq TimeEntry schema slug check on a live stack (default `humaniq`/`timeEntry`, configurable).
 - [x] 3.1b Leave in the sync: coalesce over the person's whole year (REQ-JTS-006), so for each person with a changed leave booking read `/worklogs/user/{accountId}` for that year and upsert `TempoLeaveMapper::requests()`. Verify: PHPUnit.
   - `LeaveSync` after the worklog read; the worklog cursor waits until every year read is complete. Target `humaniq`/`leaveRequest` (configurable as `leaveRequests`). A range that a removed booking shortened at its start gets a new id; the old range is left for the reconcile (3.2). A range across New Year is coalesced per year. Verified: `LeaveSyncTest`, `JiraTempoSyncRunTest::testAFailedLeaveReadKeepsTheWorklogCursor`.
-- [ ] 3.2 Weekly reconcile: `removed-in-jira` status, never a hard delete. Verify: PHPUnit.
+- [x] 3.2 Weekly reconcile: `removed-in-jira` status, never a hard delete. Verify: PHPUnit.
+  - `JiraReconcileJob` (weekly) runs `JiraReconcile`: probes Jira, lists every issue id of the configured projects (`project in (...)`, no unbounded JQL), and sets the case field `trackerStatus` to `removed-in-jira` on a synced case of those projects whose issue is not listed; nothing else on the case changes. It marks nothing when the probe fails, the listing is incomplete, no projects are configured, or Jira lists nothing while cases exist; a dry run counts only. Cases come from `CaseIndex` (OpenRegister, by case type). Verified: `JiraReconcileTest`.
+  - Not yet: worklogs Tempo no longer returns (D5's TimeEntry half), and leave ranges a removed booking left behind.
 - [ ] 3.3 Backfill from 24 Aug 2026 (the dump's end) on first enable. Verify: Newman with a cursor of 2026-08-24.
 
 ## 4. Close out

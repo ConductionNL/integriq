@@ -78,7 +78,7 @@ Each run first checks the Jira credential, then reads the issues changed since t
 
 Check the counts in the Nextcloud log (`jira-tempo-sync.run`: created, updated, unchanged and failed per read; never values). When they look right, set `dryRun` to `false`.
 
-The sync never deletes anything in Nextcloud. An issue that disappears from Jira keeps its case; a weekly check that marks such a case *removed in Jira* is still to come.
+The sync never deletes anything in Nextcloud. Once a week a second job lists every issue of the configured `projects` and gives the case of an issue that is gone from Jira the tracker status *removed in Jira*; the case keeps everything else. It only runs with `projects` set, and it marks nothing when the Jira credential is refused or Jira lists no issue at all.
 
 ## 5. Switch off once Jira is dropped
 

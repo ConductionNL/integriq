@@ -1,0 +1,93 @@
+<?php
+
+/**
+ * Integriq Jira reconcile job.
+ *
+ * Once a week, gives the synced cases whose Jira issue is gone the tracker status
+ * `removed-in-jira`, never deleting them (design D5). Does nothing until the sync
+ * is enabled and only counts while `dryRun` is on.
+ *
+ * @category Cron
+ * @package  OCA\Integriq\BackgroundJob
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @link https://conduction.nl
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\BackgroundJob;
+
+use OCA\Integriq\Service\JiraTempoSync\JiraReconcile;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\BackgroundJob\TimedJob;
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * Runs the Jira reconcile once a week, one run at a time.
+ *
+ * @psalm-api
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+ */
+class JiraReconcileJob extends TimedJob {
+
+	/**
+	 * Interval in seconds (one week).
+	 *
+	 * @var integer
+	 */
+	public const INTERVAL = 604800;
+
+	/**
+	 * JiraReconcileJob constructor.
+	 *
+	 * @param ITimeFactory    $time      Time factory for job scheduling.
+	 * @param JiraReconcile   $reconcile The reconcile.
+	 * @param LoggerInterface $logger    Logger for a failed run.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function __construct(
+		ITimeFactory $time,
+		private readonly JiraReconcile $reconcile,
+		private readonly LoggerInterface $logger,
+	) {
+		parent::__construct(time: $time);
+
+		$this->setInterval(seconds: self::INTERVAL);
+
+		// One reconcile at a time.
+		$this->setAllowParallelRuns(allow: false);
+
+	}//end __construct()
+
+	/**
+	 * Reconcile once; a failure is logged, never rethrown into cron.
+	 *
+	 * @param mixed $argument Task arguments (not used).
+	 *
+	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function run(mixed $argument): void {
+		try {
+			$this->reconcile->run();
+		} catch (Throwable $e) {
+			$this->logger->error('jira-tempo-sync.reconcile.failed', ['exception' => get_class($e)]);
+		}
+
+	}//end run()
+}//end class
