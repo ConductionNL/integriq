@@ -132,6 +132,7 @@ even when translation fails internally (logged, never a 500).
 - GIVEN a `POST /api/rod/retour` request with a missing or invalid signature header
 - WHEN received
 - THEN HTTP 401 SHALL be returned and no `rod_message` record SHALL be created or updated
+- @e2e exclude covered by `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAnUnverifiedDeliveryIsTheGatesAnswer` (phpunit); data set for this receiver: the signature gate's 401 is the answer and the service that writes the message record is never called
 
 #### Scenario: a verified retour always acknowledges receipt
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message

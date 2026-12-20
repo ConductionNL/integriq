@@ -107,6 +107,7 @@ translation fails internally.
 - GIVEN a `POST /api/oso/import` request with a missing or invalid signature header
 - WHEN received
 - THEN HTTP 401 SHALL be returned and no `oso_message` record SHALL be created
+- @e2e exclude covered by `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAnUnverifiedDeliveryIsTheGatesAnswer` (phpunit); data set 'oso import': the signature gate's 401 is the answer and receiveImport() is never called
 
 #### Scenario: a verified import request always acknowledges receipt
 - GIVEN a correctly signed but unparseable import body
