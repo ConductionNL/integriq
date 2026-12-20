@@ -89,3 +89,24 @@ A Jira issue MUST become a case of the `conduction-issues` Issue case type, with
 - **GIVEN** Jira bug `WOO-589` with priority Highest, in status category "indeterminate"
 - **WHEN** it is mapped
 - **THEN** the case has `externeSleutel` `WOO-589`, type `bug`, priority `kritiek` and tracker status `in behandeling`
+
+### Requirement: The sync is driven by Jira webhooks (REQ-JTS-008)
+
+The Jira synchronisation MUST be event-driven: integriq MUST register a Jira Cloud admin webhook with the brokered admin token (`POST /rest/webhooks/1.0/webhook`) for the issue, comment, worklog, issue-link and project events, with a JQL filter on the enabled projects and a secret held in the credential broker, and MUST unregister it when the source is switched off. Every delivery MUST carry a valid HMAC-SHA256 signature over its raw body under that secret (`X-Hub-Signature: sha256=<hex>`), or it MUST be refused unread. A delivery MUST be handled at most once per `X-Atlassian-Webhook-Identifier`. A delivery MUST only name what changed: the sync MUST read the issue again through the API and map it as REQ-JTS-004 and REQ-JTS-007 describe, so a forged or stale body never becomes data. An issue deleted in Jira MUST get the status `removed-in-jira`, never a hard delete. Polling MUST remain only as a safety net: the first backfill and one reconcile pass, nightly or on demand. Tempo MUST use webhook subscriptions when Tempo's v4 API offers them; otherwise Tempo MUST be the one polled source, by `updatedFrom` every 15 minutes, documented as the exception.
+
+#### Scenario: A signed delivery updates its case
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (JiraWebhookTest) and Newman with recorded deliveries
+- **GIVEN** the `jira-cloud` source is enabled and its webhook is registered
+- **WHEN** Jira delivers `jira:issue_updated` for issue 10001 with a valid signature
+- **THEN** integriq reads issue 10001 through the API and updates its case
+
+#### Scenario: An unsigned or forged delivery is refused
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (JiraWebhookTest)
+- **WHEN** a delivery arrives without a signature, or with one made under another secret
+- **THEN** it is refused and nothing is read or written
+
+#### Scenario: A retried delivery is handled once
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (JiraWebhookTest)
+- **GIVEN** a delivery with identifier `d-1` was handled
+- **WHEN** Jira delivers `d-1` again
+- **THEN** it is acknowledged and nothing is read or written
