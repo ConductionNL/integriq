@@ -50,6 +50,13 @@ final class CrmObjects {
 	private array $seen = ['organisations' => [], 'unmatched' => []];
 
 	/**
+	 * The build in progress: the lookups, the comments, the SLA policy id and the lead mapping.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $pass = [];
+
+	/**
 	 * Set up a run.
 	 *
 	 * @param array<string, string>                            $userMap   Atlassian account id => uid slug.
@@ -68,65 +75,24 @@ final class CrmObjects {
 	/**
 	 * The payloads of the changed CRM issues.
 	 *
-	 * @param array<int, array<string, mixed>>             $issues     The changed issues of AQ, BEHEER and BKISS.
-	 * @param array<int, array<string, mixed>>             $lookups    The projects' Sales Kanaal and Epic issues.
-	 * @param array<string, array<int, array<string, mixed>>> $comments Jira key => its comments, oldest first.
-	 * @param string                                       $migratedAt When the run started, ISO 8601.
+	 * @param array<string, mixed> $read       `issues` (the changed issues of AQ, BEHEER and BKISS), `lookups` (the
+	 *                                         projects' Sales Kanaal and Epic issues) and `comments` (Jira key => its
+	 *                                         comments, oldest first).
+	 * @param string               $migratedAt When the run started, ISO 8601.
 	 *
 	 * @return array<string, mixed> `slaPolicy`, `leads`, `tickets` and counts (never values).
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function build(array $issues, array $lookups, array $comments, string $migratedAt): array {
-		$crm      = new CrmPayloads();
-		$sla      = $crm->slaPolicy(migratedAt: $migratedAt);
-		$channels = $this->titlesOf(issues: $lookups, type: 'Sales Kanaal', project: self::LEAD_PROJECT);
-		$leads    = new CrmLeadPayload(
-			pipeline: $this->pipelines['sales'],
-			channels: $channels,
-			epics: $this->titlesOf(issues: $lookups, type: 'Epic', project: self::LEAD_PROJECT),
-			userMap: $this->userMap,
-			assignees: $this->assignees
-		);
+	public function build(array $read, string $migratedAt): array {
+		$sla        = (new CrmPayloads())->slaPolicy(migratedAt: $migratedAt);
+		$this->pass = ['lookups' => (array)($read['lookups'] ?? []), 'comments' => (array)($read['comments'] ?? [])];
+		$this->pass += ['slaId' => (string)$sla['@self']['id'], 'leads' => $this->leadPayload()];
 
 		$out = ['slaPolicy' => $sla, 'leads' => [], 'tickets' => [], 'sourceCounts' => [], 'scrubFindings' => []];
-		foreach ($issues as $issue) {
-			$key     = (string)($issue['key'] ?? '');
-			$project = $this->projectOf(key: $key);
-			$type    = trim((string)($issue['fields']['issuetype']['name'] ?? ''));
-			$out['sourceCounts'][$project . ':' . $type] = (($out['sourceCounts'][$project . ':' . $type] ?? 0) + 1);
-			$kind = $this->kindOf(project: $project, type: $type);
-			if ($kind === null) {
-				continue;
-			}
-
-			$prepared = (new CrmText(userMap: $this->userMap))->prepare(issue: $issue, comments: ($comments[$key] ?? []));
-			foreach ($prepared['findings'] as $finding => $count) {
-				$out['scrubFindings'][$finding] = (($out['scrubFindings'][$finding] ?? 0) + $count);
-			}
-
-			$organisation = $this->organisationFor(issue: $issue);
-			if ($kind === 'lead') {
-				$out['leads'][] = $leads->payload(issue: $issue, prepared: $prepared + ['organisation' => $organisation]);
-				continue;
-			}
-
-			$tickets = new CrmTicketPayload(
-				pipeline: $this->pipelines['service'],
-				epics: $this->titlesOf(issues: $lookups, type: 'Epic', project: $project),
-				userMap: $this->userMap,
-				assignees: $this->assignees
-			);
-			$slaId   = null;
-			if ($project === CrmPayloads::SLA_PROJECT) {
-				$slaId = (string)$sla['@self']['id'];
-			}
-
-			$out['tickets'][] = $tickets->payload(
-				issue: $issue,
-				prepared: $prepared + ['project' => $project, 'organisation' => $organisation, 'slaPolicy' => $slaId]
-			);
-		}//end foreach
+		foreach ((array)($read['issues'] ?? []) as $issue) {
+			$out = $this->add(out: $out, issue: $issue);
+		}
 
 		ksort($out['sourceCounts'], SORT_STRING);
 		$out['organisations']     = count($this->seen['organisations']);
@@ -135,6 +101,104 @@ final class CrmObjects {
 
 		return $out;
 	}//end build()
+
+	/**
+	 * The lead mapping of this build, with the AQ channels and epics.
+	 *
+	 * @return CrmLeadPayload The mapping.
+	 */
+	private function leadPayload(): CrmLeadPayload {
+		return new CrmLeadPayload(
+			pipeline: $this->pipelines['sales'],
+			channels: $this->titlesOf(type: 'Sales Kanaal', project: self::LEAD_PROJECT),
+			epics: $this->titlesOf(type: 'Epic', project: self::LEAD_PROJECT),
+			userMap: $this->userMap,
+			assignees: $this->assignees
+		);
+	}//end leadPayload()
+
+	/**
+	 * Count one issue and, when it is a lead or a ticket, add its payload.
+	 *
+	 * @param array<string, mixed> $out   The build so far.
+	 * @param array<string, mixed> $issue The issue.
+	 *
+	 * @return array<string, mixed> The build with the issue.
+	 */
+	private function add(array $out, array $issue): array {
+		$key     = (string)($issue['key'] ?? '');
+		$project = $this->projectOf(key: $key);
+		$type    = trim((string)($issue['fields']['issuetype']['name'] ?? ''));
+		$out['sourceCounts'][$project . ':' . $type] = (($out['sourceCounts'][$project . ':' . $type] ?? 0) + 1);
+		$kind = $this->kindOf(project: $project, type: $type);
+		if ($kind === null) {
+			return $out;
+		}
+
+		return $this->addObject(out: $out, at: ['issue' => $issue, 'key' => $key, 'project' => $project, 'kind' => $kind]);
+	}//end add()
+
+	/**
+	 * Add the payload of a lead or ticket issue, and its scrub findings.
+	 *
+	 * @param array<string, mixed> $out The build so far.
+	 * @param array<string, mixed> $at  The `issue`, its `key`, `project` and `kind` (lead or ticket).
+	 *
+	 * @return array<string, mixed> The build with the payload.
+	 */
+	private function addObject(array $out, array $at): array {
+		$issue    = $at['issue'];
+		$prepared = (new CrmText(userMap: $this->userMap))->prepare(issue: $issue, comments: ($this->pass['comments'][$at['key']] ?? []));
+		$out['scrubFindings'] = self::summed(counts: $out['scrubFindings'], more: $prepared['findings']);
+		$organisation         = $this->organisationFor(issue: $issue);
+		if ($at['kind'] === 'lead') {
+			$out['leads'][] = $this->pass['leads']->payload(issue: $issue, prepared: $prepared + ['organisation' => $organisation]);
+			return $out;
+		}
+
+		$out['tickets'][] = $this->ticket(issue: $issue, prepared: $prepared + ['project' => $at['project'], 'organisation' => $organisation]);
+		return $out;
+	}//end addObject()
+
+	/**
+	 * The ticket payload of a BEHEER or BKISS issue; BEHEER tickets carry the SLA policy.
+	 *
+	 * @param array<string, mixed> $issue    The issue.
+	 * @param array<string, mixed> $prepared The scrubbed text, authors, organisation and `project`.
+	 *
+	 * @return array<string, mixed> The ticket.
+	 */
+	private function ticket(array $issue, array $prepared): array {
+		$project = (string)$prepared['project'];
+		$tickets = new CrmTicketPayload(
+			pipeline: $this->pipelines['service'],
+			epics: $this->titlesOf(type: 'Epic', project: $project),
+			userMap: $this->userMap,
+			assignees: $this->assignees
+		);
+		$slaId   = null;
+		if ($project === CrmPayloads::SLA_PROJECT) {
+			$slaId = $this->pass['slaId'];
+		}
+
+		return $tickets->payload(issue: $issue, prepared: $prepared + ['slaPolicy' => $slaId]);
+	}//end ticket()
+
+	/**
+	 * Add counts per name.
+	 *
+	 * @param array<string, int> $counts The counts so far.
+	 * @param array<string, int> $more   The counts to add.
+	 *
+	 * @return array<string, int> The sums.
+	 */
+	private static function summed(array $counts, array $more): array {
+		foreach ($more as $name => $count) {
+			$counts[$name] = (($counts[$name] ?? 0) + $count);
+		}
+
+		return $counts;
+	}//end summed()
 
 	/**
 	 * Lead, ticket or null (counted only) for a project and issue type.
@@ -159,16 +223,15 @@ final class CrmObjects {
 	/**
 	 * Key => title of one project's issues of one type.
 	 *
-	 * @param array<int, array<string, mixed>> $issues  The issues.
-	 * @param string                           $type    The issue type.
-	 * @param string                           $project The Jira project key.
+	 * @param string $type    The issue type.
+	 * @param string $project The Jira project key.
 	 *
-	 * @return array<string, string> The titles.
+	 * @return array<string, string> The titles, from this build's lookups.
 	 */
-	private function titlesOf(array $issues, string $type, string $project): array {
+	private function titlesOf(string $type, string $project): array {
 		$values = new CrmValues();
 		$titles = [];
-		foreach ($issues as $issue) {
+		foreach ($this->pass['lookups'] as $issue) {
 			$key = (string)($issue['key'] ?? '');
 			if ($this->projectOf(key: $key) !== $project || trim((string)($issue['fields']['issuetype']['name'] ?? '')) !== $type) {
 				continue;

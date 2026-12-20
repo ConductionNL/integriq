@@ -147,7 +147,7 @@ final class CrmSync {
 			assignees: ($run['assignees'] ?? null)
 		);
 
-		return $objects->build(issues: $sources['issues'], lookups: $sources['lookups'], comments: $sources['comments'], migratedAt: gmdate('c'));
+		return $objects->build(read: array_intersect_key($sources, ['issues' => true, 'lookups' => true, 'comments' => true]), migratedAt: gmdate('c'));
 	}//end build()
 
 	/**

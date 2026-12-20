@@ -53,7 +53,8 @@ class CrmObjectsTest extends TestCase {
 			array_filter($fixture['issues'], fn (array $issue): bool => in_array($issue['fields']['issuetype']['name'], ['Epic', 'Sales Kanaal'], true))
 		);
 
-		$built = $objects->build(issues: $fixture['issues'], lookups: $lookups, comments: $fixture['comments'], migratedAt: '2026-12-20T12:00:00+00:00');
+		$read  = ['issues' => $fixture['issues'], 'lookups' => $lookups, 'comments' => $fixture['comments']];
+		$built = $objects->build(read: $read, migratedAt: '2026-12-20T12:00:00+00:00');
 
 		self::assertSame(expected: $expected['slaPolicy'], actual: $built['slaPolicy']);
 		self::assertSame(expected: $expected['leads'], actual: $built['leads']);
