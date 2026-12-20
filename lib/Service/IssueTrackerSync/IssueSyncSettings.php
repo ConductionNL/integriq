@@ -45,6 +45,7 @@ final class IssueSyncSettings {
 		'register',
 		'schema',
 		'propertyDefinitions',
+		'privateOwner',
 	];
 
 	/**

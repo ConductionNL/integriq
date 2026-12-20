@@ -175,6 +175,24 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	}//end comment()
 
 	/**
+	 * Create an issue with `POST /repos/{owner}/{repo}/issues`.
+	 *
+	 * @param string               $repository The repository, owner/name.
+	 * @param array<string, mixed> $fields     GitHub's field names: title, body, labels.
+	 *
+	 * @return TrackerIssue The created issue.
+	 *
+	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 *
+	 * @spec openspec/changes/case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function create(string $repository, array $fields): TrackerIssue {
+		$row = $this->pager->send(url: $this->repoUrl(repository: $repository).'/issues', request: ['method' => 'POST', 'json' => $fields]);
+
+		return $this->mapper->toIssue(repository: $repository, row: $row);
+	}//end create()
+
+	/**
 	 * The API URL of one issue.
 	 *
 	 * @param array{repository: string, number: int} $issue The issue.

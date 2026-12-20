@@ -5583,7 +5583,13 @@ OC.L10N.register(
         "The App could not be saved.": "De App kon niet worden opgeslagen.",
         "The GitHub App is created and installed.": "De GitHub App is aangemaakt en geïnstalleerd.",
         "The GitHub App is installed, but the connection test failed. Run the test below to see which step.": "De GitHub App is geïnstalleerd, maar de verbindingstest is mislukt. Voer de test hieronder uit om te zien bij welke stap.",
-        "Continue to GitHub": "Doorgaan naar GitHub"
+        "Continue to GitHub": "Doorgaan naar GitHub",
+        "Kind of name": "Soort naam",
+        "Outbound Denylist Entry": "Vermelding op de uitgaande blokkeerlijst",
+        "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.": "De naam van de klant of persoon zoals die in een tekst kan staan; gevonden als heel woord, ongeacht hoofdletters, met willekeurige witruimte tussen de woorden.",
+        "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.": "Of de controle op deze naam let; een inactieve vermelding blijft bewaard, maar houdt een publicatie niet meer tegen.",
+        "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].": "Of de naam een klant (organisatie) of een persoon is; dit wordt het type in [REDACTED:<type>].",
+        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Waarom de naam op de lijst staat, voor de beheerders die de lijst bijhouden; wordt nooit buiten de omgeving getoond."
     },
     "nplurals=2; plural=(n != 1);"
 )

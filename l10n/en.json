@@ -5457,7 +5457,13 @@
         "The App could not be saved.": "The App could not be saved.",
         "The GitHub App is created and installed.": "The GitHub App is created and installed.",
         "The GitHub App is installed, but the connection test failed. Run the test below to see which step.": "The GitHub App is installed, but the connection test failed. Run the test below to see which step.",
-        "Continue to GitHub": "Continue to GitHub"
+        "Continue to GitHub": "Continue to GitHub",
+        "Kind of name": "Kind of name",
+        "Outbound Denylist Entry": "Outbound Denylist Entry",
+        "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.": "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words.",
+        "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.": "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish.",
+        "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].": "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>].",
+        "Why the name is on the list, for the administrators who maintain it; never shown outside the instance.": "Why the name is on the list, for the administrators who maintain it; never shown outside the instance."
     },
     "plurals": {}
 }
