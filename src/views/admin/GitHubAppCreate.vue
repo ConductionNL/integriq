@@ -124,8 +124,8 @@ import {
 	NcTextField,
 } from '@nextcloud/vue'
 import {
-	loadConnection,
 	emptyManualApp,
+	loadConnection,
 	resultBanner,
 	saveManual,
 	startCreation,
@@ -169,6 +169,7 @@ export default {
 		},
 	},
 
+	/** @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005 */
 	async mounted() {
 		try {
 			this.applyConnection(await loadConnection())

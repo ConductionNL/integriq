@@ -29,6 +29,7 @@ use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifest;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestFlow;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestNonce;
+use OCA\Integriq\Service\GitHubApp\GitHubAppManifestSteps;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestUrls;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManualApp;
 use OCA\Integriq\Service\GitHubApp\GitHubAppOwner;
@@ -294,14 +295,14 @@ final class GitHubAppManifestFlowTest extends TestCase {
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
 
-		return new GitHubAppManifestFlow(
+		return new GitHubAppManifestFlow(steps: new GitHubAppManifestSteps(
 			urls: $urls,
 			config: $this->config(),
 			container: $container,
 			nonces: $this->nonce(),
 			connection: new GitHubAppConnection(check: new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $container))),
 			http: $http
-		);
+		));
 	}//end flow()
 
 	/**
