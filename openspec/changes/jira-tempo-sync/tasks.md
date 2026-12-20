@@ -62,6 +62,7 @@
 ## 4. Close out
 
 - [ ] 4.1 Docs: `docs/` "Keep Nextcloud in sync with Jira and Tempo" (tokens, broker registration through the UI and `POST /apps/openregister/api/credentials` with `allowedApps` integriq, enabling, dry run, switching off). Verify: docs build.
+  - 20 Dec: the page `docs/administrators/sources/jira-tempo.md` covers all five and is linked from `docs/SUMMARY.md` (it was not listed). Left: the docs build (`documentation.yml` runs on main only).
   - First version at `docs/administrators/sources/jira-tempo.md` (sources, credentials, probe, switching off). Finish the dry-run and job steps once 3.1 names the synchronisations.
 - [ ] 4.2 A local run against fixtures converges with ids from the Python importer. Verify: compare ids with `python3 -m importer` output on the same fixtures.
 - [ ] 4.3 Archive. Verify: `openspec validate jira-tempo-sync --strict`.
