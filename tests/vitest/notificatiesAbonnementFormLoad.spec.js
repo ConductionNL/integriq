@@ -221,4 +221,33 @@ describe('NotificatiesAbonnementForm pickers', () => {
 		})
 		expect(wrapper.emitted('saved')).toBeUndefined()
 	})
+
+	it('the text fields write the model, Save checks the form and Cancel or closing the dialog closes it', async () => {
+		const wrapper = mountForm({ open: true, abonnement: null })
+		await flushPromises()
+
+		const [name, header, scheme] = wrapper.findAllComponents({
+			name: 'NcTextField',
+		})
+		name.vm.$emit('update:modelValue', 'Besluiten')
+		header.vm.$emit('update:modelValue', 'X-Secret')
+		scheme.vm.$emit('update:modelValue', 'Bearer ')
+		expect(wrapper.vm.model).toMatchObject({
+			name: 'Besluiten',
+			authHeaderName: 'X-Secret',
+			authScheme: 'Bearer ',
+		})
+
+		const [save, cancel] = wrapper.findAllComponents({ name: 'NcButton' })
+		save.vm.$emit('click')
+		await flushPromises()
+		expect(wrapper.vm.errors).toEqual({
+			kanalen: 'At least one kanaal is required',
+		})
+		expect(wrapper.emitted('close')).toBeUndefined()
+
+		cancel.vm.$emit('click')
+		wrapper.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
+		expect(wrapper.emitted('close')).toHaveLength(2)
+	})
 })
