@@ -599,6 +599,7 @@ would be the regression this requirement exists to prevent.
 - **WHEN** the step's `onError` policy is `continue`
 - **THEN** the failing item carries the error record and the succeeding item
   keeps its response, exactly as it did when the node looped
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testASecondItemsFailureLeavesTheFirstItsResponse` (phpunit); under continue the second item carries the 502 error record and the first keeps its 200 response
 
 #### Scenario: an out-of-bounds endpoint on a later item prevents every call
 
@@ -740,6 +741,7 @@ OpenRegister's flows by uuid.
 - WHEN an approver approves it
 - THEN the answer is 410 and the request stays pending and unchanged
 - AND when the approver rejects it, the old flow_run is stopped
+- @e2e exclude covered by `tests/Unit/Controller/ApprovalsControllerTest.php::testApproveRetiredFlowRunIsGone` (410, completeApproval never called), `::testRejectFlowStopsFlowRun` and `tests/Unit/Service/RetiredFlowRunCloserTest.php::testTheFlowRunIsClosedWithTheMatchingStatus` (the old flow_run is saved as stopped) (phpunit)
 
 ### Requirement: Integriq MUST contribute a node for every step type it retires
 
@@ -752,12 +754,14 @@ happen.
 - GIVEN the former step vocabulary call, mapping, synchronization, event, approval, branch
 - WHEN the flow node registry is enumerated with Integriq enabled
 - THEN each type resolves to a registered node
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testEveryLegacyTypeHasANode` (each of the six types maps to a node id) and `tests/Unit/Flow/FlowNodeListenerTest.php::testEveryNodeAppearsInThePalette` (the five openconnector ids are registered; openregister.switch is the engine's own) (phpunit)
 
 #### Scenario: An approval step pauses and resumes
 - GIVEN a migrated flow whose approval node awaits a signal
 - WHEN the request is approved
 - THEN the run resumes on the approve edge
 - AND when it is rejected the run takes the reject edge
+- @e2e exclude covered by `tests/Unit/Flow/ApprovalRequestNodeTest.php::testFirstPassOpensRequestAndSuspends`, `::testApprovedSignalResumesWithDecisionOnItems` and `::testRejectedSignalRoutesByDefault` (phpunit); the node pauses, continues on approval, and on rejection writes the decision the author's reject edge routes on
 
 ### Requirement: The migration MUST preserve branch targets
 
@@ -794,6 +798,7 @@ path, where the item has no counterpart.
 - WHEN the flow is translated
 - THEN the switch exit's condition reads `json.response.status`
 - AND it holds on the engine's item for exactly the responses it held for in the runner
+- @e2e exclude covered by `tests/Unit/Service/FlowStepsToGraphTranslatorTest.php::testBranchTargetsSurviveTranslation` (the switch exit reads json.response.status) and `tests/Unit/Service/FlowTokenConditionTranslatorTest.php::testTheTranslatedConditionAgreesWithTheRunner` (holds for 404, not 200, on both) (phpunit)
 
 #### Scenario: A condition after a mapping reads the record
 - GIVEN a branch after a mapping step whose condition reads `syncInputAmended.urgent`

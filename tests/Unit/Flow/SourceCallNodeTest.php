@@ -727,6 +727,48 @@ class SourceCallNodeTest extends TestCase {
 	}//end testContinuePolicyDistinguishesFailedAndSucceededItems()
 
 	/**
+	 * When the SECOND of two concurrent calls fails under `continue`, the first
+	 * item keeps its own response and only the second carries the error.
+	 *
+	 * @spec openspec/specs/flow-orchestration/spec.md#scenario-one-items-failure-leaves-the-others-their-results
+	 *
+	 * @return void
+	 */
+	public function testASecondItemsFailureLeavesTheFirstItsResponse(): void {
+		$this->givenSource();
+		$this->givenOwner();
+
+		$responses = [
+			$this->promisedLog(statusCode: 200, body: '{"status":"ok"}'),
+			$this->promisedLog(statusCode: 502, body: '{"error":"bad gateway"}', statusMessage: 'Bad Gateway'),
+		];
+
+		$this->callService->method('callAsync')->willReturnCallback(
+			static function () use (&$responses) {
+				return array_shift($responses);
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['n' => 1]], ['json' => ['n' => 2]]],
+			array_merge($this->config(), ['onError' => 'continue']),
+			$this->context()
+		));
+
+		$this->assertCount(2, $out);
+
+		$this->assertArrayNotHasKey(FlowNodeSupport::ERROR_KEY, $out[0]['json']);
+		$this->assertSame(200, $out[0]['json']['echo']['status']);
+		$this->assertSame(1, $out[0]['json']['n']);
+
+		$failed = $out[1]['json'][FlowNodeSupport::ERROR_KEY];
+		$this->assertSame(502, $failed['status']);
+		$this->assertArrayNotHasKey('echo', $out[1]['json']);
+		$this->assertSame(2, $out[1]['json']['n']);
+
+	}//end testASecondItemsFailureLeavesTheFirstItsResponse()
+
+	/**
 	 * A status the author opted into is a success the item can branch on.
 	 *
 	 * @return void
