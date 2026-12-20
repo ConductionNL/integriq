@@ -444,6 +444,7 @@ ordering/condition/short-circuit contract.
   (`traceId` not minted — e.g. a code path that predates this change)
 - **WHEN** `processRules()` runs
 - **THEN** behaviour is byte-for-byte identical to REQ-RULE-001's existing
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesWithoutTraceRunsUnaffected` (phpunit); processRules() with a null ExecutionTraceContext runs the custom rule to completion and returns its body unchanged; processRules holds no trace writer, so nothing is buffered or persisted
   scenarios — no step is buffered, no `execution_trace` write occurs
 
 #### Notes

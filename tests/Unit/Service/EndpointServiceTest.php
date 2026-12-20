@@ -1117,6 +1117,8 @@ class EndpointServiceTest extends TestCase {
 	 * REQ-RULE-010 Notes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rule-pipeline/spec.md#scenario-an-untraced-pipeline-is-unaffected
 	 */
 	public function testProcessRulesWithoutTraceRunsUnaffected(): void {
 		$ruleService = $this->createMock(RuleService::class);
@@ -1162,6 +1164,8 @@ class EndpointServiceTest extends TestCase {
 	 * — rule-pipeline REQ-RULE-011.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/execution-trace/spec.md#scenario-a-dry-run-replay-of-an-endpoint-entrypoint-trace-skips-write-rules
 	 */
 	public function testProcessRulesDryRunSuppressesSaveObjectWrite(): void {
 		$ruleService = $this->createMock(RuleService::class);

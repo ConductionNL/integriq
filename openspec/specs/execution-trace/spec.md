@@ -204,6 +204,7 @@ trace.
 - **WHEN** an admin calls replay with no `force` flag
 - **THEN** the `mapping` rule executes for real and produces a real step
 - **AND** the `save_object` rule does NOT persist an object; its step is
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceTest.php::testProcessRulesDryRunSuppressesSaveObjectWrite` (phpunit); under dryRun the save_object rule never resolves ObjectService and records one skipped_dry_run step; the mapping half (executeMapping runs once, step success) is testProcessRulesDryRunDoesNotSuppressMappingRule in the same file
   recorded with `status: 'skipped_dry_run'`
 
 ### Requirement: Forced replay reuses the original entry point's real dispatch path (REQ-006)
