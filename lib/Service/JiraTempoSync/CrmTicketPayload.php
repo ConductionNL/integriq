@@ -300,11 +300,7 @@ final class CrmTicketPayload {
 		$prepared = $this->ticket['prepared'];
 
 		return [
-			'notes' => $this->values->foldNotes(
-				comments: (array)($prepared['text']['comments'] ?? []),
-				authors: (array)($prepared['authors'] ?? []),
-				extra: []
-			),
+			'notes' => $this->values->foldNotes(prepared: (array)$prepared, extra: []),
 		];
 	}//end notes()
 
@@ -350,7 +346,7 @@ final class CrmTicketPayload {
 	private function people(array $fields): array {
 		$out = $this->values->field(
 			name: 'assignee',
-			value: $this->values->actorUid(assignees: $this->assignees, userMap: $this->userMap, actor: ($fields['assignee'] ?? null))
+			value: $this->values->actorUid(people: ['assignees' => $this->assignees, 'userMap' => $this->userMap], actor: ($fields['assignee'] ?? null))
 		);
 
 		$reporter = (array)($fields['reporter'] ?? []);

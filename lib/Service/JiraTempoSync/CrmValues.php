@@ -137,50 +137,63 @@ final class CrmValues {
 	/**
 	 * The extra lines, then the comments oldest first with author and date.
 	 *
-	 * @param array<int, array<string, mixed>> $comments The scrubbed comments (`created`, `body`).
-	 * @param array<int, string|null>          $authors  The author of each comment, by position.
-	 * @param array<int, string>               $extra    Lines that go first.
+	 * @param array<string, mixed> $prepared `text.comments` (the scrubbed comments: `created`, `body`) and `authors`
+	 *                                       (the author of each comment, by position).
+	 * @param array<int, string>   $extra    Lines that go first.
 	 *
 	 * @return string The notes.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function foldNotes(array $comments, array $authors, array $extra): string {
-		$lines = array_values(array_filter($extra, fn (string $line): bool => $line !== ''));
-		foreach (array_values($comments) as $index => $comment) {
+	public function foldNotes(array $prepared, array $extra): string {
+		$authors = (array) ($prepared['authors'] ?? []);
+		$lines   = array_values(array_filter($extra, fn (string $line): bool => $line !== ''));
+		foreach (array_values((array) ($prepared['text']['comments'] ?? [])) as $index => $comment) {
 			if (array_key_exists($index, $authors) === false) {
 				break;
 			}
 
-			$stamp  = str_replace('T', ' ', substr((string)($comment['created'] ?? ''), 0, 16));
-			$author = (string)($authors[$index] ?? '');
-			if ($author === '') {
-				$author = 'onbekend';
-			}
-
-			$lines[] = '[' . $stamp . '] ' . $author . ":\n" . (string)$comment['body'];
+			$lines[] = self::noteLine(comment: $comment, author: (string)($authors[$index] ?? ''));
 		}
 
 		return implode("\n\n", $lines);
 	}//end foldNotes()
 
 	/**
+	 * One folded comment: `[<date> <time>] <author>:` and its body; an unknown author is `onbekend`.
+	 *
+	 * @param array<string, mixed> $comment The scrubbed comment.
+	 * @param string               $author  The author, '' when unknown.
+	 *
+	 * @return string The line.
+	 */
+	private static function noteLine(array $comment, string $author): string {
+		if ($author === '') {
+			$author = 'onbekend';
+		}
+
+		$stamp = str_replace('T', ' ', substr((string)($comment['created'] ?? ''), 0, 16));
+		return '[' . $stamp . '] ' . $author . ":\n" . (string)$comment['body'];
+	}//end noteLine()
+
+	/**
 	 * A Jira actor's uid: verified against the instance when its accounts are known, else `map_user`.
 	 *
-	 * @param CrmAssignees|null     $assignees The instance's accounts, or null.
-	 * @param array<string, string> $userMap   Atlassian account id => uid slug.
-	 * @param mixed                 $actor     The Jira user object.
+	 * @param array<string, mixed> $people `assignees` (CrmAssignees: the instance's accounts, or null) and `userMap`
+	 *                                     (Atlassian account id => uid slug).
+	 * @param mixed                $actor  The Jira user object.
 	 *
 	 * @return string|null The uid.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function actorUid(CrmAssignees|null $assignees, array $userMap, mixed $actor): string|null {
-		if ($assignees !== null) {
+	public function actorUid(array $people, mixed $actor): string|null {
+		$assignees = ($people['assignees'] ?? null);
+		if ($assignees instanceof CrmAssignees) {
 			return $assignees->uid(actor: $actor);
 		}
 
-		return (new JiraIssueCaseMapper())->user(userMap: $userMap, actor: $actor);
+		return (new JiraIssueCaseMapper())->user(userMap: (array) ($people['userMap'] ?? []), actor: $actor);
 	}//end actorUid()
 
 	/**
