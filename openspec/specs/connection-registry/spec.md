@@ -339,6 +339,7 @@ cannot be read SHALL still be probed, so its probe reports it missing.
 - **GIVEN** a connection linked to a source with `isEnabled` false
 - **WHEN** the health job runs
 - **THEN** the source is not called and the connection keeps its status
+- @e2e exclude covered by `tests/Unit/Service/ConnectionProbeServiceTest.php::testSwitchedOffSourceIsNotProbed` (phpunit); the hourly probeDue() calls only the switched-on source; the connection linked to the isEnabled false source is never run and never saved, so its status stays as it was
 
 ### Requirement: An administrator probes one app's connections at once (REQ-CONN-008)
 
@@ -351,6 +352,7 @@ cannot be read SHALL still be probed, so its probe reports it missing.
 - **THEN** the two linked stackiq connections SHALL be probed and saved with a new `lastProbe`
 - **AND** the dossiq connection and the stackiq connection without a source SHALL NOT be probed
 - **AND** the answer SHALL be `{"app": "stackiq", "probed": 2}`
+- @e2e exclude covered by `tests/Unit/Service/ConnectionProbeServiceTest.php::testProbeAppProbesOnlyThatAppsLinkedRows` (phpunit); probeApp(stackiq) runs exactly two probes and saves lastProbe on c-a and c-b only; the dossiq row and the stackiq row without a source are not touched; ConnectionsControllerTest::testProbeAnswersTheCount pins the answer {app: stackiq, probed: 2}
 
 #### Scenario: Only an administrator checks
 
