@@ -213,6 +213,25 @@ final class GitHubAppManifestSteps {
 		$code = GitHubAppConversion::code(code: $answer->code);
 		$app  = GitHubAppConversion::convertedApp(app: GitHubAppConversion::fetch(http: ($this->http ?? new Client(['timeout' => 30])), code: $code));
 
+		$this->storeConverted(userId: $userId, app: $app);
+
+		return 'https://github.com/apps/'.$app['slug'].'/installations/new';
+	}//end convert()
+
+	/**
+	 * Put the converted App into the broker, wire the sync and the webhook receiver to it and remember
+	 * its facts. A broker refusal names the App GitHub already created and the way back.
+	 *
+	 * @param string               $userId The administrator.
+	 * @param array<string, mixed> $app    GitHub's conversion answer.
+	 *
+	 * @return void
+	 *
+	 * @throws RuntimeException When the broker refuses.
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
+	 */
+	private function storeConverted(string $userId, array $app): void {
 		$secret = GitHubAppConversion::appSecret(app: $app);
 		try {
 			$credentialId = $this->store->mint(write: new GitHubAppCredentialWrite(userId: $userId, target: 'GitHub App '.$app['slug'], secret: $secret));
@@ -224,9 +243,7 @@ final class GitHubAppManifestSteps {
 		$facts['webhookWired'] = (string) (int) $this->wiring->wireWebhook(userId: $userId, secret: ($secret['webhookSecret'] ?? ''));
 		$this->wiring->wireSync(credentialId: $credentialId);
 		$this->facts->remember(facts: $facts);
-
-		return 'https://github.com/apps/'.$app['slug'].'/installations/new';
-	}//end convert()
+	}//end storeConverted()
 
 	/**
 	 * Record the installation GitHub reports on the stored credential and run the connection test.

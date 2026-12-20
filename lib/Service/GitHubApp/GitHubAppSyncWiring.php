@@ -29,6 +29,7 @@ use OCA\Integriq\Service\IssueTrackerSync\IssueSyncConfig;
 use OCA\Integriq\Service\WebhookSignatureServiceInterface;
 use OCP\IConfig;
 use Psr\Container\ContainerInterface;
+use SensitiveParameter;
 use Throwable;
 
 /**
@@ -90,7 +91,7 @@ final class GitHubAppSyncWiring {
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
 	 */
-	public function wireWebhook(string $userId, #[\SensitiveParameter] string $secret): bool {
+	public function wireWebhook(string $userId, #[SensitiveParameter] string $secret): bool {
 		if ($secret === '') {
 			return false;
 		}
@@ -99,7 +100,9 @@ final class GitHubAppSyncWiring {
 			$profiles  = $this->container->get(WebhookProfiles::class);
 			$webhooks  = $this->container->get(WebhookConnection::class);
 			$consumers = $this->container->get(DsoConnection::class);
-			if (($profiles instanceof WebhookProfilesInterface && $webhooks instanceof WebhookConnectionInterface && $consumers instanceof DsoConnection) === false) {
+			$lookups   = ($profiles instanceof WebhookProfilesInterface && $webhooks instanceof WebhookConnectionInterface);
+			$usable    = ($lookups === true && $consumers instanceof DsoConnection);
+			if ($usable === false) {
 				return false;
 			}
 
@@ -125,7 +128,7 @@ final class GitHubAppSyncWiring {
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
 	 */
-	public static function consumerData(array $existing, string $userId, #[\SensitiveParameter] string $secret): array {
+	public static function consumerData(array $existing, string $userId, #[SensitiveParameter] string $secret): array {
 		$data = $existing + [
 			'name'        => 'GitHub issues webhook',
 			'description' => 'Signed deliveries of the GitHub App. Every delivery is stored as the account in userId.',

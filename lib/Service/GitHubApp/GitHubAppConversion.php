@@ -73,7 +73,8 @@ final class GitHubAppConversion {
 	 */
 	public static function recovery(string $slug, string $reason): string {
 		return 'GitHub created the App "'.$slug.'", but integriq could not store it: '.$reason
-			.' To recover, open https://github.com/settings/apps/'.$slug.' (or the organisation\'s App settings), generate a private key and set a webhook secret,'
+			.' To recover, open https://github.com/settings/apps/'.$slug.' (or the organisation\'s App settings),'
+			.' generate a private key and set a webhook secret,'
 			.' install the App, then connect it under "I already have an App". Or delete the App on GitHub and start again.';
 	}//end recovery()
 

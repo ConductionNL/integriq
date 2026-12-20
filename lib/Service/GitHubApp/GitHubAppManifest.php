@@ -62,13 +62,28 @@ final class GitHubAppManifest {
 			'public'              => false,
 			'default_permissions' => $needs['permissions'],
 		];
-		if (self::isPublic(url: $urls->webhook) === true) {
-			$manifest['hook_attributes'] = ['url' => $urls->webhook, 'active' => true];
-			$manifest['default_events']  = $needs['events'];
+
+		return $manifest + self::hook(webhook: $urls->webhook, events: $needs['events']);
+	}//end build()
+
+	/**
+	 * The webhook and its events, or nothing when GitHub cannot reach the URL (GitHub refuses such a
+	 * hook URL even when inactive).
+	 *
+	 * @param string       $webhook The webhook URL.
+	 * @param list<string> $events  The events the consumers need.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
+	 */
+	private static function hook(string $webhook, array $events): array {
+		if (self::isPublic(url: $webhook) === false) {
+			return [];
 		}
 
-		return $manifest;
-	}//end build()
+		return ['hook_attributes' => ['url' => $webhook, 'active' => true], 'default_events' => $events];
+	}//end hook()
 
 	/**
 	 * The trimmed App name.

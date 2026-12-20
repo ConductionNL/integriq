@@ -95,7 +95,9 @@ class WebhookConnection implements WebhookConnectionInterface {
 		$trust = self::trustOf(data: $data);
 
 		$headerValue = (string)$headerOf((string)($trust['header'] ?? $profile->defaultHeader));
-		if ($this->signatureVerified(profile: $profile, rawBody: $rawBody, headerValue: $headerValue, trust: $trust) === false) {
+		$check = self::signatureConfig(trust: $trust, profile: $profile);
+		$check['headerValue'] = $headerValue;
+		if ($this->signatureVerified(rawBody: $rawBody, check: $check) === false) {
 			throw new DsoSignatureException(message: $profile->label . ' webhook signature validation failed');
 		}
 
@@ -108,19 +110,15 @@ class WebhookConnection implements WebhookConnectionInterface {
 	 * When OpenRegister verifies webhook signatures from the broker credential itself (lane
 	 * or-sessionless-inject-resolve), this is the call to switch.
 	 *
-	 * @param WebhookProfile       $profile     The webhook.
-	 * @param string               $rawBody     The raw request body.
-	 * @param string               $headerValue The signature header's value.
-	 * @param array<string, mixed> $trust       The consumer's authorizationConfiguration.
+	 * @param string               $rawBody The raw request body.
+	 * @param array<string, mixed> $check   The signature config plus the header's value under `headerValue`.
 	 *
 	 * @return bool
 	 */
-	private function signatureVerified(WebhookProfile $profile, string $rawBody, string $headerValue, array $trust): bool {
-		return $this->signatureService->verify(
-			rawBody: $rawBody,
-			headerValue: $headerValue,
-			config: self::signatureConfig(trust: $trust, profile: $profile)
-		);
+	private function signatureVerified(string $rawBody, array $check): bool {
+		$config = array_diff_key($check, ['headerValue' => true]);
+
+		return $this->signatureService->verify(rawBody: $rawBody, headerValue: (string)$check['headerValue'], config: $config);
 
 	}//end signatureVerified()
 
