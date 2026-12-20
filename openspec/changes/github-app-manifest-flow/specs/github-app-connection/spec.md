@@ -70,3 +70,26 @@ or logged.
 - GIVEN an App id, installation id and a private key file
 - WHEN the administrator saves them
 - THEN the broker holds one credential with them and the connection test runs against it
+
+### Requirement: Background jobs and the webhook use the App credential without a session (REQ-GHA-008)
+With no user session (the poll and write-back jobs, the public webhook route), integriq SHALL read
+the App credential and verify GitHub's signature through OpenRegister's system-operation credential
+API, acting as the credential's owner or organisation. The webhook secret SHALL stay in the broker:
+the `github-issues-webhook` consumer names the credential, never the secret. When OpenRegister lacks
+the API, integriq SHALL keep today's path and log why.
+
+#### Scenario: The poll job reads a personal App credential with no session
+- GIVEN a personal App credential owned by the administrator and no user session
+- WHEN a background job reads the connection
+- THEN integriq resolves it inside a system operation through OpenRegister, not through the session path
+
+#### Scenario: A delivery signed with the App's webhook secret is accepted
+- GIVEN the webhook consumer names the App credential and GitHub signs a delivery with the App's webhook secret
+- WHEN the delivery arrives
+- THEN OpenRegister verifies X-Hub-Signature-256 and integriq accepts it; a wrong signature answers 401
+- AND no secret appears in a log line
+
+#### Scenario: Without the OpenRegister API nothing changes
+- GIVEN an OpenRegister without the sessionless credential API
+- WHEN a background job reads the connection or the conversion wires the webhook
+- THEN the session path is used, the reason is logged, and the consumer keeps the secret as before
