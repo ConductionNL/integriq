@@ -93,12 +93,14 @@ account and MUST NOT delete it.
 - GIVEN a client that lists `/Groups?excludedAttributes=members`
 - THEN every group resource carries its `id`, `schemas` and `displayName`, and no `members`
 - AND `attributes=displayName` returns only `id`, `schemas` and `displayName`, and wins over `excludedAttributes`
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testAttributesAndExcludedAttributesSelectWhatIsReturned` (phpunit); excludedAttributes=members answers id, schemas and displayName only, and attributes=displayName wins over excludedAttributes=displayName
 
 #### Scenario: a SCIM client discovers what the server supports (#2116)
 - GIVEN an authorized consumer
 - WHEN it reads `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`
 - THEN it learns that PATCH and the exact filter are supported, bulk, sort, ETag and password change are not, the page ceiling, the `/Users` and `/Groups` endpoints and the attributes each carries
 - AND an unauthenticated call to any of them answers 401
+- @e2e exclude covered by `tests/Unit/Controller/ScimControllerTest.php::testTheDiscoveryEndpointsDescribeTheServer` (phpunit); ServiceProviderConfig says patch and filter yes, bulk, sort, etag and changePassword no, maxResults 200; ResourceTypes lists /Users and /Groups; Schemas lists both with attributes; without a credential all three answer 401 (testTheDiscoveryEndpointsNeedACredential)
 
 ### Requirement: A leaver's open work is reported, never silently dropped (REQ-DS-004)
 

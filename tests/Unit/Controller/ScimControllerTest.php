@@ -403,6 +403,8 @@ class ScimControllerTest extends TestCase {
 	 * #2116: `attributes` keeps the named attributes, `excludedAttributes`
 	 * drops them; `id` and `schemas` always stay.
 	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-leaves-out-an-expensive-attribute-2116
+	 *
 	 * @return void
 	 */
 	public function testAttributesAndExcludedAttributesSelectWhatIsReturned(): void {
@@ -443,6 +445,8 @@ class ScimControllerTest extends TestCase {
 	 * #2116: the discovery endpoints answer an authorized consumer and say
 	 * what the server supports.
 	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-discovers-what-the-server-supports-2116
+	 *
 	 * @return void
 	 */
 	public function testTheDiscoveryEndpointsDescribeTheServer(): void {
@@ -452,7 +456,11 @@ class ScimControllerTest extends TestCase {
 
 		$config = $controller->serviceProviderConfig()->getData();
 		$this->assertTrue($config['patch']['supported']);
-		$this->assertFalse($config['bulk']['supported']);
+		$this->assertTrue($config['filter']['supported']);
+		foreach (['bulk', 'sort', 'etag', 'changePassword'] as $unsupported) {
+			$this->assertFalse($config[$unsupported]['supported'], $unsupported);
+		}
+
 		$this->assertSame(200, $config['filter']['maxResults']);
 
 		$types = $controller->resourceTypes()->getData();
@@ -461,8 +469,26 @@ class ScimControllerTest extends TestCase {
 		$schemas = $controller->schemas()->getData();
 		$this->assertSame(2, $schemas['totalResults']);
 		$this->assertContains('members', array_column($schemas['Resources'][1]['attributes'], 'name'));
+		$this->assertNotEmpty($schemas['Resources'][0]['attributes']);
 
 	}//end testTheDiscoveryEndpointsDescribeTheServer()
+
+	/**
+	 * #2116: without a credential every discovery endpoint answers 401.
+	 *
+	 * @spec openspec/specs/directory-sync/spec.md#scenario-a-scim-client-discovers-what-the-server-supports-2116
+	 *
+	 * @return void
+	 */
+	public function testTheDiscoveryEndpointsNeedACredential(): void {
+		$this->request->method('getHeader')->willReturn('');
+		$controller = $this->controller();
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->serviceProviderConfig()->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->resourceTypes()->getStatus());
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $controller->schemas()->getStatus());
+
+	}//end testTheDiscoveryEndpointsNeedACredential()
 
 	/**
 	 * A deprovision disables the account and never deletes it.
