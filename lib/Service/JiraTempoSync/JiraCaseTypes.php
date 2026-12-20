@@ -26,9 +26,8 @@ namespace OCA\Integriq\Service\JiraTempoSync;
  * A port of jira-migration `importer/pipelines/case_types.py` (jira-migration#10): the
  * package's fixed case type, status, property and result ids, and the routing of a
  * Jira issue type to a case type. The tables are generated from the Python module, not
- * typed by hand; regenerate them when the package changes. Not yet wired into the
- * mapping: that waits until dossiq#10108 (package 1.2.0) is installed, as the
- * importer's `JIRA_MIG_CASE_TYPES=split` does.
+ * typed by hand; regenerate them when the package changes. Used by `JiraCaseSplit`
+ * behind the setting `caseTypes` = `split`, as the importer's `JIRA_MIG_CASE_TYPES=split`.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */

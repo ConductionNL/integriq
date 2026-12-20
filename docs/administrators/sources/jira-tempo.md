@@ -69,6 +69,7 @@ occ config:app:set integriq jira_tempo_sync --value '{
 | `projects` | all | The Jira project keys to read. Empty reads every project the account can see. |
 | `timeZone` | `Europe/Amsterdam` | The time zone of the Jira account, which Jira uses to compare `updated`. |
 | `caseType` | empty | The Issue case type of the conduction-issues package in dossiq. |
+| `caseTypes` | empty | `split` puts each issue on the case type of its Jira issue type: Epic, Beheermelding (Verstoring, Klantvraag and the other service desk types), Partnerbesluit (Besluit) and ISO-registratie (the ISO types); the rest stay Issues. Needs conduction-issues 1.2.0 in dossiq. Leave it empty on an older package. |
 | `userMap` | empty | Atlassian account id to Nextcloud user id, for reporter and assignee. |
 | `watchers` | `true` | Jira watchers who are in `userMap` follow their case, so they get its notifications. |
 | `tempoWebhookSecret` | empty | The credential id of the Tempo webhook subscriptions' shared secret in the credential broker. Empty refuses every Tempo delivery. |

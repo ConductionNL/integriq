@@ -35,6 +35,8 @@ use OCP\IAppConfig;
  * - `projects`: Jira project keys; empty reads every project the account sees.
  * - `timeZone` (Europe/Amsterdam): the Jira account's time zone, for JQL.
  * - `caseType`: the uuid of the conduction-issues Issue case type.
+ * - `caseTypes` (''): `split` routes each issue to the case type of its Jira issue type
+ *   (conduction-issues 1.2.0, dossiq#10108); empty keeps every issue an Issue case.
  * - `userMap`: Atlassian account id => Nextcloud user id.
  * - `watchers` (true): Jira watchers in the user map follow their case.
  * - `tempoWebhookSecret`: broker credential id of the Tempo subscriptions' shared secret.
@@ -59,6 +61,7 @@ final class SyncSettings {
 		'projects'      => [],
 		'timeZone'      => 'Europe/Amsterdam',
 		'caseType'      => '',
+		'caseTypes'     => '',
 		'userMap'       => [],
 		'cases'         => ['register' => 'dossiq', 'schema' => 'case'],
 		'results'       => ['register' => 'dossiq', 'schema' => 'result'],

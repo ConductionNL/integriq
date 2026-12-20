@@ -30,6 +30,8 @@ namespace OCA\Integriq\Service\JiraTempoSync;
  * maps each issue (`JiraIssueCaseMapper`, with its status and history from
  * `JiraCaseStatus`) and adds its parent and linked cases (`JiraCaseRelations`),
  * parents first, counting every case of the read as written in the same pass.
+ * With the setting `caseTypes` = `split` each case and result moves to the case
+ * type its Jira issue type routes to (`JiraCaseSplit`).
  * A closed issue also gets its result (`JiraCaseResult`), which the caller
  * writes before the case; the case names it as `result`.
  *
@@ -65,7 +67,7 @@ final class JiraIssueCases {
 	 *
 	 * @param SourceReader               $reader   Reads the status categories.
 	 * @param list<array<string, mixed>> $issues   The issues of one read.
-	 * @param array<string, mixed>       $settings The sync settings (`site`, `caseType`, `userMap`).
+	 * @param array<string, mixed>       $settings The sync settings (`site`, `caseType`, `userMap`, `caseTypes`).
 	 *
 	 * @return list<array{issue: array<string, mixed>, case: array<string, mixed>, result: array<string, mixed>|null}> The cases.
 	 *
@@ -82,6 +84,8 @@ final class JiraIssueCases {
 			$pending[(new JiraIds())->uuid(kind: JiraIssueCaseMapper::CASE_KIND, ident: (string) ($issue['id'] ?? ''))] = true;
 		}
 
+		$split = new JiraCaseSplit();
+		$route = $split->enabled(settings: $settings);
 		$pairs = [];
 		foreach ($this->relations->parentsFirst(issues: $issues) as $issue) {
 			$case    = (new JiraIssueCaseMapper())->caseFor(
@@ -91,8 +95,16 @@ final class JiraIssueCases {
 				userMap: (array) ($settings['userMap'] ?? []),
 				categories: $categories
 			);
+			if ($route === true) {
+				$case = $split->route(case: $case, issue: $issue);
+			}
+
 			$case   = $this->relations->add(case: $case, issue: $issue, pending: $pending);
 			$result = (new JiraCaseResult())->resultFor(issue: $issue, caseId: (string) $case['@self']['id']);
+			if ($result !== null && $route === true) {
+				$result = $split->result(result: $result, issue: $issue);
+			}
+
 			if ($result !== null) {
 				$case['result'] = $result['@self']['id'];
 			}

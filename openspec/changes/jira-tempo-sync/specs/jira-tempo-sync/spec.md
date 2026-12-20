@@ -223,3 +223,14 @@ A time entry the sync writes for real MUST be booked by dispatching humaniq's `T
 - **WHEN** the sync writes a mapped worklog for real
 - **THEN** integriq dispatches the command with the entry's id, Employee, date, hours and details, and humaniq's answer becomes created, updated or unchanged
 - **AND** the reconcile's `sourceStatus` mark goes as an id-only request (humaniq REQ-TEC-016), while a dry run or an older humaniq writes through OpenRegister instead
+
+### Requirement: An issue lands on the case type of its Jira issue type (REQ-JTS-019)
+
+With the setting `caseTypes` = `split` (dossiq conduction-issues 1.2.0 installed), the sync MUST route each issue as the importer's `JIRA_MIG_CASE_TYPES=split` does: Epic, Beheermelding, Partnerbesluit and ISO-registratie get their own case type, status and result types, everything else stays an Issue. It MUST write only properties the routed case type declares. Without the setting every issue MUST stay an Issue case.
+
+#### Scenario: A Besluit becomes a Partnerbesluit
+@e2e exclude a server-side mapping with no UI of its own; covered by PHPUnit (JiraCaseSplitTest, pinned on the importer's output)
+- **GIVEN** `caseTypes` is `split`
+- **WHEN** the sync maps a closed Jira Besluit with status Afgewezen
+- **THEN** its case has the Partnerbesluit case type and status, and only the properties that type declares
+- **AND** its result is Afgewezen of the Partnerbesluit result types
