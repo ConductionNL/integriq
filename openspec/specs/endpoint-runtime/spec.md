@@ -497,6 +497,7 @@ An endpoint's address MAY name placeholders such as `{owner}`. Integriq MUST tak
 - GIVEN an endpoint `/labels/{owner}/{repo}` that proxies to `/hydra/label/{owner}/{repo}`
 - WHEN a consumer calls `/labels/conduction/integriq`
 - THEN the source receives a call on `/hydra/label/conduction/integriq`
+- @e2e exclude covered by `tests/Unit/Service/EndpointUpstreamPathPassOnTest.php::testARepositoryPathIsPassedOn` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Endpoints answer without a Nextcloud session (REQ-SCB-005)
 
