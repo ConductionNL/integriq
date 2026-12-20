@@ -163,6 +163,7 @@ be throttled under ADR-082.
 - WHEN a consumer reads the objecttype
 - THEN `dataClassification` is `intern` and `namePlural` is the declared one; a declaration naming neither is served as `open` under its `name`
 - AND a classification outside `open`, `intern`, `confidential`, `strictly_confidential` refuses the declaration with its reason instead of publishing it as `open`
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjecttypeDataClassificationTest.php::testTheDeclaredClassificationIsServed`, `tests/Unit/Service/Objecten/ObjecttypeDataClassificationTest.php::testNoClassificationIsServedAsOpen` and `tests/Unit/Service/Objecten/ObjecttypeDataClassificationTest.php::testAnUnknownClassificationIsRefused` (phpunit); intern and the declared namePlural are served, a bare declaration is open under its name, an unknown classification is refused with a reason naming the allowed values
 
 #### Scenario: a burst is throttled
 - GIVEN a token making more requests than the configured rate allows
