@@ -359,12 +359,14 @@ OpenRegister's convention, and MUST return false for any other value.
 - WHEN the flow is saved
 - THEN saving fails with an `UnexpectedValueException` naming the `source` field
 - AND the flow is not persisted in that state
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsMissingSource` (phpunit); validateConfig() throws UnexpectedValueException naming source, so the engine refuses the save
 
 #### Scenario: A step naming no endpoint is rejected at save
 
 - GIVEN a flow containing a step with a valid `source` but a blank `endpoint`
 - WHEN the flow is saved
 - THEN saving fails with an error naming the `endpoint` field
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testValidateRejectsBlankEndpoint` (phpunit); a blank endpoint makes validateConfig() throw naming endpoint
 
 #### Scenario: Scope is answered with Nextcloud's constants
 @e2e exclude a PHP service call (isAvailableForScope() answers IManager::SCOPE_ADMIN / SCOPE_USER and false otherwise) with no screen of its own; asserted by PHPUnit

@@ -254,6 +254,7 @@ there SHALL be no configuration that lets it be.
 - **WHEN** the request arrives
 - **THEN** the response SHALL be HTTP 401
 - **AND** no message SHALL have been created
+- @e2e exclude covered by `tests/Unit/Service/WebhookSignatureServiceTest.php::testTeamsSchemeRefusesASignatureMadeUnderTheLiteralSecret` and `tests/Unit/Service/EndpointServiceRuleProcessorsGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit; case webhook-root-config-fail in tests/fixtures/endpoint/rule-processors.json); a Teams signature under the literal secret is refused, and a refused signature answers 401 'invalid signature' with no further call
 
 #### Scenario: Tolerance is ignored rather than refused
 
