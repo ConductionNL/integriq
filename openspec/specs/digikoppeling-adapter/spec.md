@@ -69,12 +69,14 @@ and their delivery status MUST be observable.
 - **WHEN** the retry budget is exhausted
 - **THEN** the message SHALL have been retransmitted up to the configured budget
 - **AND** it SHALL land on the dead-letter surface for audited replay
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/Ebms2ReliableMessagingServiceTest.php::testRetransmitThenDeadLetter` (phpunit); an unacknowledged message is retransmitted exactly the budget of 3 times, then dead-lettered with an audit record naming its messageId and ebms2-retransmission-budget-exhausted
 
 #### Scenario: a duplicate MessageId is eliminated on receipt
 
 - **GIVEN** an inbound ebMS2 message whose `MessageId` was already processed
 - **WHEN** it arrives again
 - **THEN** it SHALL be de-duplicated (processed at most once)
+- @e2e exclude covered by `tests/Unit/Adapters/Digikoppeling/Ebms2ReliableMessagingServiceTest.php::testInboundDeduplication` (phpunit); the first receipt of in-1 is processed, the second is flagged a duplicate, a different MessageId is not
 
 ### Requirement: Grote Berichten out-of-band large-payload transfer (REQ-DK-004)
 
