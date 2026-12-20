@@ -69,6 +69,8 @@ class ObjectsApiRegistrationLegTest extends TestCase {
 	/**
 	 * One object is posted with record.typeVersion 3, the mapped data and the submission date.
 	 *
+	 * @spec openspec/specs/submission-registration/spec.md#scenario-a-request-lands-as-an-object-in-the-objects-api
+	 *
 	 * @return void
 	 */
 	public function testOneObjectIsPostedWithTheTypeVersionAndMappedData(): void {

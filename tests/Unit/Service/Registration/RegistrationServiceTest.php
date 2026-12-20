@@ -145,6 +145,28 @@ class RegistrationServiceTest extends TestCase {
 	}//end testASubmissionIsRegisteredAndRecordedAsDone()
 
 	/**
+	 * A hand-over whose registration is already done answers the stored result,
+	 * maps nothing, calls no leg and writes no record.
+	 *
+	 * @spec openspec/specs/submission-registration/spec.md#scenario-a-repeat-after-success
+	 *
+	 * @return void
+	 */
+	public function testARepeatAfterSuccessAnswersTheStoredResultWithoutAnOutsideCall(): void {
+		$this->target(self::TARGET);
+		$this->store->method('findRecord')->willReturn(
+			['data' => ['state' => 'done', 'externalReference' => 'ext-9', 'externalUrl' => 'https://x.example/9']]
+		);
+		$this->mappings->expects($this->never())->method('executeMapping');
+		$this->json->expects($this->never())->method('register');
+
+		$answer = $this->service()->register(app: 'portaliq', target: 'json-milieu', handover: self::HANDOVER);
+
+		$this->assertSame(['ok' => true, 'externalReference' => 'ext-9', 'externalUrl' => 'https://x.example/9'], $answer);
+		$this->assertSame([], $this->saved);
+	}//end testARepeatAfterSuccessAnswersTheStoredResultWithoutAnOutsideCall()
+
+	/**
 	 * A stuf-zds target reaches the stuf-zds leg once it is wired, and its zaak is the reference.
 	 *
 	 * @spec openspec/specs/submission-registration/spec.md#requirement-an-app-registers-a-submission-through-one-typed-command-req-sreg-002

@@ -483,6 +483,9 @@ class ZgwRegistrationLegTest extends TestCase {
 		self::assertSame('ZAAK-1', $result['externalReference']);
 	}//end testTwoAttachmentsMakeThreeDocumentsAndThreeLinksAfterTheCaseAndRole()
 
+	/**
+	 * @spec openspec/specs/submission-registration/spec.md#scenario-portaliq-retries-after-a-timeout
+	 */
 	public function testAResumedRegistrationCreatesOnlyTheMissingDocuments(): void {
 		$reads = [];
 		$leg   = $this->leg([self::created(['url' => 'https://docs.example/eio/d-2']), self::created(['url' => 'https://zaken.example/zio/d-2'])], $this->files($reads));
