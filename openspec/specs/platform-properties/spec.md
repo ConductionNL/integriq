@@ -33,6 +33,7 @@ Integriq SHALL run on the database of the Nextcloud installation and SHALL suppo
 - GIVEN `appinfo/info.xml` at any release tag
 - WHEN its dependencies are read
 - THEN it lists pgsql with min-version 10, mysql with min-version 8.0, and sqlite
+- @e2e exclude covered by `tests/Unit/AppInfo/DeclaredDatabasesTest.php::testInfoXmlListsPostgresMysqlAndSqlite` (phpunit); appinfo/info.xml declares exactly pgsql min-version 10, mysql min-version 8.0 and sqlite
 
 ### Requirement: The admin pages sit behind the Nextcloud login (REQ-PLTP-003)
 
