@@ -208,6 +208,20 @@ describe('the pane', () => {
 		).toEqual(['Sign in to Nextcloud'])
 	})
 
+	it('keeps saying the sign-in failed after it offers sign-in again', async () => {
+		const { pane, root } = makePane({ storage: fakeStorage(null) })
+		pane.fetch = vi.fn(async () => {
+			throw new Error('offline')
+		})
+		await pane.signIn()
+		expect(
+			root.querySelector('.integriq-outlook-pane__status').textContent,
+		).toBe(STRINGS.failed)
+		expect(
+			[...root.querySelectorAll('button')].map((b) => b.textContent),
+		).toEqual(['Sign in to Nextcloud'])
+	})
+
 	it('posts the whole document with its title and application, signed in', async () => {
 		const { pane, fetch, root } = makePane()
 		pane.render()
