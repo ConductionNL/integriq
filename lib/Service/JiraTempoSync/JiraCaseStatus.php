@@ -43,6 +43,13 @@ use Exception;
 final class JiraCaseStatus {
 
 	/**
+	 * The user map and status categories of the issue being mapped.
+	 *
+	 * @var array{userMap: array<string, string>, categories: array<string, string>}
+	 */
+	private array $scope = ['userMap' => [], 'categories' => []];
+
+	/**
 	 * Jira status category => the package status (Nieuw, In behandeling, Gesloten).
 	 *
 	 * @var array<string, string>
@@ -96,11 +103,8 @@ final class JiraCaseStatus {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-follows-the-jira-status-and-keeps-its-history-req-jts-012
 	 */
 	public static function packageStatus(mixed $name, mixed $category): string|null {
-		if (is_string($name) === true) {
-			$lower = strtolower(trim($name));
-			if (isset(self::BY_NAME[$lower]) === true) {
-				return self::BY_NAME[$lower];
-			}
+		if (is_string($name) === true && isset(self::BY_NAME[strtolower(trim($name))]) === true) {
+			return self::BY_NAME[strtolower(trim($name))];
 		}
 
 		if (is_string($category) === true && isset(self::BY_CATEGORY[$category]) === true) {
@@ -122,44 +126,84 @@ final class JiraCaseStatus {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-a-case-follows-the-jira-status-and-keeps-its-history-req-jts-012
 	 */
 	public function fields(array $issue, array $userMap, array $categories=[]): array {
-		$fields  = (array) ($issue['fields'] ?? []);
-		$current = (array) ($fields['status'] ?? []);
-		$status  = self::packageStatus(name: ($current['name'] ?? null), category: ($current['statusCategory']['key'] ?? null));
-		$status ??= self::BY_CATEGORY['new'];
-		$result  = ['status' => $status];
-
+		$fields    = (array) ($issue['fields'] ?? []);
+		$current   = (array) ($fields['status'] ?? []);
+		$result    = ['status' => self::currentStatus(current: $current)];
 		$histories = ($issue['changelog']['histories'] ?? null);
 		if (is_array($histories) === false) {
 			return $result;
 		}
 
-		if (isset($current['id']) === true && isset($current['statusCategory']['key']) === true) {
-			$categories += [(string) $current['id'] => (string) $current['statusCategory']['key']];
-		}
-
-		$history = $this->history(fields: $fields, histories: $histories, userMap: $userMap, categories: $categories);
+		$this->scope = ['userMap' => $userMap, 'categories' => $categories + self::currentCategory(current: $current)];
+		$history     = $this->history(fields: $fields, histories: $histories);
 		if ($history === []) {
 			return $result;
 		}
 
-		$result['statusHistory']          = self::json(entries: $history);
-		$result['currentStatusEnteredAt'] = (string) end($history)['enteredAt'];
-
-		return $result;
+		return $result + ['statusHistory' => self::json(entries: $history), 'currentStatusEnteredAt' => (string) end($history)['enteredAt']];
 	}//end fields()
+
+	/**
+	 * The package status of the current Jira status, `new` when it maps to none.
+	 *
+	 * @param array<string, mixed> $current The issue's current status.
+	 *
+	 * @return string The package status.
+	 */
+	private static function currentStatus(array $current): string {
+		return (self::packageStatus(name: ($current['name'] ?? null), category: ($current['statusCategory']['key'] ?? null)) ?? self::BY_CATEGORY['new']);
+	}//end currentStatus()
+
+	/**
+	 * The category of the current status, so a status the status list misses still maps.
+	 *
+	 * @param array<string, mixed> $current The issue's current status.
+	 *
+	 * @return array<string, string> Jira status id => status category key, or empty.
+	 */
+	private static function currentCategory(array $current): array {
+		if (isset($current['id']) === false || isset($current['statusCategory']['key']) === false) {
+			return [];
+		}
+
+		return [(string) $current['id'] => (string) $current['statusCategory']['key']];
+	}//end currentCategory()
 
 	/**
 	 * The history: the first status at creation, then every change to another package status.
 	 *
-	 * @param array<string, mixed>  $fields     The issue's fields.
-	 * @param array<mixed>          $histories  The changelog's histories (any order).
-	 * @param array<string, string> $userMap    Atlassian account id => Nextcloud user id.
-	 * @param array<string, string> $categories Jira status id => status category key.
+	 * @param array<string, mixed> $fields    The issue's fields.
+	 * @param array<mixed>         $histories The changelog's histories (any order).
 	 *
 	 * @return list<array<string, string>> The entries, oldest first.
 	 */
-	private function history(array $fields, array $histories, array $userMap, array $categories): array {
+	private function history(array $fields, array $histories): array {
 		$changes = self::changes(histories: $histories);
+		$entries = $this->firstEntry(fields: $fields, changes: $changes);
+		foreach ($changes as $change) {
+			$entry = $this->changeEntry(change: $change);
+			if ($entry === null || ($entries !== [] && end($entries)['status'] === $entry['status'])) {
+				continue;
+			}
+
+			$entries[] = $entry;
+		}
+
+		return $entries;
+	}//end history()
+
+	/**
+	 * The entry at creation: the status the first change left, else the current one.
+	 *
+	 * @param array<string, mixed>                                                              $fields  The issue's fields.
+	 * @param list<array{created: string, author: mixed, item: array<string, mixed>, order: int}> $changes The status changes, oldest first.
+	 *
+	 * @return list<array<string, string>> The entry, or none without a creation time.
+	 */
+	private function firstEntry(array $fields, array $changes): array {
+		if (is_string($fields['created'] ?? null) === false || $fields['created'] === '') {
+			return [];
+		}
 
 		$first     = ($changes[0]['item']['from'] ?? ($fields['status']['id'] ?? null));
 		$firstName = ($fields['status']['name'] ?? null);
@@ -167,31 +211,31 @@ final class JiraCaseStatus {
 			$firstName = ($changes[0]['item']['fromString'] ?? null);
 		}
 
-		$entries = [];
-		$start   = (self::packageStatus(name: $firstName, category: ($categories[(string) $first] ?? null)) ?? self::BY_CATEGORY['new']);
-		if (is_string($fields['created'] ?? null) === true && $fields['created'] !== '') {
-			$creator   = ($fields['creator'] ?? $fields['reporter'] ?? null);
-			$entries[] = self::entry(status: $start, moment: $fields['created'], author: $creator, name: $firstName, userMap: $userMap);
+		$start = (self::packageStatus(name: $firstName, category: ($this->scope['categories'][(string) $first] ?? null)) ?? self::BY_CATEGORY['new']);
+
+		$creator = ($fields['creator'] ?? $fields['reporter'] ?? null);
+
+		return [$this->entry(at: ['status' => $start, 'moment' => $fields['created'], 'author' => $creator, 'name' => $firstName])];
+	}//end firstEntry()
+
+	/**
+	 * The entry of one status change, or null when its status maps to no package status.
+	 *
+	 * @param array{created: string, author: mixed, item: array<string, mixed>, order: int} $change The change.
+	 *
+	 * @return array<string, string>|null The entry.
+	 */
+	private function changeEntry(array $change): array|null {
+		$item   = $change['item'];
+		$status = self::packageStatus(name: ($item['toString'] ?? null), category: ($this->scope['categories'][(string) ($item['to'] ?? '')] ?? null));
+		if ($status === null) {
+			return null;
 		}
 
-		foreach ($changes as $change) {
-			$item   = $change['item'];
-			$status = self::packageStatus(name: ($item['toString'] ?? null), category: ($categories[(string) ($item['to'] ?? '')] ?? null));
-			if ($status === null || ($entries !== [] && end($entries)['status'] === $status)) {
-				continue;
-			}
+		$at = ['status' => $status, 'moment' => $change['created'], 'author' => $change['author'], 'name' => ($item['toString'] ?? null)];
 
-			$entries[] = self::entry(
-				status: $status,
-				moment: $change['created'],
-				author: $change['author'],
-				name: ($item['toString'] ?? null),
-				userMap: $userMap
-			);
-		}
-
-		return $entries;
-	}//end history()
+		return $this->entry(at: $at);
+	}//end changeEntry()
 
 	/**
 	 * The status changes of the changelog, oldest first; equal times keep their read order.
@@ -203,15 +247,8 @@ final class JiraCaseStatus {
 	private static function changes(array $histories): array {
 		$changes = [];
 		foreach ($histories as $history) {
-			$created = ($history['created'] ?? null);
-			if (is_string($created) === false || $created === '') {
-				continue;
-			}
-
-			foreach ((array) ($history['items'] ?? []) as $item) {
-				if (($item['field'] ?? null) === 'status') {
-					$changes[] = ['created' => $created, 'author' => ($history['author'] ?? null), 'item' => (array) $item, 'order' => count($changes)];
-				}
+			foreach (self::statusItems(history: $history) as $item) {
+				$changes[] = ['created' => $history['created'], 'author' => ($history['author'] ?? null), 'item' => $item, 'order' => count($changes)];
 			}
 		}
 
@@ -225,25 +262,40 @@ final class JiraCaseStatus {
 	}//end changes()
 
 	/**
+	 * The status items of one history, none when it has no creation time.
+	 *
+	 * @param mixed $history One changelog history.
+	 *
+	 * @return list<array<string, mixed>> The items.
+	 */
+	private static function statusItems(mixed $history): array {
+		$created = ($history['created'] ?? null);
+		if (is_string($created) === false || $created === '') {
+			return [];
+		}
+
+		$items = array_filter((array) ($history['items'] ?? []), static fn (mixed $item): bool => ($item['field'] ?? null) === 'status');
+
+		return array_values(array_map(static fn (mixed $item): array => (array) $item, $items));
+	}//end statusItems()
+
+	/**
 	 * One history entry, as the importer's `_history_entry()`.
 	 *
-	 * @param string                $status  The package status.
-	 * @param string                $moment  The Jira timestamp.
-	 * @param mixed                 $author  The Jira user.
-	 * @param mixed                 $name    The Jira status name.
-	 * @param array<string, string> $userMap Atlassian account id => Nextcloud user id.
+	 * @param array{status: string, moment: string, author: mixed, name: mixed} $at The package status, the Jira timestamp,
+	 *                                                                             the Jira user and the Jira status name.
 	 *
 	 * @return array<string, string> The entry.
 	 */
-	private static function entry(string $status, string $moment, mixed $author, mixed $name, array $userMap): array {
-		$entry = ['status' => $status, 'enteredAt' => self::normalize(value: $moment)];
-		$actor = (new JiraIssueCaseMapper())->user(userMap: $userMap, actor: $author);
+	private function entry(array $at): array {
+		$entry = ['status' => $at['status'], 'enteredAt' => self::normalize(value: $at['moment'])];
+		$actor = (new JiraIssueCaseMapper())->user(userMap: $this->scope['userMap'], actor: $at['author']);
 		if ($actor !== null) {
 			$entry['actor'] = $actor;
 		}
 
-		if (is_string($name) === true && $name !== '') {
-			$entry['jiraStatus'] = $name;
+		if (is_string($at['name']) === true && $at['name'] !== '') {
+			$entry['jiraStatus'] = $at['name'];
 		}
 
 		return $entry;
