@@ -35,7 +35,6 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Controller;
 
-use Closure;
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\Objecten\ObjectEndpointHandlerInterface;
 use OCA\Integriq\Service\Objecten\ObjectenTokenServiceInterface;
@@ -178,12 +177,18 @@ class ObjectenApiController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 600, period: 60)]
 	public function objects(): JSONResponse {
-		return $this->guarded(
-			writing: false,
-			call: fn (string $type, string $principal): array => $this->objects->index(
+		$type = $this->typeParam();
+
+		$refusal = $this->refuse(objecttype: $type);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->answer(answer:
+			$this->objects->index(
 				query: $this->queryParameters(),
 				baseUrl: $this->baseUrl(),
-				principal: $principal
+				principal: $this->principalFor(objecttype: $type, writing: false)
 			)
 		);
 	}//end objects()
@@ -210,13 +215,19 @@ class ObjectenApiController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 600, period: 60)]
 	public function object(string $uuid): JSONResponse {
-		return $this->guarded(
-			writing: false,
-			call: fn (string $type, string $principal): array => $this->objects->show(
+		$type = $this->typeParam();
+
+		$refusal = $this->refuse(objecttype: $type);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->answer(answer:
+			$this->objects->show(
 				type: $type,
 				uuid: $uuid,
 				baseUrl: $this->baseUrl(),
-				principal: $principal
+				principal: $this->principalFor(objecttype: $type, writing: false)
 			)
 		);
 	}//end object()
@@ -235,13 +246,19 @@ class ObjectenApiController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 600, period: 60)]
 	public function search(): JSONResponse {
-		return $this->guarded(
-			writing: false,
-			call: fn (string $type, string $principal): array => $this->objects->search(
+		$type = $this->typeParam();
+
+		$refusal = $this->refuse(objecttype: $type);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->answer(answer:
+			$this->objects->search(
 				type: $type,
 				body: ['geometry' => (array)$this->request->getParam('geometry', [])],
 				baseUrl: $this->baseUrl(),
-				principal: $principal
+				principal: $this->principalFor(objecttype: $type, writing: false)
 			)
 		);
 	}//end search()
@@ -260,12 +277,18 @@ class ObjectenApiController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function createObject(): JSONResponse {
-		return $this->guarded(
-			writing: true,
-			call: fn (string $type, string $principal): array => $this->writes->create(
+		$type = $this->typeParam();
+
+		$refusal = $this->refuse(objecttype: $type, writing: true);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->answer(answer:
+			$this->writes->create(
 				type: $type,
 				body: ['record' => (array)$this->request->getParam('record', [])],
-				principal: $principal,
+				principal: $this->principalFor(objecttype: $type),
 				baseUrl: $this->baseUrl()
 			)
 		);
@@ -287,13 +310,19 @@ class ObjectenApiController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function replaceObject(string $uuid): JSONResponse {
-		return $this->guarded(
-			writing: true,
-			call: fn (string $type, string $principal): array => $this->writes->replace(
+		$type = $this->typeParam();
+
+		$refusal = $this->refuse(objecttype: $type, writing: true);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->answer(answer:
+			$this->writes->replace(
 				type: $type,
 				uuid: $uuid,
 				body: ['record' => (array)$this->request->getParam('record', [])],
-				principal: $principal,
+				principal: $this->principalFor(objecttype: $type),
 				baseUrl: $this->baseUrl()
 			)
 		);
@@ -320,36 +349,29 @@ class ObjectenApiController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function updateObject(string $uuid): JSONResponse {
-		return $this->guarded(
-			writing: true,
-			call: fn (string $type, string $principal): array => $this->mergeIntoCurrent(type: $type, uuid: $uuid, principal: $principal)
-		);
-	}//end updateObject()
+		$type = $this->typeParam();
 
-	/**
-	 * The partial update, merged into the stored object the principal can read.
-	 *
-	 * @param string $type      The objecttype.
-	 * @param string $uuid      The object.
-	 * @param string $principal The principal the read and the write run as.
-	 *
-	 * @return array The read's refusal, or the update's answer.
-	 */
-	private function mergeIntoCurrent(string $type, string $uuid, string $principal): array {
-		$current = $this->objects->show(type: $type, uuid: $uuid, principal: $principal);
-		if ($current['status'] !== 200) {
-			return $current;
+		$refusal = $this->refuse(objecttype: $type, writing: true);
+		if ($refusal !== null) {
+			return $refusal;
 		}
 
-		return $this->writes->update(
-			type: $type,
-			uuid: $uuid,
-			body: ['record' => (array)$this->request->getParam('record', [])],
-			current: (array)($current['body']['record']['data'] ?? []),
-			principal: $principal,
-			baseUrl: $this->baseUrl()
+		$current = $this->objects->show(type: $type, uuid: $uuid, principal: $this->principalFor(objecttype: $type));
+		if ($current['status'] !== 200) {
+			return $this->answer(answer: $current);
+		}
+
+		return $this->answer(answer:
+			$this->writes->update(
+				type: $type,
+				uuid: $uuid,
+				body: ['record' => (array)$this->request->getParam('record', [])],
+				current: (array)($current['body']['record']['data'] ?? []),
+				principal: $this->principalFor(objecttype: $type),
+				baseUrl: $this->baseUrl()
+			)
 		);
-	}//end mergeIntoCurrent()
+	}//end updateObject()
 
 	/**
 	 * `DELETE /api/v2/objects/{uuid}`.
@@ -375,51 +397,24 @@ class ObjectenApiController extends Controller {
 	#[NoCSRFRequired]
 	#[AnonRateLimit(limit: 120, period: 60)]
 	public function deleteObject(string $uuid): JSONResponse {
-		return $this->guarded(
-			writing: true,
-			call: fn (string $type, string $principal): array => $this->deleteReadable(type: $type, uuid: $uuid, principal: $principal)
-		);
-	}//end deleteObject()
-
-	/**
-	 * The delete, of an object the principal can read under this objecttype.
-	 *
-	 * @param string $type      The objecttype.
-	 * @param string $uuid      The object.
-	 * @param string $principal The principal the read and the delete run as.
-	 *
-	 * @return array The read's refusal, or the delete's answer.
-	 */
-	private function deleteReadable(string $type, string $uuid, string $principal): array {
-		$current = $this->objects->show(type: $type, uuid: $uuid, principal: $principal);
-		if ($current['status'] !== 200) {
-			return $current;
-		}
-
-		return $this->writes->delete(type: $type, uuid: $uuid, principal: $principal);
-	}//end deleteReadable()
-
-	/**
-	 * Answers a call for the request's objecttype, once the token check lets it through.
-	 *
-	 * The check runs before the call reads a register; the call gets the
-	 * objecttype and the principal it runs as.
-	 *
-	 * @param bool    $writing Whether the request writes.
-	 * @param Closure $call    fn (string $type, string $principal): array, the answer.
-	 *
-	 * @return JSONResponse The answer, or the refusal.
-	 */
-	private function guarded(bool $writing, Closure $call): JSONResponse {
 		$type = $this->typeParam();
 
-		$refusal = $this->refuse(objecttype: $type, writing: $writing);
+		$refusal = $this->refuse(objecttype: $type, writing: true);
 		if ($refusal !== null) {
 			return $refusal;
 		}
 
-		return $this->answer(answer: $call($type, $this->principalFor(objecttype: $type, writing: $writing)));
-	}//end guarded()
+		$principal = $this->principalFor(objecttype: $type);
+
+		$current = $this->objects->show(type: $type, uuid: $uuid, principal: $principal);
+		if ($current['status'] !== 200) {
+			return $this->answer(answer: $current);
+		}
+
+		return $this->answer(answer:
+			$this->writes->delete(type: $type, uuid: $uuid, principal: $principal)
+		);
+	}//end deleteObject()
 
 	/**
 	 * The principal this token's writes are attributed to.
