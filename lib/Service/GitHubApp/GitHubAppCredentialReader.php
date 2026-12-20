@@ -22,7 +22,7 @@ namespace OCA\Integriq\Service\GitHubApp;
 
 use OCA\Integriq\Service\BrokeredCallService;
 use OCA\Integriq\Service\BrokeredCallServiceInterface;
-use OCA\Integriq\Service\Credential\SessionlessCredentials;
+use OCA\Integriq\Service\SessionlessCredentials;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -71,8 +71,8 @@ final class GitHubAppCredentialReader {
 		?SessionlessCredentials $sessionless = null,
 		?LoggerInterface $logger = null,
 	) {
-		$this->sessionless = ($sessionless ?? new SessionlessCredentials(container: $container));
 		$this->logger      = ($logger ?? new NullLogger());
+		$this->sessionless = ($sessionless ?? new SessionlessCredentials(container: $container, logger: $this->logger));
 	}//end __construct()
 
 	/**

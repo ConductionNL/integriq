@@ -18,11 +18,11 @@
 
 declare(strict_types=1);
 
-namespace OCA\Integriq\Tests\Unit\Service\Credential;
+namespace OCA\Integriq\Tests\Unit\Service\GitHubApp;
 
 use OCA\Integriq\Exception\DsoSignatureException;
 use OCA\Integriq\Service\BrokeredCallService;
-use OCA\Integriq\Service\Credential\SessionlessCredentials;
+use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\Integriq\Service\Dso\DsoAccountRights;
 use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
@@ -36,14 +36,13 @@ use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use RuntimeException;
-
-require_once __DIR__.'/OpenRegisterSessionlessFakes.php';
 
 /**
  * REQ-GHA-008: a personal App credential is read, and GitHub's signature verified, with no session.
  */
-final class SessionlessCredentialsTest extends TestCase {
+final class GitHubAppSessionlessTest extends TestCase {
 	/**
 	 * The App credential as the conversion stores it.
 	 */
@@ -69,12 +68,12 @@ final class SessionlessCredentialsTest extends TestCase {
 	 * @return void
 	 */
 	public function testABackgroundReadWithNoSessionResolvesThroughOpenRegister(): void {
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: null, access: $this->access()));
+		$reader = new GitHubAppCredentialReader(container: $this->container(user: null, access: $this->legacyAccess()));
 
 		$credential = $reader->read(credentialId: 'cred-1');
 
 		$this->assertSame(expected: 'pem-fixture', actual: $credential['privateKeyPem']);
-		$this->assertSame(expected: [['resolveForBackgroundJob', 'cred-1', 'integriq', true]], actual: $this->calls);
+		$this->assertSame(expected: [['resolveForSystemOperation', 'cred-1', 'integriq', 'github-app', true]], actual: $this->calls);
 	}//end testABackgroundReadWithNoSessionResolvesThroughOpenRegister()
 
 	/**
@@ -84,7 +83,7 @@ final class SessionlessCredentialsTest extends TestCase {
 	 */
 	public function testASessionKeepsTheSessionPath(): void {
 		$user   = $this->createMock(originalClassName: IUser::class);
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: $user, access: $this->access()));
+		$reader = new GitHubAppCredentialReader(container: $this->container(user: $user, access: $this->legacyAccess()));
 
 		$this->assertSame(expected: '1', actual: $reader->read(credentialId: 'cred-1')['appId']);
 		$this->assertSame(expected: [['resolveInjectable', 'cred-1', 'integriq']], actual: $this->calls);
@@ -96,7 +95,7 @@ final class SessionlessCredentialsTest extends TestCase {
 	 * @return void
 	 */
 	public function testARefusedBackgroundReadNamesNoSecret(): void {
-		$reader = new GitHubAppCredentialReader(container: $this->container(user: null, access: $this->access()));
+		$reader = new GitHubAppCredentialReader(container: $this->container(user: null, access: $this->legacyAccess()));
 
 		try {
 			$reader->read(credentialId: 'unknown');
@@ -119,7 +118,7 @@ final class SessionlessCredentialsTest extends TestCase {
 		$logger = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'openregister#16509'));
 
-		$container = $this->container(user: null, access: $this->access());
+		$container = $this->container(user: null, access: $this->legacyAccess());
 		$reader    = new GitHubAppCredentialReader(container: $container, sessionless: $sessionless, logger: $logger);
 
 		$this->assertSame(expected: '2', actual: $reader->read(credentialId: 'cred-1')['installationId']);
@@ -132,7 +131,7 @@ final class SessionlessCredentialsTest extends TestCase {
 	 * @return void
 	 */
 	public function testSystemOperationCredentialsIsServed(): void {
-		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->legacyAccess()));
+		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->legacyAccess()), logger: new NullLogger());
 		$body        = '{"action":"opened"}';
 
 		$this->assertSame(expected: self::APP_JSON, actual: $sessionless->resolve(credentialId: 'cred-1', purpose: 'github-app'));
@@ -156,14 +155,14 @@ final class SessionlessCredentialsTest extends TestCase {
 	public function testOpenRegisterVerifiesTheGitHubSignature(): void {
 		$logger      = $this->createMock(originalClassName: LoggerInterface::class);
 		$logger->expects($this->never())->method($this->anything());
-		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->access()), logger: $logger);
+		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->legacyAccess()), logger: $logger);
 		$body        = '{"action":"opened"}';
 
 		$wrong       = 'sha256='.hash_hmac('sha256', $body, 'wrong');
 		$signed = self::delivery(body: $body, signature: self::sign(body: $body));
 		$this->assertTrue(condition: $sessionless->verifyGitHub(credentialId: 'cred-1', delivery: $signed));
 		$this->assertFalse(condition: $sessionless->verifyGitHub(credentialId: 'cred-1', delivery: self::delivery(body: $body, signature: $wrong)));
-		$this->assertSame(expected: ['verifyWebhookSignature', 'cred-1', 'integriq', 'github-sha256', true], actual: $this->calls[0]);
+		$this->assertSame(expected: ['verifyWebhookSignature', 'cred-1', 'integriq', 'github', true], actual: $this->calls[0]);
 	}//end testOpenRegisterVerifiesTheGitHubSignature()
 
 	/**
@@ -181,7 +180,7 @@ final class SessionlessCredentialsTest extends TestCase {
 		);
 		$body    = '{"a":1}';
 		$user    = $this->createMock(originalClassName: IUser::class);
-		$session = new SessionlessCredentials(container: $this->container(user: $user, access: $this->access()), logger: $logger);
+		$session = new SessionlessCredentials(container: $this->container(user: $user, access: $this->legacyAccess()), logger: $logger);
 		$this->assertSame(expected: 'a user session is present', actual: $session->unavailableReason());
 		$signed = self::delivery(body: $body, signature: self::sign(body: $body));
 		$this->assertFalse(condition: $session->verifyGitHub(credentialId: 'cred-1', delivery: $signed));
@@ -207,7 +206,7 @@ final class SessionlessCredentialsTest extends TestCase {
 		$trust       = ['scheme' => 'github', 'credentialRef' => 'cred-1', 'header' => 'X-Hub-Signature-256'];
 		$signatures  = $this->createMock(originalClassName: WebhookSignatureService::class);
 		$signatures->expects($this->never())->method('verify');
-		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->access()));
+		$sessionless = new SessionlessCredentials(container: $this->container(user: null, access: $this->legacyAccess()), logger: new NullLogger());
 		$body        = '{"action":"opened"}';
 
 		$identity = $this->receiver(trust: $trust, signatures: $signatures, sessionless: $sessionless)
@@ -321,9 +320,8 @@ final class SessionlessCredentialsTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 		$map = [
 			IUserSession::class                         => $session,
-			SessionlessCredentials::ACCESS_CLASS        => $access,
-			SessionlessCredentials::LEGACY_CLASS        => $access,
-			SessionlessCredentials::CONTEXT_INTERFACE   => $this->context(),
+			SessionlessCredentials::CREDENTIALS_CLASS   => $access,
+			SessionlessCredentials::CONTEXT_CLASS       => $this->context(),
 			BrokeredCallService::BROKER_CLASS           => $this->sessionBroker(),
 		];
 		$container = $this->createMock(originalClassName: ContainerInterface::class);
@@ -363,45 +361,6 @@ final class SessionlessCredentialsTest extends TestCase {
 		};
 	}//end context()
 
-	/**
-	 * OpenRegister's value-object variant: answers the App for cred-1 and compares signatures with its secret.
-	 *
-	 * @return object
-	 */
-	private function access(): object {
-		$test = $this;
-
-		return new class($test) {
-			/**
-			 * @param SessionlessCredentialsTest $test The test, which records the calls.
-			 */
-			public function __construct(private readonly SessionlessCredentialsTest $test) {
-			}
-
-			/**
-			 * @param object $use The credential and app.
-			 *
-			 * @return string|null
-			 */
-			public function resolveForBackgroundJob(object $use): ?string {
-				$this->test->record(call: ['resolveForBackgroundJob', $use->credentialId, $use->appId, $this->test->inSystem()]);
-
-				return $this->test->secretOf(credentialId: $use->credentialId);
-			}
-
-			/**
-			 * @param object $use      The credential and app.
-			 * @param object $delivery The scheme, body and headers.
-			 *
-			 * @return bool
-			 */
-			public function verifyWebhookSignature(object $use, object $delivery): bool {
-				$this->test->record(call: ['verifyWebhookSignature', $use->credentialId, $use->appId, $delivery->scheme, $this->test->inSystem()]);
-
-				return $this->test->signed(payload: $delivery->payload, signature: $delivery->header('X-Hub-Signature-256'));
-			}
-		};
-	}//end access()
 
 	/**
 	 * OpenRegister's SystemOperationCredentials, with plain string arguments.
@@ -413,9 +372,9 @@ final class SessionlessCredentialsTest extends TestCase {
 
 		return new class($test) {
 			/**
-			 * @param SessionlessCredentialsTest $test The test, which records the calls.
+			 * @param GitHubAppSessionlessTest $test The test, which records the calls.
 			 */
-			public function __construct(private readonly SessionlessCredentialsTest $test) {
+			public function __construct(private readonly GitHubAppSessionlessTest $test) {
 			}
 
 			/**
@@ -458,9 +417,9 @@ final class SessionlessCredentialsTest extends TestCase {
 
 		return new class($test) {
 			/**
-			 * @param SessionlessCredentialsTest $test The test, which records the calls.
+			 * @param GitHubAppSessionlessTest $test The test, which records the calls.
 			 */
-			public function __construct(private readonly SessionlessCredentialsTest $test) {
+			public function __construct(private readonly GitHubAppSessionlessTest $test) {
 			}
 
 			/**

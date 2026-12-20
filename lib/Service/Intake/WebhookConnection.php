@@ -41,7 +41,7 @@ namespace OCA\Integriq\Service\Intake;
 use OCA\Integriq\Exception\DsoConnectionUnavailableException;
 use OCA\Integriq\Exception\DsoSignatureException;
 use OCA\Integriq\Service\Dso\DsoAccountRights;
-use OCA\Integriq\Service\Credential\SessionlessCredentials;
+use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\Dso\DsoIdentity;
 use OCA\Integriq\Service\WebhookSignatureService;

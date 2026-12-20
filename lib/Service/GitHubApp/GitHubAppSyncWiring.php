@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\GitHubApp;
 
-use OCA\Integriq\Service\Credential\SessionlessCredentials;
+use OCA\Integriq\Service\SessionlessCredentials;
 use OCA\Integriq\Service\Dso\DsoConnection;
 use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookConnectionInterface;
@@ -63,7 +63,7 @@ final class GitHubAppSyncWiring {
 		private readonly ContainerInterface $container,
 		?bool $brokerVerifies = null,
 	) {
-		$this->brokerVerifies = ($brokerVerifies ?? (new SessionlessCredentials(container: $container))->apiPresent());
+		$this->brokerVerifies = ($brokerVerifies ?? (class_exists(SessionlessCredentials::CREDENTIALS_CLASS) === true && interface_exists(SessionlessCredentials::CONTEXT_CLASS) === true));
 	}//end __construct()
 
 	/**
