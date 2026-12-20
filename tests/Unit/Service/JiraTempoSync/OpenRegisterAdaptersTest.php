@@ -136,12 +136,15 @@ class OpenRegisterAdaptersTest extends TestCase {
 	 */
 	public function testAStatusMovedBackIsMovedOffTheEdges(): void {
 		$objects = $this->createMock(originalClassName: ObjectService::class);
-		$objects->method('find')->willReturn(self::entity(fields: ['status' => 'in-progress', 'title' => 'Old']));
-		$saves = 0;
+		$objects->method('find')->willReturnOnConsecutiveCalls(
+			self::entity(fields: ['status' => 'in-progress', 'statusRole' => 'in-progress', 'title' => 'Old']),
+			self::entity(fields: ['status' => 'new', 'statusRole' => 'intake', 'title' => 'Old'])
+		);
+		$saved = [];
 		$objects->expects($this->exactly(count: 2))->method('saveObject')->willReturnCallback(
-			static function () use (&$saves): ObjectEntity {
-				$saves++;
-				if ($saves === 1) {
+			static function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				if (count($saved) === 1) {
 					throw new RuntimeException('transition refused');
 				}
 
@@ -155,6 +158,8 @@ class OpenRegisterAdaptersTest extends TestCase {
 		$target   = ['register' => 'dossiq', 'schema' => 'case', 'dryRun' => false];
 
 		self::assertSame(expected: 'updated', actual: $upserter->upsert(target: $target, payload: ['@self' => ['id' => 'uuid-3'], 'status' => 'new', 'title' => 'New']));
+		// The retry merges onto the object as the move left it, so a derived readOnly field is not sent back stale.
+		self::assertSame(expected: ['status' => 'new', 'statusRole' => 'intake', 'title' => 'New'], actual: $saved[1]);
 	}//end testAStatusMovedBackIsMovedOffTheEdges()
 
 	/**

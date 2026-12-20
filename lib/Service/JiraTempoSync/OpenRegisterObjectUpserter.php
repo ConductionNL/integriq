@@ -94,7 +94,7 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 		}
 
 		$write = ['uuid' => $uuid, 'object' => array_replace(($stored ?? []), $fields), 'create' => ($stored === null)];
-		$this->save(target: $target, write: $write + ['from' => ($stored['status'] ?? null)]);
+		$this->save(target: $target, write: $write + ['fields' => $fields, 'from' => ($stored['status'] ?? null)]);
 
 		return $change;
 	}//end upsert()
@@ -103,16 +103,15 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 	 * Save one object; a create keeps the state it carries when the keeper is there.
 	 *
 	 * @param array<string, mixed> $target `register` and `schema` (slugs).
-	 * @param array<string, mixed> $write  `uuid`, `object`, `create` (no stored object yet) and `from` (the stored status).
+	 * @param array<string, mixed> $write  `uuid`, `object`, `create` (no stored object yet), `fields` (the payload's) and
+	 *                                     `from` (the stored status).
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	private function save(array $target, array $write): void {
-		$where   = new ObjectFindTarget(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''));
-		$options = new ObjectSaveOptions(target: $where, uuid: (string)$write['uuid']);
-		$save    = fn (): mixed => $this->objectService->saveObject(object: (array)$write['object'], options: $options, _rbac: false, _multitenancy: false);
+		$save = fn (): mixed => $this->saveObject(target: $target, write: $write);
 		if ($write['create'] === true && $this->keeper !== null) {
 			$this->keeper->keepingStates(operation: $save);
 			return;
@@ -122,9 +121,28 @@ final class OpenRegisterObjectUpserter implements ObjectUpserter {
 			$save();
 		} catch (Throwable $refused) {
 			$this->moveState(write: $write, refused: $refused);
-			$save();
+			// The move rewrote fields the lifecycle derives (readOnly ones too), so merge onto what is stored now.
+			$fresh = array_replace(($this->stored(uuid: (string)$write['uuid']) ?? []), (array)$write['fields']);
+			$this->saveObject(target: $target, write: ['object' => $fresh] + $write);
 		}
 	}//end save()
+
+	/**
+	 * Hand one object to OpenRegister.
+	 *
+	 * @param array<string, mixed> $target `register` and `schema` (slugs).
+	 * @param array<string, mixed> $write  `uuid` and `object`.
+	 *
+	 * @return mixed What OpenRegister returned.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	private function saveObject(array $target, array $write): mixed {
+		$where   = new ObjectFindTarget(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''));
+		$options = new ObjectSaveOptions(target: $where, uuid: (string)$write['uuid']);
+
+		return $this->objectService->saveObject(object: (array)$write['object'], options: $options, _rbac: false, _multitenancy: false);
+	}//end saveObject()
 
 	/**
 	 * Move the state the tracker set off the lifecycle's transitions, or rethrow the refusal.
