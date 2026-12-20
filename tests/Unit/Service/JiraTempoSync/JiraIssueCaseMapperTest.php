@@ -111,6 +111,50 @@ class JiraIssueCaseMapperTest extends TestCase {
 	}//end testMappedUsersAndDefaults()
 
 	/**
+	 * A comment becomes a note equal to the importer's comment job.
+	 *
+	 * @return void
+	 */
+	public function testACommentBecomesANote(): void {
+		$comment = [
+			'id'      => 777,
+			'author'  => ['accountId' => 'acc-1', 'displayName' => 'Jan de Vries'],
+			'created' => '2026-09-01T10:00:00.000+0200',
+			'body'    => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Opgelost in 1.2']]]]],
+		];
+
+		$this->assertSame(
+			expected: [
+				'objectUuid'    => '84365a04-4215-5789-8cb5-1d7f340b9015',
+				'objectType'    => 'openregister',
+				'author'        => 'jan-de-vries',
+				'created'       => '2026-09-01T10:00:00.000+02:00',
+				'message'       => 'Opgelost in 1.2',
+				'truncated'     => false,
+				'fullLength'    => 15,
+				'jiraCommentId' => '777',
+			],
+			actual: JiraIssueCaseMapper::noteFor(comment: $comment, caseUuid: '84365a04-4215-5789-8cb5-1d7f340b9015', userMap: [])
+		);
+	}//end testACommentBecomesANote()
+
+	/**
+	 * A long comment is cut to 1,000 characters, marker included, and kept whole.
+	 *
+	 * @return void
+	 */
+	public function testALongCommentIsCutAndKept(): void {
+		$note = JiraIssueCaseMapper::noteFor(comment: ['body' => str_repeat('a', 1200)], caseUuid: 'x', userMap: []);
+
+		$this->assertSame(expected: 1000, actual: mb_strlen($note['message']));
+		$this->assertStringEndsWith(suffix: 'aa [...]', string: $note['message']);
+		$this->assertTrue(condition: $note['truncated']);
+		$this->assertSame(expected: 1200, actual: $note['fullLength']);
+		$this->assertSame(expected: str_repeat('a', 1200), actual: $note['fullMessage']);
+		$this->assertNull(actual: $note['author']);
+	}//end testALongCommentIsCutAndKept()
+
+	/**
 	 * Atlassian Document Format flattens as the importer flattens it.
 	 *
 	 * @return void

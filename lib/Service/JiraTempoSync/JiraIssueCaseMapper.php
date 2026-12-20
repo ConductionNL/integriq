@@ -41,6 +41,16 @@ final class JiraIssueCaseMapper {
 	public const CASE_KIND = 'dossiq-case';
 
 	/**
+	 * Nextcloud comments hold at most this many characters, marker included.
+	 */
+	public const COMMENT_MAX_CHARS = 1000;
+
+	/**
+	 * The importer's truncation marker.
+	 */
+	public const TRUNCATION_MARKER = ' [...]';
+
+	/**
 	 * Jira issue type => case field `type` (bug, wens, vraag, taak).
 	 */
 	private const TYPES = [
@@ -130,14 +140,67 @@ final class JiraIssueCaseMapper {
 	}//end caseFor()
 
 	/**
-	 * A Jira user as a Nextcloud user id, with the importer's fallbacks.
+	 * One Jira comment as a note on its case, cut to 1,000 characters as the importer cuts it.
+	 *
+	 * Nextcloud comments hold at most 1,000 characters, marker included; a longer
+	 * one is kept whole in `fullMessage`. A port of the importer's `build_comment_job()`.
+	 *
+	 * @param array<string,mixed>  $comment  The Jira comment (REST v3 shape).
+	 * @param string               $caseUuid The case the comment belongs to.
+	 * @param array<string,string> $userMap  Atlassian account id => Nextcloud user id.
+	 *
+	 * @return array<string,mixed> The note.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
+	 */
+	public static function noteFor(array $comment, string $caseUuid, array $userMap): array {
+		$body = $comment['body'] ?? null;
+		$full = AdfText::plain(node: $body);
+		if (is_string($body) === true) {
+			$full = trim($body);
+		}
+
+		$message = $full;
+		if (mb_strlen($full) > self::COMMENT_MAX_CHARS) {
+			$message = mb_substr($full, 0, (self::COMMENT_MAX_CHARS - mb_strlen(self::TRUNCATION_MARKER))) . self::TRUNCATION_MARKER;
+		}
+
+		$created = $comment['created'] ?? null;
+		if (is_string($created) === true) {
+			$created = (string)preg_replace('/([+-]\\d{2})(\\d{2})$/', '$1:$2', trim($created));
+		}
+
+		$note = [
+			'objectUuid' => $caseUuid,
+			'objectType' => 'openregister',
+			'author'     => self::user(userMap: $userMap, actor: ($comment['author'] ?? null)),
+			'created'    => $created,
+			'message'    => $message,
+			'truncated'  => mb_strlen($full) > self::COMMENT_MAX_CHARS,
+			'fullLength' => mb_strlen($full),
+		];
+		if ($note['truncated'] === true) {
+			$note['fullMessage'] = $full;
+		}
+
+		if (isset($comment['id']) === true) {
+			$note['jiraCommentId'] = (string)$comment['id'];
+		}
+
+		return $note;
+	}//end noteFor()
+
+	/**
+	 * A Jira user as a Nextcloud user id, with the importer's fallbacks (`map_user`).
 	 *
 	 * @param array<string,string> $userMap Atlassian account id => Nextcloud user id.
 	 * @param mixed                $actor   The Jira user object.
 	 *
 	 * @return string|null The user id.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	private static function user(array $userMap, mixed $actor): ?string {
+	public static function user(array $userMap, mixed $actor): ?string {
 		if (is_array($actor) === false || $actor === []) {
 			return null;
 		}
