@@ -67,7 +67,10 @@ class SwvHandoffSourceAdapterTest extends TestCase {
 
 	/**
 	 * An unset Privacyconvenant holder MUST NOT block a mock hand-off —
-	 * per REQ-004, this is a governance record, never a code gate.
+	 * per REQ-004, this is a governance record, never a code gate. The
+	 * debug line records the empty holder.
+	 *
+	 * @spec openspec/specs/swv-handoff/spec.md#scenario-an-unset-privacyconvenant-holder-does-not-block-a-mock-hand-off
 	 *
 	 * @return void
 	 */
@@ -76,15 +79,31 @@ class SwvHandoffSourceAdapterTest extends TestCase {
 		$config->method('getValueString')->willReturn('');
 		$logger = $this->createMock(LoggerInterface::class);
 
+		$capturedContext = null;
+		$logger->expects($this->once())
+			->method('debug')
+			->with(
+				$this->equalTo('swv-handoff.handOffDossier'),
+				$this->callback(function (array $context) use (&$capturedContext): bool {
+					$capturedContext = $context;
+					return true;
+				})
+			);
+
 		$adapter = new SwvHandoffSourceAdapter($config, $logger, new SwvHandoffClientMock());
 
 		$result = $adapter->handOffDossier('swv-kindkans', $this->fixtureDossier());
 
 		$this->assertArrayHasKey('referenceId', $result);
 		$this->assertSame('received', $result['acceptedStatus']);
+		$this->assertIsArray($capturedContext);
+		$this->assertArrayHasKey('privacyconvenantHolder', $capturedContext);
+		$this->assertSame('', $capturedContext['privacyconvenantHolder']);
 	}//end testHandOffSucceedsWithNoPrivacyconvenantHolderRecorded()
 
 	/**
+	 * @spec openspec/specs/swv-handoff/spec.md#scenario-source-adapter-hands-off-a-dossier-and-returns-the-acknowledgement
+	 *
 	 * @return void
 	 */
 	public function testHandOffDossierLogsNoPupilIdentifyingValue(): void {
@@ -104,8 +123,9 @@ class SwvHandoffSourceAdapterTest extends TestCase {
 			);
 
 		$adapter = new SwvHandoffSourceAdapter($config, $logger, new SwvHandoffClientMock());
-		$adapter->handOffDossier('swv-kindkans', $this->fixtureDossier());
+		$result  = $adapter->handOffDossier('swv-kindkans', $this->fixtureDossier());
 
+		$this->assertNotEmpty($result['referenceId']);
 		$this->assertIsArray($capturedContext);
 		$encoded = json_encode($capturedContext);
 		$this->assertIsString($encoded);

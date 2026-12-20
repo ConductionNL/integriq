@@ -49,6 +49,8 @@ class SwvHandoffClientMockTest extends TestCase {
 	}//end testMockExtendsAbstractClient()
 
 	/**
+	 * @spec openspec/specs/swv-handoff/spec.md#scenario-mock-client-returns-a-deterministic-acknowledgement
+	 *
 	 * @return void
 	 */
 	public function testHandOffReturnsDeterministicAcknowledgementShape(): void {
@@ -61,6 +63,7 @@ class SwvHandoffClientMockTest extends TestCase {
 		$this->assertArrayHasKey('receivedAt', $result);
 		$this->assertSame('received', $result['acceptedStatus']);
 		$this->assertStringStartsWith('swv-mock-', $result['referenceId']);
+		$this->assertSame('mock', $mock->flavour());
 	}//end testHandOffReturnsDeterministicAcknowledgementShape()
 
 	/**

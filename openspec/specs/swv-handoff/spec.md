@@ -13,6 +13,7 @@ The system MUST provide an abstract `SwvHandoffClient` with exactly one concrete
 - WHEN `handOff('swv-kindkans', $dossier)` is called with any dossier array
 - THEN it returns an array with `referenceId`, `acceptedStatus` and `receivedAt` keys
 - AND `flavour()` returns `mock`
+- @e2e exclude covered by `tests/Unit/Adapters/Swv/SwvHandoffClientMockTest.php::testHandOffReturnsDeterministicAcknowledgementShape` (phpunit); the mock answers referenceId, acceptedStatus and receivedAt and reports flavour mock
 
 ### Requirement: Source adapter maps an already-composed dossier onto the receiver's envelope (REQ-002)
 The system MUST provide a `SwvHandoffSourceAdapter` that calls the configured `SwvHandoffClient`, maps the already-composed SWV dossier (support-request and TLV fields) onto the receiver-shaped envelope, and logs a non-PII-bearing summary. Pupil-identifying values (`pupilReference`, any BSN-shaped value) MUST NEVER be passed to the logger.
@@ -22,6 +23,7 @@ The system MUST provide a `SwvHandoffSourceAdapter` that calls the configured `S
 - WHEN `handOffDossier('swv-kindkans', $dossier)` is called with a dossier containing `pupilReference`, `requestType`, `tlvRequested`
 - THEN the returned acknowledgement carries a `referenceId`
 - AND the debug log entry contains no `pupilReference` value
+- @e2e exclude covered by `tests/Unit/Sources/Swv/SwvHandoffSourceAdapterTest.php::testHandOffDossierLogsNoPupilIdentifyingValue` (phpunit); the acknowledgement carries a referenceId and the debug context holds no pupilReference value
 
 ### Requirement: Two dormant Source rows, one per receiver, sharing one adapter class (REQ-003)
 The system MUST seed two Source rows in `lib/sources.seed.json` — `swv-kindkans`, `swv-ldos` — each `isEnabled: false`, each referencing `SwvHandoffSourceAdapter` as `adapterClass`, each gated behind `swv.handoff.feature_flag`.
@@ -31,6 +33,7 @@ The system MUST seed two Source rows in `lib/sources.seed.json` — `swv-kindkan
 - WHEN the sources list is parsed
 - THEN it contains exactly two new rows with ids `swv-kindkans`, `swv-ldos`
 - AND each has `isEnabled: false`
+- @e2e exclude covered by `tests/Unit/Sources/Swv/SwvSourceSeedTest.php::testBothReceiverRowsAreSeededAndDormant` (phpunit); the seed holds exactly swv-kindkans and swv-ldos, both isEnabled false, on one adapter class
 
 ### Requirement: The Privacyconvenant holder question is recorded, never enforced (REQ-004)
 The system MUST expose a `privacyconvenantHolder()` method reading the `swv.privacyconvenant.holder` app-config key (default empty string) and include its value in the debug-log summary. This value MUST NOT gate `isActive()` or any dispatch logic — it is an operational record, not a code blocker.
@@ -40,6 +43,7 @@ The system MUST expose a `privacyconvenantHolder()` method reading the `swv.priv
 - WHEN `handOffDossier()` is called with the mock client
 - THEN the call succeeds and returns an acknowledgement
 - AND the debug log records `privacyconvenantHolder: ''`
+- @e2e exclude covered by `tests/Unit/Sources/Swv/SwvHandoffSourceAdapterTest.php::testHandOffSucceedsWithNoPrivacyconvenantHolderRecorded` (phpunit); an empty holder still returns an acknowledgement and the debug line records privacyconvenantHolder ''
 
 ### Requirement: A live client hands a support request to the SWV system (REQ-005)
 
