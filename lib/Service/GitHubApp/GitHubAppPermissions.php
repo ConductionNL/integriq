@@ -75,7 +75,8 @@ final class GitHubAppPermissions {
 	 * @param array<string, mixed> $granted The installation's permissions.
 	 * @param array<int, mixed>    $events  The webhook events the installation receives.
 	 *
-	 * @return array<string, array{permissions: array<string, array{needed: string, granted: string|null}>, events: list<string>}> Only consumers that lack something.
+	 * @return array<string, array{permissions: array<string, array{needed: string, granted: string|null}>, events: list<string>}>
+	 *         Only consumers that lack something.
 	 *
 	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-shows-what-the-app-may-do-and-warns-about-what-a-consumer-lacks-req-gha-003
 	 */

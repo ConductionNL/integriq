@@ -116,7 +116,10 @@ final class GitHubAppConnectionTest extends TestCase {
 		$calls  = [];
 		$result = $this->check(installation: null, calls: $calls);
 
-		$this->assertSame(expected: ['ok' => false, 'step' => 'installation', 'message' => 'GitHub answered HTTP 404 at step installation.'], actual: $result);
+		$this->assertSame(
+			expected: ['ok' => false, 'step' => 'installation', 'message' => 'GitHub answered HTTP 404 at step installation.'],
+			actual: $result
+		);
 		$this->assertCount(expectedCount: 2, haystack: $calls);
 	}//end testAFailingStepIsNamedWithoutASecret()
 
@@ -167,7 +170,8 @@ final class GitHubAppConnectionTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheEndpointNeedsACredentialId(): void {
-		$check      = new GitHubAppConnectionCheck(credentials: new GitHubAppCredentialReader(container: $this->container(secret: new RuntimeException('detail'))));
+		$reader     = new GitHubAppCredentialReader(container: $this->container(secret: new RuntimeException('detail')));
+		$check      = new GitHubAppConnectionCheck(credentials: $reader);
 		$controller = new GitHubAppConnectionController(appName: 'integriq', request: $this->createMock(originalClassName: IRequest::class), check: $check);
 
 		$this->assertSame(expected: 400, actual: $controller->test(credentialId: ' ')->getStatus());
@@ -188,9 +192,14 @@ final class GitHubAppConnectionTest extends TestCase {
 	 */
 	private function check(?string $installation, array &$calls, array $secret=[]): array {
 		$credential = json_encode(array_merge(['appId' => 123456, 'installationId' => 456789, 'privateKeyPem' => self::$pem], $secret));
+		$found      = [404, null];
+		if ($installation !== null) {
+			$found = [200, $installation];
+		}
+
 		$answers    = [
 			'GET https://api.github.com/app'                                    => [200, 'app.json'],
-			'GET https://api.github.com/app/installations/456789'               => $installation === null ? [404, null] : [200, $installation],
+			'GET https://api.github.com/app/installations/456789'               => $found,
 			'POST https://api.github.com/app/installations/456789/access_tokens' => [201, 'access-token.json'],
 			'GET https://api.github.com/installation/repositories?per_page=100' => [200, 'repositories.json'],
 		];

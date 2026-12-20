@@ -56,7 +56,8 @@ final class GitHubAppConnectionCheck {
 	 * @param ClientInterface $http         The HTTP client.
 	 * @param string          $apiBase      The API origin.
 	 *
-	 * @return array<string, mixed> `ok`, and either `app`, `permissions`, `events`, `repositories`, `repositoryCount`, `webhookSecret` and `warnings`, or `step` and `message`.
+	 * @return array<string, mixed> `ok`, and either `app`, `account`, `permissions`, `events`, `repositories`,
+	 *         `repositoryCount`, `webhookSecret` and `warnings`, or `step` and `message`.
 	 *
 	 * @spec openspec/changes/github-app-connection/specs/github-app-connection/spec.md#requirement-the-connection-test-proves-the-app-and-its-installation-req-gha-002
 	 */
@@ -93,7 +94,8 @@ final class GitHubAppConnectionCheck {
 			$jwt          = 'Bearer '.$tokens->appJwt(now: time());
 			$app          = self::get(http: $http, url: $base.'/app', auth: $jwt, step: 'app');
 			$installation = self::get(http: $http, url: $base.'/app/installations/'.$installationId, auth: $jwt, step: 'installation');
-			$repos        = self::get(http: $http, url: $base.'/installation/repositories?per_page='.self::PAGE, auth: 'Bearer '.$tokens(), step: 'repositories');
+			$repoUrl      = $base.'/installation/repositories?per_page='.self::PAGE;
+			$repos        = self::get(http: $http, url: $repoUrl, auth: 'Bearer '.$tokens(), step: 'repositories');
 		} catch (Throwable $failure) {
 			$step = 'token';
 			if ($failure instanceof GitHubAppCallFailed) {
@@ -117,10 +119,10 @@ final class GitHubAppConnectionCheck {
 	 * @return array<string, mixed>
 	 */
 	private static function report(array $app, array $installation, array $repos, bool $hasSecret): array {
-		$permissions = $installation['permissions'] ?? [];
-		$events      = $installation['events'] ?? [];
+		$permissions = self::objectOf(value: $installation['permissions'] ?? []);
+		$events      = array_values(self::objectOf(value: $installation['events'] ?? []));
 		$names       = [];
-		foreach (($repos['repositories'] ?? []) as $repo) {
+		foreach (self::objectOf(value: $repos['repositories'] ?? []) as $repo) {
 			if (is_array($repo) === true && is_string($repo['full_name'] ?? null) === true) {
 				$names[] = $repo['full_name'];
 			}
@@ -130,17 +132,29 @@ final class GitHubAppConnectionCheck {
 			'ok'              => true,
 			'app'             => ['slug' => (string) ($app['slug'] ?? ''), 'name' => (string) ($app['name'] ?? '')],
 			'account'         => (string) ($installation['account']['login'] ?? ''),
-			'permissions'     => is_array($permissions) === true ? $permissions : [],
-			'events'          => is_array($events) === true ? array_values($events) : [],
+			'permissions'     => $permissions,
+			'events'          => $events,
 			'repositories'    => $names,
 			'repositoryCount' => (int) ($repos['total_count'] ?? count($names)),
 			'webhookSecret'   => $hasSecret,
-			'warnings'        => GitHubAppPermissions::warnings(
-				granted: is_array($permissions) === true ? $permissions : [],
-				events: is_array($events) === true ? array_values($events) : []
-			),
+			'warnings'        => GitHubAppPermissions::warnings(granted: $permissions, events: $events),
 		];
 	}//end report()
+
+	/**
+	 * A decoded JSON array or object, or an empty array for anything else.
+	 *
+	 * @param mixed $value The decoded value.
+	 *
+	 * @return array<mixed>
+	 */
+	private static function objectOf(mixed $value): array {
+		if (is_array($value) === true) {
+			return $value;
+		}
+
+		return [];
+	}//end objectOf()
 
 	/**
 	 * One GET, decoded; any answer but 200 is a failure of that step.
