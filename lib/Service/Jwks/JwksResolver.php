@@ -198,10 +198,7 @@ class JwksResolver {
 		if ($this->cache->get($guardKey) !== null) {
 			// Guard active: fail closed. Never fall back to accepting an
 			// unverified token.
-			$this->logger->info(
-				$this->profile->logLabel . ': refetch guard active, rejecting unresolved kid',
-				['registrationType' => $lookup->ownerType, 'registrationUuid' => $lookup->ownerUuid, 'kid' => $lookup->kid]
-			);
+			$this->logGuardActive(lookup: $lookup);
 			return false;
 		}
 
@@ -210,6 +207,21 @@ class JwksResolver {
 		return true;
 
 	}//end claimRefetch()
+
+	/**
+	 * Log that the refetch guard rejected an unresolved kid.
+	 *
+	 * @param JwksLookup $lookup The lookup.
+	 *
+	 * @return void
+	 */
+	private function logGuardActive(JwksLookup $lookup): void {
+		$this->logger->info(
+			$this->profile->logLabel . ': refetch guard active, rejecting unresolved kid',
+			['registrationType' => $lookup->ownerType, 'registrationUuid' => $lookup->ownerUuid, 'kid' => $lookup->kid]
+		);
+
+	}//end logGuardActive()
 
 	/**
 	 * Fetch the set, cache it and look up the key.
