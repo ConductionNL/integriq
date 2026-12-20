@@ -29,12 +29,14 @@ every other channel.
 - GIVEN a routing rule for the `teams` channel and a message whose text names an existing case number
 - WHEN the message arrives on the inbound endpoint
 - THEN it is normalised, the reference is detected, and the owning app is offered the link
+- @e2e exclude covered by `tests/Unit/Intake/TeamsIntakeRoutingTest.php::testAMessageNamingACaseNumberOffersTheLink` (phpunit); the real Teams adapter and router (`receive` then `routeOnce`, as the inbound endpoint calls them): the offered message is normalised (mention markup gone, entities decoded), carries caseReference ZAAK-2026-0042, and the rule maps it onto the owning app's payload; the message is stored routed
 
 #### Scenario: A message naming nothing is offered as a new case
 
 - GIVEN a routing rule mapping the `teams` channel onto a case type
 - WHEN a message naming no case number arrives
 - THEN the owning app is offered the message as the start of a case, with the author as correspondent
+- @e2e exclude covered by `tests/Unit/Intake/TeamsIntakeRoutingTest.php::testAMessageNamingNothingIsOfferedAsANewCase` (phpunit); the offer to the owning app carries the text, an empty case reference and the Teams author as correspondent
 
 #### Scenario: A message matching no rule is held with its reason
 
