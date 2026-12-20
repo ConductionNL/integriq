@@ -69,9 +69,8 @@ class ConnectionHandoverEventHandler {
 			return;
 		}
 
-		$settings = self::read(event: $event, getter: 'getSettings', property: 'settings');
-		if (is_array($settings) === false) {
-			$this->logger->warning('[integriq] connection handover ignored: the event carries no settings', ['app' => 'integriq']);
+		$settings = $this->settingsOf(event: $event);
+		if ($settings === null) {
 			return;
 		}
 
@@ -79,6 +78,24 @@ class ConnectionHandoverEventHandler {
 		self::answer(event: $event, answer: $this->takeOver(slug: $slug, settings: $settings));
 
 	}//end handle()
+
+	/**
+	 * The settings an event carries, or null (logged) when it carries none.
+	 *
+	 * @param Event $event The handover event.
+	 *
+	 * @return array|null The settings.
+	 */
+	private function settingsOf(Event $event): ?array {
+		$settings = self::read(event: $event, getter: 'getSettings', property: 'settings');
+		if (is_array($settings) === true) {
+			return $settings;
+		}
+
+		$this->logger->warning('[integriq] connection handover ignored: the event carries no settings', ['app' => 'integriq']);
+
+		return null;
+	}//end settingsOf()
 
 	/**
 	 * Hand the settings to the handover service; every given part fails when it throws.
