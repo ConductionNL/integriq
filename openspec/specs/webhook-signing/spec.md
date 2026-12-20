@@ -223,6 +223,7 @@ it was signed, for immediate attempts, retries and operator replays alike.
 - GIVEN an unsigned subscription with three delivery attempts
 - WHEN an operator reads its delivery log
 - THEN each attempt records that it was sent unsigned
+- @e2e exclude covered by `tests/Unit/Service/Subscriptions/SubscriptionSigningPolicyTest.php::testEveryKindOfAttemptRecordsWhetherItWasSigned` and `tests/Unit/Service/EventServiceTest.php::testAnUnsignedSubscriptionSendsNoSignatureAndTheAttemptSaysSo` (phpunit); every attempt of an unsigned subscription (immediate, retry, replay) records signed false with the unsigned posture, and a delivered message's attempt says so
 
 ### Requirement: Inbound verification reads the Microsoft Teams scheme (REQ-WHS-005)
 
