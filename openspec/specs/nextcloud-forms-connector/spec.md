@@ -233,4 +233,5 @@ Forms directly.
 - **WHEN** the editor calls the question-list endpoint for that form
 - **THEN** each question's `id`/`text`/`name`/`type` is returned, sufficient
   for the mapping helper to indicate array-vs-scalar resolution (REQ-003)
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsSyncAdapterTest.php::testListQuestionsForEditorExtractsQuestions` (phpunit); a short and a multiple question come back with exactly id, text, name and type (the controller answers them as results: FormsBridgeControllerDiscoveryTest::testQuestionsListsTheQuestionsOfTheForm)
 
