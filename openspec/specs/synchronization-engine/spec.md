@@ -399,6 +399,7 @@ strategy/health/enablement.
 - **GIVEN** a request to the ADR-019 provider's `list()` for an object id
 - **WHEN** it runs
 - **THEN** the synchronization contracts for that object are returned, alongside provider metadata from `getId/getLabel/getIcon/getGroup/getRequiredApp/getStorageStrategy/health/isEnabled`.
+- @e2e exclude covered by `tests/Unit/Service/Integration/SynchronizationContractProviderContractTest.php::testTheQueryFiltersOnTheTargetIdOnly` (phpunit); list() for object-7 queries synchronization_contract filtered on targetId object-7 only and answers its contract row with the synchronization link; testTheLeafDeclaresItsMetadataAndAddsNoPermissionOfItsOwn pins getId, getLabel, getIcon, getGroup, getRequiredApp, getStorageStrategy and isEnabled
 
 #### Scenario: unsupported rule type fails as a 500
 

@@ -188,6 +188,8 @@ class SynchronizationContractProviderContractTest extends TestCase {
 	 * the filters carry the target id only.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-adr-019-provider-lists-contracts-with-metadata
 	 */
 	public function testTheQueryFiltersOnTheTargetIdOnly(): void {
 		$seen = [];
