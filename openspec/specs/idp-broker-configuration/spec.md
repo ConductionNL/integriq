@@ -147,6 +147,7 @@ from the next login on.
 - **WHEN** a login is started
 - **THEN** integriq SHALL refuse on its own error page and SHALL NOT redirect to the identity provider
 - **AND** the registration's status SHALL be `keepiq-missing`
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpRegistrationServiceTest.php::testANotReadyRegistrationIsNeverBoundLive` (phpunit); a complete registration with Keepiq disabled binds the refusing LogGovernmentIdpAdapter (no redirect to the provider), builds no live adapter, and its status is keepiq-missing
 
 #### Scenario: A missing secret refuses the login and names its role
 
@@ -255,6 +256,7 @@ the settings screen MUST show the same status the registry acts on.
 - **WHEN** a login is started for its organisation
 - **THEN** the Log adapter SHALL refuse it
 - **AND** the screen SHALL show `incomplete` naming the client id
+- @e2e exclude covered by `tests/Unit/Auth/Idp/IdpRegistrationServiceTest.php::testANotReadyRegistrationIsNeverBoundLive` (phpunit); an enabled oidc-rp without clientId binds the refusing LogGovernmentIdpAdapter, builds no live adapter, and its readiness is incomplete with "Missing: clientId."
 
 ### Requirement: Beheer > Authenticatie configures the registrations (REQ-IDPC-008)
 
