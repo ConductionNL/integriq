@@ -44,17 +44,18 @@ class PagersTest extends TestCase {
 			]
 		);
 
-		$read = (new JiraIssuePager(reader: $reader))->fetch(jql: 'updated >= "2026/12/20 09:59" ORDER BY updated ASC', fields: ['summary', 'updated'], cursor: '2026-12-20T09:00:00+00:00');
+		$jql  = 'updated >= "2026/12/20 09:59" ORDER BY updated ASC';
+		$read = (new JiraIssuePager(reader: $reader))->fetch(jql: $jql, fields: ['summary', 'updated'], cursor: '2026-12-20T09:00:00+00:00');
 
-		self::assertTrue($read->complete);
-		self::assertCount(2, $read->items);
-		self::assertSame('2026-12-20T11:30:00+01:00', $read->cursor);
-		self::assertSame(2, $read->calls);
-		self::assertSame('/rest/api/3/search/jql', $reader->calls[0]['endpoint']);
-		self::assertSame('jira-cloud', $reader->calls[0]['slug']);
-		self::assertArrayNotHasKey('nextPageToken', $reader->calls[0]['query']);
-		self::assertSame('tok-2', $reader->calls[1]['query']['nextPageToken']);
-		self::assertSame('summary,updated', $reader->calls[1]['query']['fields']);
+		self::assertTrue(condition: $read->complete);
+		self::assertCount(expectedCount: 2, haystack: $read->items);
+		self::assertSame(expected: '2026-12-20T11:30:00+01:00', actual: $read->cursor);
+		self::assertSame(expected: 2, actual: $read->calls);
+		self::assertSame(expected: '/rest/api/3/search/jql', actual: $reader->calls[0]['endpoint']);
+		self::assertSame(expected: 'jira-cloud', actual: $reader->calls[0]['slug']);
+		self::assertArrayNotHasKey(key: 'nextPageToken', array: $reader->calls[0]['query']);
+		self::assertSame(expected: 'tok-2', actual: $reader->calls[1]['query']['nextPageToken']);
+		self::assertSame(expected: 'summary,updated', actual: $reader->calls[1]['query']['fields']);
 	}//end testJiraFollowsTheNextPageToken()
 
 	/**
@@ -72,11 +73,11 @@ class PagersTest extends TestCase {
 
 		$read = (new JiraIssuePager(reader: $reader))->fetch(jql: 'x', fields: [], cursor: '2026-12-01T00:00:00+00:00');
 
-		self::assertFalse($read->complete);
-		self::assertSame('2026-12-01T00:00:00+00:00', $read->cursor);
-		self::assertSame(30, $read->retryAfter);
-		self::assertSame('*all', $reader->calls[0]['query']['fields']);
-		self::assertSame(1, $read->counts()['items']);
+		self::assertFalse(condition: $read->complete);
+		self::assertSame(expected: '2026-12-01T00:00:00+00:00', actual: $read->cursor);
+		self::assertSame(expected: 30, actual: $read->retryAfter);
+		self::assertSame(expected: '*all', actual: $reader->calls[0]['query']['fields']);
+		self::assertSame(expected: 1, actual: $read->counts()['items']);
 	}//end testAnIncompleteJiraReadKeepsTheCursor()
 
 	/**
@@ -90,9 +91,9 @@ class PagersTest extends TestCase {
 
 		$read = (new JiraIssuePager(reader: $reader, maxPages: 2))->fetch(jql: 'x', fields: [], cursor: null);
 
-		self::assertFalse($read->complete);
-		self::assertNull($read->cursor);
-		self::assertSame(2, $read->calls);
+		self::assertFalse(condition: $read->complete);
+		self::assertNull(actual: $read->cursor);
+		self::assertSame(expected: 2, actual: $read->calls);
 	}//end testThePageCapLeavesTheRestForTheNextRun()
 
 	/**
@@ -103,20 +104,25 @@ class PagersTest extends TestCase {
 	public function testTempoPagesByOffset(): void {
 		$reader = new ScriptedSourceReader(
 			answers: [
-				ScriptedSourceReader::ok(body: ['results' => [self::worklog(id: 1, updatedAt: '2026-12-20T09:00:00Z'), self::worklog(id: 2, updatedAt: '2026-12-20T09:05:00Z')], 'metadata' => ['next' => 'https://api.tempo.io/4/worklogs?offset=2']]),
+				ScriptedSourceReader::ok(
+					body: [
+						'results'  => [self::worklog(id: 1, updatedAt: '2026-12-20T09:00:00Z'), self::worklog(id: 2, updatedAt: '2026-12-20T09:05:00Z')],
+						'metadata' => ['next' => 'https://api.tempo.io/4/worklogs?offset=2'],
+					]
+				),
 				ScriptedSourceReader::ok(body: ['results' => [self::worklog(id: 3, updatedAt: '2026-12-20T08:00:00Z')], 'metadata' => []]),
 			]
 		);
 
 		$read = (new TempoWorklogPager(reader: $reader))->fetch(cursor: '2026-12-20T08:30:00Z');
 
-		self::assertTrue($read->complete);
-		self::assertCount(3, $read->items);
-		self::assertSame('2026-12-20T09:05:00+00:00', $read->cursor);
-		self::assertSame('tempo-cloud', $reader->calls[0]['slug']);
-		self::assertSame('/worklogs', $reader->calls[0]['endpoint']);
-		self::assertSame(['updatedFrom' => '2026-12-20T08:29:00Z', 'limit' => 1000, 'offset' => 0], $reader->calls[0]['query']);
-		self::assertSame(2, $reader->calls[1]['query']['offset']);
+		self::assertTrue(condition: $read->complete);
+		self::assertCount(expectedCount: 3, haystack: $read->items);
+		self::assertSame(expected: '2026-12-20T09:05:00+00:00', actual: $read->cursor);
+		self::assertSame(expected: 'tempo-cloud', actual: $reader->calls[0]['slug']);
+		self::assertSame(expected: '/worklogs', actual: $reader->calls[0]['endpoint']);
+		self::assertSame(expected: ['updatedFrom' => '2026-12-20T08:29:00Z', 'limit' => 1000, 'offset' => 0], actual: $reader->calls[0]['query']);
+		self::assertSame(expected: 2, actual: $reader->calls[1]['query']['offset']);
 	}//end testTempoPagesByOffset()
 
 	/**
@@ -125,14 +131,15 @@ class PagersTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnIncompleteTempoReadKeepsTheCursor(): void {
-		$reader = new ScriptedSourceReader(answers: [['status' => 0, 'body' => [], 'retryAfter' => null, 'error' => 'No source is configured under "tempo-cloud".']]);
+		$missing = ['status' => 0, 'body' => [], 'retryAfter' => null, 'error' => 'No source is configured under "tempo-cloud".'];
+		$reader  = new ScriptedSourceReader(answers: [$missing]);
 
 		$read = (new TempoWorklogPager(reader: $reader))->fetch(cursor: null);
 
-		self::assertFalse($read->complete);
-		self::assertNull($read->cursor);
-		self::assertSame([], $read->items);
-		self::assertStringContainsString('tempo-cloud', $read->error);
+		self::assertFalse(condition: $read->complete);
+		self::assertNull(actual: $read->cursor);
+		self::assertSame(expected: [], actual: $read->items);
+		self::assertStringContainsString(needle: 'tempo-cloud', haystack: $read->error);
 	}//end testAnIncompleteTempoReadKeepsTheCursor()
 
 	/**

@@ -45,15 +45,46 @@ Repeat with `tempo-cloud-api-token` and `generic-bearer`. Type the token at the 
 
 ## 4. Dry run, then the real run
 
-Every synchronisation can run as a test first, which fetches and maps but writes nothing. Run each one as a test, check the counts in the run log (the log holds counts, never values), and then enable its job. The jobs run every 15 minutes and pick up what changed in Jira (`updated`) and Tempo (`updatedFrom`) since the last complete run. The first run starts from the end of the dump, 24 August 2026.
+The sync runs as one background job, every 15 minutes. It is off until you switch it on, and it starts as a dry run: it reads and maps everything and compares it with what is stored, but writes nothing and does not move on.
 
-An issue that disappears from Jira is not deleted in Nextcloud: its case gets the status *removed in Jira*.
+Its settings are one JSON value in integriq's app config. As an administrator:
+
+```bash
+occ config:app:set integriq jira_tempo_sync --value '{
+  "enabled": true,
+  "dryRun": true,
+  "site": "https://<site>.atlassian.net",
+  "projects": ["ABC", "DEF"],
+  "timeZone": "Europe/Amsterdam",
+  "caseType": "<uuid of the Issue case type>",
+  "userMap": {"<Atlassian account id>": "<Nextcloud user id>"}
+}'
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `enabled` | `false` | The job does nothing until this is `true`. |
+| `dryRun` | `true` | Read, map and compare only. Set to `false` for the real run. |
+| `site` | empty | Your Jira site, used for the link from a case back to its issue. |
+| `projects` | all | The Jira project keys to read. Empty reads every project the account can see. |
+| `timeZone` | `Europe/Amsterdam` | The time zone of the Jira account, which Jira uses to compare `updated`. |
+| `caseType` | empty | The Issue case type of the conduction-issues package in dossiq. |
+| `userMap` | empty | Atlassian account id to Nextcloud user id, for reporter and assignee. |
+| `cases`, `timeEntries` | `dossiq`/`case`, `humaniq`/`timeEntry` | Where cases and hours are written. |
+
+No token goes in here: the tokens stay in the credential broker.
+
+Each run first checks the Jira credential, then reads the issues changed since the last complete run (`updated`), then the Tempo worklogs (`updatedFrom`). The first run starts from the end of the dump, 24 August 2026. Each read starts one minute before where the last one ended, and an object whose fields did not change is skipped, so a run over unchanged data writes nothing. A read that stops early (an error, or Jira or Tempo asking to wait) leaves its starting point where it was, and the next run reads the same window again.
+
+Check the counts in the Nextcloud log (`jira-tempo-sync.run`: created, updated, unchanged and failed per read; never values). When they look right, set `dryRun` to `false`.
+
+The sync never deletes anything in Nextcloud. An issue that disappears from Jira keeps its case; a weekly check that marks such a case *removed in Jira* is still to come.
 
 ## 5. Switch off once Jira is dropped
 
 When the hub has proven itself and Jira is cancelled:
 
-1. Disable the jobs, then the `jira-cloud` and `tempo-cloud` sources.
+1. Set `enabled` to `false` in `jira_tempo_sync`, then disable the `jira-cloud` and `tempo-cloud` sources.
 2. Delete the two credentials from the credential broker, and revoke the tokens in Atlassian and Tempo.
 
 The cases and hours stay; only the sync stops.

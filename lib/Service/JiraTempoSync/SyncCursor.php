@@ -116,7 +116,11 @@ final class SyncCursor {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public static function later(?string $current, mixed $candidate): ?string {
-		$next = self::parse(value: is_string($candidate) === true ? $candidate : null);
+		$next = null;
+		if (is_string($candidate) === true) {
+			$next = self::parse(value: $candidate);
+		}
+
 		if ($next === null) {
 			return $current;
 		}

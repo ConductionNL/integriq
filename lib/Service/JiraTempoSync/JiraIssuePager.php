@@ -74,11 +74,12 @@ final class JiraIssuePager {
 		$items = [];
 		$token = null;
 		$calls = 0;
-		$query = [
-			'jql'        => $jql,
-			'maxResults' => self::PAGE_SIZE,
-			'fields'     => ($fields === [] ? '*all' : implode(',', $fields)),
-		];
+		$wants = '*all';
+		if ($fields !== []) {
+			$wants = implode(',', $fields);
+		}
+
+		$query = ['jql' => $jql, 'maxResults' => self::PAGE_SIZE, 'fields' => $wants];
 
 		while ($calls < $this->maxPages) {
 			$page = $query;

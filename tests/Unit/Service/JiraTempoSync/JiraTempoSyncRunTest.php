@@ -68,8 +68,8 @@ class JiraTempoSyncRunTest extends TestCase {
 	public function testADisabledSyncDoesNothing(): void {
 		$reader = new ScriptedSourceReader(answers: []);
 
-		self::assertSame(['skipped' => 'disabled'], $this->run(reader: $reader)->run());
-		self::assertSame([], $reader->calls);
+		self::assertSame(expected: ['skipped' => 'disabled'], actual: $this->syncRun(reader: $reader)->run());
+		self::assertSame(expected: [], actual: $reader->calls);
 	}//end testADisabledSyncDoesNothing()
 
 	/**
@@ -80,13 +80,13 @@ class JiraTempoSyncRunTest extends TestCase {
 	public function testADryRunWritesNothing(): void {
 		$this->settings(dryRun: true);
 
-		$counts = $this->run(reader: self::recorded())->run();
+		$counts = $this->syncRun(reader: self::recorded())->run();
 
-		self::assertTrue($counts['dryRun']);
-		self::assertSame(1, $counts['jira-issues']['created']);
-		self::assertSame(1, $counts['tempo-worklogs']['created']);
-		self::assertCount(0, $this->store);
-		self::assertArrayNotHasKey(SyncSettings::CURSORS_KEY, $this->config);
+		self::assertTrue(condition: $counts['dryRun']);
+		self::assertSame(expected: 1, actual: $counts['jira-issues']['created']);
+		self::assertSame(expected: 1, actual: $counts['tempo-worklogs']['created']);
+		self::assertCount(expectedCount: 0, haystack: $this->store);
+		self::assertArrayNotHasKey(key: SyncSettings::CURSORS_KEY, array: $this->config);
 	}//end testADryRunWritesNothing()
 
 	/**
@@ -97,26 +97,62 @@ class JiraTempoSyncRunTest extends TestCase {
 	public function testASecondRunChangesNothing(): void {
 		$this->settings(dryRun: false);
 
-		$first = $this->run(reader: self::recorded())->run();
+		$first = $this->syncRun(reader: self::recorded())->run();
 		$caseId  = JiraIds::uuid(kind: 'dossiq-case', ident: '10001');
 		$entryId = JiraIds::uuid(kind: 'worklog', ident: '4242');
 
-		self::assertSame(1, $first['jira-issues']['created']);
-		self::assertSame(1, $first['tempo-worklogs']['created']);
-		self::assertArrayHasKey($caseId, $this->store);
-		self::assertSame($caseId, $this->store[$entryId]['domainObjectRef']);
+		self::assertSame(expected: 1, actual: $first['jira-issues']['created']);
+		self::assertSame(expected: 1, actual: $first['tempo-worklogs']['created']);
+		self::assertArrayHasKey(key: $caseId, array: $this->store);
+		self::assertSame(expected: $caseId, actual: $this->store[$entryId]['domainObjectRef']);
 		$cursors = json_decode($this->config[SyncSettings::CURSORS_KEY], true);
-		self::assertSame('2026-12-20T10:00:00+01:00', $cursors['jira-issues']);
-		self::assertSame('2026-12-20T09:30:00+00:00', $cursors['tempo-worklogs']);
+		self::assertSame(expected: '2026-12-20T10:00:00+01:00', actual: $cursors['jira-issues']);
+		self::assertSame(expected: '2026-12-20T09:30:00+00:00', actual: $cursors['tempo-worklogs']);
 
-		$second = $this->run(reader: self::recorded())->run();
+		$second = $this->syncRun(reader: self::recorded())->run();
 
-		self::assertSame(1, $second['jira-issues']['unchanged']);
-		self::assertSame(1, $second['tempo-worklogs']['unchanged']);
-		self::assertSame(0, $second['jira-issues']['created'] + $second['jira-issues']['updated']);
-		self::assertSame(0, $second['tempo-worklogs']['created'] + $second['tempo-worklogs']['updated']);
-		self::assertSame($cursors, json_decode($this->config[SyncSettings::CURSORS_KEY], true));
+		self::assertSame(expected: 1, actual: $second['jira-issues']['unchanged']);
+		self::assertSame(expected: 1, actual: $second['tempo-worklogs']['unchanged']);
+		self::assertSame(expected: 0, actual: $second['jira-issues']['created'] + $second['jira-issues']['updated']);
+		self::assertSame(expected: 0, actual: $second['tempo-worklogs']['created'] + $second['tempo-worklogs']['updated']);
+		self::assertSame(expected: $cursors, actual: json_decode($this->config[SyncSettings::CURSORS_KEY], true));
 	}//end testASecondRunChangesNothing()
+
+	/**
+	 * An expired Jira token (404 on /myself, empty searches) stops the run before any read.
+	 *
+	 * @return void
+	 */
+	public function testARefusedJiraCredentialStopsTheRun(): void {
+		$this->settings(dryRun: false);
+		$reader = new ScriptedSourceReader(
+			answers: [
+				['status' => 404, 'body' => [], 'retryAfter' => null, 'error' => 'The source answered HTTP 404.'],
+			]
+		);
+
+		$counts = $this->syncRun(reader: $reader)->run();
+
+		self::assertSame(expected: 'refused', actual: $counts['jira-issues']['probe']);
+		self::assertSame(expected: ['skipped' => 'jira-refused'], actual: $counts['tempo-worklogs']);
+		self::assertCount(expectedCount: 1, haystack: $reader->calls);
+		self::assertSame(expected: '/rest/api/3/myself', actual: $reader->calls[0]['endpoint']);
+		self::assertArrayNotHasKey(key: SyncSettings::CURSORS_KEY, array: $this->config);
+	}//end testARefusedJiraCredentialStopsTheRun()
+
+	/**
+	 * A 200 from /myself without an account is refused as well.
+	 *
+	 * @return void
+	 */
+	public function testAProbeWithoutAnAccountIsRefused(): void {
+		$this->settings(dryRun: false);
+		$reader = new ScriptedSourceReader(answers: [ScriptedSourceReader::ok(body: [])]);
+
+		$counts = $this->syncRun(reader: $reader)->run();
+
+		self::assertStringContainsString(needle: 'not accepted', haystack: $counts['jira-issues']['error']);
+	}//end testAProbeWithoutAnAccountIsRefused()
 
 	/**
 	 * A worklog on an issue the issue read did not see gets its key from a lookup.
@@ -127,18 +163,19 @@ class JiraTempoSyncRunTest extends TestCase {
 		$this->settings(dryRun: false);
 		$reader = new ScriptedSourceReader(
 			answers: [
+				ScriptedSourceReader::ok(body: ['accountId' => 'acc-sync']),
 				ScriptedSourceReader::ok(body: ['issues' => [], 'isLast' => true]),
 				ScriptedSourceReader::ok(body: ['results' => [self::worklog()], 'metadata' => []]),
 				ScriptedSourceReader::ok(body: ['issues' => [['id' => '10001', 'key' => 'ABC-12']], 'isLast' => true]),
 			]
 		);
 
-		$this->run(reader: $reader)->run();
+		$this->syncRun(reader: $reader)->run();
 
-		self::assertSame('id in (10001)', $reader->calls[2]['query']['jql']);
+		self::assertSame(expected: 'id in (10001)', actual: $reader->calls[3]['query']['jql']);
 		$entry = $this->store[JiraIds::uuid(kind: 'worklog', ident: '4242')];
-		self::assertSame(JiraIds::uuid(kind: 'dossiq-case', ident: '10001'), $entry['domainObjectRef']);
-		self::assertArrayNotHasKey('jira-issues', (array)json_decode($this->config[SyncSettings::CURSORS_KEY], true));
+		self::assertSame(expected: JiraIds::uuid(kind: 'dossiq-case', ident: '10001'), actual: $entry['domainObjectRef']);
+		self::assertArrayNotHasKey(key: 'jira-issues', array: (array)json_decode($this->config[SyncSettings::CURSORS_KEY], true));
 	}//end testAWorklogOnAnUnchangedIssueFindsItsCase()
 
 	/**
@@ -168,9 +205,11 @@ class JiraTempoSyncRunTest extends TestCase {
 	 *
 	 * @return JiraTempoSyncRun The run.
 	 */
-	private function run(ScriptedSourceReader $reader): JiraTempoSyncRun {
-		$appConfig = $this->createMock(IAppConfig::class);
-		$appConfig->method('getValueString')->willReturnCallback(fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default));
+	private function syncRun(ScriptedSourceReader $reader): JiraTempoSyncRun {
+		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig->method('getValueString')->willReturnCallback(
+			fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default)
+		);
 		$appConfig->method('setValueString')->willReturnCallback(
 			function (string $app, string $key, string $value): bool {
 				$this->config[$key] = $value;
@@ -211,7 +250,7 @@ class JiraTempoSyncRunTest extends TestCase {
 		};
 
 		return new JiraTempoSyncRun(settings: new SyncSettings(appConfig: $appConfig), reader: $reader, upserter: $upserter, logger: new NullLogger());
-	}//end run()
+	}//end syncRun()
 
 	/**
 	 * One recorded issue page and one recorded worklog page, synthetic.
@@ -233,6 +272,7 @@ class JiraTempoSyncRunTest extends TestCase {
 
 		return new ScriptedSourceReader(
 			answers: [
+				ScriptedSourceReader::ok(body: ['accountId' => 'acc-sync']),
 				ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true]),
 				ScriptedSourceReader::ok(body: ['results' => [self::worklog()], 'metadata' => []]),
 			]

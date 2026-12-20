@@ -65,24 +65,47 @@ final class PayloadDiff {
 	 * @return bool Equal.
 	 */
 	private static function same(mixed $left, mixed $right): bool {
-		if (is_numeric($left) === true && is_numeric($right) === true && is_string($left) === false && is_string($right) === false) {
+		if (self::isNumber(value: $left) === true && self::isNumber(value: $right) === true) {
 			return abs((float)$left - (float)$right) < 0.000001;
 		}
 
 		if (is_array($left) === true && is_array($right) === true) {
-			if (array_is_list($left) !== array_is_list($right) || count($left) !== count($right)) {
-				return false;
-			}
-
-			foreach ($right as $key => $value) {
-				if (array_key_exists($key, $left) === false || self::same(left: $left[$key], right: $value) === false) {
-					return false;
-				}
-			}
-
-			return true;
+			return self::sameArray(left: $left, right: $right);
 		}
 
 		return $left === $right;
 	}//end same()
+
+	/**
+	 * Whether a value is an int or a float.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool A number.
+	 */
+	private static function isNumber(mixed $value): bool {
+		return is_int($value) === true || is_float($value) === true;
+	}//end isNumber()
+
+	/**
+	 * Whether two arrays hold the same keys and values.
+	 *
+	 * @param array<array-key, mixed> $left  The stored array.
+	 * @param array<array-key, mixed> $right The payload's array.
+	 *
+	 * @return bool Equal.
+	 */
+	private static function sameArray(array $left, array $right): bool {
+		if (array_is_list($left) !== array_is_list($right) || count($left) !== count($right)) {
+			return false;
+		}
+
+		foreach ($right as $key => $value) {
+			if (array_key_exists($key, $left) === false || self::same(left: $left[$key], right: $value) === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}//end sameArray()
 }//end class

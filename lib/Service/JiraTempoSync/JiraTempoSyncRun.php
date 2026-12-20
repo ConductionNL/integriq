@@ -28,7 +28,8 @@ use Throwable;
 /**
  * Reads Jira and Tempo since their cursors and upserts cases and time entries.
  *
- * Order: Jira issues first, so the worklogs that follow find their case. Each read
+ * Order: the Jira credential is probed first (design D2), then Jira issues, so the
+ * worklogs that follow find their case; while Jira refuses, Tempo waits too. Each read
  * advances its cursor only when it read every page and the run is not a dry run.
  * One direction only: nothing is ever written to Jira or Tempo. The log carries
  * counts, never field values.
@@ -47,6 +48,11 @@ final class JiraTempoSyncRun {
 	 * Issue ids resolved to keys per lookup call.
 	 */
 	private const KEY_LOOKUP_CHUNK = 100;
+
+	/**
+	 * The endpoint that proves the Jira credential (design D2).
+	 */
+	public const JIRA_PROBE = '/rest/api/3/myself';
 
 	/**
 	 * Constructor.
@@ -79,7 +85,11 @@ final class JiraTempoSyncRun {
 
 		$dryRun   = ($settings['dryRun'] !== false);
 		$issues   = $this->syncIssues(settings: $settings, dryRun: $dryRun);
-		$worklogs = $this->syncWorklogs(settings: $settings, dryRun: $dryRun, issueKeys: $issues['issueKeys']);
+		$worklogs = ['skipped' => 'jira-refused'];
+		if (isset($issues['probe']) === false) {
+			$worklogs = $this->syncWorklogs(settings: $settings, dryRun: $dryRun, issueKeys: $issues['issueKeys']);
+		}
+
 		unset($issues['issueKeys']);
 		$counts = ['dryRun' => $dryRun, self::READ_ISSUES => $issues, self::READ_WORKLOGS => $worklogs];
 		$this->logger->info('jira-tempo-sync.run', $counts);
@@ -96,6 +106,11 @@ final class JiraTempoSyncRun {
 	 * @return array<string, mixed> Counts, and `issueKeys` (issue id => key) for the worklogs.
 	 */
 	private function syncIssues(array $settings, bool $dryRun): array {
+		$refused = $this->jiraRefuses();
+		if ($refused !== null) {
+			return ['complete' => false, 'probe' => 'refused', 'error' => $refused, 'issueKeys' => []];
+		}
+
 		$cursor = $this->settings->cursor(read: self::READ_ISSUES);
 		$jql    = SyncCursor::jql(cursor: $cursor, projects: (array)$settings['projects'], timeZone: (string)$settings['timeZone']);
 		$read   = (new JiraIssuePager(reader: $this->reader))->fetch(jql: $jql, fields: [], cursor: $cursor);
@@ -117,6 +132,27 @@ final class JiraTempoSyncRun {
 
 		return $read->counts() + self::tally(changes: $changes) + ['issueKeys' => $keys];
 	}//end syncIssues()
+
+	/**
+	 * Why the Jira credential is not accepted, or null when it is (design D2).
+	 *
+	 * An expired Jira token answers `/myself` with 404 and every search with an
+	 * empty page, never 401; an empty read must not pass for "nothing changed".
+	 *
+	 * @return string|null The reason, or null.
+	 */
+	private function jiraRefuses(): ?string {
+		$answer = $this->reader->get(slug: JiraIssuePager::SOURCE, endpoint: self::JIRA_PROBE);
+		if ($answer['error'] !== '') {
+			return $answer['error'];
+		}
+
+		if (is_string($answer['body']['accountId'] ?? null) === false || $answer['body']['accountId'] === '') {
+			return 'The Jira credential was not accepted: /myself names no account.';
+		}
+
+		return null;
+	}//end jiraRefuses()
 
 	/**
 	 * Read the changed worklogs and upsert their time entries.
