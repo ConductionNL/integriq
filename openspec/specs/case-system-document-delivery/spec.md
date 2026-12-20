@@ -14,11 +14,13 @@ A push synchronization MUST be able to declare fields to set on its source objec
 - GIVEN a push with write-back `written_back` and the created object's URL
 - WHEN the case system answers 201
 - THEN the source object has status `written_back` and the URL as its external id, and no second push starts
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationOutcomeWriteBackTest.php::testAnAcceptedDeliveryIsMarkedWrittenBackWithTheDocumentUrl` (phpunit); written_back with resultExternalId = the document URL, saved silent so no second push
 
 #### Scenario: the case system keeps refusing
 - GIVEN a push whose target answers 400 on every attempt
 - WHEN the retry budget is spent
 - THEN the source object has status `writeback_failed` and the case system's message, written once
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationOutcomeWriteBackTest.php::testARefusedDeliveryIsMarkedFailedOnceWithTheCaseSystemsMessage` (phpunit); writeback_failed with the case system's message, one save
 
 ### Requirement: A filinq delivery becomes a document in the case system (REQ-CSD-002)
 

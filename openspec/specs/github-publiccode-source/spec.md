@@ -28,6 +28,7 @@ Integriq MUST seed a source `github-api` with location `https://api.github.com`,
 - GIVEN a source-call step with `decode: base64+yaml`
 - WHEN the response is a contents API object whose `content` is a base64 publiccode.yml version 0.2
 - THEN the item's `body` holds the parsed file, not the envelope
+- @e2e exclude covered by `tests/Unit/Service/ResponseDecoderTest.php::testBase64YamlReadsTheContentsEnvelope` (phpunit); the decoded file, without the envelope's fields
 
 #### Scenario: a PHP object tag is refused
 - GIVEN a YAML body carrying `!php/object`

@@ -67,6 +67,7 @@ consumer, and the chosen tier. The chosen tier MUST exist in the product's
 - GIVEN an `api_product` whose `tiers` map contains only `free` and `gold`
 - WHEN a subscription request names tier `platinum`
 - THEN the response is HTTP 400 and no `api_product_subscription` is created
+- @e2e exclude covered by `tests/Unit/Controller/ProductSubscriptionsControllerTest.php::testSubscribeToUnknownTierReturns400` (phpunit); 400 and saveObject() is never called
 
 ### Requirement: Subscription approval gate reuses the HITL ApprovalService (REQ-APG-004)
 

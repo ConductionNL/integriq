@@ -335,6 +335,7 @@ place and unmarked, and SHALL be counted as `unclaimed` on the run.
 - GIVEN `intakeApp: filinq` and filinq not installed
 - WHEN a file lands in the folder
 - THEN the file stays where it was, unmarked, and the run reports it `unclaimed`
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFileIngestJobTest.php::testAnUnclaimedHandOverLeavesTheFile` (phpunit); result 'unclaimed'; nothing saved, made, moved or tagged
 
 #### Scenario: another app cannot accept the file
 - GIVEN an event with `intakeApp: filinq`
@@ -346,6 +347,7 @@ place and unmarked, and SHALL be counted as `unclaimed` on the run.
 - GIVEN the job dispatching for synchronization `s-1` on source `src-9`, `intakeApp: filinq`, file id 4711, path `Scans/post/batch.pdf` and owner `scanner`
 - WHEN a listener reads the event
 - THEN `getSynchronizationId()` is `s-1`, `getSourceId()` is `src-9`, `getIntakeApp()` is `filinq`, `getFileId()` is 4711, `getPath()` is `Scans/post/batch.pdf` and `getOwnerUid()` is `scanner`
+- @e2e exclude covered by `tests/Unit/Event/WatchedFileArrivedEventTest.php::testTheGettersAnswerTheConstructorArguments` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A partner's SFTP or FTPS server is a source (REQ-SFTP-001)
 
@@ -392,6 +394,7 @@ Integriq MUST ship a database adapter in the data infrastructure category that c
 - GIVEN a database source with two declared statements
 - WHEN a flow asks the adapter to run a statement name that is not declared
 - THEN the call is refused before a connection opens
+- @e2e exclude covered by `tests/Unit/Service/Adapter/DatabaseAdapterTest.php::testAnUndeclaredStatementIsRefusedBeforeAConnectionOpens` (phpunit); an undeclared statement is refused and no connection is opened
 
 ### Requirement: A synchronization reads from a database page by page (REQ-DBSF-002)
 

@@ -79,6 +79,7 @@ shape as `eol`/`support`).
 - THEN `product`, `cycle`, `releaseDate`, `eol`, `support`, `latest`, and
   `lts` are all present, matching the field list a consuming app needs to
   match a catalog module's version against its EOL window
+- @e2e exclude covered by `tests/Unit/Settings/EndoflifeDateRegisterFragmentTest.php::testSchemasFragmentDeclaresEolProductAndEolCycleWithRequiredFields` (phpunit); eol_cycle declares product, cycle, releaseDate, eol, support, latest and lts
 
 ### Requirement: a curated starter set of tracked products is seeded declaratively
 
@@ -204,6 +205,7 @@ default 10% guard and block correct cleanup.
 - WHEN the same synchronization runs again with unchanged source data
 - THEN the same N `eol_cycle` objects exist afterward (no duplicates, no
   new objects created)
+- @e2e exclude covered by `tests/Unit/Service/EndoflifeDateSyncTest.php::testRepeatedSyncIsIdempotent` (phpunit); second run creates 0, skips 2; still 2 contracts and 2 eol_cycle objects
 
 #### Scenario: a retired cycle is garbage-collected within the raised deletion-ratio guard
 

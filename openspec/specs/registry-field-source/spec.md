@@ -140,6 +140,7 @@ and MUST go through the source and call service.
 - GIVEN a binding whose source is not configured
 - WHEN a resolve is attempted
 - THEN it fails naming the missing source and no HTTP call is made
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BrpPropertySourceTest.php::testAMissingSourceFailsBeforeAnyCall` (phpunit); the exception names the missing source slug
 
 ### Requirement: A list-shaped source resyncs on demand (REQ-RFS-007)
 
@@ -181,6 +182,7 @@ not 16 digits, or whose type code does not match the asked type, SHALL NOT be se
 - **GIVEN** PDOK answers with no feature or no address
 - **WHEN** the object is read
 - **THEN** the answer SHALL say it was answered and the object was not found
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BagObjectReaderTest.php::testAnEmptyPdokCollectionIsNotFound` (phpunit); available true, found false
 
 #### Scenario: PDOK that does not answer is not an empty register
 
@@ -194,3 +196,4 @@ not 16 digits, or whose type code does not match the asked type, SHALL NOT be se
 - **GIVEN** integriq's PDOK clients in their mock flavour
 - **WHEN** the object in their canned answer is read
 - **THEN** the answer SHALL say it was found and that it is simulated
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BagObjectReaderTest.php::testShippedMockVerblijfsobjectIsFoundAndMarkedSimulated` (phpunit); found true and simulated true

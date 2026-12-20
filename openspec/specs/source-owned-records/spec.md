@@ -22,11 +22,13 @@ presence of a contract alone.
 - GIVEN an object maintained by a synchronisation whose ownership mode is `source`
 - WHEN the object is read
 - THEN it carries the source, its identifier at that source, the mode `source` and the last-seen timestamp
+- @e2e exclude covered by `tests/Unit/Service/Ownership/RecordOwnershipServiceTest.php::testASourceOwnedRecordNamesItsSourceAndIdentifier` (phpunit); mode source, the source, originId and lastSeenAt
 
 #### Scenario: a hand-made record says nobody else owns it
 - GIVEN an object no synchronisation maintains
 - WHEN the object is read
 - THEN it reads `local` and carries no source and no origin identifier
+- @e2e exclude covered by `tests/Unit/Service/Ownership/RecordOwnershipServiceTest.php::testAHandMadeRecordReadsLocal` (phpunit); mode local, no source, no originId
 
 #### Scenario: before the first run the last-seen answer is unknown, not a guess
 - GIVEN a contract written before this change and a synchronisation that has not run since

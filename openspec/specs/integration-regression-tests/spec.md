@@ -60,6 +60,7 @@ object other than the run record.
 - GIVEN a synchronization with a case whose expected output would create a target object
 - WHEN the suite runs
 - THEN no target object is created and the live source receives no request
+- @e2e exclude covered by `tests/Unit/Service/RegressionSuiteServiceTest.php::testASynchronizationCaseCallsNothingAndSavesOnlyTheRun` (phpunit); only the run record is saved and no call service is resolved
 
 #### Scenario: an ignored path does not fail a case
 - GIVEN a case that ignores `dateModified`
@@ -77,6 +78,7 @@ action matrix with admin as the default group.
 - GIVEN a signed-in user outside every group allowed `regression-suite.run`
 - WHEN they call `POST /api/regression-suites/mapping/{id}/run`
 - THEN the response is 403 and no run record is written
+- @e2e exclude covered by `tests/Unit/Controller/RegressionSuiteControllerTest.php::testAUserWithoutTheActionIsRefused` (phpunit); 403 and run() is never called, so no run record exists
 
 ### Requirement: The promotion preview shows failing cases before a change goes live (REQ-IRT-005)
 
@@ -96,3 +98,4 @@ the override was given.
 - GIVEN the same failing case
 - WHEN the administrator confirms the promotion without the override
 - THEN the promotion is refused with a message naming the failing count, and nothing is sent to the target
+- @e2e exclude covered by `tests/Unit/Service/PromotionRegressionCheckTest.php::testAPromotionWithFailuresIsRefusedWithoutTheOverrideAndNothingIsSent` (phpunit); refused with '2 test case(s) of this configuration fail.', no call to the target

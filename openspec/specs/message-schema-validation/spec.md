@@ -33,6 +33,7 @@ refuse to save a document that does not parse for its kind.
 - WHEN they save
 - THEN the save is refused with the parser's message and nothing is stored
 - e2e: tests/e2e/message-schema-validation.spec.ts
+- @e2e exclude covered by `tests/Unit/EventListener/MessageSchemaDocumentListenerTest.php::testABrokenXsdIsRefusedWithTheParserMessage` (phpunit); the save event is stopped with 400 and the parser's message
 
 ### Requirement: An endpoint validates its request and its proxied answer (REQ-MSV-002)
 
@@ -48,6 +49,7 @@ and the errors MUST be written to the call log.
 - GIVEN an endpoint in mode `refuse` whose request schema requires `bsn`
 - WHEN a consumer posts a body without `bsn`
 - THEN the answer is 400, the problem body names the path `/bsn`, and the target is not called
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testARequestMissingARequiredFieldIsRefusedAndNotDispatched` (phpunit); 400 problem+json naming /bsn; the call service is never called
 
 #### Scenario: record mode lets it through and writes the error
 - GIVEN the same endpoint in mode `record`

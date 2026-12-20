@@ -38,6 +38,7 @@ The trust no longer lives on a source: the "source" of this scenario is now the 
 - THEN the endpoint returns HTTP 503 with error `openformulieren_connection_not_configured`
 - AND nothing is written
 - AND the administrators get one notification
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testNoConnectionAnswers503AndWritesNothing` (phpunit); 503 openformulieren_connection_not_configured, nothing written, one alert
 
 ### Requirement: Per-form mapping onto `ns#Case` contract fields (REQ-002)
 
@@ -84,6 +85,7 @@ path/template string as if it were resolved data (the known
 - THEN `FormFieldMapper` throws `MappingResolutionException` naming the
   field and the missing key — it never returns the literal string
   `"toelichting"` as the resolved summary
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testUnresolvableFromEntryThrowsRatherThanLeakingTheLiteral` (phpunit); MappingResolutionException naming toelichting
 
 #### Scenario: Unresolvable template placeholder errors, never leaks the template
 
@@ -93,6 +95,7 @@ path/template string as if it were resolved data (the known
 - THEN `FormFieldMapper` throws `MappingResolutionException` — it never
   returns the unexpanded `"Aanvraag: {{aanvraagType}}"` string as the
   resolved title
+- @e2e exclude covered by `tests/Unit/Service/OpenFormulieren/FormFieldMapperTest.php::testUnresolvableTemplatePlaceholderThrowsRatherThanLeakingTheTemplate` (phpunit); MappingResolutionException instead of the unexpanded template
 
 ### Requirement: The intake acts as the Open Formulieren connection's account (REQ-006)
 
@@ -111,6 +114,7 @@ Every OpenRegister write of the intake MUST run as the `userId` of the `open-for
 - THEN the endpoint answers 503 with error `openformulieren_account_unavailable`
 - AND nothing is written
 - AND the administrators are told the Open Formulieren connection has no usable account
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testAConnectionWithoutAnAccountAnswers503` (phpunit); 503 openformulieren_account_unavailable, nothing written, the administrators are alerted with no_account
 
 #### Scenario: An account without rights writes nothing
 

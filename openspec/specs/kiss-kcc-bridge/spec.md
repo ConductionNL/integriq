@@ -167,6 +167,7 @@ apiKey mechanism, answer 401 without processing on failure, and treat
 - GIVEN a `ringing` event for `callId = 42` already processed
 - WHEN the same event arrives again
 - THEN no second `CallEvent` is dispatched
+- @e2e exclude covered by `tests/Unit/Service/Kiss/CtiEventIntakeTest.php::testARetryDoesNotPopThePanelTwice` and `tests/Unit/Service/Kiss/CallEventDeduplicatorTest.php::testARepeatedEventIsNotClaimedTwice` (phpunit); the retry dispatches nothing; one CallEvent in total
 
 ### Requirement: A call carries its caller context as a typed event (REQ-006)
 

@@ -76,6 +76,7 @@ per-item outcome for a bulk retry.
 - WHEN an administrator retries it
 - THEN a new attempt is appended to the same record and its outcome is shown
 - e2e: `tests/e2e/outbound-message-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/OutboundLogServicesTest.php::testARetryAppendsAnAttemptToTheSameRecord` (phpunit); one attempt appended to the same record, status sent
 
 #### Scenario: a bulk retry reports each item
 - GIVEN nine failed messages selected, two of which fail again

@@ -283,11 +283,13 @@ acknowledgement event MUST still fire.
 - GIVEN a `bron-rod` job owned by `learniq` whose record `lp-9` was sent with kenmerk `<jobId>:lp-9`
 - WHEN DUO's retour arrives with a rejecting signaalcode
 - THEN integriq dispatches one `ExchangeJobAcknowledgedEvent` for that job and record with `accepted` false and the signaalcode, and stores one rejection of `lp-9` on the job with the signaalcode as its error code
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeAcknowledgementListenerTest.php::testDuoRejectingARodBerichtIsReportedAndStoredAsARejection` (phpunit); one ExchangeJobAcknowledgedEvent with accepted false and the signaalcode; one rejection row for lp-9 with the signaalcode as errorCode
 
 #### Scenario: the Verzuimloket accepts a melding
 - GIVEN a `leerplicht` job owned by `learniq` whose melding was sent with kenmerk `<jobId>:<recordId>`
 - WHEN the Verzuimloket's acknowledgement arrives accepted
 - THEN integriq dispatches one `ExchangeJobAcknowledgedEvent` with `accepted` true, and stores no rejection
+- @e2e exclude covered by `tests/Unit/EventListener/ExchangeAcknowledgementListenerTest.php::testAnAcceptedVerzuimloketMeldingIsReportedAndStoresNothing` (phpunit); one event with accepted true, no rejection stored
 
 #### Scenario: a kenmerk that is no exchange job
 - GIVEN a ROD retour whose kenmerk was sent over the ROD route by another caller

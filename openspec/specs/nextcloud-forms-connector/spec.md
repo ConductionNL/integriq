@@ -133,6 +133,7 @@ questions):
 - **THEN** the system SHALL fail with a config-error naming the ambiguous
   text and both matching question ids (`12`, `19`)
 - **AND** SHALL NOT guess by picking either question's answer
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testAmbiguousQuestionTextThrowsNamingBothIds` (phpunit); FormsConfigException naming the text and ids 12 and 19
 
 #### Scenario: a multiple-choice question resolves to an array
 

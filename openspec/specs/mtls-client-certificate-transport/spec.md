@@ -72,6 +72,7 @@ dispatch succeeds or throws.
 - WHEN `MtlsTransportService::request()` is called
 - THEN `MtlsHandshakeException` is thrown AND no materialised temp file
   remains on disk afterwards
+- @e2e exclude covered by `tests/Unit/Service/Mtls/MtlsTransportServiceTest.php::testRequestWrapsGuzzleExceptionAndCleansUpOnFailure` (phpunit); handshake exception and both temp files are gone
 
 ### Requirement: mTLS never fails open to plaintext or token auth (REQ-003)
 
