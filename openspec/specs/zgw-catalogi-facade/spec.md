@@ -60,6 +60,7 @@ concept reads and the request asks `status=concept` or `status=alles`.
 - GIVEN a document type with `active` false
 - WHEN a client lists with the default status
 - THEN the type is not in `results`, and a request by its uuid answers 404
+- @e2e exclude covered by `tests/Unit/Service/Catalogi/InformatieobjecttypeEndpointHandlerTest.php::testConceptTypesAreHiddenByDefault` (phpunit); an active false type is left out of the default list and its uuid answers 404
 
 ### Requirement: A Woo starter set gives one type per Woo information category (REQ-ZCS-003)
 
