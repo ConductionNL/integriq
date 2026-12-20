@@ -8,6 +8,7 @@
  * developer's applications with their subscriptions, creating an application
  * and requesting access.
  *
+ * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-finds-the-published-api-products-req-devp-001
  * @spec openspec/specs/api-product-gateway/spec.md#requirement-a-developer-requests-access-for-their-own-application-req-devp-002
  */
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
@@ -282,5 +283,50 @@ describe('DeveloperPortalPage', () => {
 			tier: '',
 		})
 		expect(showError).toHaveBeenCalledWith('Tier unknown.')
+	})
+
+	it('reports a failed create with the server reason', async () => {
+		answer(PRODUCTS, [])
+		post.mockRejectedValue({ response: { data: { error: 'Name taken' } } })
+		const wrapper = mount(DeveloperPortalPage)
+		await flushPromises()
+
+		wrapper.vm.newName = 'X'
+		await wrapper.vm.createApplication()
+		expect(showError).toHaveBeenCalledWith('Name taken')
+		expect(wrapper.vm.busy).toBe(false)
+	})
+
+	it('says access was granted when the request answers 200', async () => {
+		answer(PRODUCTS, APPLICATIONS)
+		post.mockResolvedValue({ status: 200, data: {} })
+		const wrapper = mount(DeveloperPortalPage)
+		await flushPromises()
+		wrapper.vm.requests['app 1'].product = { id: 'p1', label: 'Zaken v2' }
+		wrapper.vm.requests['app 1'].tier = 'free'
+
+		await wrapper.vm.requestAccess(APPLICATIONS[0])
+		expect(showSuccess).toHaveBeenCalledWith('Access granted.')
+	})
+
+	it('reports a failed access request without a server reason', async () => {
+		answer(PRODUCTS, APPLICATIONS)
+		post.mockRejectedValue(new Error('down'))
+		const wrapper = mount(DeveloperPortalPage)
+		await flushPromises()
+
+		await wrapper.vm.requestAccess(APPLICATIONS[0])
+		expect(showError).toHaveBeenCalledWith(
+			'The access request could not be saved.',
+		)
+		expect(wrapper.vm.busy).toBe(false)
+	})
+
+	it('shows an unknown subscription status as it is', async () => {
+		answer(PRODUCTS, APPLICATIONS)
+		const wrapper = mount(DeveloperPortalPage)
+		await flushPromises()
+
+		expect(wrapper.vm.statusLabel('mystery')).toBe('mystery')
 	})
 })
