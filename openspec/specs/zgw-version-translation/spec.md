@@ -77,6 +77,7 @@ input payload unchanged, without invoking any translator or its guards.
 - GIVEN a translate request with no `fromVersion`/`toVersion` body fields, no `X-ZGW-Version` header, and no `Accept` version parameter
 - WHEN `ZgwVersionTranslationService::translate()` is called
 - THEN the payload SHALL be returned byte-for-byte unchanged
+- @e2e exclude covered by `tests/Unit/Service/ZgwVersionNegotiationServiceTest.php::testNoVersionSignalDefaultsToCanonical` and `tests/Unit/Service/ZgwVersionTranslationServiceTest.php::testSameVersionIsPassthroughAndSkipsTranslator` (phpunit); without any signal both sides resolve to the canonical version, and a same-version translate returns the payload unchanged
 
 #### Scenario: an explicit body field takes precedence over headers
 - GIVEN a request with body `fromVersion: "1.0", toVersion: "1.6"` and header `X-ZGW-Version: 1.0`

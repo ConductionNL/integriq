@@ -193,6 +193,24 @@ class CloudEventReceiverControllerTest extends TestCase {
 	}//end testAnEnvelopeWithoutATypeIsRefusedWith400()
 
 	/**
+	 * An envelope without specversion is a 400 naming it, and nothing is stored.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/cloud-event-management/spec.md#scenario-envelope-missing-specversion-is-rejected
+	 */
+	public function testAnEnvelopeWithoutASpecversionIsRefusedWith400(): void {
+		$this->admit();
+		$this->receiver->expects($this->never())->method('receive');
+
+		$body = (string)json_encode(['id' => 'a1', 'source' => '/shop', 'type' => 'nl.example.order.created']);
+		$response = $this->controller(rawBody: $body, headers: ['Content-Type' => 'application/cloudevents+json'])->receive(source: 'webshop');
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['error' => 'The CloudEvent has no specversion.'], $response->getData());
+	}//end testAnEnvelopeWithoutASpecversionIsRefusedWith400()
+
+	/**
 	 * A repeated id answers 200 without routing it again.
 	 *
 	 * @return void
