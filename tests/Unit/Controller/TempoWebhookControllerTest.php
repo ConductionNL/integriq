@@ -23,11 +23,11 @@ namespace OCA\Integriq\Tests\Unit\Controller;
 use OCA\Integriq\Controller\RawRequestBody;
 use OCA\Integriq\Controller\TempoWebhookController;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookDeliveries;
-use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSecret;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\SourceReader;
 use OCA\Integriq\Service\JiraTempoSync\SyncSettings;
 use OCA\Integriq\Service\JiraTempoSync\TempoWebhookReceiver;
+use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use OCP\IRequest;
@@ -87,7 +87,7 @@ class TempoWebhookControllerTest extends TestCase {
 		$reader->expects($this->never())->method('get');
 		$receiver = new TempoWebhookReceiver(
 			settings: $settings,
-			secrets: $this->createMock(originalClassName: JiraWebhookSecret::class),
+			credentials: (new FakeSystemOperation(secrets: []))->credentials(),
 			deliveries: new JiraWebhookDeliveries(cacheFactory: $this->createMock(originalClassName: ICacheFactory::class)),
 			reader: $reader,
 			upserter: $this->createMock(originalClassName: ObjectUpserter::class),

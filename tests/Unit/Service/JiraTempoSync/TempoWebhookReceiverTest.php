@@ -22,11 +22,11 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookDeliveries;
-use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSecret;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\PayloadDiff;
 use OCA\Integriq\Service\JiraTempoSync\SyncSettings;
 use OCA\Integriq\Service\JiraTempoSync\TempoWebhookReceiver;
+use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
@@ -206,10 +206,7 @@ class TempoWebhookReceiverTest extends TestCase {
 		$appConfig->method('getValueString')->willReturnCallback(
 			fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default)
 		);
-		$secrets = $this->createMock(originalClassName: JiraWebhookSecret::class);
-		$secrets->method('secret')->willReturnCallback(
-			static fn (string $credentialId): string => ($credentialId === 'credential-2') ? self::SECRET : ''
-		);
+		$system = new FakeSystemOperation(secrets: ['credential-2' => self::SECRET]);
 		$cache = $this->createMock(originalClassName: ICache::class);
 		$cache->method('hasKey')->willReturnCallback(fn (string $key): bool => isset($this->seen[$key]));
 		$cache->method('set')->willReturnCallback(
@@ -223,7 +220,7 @@ class TempoWebhookReceiverTest extends TestCase {
 
 		return new TempoWebhookReceiver(
 			settings: new SyncSettings(appConfig: $appConfig),
-			secrets: $secrets,
+			credentials: $system->credentials(),
 			deliveries: new JiraWebhookDeliveries(cacheFactory: $factory),
 			reader: $reader,
 			upserter: $this->upserter(),

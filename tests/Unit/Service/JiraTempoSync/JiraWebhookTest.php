@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Jira webhook deliveries: signature, dedupe and event routing.
+ * Jira webhook deliveries: dedupe and event routing.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\JiraTempoSync
@@ -22,14 +22,13 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookDeliveries;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookEvent;
-use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSignature;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use PHPUnit\Framework\TestCase;
 
 /**
- * REQ-JTS-008: a delivery is handled only with a valid signature, once per
- * delivery id, and only for the events the sync reads.
+ * REQ-JTS-008: a delivery is handled once per delivery id, and only for the
+ * events the sync reads.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
  */
@@ -38,34 +37,6 @@ class JiraWebhookTest extends TestCase {
 	 * A synthetic delivery body.
 	 */
 	private const BODY = '{"webhookEvent":"jira:issue_updated","issue":{"id":"10001"}}';
-
-	/**
-	 * A valid signature verifies; any other refuses.
-	 *
-	 * @return void
-	 */
-	public function testOnlyAValidSignatureVerifies(): void {
-		$signature = new JiraWebhookSignature(secret: 'test-secret');
-		$valid     = 'sha256='.hash_hmac('sha256', self::BODY, 'test-secret');
-
-		self::assertTrue(condition: $signature->verify(body: self::BODY, header: $valid));
-		self::assertFalse(condition: $signature->verify(body: self::BODY.' ', header: $valid));
-		self::assertFalse(condition: $signature->verify(body: self::BODY, header: ''));
-		self::assertFalse(condition: $signature->verify(body: self::BODY, header: 'sha1='.hash_hmac('sha1', self::BODY, 'test-secret')));
-		self::assertFalse(condition: $signature->verify(body: self::BODY, header: 'sha256='.hash_hmac('sha256', self::BODY, 'other')));
-		$unsigned = new JiraWebhookSignature(secret: '');
-		self::assertFalse(condition: $unsigned->verify(body: self::BODY, header: 'sha256='.hash_hmac('sha256', self::BODY, '')));
-	}//end testOnlyAValidSignatureVerifies()
-
-	/**
-	 * An uppercase hex digest is the same signature.
-	 *
-	 * @return void
-	 */
-	public function testTheDigestIsReadCaseInsensitively(): void {
-		$digest = strtoupper(hash_hmac('sha256', self::BODY, 'test-secret'));
-		self::assertTrue(condition: (new JiraWebhookSignature(secret: 'test-secret'))->verify(body: self::BODY, header: ' sha256='.$digest.' '));
-	}//end testTheDigestIsReadCaseInsensitively()
 
 	/**
 	 * The first delivery of an id is handled, a retry is not; an empty id never is.

@@ -22,14 +22,16 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
+use OCA\Integriq\Service\SessionlessCredentials;
 use Psr\Log\LoggerInterface;
 
 /**
  * The receiving half of the event-driven Tempo sync (task 3.4d-2).
  *
  * In this order, and nothing is read from Tempo before the first two pass:
- * 1. the signature over the raw body and `Tempo-Timestamp`, under the
- *    broker-held shared secret (setting `tempoWebhookSecret`);
+ * 1. the signature over the raw body and `Tempo-Timestamp`, checked by
+ *    OpenRegister against the broker-held shared secret (setting
+ *    `tempoWebhookSecret`, REQ-JTS-020);
  * 2. the event: worklog events only, the worklog id and the event id the only
  *    things taken from the body, each event id handled at most once.
  * Then the worklog is read again (`GET /4/worklogs/{id}`) and mapped and
@@ -45,7 +47,7 @@ final class TempoWebhookReceiver {
 	 *
 	 * @param SyncSettings          $settings   The sync settings.
 	 * @param JiraWebhookDeliveries $deliveries Remembers handled event ids.
-	 * @param JiraWebhookSecret     $secrets    Resolves the shared secret from the broker.
+	 * @param SessionlessCredentials $credentials Checks the signature inside OpenRegister.
 	 * @param SourceReader          $reader     Reads Tempo and Jira.
 	 * @param ObjectUpserter        $upserter   Writes the time entries and leave.
 	 * @param LoggerInterface       $logger     Logs outcomes, never values.
@@ -53,7 +55,7 @@ final class TempoWebhookReceiver {
 	public function __construct(
 		private readonly SyncSettings $settings,
 		private readonly JiraWebhookDeliveries $deliveries,
-		private readonly JiraWebhookSecret $secrets,
+		private readonly SessionlessCredentials $credentials,
 		private readonly SourceReader $reader,
 		private readonly ObjectUpserter $upserter,
 		private readonly LoggerInterface $logger,
@@ -113,8 +115,8 @@ final class TempoWebhookReceiver {
 			return ['status' => 404, 'outcome' => 'disabled'];
 		}
 
-		$secret = $this->secrets->secret(credentialId: (string) ($settings['tempoWebhookSecret'] ?? ''));
-		if ((new TempoWebhookSignature(secret: $secret))->verify(body: $delivery['body'], headers: $delivery['headers']) === false) {
+		$check = ['scheme' => 'tempo', 'body' => $delivery['body'], 'headers' => $delivery['headers']];
+		if ($this->credentials->verifyWebhook(credentialId: (string) ($settings['tempoWebhookSecret'] ?? ''), delivery: $check) === false) {
 			return ['status' => 401, 'outcome' => 'refused'];
 		}
 

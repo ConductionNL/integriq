@@ -22,13 +22,15 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Service\JiraTempoSync;
 
+use OCA\Integriq\Service\SessionlessCredentials;
 use Psr\Log\LoggerInterface;
 
 /**
  * The receiving half of the event-driven Jira sync (task 3.4b).
  *
  * In this order, and nothing is read before the first two pass:
- * 1. the signature over the raw body, under the broker-held secret;
+ * 1. the signature over the raw body, checked by OpenRegister against the
+ *    broker-held secret (REQ-JTS-020);
  * 2. the delivery identifier, handled at most once;
  * 3. the event kind and the issue id, the only things taken from the body.
  *
@@ -47,7 +49,7 @@ final class JiraWebhookReceiver {
 	 * Constructor.
 	 *
 	 * @param SyncSettings          $settings   The sync settings.
-	 * @param JiraWebhookSecret     $secrets    The broker-held webhook secret.
+	 * @param SessionlessCredentials $credentials Checks the signature inside OpenRegister.
 	 * @param JiraWebhookDeliveries $deliveries The delivery ids already handled.
 	 * @param SourceReader          $reader     Reads Jira through the brokered source.
 	 * @param ObjectUpserter        $upserter   Writes the case.
@@ -60,7 +62,7 @@ final class JiraWebhookReceiver {
 	 */
 	public function __construct(
 		private readonly SyncSettings $settings,
-		private readonly JiraWebhookSecret $secrets,
+		private readonly SessionlessCredentials $credentials,
 		private readonly JiraWebhookDeliveries $deliveries,
 		private readonly SourceReader $reader,
 		private readonly ObjectUpserter $upserter,
@@ -129,8 +131,9 @@ final class JiraWebhookReceiver {
 			return ['status' => 404, 'outcome' => 'disabled'];
 		}
 
-		$signature = new JiraWebhookSignature(secret: $this->secrets->secret(credentialId: (string) $settings['webhookSecret']));
-		if ($signature->verify(body: $delivery['body'], header: (string) ($delivery['X-Hub-Signature'] ?? '')) === false) {
+		$check = ['scheme' => 'jira', 'body' => $delivery['body']];
+		$check['headers'] = ['X-Hub-Signature' => (string) ($delivery['X-Hub-Signature'] ?? '')];
+		if ($this->credentials->verifyWebhook(credentialId: (string) $settings['webhookSecret'], delivery: $check) === false) {
 			return ['status' => 401, 'outcome' => 'refused'];
 		}
 

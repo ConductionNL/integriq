@@ -271,3 +271,26 @@ With the setting `caseTypes` = `split` (dossiq conduction-issues 1.2.0 installed
 - **WHEN** the sync maps a closed Jira Besluit with status Afgewezen
 - **THEN** its case has the Partnerbesluit case type and status, and only the properties that type declares
 - **AND** its result is Afgewezen of the Partnerbesluit result types
+
+### Requirement: Credentials are used without a session only inside OpenRegister's system operation (REQ-JTS-020)
+
+A webhook receiver, which has no user session, MUST NOT read its webhook secret: OpenRegister MUST check the signature inside its system-operation scope against the credential named in integriq's settings, and anything but a yes MUST refuse the delivery with 401. A background job without a session MUST resolve its inject-only secrets inside OpenRegister's system operation when OpenRegister offers it.
+
+#### Scenario: A signed delivery is checked by OpenRegister
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (SessionlessWebhookCredentialsTest, JiraWebhookReceiverTest, TempoWebhookReceiverTest)
+- **GIVEN** the setting `webhookSecret` names a credential that allows integriq
+- **WHEN** Jira delivers an event signed with that credential's secret
+- **THEN** OpenRegister checks the signature inside its system operation and the delivery is handled
+- **AND** the secret never reaches integriq
+
+#### Scenario: An OpenRegister without the sessionless check refuses deliveries
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (SessionlessWebhookCredentialsTest)
+- **WHEN** a delivery arrives and OpenRegister cannot check signatures without a session
+- **THEN** it is answered 401, logged, and nothing is read or written
+
+#### Scenario: A background read resolves its token inside the system operation
+@e2e exclude a background job with no screen; covered by PHPUnit (BrokeredCallServiceTest)
+- **GIVEN** no user session and an OpenRegister with the system-operation resolve
+- **WHEN** the sync job calls Jira or Tempo
+- **THEN** the source token is resolved inside OpenRegister's system operation for integriq
+- **AND** when OpenRegister refuses it, the owner-pinned resolve runs as before

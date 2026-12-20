@@ -31,7 +31,7 @@ use OCA\Integriq\Service\JiraTempoSync\JiraIssueCases;
 use OCA\Integriq\Service\JiraTempoSync\JiraReconcile;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookDeliveries;
 use OCA\Integriq\Service\JiraTempoSync\JiraWebhookReceiver;
-use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSecret;
+use OCA\Integriq\Tests\Unit\Service\JiraTempoSync\Doubles\FakeSystemOperation;
 use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
 use OCA\Integriq\Service\JiraTempoSync\NoteSink;
 use OCA\Integriq\Service\JiraTempoSync\PayloadDiff;
@@ -385,10 +385,7 @@ class JiraWebhookReceiverTest extends TestCase {
 			fn (string $app, string $key, string $default=''): string => ($this->config[$key] ?? $default)
 		);
 
-		$secrets = $this->createMock(originalClassName: JiraWebhookSecret::class);
-		$secrets->method('secret')->willReturnCallback(
-			static fn (string $credentialId): string => ($credentialId === 'credential-1') ? $secret : ''
-		);
+		$system = new FakeSystemOperation(secrets: ['credential-1' => $secret]);
 
 		$cache = $this->createMock(originalClassName: ICache::class);
 		$cache->method('hasKey')->willReturnCallback(fn (string $key): bool => isset($this->seen[$key]));
@@ -428,7 +425,7 @@ class JiraWebhookReceiverTest extends TestCase {
 
 		return new JiraWebhookReceiver(
 			settings: new SyncSettings(appConfig: $appConfig),
-			secrets: $secrets,
+			credentials: $system->credentials(),
 			deliveries: new JiraWebhookDeliveries(cacheFactory: $factory),
 			reader: $reader,
 			upserter: $upserter,
