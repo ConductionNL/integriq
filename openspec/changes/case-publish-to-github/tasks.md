@@ -1,0 +1,28 @@
+# Tasks: case-publish-to-github
+
+## 1. Outbound content guard (integriq)
+
+- [x] 1.1 Detectors for secrets, key material and personal data, ported from jira-migration `scrubber/` and `classifier/` with their tests (REQ-OCG-001, REQ-OCG-002, REQ-OCG-004). Verify: PHPUnit `tests/Unit/Service/OutboundContentGuard/OutboundContentGuardTest.php`.
+- [x] 1.2 Denylist in the integriq register (`outbound_denylist_entry`) and `RegisterDenylistSource` (REQ-OCG-003). Verify: PHPUnit.
+- [x] 1.3 Redaction, verdict and value-free logging with instance-keyed fingerprints (REQ-OCG-005). Verify: PHPUnit.
+
+## 2. Publish (integriq)
+
+- [ ] 2.1 `CasePublisher`: select, build, guard, create the issue, link the case; idempotent; dry run (REQ-ITS-010). Verify: PHPUnit against a recorded GitHub API.
+  - Publisher half done 20 Dec 2026: `PublishCandidate` (a case in a layout-free shape; skip reasons: already linked, no target, `archive`, not ready; `private:<repo>` resolves to the new `privateOwner` configuration key) and `CasePublisher` (guard title and body, the notes folded into a `<details>` block, a footer with the external key; on a hit the redacted proposal and findings, no call; an approved version as it is; `POST /repos/{owner}/{repo}/issues` through the adapter's new `create` verb and the request budget; the sync hashes recorded under the new reference; a dry run plans only). `tests/Unit/Service/IssueTrackerSync/CasePublisherTest.php`. Open: reading a dossiq case into a `PublishCandidate` and writing the outcome back (issueNummer, issueUrl, externalReference, status, proposal) waits for the dossiq fields of 3.1.
+- [ ] 2.4 The `issues.opened` webhook of a just-published issue must not create a second case: the inbound leg finds the case by the reference only once the publisher's save has landed. Link the case before or atomically with the create (e.g. a pending-reference marker the inbound leg checks), with a test that replays the webhook between create and save.
+- [ ] 2.2 Flow action "Publish to GitHub" with bulk support, admin only. Verify: Newman against recorded GitHub fixtures; never a real ConductionNL repository.
+- [ ] 2.3 Playwright for the action.
+
+## 3. dossiq
+
+- [ ] 3.1 `publishTarget`, `publishProposal`, `publishApproved` and the statuses "ready to publish" / "needs review" on the `conduction-issues` package; the action and a filter view. Verify: `openspec validate --strict` in dossiq and the package import test.
+
+## 4. jira-migration
+
+- [ ] 4.1 The issues pipeline fills `publishTarget` from `reports/routing-manifest.csv` (open work-tracking issues to their repo, Conduction-internal ones to `private:<repo>`, closed ones to `archive`). Verify: its Python tests.
+
+## 5. Close out
+
+- [ ] 5.1 Admin docs (`docs/features/issue-tracker-sync.md`, a section on publishing and the guard).
+- [ ] 5.2 Archive the change.
