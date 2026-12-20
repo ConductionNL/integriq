@@ -110,7 +110,7 @@ class JiraTempoSyncRunTest extends TestCase {
 		$this->settings(dryRun: false);
 
 		$first = $this->syncRun(reader: self::recorded())->run();
-		$caseId  = (new JiraIds())->uuid(kind: 'dossiq-case', ident: '10001');
+		$caseId  = (new JiraIds())->uuid(kind: 'case', ident: '10001');
 		$entryId = (new JiraIds())->uuid(kind: 'worklog', ident: '4242');
 
 		self::assertSame(expected: 1, actual: $first['jira-issues']['created']);
@@ -238,7 +238,7 @@ class JiraTempoSyncRunTest extends TestCase {
 
 		self::assertSame(expected: 'id in (10001)', actual: $reader->calls[3]['query']['jql']);
 		$entry = $this->store[(new JiraIds())->uuid(kind: 'worklog', ident: '4242')];
-		self::assertSame(expected: (new JiraIds())->uuid(kind: 'dossiq-case', ident: '10001'), actual: $entry['domainObjectRef']);
+		self::assertSame(expected: (new JiraIds())->uuid(kind: 'case', ident: '10001'), actual: $entry['domainObjectRef']);
 		self::assertArrayNotHasKey(key: 'jira-issues', array: (array)json_decode($this->config[SyncSettings::CURSORS_KEY], true));
 	}//end testAWorklogOnAnUnchangedIssueFindsItsCase()
 

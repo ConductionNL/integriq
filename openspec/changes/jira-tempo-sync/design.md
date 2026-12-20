@@ -23,7 +23,7 @@ Alternative considered: a top-level `credentialRef`, which the broker proxies ho
 
 `JiraIds::uuid(kind, ident)` is a PHP port of `deterministic_uuid`, tested against values computed by the Python function. Every mapping writes `@self.id` from it. A historical load and a live run therefore converge on the same objects.
 
-One exception: the importer gives `jira:issue:<id>` to the planniq task of an issue. A dossiq case of the same issue takes `jira:dossiq-case:<id>`, so no uuid is on two objects (the importer's CRM pipeline does the same with `pipelinq-<kind>`).
+The importer gives `jira:issue:<id>` to the planniq task of an issue and `jira:case:<id>` to the dossiq case (its cases pipeline, `importer/pipelines/cases.py`); the sync uses the same `jira:case:<id>`, so the local historical load and the live sync converge and no uuid is on two objects. (Until 20 Dec 2026 the sync used `jira:dossiq-case:<id>`, from before the importer had a cases pipeline; nothing was written with it.) The Jira key goes in as the case's `identifier` in the create call: dossiq freezes a case number once issued and cases cannot be deleted, which left about 60 duplicates on a local load that set it later.
 
 ### D4: Incremental by the remote's own clock
 

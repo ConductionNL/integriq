@@ -52,7 +52,7 @@ class JiraReconcileTest extends TestCase {
 
 		self::assertSame(expected: ['listed' => 1, 'cases' => 3, 'marked' => 1, 'failed' => 0], actual: $counts);
 		self::assertCount(expectedCount: 1, haystack: $written);
-		self::assertSame(expected: (new JiraIds())->uuid(kind: 'dossiq-case', ident: '10002'), actual: $written[0]['@self']['id']);
+		self::assertSame(expected: (new JiraIds())->uuid(kind: 'case', ident: '10002'), actual: $written[0]['@self']['id']);
 		self::assertSame(
 			expected: [
 				['name' => 'externeSleutel', 'value' => 'ABC-2'],
@@ -154,7 +154,7 @@ class JiraReconcileTest extends TestCase {
 	 */
 	private static function case(string $issueId, string $key): array {
 		return [
-			'id'         => (new JiraIds())->uuid(kind: 'dossiq-case', ident: $issueId),
+			'id'         => (new JiraIds())->uuid(kind: 'case', ident: $issueId),
 			'title'      => 'Synthetic case',
 			'properties' => [
 				['name' => 'externeSleutel', 'value' => $key],

@@ -82,7 +82,7 @@ Worklogs on the Tempo accounts VERLOF (holiday) and CONDUCTION (sick) MUST becom
 
 ### Requirement: Jira issues become dossiq Issue cases (REQ-JTS-007)
 
-A Jira issue MUST become a case of the `conduction-issues` Issue case type, with the Jira key in `externeSleutel`, the description flattened as the importer flattens it (`adf_plain`), and type, priority, component, reporter, assignee, URL, tracker status and labels in the case's fields. The case id MUST be `jira:dossiq-case:<issue id>`, because the importer already gives `jira:issue:<issue id>` to the planniq task of the same issue.
+A Jira issue MUST become a `conduction-issues` Issue case as the importer's cases pipeline (jira-migration `cases.py`) maps it, with id `jira:case:<issue id>`. The Jira key MUST be the case's `identifier` in the create call itself (dossiq freezes a case number and cannot delete a case) and its `externeSleutel`; type, priority, first component, reporter, assignee, URL, tracker status and last sprint MUST be case fields.
 
 #### Scenario: A bug in progress
 @e2e exclude a data mapping; covered by PHPUnit against the importer's id and flattening
@@ -90,9 +90,19 @@ A Jira issue MUST become a case of the `conduction-issues` Issue case type, with
 - **WHEN** it is mapped
 - **THEN** the case has `externeSleutel` `WOO-589`, type `bug`, priority `kritiek` and tracker status `in behandeling`
 
+### Requirement: Cases carry Jira's data natively (REQ-JTS-009)
+
+Jira labels, every component (`component:<name>`), the status (`jira-status:<name>`), the resolution (`jira-resolution:<name>`) and the non-default values of Security, Quality, Bron and WBSO MUST be native case tags, never a JSON-text property. Created, resolved (closed issues only) and due dates MUST be `startDate`, `endDate` and `plannedEndDate`. A new case MUST start with publication state `nog-niet`; an update MUST keep the stored publication state, which publishing owns.
+
+#### Scenario: A re-read keeps a published case published
+@e2e exclude a data mapping; covered by PHPUnit (KeptFieldsTest)
+- **GIVEN** case `WOO-589` was published, so it carries `publicatie:gepubliceerd`
+- **WHEN** the issue changes in Jira and the sync reads it again
+- **THEN** its Jira tags and fields are updated, its `identifier` is still `WOO-589` and its publication state is unchanged
+
 ### Requirement: The sync is driven by Jira webhooks (REQ-JTS-008)
 
-The Jira synchronisation MUST be event-driven: integriq MUST register a Jira Cloud admin webhook with the brokered admin token (`POST /rest/webhooks/1.0/webhook`) for the issue, comment, worklog, issue-link and project events, with a JQL filter on the enabled projects and a secret held in the credential broker, and MUST unregister it when the source is switched off. Every delivery MUST carry a valid HMAC-SHA256 signature over its raw body under that secret (`X-Hub-Signature: sha256=<hex>`), or it MUST be refused unread. A delivery MUST be handled at most once per `X-Atlassian-Webhook-Identifier`. A delivery MUST only name what changed: the sync MUST read the issue again through the API and map it as REQ-JTS-004 and REQ-JTS-007 describe, so a forged or stale body never becomes data. An issue deleted in Jira MUST get the status `removed-in-jira`, never a hard delete. Polling MUST remain only as a safety net: the first backfill and one reconcile pass, nightly or on demand. Tempo MUST use webhook subscriptions when Tempo's v4 API offers them; otherwise Tempo MUST be the one polled source, by `updatedFrom` every 15 minutes, documented as the exception.
+The Jira sync MUST be event-driven: integriq MUST register a Jira admin webhook with the brokered token for issue, comment, worklog, issue-link and project events, filtered on the enabled projects, with a broker-held secret, and unregister it when the source is off. A delivery without a valid HMAC-SHA256 signature over its raw body (`X-Hub-Signature`) MUST be refused unread, and each `X-Atlassian-Webhook-Identifier` MUST be handled at most once.
 
 #### Scenario: A signed delivery updates its case
 @e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (JiraWebhookTest) and Newman with recorded deliveries
@@ -110,3 +120,23 @@ The Jira synchronisation MUST be event-driven: integriq MUST register a Jira Clo
 - **GIVEN** a delivery with identifier `d-1` was handled
 - **WHEN** Jira delivers `d-1` again
 - **THEN** it is acknowledged and nothing is read or written
+
+### Requirement: Deliveries only name what changed (REQ-JTS-010)
+
+A delivery MUST only name what changed: the sync MUST read the issue again through the API and map it as REQ-JTS-004 and REQ-JTS-007 describe, so a forged or stale body never becomes data. An issue deleted in Jira MUST get the status `removed-in-jira`, never a hard delete.
+
+#### Scenario: A deleted issue is marked, not deleted
+@e2e exclude a server-to-server delivery with no screen; covered by PHPUnit (JiraWebhookReceiverTest)
+- **GIVEN** issue 10001 has a synced case
+- **WHEN** Jira delivers `jira:issue_deleted` for it with a valid signature
+- **THEN** the case's tracker status becomes `removed-in-jira` and the case still exists
+
+### Requirement: Polling is only a safety net (REQ-JTS-011)
+
+Polling MUST remain only as a safety net: the first backfill and one reconcile pass, nightly or on demand. Tempo MUST use webhook subscriptions when Tempo's v4 API offers them; otherwise Tempo MUST be the one polled source, by `updatedFrom` every 15 minutes, documented as the exception.
+
+#### Scenario: A registered webhook makes the Jira poll daily
+@e2e exclude a background job with no screen; covered by PHPUnit (JiraTempoSyncRunTest::testARegisteredWebhookMakesTheJiraPollDaily)
+- **GIVEN** the Jira webhook is registered
+- **WHEN** the 15-minute job runs again within a day of the last complete read
+- **THEN** it skips the Jira read and still reads Tempo

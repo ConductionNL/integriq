@@ -111,7 +111,7 @@ class JiraWebhookReceiverTest extends TestCase {
 
 		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::CREATED], actual: $answer);
 		self::assertSame(expected: 'id = 10001', actual: $reader->calls[0]['query']['jql']);
-		$caseId = (new JiraIds())->uuid(kind: 'dossiq-case', ident: '10001');
+		$caseId = (new JiraIds())->uuid(kind: 'case', ident: '10001');
 		self::assertArrayHasKey(key: $caseId, array: $this->store);
 		self::assertSame(expected: 'Synthetic issue', actual: $this->store[$caseId]['title']);
 
@@ -219,7 +219,7 @@ class JiraWebhookReceiverTest extends TestCase {
 	 * @return void
 	 */
 	public function testADeletedIssueMarksItsCase(): void {
-		$caseId = (new JiraIds())->uuid(kind: 'dossiq-case', ident: '10001');
+		$caseId = (new JiraIds())->uuid(kind: 'case', ident: '10001');
 		$this->store[$caseId] = ['title' => 'Kept', 'properties' => [['name' => 'externeSleutel', 'value' => 'ABC-12']]];
 		$body   = '{"webhookEvent":"jira:issue_deleted","issue":{"id":"10001"}}';
 		$reader = self::issueReader();

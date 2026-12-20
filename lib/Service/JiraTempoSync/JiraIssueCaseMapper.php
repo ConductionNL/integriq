@@ -25,11 +25,17 @@ namespace OCA\Integriq\Service\JiraTempoSync;
 /**
  * One Jira Cloud issue (REST v3 shape) as a dossiq Issue case.
  *
- * The case id is `jira:dossiq-case:<issue id>`, not the importer's
- * `jira:issue:<issue id>`: the importer already gives that id to the planniq
- * task of the same issue, and one uuid on two objects would make an upsert
- * overwrite the wrong one. The importer's CRM pipeline keys its objects the same
- * way (`pipelinq-<kind>`). Users resolve as the importer's `map_user()` does.
+ * The case id is `jira:case:<issue id>`, the id the importer's cases pipeline
+ * (jira-migration `importer/pipelines/cases.py`) gives the same case, so the
+ * historical load and the live sync converge on one object; the planniq task of
+ * the issue keeps `jira:issue:<issue id>`. The Jira key is the case's
+ * `identifier` in the create call itself: dossiq freezes the case number once
+ * issued and a case cannot be deleted, so a case created without it keeps a
+ * generated number for good. Labels, components, the status, the resolution and
+ * the real values of Security, Quality, Bron and WBSO are native tags
+ * (`JiraCaseTags`), as are the case dates; the publication state is written on
+ * create and then owned by publishing (`KEPT_ON_UPDATE`). Users resolve as the
+ * importer's `map_user()` does.
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
  */
@@ -38,7 +44,32 @@ final class JiraIssueCaseMapper {
 	/**
 	 * The id kind of a dossiq case made from a Jira issue.
 	 */
-	public const CASE_KIND = 'dossiq-case';
+	public const CASE_KIND = 'case';
+
+	/**
+	 * The publication state a new case starts in (integriq case-publish-to-github).
+	 *
+	 * @var string
+	 */
+	public const NOT_YET = 'nog-niet';
+
+	/**
+	 * What publishing owns once the case exists: the sync writes it on create
+	 * and keeps the stored value on every update (see KeptFields).
+	 *
+	 * @var array{tagPrefixes: list<string>, properties: list<string>}
+	 */
+	public const KEPT_ON_UPDATE = [
+		'tagPrefixes' => ['publicatie:'],
+		'properties'  => ['publicatieStatus', 'publishTarget'],
+	];
+
+	/**
+	 * Jira's Sprint field: every sprint the issue was in, oldest first.
+	 *
+	 * @var string
+	 */
+	public const SPRINT_FIELD = 'customfield_10020';
 
 	/**
 	 * Nextcloud comments hold at most this many characters, marker included.
@@ -103,12 +134,13 @@ final class JiraIssueCaseMapper {
 			'externeSleutel' => $key,
 			'type'           => self::TYPES[(string)($fields['issuetype']['name'] ?? '')] ?? 'taak',
 			'prioriteit'     => self::PRIORITIES[(string)($fields['priority']['name'] ?? '')] ?? 'normaal',
-			'component'      => implode(', ', array_column((array)($fields['components'] ?? []), 'name')),
+			'component'      => (string)(array_column((array)($fields['components'] ?? []), 'name')[0] ?? ''),
 			'melder'         => self::user(userMap: $userMap, actor: ($fields['reporter'] ?? $fields['creator'] ?? null)),
 			'behandelaar'    => self::user(userMap: $userMap, actor: ($fields['assignee'] ?? null)),
 			'issueUrl'       => rtrim($site, '/') . '/browse/' . $key,
 			'trackerStatus'  => self::TRACKER_STATUS[(string)($fields['status']['statusCategory']['key'] ?? '')] ?? 'open',
-			'labels'         => (string)json_encode(array_values((array)($fields['labels'] ?? []))),
+			'sprint'         => $this->lastSprint(fields: $fields),
+			'publicatieStatus' => self::NOT_YET,
 		];
 
 		$properties = [];
@@ -130,13 +162,20 @@ final class JiraIssueCaseMapper {
 			$title = $key;
 		}
 
-		return [
-			'@self'       => ['id' => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? ''))],
+		$case = [
+			'@self'       => [
+				'id'   => (new JiraIds())->uuid(kind: self::CASE_KIND, ident: (string)($issue['id'] ?? '')),
+				'keep' => self::KEPT_ON_UPDATE,
+			],
+			'identifier'  => $key,
 			'title'       => $title,
 			'description' => (new AdfText())->plain(node: ($fields['description'] ?? null)),
 			'caseType'    => $caseType,
+			'tags'        => (new JiraCaseTags())->tags(fields: $fields),
 			'properties'  => $properties,
 		];
+
+		return $case + (new JiraCaseTags())->dates(fields: $fields);
 	}//end caseFor()
 
 	/**
@@ -189,6 +228,28 @@ final class JiraIssueCaseMapper {
 
 		return $note;
 	}//end noteFor()
+
+	/**
+	 * The name of the last sprint the issue was in, as the importer's `last_sprint`.
+	 *
+	 * @param array<string,mixed> $fields The issue's fields.
+	 *
+	 * @return string The sprint name, or '' when the issue was in none.
+	 */
+	private function lastSprint(array $fields): string {
+		$names = [];
+		foreach ((array)($fields[self::SPRINT_FIELD] ?? []) as $sprint) {
+			if (is_array($sprint) === true && is_string($sprint['name'] ?? null) === true && $sprint['name'] !== '') {
+				$names[] = $sprint['name'];
+			}
+		}
+
+		if ($names === []) {
+			return '';
+		}
+
+		return (string)end($names);
+	}//end lastSprint()
 
 	/**
 	 * A Jira user as a Nextcloud user id, with the importer's fallbacks (`map_user`).

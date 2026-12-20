@@ -69,7 +69,8 @@ class JiraIssueCaseMapperTest extends TestCase {
 			definitions: ['externeSleutel' => 'def-key']
 		);
 
-		$this->assertSame(expected: ['id' => '84365a04-4215-5789-8cb5-1d7f340b9015'], actual: $case['@self']);
+		$this->assertSame(expected: ['id' => 'c0c3b556-be80-55e8-9b1e-6b33ba7f9c6c', 'keep' => JiraIssueCaseMapper::KEPT_ON_UPDATE], actual: $case['@self']);
+		$this->assertSame(expected: 'WOO-589', actual: $case['identifier']);
 		$this->assertSame(expected: 'Zoeken geeft geen resultaten', actual: $case['title']);
 		$this->assertSame(expected: 'Stappen', actual: $case['description']);
 		$this->assertSame(expected: 'case-type-1', actual: $case['caseType']);
@@ -78,12 +79,12 @@ class JiraIssueCaseMapperTest extends TestCase {
 				['propertyDefinition' => 'def-key', 'name' => 'externeSleutel', 'value' => 'WOO-589'],
 				['name' => 'type', 'value' => 'bug'],
 				['name' => 'prioriteit', 'value' => 'kritiek'],
-				['name' => 'component', 'value' => 'opencatalogi, search'],
+				['name' => 'component', 'value' => 'opencatalogi'],
 				['name' => 'melder', 'value' => 'ex-557058ab'],
 				['name' => 'behandelaar', 'value' => 'jan-de-vries'],
 				['name' => 'issueUrl', 'value' => 'https://example.atlassian.net/browse/WOO-589'],
 				['name' => 'trackerStatus', 'value' => 'in behandeling'],
-				['name' => 'labels', 'value' => '["klant","woo"]'],
+				['name' => 'publicatieStatus', 'value' => 'nog-niet'],
 			],
 			actual: $case['properties']
 		);
@@ -109,6 +110,67 @@ class JiraIssueCaseMapperTest extends TestCase {
 		$this->assertSame(expected: 'jdoe', actual: $values['melder']);
 		$this->assertArrayNotHasKey(key: 'behandelaar', array: $values);
 	}//end testMappedUsersAndDefaults()
+
+	/**
+	 * Tags, dates, identifier and sprint equal the importer's cases pipeline
+	 * (`issue_to_case` in jira-migration#10) on the same synthetic issue.
+	 *
+	 * @return void
+	 */
+	public function testTagsDatesAndIdentifierConvergeWithTheImporter(): void {
+		$issue = self::issue();
+		$issue['fields']['status']            = ['name' => 'Done', 'statusCategory' => ['key' => 'done']];
+		$issue['fields']['resolution']        = ['name' => 'Fixed'];
+		$issue['fields']['labels']            = ['klant', 'woo', 'klant'];
+		$issue['fields']['created']           = '2026-08-01T09:00:00.000+0200';
+		$issue['fields']['resolutiondate']    = '2026-08-15T14:50:20.300+0200';
+		$issue['fields']['duedate']           = '2026-08-20';
+		$issue['fields']['customfield_10020'] = [['name' => 'Sprint 1'], ['name' => 'Sprint 2']];
+		$issue['fields']['customfield_10036'] = ['value' => 'No'];
+		$issue['fields']['customfield_10037'] = ['value' => 'Yes'];
+		$issue['fields']['customfield_10078'] = ['value' => 'Kickoff'];
+		$issue['fields']['customfield_10041'] = [['value' => 'Geen WBSO'], ['value' => 'WBSO 2026']];
+
+		$case   = (new JiraIssueCaseMapper())->caseFor(issue: $issue, site: 'https://example.atlassian.net', caseType: 'ct', userMap: []);
+		$values = array_column($case['properties'], 'value', 'name');
+
+		$this->assertSame(expected: 'c0c3b556-be80-55e8-9b1e-6b33ba7f9c6c', actual: $case['@self']['id']);
+		$this->assertSame(expected: 'WOO-589', actual: $case['identifier']);
+		$this->assertSame(
+			expected: [
+				'publicatie:nog-niet',
+				'klant',
+				'woo',
+				'component:opencatalogi',
+				'component:search',
+				'jira-status:Done',
+				'jira-resolution:Fixed',
+				'quality:Yes',
+				'wbso:WBSO 2026',
+			],
+			actual: $case['tags']
+		);
+		$this->assertSame(expected: '2026-08-01', actual: $case['startDate']);
+		$this->assertSame(expected: '2026-08-15', actual: $case['endDate']);
+		$this->assertSame(expected: '2026-08-20', actual: $case['plannedEndDate']);
+		$this->assertSame(expected: 'Sprint 2', actual: $values['sprint']);
+		$this->assertArrayNotHasKey(key: 'labels', array: $values);
+	}//end testTagsDatesAndIdentifierConvergeWithTheImporter()
+
+	/**
+	 * An open issue has no end date, even with a resolution date.
+	 *
+	 * @return void
+	 */
+	public function testAnOpenIssueHasNoEndDate(): void {
+		$issue = self::issue();
+		$issue['fields']['resolutiondate'] = '2026-08-15T14:50:20.300+0200';
+
+		$case = (new JiraIssueCaseMapper())->caseFor(issue: $issue, site: 'https://example.atlassian.net', caseType: 'ct', userMap: []);
+
+		$this->assertArrayNotHasKey(key: 'endDate', array: $case);
+		$this->assertArrayNotHasKey(key: 'startDate', array: $case);
+	}//end testAnOpenIssueHasNoEndDate()
 
 	/**
 	 * A comment becomes a note equal to the importer's comment job.
