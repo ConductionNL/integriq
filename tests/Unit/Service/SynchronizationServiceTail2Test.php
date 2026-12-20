@@ -212,7 +212,7 @@ class SynchronizationServiceTail2Test extends TestCase {
 		$inContext = null;
 		$this->orObjectService->expects($this->once())->method('saveObject')->willReturnCallback(
 			function () use (&$inContext): ObjectEntity {
-				$inContext = SystemOperationContext::isActive();
+				$inContext = (new SystemOperationContext())->isActive();
 				return new ObjectEntity();
 			}
 		);

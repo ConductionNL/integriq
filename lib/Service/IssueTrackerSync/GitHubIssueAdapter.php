@@ -29,7 +29,7 @@ use InvalidArgumentException;
  * `GET /repos/{owner}/{repo}/issues/{n}`. Pull requests share the issues list and are skipped.
  * The installation token comes from a provider per call and is never kept (REQ-ITS-002).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	/**
@@ -59,7 +59,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 * @param string             $apiBase       The API root, https://api.github.com unless GitHub Enterprise.
 	 * @param RequestBudget|null $budget        The request budget; null calls without a floor.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function __construct(
 		ClientInterface $client,
@@ -81,7 +81,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @throws RequestBudgetPaused When the request budget stops the run before the last page.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function listChangedSince(string $repository, ?string $since): array {
 		return $this->listPages(repository: $repository, query: $this->listQuery(since: $since, includeClosed: false));
@@ -97,7 +97,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @throws RequestBudgetPaused When the request budget stops the run before the last page.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function listAll(string $repository): array {
 		return $this->listPages(repository: $repository, query: $this->listQuery(since: null, includeClosed: true));
@@ -130,7 +130,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @return TrackerIssue The issue.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function get(string $repository, int $number): TrackerIssue {
 		[$row] = $this->pager->getPage(url: $this->repoUrl(repository: $repository).'/issues/'.$number);
@@ -148,7 +148,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function update(array $issue, array $fields): void {
 		if ($fields === []) {
@@ -168,11 +168,29 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @throws RequestBudgetPaused When the request budget is under its floor.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function comment(array $issue, string $body): void {
 		$this->pager->send(url: $this->issueUrl(issue: $issue).'/comments', request: ['method' => 'POST', 'json' => ['body' => $body]]);
 	}//end comment()
+
+	/**
+	 * Create an issue with `POST /repos/{owner}/{repo}/issues`.
+	 *
+	 * @param string               $repository The repository, owner/name.
+	 * @param array<string, mixed> $fields     GitHub's field names: title, body, labels.
+	 *
+	 * @return TrackerIssue The created issue.
+	 *
+	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 *
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function create(string $repository, array $fields): TrackerIssue {
+		$row = $this->pager->send(url: $this->repoUrl(repository: $repository).'/issues', request: ['method' => 'POST', 'json' => $fields]);
+
+		return $this->mapper->toIssue(repository: $repository, row: $row);
+	}//end create()
 
 	/**
 	 * The API URL of one issue.
@@ -195,7 +213,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @throws InvalidArgumentException When the body is not a GitHub event object.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function parseEvent(array $headers, string $body): ?TrackerEvent {
 		return $this->mapper->parseEvent(headers: $headers, body: $body);
@@ -210,7 +228,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @return array<string, int|string> The query parameters.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	private function listQuery(?string $since, bool $includeClosed): array {
 		$query = ['state' => 'open', 'sort' => 'updated', 'direction' => 'asc', 'per_page' => 100];
@@ -234,7 +252,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @return list<TrackerIssue> The issues.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	private function issuesFrom(string $repository, array $rows): array {
 		$issues = [];
@@ -256,7 +274,7 @@ final class GitHubIssueAdapter implements IssueTrackerAdapter {
 	 *
 	 * @throws InvalidArgumentException When the name is not owner/name, or a part is . or ..
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-an-administrator-configures-which-issues-sync-to-which-cases-req-its-001
 	 */
 	private function repoUrl(string $repository): string {
 		if (preg_match(pattern: '/^(?!\.{1,2}\/)[A-Za-z0-9_.-]+\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$/', subject: $repository) !== 1) {

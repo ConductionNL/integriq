@@ -28,6 +28,7 @@ use OCA\Integriq\Service\Oso\LogOsoProvider;
 use OCA\Integriq\Service\Oso\OsoAcknowledgementTranslator;
 use OCA\Integriq\Service\Oso\OsoExportEnvelopeTranslator;
 use OCA\Integriq\Service\Oso\OsoImportTranslator;
+use OCA\Integriq\Service\Oso\OsoProviderInterface;
 use OCA\Integriq\Service\Oso\OsoProviderRegistry;
 use OCA\Integriq\Service\OsoService;
 use OCA\Integriq\Service\Security\RawSourceResolver;
@@ -294,4 +295,61 @@ class OsoServiceTest extends TestCase {
 		$this->assertSame('sent', $this->saved[OsoService::SCHEMA_MESSAGE][0]['object']['status']);
 
 	}//end testRetryFailedRetriesOnlyFailedOrPendingExportRows()
+
+	/**
+	 * One failing retry is logged with its ref and skipped; the other failed row
+	 * is still retried and marked sent.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/oso-adapter/spec.md#scenario-one-failing-retry-does-not-abort-the-sweep
+	 */
+	public function testOneFailingRetryDoesNotAbortTheSweep(): void {
+		$this->sources[] = $this->sourceEntity(['provider' => 'flaky']);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'export', 'kenmerk' => 'k-down', 'status' => 'failed', 'ref' => 'REF-DOWN'],
+			'msg-down'
+		);
+		$this->messages[] = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['direction' => 'export', 'kenmerk' => 'k-up', 'status' => 'failed', 'ref' => 'REF-UP'],
+			'msg-up'
+		);
+		$provider = $this->createMock(OsoProviderInterface::class);
+		$provider->method('getProviderId')->willReturn('flaky');
+		$provider->method('sendExport')->willReturnCallback(
+			static function (array $sourceConfiguration, string $kenmerk): string {
+				if ($kenmerk === 'k-down') {
+					throw new OsoProviderException('still down');
+				}
+
+				return 'OSO-OK';
+			}
+		);
+		$l = $this->createMock(IL10N::class);
+		$l->method('t')->willReturnArgument(0);
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')->with(
+			'OSO retry failed for one message; skipped, sweep continues',
+			['ref' => 'REF-DOWN', 'exception' => 'still down']
+		);
+		$service = new OsoService(
+			$this->objectService,
+			new OsoProviderRegistry([$provider]),
+			new OsoExportEnvelopeTranslator(),
+			new OsoImportTranslator(),
+			new OsoAcknowledgementTranslator(),
+			$this->eventDispatcher,
+			$l,
+			$logger,
+			new RawSourceResolver($this->objectService, $logger)
+		);
+
+		$this->assertSame(1, $service->retryFailed());
+		$this->assertCount(1, $this->saved[OsoService::SCHEMA_MESSAGE]);
+		$this->assertSame('msg-up', $this->saved[OsoService::SCHEMA_MESSAGE][0]['uuid']);
+		$this->assertSame('sent', $this->saved[OsoService::SCHEMA_MESSAGE][0]['object']['status']);
+
+	}//end testOneFailingRetryDoesNotAbortTheSweep()
 }//end class

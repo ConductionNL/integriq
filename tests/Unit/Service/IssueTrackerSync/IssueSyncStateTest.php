@@ -31,8 +31,8 @@ use Psr\Log\LoggerInterface;
 /**
  * One case and one issue, synced once at 09:00, then changed on either or both sides.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
  */
 final class IssueSyncStateTest extends TestCase {
 	use SyncStateDoubles;
@@ -161,6 +161,19 @@ final class IssueSyncStateTest extends TestCase {
 
 		$this->case['_updated'] = self::at(time: $time);
 	}//end syncedAtNine()
+
+	/**
+	 * Every app-config key the sync writes, a prefix and a sha1, fits Nextcloud's key limit: a
+	 * longer one throws on the real AppConfig (the in-memory doubles do not check it).
+	 *
+	 * @return void
+	 */
+	public function testEveryAppConfigKeyFitsNextcloudsLimit(): void {
+		foreach ([IssueSyncState::APP_CONFIG_PREFIX, IssueSyncState::PUBLISHED_CASE_PREFIX, IssueSyncState::CASE_ISSUE_PREFIX] as $prefix) {
+			$key = $prefix.sha1('example-org/example-repo#42');
+			$this->assertLessThanOrEqual(expected: IssueSyncState::MAX_KEY_LENGTH, actual: strlen($key), message: $prefix);
+		}
+	}//end testEveryAppConfigKeyFitsNextcloudsLimit()
 
 	/**
 	 * Scenario "Both sides edit the title": the later issue title wins on both, and the case's

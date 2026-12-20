@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * REQ-ITS-002: the GitHub quota is shared, so a run pauses when `X-RateLimit-Remaining`
  * drops below the floor (default 500) and makes no further call before `X-RateLimit-Reset`.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  */
 final class RequestBudget {
 	/**
@@ -54,7 +54,7 @@ final class RequestBudget {
 	 *
 	 * @return string|null Why the run pauses, or null when it may go on.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function observe(array $headers): ?string {
 		$lower = array_change_key_case($headers, CASE_LOWER);
@@ -76,7 +76,7 @@ final class RequestBudget {
 	 *
 	 * @return boolean
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function mayCall(int $now): bool {
 		return $now >= $this->pausedUntil;
@@ -87,7 +87,7 @@ final class RequestBudget {
 	 *
 	 * @return integer
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function pausedUntil(): int {
 		return $this->pausedUntil;

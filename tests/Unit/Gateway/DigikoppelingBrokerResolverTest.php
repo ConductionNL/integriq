@@ -82,6 +82,8 @@ class DigikoppelingBrokerResolverTest extends TestCase {
 	 * An instance moves from one broker to another with a save, and the
 	 * previous choice stays in the audit trail.
 	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-an-instance-moves-from-one-broker-to-another
+	 *
 	 * @return void
 	 */
 	public function testAnInstanceMovesFromOneBrokerToAnother(): void {
@@ -102,6 +104,8 @@ class DigikoppelingBrokerResolverTest extends TestCase {
 
 	/**
 	 * No broker fails before the call, naming what is missing.
+	 *
+	 * @spec openspec/changes/statutory-gateways-and-frameworks/specs/statutory-gateways/spec.md#scenario-no-broker-fails-before-the-call
 	 *
 	 * @return void
 	 */

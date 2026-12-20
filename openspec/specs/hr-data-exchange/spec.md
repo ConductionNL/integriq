@@ -38,3 +38,4 @@ Integriq MUST ship a dormant Studytube template. It MUST push the changes in hum
 - GIVEN an employee who completed "BHV herhaling" in Studytube
 - WHEN the completions pull runs twice
 - THEN one `TrainingRecord` for that employee exists with status `gevolgd` and source `lms`
+- @e2e exclude covered by `tests/Unit/Settings/StudytubeLmsSetTest.php::testARepeatPullOfTheSameCompletionKeepsOneRecord` (phpunit); two pulls of the same BHV herhaling completion carry the same origin id (idPosition id) and map to the identical record, so one TrainingRecord exists; testTheBhvRefresherIsAFollowedTrainingFromTheLms pins its status gevolgd and source lms

@@ -1,0 +1,82 @@
+{
+  "$comment": "ADR-037 register fragment (jira-tempo-sync, REQ-JTS-001). Seeds the `jira-cloud` and `tempo-cloud` source templates for the read-only Jira and Tempo sync. Neither holds a token, site URL or e-mail address of any organisation, and both ship disabled. jira-cloud: set `location` to https://<site>.atlassian.net and `configuration.authentication.username` to the e-mail address of the Jira account; the API token is the broker credential `jira-cloud-api-token` (provider generic-basic: the secret is the token only), resolved at call time into HTTP Basic. Search through /rest/api/3/search/jql with nextPageToken (/rest/api/3/search answers 410). The probe reads /rest/api/3/myself: an expired Jira token answers it with 404 and every search with an empty page, never 401, so `configuration.probeExpect.bodyHas: accountId` makes a 2xx answer without an account read as a refused credential. tempo-cloud: the Tempo REST API v4; the token is the broker credential `tempo-cloud-api-token` (provider generic-bearer). Both pace at 4 calls per second, as the jira-migration importer does. Never write to Jira or Tempo through these sources.",
+  "components": {
+    "objects": [
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "jira-cloud"
+        },
+        "name": "Jira Cloud",
+        "description": "Jira Cloud REST API v3, read only. Set the location to your https://<site>.atlassian.net and the username to the e-mail address of the Jira account, register its API token with the credential broker as `jira-cloud-api-token` (provider generic-basic, allowed app integriq), then enable the source.",
+        "type": "api",
+        "location": "",
+        "auth": "basic",
+        "documentation": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/",
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0",
+        "pace": {
+          "maxCalls": 4,
+          "perSeconds": 1
+        },
+        "configuration": {
+          "headers": {
+            "Accept": "application/json"
+          },
+          "probeEndpoint": "/rest/api/3/myself",
+          "probeExpect": {
+            "bodyHas": "accountId"
+          },
+          "authentication": {
+            "username": "",
+            "password": {
+              "credentialRef": {
+                "credentialName": "jira-cloud-api-token"
+              }
+            }
+          },
+          "auth": [
+            "{{ source.configuration.authentication.username }}",
+            "{{ source.configuration.authentication.password }}"
+          ]
+        }
+      },
+      {
+        "@self": {
+          "register": "integriq",
+          "schema": "source",
+          "slug": "tempo-cloud"
+        },
+        "name": "Tempo Cloud",
+        "description": "Tempo REST API v4 (worklogs, work attributes), read only. Register a Tempo API token with the credential broker as `tempo-cloud-api-token` (provider generic-bearer, allowed app integriq), then enable the source.",
+        "type": "api",
+        "location": "https://api.tempo.io/4",
+        "auth": "apikey",
+        "documentation": "https://apidocs.tempo.io/",
+        "isEnabled": false,
+        "test": false,
+        "version": "1.0.0",
+        "pace": {
+          "maxCalls": 4,
+          "perSeconds": 1
+        },
+        "configuration": {
+          "headers": {
+            "Accept": "application/json",
+            "Authorization": "Bearer {{ source.configuration.authentication.token }}"
+          },
+          "probeEndpoint": "/work-attributes",
+          "authentication": {
+            "token": {
+              "credentialRef": {
+                "credentialName": "tempo-cloud-api-token"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

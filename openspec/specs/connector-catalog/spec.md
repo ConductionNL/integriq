@@ -66,6 +66,7 @@ The system MUST assemble catalog entries from exactly one service, `CatalogRegis
 - WHEN the next `CatalogRegistryService` materialization repair-step run occurs
 - THEN a corresponding `catalog_item` object is created or updated
 - AND it appears on the Catalog page without any change to `CatalogItemCard.vue` or the manifest
+- @e2e exclude covered by tests/Unit/Service/CatalogRegistryServiceTest.php::testNewProviderAppearsWithoutCodeChange (phpunit)
 
 #### Scenario: Materialization is idempotent
 - GIVEN a `catalog_item` object already exists for the PDOK WMS adapter with a given slug
@@ -109,6 +110,7 @@ curated template or a recorded reason in the back-office README.
 - GIVEN a curated template with no `verifiedAgainst`
 - WHEN the library is validated
 - THEN validation fails naming the file
+- @e2e exclude covered by `tests/vitest/connectorTemplateValidation.spec.js::refuses a curated template without verifiedAgainst, naming the file` (vitest); validateLibrary returns one problem naming backoffice/alfresco-cmis.json and verifiedAgainst
 
 ### Requirement: Generated SaaS templates come from a pinned directory and a reviewed allow-list (REQ-CCX-003)
 
@@ -128,6 +130,7 @@ NOT carry a credential. The Marketplace card MUST say the template is generated.
 - GIVEN an API in the snapshot that is not on the allow-list
 - WHEN the generator runs
 - THEN no template is written for it
+- @e2e exclude covered by `tests/Unit/Scripts/ConnectorTemplateGeneratorTest.php::testNothingOffTheAllowListIsWritten` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The Store counts only real connectors, once each (REQ-CCX-004)
 
@@ -156,3 +159,4 @@ Integriq MUST list a dormant source template in its catalogue for the Peppol acc
 - GIVEN a developer adds a bookkeeping template whose slug has no category override
 - WHEN the unit tests run
 - THEN the catalogue category test fails and names the slug
+- @e2e exclude covered by `tests/Unit/Service/CatalogRegistryServiceTest.php::testEveryBookkeepingTemplateHasABookkeepingCategory` (phpunit); backend behaviour with no browser surface

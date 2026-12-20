@@ -367,6 +367,39 @@ class SubmissionAttachmentFetcherTest extends TestCase {
 		$this->assertSame(expected: 'skipped', actual: $outcomes[SubmissionAttachmentFetcher::MAX_ATTACHMENTS]['status']);
 		$this->assertCount(expectedCount: SubmissionAttachmentFetcher::MAX_ATTACHMENTS, haystack: $this->added);
 	}//end testRefsBeyondTheCapAreSkipped()
+
+	/**
+	 * Fifty-one refs, one of them oversized: the oversized one fails and is not written, the
+	 * 51st is skipped, and every stored file lands on the created case object itself.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-attachments-beyond-the-limits-are-not-stored
+	 */
+	public function testTheCountAndSizeLimitsTogether(): void {
+		$refs = [];
+		$answers = [];
+		for ($i = 0; $i <= SubmissionAttachmentFetcher::MAX_ATTACHMENTS; $i++) {
+			$url = 'https://of.example.nl/f/' . $i;
+			$refs[] = ['key' => 'f', 'url' => $url, 'filename' => 'f' . $i];
+			$answers[$url] = [200, 'x'];
+		}
+
+		$answers['https://of.example.nl/f/3'] = [200, 'x', (string)(SubmissionAttachmentFetcher::MAX_FILE_SIZE + 1)];
+
+		$outcomes = $this->fetcher(answers: $answers)->storeOnto(objectId: 'case-1', register: 'dossiq', schema: 'case', refs: $refs);
+
+		$this->assertCount(expectedCount: (SubmissionAttachmentFetcher::MAX_ATTACHMENTS + 1), haystack: $outcomes, message: 'every ref is logged');
+		$this->assertSame(expected: 'failed', actual: $outcomes[3]['status']);
+		$this->assertStringContainsString(needle: 'larger than', haystack: $outcomes[3]['error']);
+		$this->assertSame(expected: 'skipped', actual: $outcomes[SubmissionAttachmentFetcher::MAX_ATTACHMENTS]['status']);
+		$this->assertCount(expectedCount: (SubmissionAttachmentFetcher::MAX_ATTACHMENTS - 1), haystack: $this->added, message: 'the first fifty but the oversized one are stored');
+		$this->assertNotContains(needle: 'f3', haystack: array_column($this->added, 'name'));
+		$this->assertNotContains(needle: 'f' . SubmissionAttachmentFetcher::MAX_ATTACHMENTS, haystack: array_column($this->added, 'name'));
+		foreach ($this->added as $stored) {
+			$this->assertSame(expected: 'case-1', actual: $stored['object']->getUuid(), message: 'stored on the created object');
+		}
+	}//end testTheCountAndSizeLimitsTogether()
 	/**
 	 * Each attachment is scanned before it is written, and the verdict is kept on the stored file.
 	 *

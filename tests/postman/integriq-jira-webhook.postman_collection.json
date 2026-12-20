@@ -1,0 +1,83 @@
+{
+  "info": {
+    "name": "Integriq — Jira webhook receiver (jira-tempo-sync)",
+    "description": "Newman test of task 3.4b of openspec/changes/jira-tempo-sync (REQ-JTS-008). `POST /api/jira-tempo-sync/webhook` is public and answers before it reads anything: with the sync not enabled it answers 404 `disabled`, signed or not. The signed paths (401 refused, repeat, re-read and upsert, removed-in-jira) are covered by PHPUnit JiraWebhookReceiverTest; recorded deliveries against a live stack with an enabled sync follow with task 3.1's Newman run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "ocBase",
+      "value": "{{base_url}}/index.php/apps/integriq/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Not enabled",
+      "item": [
+        {
+          "name": "JW.1 a delivery while the sync is off is answered 404 disabled, anonymously",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{ocBase}}/jira-tempo-sync/webhook",
+              "host": [
+                "{{ocBase}}"
+              ],
+              "path": [
+                "jira-tempo-sync",
+                "webhook"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Atlassian-Webhook-Identifier",
+                "value": "newman-{{$guid}}"
+              },
+              {
+                "key": "X-Hub-Signature",
+                "value": "sha256=0000"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"webhookEvent\":\"jira:issue_updated\",\"issue\":{\"id\":\"10001\"}}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));",
+                  "pm.test('disabled', () => pm.expect(pm.response.json().outcome).to.eql('disabled'));",
+                  "pm.test('no CSRF or login refusal', () => pm.expect(pm.response.text()).to.not.include('CSRF'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

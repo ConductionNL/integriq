@@ -32,6 +32,7 @@ save throws.
 - WHEN the save succeeds OR `FileService` throws during the save
 - THEN the temporary stream handle is closed (`fclose`) in a `finally` block
 - AND no temporary stream handle is leaked
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testAStreamedDownloadIsSavedFromTheStreamAndTheTempFileIsReleased` and `tests/Unit/Service/SynchronizationServiceTest.php::testAFailedSaveStillReleasesTheStreamAndTheTempFile` (phpunit); the read handle is closed and the temp file removed after a save and after a refused save
 
 ### Requirement: Executable-file blocking SHALL be preserved on the streamed path
 
@@ -93,6 +94,7 @@ by `config['contentPath']` (for example zaaksysteem responses).
 - WHEN `fetchFile` retrieves and persists that file
 - THEN the existing string path decodes and saves the content unchanged
 - AND the behaviour is identical to before this change
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testABase64InJsonResponseIsDecodedAndSavedOnTheStringPath` (phpunit); no temp-file sink is opened and FileService receives the decoded bytes as a string, byte for byte
 
 ### Requirement: A single object's multiple files SHALL be fetched concurrently
 
@@ -114,6 +116,7 @@ already provided by `CallService`, and MUST NOT introduce `react/http`.
 - THEN a per-file asynchronous request is issued via `callSourceObjectAsync()`
 - AND the requests are settled together through a Guzzle concurrency primitive rather than one blocking call after another
 - AND each request streams its response body into its own temp file, passed to the transport as a path (never a stream handle)
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testMultipleFilesForOneObjectAreFetchedConcurrently` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Concurrent fetch reuses CallService behaviour
 - GIVEN the source requires authentication, a client certificate, or is rate-limited
@@ -147,11 +150,13 @@ that throttling occurred.
 - WHEN the files are fetched concurrently
 - THEN the number of simultaneously in-flight requests never exceeds the configured cap
 - AND remaining files are started only as in-flight requests complete
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testInFlightFetchesNeverExceedTheConfiguredCap` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Throttling is logged
 - GIVEN more files than the concurrency cap are queued for one object
 - WHEN requests are held back to respect the cap
 - THEN a log entry records that fetches were throttled
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFetchFileRuleTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit); golden case indexed-lazy-byte-budget (three 20-byte files against a 10-byte in-flight budget) records the info line 'File fetches for this object were throttled: concurrency cap 5, in-flight byte budget 10 bytes.', and indexed-lazy-under-budget records none; SynchronizationBatchGuardsCoverageTest::testFetchAdmissionGateThrottlesAtTheCap pins the flag at the cap
 
 ### Requirement: Saves SHALL be pipelined behind the fetch window and remain serialized
 
@@ -171,12 +176,14 @@ write.
 - WHEN its fetch promise settles
 - THEN its save runs from the promise's `then()` callback without waiting for the other downloads to finish
 - AND the saved file carries its filename, tags, and publish state exactly as the sequential path produced
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testResolvedFetchIsSavedBeforeTheLastSiblingIsDispatched` and `tests/Unit/Service/SynchronizationServiceTest.php::testAConcurrentSaveKeepsTheFilenameTagsAndPublishStateOfTheSequentialPath` (phpunit); a save runs while siblings are still being dispatched, and three files with their own filename, tags/labels and published value hand FileService the same filename, tags and share flag, and publish the same files, on the concurrent path as on the sequential fetchFile() path
 
 #### Scenario: Saves are not run concurrently
 - GIVEN several file downloads resolve close together
 - WHEN their saves are pipelined
 - THEN the OpenRegister writes are executed one at a time, not concurrently
 - AND an unchanged file (matching md5) performs no write
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testSavesAreNeverRunConcurrently` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: One file's failure SHALL NOT abort the others or the object
 
@@ -192,12 +199,14 @@ fetch is logged and skipped while sibling files continue.
 - THEN the failing file's error is isolated and logged
 - AND the other files are still fetched and saved
 - AND the object continues processing
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testOneFailedFetchDoesNotStopTheOthers` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A failed save does not stop the others
 - GIVEN one file's save throws while the other files save successfully
 - WHEN the saves are pipelined
 - THEN the failing save's error is isolated and logged
 - AND the remaining files are still saved
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testOneFailedSaveDoesNotStopTheOthers` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Concurrency SHALL NOT depend on source ordering or split source load
 
@@ -213,3 +222,4 @@ carry missing-file or double-sync risk.
 - WHEN the object's files are fetched concurrently
 - THEN every referenced file is fetched and saved exactly once
 - AND no file is missed or fetched twice regardless of settle order
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceTest.php::testAnUnorderedFileListIsFetchedAndSavedExactlyOnce` (phpunit); eight endpoints listed out of order under a cap of 3 are each dispatched once and saved once, each into its own temp file

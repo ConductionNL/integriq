@@ -25,7 +25,7 @@ use OCA\Integriq\EventListener\IssueCaseWriteBackListener;
 use OCA\Integriq\EventListener\IssueNoteWriteBackListener;
 use OCA\Integriq\Service\IssueTrackerSync\CaseChangeDetector;
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\IssueTrackerSync\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\IssueTrackerSync\InboundWriteGuard;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
 use OCA\Integriq\Service\IssueTrackerSync\IssueNoteComment;
@@ -52,7 +52,7 @@ use RuntimeException;
 /**
  * REQ-ITS-005 (which changes write back) and REQ-ITS-007 (an inbound save is not answered).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class IssueWriteBackTest extends TestCase {
 	use SyncStateDoubles;

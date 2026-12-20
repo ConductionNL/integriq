@@ -27,7 +27,7 @@ use Psr\Http\Message\ResponseInterface;
  * Design D4 of issue-tracker-sync: one GET per page with a fresh installation token, the next page
  * from the `Link` header, and never a next page off the API origin (REQ-ITS-002).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  */
 final class GitHubApiPager {
 	/**
@@ -57,7 +57,7 @@ final class GitHubApiPager {
 	 * @param string             $apiBase       The API root.
 	 * @param RequestBudget|null $budget        The request budget; null calls without a floor.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	public function __construct(
 		private readonly ClientInterface $client,
@@ -77,7 +77,7 @@ final class GitHubApiPager {
 	 *
 	 * @throws RequestBudgetPaused When an earlier answer took the budget under its floor and the reset has not passed.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function getPage(string $url): array {
 		$response = $this->call(url: $url, options: []);
@@ -95,7 +95,7 @@ final class GitHubApiPager {
 	 *
 	 * @throws RequestBudgetPaused When an earlier answer took the budget under its floor and the reset has not passed.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function send(string $url, array $request): array {
 		return self::decode(response: $this->call(url: $url, options: $request));
@@ -150,7 +150,7 @@ final class GitHubApiPager {
 	 *
 	 * @return array<string, string> The headers.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	private function headers(): array {
 		return [
@@ -167,7 +167,7 @@ final class GitHubApiPager {
 	 *
 	 * @return string|null The URL, or null.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	private function nextLink(string $link): ?string {
 		$match = [];
@@ -188,7 +188,7 @@ final class GitHubApiPager {
 	 *
 	 * @psalm-taint-escape ssrf
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	private function onApiOrigin(string $url): ?string {
 		$origin = $this->origin(url: $url);
@@ -206,7 +206,7 @@ final class GitHubApiPager {
 	 *
 	 * @return string|null scheme://host:port in lower case, or null.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
 	 */
 	private function origin(string $url): ?string {
 		$parts = parse_url(url: $url);

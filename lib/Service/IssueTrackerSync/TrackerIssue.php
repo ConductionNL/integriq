@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * An issue in tracker-neutral fields (design D1 of issue-tracker-sync). Adapters build it; nothing
  * outside an adapter knows a tracker's payload shape.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 final class TrackerIssue {
 	/**
@@ -109,7 +109,7 @@ final class TrackerIssue {
 	 *
 	 * @param array<string, mixed> $values The fields, keyed by property name; a missing one takes its default.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function __construct(array $values) {
 		$this->repository = (string) ($values['repository'] ?? '');

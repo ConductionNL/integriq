@@ -262,6 +262,8 @@ class EndoflifeDateRegisterFragmentTest extends TestCase {
 	 * importantly `resultsPosition: "_root"`, which is REQUIRED and easy to
 	 * silently drop (spec.md Decision 5 / design.md).
 	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-an-existing-install-keeps-its-objects-across-the-rename
+	 *
 	 * @return void
 	 */
 	public function testEveryCuratedProductHasAWiredMappingSynchronizationJobTriple(): void {

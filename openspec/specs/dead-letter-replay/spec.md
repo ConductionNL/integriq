@@ -89,6 +89,7 @@ REQ-002/REQ-009).
 - **THEN** `SynchronizationService::synchronize` SHALL be invoked with the resolved synchronization
 - **AND** no HTTP request SHALL be made to any `sink`
 - **AND** on success the message SHALL be persisted `status='delivered'` with `replayedBy` set
+- @e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testReplayActionAwareRerunsSynchronization` (phpunit); the replay runs synchronize() with the resolved synchronization, never builds an HTTP client, records replayedBy alice and ends delivered
 
 ### Requirement: Audited discard as a distinct terminal state (REQ-DLR-004)
 
@@ -218,6 +219,7 @@ and a truncated `error` preview. The endpoint MUST NOT carry
 - **GIVEN** an authenticated non-admin user
 - **WHEN** they call any `/api/sync-dead-letter*` endpoint
 - **THEN** the request SHALL be rejected by NC's admin requirement
+- @e2e exclude covered by `tests/Unit/AppInfo/AdminOnlyRoutesTest.php::testEverySyncDeadLetterEndpointIsAdminOnly` (phpunit); all six /api/sync-dead-letter routes go to methods without NoAdminRequired or PublicPage and with AuthorizedAdminSetting(IntegriqAdmin), which Nextcloud's middleware refuses to a non-admin
 
 ### Requirement: Sync-item dead-letter inspection (REQ-DLR-008)
 
@@ -263,6 +265,7 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
 - **GIVEN** an entry with `status='replayed'`
 - **WHEN** an admin calls replay on it again
 - **THEN** the response SHALL be HTTP 409 and the entry SHALL be unchanged
+- @e2e exclude covered by `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testReplayOnAlreadyReplayedEntryThrows` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a repeat failure on replay is recorded without abandoning
 
@@ -271,6 +274,7 @@ a scheduled backoff state, per `synchronization-engine` REQ-008.
 - **THEN** `status` SHALL remain `failed`
 - **AND** `retryCount` SHALL increment and a new `attempts[]` entry SHALL be
   appended
+- @e2e exclude covered by `tests/Unit/Service/SyncItemDeadLetterServiceTest.php::testReplayRenewedFailureStaysFailedAndAppendsAttempt` (phpunit); status stays failed, retryCount 1, a second attempts[] entry
 
 ### Requirement: Audited discard of a dead-lettered sync item (REQ-DLR-010)
 
@@ -305,6 +309,7 @@ remaining ids. Requests with more than 100 ids SHALL be rejected with 400.
 - **THEN** the response SHALL report `A: ok`, `B: invalid-state`,
   `C: not-found`
 - **AND** entry `A` SHALL be replayed despite B and C failing
+- @e2e exclude covered by `tests/Unit/Controller/EventsControllerTest.php::testBulkReplayReportsMixedOutcomes` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Sync-item dead-letter UI in the Synchronizations section (REQ-DLR-012)
 

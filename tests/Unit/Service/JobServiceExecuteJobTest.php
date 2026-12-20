@@ -160,7 +160,7 @@ class JobServiceExecuteJobTest extends TestCase {
 	 */
 	public function runAction(array $args): mixed {
 		$this->receivedArguments = $args;
-		$this->actionRanAsSystem = SystemOperationContext::isActive();
+		$this->actionRanAsSystem = (new SystemOperationContext())->isActive();
 		if ($this->actionOutcome instanceof \Throwable) {
 			throw $this->actionOutcome;
 		}
@@ -183,6 +183,21 @@ class JobServiceExecuteJobTest extends TestCase {
 
 		return ObjectServiceMockBuilder::objectEntity($this, $body, 'job-1');
 	}//end job()
+
+	/**
+	 * A disabled SynchronizationAction job does not run its synchronization on a cron pass.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-a-disabled-job-leaves-the-source-alone
+	 *
+	 * @return void
+	 */
+	public function testADisabledSynchronizationJobDoesNotRun(): void {
+		$this->actionOutcome = ['level' => 'SUCCESS'];
+
+		$this->service->executeJob($this->job(['isEnabled' => false, 'arguments' => ['synchronizationId' => 'sync-1']]));
+
+		$this->assertNull($this->receivedArguments, 'the synchronization action must not be called');
+	}//end testADisabledSynchronizationJobDoesNotRun()
 
 	/**
 	 * Test that a job whose next run lies in the future is skipped without a log.
@@ -226,6 +241,8 @@ class JobServiceExecuteJobTest extends TestCase {
 	 * Test the log and timeline of a plain successful run.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-scheduled-job-runs-and-persists-a-job-log
 	 */
 	public function testSuccessfulRunWritesSuccessLogAndAdvancesTimeline(): void {
 		$this->actionOutcome = 'not-an-array';
@@ -236,6 +253,8 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob($this->job(['logRetention' => 5]));
 
 		$log = $this->saved['job_log'][0];
+		$this->assertSame('job-1', $log['jobId']);
+		$this->assertEqualsWithDelta(time(), (new DateTime($log['created']))->getTimestamp(), 60);
 		$this->assertSame('SUCCESS', $log['level']);
 		$this->assertSame('Success', $log['message']);
 		$this->assertIsInt($log['executionTime']);
@@ -442,7 +461,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob(job: $this->job(), scheduled: true);
 
 		$this->assertTrue(condition: $this->actionRanAsSystem);
-		$this->assertFalse(condition: SystemOperationContext::isActive(), message: 'the context ends with the action');
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive(), message: 'the context ends with the action');
 		$this->assertNull(actual: $this->saved['job_log'][0]['userId'], message: 'a system run logs no run-as user (#2853)');
 	}//end testAScheduledRunWithoutAUserActsAsTheSystem()
 
@@ -493,7 +512,7 @@ class JobServiceExecuteJobTest extends TestCase {
 		$this->service->executeJob(job: $this->job(), scheduled: true);
 
 		$this->assertTrue(condition: $this->actionRanAsSystem);
-		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive());
 		$this->assertSame(expected: 'ERROR', actual: $this->saved['job_log'][0]['level']);
 	}//end testAThrowingScheduledActionIsLoggedAndLeavesNoContext()
 

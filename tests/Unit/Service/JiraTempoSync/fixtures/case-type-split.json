@@ -1,0 +1,555 @@
+[
+ {
+  "issue": {
+   "id": "9001",
+   "key": "T-1",
+   "fields": {
+    "summary": "S1",
+    "issuetype": {
+     "name": "Story"
+    },
+    "status": {
+     "id": "101",
+     "name": "Te deployen",
+     "statusCategory": {
+      "key": "indeterminate"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100",
+    "customfield_10064": {
+     "type": "doc",
+     "version": 1,
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Given a user\nwhen it works"
+        }
+       ]
+      }
+     ]
+    },
+    "customfield_10026": 3.0,
+    "customfield_10101": {
+     "value": " m "
+    }
+   }
+  },
+  "caseType": "0be24be1-2157-58fb-9e70-3757dbe32f61",
+  "status": "a4676851-996e-5aee-8c8b-a05e9edbcacb",
+  "properties": [
+   {
+    "propertyDefinition": "160367e8-8a4d-5c19-ae08-9053aba079d3",
+    "name": "type",
+    "value": "wens"
+   },
+   {
+    "propertyDefinition": "8691afd1-2c82-5756-8b1d-29abd5756abc",
+    "name": "prioriteit",
+    "value": "normaal"
+   },
+   {
+    "propertyDefinition": "f18d026b-191f-5475-9ee3-125ed58c8be1",
+    "name": "externeSleutel",
+    "value": "T-1"
+   },
+   {
+    "propertyDefinition": "a511570e-b3cd-50ee-8579-244601e4d860",
+    "name": "publicatieStatus",
+    "value": "nog-niet"
+   },
+   {
+    "propertyDefinition": "95bf992e-89f7-55ce-9c06-484124f645b0",
+    "name": "acceptatiecriteria",
+    "value": "Given a user\nwhen it works"
+   },
+   {
+    "propertyDefinition": "54bf9dcc-794e-50ce-8271-1a17ddc4f11a",
+    "name": "schatting",
+    "value": "3.0"
+   },
+   {
+    "propertyDefinition": "91bc9d35-6e52-577e-a618-6c4fdbf31e08",
+    "name": "tshirt",
+    "value": "M"
+   }
+  ],
+  "result": null
+ },
+ {
+  "issue": {
+   "id": "9002",
+   "key": "T-2",
+   "fields": {
+    "summary": "S2",
+    "issuetype": {
+     "name": "Bug"
+    },
+    "status": {
+     "id": "102",
+     "name": "Refinement",
+     "statusCategory": {
+      "key": "new"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100",
+    "customfield_10016": 5,
+    "customfield_10101": {
+     "value": "XXL"
+    },
+    "customfield_10065": {
+     "type": "doc",
+     "version": 1,
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "second field"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "caseType": "0be24be1-2157-58fb-9e70-3757dbe32f61",
+  "status": "bb687cb3-0ee6-53c9-b1da-059b5ae0bd7b",
+  "properties": [
+   {
+    "propertyDefinition": "160367e8-8a4d-5c19-ae08-9053aba079d3",
+    "name": "type",
+    "value": "bug"
+   },
+   {
+    "propertyDefinition": "8691afd1-2c82-5756-8b1d-29abd5756abc",
+    "name": "prioriteit",
+    "value": "normaal"
+   },
+   {
+    "propertyDefinition": "f18d026b-191f-5475-9ee3-125ed58c8be1",
+    "name": "externeSleutel",
+    "value": "T-2"
+   },
+   {
+    "propertyDefinition": "a511570e-b3cd-50ee-8579-244601e4d860",
+    "name": "publicatieStatus",
+    "value": "nog-niet"
+   },
+   {
+    "propertyDefinition": "95bf992e-89f7-55ce-9c06-484124f645b0",
+    "name": "acceptatiecriteria",
+    "value": "second field"
+   },
+   {
+    "propertyDefinition": "54bf9dcc-794e-50ce-8271-1a17ddc4f11a",
+    "name": "schatting",
+    "value": "5"
+   }
+  ],
+  "result": null
+ },
+ {
+  "issue": {
+   "id": "9003",
+   "key": "T-3",
+   "fields": {
+    "summary": "S3",
+    "issuetype": {
+     "name": "Epic"
+    },
+    "status": {
+     "id": "103",
+     "name": "In Progress",
+     "statusCategory": {
+      "key": "indeterminate"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100",
+    "customfield_10026": 2.5
+   }
+  },
+  "caseType": "703bd5fe-11be-5800-8bdd-ae1b72671b49",
+  "status": "a6e80ca4-9726-5fe8-9e93-e44580110d27",
+  "properties": [
+   {
+    "propertyDefinition": "928b8c2a-f28e-59d6-8623-9fa0f66406c4",
+    "name": "prioriteit",
+    "value": "normaal"
+   },
+   {
+    "propertyDefinition": "8a738287-3bc7-588a-9588-0df027a75550",
+    "name": "externeSleutel",
+    "value": "T-3"
+   }
+  ],
+  "result": null
+ },
+ {
+  "issue": {
+   "id": "9004",
+   "key": "T-4",
+   "fields": {
+    "summary": "S4",
+    "issuetype": {
+     "name": "Verstoring"
+    },
+    "status": {
+     "id": "104",
+     "name": "Done",
+     "statusCategory": {
+      "key": "done"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100",
+    "resolution": {
+     "name": "Done"
+    },
+    "customfield_10022": "2025-03-02T08:00:00.000+0100"
+   }
+  },
+  "caseType": "a09be2c7-b170-52c7-8f59-596ae03daf9b",
+  "status": "b32d90e1-966b-5b13-99aa-4fa9e560dfdd",
+  "properties": [
+   {
+    "propertyDefinition": "560f6906-8e0b-5957-ab58-e62c8eb090ec",
+    "name": "type",
+    "value": "verstoring"
+   },
+   {
+    "propertyDefinition": "4db4cf53-9781-5520-9e6e-2f129bbec7f4",
+    "name": "prioriteit",
+    "value": "normaal"
+   },
+   {
+    "propertyDefinition": "5659342f-f9bd-5eca-a532-3bf01e6dcfc5",
+    "name": "externeSleutel",
+    "value": "T-4"
+   },
+   {
+    "propertyDefinition": "c93c628f-e223-52cf-a965-778e4fc3e3c5",
+    "name": "eersteReactie",
+    "value": "2025-03-02"
+   }
+  ],
+  "result": {
+   "@self": {
+    "id": "b0a83ab0-db10-54ce-8350-bbf66597322a"
+   },
+   "case": "bd362731-9b39-525f-9a9f-1e03344c781b",
+   "name": "Opgelost",
+   "resultType": "1d56e5a3-f080-5c1b-aa9e-6a0a346b9bc6",
+   "description": "Jira: Done"
+  }
+ },
+ {
+  "issue": {
+   "id": "9005",
+   "key": "T-5",
+   "fields": {
+    "summary": "S5",
+    "issuetype": {
+     "name": "Besluit"
+    },
+    "status": {
+     "id": "105",
+     "name": "Afgewezen",
+     "statusCategory": {
+      "key": "done"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100",
+    "customfield_10053": "2025-04-01"
+   }
+  },
+  "caseType": "176d44f4-b235-5397-bdd2-c01a19e12a7c",
+  "status": "cc969235-d6f6-50cf-9797-236430cd5ebc",
+  "properties": [
+   {
+    "propertyDefinition": "2e597702-5fcd-5f2d-9b0d-61889ffee67e",
+    "name": "externeSleutel",
+    "value": "T-5"
+   },
+   {
+    "propertyDefinition": "1a38c312-f474-59b4-adf3-740d150cd438",
+    "name": "vergaderdatum",
+    "value": "2025-04-01"
+   }
+  ],
+  "result": {
+   "@self": {
+    "id": "4a59e7ae-0c02-5b48-975a-5ffb2dac2b0d"
+   },
+   "case": "4b1d7353-ba99-598e-8391-c46291325a14",
+   "name": "Afgewezen",
+   "resultType": "2fe3fbbf-04ae-5708-a788-ad9e81d8fac5"
+  }
+ },
+ {
+  "issue": {
+   "id": "9006",
+   "key": "T-6",
+   "fields": {
+    "summary": "S6",
+    "issuetype": {
+     "name": "Besluit"
+    },
+    "status": {
+     "id": "106",
+     "name": "Done",
+     "statusCategory": {
+      "key": "done"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100",
+    "resolution": {
+     "name": "Done"
+    }
+   }
+  },
+  "caseType": "176d44f4-b235-5397-bdd2-c01a19e12a7c",
+  "status": "082a9b80-7ced-56f7-bdaf-9bafe5660667",
+  "properties": [
+   {
+    "propertyDefinition": "2e597702-5fcd-5f2d-9b0d-61889ffee67e",
+    "name": "externeSleutel",
+    "value": "T-6"
+   }
+  ],
+  "result": {
+   "@self": {
+    "id": "8b42db55-212b-5de8-bd42-cbf70b0dd3cd"
+   },
+   "case": "be39d4dc-a8e9-5443-9127-b09a5f8198ce",
+   "name": "Goedgekeurd",
+   "resultType": "6e534aae-0f1c-5ee7-a725-0c6b838ec6ee",
+   "description": "Jira: Done"
+  }
+ },
+ {
+  "issue": {
+   "id": "9007",
+   "key": "T-7",
+   "fields": {
+    "summary": "S7",
+    "issuetype": {
+     "name": "Risico"
+    },
+    "status": {
+     "id": "107",
+     "name": "To Do",
+     "statusCategory": {
+      "key": "new"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100"
+   }
+  },
+  "caseType": "0c56a54e-9bdf-55d2-b1fd-c9aa09ec4bb5",
+  "status": "9cc13cfa-2d6b-5b8d-b861-b824716b43d3",
+  "properties": [
+   {
+    "propertyDefinition": "1f198d4f-7edf-53ec-a4ef-9123d7aca5db",
+    "name": "type",
+    "value": "risico"
+   },
+   {
+    "propertyDefinition": "9b31b03d-63eb-5b10-9c72-5d10b1d1c07c",
+    "name": "externeSleutel",
+    "value": "T-7"
+   }
+  ],
+  "result": null
+ },
+ {
+  "issue": {
+   "id": "9008",
+   "key": "T-8",
+   "fields": {
+    "summary": "S8",
+    "issuetype": {
+     "name": "Klantvraag"
+    },
+    "status": {
+     "id": "108",
+     "name": "Wachten op klant",
+     "statusCategory": {
+      "key": "indeterminate"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100",
+    "customfield_10071": {
+     "type": "doc",
+     "version": 1,
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "Duplicate of T-1"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "caseType": "a09be2c7-b170-52c7-8f59-596ae03daf9b",
+  "status": "4214312d-fffa-5f4d-af79-2a7eb93f54a9",
+  "properties": [
+   {
+    "propertyDefinition": "560f6906-8e0b-5957-ab58-e62c8eb090ec",
+    "name": "type",
+    "value": "klantvraag"
+   },
+   {
+    "propertyDefinition": "4db4cf53-9781-5520-9e6e-2f129bbec7f4",
+    "name": "prioriteit",
+    "value": "normaal"
+   },
+   {
+    "propertyDefinition": "5659342f-f9bd-5eca-a532-3bf01e6dcfc5",
+    "name": "externeSleutel",
+    "value": "T-8"
+   }
+  ],
+  "result": null
+ },
+ {
+  "issue": {
+   "id": "9009",
+   "key": "T-9",
+   "fields": {
+    "summary": "S9",
+    "issuetype": {
+     "name": "Kwaliteitmeetings"
+    },
+    "status": {
+     "id": "109",
+     "name": "Done",
+     "statusCategory": {
+      "key": "done"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100",
+    "customfield_10071": {
+     "type": "doc",
+     "version": 1,
+     "content": [
+      {
+       "type": "paragraph",
+       "content": [
+        {
+         "type": "text",
+         "text": "not needed"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "caseType": "0c56a54e-9bdf-55d2-b1fd-c9aa09ec4bb5",
+  "status": "143ae370-6601-59b5-9e75-9b572174875a",
+  "properties": [
+   {
+    "propertyDefinition": "1f198d4f-7edf-53ec-a4ef-9123d7aca5db",
+    "name": "type",
+    "value": "kwaliteitsoverleg"
+   },
+   {
+    "propertyDefinition": "9b31b03d-63eb-5b10-9c72-5d10b1d1c07c",
+    "name": "externeSleutel",
+    "value": "T-9"
+   }
+  ],
+  "result": {
+   "@self": {
+    "id": "944b1779-a822-5992-8570-90e0612fd255"
+   },
+   "case": "8920494c-0fbf-5950-93c7-6250560e0f34",
+   "name": "Geaccepteerd risico",
+   "resultType": "5e16875c-f94e-5ab4-97ea-1eba90a0cafd",
+   "description": "not needed"
+  }
+ },
+ {
+  "issue": {
+   "id": "9010",
+   "key": "T-10",
+   "fields": {
+    "summary": "S10",
+    "issuetype": {
+     "name": "Task"
+    },
+    "status": {
+     "id": "110",
+     "name": "Weird",
+     "statusCategory": {
+      "key": "nope"
+     }
+    },
+    "priority": {
+     "name": "Medium"
+    },
+    "created": "2025-03-01T10:00:00.000+0100"
+   }
+  },
+  "caseType": "0be24be1-2157-58fb-9e70-3757dbe32f61",
+  "status": "4e7ee287-7751-5cd6-ac21-0b7ace3cd80e",
+  "properties": [
+   {
+    "propertyDefinition": "160367e8-8a4d-5c19-ae08-9053aba079d3",
+    "name": "type",
+    "value": "taak"
+   },
+   {
+    "propertyDefinition": "8691afd1-2c82-5756-8b1d-29abd5756abc",
+    "name": "prioriteit",
+    "value": "normaal"
+   },
+   {
+    "propertyDefinition": "f18d026b-191f-5475-9ee3-125ed58c8be1",
+    "name": "externeSleutel",
+    "value": "T-10"
+   },
+   {
+    "propertyDefinition": "a511570e-b3cd-50ee-8579-244601e4d860",
+    "name": "publicatieStatus",
+    "value": "nog-niet"
+   }
+  ],
+  "result": null
+ }
+]

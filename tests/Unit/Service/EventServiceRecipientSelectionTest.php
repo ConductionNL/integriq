@@ -67,6 +67,20 @@ class EventServiceRecipientSelectionTest extends TestCase {
 	private array $saved = [];
 
 	/**
+	 * The HTTP client factory the last service() was built with.
+	 *
+	 * @var IClientService&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private IClientService $clients;
+
+	/**
+	 * The call service the last service() was built with.
+	 *
+	 * @var CallService&\PHPUnit\Framework\MockObject\MockObject
+	 */
+	private CallService $calls;
+
+	/**
 	 * Build the fixture.
 	 *
 	 * @return void
@@ -119,7 +133,11 @@ class EventServiceRecipientSelectionTest extends TestCase {
 		$decision['suppressed'][0]['reason'] = '';
 		$event = $this->request(payload: ['caseId' => 'case-1'], decision: $decision);
 
-		$this->listener(service: $this->service(gate: false))->handle($event);
+		$service = $this->service(gate: false);
+		$this->clients->expects($this->never())->method('newClient');
+		$this->calls->expects($this->never())->method('call');
+
+		$this->listener(service: $service)->handle($event);
 
 		$this->assertSame(RecipientResolver::REFUSED_NO_REASON, $event->getRefusal()['code']);
 		$this->assertSame([], $this->saved);
@@ -261,15 +279,17 @@ class EventServiceRecipientSelectionTest extends TestCase {
 		);
 		$objectService->method('findAll')->willReturn(['results' => []]);
 		$logger = new NullLogger();
+		$this->clients = $this->createMock(IClientService::class);
+		$this->calls   = $this->createMock(CallService::class);
 
 		return new EventService(
 			objectService: $objectService,
-			clientService: $this->createMock(IClientService::class),
+			clientService: $this->clients,
 			logger: $logger,
 			signatureService: new WebhookSignatureService($logger),
 			synchronizationService: $this->createMock(SynchronizationService::class),
 			jobService: $this->createMock(JobService::class),
-			callService: $this->createMock(CallService::class),
+			callService: $this->calls,
 			engineFlowRunner: $this->createMock(originalClassName: EngineFlowRunnerInterface::class),
 			eventDispatcher: $this->createMock(IEventDispatcher::class),
 			sendGate: ($gate === true ? $this->fx->gate(recorder: $recorder) : null),

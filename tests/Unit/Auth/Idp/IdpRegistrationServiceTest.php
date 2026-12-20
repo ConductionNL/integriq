@@ -444,6 +444,43 @@ class IdpRegistrationServiceTest extends TestCase {
 
 
 	/**
+	 * An enabled registration that is not ready is never bound: an oidc-rp
+	 * without a client id, and a complete one on an instance without Keepiq,
+	 * both get the refusing Log adapter, and the readiness says why.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-an-incomplete-registration-is-not-bound
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-without-keepiq-nobody-logs-in
+	 */
+	public function testANotReadyRegistrationIsNeverBoundLive(): void {
+		$built = [];
+		$registry = new IdpAdapterRegistry(
+			boundAdapter: new LogGovernmentIdpAdapter(logger: new NullLogger()),
+			logger: new NullLogger(),
+			registrations: $this->service(),
+			kindAdapters: [
+				'oidc-rp' => function (IdpRegistration $registration) use (&$built): GovernmentIdpAdapterInterface {
+					$built[] = $registration->id;
+					return $this->createMock(GovernmentIdpAdapterInterface::class);
+				},
+			]
+		);
+
+		$this->stored = [$this->object('reg-1', self::oidc(['clientId' => '']))];
+		$this->assertInstanceOf(LogGovernmentIdpAdapter::class, $registry->forRegistration(organisation: 'gemeente-x', provider: 'digid'));
+		$this->assertSame(['status' => 'incomplete', 'reasons' => ['Missing: clientId.']], $this->readiness(self::oidc(['clientId' => '']))->toArray());
+
+		$this->stored = [$this->object('reg-1', self::oidc())];
+		$this->keepiq = false;
+		$this->assertInstanceOf(LogGovernmentIdpAdapter::class, $registry->forRegistration(organisation: 'gemeente-x', provider: 'digid'));
+		$this->assertSame('keepiq-missing', $this->readiness(self::oidc())->status);
+
+		$this->assertSame([], $built, 'no live adapter is built for a registration that is not ready');
+	}//end testANotReadyRegistrationIsNeverBoundLive()
+
+
+	/**
 	 * A ready `oidc-rp` registration gets the OIDC Relying Party adapter this app ships,
 	 * built for that registration; a kind builder given to the registry still wins.
 	 *

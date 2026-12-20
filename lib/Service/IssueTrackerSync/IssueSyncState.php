@@ -31,7 +31,7 @@ use OCP\IAppConfig;
  * (REQ-ITS-007). A field both sides changed is settled by FieldReconciler, and the losing value
  * goes on the case's audit trail as an `issue-sync.conflict` entry (REQ-ITS-006).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
  */
 final class IssueSyncState {
 
@@ -39,6 +39,25 @@ final class IssueSyncState {
 	 * The app-config key prefix; the rest is the SHA-1 of the issue reference.
 	 */
 	public const APP_CONFIG_PREFIX = 'issue_sync_state_';
+
+	/**
+	 * The app-config prefix of the case a just-published issue belongs to (REQ-ITS-010). With the
+	 * 40-character sha1 after it the key must stay within Nextcloud's 64-character app-config key
+	 * limit: the earlier `issue_sync_published_case_` made 66 and every real publish failed after
+	 * GitHub had created the issue, leaving the case unlinked.
+	 */
+	public const PUBLISHED_CASE_PREFIX = 'issue_sync_published_';
+
+	/**
+	 * The app-config prefix of the issue a case was published as, keyed by the case id, so a publish
+	 * retried after a failed case save links the case instead of creating a second issue.
+	 */
+	public const CASE_ISSUE_PREFIX = 'issue_sync_case_issue_';
+
+	/**
+	 * Nextcloud's maximum app-config key length.
+	 */
+	public const MAX_KEY_LENGTH = 64;
 
 	/**
 	 * The fields both directions carry (IssueCaseFields), in the issue's names.
@@ -58,7 +77,7 @@ final class IssueSyncState {
 	 * @param FieldReconciler              $reconciler The per-field decision.
 	 * @param IssueCaseFields              $fields     Reads the synced fields of either side.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function __construct(
 		private readonly IAppConfig $appConfig,
@@ -76,7 +95,7 @@ final class IssueSyncState {
 	 *
 	 * @return boolean True when hashes are stored.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function known(string $reference): bool {
 		return array_diff(self::FIELDS, array_keys($this->hashes(reference: $reference))) === [];
@@ -90,7 +109,7 @@ final class IssueSyncState {
 	 *
 	 * @return array<string, array{action: string, value: mixed, conflict: array<string, mixed>|null}> Per field.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function decide(string $reference, array $sides): array {
 		return $this->reconciler->reconcile(synced: $this->hashes(reference: $reference), sides: $sides);
@@ -106,7 +125,7 @@ final class IssueSyncState {
 	 *
 	 * @return array<string, mixed> The mapped case plus reference, synced (the values to record) and conflicts.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function settle(array $pair, array $mapped): array {
 		$issueValues = $this->fields->ofIssue(issue: $pair['issue']);
@@ -156,7 +175,7 @@ final class IssueSyncState {
 	 *
 	 * @return boolean True when nothing differs.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function unchanged(array $stored, array $fields): bool {
 		return $this->fields->unchanged(stored: $stored, fields: $fields);
@@ -170,7 +189,7 @@ final class IssueSyncState {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function recordWrite(array $issue, array $written): void {
 		$reference = $issue['adapter'].':'.strtolower((string) $issue['repository']).'#'.$issue['number'];
@@ -185,7 +204,7 @@ final class IssueSyncState {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-never-answers-its-own-writes-req-its-007
 	 */
 	public function record(string $reference, array $values): void {
 		if ($values === []) {
@@ -201,6 +220,17 @@ final class IssueSyncState {
 	}//end record()
 
 	/**
+	 * The links between published cases and the issues created from them (REQ-ITS-010).
+	 *
+	 * @return PublishedLinks
+	 *
+	 * @spec openspec/changes/archive/2026-12-20-case-publish-to-github/specs/issue-tracker-sync/spec.md#requirement-a-case-is-published-as-a-new-issue-req-its-010
+	 */
+	public function published(): PublishedLinks {
+		return new PublishedLinks(appConfig: $this->appConfig);
+	}//end published()
+
+	/**
 	 * Put a lost value on the case's audit trail.
 	 *
 	 * @param string               $caseId   The case uuid.
@@ -208,11 +238,34 @@ final class IssueSyncState {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-later-write-wins-per-field-and-the-loser-is-kept-req-its-006
 	 */
 	public function conflict(string $caseId, array $conflict): void {
 		$this->audit->record(objectUuid: $caseId, action: self::CONFLICT_ACTION, context: $conflict);
+		$this->journal()->recordConflict(caseId: $caseId, conflict: $conflict);
 	}//end conflict()
+
+	/**
+	 * Note logins no user maps, so the admin screen can show them.
+	 *
+	 * @param list<string> $logins The unmapped logins.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-has-an-admin-screen-drawn-first-req-its-009
+	 */
+	public function unmapped(array $logins): void {
+		$this->journal()->recordUnmapped(logins: $logins);
+	}//end unmapped()
+
+	/**
+	 * The journal the admin screen reads, kept in the same app config as the hashes.
+	 *
+	 * @return IssueSyncJournal
+	 */
+	private function journal(): IssueSyncJournal {
+		return new IssueSyncJournal(appConfig: $this->appConfig);
+	}//end journal()
 
 	/**
 	 * The stored hashes of a pair.

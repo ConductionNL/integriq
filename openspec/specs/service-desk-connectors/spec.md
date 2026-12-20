@@ -19,6 +19,7 @@ Integriq MUST ship dormant source templates `topdesk`, `servicenow` and `glpi` i
 - GIVEN a page of TOPdesk application assets and a page of ServiceNow `cmdb_ci_appl` records
 - WHEN stackiq's inbound flow maps them with `itsm-topdesk-application-inbound` and `itsm-servicenow-application-inbound`
 - THEN each record yields its record id, its link, name, supplier, installed version, description and a status from stackiq's status list
+- @e2e exclude covered by `tests/Unit/Settings/ServiceDeskConnectorsTest.php::testTopdeskApplicationsInbound` (phpunit); a page of five TOPdesk assets maps to recordId, recordUrl, name, supplierName, installedVersion, description and a status from stackiq's list; testServicenowApplicationsInbound pins the same for cmdb_ci_appl records
 
 ### Requirement: Every mapped field has an owner, and an update never overwrites the other side's fields (REQ-SDC-002)
 
@@ -28,11 +29,13 @@ A mapping MAY declare `ownership`, an object from each output field to its owner
 - GIVEN a licence that exists in stackiq, whose supplier was renamed and whose seat count was changed in TOPdesk
 - WHEN the inbound flow maps it with `ownership: inbound` and `exists` pointing at the stackiq record
 - THEN the update carries the new supplier name and no seat count, so stackiq keeps its own seat count
+- @e2e exclude covered by `tests/Unit/Settings/ServiceDeskConnectorsTest.php::testInboundUpdateNeverCarriesAStackiqField` (phpunit); the TOPdesk licence inbound update carries recordId, recordUrl, applicationRecordId and supplierName only, so the seat count (licencesBought) stackiq owns is never overwritten
 
 #### Scenario: an outbound update sends only what stackiq owns
 - GIVEN an application in use that ServiceNow already knows
 - WHEN the outbound flow maps it with `ownership: outbound`
 - THEN the body carries the stackiq-owned `u_` fields and no name, vendor, version or install status
+- @e2e exclude covered by `tests/Unit/Settings/ServiceDeskConnectorsTest.php::testOutboundPresetsSendOnlyStackiqFieldsOnUpdate` (phpunit); the ServiceNow outbound update keeps exactly the nine u_ fields stackiq owns; name, vendor, version and install_status are dropped
 
 ### Requirement: A source call sends a mapped object whole (REQ-SDC-003)
 
@@ -42,3 +45,4 @@ The `openconnector.source-call` step MUST accept `bodyFrom`, a dot path on the i
 - GIVEN an item whose `send` key holds the mapped ServiceNow record
 - WHEN a source-call step with `bodyFrom: send` posts to `/api/now/table/cmdb_ci_appl`
 - THEN ServiceNow receives exactly that object as the body
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testBodyFromSendsTheObjectAtThatPathWhole` (phpunit); a source-call step with bodyFrom send POSTs to /api/now/table/cmdb_ci_appl with exactly the item's send object as the JSON body and no other body

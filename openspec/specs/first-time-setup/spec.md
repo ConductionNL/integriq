@@ -16,6 +16,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - THEN the wizard posts `{ "dataset": <card value> }` to `/api/setup/action/load-demo-data`
 - AND the server loads that dataset
 - AND the server records the dataset as the pick only after the load succeeds
+- @e2e exclude covered by `tests/Unit/Controller/SetupControllerTest.php::testTheCardPostsItsDatasetAndTheLoadRecordsTheChoice` (phpunit); a posted {dataset: demo} loads that dataset and records demo_dataset and the decision only after the load succeeded
 
 #### Scenario: An unknown dataset is refused
 
@@ -24,6 +25,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - THEN the server answers 400 with `success: false`
 - AND nothing is loaded or stored
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
+- @e2e exclude covered by `tests/Unit/Controller/SetupControllerTest.php::testAnUnknownPostedDatasetIsRefusedAndNothingLoads` (phpunit); an unknown posted dataset answers 400 with success false, installs nothing and stores nothing
 
 #### Scenario: A call without a body keeps working
 
@@ -31,6 +33,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN `/api/setup/action/load-demo-data` is called without a body
 - THEN the stored dataset is loaded
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
+- @e2e exclude covered by `tests/Unit/Controller/SetupControllerTest.php::testLoadReportsHowMuchLanded` (phpunit); with demo stored and no posted dataset the stored set is loaded and its count reported
 
 #### Scenario: A failed load leaves the step open
 
@@ -38,6 +41,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - WHEN the server answers
 - THEN the answer carries `success: false`
 - AND no pick or decision is stored
+- @e2e exclude covered by `tests/Unit/Controller/SetupControllerTest.php::testAFailedCardLoadStoresNothing` (phpunit); a load that throws answers success false and stores no pick or decision
 
 ### Requirement: Setup status reports every manifest step
 
@@ -50,6 +54,7 @@ The `demo-data` setup step MUST be a cards choice step with `loadAction: load-de
 - THEN `steps` holds an entry for every manifest step id
 - AND the retired load step is not reported
 - @e2e tests/e2e/spec-coverage/demo-data-setup-step.spec.ts
+- @e2e exclude covered by `tests/Unit/Controller/SetupControllerTest.php::testStatusReportsEveryManifestStepId` (phpunit); status steps equal the manifest's setup step ids exactly, so a retired step is not reported
 
 ### Requirement: The page carries the setup status for an administrator
 

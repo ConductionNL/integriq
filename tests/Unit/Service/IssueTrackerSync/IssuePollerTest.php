@@ -42,7 +42,7 @@ use RuntimeException;
  * REQ-ITS-004 (polling and backfill), the budget floor of REQ-ITS-002 during a backfill and the
  * dry-run backfill of REQ-ITS-008, against recorded GitHub list responses.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class IssuePollerTest extends TestCase {
 	use SyncStateDoubles;
@@ -268,6 +268,8 @@ final class IssuePollerTest extends TestCase {
 	/**
 	 * A dry-run backfill logs its planned creations, creates no case, makes only read calls and
 	 * leaves the cursor unset.
+	 *
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
 	 *
 	 * @return void
 	 */

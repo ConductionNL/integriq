@@ -24,7 +24,7 @@ namespace OCA\Integriq\Service\IssueTrackerSync;
  * The case side of the sync: find a case by its external key and write its fields. The
  * OpenRegister implementation is {@see OpenRegisterIssueCaseStore}; tests use a fake.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
  */
 interface IssueCaseStore {
 	/**
@@ -35,7 +35,7 @@ interface IssueCaseStore {
 	 *
 	 * @return array<string, mixed>|null The case, with its `id` and `_updated` (the epoch of its last change; 0 when unknown), or null when none exists.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function findByReference(IssueSyncConfig $config, string $reference): ?array;
 
@@ -47,7 +47,7 @@ interface IssueCaseStore {
 	 *
 	 * @return string The case id.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function save(IssueSyncConfig $config, array $case): string;
 
@@ -59,7 +59,7 @@ interface IssueCaseStore {
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-github-events-update-the-case-req-its-003
 	 */
 	public function addNote(string $caseId, array $note): void;
 
@@ -70,7 +70,7 @@ interface IssueCaseStore {
 	 *
 	 * @return string|null The reference.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function referenceOf(string $caseId): ?string;
 }//end interface

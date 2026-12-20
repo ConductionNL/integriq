@@ -7103,7 +7103,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		);
 
 		if (($write->sourceConfig['events'] ?? true) === false) {
-			return SystemWrite::run(what: 'a synchronised target object', operation: $writeTarget);
+			return (new SystemWrite(container: $this->containerInterface))->run(what: 'a synchronised target object', operation: $writeTarget);
 		}
 
 		return $writeTarget();
@@ -7660,7 +7660,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		);
 
 		if ($group['events'] === false) {
-			$bulkResult = SystemWrite::run(what: 'a batch of synchronised target objects', operation: $writeBatch);
+			$bulkResult = (new SystemWrite(container: $this->containerInterface))->run(what: 'a batch of synchronised target objects', operation: $writeBatch);
 		} else {
 			$bulkResult = $writeBatch();
 		}
@@ -13573,6 +13573,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		if ($file->useSink === true) {
 			rewind($file->sink);
 			return base64_encode((string)stream_get_contents($file->sink));
+		}
+
+		// A JSON envelope's file is the decoded contentPath value; the body itself is
+		// then the decoded JSON array, which base64_encode() cannot take.
+		if ($file->content !== null) {
+			return base64_encode((string)$file->content);
+		}
+
+		if (is_string($file->body) === false) {
+			return base64_encode((string)json_encode($file->body));
 		}
 
 		return base64_encode($file->body);

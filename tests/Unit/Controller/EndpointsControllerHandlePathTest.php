@@ -156,6 +156,23 @@ class EndpointsControllerHandlePathTest extends TestCase {
 	}//end testNoMatchAndAnAmbiguousMatchAreRefused()
 
 	/**
+	 * An unknown ORI resource slug matches no registered endpoint, so the GET
+	 * answers the generic 404 and nothing is served.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ori-public-serving/spec.md#scenario-unknown-resource-slug-returns-404
+	 */
+	public function testAnUnknownOriResourceSlugAnswers404(): void {
+		$missing = $this->controller(null, '', new JSONResponse(), 'GET')->handlePath('api/ori/v1/not-a-real-resource');
+
+		$this->assertSame(expected: 404, actual: $missing->getStatus());
+		$this->assertSame(expected: 'No matching endpoint found for path and method: api/ori/v1/not-a-real-resource GET', actual: $missing->getData()['error']);
+		$this->assertSame(['find api/ori/v1/not-a-real-resource GET'], $this->calls);
+
+	}//end testAnUnknownOriResourceSlugAnswers404()
+
+	/**
 	 * A non-simple endpoint is served by EndpointService; its JSON answer is
 	 * converted to XML when XML is accepted; CORS then the endpoint's policy.
 	 *

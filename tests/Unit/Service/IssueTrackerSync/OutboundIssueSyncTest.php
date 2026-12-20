@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 /**
  * REQ-ITS-005: case changes write back to the issue; REQ-ITS-008 for the dry run.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class OutboundIssueSyncTest extends TestCase {
 	use SyncStateDoubles;
@@ -174,6 +174,8 @@ final class OutboundIssueSyncTest extends TestCase {
 
 	/**
 	 * REQ-ITS-008: a dry run logs the planned write and calls nothing.
+	 *
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-a-dry-run-writes-nothing-req-its-008
 	 *
 	 * @return void
 	 */

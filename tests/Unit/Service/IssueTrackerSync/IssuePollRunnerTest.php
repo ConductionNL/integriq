@@ -21,7 +21,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\Service\IssueTrackerSync;
 
 use OCA\Integriq\Service\IssueTrackerSync\GitHubAdapterFactory;
-use OCA\Integriq\Service\IssueTrackerSync\GitHubAppCredentialReader;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\IssueTrackerSync\InboundIssueSync;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseMapper;
 use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
@@ -41,7 +41,7 @@ use RuntimeException;
  * REQ-ITS-002 and REQ-ITS-004: the App credential comes from the broker, and a run without scope
  * or credential makes no GitHub call.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-the-sync-authenticates-as-a-github-app-installation-within-a-request-budget-req-its-002
  */
 final class IssuePollRunnerTest extends TestCase {
 	use SyncStateDoubles;

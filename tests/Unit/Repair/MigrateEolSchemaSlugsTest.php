@@ -116,6 +116,8 @@ final class MigrateEolSchemaSlugsTest extends TestCase {
 	 * `<post-migration>`, so it is asserted rather than assumed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/endoflife-date-source/spec.md#scenario-a-second-upgrade-plans-nothing
 	 */
 	public function testASecondRunPlansNothing(): void {
 		$plan = $this->step->plan(

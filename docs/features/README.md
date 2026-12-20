@@ -16,6 +16,9 @@ Integriq is an API gateway and integration hub for Nextcloud. It brings enterpri
 | [Consumer tokens](consumer-tokens.md) | OpenID Connect and JWKS key sources, client credentials tokens from integriq, protected-resource metadata and scopes | Implemented |
 | [Approvals](approvals.md) | Pause an endpoint call or a synchronization until a person approves it | Implemented |
 | [Data feeds](data-feeds.md) | Read-only feeds an app declares for reporting tools, bound per consumer | Implemented |
+| [GitHub App connection](github-app-connection.md) | One GitHub App installation shared by every GitHub feature: token minting, a connection test and warnings for missing permissions | Partial |
+| [Google (Gmail) OAuth app](google-oauth-app.md) | Set up your own Google OAuth client for Nextcloud Mail's Gmail integration: Internal consent screen, redirect URI, secret in the credential broker, rotation and switching clients | Docs |
+| [Issue tracker sync](issue-tracker-sync.md) | GitHub issues and dossiq cases kept in step both ways, with per-field conflicts on the audit trail | Partial |
 | [Developer portal](developer-portal.md) | Developers browse public API products, create applications and request access; subscribers are told about product changes | Implemented |
 | [Jobs](jobs.md) | Cron-based scheduled task execution | Implemented |
 | [Data gathering](data-gathering.md) | Scheduled feeds filled into a register: the connector contract, the ten shipped connectors, and gathering versus leaf providers | Implemented |

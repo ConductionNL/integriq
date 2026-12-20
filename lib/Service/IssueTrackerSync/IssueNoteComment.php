@@ -26,7 +26,7 @@ use OCA\OpenRegister\Kernel\Contracts\Notes\NoteReaderInterface;
  * Reads the case's reference and the note's text when the deferred job runs. A case that is not a
  * synced issue in scope, or a note that is gone or empty, gives no comment.
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
  */
 final class IssueNoteComment {
 	/**
@@ -51,7 +51,7 @@ final class IssueNoteComment {
 	 *
 	 * @return array{repository: string, number: int, body: string}|null The comment, or null.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
 	 */
 	public function commentFor(IssueSyncConfig $config, array $entry): ?array {
 		$issue = $this->detector->issueFor(config: $config, reference: $this->cases->referenceOf(caseId: $entry['caseId']));

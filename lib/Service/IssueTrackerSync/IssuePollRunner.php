@@ -28,7 +28,7 @@ use GuzzleHttp\ClientInterface;
  * it logs why and stops. Otherwise it mints installation tokens from the brokered App credential,
  * builds the GitHub adapter with a fresh request budget and polls every repository (REQ-ITS-004).
  *
- * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
  */
 final class IssuePollRunner {
 	/**
@@ -52,7 +52,7 @@ final class IssuePollRunner {
 	 *
 	 * @return array<string, array<string, mixed>> Per repository, as IssuePoller::pollAll reports; empty when nothing ran.
 	 *
-	 * @spec openspec/changes/issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-polling-backfills-and-catches-missed-events-req-its-004
 	 */
 	public function run(?ClientInterface $http=null): array {
 		$config  = $this->settings->current();
@@ -61,6 +61,9 @@ final class IssuePollRunner {
 			return [];
 		}
 
-		return $this->poller->pollAll(adapter: $adapter, config: $config);
+		$report = $this->poller->pollAll(adapter: $adapter, config: $config);
+		$this->settings->journal()->recordRun(report: $report, dryRun: $config->dryRun);
+
+		return $report;
 	}//end run()
 }//end class

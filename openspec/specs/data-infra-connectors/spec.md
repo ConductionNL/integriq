@@ -335,16 +335,19 @@ place and unmarked, and SHALL be counted as `unclaimed` on the run.
 - GIVEN `intakeApp: filinq` and filinq not installed
 - WHEN a file lands in the folder
 - THEN the file stays where it was, unmarked, and the run reports it `unclaimed`
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFileIngestJobTest.php::testAnUnclaimedHandOverLeavesTheFile` (phpunit); result 'unclaimed'; nothing saved, made, moved or tagged
 
 #### Scenario: another app cannot accept the file
 - GIVEN an event with `intakeApp: filinq`
 - WHEN a listener calls `accept('dossiq', 'case-12')`
 - THEN `accept()` answers `false`, `getResult()` still answers `accepted: false` and `reference: null`, and the job counts the file `unclaimed` and leaves it in place
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFileIngestJobTest.php::testAnAcceptanceByAnotherAppLeavesTheFile` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the getters answer what the job passed
 - GIVEN the job dispatching for synchronization `s-1` on source `src-9`, `intakeApp: filinq`, file id 4711, path `Scans/post/batch.pdf` and owner `scanner`
 - WHEN a listener reads the event
 - THEN `getSynchronizationId()` is `s-1`, `getSourceId()` is `src-9`, `getIntakeApp()` is `filinq`, `getFileId()` is 4711, `getPath()` is `Scans/post/batch.pdf` and `getOwnerUid()` is `scanner`
+- @e2e exclude covered by `tests/Unit/Event/WatchedFileArrivedEventTest.php::testTheGettersAnswerTheConstructorArguments` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A partner's SFTP or FTPS server is a source (REQ-SFTP-001)
 
@@ -360,6 +363,7 @@ Integriq MUST ship SFTP and FTPS adapters in the data infrastructure category wi
 - GIVEN a source pinned to one fingerprint
 - WHEN the server presents a different key
 - THEN the connection is refused and the message gives both fingerprints
+- @e2e exclude covered by `tests/Unit/Service/Adapter/DataInfra/RemoteFiles/RemoteFileSessionFactoryTest.php::testAChangedKeyIsRefusedBeforeTheLogin` (phpunit); a server key that differs from the pin is refused before login, and the message names both the pinned and the presented fingerprint
 
 ### Requirement: New files are picked up and archived after a safe local write (REQ-SFTP-002)
 
@@ -391,6 +395,7 @@ Integriq MUST ship a database adapter in the data infrastructure category that c
 - GIVEN a database source with two declared statements
 - WHEN a flow asks the adapter to run a statement name that is not declared
 - THEN the call is refused before a connection opens
+- @e2e exclude covered by `tests/Unit/Service/Adapter/DatabaseAdapterTest.php::testAnUndeclaredStatementIsRefusedBeforeAConnectionOpens` (phpunit); an undeclared statement is refused and no connection is opened
 
 ### Requirement: A synchronization reads from a database page by page (REQ-DBSF-002)
 
@@ -400,6 +405,7 @@ Integriq MUST let a synchronization with source type `database` name a read stat
 - GIVEN a synchronization on `zaken-sinds` with a page size of 500
 - WHEN it runs
 - THEN it reads three pages, and 1,200 objects are mapped into the target schema
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationDatabaseBranchTest.php::testATableOf1200RowsArrivesInThreePages` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A folder in Nextcloud Files is a watched source (REQ-SFTP-003)
 
@@ -454,11 +460,13 @@ failed save SHALL move the file to `failedPath`, or tag it
 - GIVEN a mapping that writes `published` from the file's modification time
 - WHEN a file is ingested
 - THEN the saved object has no `published` value, and the run log names the removed key
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFileIngestJobTest.php::testThePublicationDateIsStripped` (phpunit); saved without published/publicatiedatum, one info line naming each removed key
 
 #### Scenario: a failed save leaves the file unmarked
 - GIVEN `ObjectService::saveObject()` throwing for a file
 - WHEN the job runs with `after: move`
 - THEN the file is in `failedPath`, not `processedPath`, and the log names the error
+- @e2e exclude covered by `tests/Unit/Service/WatchedFolder/WatchedFileIngestJobTest.php::testAFailedSaveMovesTheFileToFailed` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: opencatalogi is not installed
 - GIVEN a synchronization whose target schema does not resolve

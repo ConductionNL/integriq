@@ -72,6 +72,8 @@ class CtiPlaceholderSecretTest extends TestCase {
 	 * A real secret still admits the matching key and only that key.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/kiss-kcc-bridge/spec.md#scenario-an-unsigned-pbx-post-is-refused
 	 */
 	public function testARealSecretAdmitsOnlyItsKey(): void {
 		foreach ($this->providers() as $name => $provider) {
