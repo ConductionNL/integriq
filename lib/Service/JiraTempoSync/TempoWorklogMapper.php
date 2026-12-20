@@ -85,7 +85,7 @@ final class TempoWorklogMapper {
 			$part          = $entry;
 			$part['hours'] = (max($cents[$index], 1) / 100);
 			if ($index > 0) {
-				$part['@self'] = ['id' => JiraIds::uuid(kind: 'worklog-part', ident: $baseId . '#' . $index)];
+				$part['@self'] = ['id' => (new JiraIds())->uuid(kind: 'worklog-part', ident: $baseId . '#' . $index)];
 			}
 
 			$out[] = $part;
@@ -146,7 +146,7 @@ final class TempoWorklogMapper {
 		}
 
 		return [
-			'timeEntry'           => JiraIds::uuid(kind: 'worklog', ident: $worklogId),
+			'timeEntry'           => (new JiraIds())->uuid(kind: 'worklog', ident: $worklogId),
 			'tempoWorklogId'      => $worklog['tempoWorklogId'],
 			'jiraIssueId'         => $issueId,
 			'jiraIssueKey'        => $issueKeys[$issueId] ?? null,
@@ -181,12 +181,12 @@ final class TempoWorklogMapper {
 
 		$employeeId = null;
 		if (is_string($authorId) === true && $authorId !== '') {
-			$employeeId = JiraIds::uuid(kind: 'employee', ident: $authorId);
+			$employeeId = (new JiraIds())->uuid(kind: 'employee', ident: $authorId);
 		}
 
 		$projectId = null;
 		if ($projectKey !== null) {
-			$projectId = JiraIds::uuid(kind: 'project', ident: $projectKey);
+			$projectId = (new JiraIds())->uuid(kind: 'project', ident: $projectKey);
 		}
 
 		$description = (string)($worklog['description'] ?? '');
@@ -200,7 +200,7 @@ final class TempoWorklogMapper {
 		}
 
 		return [
-			'@self'            => ['id' => JiraIds::uuid(kind: 'worklog', ident: $worklogId)],
+			'@self'            => ['id' => (new JiraIds())->uuid(kind: 'worklog', ident: $worklogId)],
 			'employeeId'       => $employeeId,
 			'date'             => $worklog['startDate'] ?? null,
 			'hours'            => round(((int)($worklog['timeSpentSeconds'] ?? 0) / 3600), 4),

@@ -61,7 +61,7 @@ class JiraIdsTest extends TestCase {
 	 */
 	#[DataProvider('importerIds')]
 	public function testTheIdEqualsTheImportersId(string $kind, string|int $ident, string $expected): void {
-		$this->assertSame(expected: $expected, actual: JiraIds::uuid(kind: $kind, ident: $ident));
+		$this->assertSame(expected: $expected, actual: (new JiraIds())->uuid(kind: $kind, ident: $ident));
 	}//end testTheIdEqualsTheImportersId()
 
 	/**
@@ -70,7 +70,7 @@ class JiraIdsTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheKeyIsTheImportersKey(): void {
-		$this->assertSame(expected: 'jira:issue:10001', actual: JiraIds::key(kind: 'issue', ident: 10001));
+		$this->assertSame(expected: 'jira:issue:10001', actual: (new JiraIds())->key(kind: 'issue', ident: 10001));
 	}//end testTheKeyIsTheImportersKey()
 
 	/**
@@ -80,6 +80,6 @@ class JiraIdsTest extends TestCase {
 	 */
 	public function testAnEmptyIdentifierIsRefused(): void {
 		$this->expectException(exception: InvalidArgumentException::class);
-		JiraIds::uuid(kind: 'issue', ident: '');
+		(new JiraIds())->uuid(kind: 'issue', ident: '');
 	}//end testAnEmptyIdentifierIsRefused()
 }//end class

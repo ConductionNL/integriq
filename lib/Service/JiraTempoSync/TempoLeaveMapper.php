@@ -204,8 +204,8 @@ final class TempoLeaveMapper {
 		}
 
 		return [
-			'@self'      => ['id' => JiraIds::uuid(kind: 'leave', ident: $accountId . ':' . $leaveType . ':' . $range['start'])],
-			'employeeId' => JiraIds::uuid(kind: 'employee', ident: $accountId),
+			'@self'      => ['id' => (new JiraIds())->uuid(kind: 'leave', ident: $accountId . ':' . $leaveType . ':' . $range['start'])],
+			'employeeId' => (new JiraIds())->uuid(kind: 'employee', ident: $accountId),
 			'userId'     => $userId,
 			'leaveType'  => $leaveType,
 			'startDate'  => $range['start'],
