@@ -605,6 +605,49 @@ class SamlServiceProviderAdapterTest extends TestCase {
 	}
 
 	/**
+	 * The signing credential is read for every login: after it is rotated in Keepiq the next
+	 * AuthnRequest verifies against the new certificate and no longer against the old one.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/idp-broker-configuration/spec.md#scenario-a-rotated-key-is-used-on-the-next-login
+	 */
+	public function testARotatedSigningKeyIsUsedOnTheNextLogin(): void {
+		$rotated = new SamlStubIdentityProvider(spEntityId: self::ENTITY_ID, acsUrl: self::ACS);
+		$current = $this->idp->spSigningCredential();
+		$seam = $this->createMock(originalClassName: IdpSecretSeam::class);
+		$seam->method('read')->willReturnCallback(
+			function (string $registration, string $organisation, string $role, string $reference) use (&$current): string {
+				return match ($role) {
+					'signing' => $current,
+					'decryption' => $this->idp->spDecryptionCredential(),
+					default => throw new IdpSecretRefusedException(reason: 'secret-missing', detail: 'missing'),
+				};
+			}
+		);
+		$adapter = new SamlServiceProviderAdapter(
+			registration: $this->registration(),
+			services: new IdpAdapterServices(secrets: $seam, http: $this->http(), trust: new TrustLevelMapper()),
+			entityId: self::ENTITY_ID,
+			acsUrl: self::ACS
+		);
+		$verifies = static function (array $begun, string $certificate): int {
+			$query = self::rawQuery(url: $begun['redirectUrl']);
+			$signed = 'SAMLRequest='.$query['SAMLRequest'].'&RelayState='.$query['RelayState'].'&SigAlg='.$query['SigAlg'];
+
+			return openssl_verify($signed, base64_decode(urldecode($query['Signature'])), $certificate, OPENSSL_ALGO_SHA256);
+		};
+
+		$before = $adapter->beginAuthentication(['relayState' => 'state-1']);
+		$this->assertSame(1, $verifies($before, $this->idp->spSigningCertificate()), 'the first login is signed with the current key');
+
+		$current = $rotated->spSigningCredential();
+		$after = $adapter->beginAuthentication(['relayState' => 'state-2']);
+		$this->assertSame(1, $verifies($after, $rotated->spSigningCertificate()), 'the next login is signed with the rotated key');
+		$this->assertSame(0, $verifies($after, $this->idp->spSigningCertificate()), 'the old key no longer signs');
+	}
+
+	/**
 	 * The current address is put back after a response is read.
 	 *
 	 * @return void

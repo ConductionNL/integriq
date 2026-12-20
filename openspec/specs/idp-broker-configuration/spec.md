@@ -163,6 +163,7 @@ from the next login on.
 - **GIVEN** a ready registration whose signing credential is rotated in Keepiq
 - **WHEN** the next login is started
 - **THEN** the authentication request SHALL be signed with the new key
+- @e2e exclude covered by `tests/Unit/Auth/Idp/Adapter/SamlServiceProviderAdapterTest.php::testARotatedSigningKeyIsUsedOnTheNextLogin` (phpunit); after the signing credential the seam answers is rotated, the next AuthnRequest's redirect signature verifies against the new certificate and not the old one (red when the adapter keeps the first key pair)
 
 ### Requirement: Pseudonymisation mode is chosen per registration (REQ-IDPC-005)
 
