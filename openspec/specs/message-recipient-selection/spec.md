@@ -114,6 +114,7 @@ their reasons. The preview MUST run the same resolution as the send.
 - GIVEN a preview of a message
 - WHEN it returns
 - THEN no message record exists and no transport was called
+- @e2e exclude covered by `tests/Unit/Controller/OutboundRecipientsControllerTest.php::testAPreviewHoldsNothingThatCouldRecordOrSend` (phpunit); the preview controller is constructed from request, session, translator and the recipient resolver only, and the resolver from the translator only, so the preview path holds no object service or transport that could record a message or send; the preview answers 200
 
 ### Requirement: The recipient decision travels on the delivery request (REQ-MRS-006)
 

@@ -172,6 +172,32 @@ class ActionMatrixControllerTest extends TestCase {
 	}//end testGetMatrixGivesEachSeededActionALabelAndAnArea()
 
 	/**
+	 * The four Nextcloud-event subscribe actions are seeded admin-only and the
+	 * matrix read lists each with its label and the Events area, so the
+	 * existing editor shows them without a frontend change.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-the-seeded-actions-appear-in-the-admin-matrix-ui-without-ui-changes
+	 */
+	public function testTheFourNextcloudEventActionsAreListedDefaultingToAdmin(): void {
+		$this->actionAuth->method('getMatrix')->willReturn([]);
+		$this->groupManager->method('search')->willReturn([]);
+		$seed = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/actions.seed.json'), true);
+
+		$data = $this->controller()->getMatrix()->getData();
+
+		foreach (['files', 'calendar', 'tables', 'forms'] as $domain) {
+			$action = 'event.subscribe-nextcloud-' . $domain;
+			$this->assertSame(['admin'], $seed['actions'][$action], $action . ' defaults to admin');
+			$this->assertContains($action, $data['actions']);
+			$this->assertNotEmpty($data['labels'][$action]);
+			$this->assertSame('Events', $data['areas'][$action]);
+		}
+
+	}//end testTheFourNextcloudEventActionsAreListedDefaultingToAdmin()
+
+	/**
 	 * The write stores the posted matrix and answers with the stored one.
 	 *
 	 * @return void

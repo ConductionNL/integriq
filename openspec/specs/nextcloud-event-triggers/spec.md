@@ -208,6 +208,7 @@ group via the existing `PUT /api/admin/action-matrix` flow, unchanged.
 - **GIVEN** a fresh install (or an upgrade) after this change
 - **WHEN** an admin opens the existing Action authorization matrix editor
 - **THEN** all four `event.subscribe-nextcloud-*` actions SHALL be listed, each defaulting to `["admin"]`
+- @e2e exclude covered by `tests/Unit/Controller/ActionMatrixControllerTest.php::testTheFourNextcloudEventActionsAreListedDefaultingToAdmin` (phpunit); with nothing stored, the matrix read the editor renders lists event.subscribe-nextcloud-files/calendar/tables/forms each with a label and area Events, and actions.seed.json defaults each to exactly [admin]
 
 #### Scenario: an admin opens up the Tables family to a group via the existing matrix endpoint
 

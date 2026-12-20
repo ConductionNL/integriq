@@ -84,6 +84,39 @@ class OutboundRecipientsControllerTest extends TestCase {
 	}//end testARefusedDecisionAnswers422()
 
 	/**
+	 * A preview leaves no trace: the preview path is built only from the
+	 * request, the session, the translator and the resolver, and the resolver
+	 * only from the translator, so it holds nothing that could record a message
+	 * or call a transport.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/message-recipient-selection/spec.md#scenario-a-preview-leaves-no-trace
+	 */
+	public function testAPreviewHoldsNothingThatCouldRecordOrSend(): void {
+		$collaborators = static function (string $class): array {
+			$constructor = (new \ReflectionClass($class))->getConstructor();
+			$types = [];
+			foreach (($constructor?->getParameters() ?? []) as $parameter) {
+				$types[] = (string)($parameter->getType() ?? 'mixed');
+			}
+
+			return $types;
+		};
+
+		$this->assertSame([IL10N::class], $collaborators(RecipientResolver::class));
+		$this->assertSame(
+			['mixed', IRequest::class, IUserSession::class, RecipientResolver::class, IL10N::class],
+			$collaborators(OutboundRecipientsController::class)
+		);
+
+		// And the preview itself answers without anything else.
+		$response = $this->controller(params: ['standing' => ['aanvrager@example.org']])->preview();
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+
+	}//end testAPreviewHoldsNothingThatCouldRecordOrSend()
+
+	/**
 	 * Without a session the preview is refused.
 	 *
 	 * @return void
