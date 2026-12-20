@@ -89,6 +89,7 @@ REQ-002/REQ-009).
 - **THEN** `SynchronizationService::synchronize` SHALL be invoked with the resolved synchronization
 - **AND** no HTTP request SHALL be made to any `sink`
 - **AND** on success the message SHALL be persisted `status='delivered'` with `replayedBy` set
+- @e2e exclude covered by `tests/Unit/Service/EventServiceNextcloudEventTest.php::testReplayActionAwareRerunsSynchronization` (phpunit); the replay runs synchronize() with the resolved synchronization, never builds an HTTP client, records replayedBy alice and ends delivered
 
 ### Requirement: Audited discard as a distinct terminal state (REQ-DLR-004)
 
