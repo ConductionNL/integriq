@@ -110,8 +110,7 @@ final class TempoWorklogPager {
 	 * @return PagedRead The read.
 	 */
 	private function pages(array $request): PagedRead {
-		$cursor = $request['cursor'];
-		$items  = [];
+		[$items, $cursor] = [[], $request['cursor']];
 		for ($calls = 1; $calls <= $this->maxPages; $calls++) {
 			$query  = $request['query'] + ['limit' => self::PAGE_SIZE, 'offset' => count($items)];
 			$answer = $this->reader->get(slug: self::SOURCE, endpoint: $request['endpoint'], query: $query);
@@ -119,30 +118,37 @@ final class TempoWorklogPager {
 				return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $calls, retryAfter: $answer['retryAfter'], error: $answer['error']);
 			}
 
-			$results = array_values(array_filter((array)($answer['body']['results'] ?? []), 'is_array'));
-			array_push($items, ...$results);
-			if (self::last(body: $answer['body'], results: $results) === true) {
+			array_push($items, ...self::results(body: $answer['body']));
+			if (self::last(body: $answer['body']) === true) {
 				return new PagedRead(items: $items, complete: true, cursor: self::latest(items: $items, cursor: $cursor), calls: $calls);
 			}
 		}
 
-		$capped = 'The page cap was reached; the next run continues.';
-
-		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $this->maxPages, error: $capped);
+		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $this->maxPages, error: JiraIssuePager::CAPPED);
 	}//end pages()
+
+	/**
+	 * The worklogs of one page.
+	 *
+	 * @param array<string, mixed> $body The page.
+	 *
+	 * @return list<array<string, mixed>> The worklogs.
+	 */
+	private static function results(array $body): array {
+		return array_values(array_filter((array)($body['results'] ?? []), 'is_array'));
+	}//end results()
 
 	/**
 	 * Whether a page is the last: no next link, or nothing on it.
 	 *
-	 * @param array<string, mixed>       $body    The page.
-	 * @param list<array<string, mixed>> $results Its worklogs.
+	 * @param array<string, mixed> $body The page.
 	 *
 	 * @return bool True on the last page.
 	 */
-	private static function last(array $body, array $results): bool {
+	private static function last(array $body): bool {
 		$next = ($body['metadata']['next'] ?? null);
 
-		return is_string($next) === false || $next === '' || $results === [];
+		return is_string($next) === false || $next === '' || self::results(body: $body) === [];
 	}//end last()
 
 	/**

@@ -35,6 +35,11 @@ final class JiraIssuePager {
 	/**
 	 * The source slug.
 	 */
+	/**
+	 * The error of a read that stopped at the page cap.
+	 */
+	public const CAPPED = 'The page cap was reached; the next run continues.';
+
 	public const SOURCE = 'jira-cloud';
 
 	/**
@@ -73,10 +78,19 @@ final class JiraIssuePager {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function fetch(string $jql, array $options=[]): PagedRead {
-		$cursor = ($options['cursor'] ?? null);
-		$query  = $this->query(jql: $jql, options: $options);
-		$items  = [];
-		$token  = null;
+		return $this->pages(query: $this->query(jql: $jql, options: $options), cursor: ($options['cursor'] ?? null));
+	}//end fetch()
+
+	/**
+	 * Read page after page while Jira hands a next-page token.
+	 *
+	 * @param array<string, int|string> $query  The search query of every page.
+	 * @param string|null               $cursor The stored cursor, kept when nothing newer is read.
+	 *
+	 * @return PagedRead The read.
+	 */
+	private function pages(array $query, ?string $cursor): PagedRead {
+		[$items, $token] = [[], null];
 		for ($calls = 1; $calls <= $this->maxPages; $calls++) {
 			$answer = $this->reader->get(slug: self::SOURCE, endpoint: self::ENDPOINT, query: $query + array_filter(['nextPageToken' => $token]));
 			if ($answer['error'] !== '') {
@@ -90,10 +104,8 @@ final class JiraIssuePager {
 			}
 		}
 
-		$capped = 'The page cap was reached; the next run continues.';
-
-		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $this->maxPages, error: $capped);
-	}//end fetch()
+		return new PagedRead(items: $items, complete: false, cursor: $cursor, calls: $this->maxPages, error: self::CAPPED);
+	}//end pages()
 
 	/**
 	 * The search query of every page.

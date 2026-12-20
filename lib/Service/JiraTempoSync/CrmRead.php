@@ -82,25 +82,47 @@ final class CrmRead {
 			return ['skipped' => 'pipelines', 'error' => $e->getMessage()];
 		}
 
+		return $this->sync(settings: $settings, pipelines: $pipelines);
+	}//end run()
+
+	/**
+	 * Read the CRM projects into pipelinq and move the cursor after a complete real write.
+	 *
+	 * @param array<string, mixed>                $settings  The sync settings.
+	 * @param array{sales: string, service: string} $pipelines The pipeline uuids.
+	 *
+	 * @return array<string, mixed> Counts, never values.
+	 */
+	private function sync(array $settings, array $pipelines): array {
 		$dryRun = ($settings['dryRun'] !== false);
 		$result = (new CrmSync(reader: $this->reader, upserter: $this->upserter, notes: $this->notes))->sync(
-			settings: $crm + ['timeZone' => (string)$settings['timeZone']],
+			settings: (array)$settings['crm'] + ['timeZone' => (string)$settings['timeZone']],
 			pipelines: $pipelines,
 			userMap: (array)$settings['userMap'],
 			cursor: $this->settings->cursor(read: self::READ),
 			dryRun: $dryRun,
 			assignees: new CrmAssignees(jiraUsers: [], instanceUsers: $this->accounts())
 		);
-		if ($dryRun === false && $result['written'] === true && $result['cursor'] !== null) {
-			$this->settings->setCursor(read: self::READ, cursor: (string)$result['cursor']);
-		}
-
-		unset($result['cursor']);
-		$result['dryRun'] = $dryRun;
+		$this->advance(result: $result, dryRun: $dryRun);
+		$result = (array_diff_key($result, ['cursor' => true]) + ['dryRun' => $dryRun]);
 		$this->logger->info('jira-tempo-sync.crm', $result);
 
 		return $result;
-	}//end run()
+	}//end sync()
+
+	/**
+	 * Store the new cursor after a complete real write.
+	 *
+	 * @param array<string, mixed> $result The CRM read's result.
+	 * @param bool                 $dryRun Whether the read only counted.
+	 *
+	 * @return void
+	 */
+	private function advance(array $result, bool $dryRun): void {
+		if ($dryRun === false && $result['written'] === true && $result['cursor'] !== null) {
+			$this->settings->setCursor(read: self::READ, cursor: (string)$result['cursor']);
+		}
+	}//end advance()
 
 	/**
 	 * The instance's accounts: uid, e-mail and display name.
@@ -128,21 +150,27 @@ final class CrmRead {
 	 * @throws RuntimeException When none or several match.
 	 */
 	private function resolvePipelines(array $target): array {
-		$finder   = new CrmPipelines();
-		$register = (string)($target['register'] ?? '');
-		$schema   = (string)($target['schema'] ?? '');
+		return ['sales' => $this->resolveOne(target: $target, title: 'Sales'), 'service' => $this->resolveOne(target: $target, title: 'Service')];
+	}//end resolvePipelines()
 
-		return [
-			'sales'   => $finder->resolve(
-				pipelines: $this->pipelines->pipelines(register: $register, schema: $schema, title: 'Sales'),
-				title: 'Sales',
-				stages: $finder->salesStages()
-			),
-			'service' => $finder->resolve(
-				pipelines: $this->pipelines->pipelines(register: $register, schema: $schema, title: 'Service'),
-				title: 'Service',
-				stages: $finder->serviceStages()
-			),
-		];
+	/**
+	 * The uuid of the one pipeline with a title and the stages its mapping uses.
+	 *
+	 * @param array<string, mixed> $target `register` and `schema` of the pipelines.
+	 * @param string               $title  `Sales` or `Service`.
+	 *
+	 * @return string The uuid.
+	 *
+	 * @throws RuntimeException When none or several match.
+	 */
+	private function resolveOne(array $target, string $title): string {
+		$finder = new CrmPipelines();
+		$stages = match ($title) {
+			'Sales' => $finder->salesStages(),
+			default => $finder->serviceStages(),
+		};
+		$found  = $this->pipelines->pipelines(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''), title: $title);
+
+		return $finder->resolve(pipelines: $found, title: $title, stages: $stages);
 	}//end resolvePipelines()
 }//end class
