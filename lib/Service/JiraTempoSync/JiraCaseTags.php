@@ -68,22 +68,18 @@ final class JiraCaseTags {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
 	public function tags(array $fields): array {
-		$tags = ['publicatie:' . JiraIssueCaseMapper::NOT_YET];
-		foreach ((array)($fields['labels'] ?? []) as $label) {
-			if (is_string($label) === true && trim($label) !== '') {
-				$tags[] = $label;
-			}
-		}
-
-		foreach ((array)($fields['components'] ?? []) as $component) {
-			$name = $this->field(value: $component, name: 'name');
-			if ($name !== '') {
-				$tags[] = 'component:' . $name;
-			}
-		}
-
-		$tags[] = $this->named(prefix: 'jira-status:', value: ($fields['status'] ?? null));
-		$tags[] = $this->named(prefix: 'jira-resolution:', value: ($fields['resolution'] ?? null));
+		$labels     = array_filter((array)($fields['labels'] ?? []), static fn (mixed $label): bool => is_string($label) === true && trim($label) !== '');
+		$components = array_map(
+			fn (mixed $component): string => $this->named(prefix: 'component:', value: $component),
+			(array)($fields['components'] ?? [])
+		);
+		$tags       = [
+			'publicatie:' . JiraIssueCaseMapper::NOT_YET,
+			...array_values($labels),
+			...array_values($components),
+			$this->named(prefix: 'jira-status:', value: ($fields['status'] ?? null)),
+			$this->named(prefix: 'jira-resolution:', value: ($fields['resolution'] ?? null)),
+		];
 
 		return array_values(array_unique(array_filter([...$tags, ...$this->fieldTags(fields: $fields)])));
 	}//end tags()
@@ -168,21 +164,31 @@ final class JiraCaseTags {
 	 */
 	private function fieldTags(array $fields): array {
 		$tags = [];
-		foreach (self::FIELD_TAGS as $field => [$prefix, $defaults]) {
-			$value   = ($fields[$field] ?? null);
-			$options = [$value];
-			if (is_array($value) === true && array_is_list($value) === true) {
-				$options = $value;
-			}
-
-			foreach ($options as $option) {
-				$name = $this->field(value: $option, name: 'value');
-				if (trim($name) !== '' && in_array($name, $defaults, true) === false) {
-					$tags[] = $prefix . ':' . trim($name);
-				}
-			}
+		foreach (self::FIELD_TAGS as $field => $tagging) {
+			array_push($tags, ...$this->optionTags(value: ($fields[$field] ?? null), tagging: $tagging));
 		}
 
 		return $tags;
 	}//end fieldTags()
+
+	/**
+	 * The tags of one select field's chosen options, without its defaults.
+	 *
+	 * @param mixed                                    $value   The field value: one option or a list of them.
+	 * @param array{0: string, 1: list<string>} $tagging The tag prefix and the default values.
+	 *
+	 * @return list<string> The tags.
+	 */
+	private function optionTags(mixed $value, array $tagging): array {
+		[$prefix, $defaults] = $tagging;
+		$options = [$value];
+		if (is_array($value) === true && array_is_list($value) === true) {
+			$options = $value;
+		}
+
+		$names = array_map(fn (mixed $option): string => $this->field(value: $option, name: 'value'), $options);
+		$real  = array_filter($names, static fn (string $name): bool => trim($name) !== '' && in_array($name, $defaults, true) === false);
+
+		return array_values(array_map(static fn (string $name): string => $prefix . ':' . trim($name), $real));
+	}//end optionTags()
 }//end class
