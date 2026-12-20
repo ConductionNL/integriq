@@ -21,6 +21,7 @@
 ## 4. jira-migration
 
 - [ ] 4.1 The issues pipeline fills `publishTarget` from `reports/routing-manifest.csv` (open work-tracking issues to their repo, Conduction-internal ones to `private:<repo>`, closed ones to `archive`). Verify: its Python tests.
+  - Proposals done 20 Dec 2026: ConductionNL/jira-migration#7, `python3 -m writer.publish_target` (931 public, 673 private, 7,370 archive on the current manifest; 25 tests). The issues-to-dossiq load that writes them onto the cases does not exist in jira-migration yet.
 
 ## 5. Close out
 
