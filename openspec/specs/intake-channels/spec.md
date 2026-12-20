@@ -102,6 +102,7 @@ MUST NOT contain channel-specific code.
 - GIVEN a channel that cannot send a reply
 - WHEN `describe()` is read
 - THEN it says so, and the reply path reports `unsupported by this channel` rather than failing at send time
+- @e2e exclude covered by `tests/Unit/Intake/IntakeChannelRegistryTest.php::testDescribeSaysWhetherAChannelCanReply`, `tests/Unit/Intake/IntakeChannelRegistryTest.php::testAChannelThatCannotReplySaysSo` and `tests/Unit/Intake/IntakeRoutingServiceTest.php::testAReplyOnAOneWayChannelIsUnsupported` (phpunit); describeAll() gives canReply false for one-way channels, and a reply there is STATUS_UNSUPPORTED, not sent and recorded as such
 
 #### Scenario: an unknown channel id fails loudly
 - GIVEN an inbound payload naming a channel no adapter answers to
