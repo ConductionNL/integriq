@@ -160,6 +160,7 @@ unrecognised `sourceType`.
 - **GIVEN** an `api` source returning multiple pages
 - **WHEN** `getAllObjectsFromApi()` runs
 - **THEN** pages are followed (parallel when available, sequential otherwise) until no next page is found or the 50-page safety cap is reached.
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationServiceFetchCompletenessTest.php::testNaturalEndOfPaginationIsComplete` and `::testMaxPagesCapMarksIncomplete` (phpunit); getAllObjectsFromApi follows two pages and stops at the first page that finds nothing (3 calls, complete), and a source that always has a next page stops at exactly DEFAULT_MAX_PAGES (50) calls, marked incomplete with max_pages_reached; the parallel path is SynchronizationServiceTest's concurrency cap tests
 
 #### Scenario: OData next link drives pagination
 @e2e exclude a PHP service call (getNextlinkFromCall() following an OData $nextLink) with no screen of its own; asserted by PHPUnit
