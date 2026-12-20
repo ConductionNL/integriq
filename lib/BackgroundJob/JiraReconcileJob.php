@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\BackgroundJob;
 
 use OCA\Integriq\Service\JiraTempoSync\JiraReconcile;
+use OCA\Integriq\Service\JiraTempoSync\TempoReconcile;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\TimedJob;
 use Psr\Log\LoggerInterface;
@@ -51,15 +52,17 @@ class JiraReconcileJob extends TimedJob {
 	/**
 	 * JiraReconcileJob constructor.
 	 *
-	 * @param ITimeFactory    $time      Time factory for job scheduling.
-	 * @param JiraReconcile   $reconcile The reconcile.
-	 * @param LoggerInterface $logger    Logger for a failed run.
+	 * @param ITimeFactory    $time           Time factory for job scheduling.
+	 * @param JiraReconcile   $reconcile      The case reconcile.
+	 * @param TempoReconcile  $tempoReconcile The time entry reconcile.
+	 * @param LoggerInterface $logger         Logger for a failed run.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
 	 */
 	public function __construct(
 		ITimeFactory $time,
 		private readonly JiraReconcile $reconcile,
+		private readonly TempoReconcile $tempoReconcile,
 		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct(time: $time);
@@ -85,6 +88,7 @@ class JiraReconcileJob extends TimedJob {
 	public function run(mixed $argument): void {
 		try {
 			$this->reconcile->run();
+			$this->tempoReconcile->run(today: gmdate('Y-m-d', $this->time->getTime()));
 		} catch (Throwable $e) {
 			$this->logger->error('jira-tempo-sync.reconcile.failed', ['exception' => get_class($e)]);
 		}

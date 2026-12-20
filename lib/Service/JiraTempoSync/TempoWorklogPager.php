@@ -74,6 +74,19 @@ final class TempoWorklogPager {
 	}//end fetch()
 
 	/**
+	 * Read every worklog Tempo holds up to today, for the reconcile.
+	 *
+	 * @param string $today The last day to read (Y-m-d).
+	 *
+	 * @return PagedRead The read; its cursor is unused.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function fetchAll(string $today): PagedRead {
+		return $this->pages(endpoint: self::ENDPOINT, query: ['from' => '1970-01-01', 'to' => $today], cursor: null);
+	}//end fetchAll()
+
+	/**
 	 * Read every worklog of one person in one calendar year, for leave (REQ-JTS-006).
 	 *
 	 * @param string $accountId The Atlassian account id.

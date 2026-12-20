@@ -129,6 +129,7 @@
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\NoteSink, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterNoteSink)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\CaseIndex, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterCaseIndex)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\PipelineIndex, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterCaseIndex)",
+	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\TimeEntryIndex, OCA\\Integriq\\Service\\JiraTempoSync\\OpenRegisterCaseIndex)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\JiraWebhookSecret, OCA\\Integriq\\Service\\JiraTempoSync\\BrokerJiraWebhookSecret)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\JiraTempoSync\\SourceWriter, OCA\\Integriq\\Service\\JiraTempoSync\\CallServiceSourceReader)",
 	"context.registerServiceAlias(OCA\\Integriq\\Service\\EnvironmentServiceInterface, OCA\\Integriq\\Service\\EnvironmentService)",

@@ -31,7 +31,7 @@ use Throwable;
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
  */
-final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex {
+final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex, TimeEntryIndex {
 	/**
 	 * Cases per page.
 	 */
@@ -99,6 +99,20 @@ final class OpenRegisterCaseIndex implements CaseIndex, PipelineIndex {
 
 		return self::asArray(row: $found);
 	}//end find()
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @param string $register The register slug.
+	 * @param string $schema   The schema slug.
+	 *
+	 * @return list<array<string, mixed>> The entries.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function migrated(string $register, string $schema): array {
+		return $this->rows(filters: ['register' => $register, 'schema' => $schema, 'origin' => 'migration']);
+	}//end migrated()
 
 	/**
 	 * Every object matching the filters, page by page.

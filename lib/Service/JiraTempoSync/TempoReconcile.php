@@ -1,0 +1,210 @@
+<?php
+
+/**
+ * The TimeEntry half of the weekly reconcile: marks an imported time entry whose
+ * Tempo worklog is gone.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\JiraTempoSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * @version GIT: <git_id>
+ *
+ * @link https://www.Integriq.nl
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\JiraTempoSync;
+
+use Psr\Log\LoggerInterface;
+use Throwable;
+
+/**
+ * Design D5, TimeEntry half: Tempo has no delete feed, so the reconcile reads every
+ * worklog Tempo still holds and sets humaniq's `sourceStatus` to `removed-in-tempo` on
+ * an imported entry whose worklog is no longer listed, and back to `active` when it
+ * returns. It never deletes. Only entries with origin `migration` and a name-based
+ * (version 5) uuid are considered: those are the ids the importer and this sync derive
+ * from a Tempo worklog id, so a hand booking or humaniq's own synthesised entries are
+ * never touched. An incomplete Tempo read, or an empty one while entries exist, marks
+ * nothing.
+ *
+ * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+ */
+final class TempoReconcile {
+	/**
+	 * The humaniq TimeEntry field holding the source status.
+	 */
+	public const STATUS_FIELD = 'sourceStatus';
+
+	/**
+	 * The status of an entry whose worklog is gone.
+	 */
+	public const REMOVED = 'removed-in-tempo';
+
+	/**
+	 * The status of an entry whose worklog exists.
+	 */
+	public const ACTIVE = 'active';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param SyncSettings    $settings Settings.
+	 * @param SourceReader    $reader   Reads Tempo.
+	 * @param TimeEntryIndex  $entries  Lists the imported time entries.
+	 * @param ObjectUpserter  $upserter Writes the mark.
+	 * @param LoggerInterface $logger   Logs counts.
+	 */
+	public function __construct(
+		private readonly SyncSettings $settings,
+		private readonly SourceReader $reader,
+		private readonly TimeEntryIndex $entries,
+		private readonly ObjectUpserter $upserter,
+		private readonly LoggerInterface $logger,
+	) {
+	}//end __construct()
+
+	/**
+	 * Reconcile once.
+	 *
+	 * @param string $today The last day Tempo is read for (Y-m-d).
+	 *
+	 * @return array<string, mixed> Counts, or `['skipped' => reason]`.
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-incremental-read-only-and-idempotent-req-jts-004
+	 */
+	public function run(string $today): array {
+		$settings = $this->settings->settings();
+		$counts   = ['skipped' => 'disabled'];
+		if ($settings['enabled'] === true) {
+			$counts = $this->reconcile(settings: $settings, today: $today);
+		}
+
+		$this->logger->info('jira-tempo-sync.reconcile.time-entries', $counts);
+		return $counts;
+	}//end run()
+
+	/**
+	 * Compare the listed worklogs with the imported entries and mark the difference.
+	 *
+	 * @param array<string, mixed> $settings The settings.
+	 * @param string               $today    The last day read.
+	 *
+	 * @return array<string, mixed> Counts, or `['skipped' => reason]`.
+	 */
+	private function reconcile(array $settings, string $today): array {
+		$listed = $this->listedEntryIds(today: $today);
+		if ($listed === null) {
+			return ['skipped' => 'tempo-unreadable'];
+		}
+
+		$target   = (array)$settings['timeEntries'];
+		$migrated = $this->entries->migrated(register: (string)($target['register'] ?? ''), schema: (string)($target['schema'] ?? ''));
+		$entries  = array_values(array_filter($migrated, fn (array $entry): bool => $this->imported(entry: $entry)));
+		if ($listed === [] && $entries !== []) {
+			return ['skipped' => 'tempo-empty'];
+		}
+
+		$counts = ['listed' => count($listed), 'entries' => count($entries), 'marked' => 0, 'restored' => 0, 'failed' => 0];
+		foreach ($entries as $entry) {
+			$outcome = $this->settle(entry: $entry, listed: $listed, write: ['target' => $target, 'dryRun' => ($settings['dryRun'] !== false)]);
+			if ($outcome !== null) {
+				$counts[$outcome]++;
+			}
+		}
+
+		return $counts;
+	}//end reconcile()
+
+	/**
+	 * Bring one entry's status in line with Tempo.
+	 *
+	 * @param array<string, mixed> $entry  The entry.
+	 * @param array<string, true>  $listed The entry ids Tempo still accounts for.
+	 * @param array<string, mixed> $write  `target` and `dryRun`.
+	 *
+	 * @return string|null `marked`, `restored` or `failed`; null when nothing changes.
+	 */
+	private function settle(array $entry, array $listed, array $write): ?string {
+		$wanted = self::REMOVED;
+		if (isset($listed[(string)$entry['id']]) === true) {
+			$wanted = self::ACTIVE;
+		}
+
+		if (($entry[self::STATUS_FIELD] ?? self::ACTIVE) === $wanted) {
+			return null;
+		}
+
+		if ($this->write(id: (string)$entry['id'], status: $wanted, write: $write) === false) {
+			return 'failed';
+		}
+
+		return [self::REMOVED => 'marked', self::ACTIVE => 'restored'][$wanted];
+	}//end settle()
+
+	/**
+	 * Write the status, and only the status: humaniq lets that through a locked timesheet.
+	 *
+	 * @param string               $id     The entry uuid.
+	 * @param string               $status The status.
+	 * @param array<string, mixed> $write  `target` and `dryRun`.
+	 *
+	 * @return bool Whether the write was accepted.
+	 */
+	private function write(string $id, string $status, array $write): bool {
+		try {
+			$this->upserter->upsert(
+				register: (string)($write['target']['register'] ?? ''),
+				schema: (string)($write['target']['schema'] ?? ''),
+				payload: ['@self' => ['id' => $id], self::STATUS_FIELD => $status],
+				dryRun: (bool)$write['dryRun']
+			);
+		} catch (Throwable) {
+			return false;
+		}
+
+		return true;
+	}//end write()
+
+	/**
+	 * The entry ids of every worklog Tempo lists, split parts included, or null when the read failed.
+	 *
+	 * @param string $today The last day read.
+	 *
+	 * @return array<string, true>|null Entry uuid => true.
+	 */
+	private function listedEntryIds(string $today): ?array {
+		$read = (new TempoWorklogPager(reader: $this->reader, maxPages: 1000))->fetchAll(today: $today);
+		if ($read->complete === false) {
+			return null;
+		}
+
+		$ids = [];
+		foreach ($read->items as $worklog) {
+			foreach ((new WorklogIds())->entryIds(worklog: $worklog) as $id) {
+				$ids[$id] = true;
+			}
+		}
+
+		return $ids;
+	}//end listedEntryIds()
+
+	/**
+	 * Whether an entry carries a name-based (version 5) uuid, as every imported entry does.
+	 *
+	 * @param array<string, mixed> $entry The entry.
+	 *
+	 * @return bool
+	 */
+	private function imported(array $entry): bool {
+		return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', (string)($entry['id'] ?? '')) === 1;
+	}//end imported()
+}//end class
