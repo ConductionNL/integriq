@@ -166,6 +166,8 @@ class SbrFilingServiceTest extends TestCase {
 	/**
 	 * The same request again delivers nothing and stores nothing new.
 	 *
+	 * @spec openspec/changes/connectors-digipoort-sbr-filing/specs/digipoort-sbr-connector/spec.md#scenario-the-same-request-arrives-twice
+	 *
 	 * @return void
 	 */
 	public function testTheSameRequestTwiceDeliversOnce(): void {

@@ -29,6 +29,7 @@ Integriq MUST consume `nl.conduction.sbr.filing.requested` objects created in it
 - GIVEN a filing already delivered for that return
 - WHEN the request is created again
 - THEN no second delivery is made
+- @e2e exclude covered by `tests/Unit/Service/Digipoort/SbrFilingServiceTest.php::testTheSameRequestTwiceDeliversOnce` (phpunit); the second identical request answers the same filing; WUS deliver is called once, one filing exists and one status is emitted
 
 ### Requirement: Every status change is reported back (REQ-DPS-003)
 

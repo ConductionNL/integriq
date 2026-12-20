@@ -213,6 +213,8 @@ class PaymentRequestedListenerTest extends TestCase {
 	/**
 	 * No payment source: refusal `no-source`, nothing thrown, nothing stored.
 	 *
+	 * @spec openspec/changes/messaging-payment-command-settlements-and-point-of-sale/specs/live-payment-providers/spec.md#scenario-no-payment-source-is-configured
+	 *
 	 * @return void
 	 */
 	public function testNoPaymentSourceIsRefusedNoSource(): void {

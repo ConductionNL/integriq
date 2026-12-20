@@ -590,6 +590,8 @@ class ScimProvisioningServiceTest extends TestCase {
 	 * A group no connection declares is refused, and the refusal names it so an
 	 * operator can extend the mapping.
 	 *
+	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#scenario-an-unmanaged-group-is-refused-and-names-itself
+	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/harden-scim-consumer-authorization/specs/directory-sync/spec.md#requirement-scim-writes-only-the-groups-a-connection-declares-it-manages-req-ds-009

@@ -93,6 +93,7 @@ out of scope and requires a permission property on the `consumer` schema.
 - THEN the write is refused before any membership is changed
 - AND the refusal names `finance`
 - AND the refusal is logged naming the consumer
+- @e2e exclude covered by `tests/Unit/Directory/ScimProvisioningServiceTest.php::testAnUnmanagedGroupIsRefusedAndNamed` (phpunit); with only vergunningen managed, a write to finance is refused before the group is looked up, and the refusal's group, consumer and detail name finance
 
 #### Scenario: a managed group is written normally
 - GIVEN a directory connection whose mapping declares `vergunningen` as managed
