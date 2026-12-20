@@ -49,13 +49,13 @@ final class CaseFollowUps {
 	 *
 	 * @param SourceReader         $reader   Reads Jira.
 	 * @param array<string, mixed> $settings The sync settings (`dryRun`, `userMap`, `watchers`, `cases`).
-	 * @param DateTimeImmutable    $after    Comments created after this moment are new.
+	 * @param DateTimeImmutable|null $after  Comments created after this moment are new; null for a webhook delivery.
 	 *
 	 * @return CaseFollowUpPass The pass.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-watchers-follow-the-case-req-jts-015
 	 */
-	public function pass(SourceReader $reader, array $settings, DateTimeImmutable $after): CaseFollowUpPass {
+	public function pass(SourceReader $reader, array $settings, ?DateTimeImmutable $after=null): CaseFollowUpPass {
 		$dryRun   = (($settings['dryRun'] ?? true) !== false);
 		$watchers = null;
 		if (($settings['watchers'] ?? true) !== false) {

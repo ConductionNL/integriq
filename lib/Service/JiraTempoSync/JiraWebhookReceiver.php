@@ -38,7 +38,8 @@ use Throwable;
  * case `removed-in-jira` through the reconcile's payload; nothing is deleted.
  * A comment delivery also posts the issue's comments that have no note on
  * the case yet (CaseNotes::syncMissing, keyed on the note's message), so the
- * polled pass and the webhook never post one comment twice.
+ * polled pass and the webhook never post one comment twice. The issue's Jira
+ * watchers then follow the case (CaseFollowUps, REQ-JTS-015).
  *
  * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-sync-is-driven-by-jira-webhooks-req-jts-008
  */
@@ -52,7 +53,7 @@ final class JiraWebhookReceiver {
 	 * @param SourceReader          $reader     Reads Jira through the brokered source.
 	 * @param ObjectUpserter        $upserter   Writes the case.
 	 * @param JiraCaseRemoval       $removal    Marks the case of a deleted issue.
-	 * @param CaseNotes             $notes      Posts the comments without a note.
+	 * @param CaseFollowUps         $followUps  Posts the comments without a note and makes the watchers follow.
 	 * @param LoggerInterface       $logger     Logs outcomes, never values.
 	 * @param JiraIssueCases        $cases      Maps the re-read issue to its case.
 	 *
@@ -65,7 +66,7 @@ final class JiraWebhookReceiver {
 		private readonly SourceReader $reader,
 		private readonly ObjectUpserter $upserter,
 		private readonly JiraCaseRemoval $removal,
-		private readonly CaseNotes $notes,
+		private readonly CaseFollowUps $followUps,
 		private readonly LoggerInterface $logger,
 		private readonly JiraIssueCases $cases,
 	) {
@@ -168,18 +169,15 @@ final class JiraWebhookReceiver {
 		}
 
 		$answer = $this->write(target: (array) $settings['cases'], payload: $case, dryRun: $dryRun);
-		if ($comments === false || $answer['status'] !== 200) {
+		if ($answer['status'] !== 200) {
 			return $answer;
 		}
 
-		$posted = $this->notes->syncMissing(
-			issue: $issue,
-			caseUuid: (string) $case['@self']['id'],
-			userMap: (array) $settings['userMap'],
-			dryRun: $dryRun
-		);
-		if ($posted['failed'] > 0) {
-			$this->logger->warning('jira-tempo-sync.webhook.notes.failed', ['failed' => $posted['failed']]);
+		$followUp = $this->followUps->pass(reader: $this->reader, settings: $settings);
+		$followUp->delivered(issue: $issue, case: $case, comments: $comments);
+		$failed = $followUp->counts()['notes']['failed'];
+		if ($failed > 0) {
+			$this->logger->warning('jira-tempo-sync.webhook.notes.failed', ['failed' => $failed]);
 			return ['status' => 200, 'outcome' => 'notes-failed'];
 		}
 

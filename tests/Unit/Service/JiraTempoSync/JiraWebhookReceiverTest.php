@@ -22,7 +22,8 @@ namespace OCA\Integriq\Tests\Unit\Service\JiraTempoSync;
 
 use ArrayObject;
 use OCA\Integriq\Service\JiraTempoSync\CaseIndex;
-use OCA\Integriq\Service\JiraTempoSync\CaseNotes;
+use OCA\Integriq\Service\JiraTempoSync\CaseFollowUps;
+use OCA\Integriq\Service\JiraTempoSync\FollowSink;
 use OCA\Integriq\Service\JiraTempoSync\JiraCaseRelations;
 use OCA\Integriq\Service\JiraTempoSync\JiraCaseRemoval;
 use OCA\Integriq\Service\JiraTempoSync\JiraIds;
@@ -89,6 +90,13 @@ class JiraWebhookReceiverTest extends TestCase {
 	private bool $failWrites = false;
 
 	/**
+	 * Follows stored: case, user.
+	 *
+	 * @var list<array{0: string, 1: string}>
+	 */
+	private array $followed = [];
+
+	/**
 	 * A fresh store per test.
 	 *
 	 * @return void
@@ -130,6 +138,31 @@ class JiraWebhookReceiverTest extends TestCase {
 		$again = $this->receiver(reader: self::issueReader())->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'd-2');
 		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::UNCHANGED], actual: $again);
 	}//end testASignedDeliveryUpdatesItsCase()
+
+	/**
+	 * REQ-JTS-015: an issue delivery also makes the issue's mapped watchers follow its case.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-watchers-follow-the-case-req-jts-015
+	 */
+	public function testAnIssueDeliveryMakesTheWatchersFollow(): void {
+		$issue                      = self::issue();
+		$issue['fields']['watches'] = ['watchCount' => 2];
+		$reader                     = new ScriptedSourceReader(
+			answers: [
+				ScriptedSourceReader::ok(body: ['issues' => [$issue], 'isLast' => true]),
+				ScriptedSourceReader::ok(body: []),
+				ScriptedSourceReader::ok(body: ['watchers' => [['accountId' => 'acc-1'], ['accountId' => 'acc-ext']]]),
+			]
+		);
+
+		$answer = $this->receiver(reader: $reader)->receive(body: self::BODY, signature: self::sign(body: self::BODY), deliveryId: 'd-1');
+
+		self::assertSame(expected: ['status' => 200, 'outcome' => PayloadDiff::CREATED], actual: $answer);
+		self::assertSame(expected: [[(new JiraIds())->uuid(kind: 'case', ident: '10001'), 'alice']], actual: $this->followed);
+		self::assertSame(expected: '/rest/api/3/issue/10001/watchers', actual: $reader->calls[2]['endpoint']);
+	}//end testAnIssueDeliveryMakesTheWatchersFollow()
 
 	/**
 	 * Unsigned, forged and secret-less deliveries are refused and nothing is read or written.
@@ -380,11 +413,28 @@ class JiraWebhookReceiverTest extends TestCase {
 			reader: $reader,
 			upserter: $upserter,
 			removal: new JiraCaseRemoval(cases: $cases, upserter: $upserter),
-			notes: new CaseNotes(reader: $reader, sink: $this->noteSink()),
+			followUps: new CaseFollowUps(notes: $this->noteSink(), follows: $this->followSink()),
 			logger: new NullLogger(),
 			cases: new JiraIssueCases(relations: new JiraCaseRelations(index: $cases))
 		);
 	}//end receiver()
+
+	/**
+	 * A follow sink recording the follows.
+	 *
+	 * @return FollowSink The sink.
+	 */
+	private function followSink(): FollowSink {
+		$follows = $this->createMock(originalClassName: FollowSink::class);
+		$follows->method('follow')->willReturnCallback(
+			function (array $case, string $userId): string {
+				$this->followed[] = [$case['id'], $userId];
+				return 'followed';
+			}
+		);
+
+		return $follows;
+	}//end followSink()
 
 	/**
 	 * A note sink over the in-memory notes.

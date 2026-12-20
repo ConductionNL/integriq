@@ -50,13 +50,13 @@ final class CaseFollowUpPass {
 	 *
 	 * @param CaseNotes            $notes    Posts the new comments.
 	 * @param CaseWatchers|null    $watchers Makes the watchers follow, or null when off.
-	 * @param DateTimeImmutable    $after    Comments created after this moment are new.
+	 * @param DateTimeImmutable|null $after Comments created after this moment are new; null for a webhook delivery.
 	 * @param array<string, mixed> $settings The sync settings.
 	 */
 	public function __construct(
 		private readonly CaseNotes $notes,
 		private readonly ?CaseWatchers $watchers,
-		private readonly DateTimeImmutable $after,
+		private readonly ?DateTimeImmutable $after,
 		private readonly array $settings,
 	) {
 	}//end __construct()
@@ -76,19 +76,40 @@ final class CaseFollowUpPass {
 		$posted   = $this->notes->sync(
 			issue: $issue,
 			caseUuid: $caseUuid,
-			after: $this->after,
+			after: ($this->after ?? new DateTimeImmutable('@0')),
 			userMap: (array) ($this->settings['userMap'] ?? []),
 			dryRun: (($this->settings['dryRun'] ?? true) !== false)
 		);
 		$this->noteCounts = self::sum(counts: $this->noteCounts, more: $posted);
-		if ($this->watchers === null) {
-			return;
+		$this->follow(issue: $issue, caseUuid: $caseUuid);
+	}//end written()
+
+	/**
+	 * Follow up on a case written for a webhook delivery: where no cursor says
+	 * which comments are new, every comment not yet a note is posted (only for a
+	 * comment delivery), and the watchers follow.
+	 *
+	 * @param array<string, mixed> $issue    The Jira issue.
+	 * @param array<string, mixed> $case     The case payload as written.
+	 * @param bool                 $comments Whether to post the missing comments.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-deliveries-only-name-what-changed-req-jts-010
+	 */
+	public function delivered(array $issue, array $case, bool $comments): void {
+		if ($comments === true) {
+			$posted = $this->notes->syncMissing(
+				issue: $issue,
+				caseUuid: (string) $case['@self']['id'],
+				userMap: (array) ($this->settings['userMap'] ?? []),
+				dryRun: (($this->settings['dryRun'] ?? true) !== false)
+			);
+			$this->noteCounts = self::sum(counts: $this->noteCounts, more: $posted);
 		}
 
-		$target = (array) ($this->settings['cases'] ?? []);
-		$ref    = ['register' => (string) ($target['register'] ?? ''), 'schema' => (string) ($target['schema'] ?? ''), 'id' => $caseUuid];
-		$this->followCounts = self::sum(counts: $this->followCounts, more: $this->watchers->sync(issue: $issue, case: $ref));
-	}//end written()
+		$this->follow(issue: $issue, caseUuid: (string) $case['@self']['id']);
+	}//end delivered()
 
 	/**
 	 * The counts so far.
@@ -100,6 +121,24 @@ final class CaseFollowUpPass {
 	public function counts(): array {
 		return ['notes' => $this->noteCounts, 'watchers' => $this->followCounts];
 	}//end counts()
+
+	/**
+	 * Make the issue's watchers follow the case, unless watchers are off.
+	 *
+	 * @param array<string, mixed> $issue    The Jira issue.
+	 * @param string               $caseUuid The case.
+	 *
+	 * @return void
+	 */
+	private function follow(array $issue, string $caseUuid): void {
+		if ($this->watchers === null) {
+			return;
+		}
+
+		$target = (array) ($this->settings['cases'] ?? []);
+		$ref    = ['register' => (string) ($target['register'] ?? ''), 'schema' => (string) ($target['schema'] ?? ''), 'id' => $caseUuid];
+		$this->followCounts = self::sum(counts: $this->followCounts, more: $this->watchers->sync(issue: $issue, case: $ref));
+	}//end follow()
 
 	/**
 	 * Add counts per key.
