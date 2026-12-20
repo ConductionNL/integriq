@@ -84,6 +84,13 @@ final class CrmTicketPayload {
 	private CrmValues $values;
 
 	/**
+	 * The ticket being mapped (see ticket()).
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $ticket;
+
+	/**
 	 * Set up a run.
 	 *
 	 * @param string                $pipeline  The uuid of the set's Service pipeline.
@@ -103,12 +110,11 @@ final class CrmTicketPayload {
 	/**
 	 * The ticket of one BEHEER or BKISS issue.
 	 *
-	 * @param array<string, mixed>    $issue          The Jira issue.
-	 * @param array<string, mixed>    $text           The scrubbed `summary`, `description` and `comments`.
-	 * @param string                  $project        The Jira project key.
-	 * @param string|null             $organisation   The Tempo customer's name.
-	 * @param string|null             $slaPolicy      The SLA policy's uuid (BKISS), or null.
-	 * @param array<int, string|null> $commentAuthors The author of each comment, by position.
+	 * @param array<string, mixed> $issue    The Jira issue.
+	 * @param array<string, mixed> $prepared `text` (the scrubbed `summary`, `description` and `comments`),
+	 *                                       `authors` (each comment's author, by position), `project` (the
+	 *                                       Jira project key), `organisation` (the Tempo customer's name, or
+	 *                                       null) and `slaPolicy` (the SLA policy's uuid for BKISS, or null).
 	 *
 	 * @return array<string, mixed> The payload, without null values.
 	 *
@@ -116,84 +122,229 @@ final class CrmTicketPayload {
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-ids-are-identical-to-the-python-importers-req-jts-003
 	 */
-	public function payload(array $issue, array $text, string $project, ?string $organisation, ?string $slaPolicy, array $commentAuthors): array {
-		$fields    = (array)($issue['fields'] ?? []);
-		$key       = (string)$issue['key'];
-		$issueType = (string)($fields['issuetype']['name'] ?? '');
-		$status    = (string)($fields['status']['name'] ?? '');
-		if (isset(self::STAGES[$status]) === false) {
-			throw new InvalidArgumentException($key . ': no Service stage for Jira status ' . var_export($status, true));
-		}
-
-		if (isset(self::CATEGORY[$issueType]) === false) {
-			throw new InvalidArgumentException($key . ': no ticket category for Jira issue type ' . var_export($issueType, true));
-		}
-
-		[$stage, $ticketStatus] = self::STAGES[$status];
-
-		$payload = [
-			'@self'           => ['id' => (new CrmPayloads())->uuid(kind: 'ticket', key: $key)],
-			'title'           => $this->values->orKey(value: ($text['summary'] ?? ''), key: $key),
-			'description'     => $this->values->orNull(value: ($text['description'] ?? '')),
-			'ticketType'      => 'request',
-			'category'        => self::CATEGORY[$issueType],
-			'pipeline'        => $this->pipeline,
-			'stage'           => $stage,
-			'status'          => $ticketStatus,
-			'priority'        => (CrmLeadPayload::PRIORITY[(string)($fields['priority']['name'] ?? '')] ?? 'normal'),
-			'channel'         => 'jira',
-			'channelMetadata' => $this->metadata(fields: $fields, key: $key, project: $project, slaPolicy: $slaPolicy),
-			'occurredAt'      => $this->values->datetime(value: ($fields['created'] ?? null)),
-			'externalSystem'  => 'jira',
-			'externalKey'     => $key,
-			'notes'           => $this->values->foldNotes(comments: (array)($text['comments'] ?? []), authors: $commentAuthors, extra: []),
-		];
-		if ((string)$organisation !== '') {
-			$payload['reporterOrganisation'] = $organisation;
-		}
-
-		$payload = array_merge($payload, $this->people(fields: $fields));
-		$payload = array_merge($payload, $this->resolution(fields: $fields, ticketStatus: $ticketStatus));
-		if ((string)$slaPolicy !== '') {
-			$state = 'on-track';
-			if (in_array($ticketStatus, ['resolved', 'closed'], true) === true) {
-				$state = 'met';
-			}
-
-			$payload['agreement'] = ['kind' => 'resolution', 'state' => $state];
-		}
+	public function payload(array $issue, array $prepared): array {
+		$this->ticket = $this->ticket(issue: $issue, prepared: $prepared);
+		$fields       = $this->ticket['fields'];
+		$payload      = array_merge(
+			$this->identity(),
+			$this->state(),
+			$this->notes(),
+			$this->organisation(),
+			$this->people(fields: $fields),
+			$this->resolution(fields: $fields, ticketStatus: $this->ticket['stage'][1]),
+			$this->agreement()
+		);
 
 		return array_filter($payload, fn (mixed $value): bool => $value !== null);
 	}//end payload()
 
 	/**
-	 * The channel metadata: key, project, type, WBSO, SLA policy and epic label.
+	 * What the parts of one ticket read: key, fields, prepared input, stage and category.
 	 *
-	 * @param array<string, mixed> $fields    The issue fields.
-	 * @param string               $key       The Jira key.
-	 * @param string               $project   The Jira project key.
-	 * @param string|null          $slaPolicy The SLA policy's uuid, or null.
+	 * @param array<string, mixed> $issue    The Jira issue.
+	 * @param array<string, mixed> $prepared The prepared input.
+	 *
+	 * @return array<string, mixed> The ticket.
+	 *
+	 * @throws InvalidArgumentException When the status or issue type has no mapping.
+	 */
+	private function ticket(array $issue, array $prepared): array {
+		$fields = (array)($issue['fields'] ?? []);
+		$key    = (string)$issue['key'];
+
+		return [
+			'key'      => $key,
+			'fields'   => $fields,
+			'prepared' => $prepared,
+			'stage'    => self::stageOf(status: (string)($fields['status']['name'] ?? ''), key: $key),
+			'category' => self::categoryOf(issueType: (string)($fields['issuetype']['name'] ?? ''), key: $key),
+		];
+	}//end ticket()
+
+	/**
+	 * The Service stage and ticket status of a Jira status.
+	 *
+	 * @param string $status The Jira status.
+	 * @param string $key    The Jira key, for the refusal.
+	 *
+	 * @return array{0: string, 1: string} Stage and status.
+	 *
+	 * @throws InvalidArgumentException When the status has no stage.
+	 */
+	private static function stageOf(string $status, string $key): array {
+		if (isset(self::STAGES[$status]) === false) {
+			throw new InvalidArgumentException($key . ': no Service stage for Jira status ' . var_export($status, true));
+		}
+
+		return self::STAGES[$status];
+	}//end stageOf()
+
+	/**
+	 * The ticket category of a Jira issue type.
+	 *
+	 * @param string $issueType The Jira issue type.
+	 * @param string $key       The Jira key, for the refusal.
+	 *
+	 * @return string The category.
+	 *
+	 * @throws InvalidArgumentException When the issue type has no category.
+	 */
+	private static function categoryOf(string $issueType, string $key): string {
+		if (isset(self::CATEGORY[$issueType]) === false) {
+			throw new InvalidArgumentException($key . ': no ticket category for Jira issue type ' . var_export($issueType, true));
+		}
+
+		return self::CATEGORY[$issueType];
+	}//end categoryOf()
+
+	/**
+	 * Id, title, description, type, category and pipeline.
+	 *
+	 * @return array<string, mixed> The fields.
+	 */
+	private function identity(): array {
+		$text = (array)($this->ticket['prepared']['text'] ?? []);
+
+		return [
+			'@self'       => ['id' => (new CrmPayloads())->uuid(kind: 'ticket', key: $this->ticket['key'])],
+			'title'       => $this->values->orKey(value: ($text['summary'] ?? ''), key: $this->ticket['key']),
+			'description' => $this->values->orNull(value: ($text['description'] ?? '')),
+			'ticketType'  => 'request',
+			'category'    => $this->ticket['category'],
+			'pipeline'    => $this->pipeline,
+		];
+	}//end identity()
+
+	/**
+	 * Stage, status, priority, channel and the Jira reference.
+	 *
+	 * @return array<string, mixed> The fields.
+	 */
+	private function state(): array {
+		$fields = $this->ticket['fields'];
+
+		return [
+			'stage'           => $this->ticket['stage'][0],
+			'status'          => $this->ticket['stage'][1],
+			'priority'        => (CrmLeadPayload::PRIORITY[(string)($fields['priority']['name'] ?? '')] ?? 'normal'),
+			'channel'         => 'jira',
+			'channelMetadata' => $this->metadata(),
+			'occurredAt'      => $this->values->datetime(value: ($fields['created'] ?? null)),
+			'externalSystem'  => 'jira',
+			'externalKey'     => $this->ticket['key'],
+		];
+	}//end state()
+
+	/**
+	 * The channel metadata: key, project, type, WBSO, SLA policy and epic label.
 	 *
 	 * @return array<string, mixed> The metadata.
 	 */
-	private function metadata(array $fields, string $key, string $project, string|null $slaPolicy): array {
-		$metadata = ['externalKey' => $key, 'project' => $project, 'issueType' => (string)($fields['issuetype']['name'] ?? '')];
-		$wbso     = ($fields[self::F_WBSO] ?? null);
-		if ($this->values->falsy(value: $wbso) === false) {
-			$metadata['wbso'] = $this->values->simplify(value: $wbso);
-		}
+	private function metadata(): array {
+		$fields   = $this->ticket['fields'];
+		$metadata = [
+			'externalKey' => $this->ticket['key'],
+			'project'     => (string)($this->ticket['prepared']['project'] ?? ''),
+			'issueType'   => (string)($fields['issuetype']['name'] ?? ''),
+		] + $this->wbso(fields: $fields) + $this->slaPolicy();
 
-		if ((string)$slaPolicy !== '') {
-			$metadata['slaPolicy'] = $slaPolicy;
-		}
-
-		$parent = (string)($fields['parent']['key'] ?? '');
-		if (isset($this->epics[$parent]) === true) {
-			$metadata['labels'] = [$this->epics[$parent]];
-		}
-
-		return $metadata;
+		return array_merge($metadata, $this->epicLabel(fields: $fields));
 	}//end metadata()
+
+	/**
+	 * The WBSO field, simplified.
+	 *
+	 * @param array<string, mixed> $fields The issue fields.
+	 *
+	 * @return array<string, mixed> wbso, or none.
+	 */
+	private function wbso(array $fields): array {
+		$wbso = ($fields[self::F_WBSO] ?? null);
+		if ($this->values->falsy(value: $wbso) === true) {
+			return [];
+		}
+
+		return ['wbso' => $this->values->simplify(value: $wbso)];
+	}//end wbso()
+
+	/**
+	 * The SLA policy of a BKISS ticket.
+	 *
+	 * @return array<string, mixed> slaPolicy, or none.
+	 */
+	private function slaPolicy(): array {
+		$policy = ($this->ticket['prepared']['slaPolicy'] ?? null);
+		if ((string)$policy === '') {
+			return [];
+		}
+
+		return ['slaPolicy' => $policy];
+	}//end slaPolicy()
+
+	/**
+	 * The label of the issue's epic.
+	 *
+	 * @param array<string, mixed> $fields The issue fields.
+	 *
+	 * @return array<string, mixed> labels, or none.
+	 */
+	private function epicLabel(array $fields): array {
+		$parent = (string)($fields['parent']['key'] ?? '');
+		if (isset($this->epics[$parent]) === false) {
+			return [];
+		}
+
+		return ['labels' => [$this->epics[$parent]]];
+	}//end epicLabel()
+
+	/**
+	 * The comments folded into notes.
+	 *
+	 * @return array<string, mixed> notes.
+	 */
+	private function notes(): array {
+		$prepared = $this->ticket['prepared'];
+
+		return [
+			'notes' => $this->values->foldNotes(
+				comments: (array)($prepared['text']['comments'] ?? []),
+				authors: (array)($prepared['authors'] ?? []),
+				extra: []
+			),
+		];
+	}//end notes()
+
+	/**
+	 * The reporting organisation, when the Tempo customer has a name.
+	 *
+	 * @return array<string, mixed> The field, or none.
+	 */
+	private function organisation(): array {
+		$organisation = ($this->ticket['prepared']['organisation'] ?? null);
+		if ((string)$organisation === '') {
+			return [];
+		}
+
+		return ['reporterOrganisation' => $organisation];
+	}//end organisation()
+
+	/**
+	 * The resolution agreement of a ticket under an SLA policy.
+	 *
+	 * @return array<string, mixed> agreement, or none.
+	 */
+	private function agreement(): array {
+		if ((string)($this->ticket['prepared']['slaPolicy'] ?? '') === '') {
+			return [];
+		}
+
+		$state = 'on-track';
+		if (in_array($this->ticket['stage'][1], ['resolved', 'closed'], true) === true) {
+			$state = 'met';
+		}
+
+		return ['agreement' => ['kind' => 'resolution', 'state' => $state]];
+	}//end agreement()
 
 	/**
 	 * Assignee and the reporter's name and e-mail.

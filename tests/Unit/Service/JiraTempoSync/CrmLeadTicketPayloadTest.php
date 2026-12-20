@@ -119,11 +119,13 @@ class CrmLeadTicketPayloadTest extends TestCase {
 					expected: $case['expected'],
 					actual: $tickets->payload(
 						issue: $case['issue'],
-						text: $text,
-						project: $case['project'],
-						organisation: $organisation,
-						slaPolicy: $sla,
-						commentAuthors: [null]
+						prepared: [
+							'text'         => $text,
+							'authors'      => [null],
+							'project'      => $case['project'],
+							'organisation' => $organisation,
+							'slaPolicy'    => $sla,
+						]
 					),
 					message: $case['issue']['key']
 				);
@@ -158,11 +160,7 @@ class CrmLeadTicketPayloadTest extends TestCase {
 		$refused = 0;
 		$ticket  = fn (array $fields) => $tickets->payload(
 			issue: ['key' => 'B-1', 'fields' => $fields],
-			text: [],
-			project: 'B',
-			organisation: null,
-			slaPolicy: null,
-			commentAuthors: []
+			prepared: ['text' => [], 'authors' => [], 'project' => 'B', 'organisation' => null, 'slaPolicy' => null]
 		);
 		$calls   = [
 			fn () => $leads->payload(

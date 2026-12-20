@@ -124,11 +124,7 @@ final class CrmObjects {
 
 			$out['tickets'][] = $tickets->payload(
 				issue: $issue,
-				text: $prepared['text'],
-				project: $project,
-				organisation: $organisation,
-				slaPolicy: $slaId,
-				commentAuthors: $prepared['authors']
+				prepared: $prepared + ['project' => $project, 'organisation' => $organisation, 'slaPolicy' => $slaId]
 			);
 		}//end foreach
 
