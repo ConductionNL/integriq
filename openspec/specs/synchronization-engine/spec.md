@@ -1583,6 +1583,7 @@ target/write direction).
   identical to the base spec REQ-002's documented no-op behaviour for
   `register/schema`/`database` — this requirement does not change that
   fallthrough behaviour for any type outside `nextcloud-form`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationSourceReadHelpersTest.php::testAnUnrecognisedSourceTypeIsASilentNoOp` (phpunit); some-future-type returns [] with no lookup and no adapter call
 
 ### Requirement: Mid-run progress is observable without slowing the run (REQ-022)
 
@@ -2076,6 +2077,7 @@ stored value out and an import SHALL drop it.
 - **WHEN** it is imported
 - **THEN** the imported synchronization has no `targetSourceMapping`
 - **AND** its `sourceTargetMapping` is resolved as before
+- @e2e exclude covered by `tests/Unit/Service/ConfigurationHandlers/SynchronizationHandlerGoldenTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit); case mapping-slugs imports {sourceTargetMapping: 7} with targetSourceMapping dropped (tests/fixtures/configuration/synchronization-handler.json)
 
 #### Scenario: the editor offers one mapping direction
 
@@ -2112,6 +2114,7 @@ apply step conditions (the gate would be ignored). Source: integriq#1968.
 - **THEN** it is not refused
 - **AND** the `map` step carries `conditionMode: "drop"` and a `condition`
   reading `json.source.status`
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationFlowGeneratorTest.php::testConditionsBecomeADropGateOnTheFirstPerItemStep` (phpunit); no refusals, map step conditionMode drop, condition reads json.source.status
 
 #### Scenario: Conditions the gate cannot carry are refused by name
 
