@@ -176,6 +176,7 @@ not 16 digits, or whose type code does not match the asked type, SHALL NOT be se
 - **WHEN** the object is read
 - **THEN** the answer SHALL say it was answered and the object was found
 - **AND** it SHALL carry the object's attributes
+- @e2e exclude covered by `tests/Unit/PropertySource/Provider/BagObjectReaderTest.php::testPdokVerblijfsobjectIsFoundThroughAnIdentificatieFilter` (phpunit); PDOK answering the asked verblijfsobject through an identificatie filter reads available true and found true, not simulated, and carries its attributes (pandidentificatie)
 
 #### Scenario: An object the BAG does not hold is not found
 
