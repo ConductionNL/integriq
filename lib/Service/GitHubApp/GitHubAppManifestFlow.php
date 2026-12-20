@@ -112,6 +112,8 @@ final class GitHubAppManifestFlow {
 	 * The default App name: "<instance name> integriq".
 	 *
 	 * @return string
+	 *
+	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-an-administrator-creates-the-github-app-with-one-click-req-gha-005
 	 */
 	public function defaultName(): string {
 		$instance = trim((string) $this->config->getAppValue('theming', 'name', 'Nextcloud'));
@@ -260,7 +262,15 @@ final class GitHubAppManifestFlow {
 			return [];
 		}
 
-		return array_map(static fn (mixed $value): string => is_scalar($value) === true ? (string) $value : '', $facts);
+		$strings = [];
+		foreach ($facts as $key => $value) {
+			$strings[(string) $key] = '';
+			if (is_scalar($value) === true) {
+				$strings[(string) $key] = (string) $value;
+			}
+		}
+
+		return $strings;
 	}//end facts()
 
 	/**
@@ -291,7 +301,9 @@ final class GitHubAppManifestFlow {
 			['headers' => ['Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28'], 'http_errors' => false]
 		);
 		if ($response->getStatusCode() !== 201) {
-			throw new RuntimeException(message: 'GitHub refused the App conversion (HTTP '.$response->getStatusCode().'). A code works once and for an hour: start again.');
+			throw new RuntimeException(
+				message: 'GitHub refused the App conversion (HTTP '.$response->getStatusCode().'). A code works once and for an hour: start again.'
+			);
 		}
 
 		$data = json_decode((string) $response->getBody(), true);
@@ -325,13 +337,17 @@ final class GitHubAppManifestFlow {
 					new $optionsClass([BrokeredCallServiceInterface::APP_ID], $value, 'personal', null)
 				);
 			} else {
-				$credential = $broker->mint($label, self::PROVIDER, $userId, [BrokeredCallServiceInterface::APP_ID], $value, 'personal', null);
+				$apps       = [BrokeredCallServiceInterface::APP_ID];
+				$credential = $broker->mint($label, self::PROVIDER, $userId, $apps, $value, 'personal', null);
 			}
 		} catch (Throwable $exception) {
 			throw new RuntimeException(message: 'The credential broker refused to store the App ('.$exception::class.').');
 		}
 
-		$credentialId = (is_object($credential) === true && method_exists($credential, 'getUuid') === true) ? (string) $credential->getUuid() : '';
+		$credentialId = '';
+		if (is_object($credential) === true && method_exists($credential, 'getUuid') === true) {
+			$credentialId = (string) $credential->getUuid();
+		}
 		if ($credentialId === '') {
 			throw new RuntimeException(message: 'The credential broker stored the App without an id.');
 		}

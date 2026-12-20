@@ -92,9 +92,9 @@ final class GitHubAppManifestController extends Controller {
 			return new JSONResponse(
 				$this->flow->start(
 					userId: $this->userId(),
-					ownerType: is_string($ownerType) === true ? $ownerType : '',
-					organization: is_string($organization) === true ? $organization : '',
-					name: is_string($name) === true ? $name : ''
+					ownerType: self::text(value: $ownerType),
+					organization: self::text(value: $organization),
+					name: self::text(value: $name)
 				)
 			);
 		} catch (InvalidArgumentException | RuntimeException $exception) {
@@ -125,24 +125,27 @@ final class GitHubAppManifestController extends Controller {
 	/**
 	 * GitHub's setup redirect after "Install": record the installation and test the connection.
 	 *
-	 * @param mixed $installation_id The installation id (GitHub's parameter name).
+	 * GitHub names the installation in the query parameter `installation_id`.
 	 *
 	 * @return RedirectResponse
 	 *
 	 * @spec openspec/changes/github-app-manifest-flow/specs/github-app-connection/spec.md#requirement-the-manifest-callbacks-are-integriq-routes-guarded-by-a-one-hour-nonce-req-gha-006
-	 *
-	 * @SuppressWarnings(PHPMD.CamelCaseParameterName)
 	 */
 	#[AuthorizedAdminSetting(IntegriqAdmin::class)]
 	#[NoCSRFRequired]
-	public function installed(mixed $installation_id=null): RedirectResponse {
+	public function installed(): RedirectResponse {
 		try {
-			$test = $this->flow->install(userId: $this->userId(), installationId: $installation_id);
+			$test = $this->flow->install(userId: $this->userId(), installationId: $this->request->getParam('installation_id'));
 		} catch (RuntimeException $exception) {
 			return $this->back(query: ['githubAppError' => $exception->getMessage()]);
 		}
 
-		return $this->back(query: ['githubApp' => (($test['ok'] ?? false) === true) ? 'installed' : 'installed-test-failed']);
+		$result = 'installed-test-failed';
+		if (($test['ok'] ?? false) === true) {
+			$result = 'installed';
+		}
+
+		return $this->back(query: ['githubApp' => $result]);
 	}//end installed()
 
 	/**
@@ -163,16 +166,31 @@ final class GitHubAppManifestController extends Controller {
 			return new JSONResponse(
 				$this->flow->manual(
 					userId: $this->userId(),
-					appId: trim(is_scalar($appId) === true ? (string) $appId : ''),
-					installationId: trim(is_scalar($installationId) === true ? (string) $installationId : ''),
-					privateKeyPem: is_string($privateKeyPem) === true ? $privateKeyPem : '',
-					webhookSecret: is_string($webhookSecret) === true ? trim($webhookSecret) : ''
+					appId: self::text(value: $appId),
+					installationId: self::text(value: $installationId),
+					privateKeyPem: self::text(value: $privateKeyPem),
+					webhookSecret: self::text(value: $webhookSecret)
 				)
 			);
 		} catch (InvalidArgumentException | RuntimeException $exception) {
 			return new JSONResponse(['message' => $exception->getMessage()], 400);
 		}
 	}//end manual()
+
+	/**
+	 * A request value as trimmed text; anything but a scalar is ''.
+	 *
+	 * @param mixed $value The request value.
+	 *
+	 * @return string
+	 */
+	private static function text(mixed $value): string {
+		if (is_scalar($value) === false) {
+			return '';
+		}
+
+		return trim((string) $value);
+	}//end text()
 
 	/**
 	 * The signed-in administrator's id.
