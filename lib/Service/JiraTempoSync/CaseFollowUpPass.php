@@ -75,10 +75,12 @@ final class CaseFollowUpPass {
 		$caseUuid = (string) $case['@self']['id'];
 		$posted   = $this->notes->sync(
 			issue: $issue,
-			caseUuid: $caseUuid,
-			after: ($this->after ?? new DateTimeImmutable('@0')),
-			userMap: (array) ($this->settings['userMap'] ?? []),
-			dryRun: (($this->settings['dryRun'] ?? true) !== false)
+			target: [
+				'caseUuid' => $caseUuid,
+				'after' => ($this->after ?? new DateTimeImmutable('@0')),
+				'userMap' => (array) ($this->settings['userMap'] ?? []),
+				'dryRun' => (($this->settings['dryRun'] ?? true) !== false),
+			]
 		);
 		$this->noteCounts = self::sum(counts: $this->noteCounts, more: $posted);
 		$this->follow(issue: $issue, caseUuid: $caseUuid);
@@ -101,9 +103,11 @@ final class CaseFollowUpPass {
 		if ($comments === true) {
 			$posted = $this->notes->syncMissing(
 				issue: $issue,
-				caseUuid: (string) $case['@self']['id'],
-				userMap: (array) ($this->settings['userMap'] ?? []),
-				dryRun: (($this->settings['dryRun'] ?? true) !== false)
+				target: [
+					'caseUuid' => (string) $case['@self']['id'],
+					'userMap' => (array) ($this->settings['userMap'] ?? []),
+					'dryRun' => (($this->settings['dryRun'] ?? true) !== false),
+				]
 			);
 			$this->noteCounts = self::sum(counts: $this->noteCounts, more: $posted);
 		}

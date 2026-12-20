@@ -49,6 +49,13 @@ final class CaseNotes {
 	public const PAGE_SIZE = 100;
 
 	/**
+	 * Where the current call posts: caseUuid, after, userMap and dryRun.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $target = [];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SourceReader $reader Reads Jira.
@@ -63,35 +70,25 @@ final class CaseNotes {
 	/**
 	 * Post the issue's new comments on its case.
 	 *
-	 * @param array<string, mixed>  $issue    The Jira issue, as the search returned it.
-	 * @param string                $caseUuid Its case.
-	 * @param DateTimeImmutable     $after    Comments created after this moment are new.
-	 * @param array<string, string> $userMap  Atlassian account id => Nextcloud user id.
-	 * @param bool                  $dryRun   Count only.
+	 * @param array<string, mixed> $issue  The Jira issue, as the search returned it.
+	 * @param array<string, mixed> $target `caseUuid` (its case), `after` (a DateTimeImmutable: comments
+	 *                                     created after it are new), `userMap` (Atlassian account id =>
+	 *                                     Nextcloud user id) and `dryRun` (count only).
 	 *
 	 * @return array{posted: int, failed: int} Counts.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-jira-issues-become-dossiq-issue-cases-req-jts-007
 	 */
-	public function sync(array $issue, string $caseUuid, DateTimeImmutable $after, array $userMap, bool $dryRun): array {
-		$counts   = ['posted' => 0, 'failed' => 0];
-		$comments = $this->comments(issue: $issue);
+	public function sync(array $issue, array $target): array {
+		$this->target = $target;
+		$comments     = $this->comments(issue: $issue);
 		if ($comments === null) {
 			return ['posted' => 0, 'failed' => 1];
 		}
 
-		foreach ($comments as $comment) {
-			if (self::createdAfter(comment: $comment, after: $after) === false) {
-				continue;
-			}
+		$new = array_filter($comments, static fn (array $comment): bool => self::createdAfter(comment: $comment, after: $target['after']));
 
-			$note = (new JiraIssueCaseMapper(userMap: $userMap))->noteFor(comment: $comment, caseUuid: $caseUuid);
-			foreach ((new CommentParts())->split(note: $note) as $part) {
-				$counts[$this->post(caseUuid: $caseUuid, note: $part, dryRun: $dryRun)]++;
-			}
-		}
-
-		return $counts;
+		return $this->postAll(parts: $this->parts(comments: $new));
 	}//end sync()
 
 	/**
@@ -101,53 +98,93 @@ final class CaseNotes {
 	 * the key is the note's message, counted, so a comment already posted is
 	 * never posted again and two equal comments still give two notes.
 	 *
-	 * @param array<string,mixed>  $issue    The issue as the search returned it.
-	 * @param string               $caseUuid The case.
-	 * @param array<string,string> $userMap  Atlassian account id => Nextcloud user id.
-	 * @param bool                 $dryRun   Count only.
+	 * @param array<string,mixed> $issue  The issue as the search returned it.
+	 * @param array<string,mixed> $target `caseUuid`, `userMap` and `dryRun`, as for sync().
 	 *
 	 * @return array{posted: int, failed: int} Counts.
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-deliveries-only-name-what-changed-req-jts-010
 	 */
-	public function syncMissing(array $issue, string $caseUuid, array $userMap, bool $dryRun): array {
-		$comments = $this->comments(issue: $issue);
-		$present  = $this->sink->messages(caseUuid: $caseUuid);
+	public function syncMissing(array $issue, array $target): array {
+		$this->target = $target;
+		$comments     = $this->comments(issue: $issue);
+		$present      = $this->sink->messages(caseUuid: (string)$target['caseUuid']);
 		if ($comments === null || $present === null) {
 			return ['posted' => 0, 'failed' => 1];
 		}
 
-		$have   = array_count_values($present);
-		$counts = ['posted' => 0, 'failed' => 0];
-		foreach ($comments as $comment) {
-			$note = (new JiraIssueCaseMapper(userMap: $userMap))->noteFor(comment: $comment, caseUuid: $caseUuid);
-			foreach ((new CommentParts())->split(note: $note) as $part) {
-				$message = (string)$part['message'];
-				if (($have[$message] ?? 0) > 0) {
-					$have[$message]--;
-					continue;
-				}
+		return $this->postAll(parts: self::missing(parts: $this->parts(comments: $comments), present: $present));
+	}//end syncMissing()
 
-				$counts[$this->post(caseUuid: $caseUuid, note: $part, dryRun: $dryRun)]++;
+	/**
+	 * The notes of comments, each split into its numbered parts.
+	 *
+	 * @param array<array<string, mixed>> $comments The Jira comments.
+	 *
+	 * @return list<array<string, mixed>> The note parts, in order.
+	 */
+	private function parts(array $comments): array {
+		$mapper = new JiraIssueCaseMapper(userMap: (array)($this->target['userMap'] ?? []));
+		$parts  = [];
+		foreach ($comments as $comment) {
+			$note = $mapper->noteFor(comment: $comment, caseUuid: (string)$this->target['caseUuid']);
+			array_push($parts, ...array_values((new CommentParts())->split(note: $note)));
+		}
+
+		return $parts;
+	}//end parts()
+
+	/**
+	 * The parts whose message is not on the case yet; each present message covers one equal part.
+	 *
+	 * @param list<array<string, mixed>> $parts   The note parts.
+	 * @param array<int, string>         $present The messages already on the case.
+	 *
+	 * @return list<array<string, mixed>> The parts to post.
+	 */
+	private static function missing(array $parts, array $present): array {
+		$have    = array_count_values($present);
+		$missing = [];
+		foreach ($parts as $part) {
+			$message = (string)$part['message'];
+			if (($have[$message] ?? 0) > 0) {
+				$have[$message]--;
+				continue;
 			}
-		}//end foreach
+
+			$missing[] = $part;
+		}
+
+		return $missing;
+	}//end missing()
+
+	/**
+	 * Post note parts and count the outcomes.
+	 *
+	 * @param list<array<string, mixed>> $parts The note parts.
+	 *
+	 * @return array{posted: int, failed: int} Counts.
+	 */
+	private function postAll(array $parts): array {
+		$counts = ['posted' => 0, 'failed' => 0];
+		foreach ($parts as $part) {
+			$counts[$this->post(note: $part)]++;
+		}
 
 		return $counts;
-	}//end syncMissing()
+	}//end postAll()
 
 	/**
 	 * Post one note (a comment, or one numbered part of a long one); in a dry run only count it.
 	 *
-	 * @param string               $caseUuid The case.
-	 * @param array<string, mixed> $note     The note.
-	 * @param bool                 $dryRun   Count only.
+	 * @param array<string, mixed> $note The note.
 	 *
 	 * @return string `posted` or `failed`.
 	 */
-	private function post(string $caseUuid, array $note, bool $dryRun): string {
+	private function post(array $note): string {
 		try {
-			if ($dryRun === false) {
-				$this->sink->post(caseUuid: $caseUuid, message: (string)$note['message'], userId: $note['author']);
+			if (($this->target['dryRun'] ?? true) === false) {
+				$this->sink->post(caseUuid: (string)$this->target['caseUuid'], message: (string)$note['message'], userId: $note['author']);
 			}
 		} catch (Throwable) {
 			return 'failed';

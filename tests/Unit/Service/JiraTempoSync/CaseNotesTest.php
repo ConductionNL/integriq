@@ -54,10 +54,12 @@ class CaseNotesTest extends TestCase {
 
 		$counts = (new CaseNotes(reader: $reader, sink: $sink))->sync(
 			issue: $issue,
-			caseUuid: 'case-uuid',
-			after: new DateTimeImmutable('2026-12-01T12:00:00Z'),
-			userMap: [],
-			dryRun: false
+			target: [
+				'caseUuid' => 'case-uuid',
+				'after' => new DateTimeImmutable('2026-12-01T12:00:00Z'),
+				'userMap' => [],
+				'dryRun' => false,
+			]
 		);
 
 		self::assertSame(expected: ['posted' => 2, 'failed' => 0], actual: $counts);
@@ -77,7 +79,15 @@ class CaseNotesTest extends TestCase {
 		$issue  = ['id' => '10001', 'fields' => ['comment' => ['total' => 5, 'comments' => []]]];
 
 		$after  = new DateTimeImmutable('2026-01-01T00:00:00Z');
-		$counts = (new CaseNotes(reader: $reader, sink: $sink))->sync(issue: $issue, caseUuid: 'c', after: $after, userMap: [], dryRun: false);
+		$counts = (new CaseNotes(reader: $reader, sink: $sink))->sync(
+			issue: $issue,
+			target: [
+				'caseUuid' => 'c',
+				'after' => $after,
+				'userMap' => [],
+				'dryRun' => false,
+			]
+		);
 
 		self::assertSame(expected: ['posted' => 0, 'failed' => 1], actual: $counts);
 	}//end testAFailedCommentPageCountsAsFailed()

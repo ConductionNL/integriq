@@ -70,8 +70,23 @@ class CommentPartsTest extends TestCase {
 		$issue = ['id' => '10001', 'fields' => ['comment' => ['total' => 1, 'comments' => [['id' => '9', 'created' => '2026-12-20T09:59:00.000+0100', 'body' => str_repeat('word ', 450)]]]]];
 		$notes = new CaseNotes(reader: new ScriptedSourceReader(answers: []), sink: $sink);
 
-		$first = $notes->sync(issue: $issue, caseUuid: 'c', after: new \DateTimeImmutable('2026-12-01T00:00:00Z'), userMap: [], dryRun: false);
-		$again = $notes->syncMissing(issue: $issue, caseUuid: 'c', userMap: [], dryRun: false);
+		$first = $notes->sync(
+			issue: $issue,
+			target: [
+				'caseUuid' => 'c',
+				'after' => new \DateTimeImmutable('2026-12-01T00:00:00Z'),
+				'userMap' => [],
+				'dryRun' => false,
+			]
+		);
+		$again = $notes->syncMissing(
+			issue: $issue,
+			target: [
+				'caseUuid' => 'c',
+				'userMap' => [],
+				'dryRun' => false,
+			]
+		);
 
 		self::assertSame(expected: ['posted' => 3, 'failed' => 0], actual: $first);
 		self::assertStringStartsWith(prefix: '(1/3) word', string: $posted[0]);
