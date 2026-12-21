@@ -92,7 +92,7 @@
                 "synchronization": "github-issues",
                 "variables": {
                     "repository": "{{ repositoryName }}",
-                    "backfillClosed": "{{ settings.backfillClosed ? 'true' : 'false' }}"
+                    "backfillClosed": "{{ settings.backfillClosed }}"
                 }
             },
             "id": "read",
