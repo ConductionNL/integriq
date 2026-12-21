@@ -87,6 +87,25 @@ final class PageNavigation {
 	 * @return array<string, mixed>|null
 	 */
 	public static function bodyTokenConfig(array $result, array $sourceConfig, array $config): ?array {
+		$token = self::nextBodyToken(result: $result, sourceConfig: $sourceConfig);
+		if ($token === null) {
+			return null;
+		}
+
+		return self::withToken(config: $config, sourceConfig: $sourceConfig, token: $token);
+	}//end bodyTokenConfig()
+
+	/**
+	 * The token a body-token answer names for its next page, or null when this page was the last.
+	 *
+	 * @param array<string, mixed> $result       The decoded answer.
+	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
+	 */
+	public static function nextBodyToken(array $result, array $sourceConfig): ?string {
 		$answer = new Dot($result);
 		$lastPagePath = trim((string)($sourceConfig['lastPagePath'] ?? self::DEFAULT_LAST_PAGE_PATH));
 		if ($lastPagePath !== '' && $answer->get($lastPagePath) === true) {
@@ -99,6 +118,22 @@ final class PageNavigation {
 			return null;
 		}
 
+		return (string)$token;
+	}//end nextBodyToken()
+
+	/**
+	 * The request config with a page token written in, or null when the request already carries that token.
+	 *
+	 * @param array<string, mixed> $config       The request config.
+	 * @param array<string, mixed> $sourceConfig The synchronization's sourceConfig.
+	 * @param string               $token        The token.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
+	 */
+	public static function withToken(array $config, array $sourceConfig, string $token): ?array {
+		$tokenPath = trim((string)($sourceConfig['pageTokenPath'] ?? self::DEFAULT_TOKEN_PATH));
 		$param = trim((string)($sourceConfig['pageTokenParam'] ?? ''));
 		if ($param === '') {
 			$segments = explode('.', $tokenPath);
@@ -106,19 +141,19 @@ final class PageNavigation {
 		}
 
 		if (strtolower((string)($sourceConfig['paginationIn'] ?? 'query')) === 'body') {
-			return self::withBodyToken(config: $config, param: $param, token: (string)$token);
+			return self::withBodyToken(config: $config, param: $param, token: $token);
 		}
 
 		$query = (array)($config['query'] ?? []);
-		if ((string)($query[$param] ?? '') === (string)$token) {
+		if ((string)($query[$param] ?? '') === $token) {
 			return null;
 		}
 
-		$query[$param] = (string)$token;
+		$query[$param] = $token;
 		$config['query'] = $query;
 
 		return $config;
-	}//end bodyTokenConfig()
+	}//end withToken()
 
 	/**
 	 * The `rel="next"` URL of a `Link` header, or null.

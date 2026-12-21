@@ -594,6 +594,27 @@ interface SynchronizationServiceInterface extends SynchronizationLookupInterface
 	): array;
 
 	/**
+	 * Fetch ONE page of a synchronization's API source, from a cursor.
+	 *
+	 * `next` is the cursor of the page after this one, or null when this page
+	 * was the last, was empty, or failed. Pass it back to read that page.
+	 *
+	 * @param array      $synchronization The synchronization.
+	 * @param array|null $cursor          The `next` of the previous page, or null for the first page.
+	 *
+	 * @return array{objects: array, page: int, endpoint: string, failed: bool, status: int|null,
+	 *               complete: bool, failureReason: string|null, next: array<string, mixed>|null}
+	 *
+	 * @throws GuzzleException
+	 * @throws LoaderError
+	 * @throws SyntaxError
+	 * @throws \OCP\DB\Exception
+	 *
+	 * @spec exclude declaration only, the behaviour and its spec live on SynchronizationService::fetchSourcePage()
+	 */
+	public function fetchSourcePage(array $synchronization, ?array $cursor=null): array;
+
+	/**
 	 * Retrieves the next link for pagination from the API response body.
 	 *
 	 * @param array $body The decoded JSON body of the API response.
