@@ -27,8 +27,10 @@ use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
+use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use Stringable;
 
 /**
  * REQ-JTS-020: a public receiver only learns whether a delivery is signed, and a
@@ -76,6 +78,52 @@ class SessionlessWebhookCredentialsTest extends TestCase {
 		$credentials = new SessionlessCredentials(container: $broken, logger: new NullLogger());
 		self::assertFalse(condition: $credentials->verifyWebhook(credentialId: 'credential-1', delivery: ['scheme' => 'jira', 'body' => self::BODY, 'headers' => $signed]));
 	}//end testAMissingCredentialOrAFailingOpenRegisterRefuses()
+
+	/**
+	 * On an OpenRegister without the sessionless API (2.2.0-beta.6 on), or with the class but without
+	 * its methods, a delivery is refused and a background resolve answers null; OpenRegister is never asked.
+	 *
+	 * @return void
+	 */
+	public function testWithoutOpenRegistersSessionlessApiDeliveriesAreRefusedAndResolvesAnswerNull(): void {
+		$signed = ['X-Hub-Signature' => 'sha256='.hash_hmac('sha256', self::BODY, 'test-secret')];
+		foreach ([FakeSystemOperation::ABSENT_CLASS, \stdClass::class] as $absent) {
+			$system      = new FakeSystemOperation(secrets: ['credential-1' => 'test-secret']);
+			$logger      = new class() extends AbstractLogger {
+				/**
+				 * The messages logged.
+				 *
+				 * @var list<string>
+				 */
+				public array $lines = [];
+
+				/**
+				 * Keep one line.
+				 *
+				 * @param mixed              $level   The level.
+				 * @param string|Stringable  $message The message.
+				 * @param array<mixed>       $context The context.
+				 *
+				 * @return void
+				 */
+				public function log($level, string|Stringable $message, array $context=[]): void {
+					$this->lines[] = (string)$message;
+				}//end log()
+			};
+			$credentials = new SessionlessCredentials(container: $system, logger: $logger, credentialsClass: $absent);
+
+			self::assertFalse(condition: $credentials->available(), message: $absent);
+			self::assertFalse(condition: $credentials->verifyWebhook(credentialId: 'credential-1', delivery: ['scheme' => 'jira', 'body' => self::BODY, 'headers' => $signed]));
+			self::assertFalse(condition: $credentials->verifyGitHub(credentialId: 'credential-1', delivery: ['payload' => self::BODY, 'signature' => 'sha256=x']));
+			self::assertNull(actual: $credentials->resolve(credentialId: 'credential-1', purpose: 'source-call'));
+			self::assertSame(expected: [], actual: $system->calls, message: $absent);
+			self::assertCount(expectedCount: 3, haystack: $logger->lines, message: $absent);
+			self::assertStringContainsString(needle: 'background resolve not served', haystack: $logger->lines[2]);
+		}
+
+		self::assertTrue(condition: SessionlessCredentials::offeredBy());
+		self::assertFalse(condition: SessionlessCredentials::offeredBy(credentialsClass: FakeSystemOperation::ABSENT_CLASS));
+	}//end testWithoutOpenRegistersSessionlessApiDeliveriesAreRefusedAndResolvesAnswerNull()
 
 	/**
 	 * The registration's secret comes from the system operation when there is no session.

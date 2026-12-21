@@ -57,12 +57,19 @@ final class FakeSystemOperation implements ContainerInterface {
 	}//end __construct()
 
 	/**
+	 * A class name no OpenRegister serves: how an OpenRegister from 2.2.0-beta.6 on looks to integriq.
+	 */
+	public const ABSENT_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\NoSuchSystemOperationCredentials';
+
+	/**
 	 * SessionlessCredentials over this double.
+	 *
+	 * @param string $credentialsClass The class it looks for; {@see ABSENT_CLASS} plays an OpenRegister without the API.
 	 *
 	 * @return SessionlessCredentials
 	 */
-	public function credentials(): SessionlessCredentials {
-		return new SessionlessCredentials(container: $this, logger: new NullLogger());
+	public function credentials(string $credentialsClass=SessionlessCredentials::CREDENTIALS_CLASS): SessionlessCredentials {
+		return new SessionlessCredentials(container: $this, logger: new NullLogger(), credentialsClass: $credentialsClass);
 	}//end credentials()
 
 	/**
