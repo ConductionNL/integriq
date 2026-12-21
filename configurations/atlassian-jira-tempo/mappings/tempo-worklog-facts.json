@@ -1,0 +1,20 @@
+{
+    "cast": {
+        "isLeave": "bool",
+        "parts": "jsonToArray"
+    },
+    "description": "What the time entries of one worklog share. Reads `worklog`, `settings` and the issue key, from `issueRef` (the issue read back from Jira) or `issueKeys` (Jira issue id => key). `parts` holds `{index, hours}` per entry: a booking over `maxHoursPerBooking` is split into equal parts, the remainder cent by cent to the first parts.",
+    "mapping": {
+        "caseUuid": "{% set _i = (worklog.issue.id ?? '') ~ '' %}{% if _i != '' %}{{ uuidFor('jira:case:' ~ _i, 'url') }}{% endif %}",
+        "entryUuid": "{{ uuidFor('jira:worklog:' ~ worklog.tempoWorklogId, 'url') }}",
+        "isLeave": "{% set _leave = false %}{% for _v in (worklog.attributes['values'] ?? []) %}{% if not _leave and _v is iterable and (_v.key ?? null) == settings.tempo.accountAttribute and (_v.value ?? null) is not null and _v.value is not iterable %}{% set _leave = (settings.tempo.leaveAccounts[(_v.value ~ '')|upper] ?? null) is not null %}{% endif %}{% endfor %}{{ _leave ? 'true' : 'false' }}",
+        "issueKey": "{{ issueKeys[(worklog.issue.id ?? '') ~ ''] ?? issueRef.key ?? '' }}",
+        "parts": "{% set _h = ((worklog.timeSpentSeconds ?? 0) / 3600)|round(4) %}{% set _parts = [] %}{% for _hours in splitQuantity(_h, settings.tempo.maxHoursPerBooking, 2, 0.01) %}{% set _parts = _parts|merge([{'index': loop.index0, 'hours': _hours}]) %}{% endfor %}{{ _parts|json_encode }}"
+    },
+    "name": "Tempo worklog facts",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-worklog-facts",
+    "slug": "tempo-worklog-facts",
+    "unset": [],
+    "version": "1.0.0"
+}

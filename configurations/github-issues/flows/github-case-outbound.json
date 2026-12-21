@@ -1,0 +1,203 @@
+{
+    "app": "integriq",
+    "description": "A change to the title, description, status or labels of a linked case is written to its issue. A status maps to an issue state through `statusMap`; a status without one leaves the state alone. Writes made by `github-issue-inbound` do not start this flow, so an inbound change is never echoed back.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-case",
+            "to": "case"
+        },
+        {
+            "from": "case",
+            "id": "case-changes",
+            "to": "changes"
+        },
+        {
+            "from": "changes",
+            "id": "changes-changed-pick",
+            "to": "changed-pick"
+        },
+        {
+            "from": "changed-pick",
+            "id": "changed-pick-patch-map",
+            "to": "patch-map"
+        },
+        {
+            "from": "patch-map",
+            "id": "patch-map-linked",
+            "to": "linked"
+        },
+        {
+            "from": "linked",
+            "id": "linked-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-merge",
+            "to": "merge"
+        },
+        {
+            "from": "merge",
+            "id": "merge-send",
+            "to": "send"
+        },
+        {
+            "from": "send",
+            "id": "send-commit",
+            "to": "commit"
+        }
+    ],
+    "enabled": false,
+    "name": "github-case-outbound",
+    "nodes": [
+        {
+            "config": {
+                "changedFields": [
+                    "title",
+                    "description",
+                    "status",
+                    "properties"
+                ],
+                "event": "object.updated",
+                "ignoreWritesFrom": [
+                    "github-issue-inbound"
+                ],
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-issues-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compute": {
+                    "case": {
+                        "var": "object"
+                    }
+                }
+            },
+            "id": "case",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-case-changes",
+                "output": "changes"
+            },
+            "id": "changes",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compute": {
+                    "changed": {
+                        "var": "changes.changed"
+                    }
+                }
+            },
+            "id": "changed-pick",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "case-to-github-issue-patch",
+                "output": "out"
+            },
+            "id": "patch-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!!": [
+                                {
+                                    "var": "out.target"
+                                }
+                            ]
+                        },
+                        {
+                            "!!": [
+                                {
+                                    "var": "out.patch"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "idPosition": "case.externalReference",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "github-issues"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "auditObjectPath": "case.uuid",
+                "contractPath": "contract",
+                "direction": "toSource",
+                "fields": [
+                    "title",
+                    "body",
+                    "labels"
+                ],
+                "output": "_merge",
+                "sourcePath": "contract.source",
+                "targetPath": "out.patch"
+            },
+            "id": "merge",
+            "type": "integriq.contract-merge"
+        },
+        {
+            "config": {
+                "bodyFrom": "out.patch",
+                "endpoint": "/repos/{{out.target.repository}}/issues/{{out.target.number}}",
+                "method": "PATCH",
+                "output": "sent",
+                "source": "github-api"
+            },
+            "id": "send",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "fieldHashesPosition": "_merge.fieldHashes",
+                "synchronization": "github-issues",
+                "targetIdPosition": "case.uuid"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit"
+        }
+    ],
+    "slug": "github-case-outbound",
+    "trigger": "object",
+    "triggerRegister": "dossiq",
+    "triggerSchema": "case"
+}

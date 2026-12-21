@@ -1,0 +1,30 @@
+{
+    "conditions": [],
+    "description": "Every issue of the configured projects, keys only, for the weekly reconcile. A read that stops early leaves every case as it is. An organisation overlay adds its project keys.",
+    "name": "Jira issue keys",
+    "slug": "jira-issue-keys",
+    "sourceConfig": {
+        "endpoint": "/rest/api/3/search/jql",
+        "headers": [],
+        "idPosition": "id",
+        "lastPagePath": "isLast",
+        "maxPages": 1000,
+        "method": "GET",
+        "pageTokenParam": "nextPageToken",
+        "pageTokenPath": "nextPageToken",
+        "paginationMode": "bodyToken",
+        "query": {
+            "fields": "key",
+            "jql": "created is not EMPTY ORDER BY created ASC",
+            "maxResults": 100
+        },
+        "resultsPosition": "issues"
+    },
+    "sourceId": "jira-cloud",
+    "sourceTargetMapping": "",
+    "sourceType": "api",
+    "syncMode": "full",
+    "targetId": "dossiq/case",
+    "targetType": "register/schema",
+    "version": "1.0.0"
+}

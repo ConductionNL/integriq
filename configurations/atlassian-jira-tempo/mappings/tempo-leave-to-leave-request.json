@@ -1,0 +1,23 @@
+{
+    "cast": {
+        "hours": "float"
+    },
+    "description": "One coalesced leave period as a humaniq leave request. Reads `accountId` and `leaveType` (the aggregate step's group), `range` ({start, end, count, sum}, one of its `periods`) and `settings`.",
+    "mapping": {
+        "employeeId": "{{ uuidFor('jira:employee:' ~ accountId, 'url') }}",
+        "endDate": "{{ range.end }}",
+        "hours": "{{ range.sum|round(2) }}",
+        "leaveType": "{{ leaveType }}",
+        "reason": "Gemigreerd uit Tempo ({{ range.count }} boeking(en), account {{ settings.tempo.leaveReasonLabels[leaveType] ?? leaveType }})",
+        "startDate": "{{ range.start }}",
+        "status": "approved",
+        "userId": "{% set _a = accountId ~ '' %}{{ settings.userMap[_a] ?? ('ex-' ~ (_a|replace({':': ''})|slice(0, 8))) }}",
+        "uuid": "{{ uuidFor('jira:leave:' ~ accountId ~ ':' ~ leaveType ~ ':' ~ range.start, 'url') }}"
+    },
+    "name": "Tempo leave to humaniq leave request",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/tempo-leave-to-leave-request",
+    "slug": "tempo-leave-to-leave-request",
+    "unset": [],
+    "version": "1.0.0"
+}

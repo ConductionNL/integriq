@@ -1,0 +1,288 @@
+{
+    "app": "integriq",
+    "cron": "0 5 * * 0",
+    "description": "Weekly, after `tempo-reconcile`: every prepaid hour card becomes a shillinq retainer pool with its bought bundles and balance, and every worklog booked on a card a drawdown. Reads the Tempo accounts, the budget issues, the issues booked on an account and every worklog in full; a read that stops early writes nothing.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-enabled",
+            "to": "enabled"
+        },
+        {
+            "from": "enabled",
+            "id": "enabled-accounts",
+            "to": "accounts"
+        },
+        {
+            "from": "accounts",
+            "id": "accounts-budget-read",
+            "to": "budget-read"
+        },
+        {
+            "from": "budget-read",
+            "id": "budget-read-budget-collect",
+            "to": "budget-collect"
+        },
+        {
+            "from": "budget-collect",
+            "id": "budget-collect-cards-read",
+            "to": "cards-read"
+        },
+        {
+            "from": "cards-read",
+            "id": "cards-read-cards-collect",
+            "to": "cards-collect"
+        },
+        {
+            "from": "cards-collect",
+            "id": "cards-collect-worklogs-read",
+            "to": "worklogs-read"
+        },
+        {
+            "from": "worklogs-read",
+            "id": "worklogs-read-worklogs-collect",
+            "to": "worklogs-collect"
+        },
+        {
+            "from": "worklogs-collect",
+            "id": "worklogs-collect-build",
+            "to": "build"
+        },
+        {
+            "from": "build",
+            "id": "build-tidy",
+            "to": "tidy"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-pool-each",
+            "to": "pool-each"
+        },
+        {
+            "from": "pool-each",
+            "id": "pool-each-pool-write",
+            "to": "pool-write"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-drawdown-each",
+            "to": "drawdown-each"
+        },
+        {
+            "from": "drawdown-each",
+            "id": "drawdown-each-drawdown-write",
+            "to": "drawdown-write"
+        }
+    ],
+    "enabled": false,
+    "name": "strippenkaart-sync",
+    "nodes": [
+        {
+            "config": {
+                "cron": "0 5 * * 0",
+                "runAs": ""
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-schedule"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "jira-tempo-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "settings.strippenkaart.enabled"
+                        },
+                        true
+                    ]
+                }
+            },
+            "id": "enabled",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/accounts",
+                "method": "GET",
+                "output": "accounts",
+                "query": {
+                    "limit": 5000,
+                    "offset": 0
+                },
+                "source": "tempo-cloud"
+            },
+            "id": "accounts",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "onError": "stop",
+                "output": "page",
+                "synchronization": "strippenkaart-budget-issues"
+            },
+            "id": "budget-read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "settings",
+                    "accounts"
+                ],
+                "reducers": {
+                    "budgetPages": {
+                        "op": "collect",
+                        "path": "page.results"
+                    }
+                }
+            },
+            "id": "budget-collect",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "onError": "stop",
+                "output": "page",
+                "synchronization": "strippenkaart-card-issues"
+            },
+            "id": "cards-read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "settings",
+                    "accounts",
+                    "budgetPages"
+                ],
+                "reducers": {
+                    "cardPages": {
+                        "op": "collect",
+                        "path": "page.results"
+                    }
+                }
+            },
+            "id": "cards-collect",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "onError": "stop",
+                "output": "page",
+                "synchronization": "tempo-worklogs-all"
+            },
+            "id": "worklogs-read",
+            "type": "openconnector.source-paginate"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "settings",
+                    "accounts",
+                    "budgetPages",
+                    "cardPages"
+                ],
+                "reducers": {
+                    "worklogPages": {
+                        "op": "collect",
+                        "path": "page.results"
+                    }
+                }
+            },
+            "id": "worklogs-collect",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "strippenkaart-build",
+                "output": "built"
+            },
+            "id": "build",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "remove": [
+                    "accounts",
+                    "budgetPages",
+                    "cardPages",
+                    "worklogPages"
+                ]
+            },
+            "id": "tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "as": "pool",
+                "keepRecord": true,
+                "path": "built.pools"
+            },
+            "id": "pool-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{pool.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "pool.payload",
+                "register": "shillinq",
+                "replace": true,
+                "schema": "retainerPool"
+            },
+            "id": "pool-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "as": "drawdown",
+                "keepRecord": true,
+                "path": "built.drawdowns"
+            },
+            "id": "drawdown-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{drawdown.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "drawdown.payload",
+                "register": "shillinq",
+                "replace": true,
+                "schema": "retainerDrawdown"
+            },
+            "id": "drawdown-write",
+            "type": "openregister.object-write"
+        }
+    ],
+    "slug": "strippenkaart-sync",
+    "trigger": "schedule"
+}

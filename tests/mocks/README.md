@@ -4,7 +4,8 @@ Small HTTP servers that replay the documented response shapes of outside systems
 
 | Directory | Stands in for | Used by |
 |---|---|---|
-| `github/` | GitHub code search (`GET /search/code`) with `Link` paging and `X-RateLimit-*` headers; App installation tokens and issue creation | `sources-github-publiccode`, `case-publish-to-github` |
+| `github/` | GitHub code search (`GET /search/code`) with `Link` paging and `X-RateLimit-*` headers; App installation tokens and issue creation | `sources-github-publiccode`, `case-publish-to-github`, `github-issues` package |
+| `atlassian/` | Jira Cloud REST v3 (search with `nextPageToken`, status, comments, watchers, admin webhooks) and Tempo REST v4 (worklogs with `metadata.next`, subscriptions), from the synthetic convergence fixture | `atlassian-jira-tempo` package, `integriq-jira-tempo-flows` |
 
 ## Run one
 

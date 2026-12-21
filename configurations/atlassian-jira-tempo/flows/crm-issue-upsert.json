@@ -1,0 +1,414 @@
+{
+    "app": "integriq",
+    "description": "One CRM issue: skip it unless it is a lead or ticket Jira does not restrict, read its comments, scrub secrets, BSNs, IBANs and birth dates from its text, resolve the assignee and write the pipelinq lead or ticket. A ticket keeps the agreement a person set. An issue whose Jira status or type the tables do not know is not written.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-facts",
+            "to": "facts"
+        },
+        {
+            "from": "facts",
+            "id": "facts-an-object",
+            "to": "an-object"
+        },
+        {
+            "from": "an-object",
+            "id": "an-object-comments-call",
+            "to": "comments-call"
+        },
+        {
+            "from": "comments-call",
+            "id": "comments-call-text",
+            "to": "text"
+        },
+        {
+            "from": "text",
+            "id": "text-scrub",
+            "to": "scrub"
+        },
+        {
+            "from": "scrub",
+            "id": "scrub-assignee",
+            "to": "assignee"
+        },
+        {
+            "from": "assignee",
+            "id": "assignee-kind-route",
+            "to": "kind-route"
+        },
+        {
+            "from": "kind-route",
+            "id": "kind-route-lead-map",
+            "to": "lead-map"
+        },
+        {
+            "from": "lead-map",
+            "id": "lead-map-lead-mapped",
+            "to": "lead-mapped"
+        },
+        {
+            "from": "lead-mapped",
+            "id": "lead-mapped-lead-write",
+            "to": "lead-write"
+        },
+        {
+            "from": "kind-route",
+            "id": "kind-route-ticket-map",
+            "to": "ticket-map"
+        },
+        {
+            "from": "ticket-map",
+            "id": "ticket-map-ticket-mapped",
+            "to": "ticket-mapped"
+        },
+        {
+            "from": "ticket-mapped",
+            "id": "ticket-mapped-ticket-write",
+            "to": "ticket-write"
+        }
+    ],
+    "enabled": false,
+    "name": "crm-issue-upsert",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "crm-issue-facts",
+                "output": "crmFacts"
+            },
+            "id": "facts",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "and": [
+                        {
+                            "!=": [
+                                {
+                                    "var": "crmFacts.kind"
+                                },
+                                ""
+                            ]
+                        },
+                        {
+                            "==": [
+                                {
+                                    "var": "crmFacts.restricted"
+                                },
+                                false
+                            ]
+                        }
+                    ]
+                }
+            },
+            "id": "an-object",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "endpoint": "/rest/api/3/issue/{{issue.id}}/comment",
+                "method": "GET",
+                "output": "commentPage",
+                "query": {
+                    "maxResults": 5000,
+                    "orderBy": "created",
+                    "startAt": 0
+                },
+                "source": "jira-cloud"
+            },
+            "id": "comments-call",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "crm-issue-text",
+                "output": "crmText"
+            },
+            "id": "text",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "detectors": [
+                    "keyMaterial",
+                    "secret",
+                    "personalData"
+                ],
+                "everyOccurrence": [
+                    "bsn",
+                    "birthdate"
+                ],
+                "fields": [
+                    "crmText.summary",
+                    "crmText.description",
+                    "crmText.comments.0.body",
+                    "crmText.comments.1.body",
+                    "crmText.comments.2.body",
+                    "crmText.comments.3.body",
+                    "crmText.comments.4.body",
+                    "crmText.comments.5.body",
+                    "crmText.comments.6.body",
+                    "crmText.comments.7.body",
+                    "crmText.comments.8.body",
+                    "crmText.comments.9.body",
+                    "crmText.comments.10.body",
+                    "crmText.comments.11.body",
+                    "crmText.comments.12.body",
+                    "crmText.comments.13.body",
+                    "crmText.comments.14.body",
+                    "crmText.comments.15.body",
+                    "crmText.comments.16.body",
+                    "crmText.comments.17.body",
+                    "crmText.comments.18.body",
+                    "crmText.comments.19.body",
+                    "crmText.comments.20.body",
+                    "crmText.comments.21.body",
+                    "crmText.comments.22.body",
+                    "crmText.comments.23.body",
+                    "crmText.comments.24.body",
+                    "crmText.comments.25.body",
+                    "crmText.comments.26.body",
+                    "crmText.comments.27.body",
+                    "crmText.comments.28.body",
+                    "crmText.comments.29.body",
+                    "crmText.comments.30.body",
+                    "crmText.comments.31.body",
+                    "crmText.comments.32.body",
+                    "crmText.comments.33.body",
+                    "crmText.comments.34.body",
+                    "crmText.comments.35.body",
+                    "crmText.comments.36.body",
+                    "crmText.comments.37.body",
+                    "crmText.comments.38.body",
+                    "crmText.comments.39.body",
+                    "crmText.comments.40.body",
+                    "crmText.comments.41.body",
+                    "crmText.comments.42.body",
+                    "crmText.comments.43.body",
+                    "crmText.comments.44.body",
+                    "crmText.comments.45.body",
+                    "crmText.comments.46.body",
+                    "crmText.comments.47.body",
+                    "crmText.comments.48.body",
+                    "crmText.comments.49.body",
+                    "crmText.comments.50.body",
+                    "crmText.comments.51.body",
+                    "crmText.comments.52.body",
+                    "crmText.comments.53.body",
+                    "crmText.comments.54.body",
+                    "crmText.comments.55.body",
+                    "crmText.comments.56.body",
+                    "crmText.comments.57.body",
+                    "crmText.comments.58.body",
+                    "crmText.comments.59.body",
+                    "crmText.comments.60.body",
+                    "crmText.comments.61.body",
+                    "crmText.comments.62.body",
+                    "crmText.comments.63.body",
+                    "crmText.comments.64.body",
+                    "crmText.comments.65.body",
+                    "crmText.comments.66.body",
+                    "crmText.comments.67.body",
+                    "crmText.comments.68.body",
+                    "crmText.comments.69.body",
+                    "crmText.comments.70.body",
+                    "crmText.comments.71.body",
+                    "crmText.comments.72.body",
+                    "crmText.comments.73.body",
+                    "crmText.comments.74.body",
+                    "crmText.comments.75.body",
+                    "crmText.comments.76.body",
+                    "crmText.comments.77.body",
+                    "crmText.comments.78.body",
+                    "crmText.comments.79.body",
+                    "crmText.comments.80.body",
+                    "crmText.comments.81.body",
+                    "crmText.comments.82.body",
+                    "crmText.comments.83.body",
+                    "crmText.comments.84.body",
+                    "crmText.comments.85.body",
+                    "crmText.comments.86.body",
+                    "crmText.comments.87.body",
+                    "crmText.comments.88.body",
+                    "crmText.comments.89.body",
+                    "crmText.comments.90.body",
+                    "crmText.comments.91.body",
+                    "crmText.comments.92.body",
+                    "crmText.comments.93.body",
+                    "crmText.comments.94.body",
+                    "crmText.comments.95.body",
+                    "crmText.comments.96.body",
+                    "crmText.comments.97.body",
+                    "crmText.comments.98.body",
+                    "crmText.comments.99.body"
+                ],
+                "mode": "redact",
+                "output": "_scrub",
+                "personContext": [
+                    "geboren",
+                    "geboortedatum",
+                    "geb.",
+                    "geboortedag",
+                    "overleden op",
+                    "datum overlijden",
+                    "in dienst per",
+                    "uit dienst per",
+                    "einddatum contract",
+                    "startdatum contract"
+                ],
+                "types": [
+                    "private_key",
+                    "certificate",
+                    "ssh_key",
+                    "der_blob",
+                    "connection_string",
+                    "basic_auth_url",
+                    "jwt",
+                    "password",
+                    "high_entropy_token",
+                    "bsn",
+                    "iban",
+                    "birthdate"
+                ]
+            },
+            "id": "scrub",
+            "type": "integriq.content-scrub"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "crm-assignee",
+                "output": "people"
+            },
+            "id": "assignee",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "rules": [
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "crmFacts.kind"
+                                },
+                                "lead"
+                            ]
+                        },
+                        "output": "lead-map"
+                    },
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "crmFacts.kind"
+                                },
+                                "ticket"
+                            ]
+                        },
+                        "output": "ticket-map"
+                    }
+                ]
+            },
+            "id": "kind-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "crm-issue-to-lead",
+                "output": "lead"
+            },
+            "id": "lead-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!": [
+                        {
+                            "var": "lead._refused"
+                        }
+                    ]
+                }
+            },
+            "id": "lead-mapped",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{crmFacts.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "lead",
+                "register": "pipelinq",
+                "replace": true,
+                "schema": "lead"
+            },
+            "id": "lead-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "crm-issue-to-ticket",
+                "output": "ticket"
+            },
+            "id": "ticket-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!": [
+                        {
+                            "var": "ticket._refused"
+                        }
+                    ]
+                }
+            },
+            "id": "ticket-mapped",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "keep": {
+                    "fields": [
+                        "agreement"
+                    ]
+                },
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{crmFacts.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "ticket",
+                "register": "pipelinq",
+                "replace": true,
+                "schema": "ticket"
+            },
+            "id": "ticket-write",
+            "type": "openregister.object-write"
+        }
+    ],
+    "slug": "crm-issue-upsert",
+    "trigger": "manual"
+}

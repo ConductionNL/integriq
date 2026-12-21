@@ -1,0 +1,20 @@
+{
+    "cast": {
+        "source": "jsonToArray",
+        "target": [
+            "nullStringToNull",
+            "jsonToArray"
+        ]
+    },
+    "description": "The three fields the two-way merge compares, from both sides, under one name each: `source` (the issue: title, body, labels) and `target` (the stored case: title, description as body, the labels property). Reads `issue` and `stored`.",
+    "mapping": {
+        "source": "{% set _labels = [] %}{% for _it in (issue.labels ?? []) %}{% set _nm = (_it is iterable) ? ((_it['name'] ?? '') ~ '') : (_it is null ? '' : (_it ~ '')) %}{% if _nm != '' %}{% set _labels = _labels|merge([_nm]) %}{% endif %}{% endfor %}{{ {'title': (issue.title ?? '') ~ '', 'body': (issue.body ?? '') ~ '', 'labels': _labels}|json_encode(320) }}",
+        "target": "{% if (stored ?? null) is null %}null{% else %}{% set _raw = '' %}{% for _e in (stored.properties ?? []) %}{% if (_e.name ?? null) == 'labels' %}{% set _raw = (_e.value ?? '') ~ '' %}{% endif %}{% endfor %}{% set _d = _raw|json_decode %}{% set _ls = [] %}{% for _l in (_d is iterable ? _d : []) %}{% if _l is not null and _l is not iterable %}{% set _ls = _ls|merge([_l ~ '']) %}{% endif %}{% endfor %}{{ {'title': (stored.title ?? '') ~ '', 'body': (stored.description ?? '') ~ '', 'labels': _ls}|json_encode(320) }}{% endif %}"
+    },
+    "name": "GitHub issue and case as merge sides",
+    "passThrough": false,
+    "reference": "https://integriq.app/configurations/github-issues/mappings/github-merge-sides",
+    "slug": "github-merge-sides",
+    "unset": [],
+    "version": "1.0.0"
+}

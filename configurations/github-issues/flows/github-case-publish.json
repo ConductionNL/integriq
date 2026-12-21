@@ -1,0 +1,490 @@
+{
+    "app": "integriq",
+    "description": "Publish a case that is ready (`publicatieStatus` klaar) as a new issue in its target repository, with its public notes folded in. The content scrub blocks secrets and personal data: a blocked case gets `review-nodig` and a redacted proposal, and is published once someone approves it. A case already linked through its contract is never published twice. Runs when a case turns ready; an administrator runs it for one case with the flow's run button, the case as input.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-settings",
+            "to": "settings"
+        },
+        {
+            "from": "settings",
+            "id": "settings-case",
+            "to": "case"
+        },
+        {
+            "from": "case",
+            "id": "case-notes-read",
+            "to": "notes-read"
+        },
+        {
+            "from": "notes-read",
+            "id": "notes-read-candidate-map",
+            "to": "candidate-map"
+        },
+        {
+            "from": "candidate-map",
+            "id": "candidate-map-ready",
+            "to": "ready"
+        },
+        {
+            "from": "ready",
+            "id": "ready-approved-route",
+            "to": "approved-route"
+        },
+        {
+            "from": "approved-route",
+            "id": "approved-route-scrub",
+            "to": "scrub"
+        },
+        {
+            "from": "scrub",
+            "id": "scrub-blocked-route",
+            "to": "blocked-route"
+        },
+        {
+            "from": "blocked-route",
+            "id": "blocked-route-review-map",
+            "to": "review-map"
+        },
+        {
+            "from": "review-map",
+            "id": "review-map-review-fields",
+            "to": "review-fields"
+        },
+        {
+            "from": "review-fields",
+            "id": "review-fields-review-write",
+            "to": "review-write"
+        },
+        {
+            "from": "blocked-route",
+            "id": "blocked-route-contract",
+            "to": "contract"
+        },
+        {
+            "from": "contract",
+            "id": "contract-not-linked",
+            "to": "not-linked"
+        },
+        {
+            "from": "not-linked",
+            "id": "not-linked-create",
+            "to": "create"
+        },
+        {
+            "from": "create",
+            "id": "create-created-map",
+            "to": "created-map"
+        },
+        {
+            "from": "created-map",
+            "id": "created-map-published-fields",
+            "to": "published-fields"
+        },
+        {
+            "from": "published-fields",
+            "id": "published-fields-published-write",
+            "to": "published-write"
+        },
+        {
+            "from": "published-write",
+            "id": "published-write-commit",
+            "to": "commit"
+        },
+        {
+            "from": "approved-route",
+            "id": "approved-route-approved-pick",
+            "to": "approved-pick"
+        },
+        {
+            "from": "approved-pick",
+            "id": "approved-pick-approved-contract",
+            "to": "approved-contract"
+        },
+        {
+            "from": "approved-contract",
+            "id": "approved-contract-approved-not-linked",
+            "to": "approved-not-linked"
+        },
+        {
+            "from": "approved-not-linked",
+            "id": "approved-not-linked-approved-create",
+            "to": "approved-create"
+        },
+        {
+            "from": "approved-create",
+            "id": "approved-create-approved-created-map",
+            "to": "approved-created-map"
+        },
+        {
+            "from": "approved-created-map",
+            "id": "approved-created-map-approved-published-fields",
+            "to": "approved-published-fields"
+        },
+        {
+            "from": "approved-published-fields",
+            "id": "approved-published-fields-approved-published-write",
+            "to": "approved-published-write"
+        },
+        {
+            "from": "approved-published-write",
+            "id": "approved-published-write-approved-commit",
+            "to": "approved-commit"
+        }
+    ],
+    "enabled": false,
+    "name": "github-case-publish",
+    "nodes": [
+        {
+            "config": {
+                "changedFields": [
+                    "properties"
+                ],
+                "event": "object.updated",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "trigger",
+            "type": "openregister.trigger-object"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-issues-settings",
+                "output": "settings"
+            },
+            "id": "settings",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compute": {
+                    "case": {
+                        "var": "object"
+                    }
+                }
+            },
+            "id": "case",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "filters": {
+                    "_notes": "{{case.uuid}}",
+                    "visibility": "public"
+                },
+                "limit": 200,
+                "output": "notes",
+                "register": "dossiq",
+                "schema": "case"
+            },
+            "id": "notes-read",
+            "type": "openregister.object-read"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "case-to-github-issue",
+                "output": "candidate"
+            },
+            "id": "candidate-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "==": [
+                        {
+                            "var": "candidate.skipReason"
+                        },
+                        ""
+                    ]
+                }
+            },
+            "id": "ready",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "default": "scrub",
+                "rules": [
+                    {
+                        "condition": {
+                            "==": [
+                                {
+                                    "var": "candidate.approved"
+                                },
+                                true
+                            ]
+                        },
+                        "output": "approved-pick"
+                    }
+                ]
+            },
+            "id": "approved-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "compute": {
+                    "candidate.body": {
+                        "var": "candidate.proposal.body"
+                    },
+                    "candidate.title": {
+                        "var": "candidate.proposal.title"
+                    }
+                }
+            },
+            "id": "approved-pick",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "detectors": [
+                    "keyMaterial",
+                    "secret",
+                    "personalData"
+                ],
+                "fields": [
+                    "candidate.title",
+                    "candidate.body"
+                ],
+                "mode": "block"
+            },
+            "id": "scrub",
+            "type": "integriq.content-scrub"
+        },
+        {
+            "config": {
+                "default": "contract",
+                "rules": [
+                    {
+                        "condition": {
+                            "!!": [
+                                {
+                                    "var": "_scrub.blocked"
+                                }
+                            ]
+                        },
+                        "output": "review-map"
+                    }
+                ]
+            },
+            "id": "blocked-route",
+            "type": "openregister.route"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-review-outcome",
+                "output": "outcome"
+            },
+            "id": "review-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-publish-outcome",
+                "output": "fields"
+            },
+            "id": "review-fields",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{case.uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "written",
+                "payloadFrom": "fields",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "review-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "idPosition": "case.uuid",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "github-issues"
+            },
+            "id": "contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!": [
+                        {
+                            "var": "contract.targetId"
+                        }
+                    ]
+                }
+            },
+            "id": "not-linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "acceptStatuses": [
+                    201
+                ],
+                "body": {
+                    "body": "{{candidate.body}}",
+                    "labels": "{{candidate.labels}}",
+                    "title": "{{candidate.title}}"
+                },
+                "endpoint": "/repos/{{candidate.repository}}/issues",
+                "method": "POST",
+                "output": "created",
+                "source": "github-api"
+            },
+            "id": "create",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-created-issue",
+                "output": "outcome"
+            },
+            "id": "created-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-publish-outcome",
+                "output": "fields"
+            },
+            "id": "published-fields",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{case.uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "written",
+                "payloadFrom": "fields",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "published-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "synchronization": "github-issues",
+                "targetIdPosition": "outcome.reference"
+            },
+            "id": "commit",
+            "type": "openconnector.contract-commit"
+        },
+        {
+            "config": {
+                "idPosition": "case.uuid",
+                "matchByOriginIdOnly": true,
+                "output": "contract",
+                "synchronization": "github-issues"
+            },
+            "id": "approved-contract",
+            "type": "openconnector.contract"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!": [
+                        {
+                            "var": "contract.targetId"
+                        }
+                    ]
+                }
+            },
+            "id": "approved-not-linked",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "acceptStatuses": [
+                    201
+                ],
+                "body": {
+                    "body": "{{candidate.body}}",
+                    "labels": "{{candidate.labels}}",
+                    "title": "{{candidate.title}}"
+                },
+                "endpoint": "/repos/{{candidate.repository}}/issues",
+                "method": "POST",
+                "output": "created",
+                "source": "github-api"
+            },
+            "id": "approved-create",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-created-issue",
+                "output": "outcome"
+            },
+            "id": "approved-created-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "github-publish-outcome",
+                "output": "fields"
+            },
+            "id": "approved-published-fields",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{case.uuid}}"
+                    }
+                ],
+                "operation": "update",
+                "output": "written",
+                "payloadFrom": "fields",
+                "register": "dossiq",
+                "replace": false,
+                "schema": "case"
+            },
+            "id": "approved-published-write",
+            "type": "openregister.object-write"
+        },
+        {
+            "config": {
+                "contractPosition": "contract",
+                "synchronization": "github-issues",
+                "targetIdPosition": "outcome.reference"
+            },
+            "id": "approved-commit",
+            "type": "openconnector.contract-commit"
+        }
+    ],
+    "slug": "github-case-publish",
+    "trigger": "object",
+    "triggerRegister": "dossiq",
+    "triggerSchema": "case"
+}

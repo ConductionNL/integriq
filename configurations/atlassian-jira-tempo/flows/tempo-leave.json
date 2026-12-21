@@ -1,0 +1,246 @@
+{
+    "app": "integriq",
+    "description": "The leave of the people whose leave worklogs changed: per person and year, every leave booking is read back from Tempo, grouped per leave type and merged into periods across gaps of up to three days, and written as humaniq leave requests.",
+    "edges": [
+        {
+            "from": "trigger",
+            "id": "trigger-row",
+            "to": "row"
+        },
+        {
+            "from": "row",
+            "id": "row-leave-only",
+            "to": "leave-only"
+        },
+        {
+            "from": "leave-only",
+            "id": "leave-only-author-years",
+            "to": "author-years"
+        },
+        {
+            "from": "author-years",
+            "id": "author-years-year-read",
+            "to": "year-read"
+        },
+        {
+            "from": "year-read",
+            "id": "year-read-year-each",
+            "to": "year-each"
+        },
+        {
+            "from": "year-each",
+            "id": "year-each-tidy",
+            "to": "tidy"
+        },
+        {
+            "from": "tidy",
+            "id": "tidy-year-row",
+            "to": "year-row"
+        },
+        {
+            "from": "year-row",
+            "id": "year-row-year-leave-only",
+            "to": "year-leave-only"
+        },
+        {
+            "from": "year-leave-only",
+            "id": "year-leave-only-periods",
+            "to": "periods"
+        },
+        {
+            "from": "periods",
+            "id": "periods-flatten",
+            "to": "flatten"
+        },
+        {
+            "from": "flatten",
+            "id": "flatten-period-each",
+            "to": "period-each"
+        },
+        {
+            "from": "period-each",
+            "id": "period-each-request-map",
+            "to": "request-map"
+        },
+        {
+            "from": "request-map",
+            "id": "request-map-request-write",
+            "to": "request-write"
+        }
+    ],
+    "enabled": false,
+    "name": "tempo-leave",
+    "nodes": [
+        {
+            "config": {},
+            "id": "trigger",
+            "type": "openregister.trigger-manual"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "tempo-worklog-to-leave-row",
+                "output": "leaveRow"
+            },
+            "id": "row",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "leaveRow.leaveType"
+                        },
+                        ""
+                    ]
+                }
+            },
+            "id": "leave-only",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "leaveRow.accountId",
+                    "leaveRow.year"
+                ],
+                "reducers": {
+                    "bookings": {
+                        "op": "count"
+                    }
+                }
+            },
+            "id": "author-years",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "endpoint": "/worklogs/user/{{leaveRow.accountId}}",
+                "method": "GET",
+                "output": "year",
+                "query": {
+                    "from": "{{leaveRow.year}}-01-01",
+                    "limit": 5000,
+                    "to": "{{leaveRow.year}}-12-31"
+                },
+                "source": "tempo-cloud"
+            },
+            "id": "year-read",
+            "type": "openconnector.source-call"
+        },
+        {
+            "config": {
+                "as": "worklog",
+                "keepRecord": true,
+                "path": "year.results"
+            },
+            "id": "year-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "remove": [
+                    "year",
+                    "leaveRow"
+                ]
+            },
+            "id": "tidy",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "tempo-worklog-to-leave-row",
+                "output": "leaveRow"
+            },
+            "id": "year-row",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "condition": {
+                    "!=": [
+                        {
+                            "var": "leaveRow.leaveType"
+                        },
+                        ""
+                    ]
+                }
+            },
+            "id": "year-leave-only",
+            "type": "openregister.filter"
+        },
+        {
+            "config": {
+                "groupBy": [
+                    "leaveRow.accountId",
+                    "leaveRow.leaveType"
+                ],
+                "reducers": {
+                    "periods": {
+                        "dateField": "leaveRow.day",
+                        "gapDays": 3,
+                        "op": "ranges",
+                        "valueField": "leaveRow.hours"
+                    }
+                }
+            },
+            "id": "periods",
+            "type": "openregister.aggregate"
+        },
+        {
+            "config": {
+                "compute": {
+                    "accountId": {
+                        "var": "leaveRow.accountId"
+                    },
+                    "leaveType": {
+                        "var": "leaveRow.leaveType"
+                    }
+                }
+            },
+            "id": "flatten",
+            "type": "openregister.set-fields"
+        },
+        {
+            "config": {
+                "as": "range",
+                "keepRecord": true,
+                "path": "periods"
+            },
+            "id": "period-each",
+            "type": "openregister.explode"
+        },
+        {
+            "config": {
+                "input": "",
+                "mapping": "tempo-leave-to-leave-request",
+                "output": "request"
+            },
+            "id": "request-map",
+            "type": "openconnector.apply-mapping"
+        },
+        {
+            "config": {
+                "compare": "semantic",
+                "match": [
+                    {
+                        "property": "@self.uuid",
+                        "value": "{{request.uuid}}"
+                    }
+                ],
+                "operation": "upsert",
+                "output": "written",
+                "payloadFrom": "request",
+                "register": "humaniq",
+                "replace": true,
+                "schema": "leaveRequest"
+            },
+            "id": "request-write",
+            "type": "openregister.object-write"
+        }
+    ],
+    "slug": "tempo-leave",
+    "trigger": "manual"
+}
