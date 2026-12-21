@@ -179,6 +179,7 @@ class SourceCallNodeTest extends TestCase {
 				'onError',
 				'acceptStatuses',
 				'responseMapping',
+				'paginate',
 			],
 			$this->node->configKeys()
 		);

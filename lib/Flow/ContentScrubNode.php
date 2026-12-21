@@ -171,7 +171,7 @@ class ContentScrubNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 				'key' => 'fields',
 				'label' => $this->l10n->t('Fields'),
 				'type' => 'list',
-				'help' => $this->l10n->t('The record fields to scrub, as dot paths such as description or comment.body.'),
+				'help' => $this->l10n->t('The record fields to scrub, as dot paths such as description, or comments.*.body for every comment.'),
 				'required' => true,
 			],
 			[
@@ -290,7 +290,7 @@ class ContentScrubNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 		$findings = [];
 		$perField = [];
 		$proposal = [];
-		foreach ($step['fields'] as $path) {
+		foreach ($this->concretePaths(paths: $step['fields'], json: $json) as $path) {
 			$value = FlowTemplate::lookup(path: $path, json: $json);
 			if (is_scalar($value) === false || is_bool($value) === true) {
 				continue;
@@ -322,6 +322,81 @@ class ContentScrubNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeC
 
 		return ['json' => FlowTemplate::write(json: $json, path: $step['output'], value: $result), 'findings' => $findings, 'blocked' => $blocked];
 	}//end scrubItem()
+
+	/**
+	 * The configured paths with every `*` segment expanded to each key of the list (or object) at that point.
+	 *
+	 * `comments.*.body` names the body of every comment, however many there
+	 * are; a path without `*` is kept as it is. A `*` over a missing or scalar
+	 * value names nothing.
+	 *
+	 * @param list<string>         $paths The configured field paths.
+	 * @param array<string, mixed> $json  The item.
+	 *
+	 * @return list<string> The concrete paths, in item order.
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-content-scrub-reaches-every-element-of-a-list-req-fng-005
+	 */
+	private function concretePaths(array $paths, array $json): array {
+		$concrete = [];
+		foreach ($paths as $path) {
+			$concrete = array_merge($concrete, $this->expand(prefix: '', segments: explode('.', $path), value: $json));
+		}
+
+		return array_values(array_unique($concrete));
+	}//end concretePaths()
+
+	/**
+	 * The concrete paths one configured path names below a value.
+	 *
+	 * @param string            $prefix   The concrete path walked so far.
+	 * @param list<string>      $segments The segments still to walk.
+	 * @param mixed             $value    The value at the prefix.
+	 *
+	 * @return list<string>
+	 */
+	private function expand(string $prefix, array $segments, mixed $value): array {
+		if ($segments === []) {
+			return [$prefix];
+		}
+
+		$segment = array_shift($segments);
+		if ($segment !== '*') {
+			$next = null;
+			if (is_array($value) === true) {
+				$next = ($value[$segment] ?? null);
+			}
+
+			return $this->expand(prefix: $this->join(prefix: $prefix, segment: $segment), segments: $segments, value: $next);
+		}
+
+		if (is_array($value) === false) {
+			return [];
+		}
+
+		$paths = [];
+		foreach ($value as $key => $member) {
+			$paths = array_merge($paths, $this->expand(prefix: $this->join(prefix: $prefix, segment: (string)$key), segments: $segments, value: $member));
+		}
+
+		return $paths;
+	}//end expand()
+
+	/**
+	 * A dotted path with one more segment.
+	 *
+	 * @param string $prefix  The path so far, '' at the root.
+	 * @param string $segment The segment.
+	 *
+	 * @return string
+	 */
+	private function join(string $prefix, string $segment): string {
+		if ($prefix === '') {
+			return $segment;
+		}
+
+		return $prefix . '.' . $segment;
+	}//end join()
 
 	/**
 	 * The item key the findings go to.

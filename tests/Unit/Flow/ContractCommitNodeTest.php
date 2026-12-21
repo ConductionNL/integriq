@@ -333,6 +333,42 @@ class ContractCommitNodeTest extends TestCase {
 	}//end testAnItemAnEarlierStepFailedOnIsNotCommitted()
 
 	/**
+	 * A refused item is not committed; its reason becomes the contract's lastError.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-refused-item-reaches-the-contracts-last-error-req-fng-004
+	 */
+	public function testARejectedItemRecordsItsReasonAsTheLastError(): void {
+		$this->givenOwner();
+
+		$batches = [];
+		$this->contractService->method('persistBulk')->willReturnCallback(
+			static function (array $contracts) use (&$batches): array {
+				$batches[] = $contracts;
+				return $contracts;
+			}
+		);
+
+		$items = $this->node->execute(new FlowNodeCall(
+			[
+				['json' => ['contract' => ['outcome' => 'update', 'originId' => 'o-1', 'originHash' => 'h-1', 'contractUuid' => 'c-1', 'targetId' => 't-1'], '_rejected' => ['reason' => 'no project key', 'mapping' => 'm', 'step' => 's']]],
+				['json' => ['contract' => ['outcome' => 'create', 'originId' => 'o-2', 'originHash' => 'h-2', 'contractUuid' => 'c-2', 'targetId' => 't-2'], '_rejected' => []]],
+			],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+
+		$byUuid = array_column($batches[0], null, 'uuid');
+		$this->assertSame('Rejected: no project key', $byUuid['c-1']['lastError']);
+		$this->assertArrayNotHasKey('originHash', $byUuid['c-1'], 'a refused item is never recorded as unchanged');
+		$this->assertSame('t-1', $byUuid['c-1']['targetId']);
+		$this->assertSame('Rejected without a reason.', $byUuid['c-2']['lastError']);
+		$this->assertArrayNotHasKey('committed', $items[0]['json']['contract']);
+
+	}//end testARejectedItemRecordsItsReasonAsTheLastError()
+
+	/**
 	 * A failed item without a claimed contract has nothing to record on; a skip records nothing.
 	 *
 	 * @return void
