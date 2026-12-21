@@ -50,10 +50,32 @@ const PREVIEW = {
 	creates: [],
 	updates: [],
 	flows: {
-		'sync-issues': { name: 'Sync issues', action: 'update', draft: 'new', draftVersion: 5, needsPublish: true },
-		'sync-worklogs': { name: 'Sync worklogs', action: 'create', draft: 'new', draftVersion: 1, needsPublish: true },
-		'helper': { name: 'Helper', action: 'unchanged', draft: null, draftVersion: null, needsPublish: false },
-		'broken': { name: 'Broken', action: 'failed', message: 'A flow needs a name.' },
+		'sync-issues': {
+			name: 'Sync issues',
+			action: 'update',
+			draft: 'new',
+			draftVersion: 5,
+			needsPublish: true,
+		},
+		'sync-worklogs': {
+			name: 'Sync worklogs',
+			action: 'create',
+			draft: 'new',
+			draftVersion: 1,
+			needsPublish: true,
+		},
+		helper: {
+			name: 'Helper',
+			action: 'unchanged',
+			draft: null,
+			draftVersion: null,
+			needsPublish: false,
+		},
+		broken: {
+			name: 'Broken',
+			action: 'failed',
+			message: 'A flow needs a name.',
+		},
 	},
 }
 
@@ -103,7 +125,9 @@ describe('ImportPreviewDialog flows', () => {
 		expect(lines).toHaveLength(4)
 		expect(lines[0]).toContain('Sync issues')
 		expect(lines[0]).toContain('Changed')
-		expect(lines[0]).toContain('New draft version 5. The published version keeps running until you publish the draft.')
+		expect(lines[0]).toContain(
+			'New draft version 5. The published version keeps running until you publish the draft.',
+		)
 		expect(lines[1]).toContain('New')
 		expect(lines[1]).toContain('Created as a disabled draft.')
 		expect(lines[2]).toContain('Unchanged')
@@ -111,7 +135,10 @@ describe('ImportPreviewDialog flows', () => {
 	})
 
 	it('shows no flow section when the document carries no flows', async () => {
-		const wrapper = mount(ImportPreviewDialog, { props: { open: false }, global: { mocks: { t: translate } } })
+		const wrapper = mount(ImportPreviewDialog, {
+			props: { open: false },
+			global: { mocks: { t: translate } },
+		})
 		await wrapper.setProps({ open: true })
 		post.mockResolvedValueOnce({ data: { creates: [] } })
 		await wrapper.vm.onFileChosen(chosen('{"components":{}}'))
@@ -125,7 +152,14 @@ describe('ImportPreviewDialog flows', () => {
 		post.mockResolvedValueOnce({
 			data: {
 				...PREVIEW,
-				flows: { 'sync-issues': { name: 'Sync issues', action: 'update', draft: 'existing', draftVersion: 5 } },
+				flows: {
+					'sync-issues': {
+						name: 'Sync issues',
+						action: 'update',
+						draft: 'existing',
+						draftVersion: 5,
+					},
+				},
 				written: { flows: ['sync-issues'] },
 			},
 		})
@@ -134,12 +168,16 @@ describe('ImportPreviewDialog flows', () => {
 		await flushPromises()
 
 		expect(wrapper.vm.step).toBe('done')
-		expect(flowLines(wrapper)).toEqual([expect.stringContaining('Updates draft version 5.')])
+		expect(flowLines(wrapper)).toEqual([
+			expect.stringContaining('Updates draft version 5.'),
+		])
 	})
 
 	it('words every outcome', () => {
 		expect(actionLabel({ action: 'failed' })).toBe('Failed')
-		expect(outcome({ action: 'update', draft: null })).toBe('Details updated. The version stays the same.')
+		expect(outcome({ action: 'update', draft: null })).toBe(
+			'Details updated. The version stays the same.',
+		)
 		expect(outcome({ action: 'unchanged' })).toBe('')
 	})
 })
