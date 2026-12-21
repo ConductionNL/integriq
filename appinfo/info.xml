@@ -329,6 +329,12 @@
 			     before phase D below (a moved key leaves the field clean).
 			     Idempotent, never throws, secret-free. -->
 			<step>OCA\Integriq\Repair\MigrateSourceLoginToConfiguration</step>
+			<!-- source-request-lifecycle-split: a call carries only a source's
+			     declared request options and configuration.request. Undeclared,
+			     unknown keys are copied into configuration.request, once, so no
+			     existing call changes. After the login move above, which may add
+			     configuration.headers/auth. Never fatal, key names only. -->
+			<step>OCA\Integriq\Repair\SeparateSourceRequestOptions</step>
 			<!-- ocon#151 phase D: IRREVERSIBLE. Removes the four auto-migratable
 			     secret fields (apikey, secret, password, jwt) from the LIVE source
 			     schema ONLY once every source is verifiably clean of inline values in
