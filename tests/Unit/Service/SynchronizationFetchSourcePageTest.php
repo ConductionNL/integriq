@@ -27,6 +27,7 @@ use OCA\Integriq\Service\CallService;
 use OCA\Integriq\Service\ObjectService;
 use OCA\Integriq\Service\SynchronizationContractService;
 use OCA\Integriq\Service\SynchronizationLogService;
+use OCA\Integriq\Service\Synchronization\SourceReadScope;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\Integriq\Tests\Support\OpenRegisterMappingEngine;
@@ -420,6 +421,61 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 		$this->assertSame('2026-12-01T00:00:00Z', $first['next']['watermark']);
 		$this->assertSame($this->calls[0]['config']['query']['since'], $this->calls[1]['config']['query']['since']);
 	}//end testEveryPageKeepsTheFirstPagesWatermark()
+
+	/**
+	 * A flow read's variables reach the endpoint and the query, also on a full synchronization.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	public function testVariablesReachTheEndpointAndTheQuery(): void {
+		$this->pages = [['body' => ['items' => [['id' => 1]]]]];
+		$synchronization = $this->synchronization(
+			sourceConfig: ['usesPagination' => false, 'endpoint' => '/repos/{{ variables.repository }}/issues', 'query' => ['jql' => 'project in ({{ variables.projects|join(\',\') }})', 'state' => 'open']]
+		);
+
+		$this->service->fetchSourcePage(
+			synchronization: $synchronization,
+			scope: new SourceReadScope(variables: ['repository' => 'acme/one', 'projects' => ['ABC', 'DEF']])
+		);
+
+		$this->assertSame('/repos/acme/one/issues', $this->calls[0]['endpoint']);
+		$this->assertSame('project in (ABC,DEF)', $this->calls[0]['config']['query']['jql']);
+		$this->assertSame('open', $this->calls[0]['config']['query']['state']);
+	}//end testVariablesReachTheEndpointAndTheQuery()
+
+	/**
+	 * A cursor key reads its own watermark; the synchronization's own cursor is not used for it, nor written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	public function testACursorKeyReadsItsOwnWatermark(): void {
+		$this->pages = [
+			['body' => ['items' => [['id' => 1]], 'nextPageToken' => 't-2']],
+			['body' => ['items' => []]],
+			['body' => ['items' => []]],
+		];
+		$synchronization = $this->synchronization(
+			sourceConfig: ['paginationMode' => 'bodyToken', 'backfillFrom' => '2020-01-01', 'query' => ['since' => '{{ cursor }}']],
+			extra: [
+				'syncMode' => 'incremental',
+				'cursorWatermark' => '2026-12-01T00:00:00Z',
+				'cursorWatermarks' => ['acme/one' => '2026-12-10T00:00:00Z'],
+			]
+		);
+
+		$first = $this->service->fetchSourcePage(synchronization: $synchronization, scope: new SourceReadScope(cursorKey: 'acme/one'));
+		$this->service->fetchSourcePage(synchronization: $synchronization, cursor: $first['next'], scope: new SourceReadScope(cursorKey: 'acme/one'));
+		$this->service->fetchSourcePage(synchronization: $synchronization, scope: new SourceReadScope(cursorKey: 'acme/two'));
+
+		$this->assertSame('2026-12-10T00:00:00Z', $this->calls[0]['config']['query']['since']);
+		$this->assertSame('2026-12-10T00:00:00Z', $first['next']['watermark'], 'the next page keeps the key\'s window');
+		$this->assertSame('2026-12-10T00:00:00Z', $this->calls[1]['config']['query']['since']);
+		$this->assertSame('2020-01-01', $this->calls[2]['config']['query']['since'], 'a key without a watermark backfills');
+	}//end testACursorKeyReadsItsOwnWatermark()
 
 	/**
 	 * A source without pagination is read as one page with no next page.

@@ -856,6 +856,262 @@ class SourcePaginateNodeTest extends TestCase {
 	}//end testAnUnattributedRunNeverFetches()
 
 	/**
+	 * A complete read of an incremental synchronization proposes the highest cursor value it read, for its run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public function testACompleteReadProposesTheHighestCursorForItsRun(): void {
+		$this->givenOwner();
+		$this->givenIncremental();
+		$this->synchronizationService->pages = [
+			['objects' => [['id' => 'a', 'updated' => '2026-12-01T10:00:00Z'], ['id' => 'b', 'updated' => '2026-12-03T10:00:00Z']], 'next' => ['page' => 2]],
+			['objects' => [['id' => 'c', 'updated' => '2026-12-02T10:00:00Z']], 'page' => 2],
+		];
+
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->runContext()));
+
+		$this->assertCount(1, $this->ledger->proposals);
+		$proposal = $this->ledger->proposals[0];
+		$this->assertSame('run-1', $proposal['run']);
+		$this->assertSame('', $proposal['read']->key);
+		$this->assertSame('2026-12-03T10:00:00Z', $proposal['read']->watermark);
+		$this->assertTrue($proposal['read']->complete);
+		$this->assertFalse($proposal['read']->failed);
+
+	}//end testACompleteReadProposesTheHighestCursorForItsRun()
+
+	/**
+	 * An incomplete read (a failed page) proposes nothing that can be applied: it holds the key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public function testAnIncompleteReadHoldsTheCursor(): void {
+		$this->givenOwner();
+		$this->givenIncremental();
+		$this->synchronizationService->pages = [
+			['objects' => [['id' => 'a', 'updated' => '2026-12-05T00:00:00Z']], 'next' => ['page' => 2]],
+			['failed' => true, 'status' => 502, 'page' => 2, 'complete' => false, 'failureReason' => 'page_fetch_failed'],
+		];
+
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->runContext()));
+
+		$this->assertCount(1, $this->ledger->proposals);
+		$this->assertFalse($this->ledger->proposals[0]['read']->complete);
+		$this->assertTrue($this->ledger->proposals[0]['read']->failed);
+
+	}//end testAnIncompleteReadHoldsTheCursor()
+
+	/**
+	 * A read cut short by the source's page limit is incomplete as well.
+	 *
+	 * @return void
+	 */
+	public function testAReadCutShortByThePageLimitHoldsTheCursor(): void {
+		$this->givenOwner();
+		$this->givenIncremental(extra: ['maxPages' => 1]);
+		$this->synchronizationService->pages = [
+			['objects' => [['id' => 'a', 'updated' => '2026-12-05T00:00:00Z']], 'next' => ['page' => 2]],
+		];
+
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->runContext()));
+
+		$this->assertFalse($this->ledger->proposals[0]['read']->complete);
+		$this->assertTrue($this->ledger->proposals[0]['read']->failed);
+
+	}//end testAReadCutShortByThePageLimitHoldsTheCursor()
+
+	/**
+	 * A fetch that fails under `continue` holds the key, so an earlier page's proposal is never applied.
+	 *
+	 * @return void
+	 */
+	public function testAFailedFetchHoldsTheCursor(): void {
+		$this->givenOwner();
+		$this->givenIncremental();
+		$this->synchronizationService->throwOnFetch = new RuntimeException('connection refused');
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync', 'onError' => 'continue'], $this->runContext()));
+
+		$this->assertArrayHasKey(FlowNodeSupport::ERROR_KEY, $out[0]['json']);
+		$this->assertCount(1, $this->ledger->proposals);
+		$this->assertTrue($this->ledger->proposals[0]['read']->failed);
+		$this->assertNull($this->ledger->proposals[0]['read']->watermark);
+
+	}//end testAFailedFetchHoldsTheCursor()
+
+	/**
+	 * A dry run reads but never proposes a cursor.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public function testADryRunNeverProposesACursor(): void {
+		$this->givenOwner();
+		$this->givenIncremental();
+		$this->synchronizationService->objects = [['id' => 'a', 'updated' => '2026-12-05T00:00:00Z']];
+
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->runContext() + ['dryRun' => true]));
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->runContext() + ['mode' => 'dry-run']));
+
+		$this->assertCount(2, $this->synchronizationService->cursors, 'a dry run still reads');
+		$this->assertSame([], $this->ledger->proposals);
+
+	}//end testADryRunNeverProposesACursor()
+
+	/**
+	 * A full synchronization, or a step outside a run, proposes nothing.
+	 *
+	 * @return void
+	 */
+	public function testOnlyAnIncrementalReadInARunProposes(): void {
+		$this->givenOwner();
+		$this->synchronizationService->objects = [['id' => 'a', 'updated' => '2026-12-05T00:00:00Z']];
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->runContext()));
+
+		$this->givenIncremental();
+		$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame([], $this->ledger->proposals);
+
+	}//end testOnlyAnIncrementalReadInARunProposes()
+
+	/**
+	 * A record without the cursor field fails the step loudly and holds the key.
+	 *
+	 * @return void
+	 */
+	public function testARecordWithoutTheCursorFieldFailsAndHolds(): void {
+		$this->givenOwner();
+		$this->givenIncremental();
+		$this->synchronizationService->objects = [['id' => 'a']];
+
+		try {
+			$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->runContext()));
+			$this->fail('A record without the cursor field must fail the step.');
+		} catch (FlowNodeException $exception) {
+			$this->assertSame('cursor', $exception->getDetails()['kind']);
+		}
+
+		$this->assertTrue($this->ledger->proposals[0]['read']->failed);
+
+	}//end testARecordWithoutTheCursorFieldFailsAndHolds()
+
+	/**
+	 * In a cursor loop every page proposes; only the last page says the read is complete.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public function testInACursorLoopEveryPageProposesAndTheLastCompletes(): void {
+		$this->givenOwner();
+		$this->givenIncremental();
+		$this->synchronizationService->pages = [
+			['objects' => [['id' => 'a', 'updated' => '2026-12-01T00:00:00Z']], 'next' => ['page' => 2]],
+			['objects' => [['id' => 'b', 'updated' => '2026-12-02T00:00:00Z']], 'page' => 2],
+		];
+
+		$current = null;
+		$passes = 0;
+		do {
+			$cursor = new FlowPageCursor(current: $current);
+			$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->runContext() + [FlowPageCursor::CONTEXT_KEY => $cursor]));
+			$current = $cursor->nextCursor();
+			$passes++;
+		} while ($cursor->hasNext() === true && $passes < 5);
+
+		$this->assertCount(2, $this->ledger->proposals);
+		$this->assertSame(['2026-12-01T00:00:00Z', '2026-12-02T00:00:00Z'], array_map(static fn (array $p): ?string => $p['read']->watermark, $this->ledger->proposals));
+		$this->assertSame([false, true], array_map(static fn (array $p): bool => $p['read']->complete, $this->ledger->proposals));
+		$this->assertSame([false, false], array_map(static fn (array $p): bool => $p['read']->failed, $this->ledger->proposals), 'a page that is not the last is not a failure');
+
+	}//end testInACursorLoopEveryPageProposesAndTheLastCompletes()
+
+	/**
+	 * One synchronization reads many repositories: each item renders its own variables and its own cursor key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	public function testOneSynchronizationReadsManyRepositoriesEachWithItsOwnCursor(): void {
+		$this->givenOwner();
+		$this->givenIncremental();
+		$this->synchronizationService->pages = [
+			['objects' => [['id' => 'a', 'updated' => '2026-12-01T00:00:00Z']]],
+			['objects' => [['id' => 'b', 'updated' => '2026-12-09T00:00:00Z']]],
+		];
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['repository' => 'acme/one', 'settings' => ['zone' => 'Europe/Amsterdam']]], ['json' => ['repository' => 'acme/two', 'settings' => ['zone' => 'Europe/Amsterdam']]]],
+			[
+				'synchronization' => 'demo-sync',
+				'output' => 'page',
+				'variables' => ['repository' => '{{ repository }}', 'timeZone' => '{{ settings.zone }}'],
+				'cursorKey' => '{{ repository }}',
+			],
+			$this->runContext()
+		));
+
+		$this->assertSame(
+			[['repository' => 'acme/one', 'timeZone' => 'Europe/Amsterdam'], ['repository' => 'acme/two', 'timeZone' => 'Europe/Amsterdam']],
+			array_map(static fn (?SourceReadScope $scope): array => $scope->variables, $this->synchronizationService->scopes)
+		);
+		$this->assertSame(['acme/one', 'acme/two'], array_map(static fn (array $p): string => $p['read']->key, $this->ledger->proposals));
+		$this->assertSame(['2026-12-01T00:00:00Z', '2026-12-09T00:00:00Z'], array_map(static fn (array $p): ?string => $p['read']->watermark, $this->ledger->proposals));
+		$this->assertSame(['acme/one', 'acme/two'], array_map(static fn (array $item): string => $item['json']['repository'], $out), 'each page stays with its repository');
+
+	}//end testOneSynchronizationReadsManyRepositoriesEachWithItsOwnCursor()
+
+	/**
+	 * Variables must be an object and a cursor key text.
+	 *
+	 * @return void
+	 */
+	public function testValidateRejectsListVariablesAndANonTextCursorKey(): void {
+		foreach ([['variables' => ['a', 'b']], ['variables' => 'x'], ['cursorKey' => ['x']]] as $bad) {
+			try {
+				$this->node->validateConfig(['synchronization' => 'demo-sync'] + $bad);
+				$this->fail('Refused: ' . json_encode($bad));
+			} catch (UnexpectedValueException $exception) {
+				$this->assertMatchesRegularExpression('/variables|cursorKey/', $exception->getMessage());
+			}
+		}
+
+		$this->node->validateConfig(['synchronization' => 'demo-sync', 'variables' => [], 'cursorKey' => '']);
+		$this->addToAssertionCount(1);
+
+	}//end testValidateRejectsListVariablesAndANonTextCursorKey()
+
+	/**
+	 * Make the synchronization incremental on `updated`.
+	 *
+	 * @param array<string, mixed> $extra More sourceConfig.
+	 *
+	 * @return void
+	 */
+	private function givenIncremental(array $extra=[]): void {
+		$this->synchronizationService->synchronizationExtra = [
+			'syncMode' => 'incremental',
+			'sourceConfig' => ['cursorField' => 'updated'] + $extra,
+		];
+	}//end givenIncremental()
+
+	/**
+	 * A context inside a flow run.
+	 *
+	 * @return array<string, mixed> The context.
+	 */
+	private function runContext(): array {
+		return $this->context() + [FlowNodeSupport::RUN_CONTEXT_KEY => 'run-1'];
+	}//end runContext()
+
+	/**
 	 * A run context naming an owner and a step.
 	 *
 	 * @return array<string, mixed> The context.
