@@ -25,6 +25,7 @@ use OCA\Integriq\Service\GitHubApp\GitHubAppConnection;
 use OCA\Integriq\Service\GitHubApp\GitHubAppConnectionCheck;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialReader;
 use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialStore;
+use OCA\Integriq\Service\GitHubApp\GitHubAppCredentialWrite;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestNonce;
 use OCA\Integriq\Service\GitHubApp\GitHubAppManifestSteps;
 use OCA\Integriq\Service\GitHubApp\GitHubAppSyncWiring;
@@ -86,9 +87,9 @@ final class GitHubAppSyncWiringTest extends TestCase {
 	 * @return void
 	 */
 	public function testADeliverySignedWithTheConversionSecretVerifies(): void {
-		$wiring = new GitHubAppSyncWiring(config: $this->config(), container: $this->webhookContainer(existing: null));
+		$wiring = new GitHubAppSyncWiring(config: $this->config(), container: $this->webhookContainer(existing: null), brokerVerifies: false);
 
-		$this->assertTrue(condition: $wiring->wireWebhook(userId: 'admin', secret: 'whsec-fixture'));
+		$this->assertTrue(condition: $wiring->wireWebhook(app: self::app(secret: 'whsec-fixture')));
 		$this->assertCount(expectedCount: 1, haystack: $this->saved);
 		$data = $this->saved[0]['data'];
 		$this->assertNull(actual: $this->saved[0]['uuid']);
@@ -111,9 +112,9 @@ final class GitHubAppSyncWiringTest extends TestCase {
 		$existing = $this->createMock(ObjectEntity::class);
 		$existing->method('getObject')->willReturn(['name' => 'Mine', 'userId' => 'webhook-bot', 'authorizationConfiguration' => ['secret' => 'old']]);
 		$existing->method('getUuid')->willReturn('consumer-1');
-		$wiring = new GitHubAppSyncWiring(config: $this->config(), container: $this->webhookContainer(existing: $existing));
+		$wiring = new GitHubAppSyncWiring(config: $this->config(), container: $this->webhookContainer(existing: $existing), brokerVerifies: false);
 
-		$this->assertTrue(condition: $wiring->wireWebhook(userId: 'admin', secret: 'new-secret'));
+		$this->assertTrue(condition: $wiring->wireWebhook(app: self::app(secret: 'new-secret')));
 		$this->assertSame(expected: 'consumer-1', actual: $this->saved[0]['uuid']);
 		$this->assertSame(expected: 'webhook-bot', actual: $this->saved[0]['data']['userId']);
 		$this->assertSame(expected: 'Mine', actual: $this->saved[0]['data']['name']);
@@ -127,18 +128,59 @@ final class GitHubAppSyncWiringTest extends TestCase {
 	 * @return void
 	 */
 	public function testWiringWithoutASecretOrServicesIsANoOp(): void {
-		$wiring = new GitHubAppSyncWiring(config: $this->config(), container: $this->webhookContainer(existing: null));
-		$this->assertFalse(condition: $wiring->wireWebhook(userId: 'admin', secret: ''));
+		$wiring = new GitHubAppSyncWiring(config: $this->config(), container: $this->webhookContainer(existing: null), brokerVerifies: false);
+		$this->assertFalse(condition: $wiring->wireWebhook(app: self::app(secret: '')));
 
 		$other = $this->createMock(ContainerInterface::class);
 		$other->method('get')->willReturn(new \stdClass());
-		$this->assertFalse(condition: (new GitHubAppSyncWiring(config: $this->config(), container: $other))->wireWebhook(userId: 'admin', secret: 's'));
+		$this->assertFalse(condition: (new GitHubAppSyncWiring(config: $this->config(), container: $other))->wireWebhook(app: self::app(secret: 's')));
 
 		$broken = $this->createMock(ContainerInterface::class);
 		$broken->method('get')->willThrowException(new RuntimeException('none'));
-		$this->assertFalse(condition: (new GitHubAppSyncWiring(config: $this->config(), container: $broken))->wireWebhook(userId: 'admin', secret: 's'));
+		$this->assertFalse(condition: (new GitHubAppSyncWiring(config: $this->config(), container: $broken))->wireWebhook(app: self::app(secret: 's')));
 		$this->assertSame(expected: [], actual: $this->saved);
 	}//end testWiringWithoutASecretOrServicesIsANoOp()
+
+	/**
+	 * With OpenRegister verifying signatures, the consumer names the App credential and holds no secret.
+	 *
+	 * @return void
+	 */
+	public function testTheConsumerNamesTheCredentialWhenTheBrokerVerifies(): void {
+		$wiring = new GitHubAppSyncWiring(config: $this->config(), container: $this->webhookContainer(existing: null), brokerVerifies: true);
+
+		$this->assertTrue(condition: $wiring->wireWebhook(app: self::app(secret: 'whsec-fixture')));
+		$trust = $this->saved[0]['data']['authorizationConfiguration'];
+		$this->assertSame(expected: 'cred-1', actual: $trust['credentialRef']);
+		$this->assertSame(expected: 'github', actual: $trust['scheme']);
+		$this->assertSame(expected: 'X-Hub-Signature-256', actual: $trust['header']);
+		$this->assertArrayNotHasKey(key: 'secret', array: $trust);
+		$this->assertStringNotContainsString(needle: 'whsec-fixture', haystack: (string) json_encode($this->saved));
+	}//end testTheConsumerNamesTheCredentialWhenTheBrokerVerifies()
+
+	/**
+	 * Without a credential id nothing is wired.
+	 *
+	 * @return void
+	 */
+	public function testWiringWithoutACredentialIsANoOp(): void {
+		$wiring = new GitHubAppSyncWiring(config: $this->config(), container: $this->webhookContainer(existing: null), brokerVerifies: true);
+		$app    = new GitHubAppCredentialWrite(userId: 'admin', target: '', secret: ['webhookSecret' => 's']);
+
+		$this->assertFalse(condition: $wiring->wireWebhook(app: $app));
+		$this->assertSame(expected: [], actual: $this->saved);
+	}//end testWiringWithoutACredentialIsANoOp()
+
+	/**
+	 * The App as the conversion stores it.
+	 *
+	 * @param string $secret GitHub's webhook secret.
+	 *
+	 * @return GitHubAppCredentialWrite
+	 */
+	private static function app(string $secret): GitHubAppCredentialWrite {
+		return new GitHubAppCredentialWrite(userId: 'admin', target: 'cred-1', secret: ['appId' => '1', 'webhookSecret' => $secret]);
+	}//end app()
 
 	/**
 	 * Start refuses before a nonce is issued when the broker cannot store an App.

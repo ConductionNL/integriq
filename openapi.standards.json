@@ -3351,6 +3351,202 @@
                 },
                 "security": []
             }
+        },
+        "/jira-tempo-sync/webhook": {
+            "post": {
+                "operationId": "jira-tempo-sync-webhook",
+                "summary": "Receive a Jira Cloud webhook delivery for the Jira and Tempo sync",
+                "description": "Receive a Jira Cloud admin webhook delivery (issue, comment, worklog or issue-link event). `X-Hub-Signature` (HMAC-SHA256 over the raw body, under the webhook secret held in the credential broker) is checked before the body is read; an unsigned or wrongly signed delivery is refused 401. Each `X-Atlassian-Webhook-Identifier` is handled once. Only the event kind and the issue id are taken from the body: the issue is read again through the Jira API and its case upserted, and a deleted issue marks its case removed-in-jira. Not enabled answers 404.",
+                "tags": [
+                    "jira-tempo-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{outcome}`: created, updated, unchanged, removed-in-jira or repeat.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "`{outcome}`: ignored, out-of-scope, not-visible or unknown-case; nothing was written.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/Problem400"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "description": "`{outcome: disabled}`: the sync is not enabled.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "`{outcome: failed}`: the case could not be written.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Problem503"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/jira-tempo-sync/tempo-webhook": {
+            "get": {
+                "operationId": "jira-tempo-sync-tempo-webhook-verify",
+                "summary": "Answer the Tempo Cloud webhook subscription check",
+                "description": "Tempo verifies a new webhook subscription with one GET carrying `randomString`; the answer is that value as text/plain. Answered only while the sync is enabled (else 404); a challenge outside `[A-Za-z0-9_-]{1,256}` answers 400.",
+                "tags": [
+                    "jira-tempo-sync"
+                ],
+                "parameters": [
+                    {
+                        "name": "randomString",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,256}$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The challenge, echoed.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "A malformed challenge.",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The sync is not enabled.",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            },
+            "post": {
+                "operationId": "jira-tempo-sync-tempo-webhook",
+                "summary": "Receive a Tempo Cloud webhook delivery for the Jira and Tempo sync",
+                "description": "Receive a Tempo Cloud webhook subscription delivery (`worklog.created`, `worklog.updated` or `worklog.deleted`). `Tempo-Signature` (hex HMAC-SHA256 over the raw body followed by `Tempo-Timestamp`, under the subscription's shared secret held in the credential broker) is checked before the body is read; an unsigned or wrongly signed delivery is refused 401. Each `eventId` is handled once. Only the event type, the event id and the worklog id are taken from the body: the worklog is read again through the Tempo API and its time entries upserted; a deleted worklog is left to the weekly reconcile. Not enabled answers 404.",
+                "tags": [
+                    "jira-tempo-sync"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`{outcome}`: created, updated, unchanged or repeat.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "`{outcome}`: ignored, reconcile, not-visible or unmappable; nothing was written.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "404": {
+                        "description": "`{outcome: disabled}`: the sync is not enabled.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "`{outcome: failed}`: a time entry or the leave could not be written.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/Problem503"
+                    }
+                },
+                "security": []
+            }
         }
     },
     "components": {
@@ -3633,6 +3829,10 @@
         {
             "name": "verzuimloket",
             "description": "Push (register a Verzuimloket melding) + signed inbound DUO retour receiver"
+        },
+        {
+            "name": "jira-tempo-sync",
+            "description": "Keep Nextcloud in step with Jira Cloud and Tempo, one way."
         }
     ]
 }
