@@ -11536,7 +11536,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param string $endpoint The endpoint to call.
 	 * @param string $method The HTTP method.
 	 * @param array $config The call configuration.
-	 * @param bool $read Whether this is a single-object read call.
 	 * @param mixed $sink Optional stream resource passed through to CallService::call() as its Guzzle
 	 *                    `sink` option so the response body streams into it (stream-file-content #110);
 	 *                    null = unchanged buffered behaviour.
@@ -11595,8 +11594,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param bool $read Whether this is a single-object read call.
 	 * @param mixed $sink Optional temp-file PATH the response body streams into; null =
 	 *                    buffered. Never a stream resource.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, forwarded so the call is
-	 *                                          stamped with `traceId` and captured as a `call` step.
 	 * @param callable|null $onHeaders Optional callback invoked with the PSR-7 response once its headers
 	 *                                 have arrived and before the body downloads, used to read
 	 *                                 `Content-Length` for the in-flight byte budget.
@@ -11611,9 +11608,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		string $endpoint = '',
 		string $method = 'GET',
 		array $config = [],
-		bool $read = false,
 		mixed $sink = null,
-		?ExecutionTraceContext $trace = null,
 		?callable $onHeaders = null,
 	): PromiseInterface {
 		return $this->callService->callAsync(
@@ -11621,9 +11616,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			endpoint: $endpoint,
 			method: $method,
 			config: $config,
-			read: $read,
 			sink: $sink,
-			trace: $trace,
 			onHeaders: $onHeaders
 		);
 	}//end callSourceObjectAsync()
