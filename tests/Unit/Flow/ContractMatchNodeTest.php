@@ -558,6 +558,40 @@ class ContractMatchNodeTest extends TestCase {
 	}//end testTargetHashAloneDecidesSkipVersusUpdate()
 
 	/**
+	 * A contract whose last write failed is updated even when nothing changed, and hands on its field hashes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
+	 */
+	public function testAContractWithALastErrorIsNeverSkipped(): void {
+		$this->givenOwner();
+
+		$json = ['id' => 'o-1', 'value' => 'same'];
+		$hashes = ['title' => hash('sha256', 'T')];
+		$payload = [
+			'uuid' => 'c-1',
+			'originId' => 'o-1',
+			'originHash' => $this->hashOf($json),
+			'targetId' => 't-1',
+			'targetHash' => 'th-1',
+			'fieldHashes' => $hashes,
+		];
+
+		$this->contractService->method('findAllObjects')->willReturnOnConsecutiveCalls(
+			[$this->contractObject(uuid: 'c-1', payload: ($payload + ['lastError' => 'write refused']))],
+			[$this->contractObject(uuid: 'c-1', payload: ($payload + ['lastError' => null]))]
+		);
+
+		$failed = $this->node->execute(new FlowNodeCall([['json' => $json]], ['synchronization' => 'demo-sync'], $this->context()));
+		$cleared = $this->node->execute(new FlowNodeCall([['json' => $json]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertSame('update', $failed[0]['json']['contract']['outcome']);
+		$this->assertSame($hashes, $failed[0]['json']['contract']['fieldHashes']);
+		$this->assertSame('skip', $cleared[0]['json']['contract']['outcome']);
+	}//end testAContractWithALastErrorIsNeverSkipped()
+
+	/**
 	 * An EMPTY-string `targetHash` is as good as a missing one.
 	 *
 	 * A contract whose target hash is `''` never completed either, and the

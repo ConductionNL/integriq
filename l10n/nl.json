@@ -3902,6 +3902,7 @@
         "Testing source: {name}": "Bron testen: {name}",
         "The source responded with a non-2xx status.": "De bron antwoordde met een status buiten 2xx.",
         "The source test returned no response data.": "De test van de bron gaf geen antwoordgegevens terug.",
+        "The source test was refused: %s": "De test van de bron werd geweigerd: %s",
         "OpenRegister is not available, so registers and schemas cannot be listed. The endpoint target cannot be set here.": "OpenRegister is niet beschikbaar, dus registers en schema's kunnen niet worden getoond. Het doel van het endpoint kan hier niet worden ingesteld.",
         "Path segments, split on commas. Left empty the backend derives them from the endpoint path.": "Padsegmenten, gescheiden door komma's. Leeg leidt de backend ze af uit het pad van het endpoint.",
         "Stored together as the endpoint's target id.": "Samen opgeslagen als de doel-id van het endpoint.",

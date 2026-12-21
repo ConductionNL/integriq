@@ -22,6 +22,7 @@ use OCA\Integriq\Service\ConfigurationHandlers\EndpointHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\JobHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\MappingHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\RuleHandler;
+use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\SourceHandler;
 use OCA\Integriq\Service\ConfigurationHandlers\SynchronizationHandler;
 use OCA\Integriq\Service\ConfigurationService;
@@ -93,7 +94,7 @@ class ConfigurationServiceTest extends TestCase {
 	 *
 	 * @return ConfigurationService
 	 */
-	private function buildService(): ConfigurationService {
+	private function buildService(?FlowHandler $flowHandler = null): ConfigurationService {
 		$registry = new SensitiveFieldRegistry();
 		$endpointHandler = new EndpointHandler($this->orObjectService, $registry);
 		$synchronizationHandler = new SynchronizationHandler($this->orObjectService, $registry);
@@ -112,6 +113,7 @@ class ConfigurationServiceTest extends TestCase {
 			$jobHandler,
 			$sourceHandler,
 			$ruleHandler,
+			$flowHandler,
 		);
 	}//end buildService()
 
@@ -120,6 +122,30 @@ class ConfigurationServiceTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	/**
+	 * The export asks the flow handler for the configuration's flows and adds them as a component only when there are any;
+	 * an import hands them to the handler after the other components, and refuses them without a handler.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-flows-req-cei-flows
+	 */
+	public function testFlowsTravelWithTheConfiguration(): void {
+		$flows = $this->createMock(FlowHandler::class);
+		$flows->expects($this->exactly(2))->method('export')->willReturnOnConsecutiveCalls([], ['issues-poll' => ['name' => 'Issues poll']]);
+		$flows->expects($this->once())->method('import')
+			->with(['issues-poll' => ['name' => 'Issues poll']], $this->callback(static fn (array $maps): bool => isset($maps['synchronization'], $maps['mapping'], $maps['source'])))
+			->willReturn(['issues-poll' => 'f-1']);
+		$service = $this->buildService(flowHandler: $flows);
+
+		$this->assertArrayNotHasKey('flows', $service->exportConfiguration('jira')['components']);
+		$this->assertSame(['issues-poll' => ['name' => 'Issues poll']], $service->exportConfiguration('jira')['components']['flows']);
+		$this->assertSame(['issues-poll' => 'f-1'], $service->importConfiguration(['components' => ['flows' => ['issues-poll' => ['name' => 'Issues poll']]]])['flows']);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->buildService()->importConfiguration(['components' => ['flows' => ['issues-poll' => ['name' => 'Issues poll']]]]);
+	}//end testFlowsTravelWithTheConfiguration()
+
 	public function testConstructorWiresDependencies(): void {
 		$this->assertInstanceOf(ConfigurationService::class, $this->service);
 	}//end testConstructorWiresDependencies()
