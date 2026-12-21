@@ -140,6 +140,7 @@ even when translation fails internally (logged, never a 500).
 - GIVEN a correctly signed retour whose `kenmerk` does not resolve to any known local message
 - WHEN received
 - THEN the endpoint SHALL still respond `{received: true}` (never a 500) and log the unresolved reference
+- @e2e exclude covered by `tests/Unit/Service/RodServiceTest.php::testReceiveReturnWithUnknownKenmerkStillDispatches` (an unknown kenmerk does not throw; the retour row records 'No matching outbound message found for kenmerk') and `tests/Unit/Controller/SignedWebhookReceiptGoldenTest.php::testAVerifiedDeliveryIsStored` (rod retour: a verified delivery is answered 200 `{received: true}`) (phpunit)
 
 ### Requirement: REQ-005: Per-message audit persistence and isolated retry
 

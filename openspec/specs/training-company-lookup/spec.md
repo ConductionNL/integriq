@@ -34,3 +34,4 @@ When no `sbb` source exists the event MUST be refused with `source-not-available
 - GIVEN the `sbb` source with isEnabled false
 - WHEN learniq asks for any number
 - THEN the event is refused with `source-disabled`, and learniq records the check as pending
+- @e2e exclude covered by `tests/Unit/EventListener/TrainingCompanyLookupRequestedListenerTest.php::testMissingDisabledUnknownAndEmptyAreNamedRefusals` (phpunit); refused with source-disabled and a reason, no answer (learniq's pending record is learniq's side)
