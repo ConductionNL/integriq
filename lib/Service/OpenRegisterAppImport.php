@@ -46,11 +46,11 @@ final class OpenRegisterAppImport {
 	 * @spec openspec/specs/repair-and-app-boot/spec.md
 	 */
 	public function run(object $importer, array $import): array {
-		if (class_exists(AppImport::class) === true && method_exists($importer, 'importApp') === true) {
-			$result = $importer->importApp(import: new AppImport(...$import));
-		} else {
-			$result = $importer->importFromApp(...$import);
-		}
+		$hasValueObject = class_exists(AppImport::class) === true && method_exists($importer, 'importApp') === true;
+		$result         = match ($hasValueObject) {
+			true => $importer->importApp(import: new AppImport(...$import)),
+			false => $importer->importFromApp(...$import),
+		};
 
 		// A test double or an older importer may answer nothing; callers read an array.
 		if (is_array($result) === false) {
