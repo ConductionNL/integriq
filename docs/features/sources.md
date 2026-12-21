@@ -241,6 +241,33 @@ Bearer {{ jwToken(source) }}
 
 Required `configuration.authentication` fields: `payload`, `secret`, `algorithm` (e.g. `HS256`, `RS256`, `PS256`).
 
+### Signed JWT exchange
+
+Some providers hand out short-lived access tokens in exchange for a JWT you sign with a private key: an app installation token, a service account, a JWT bearer grant. Set `configuration.authentication.type` to `signedJwtExchange` and send the token with:
+
+```
+Bearer {{ signedJwtExchangeToken(source) }}
+```
+
+The key stays in the credential broker. Put a `credentialRef` placeholder under `authentication.credential`. The credential may hold the PEM key on its own, or a JSON document with the key in one field and other values (an app id, an installation id) beside it.
+
+| Field | Meaning |
+|---|---|
+| `credential` | The key, or a JSON document holding it. Usually `{"credentialRef": {"credentialId": "<uuid>"}}`. |
+| `keyField` | The field of the document that holds the key. Default `privateKey`. |
+| `algorithm` | `RS256` (default), `RS384` or `RS512`. |
+| `claims` | The claims to sign. Text values are templates over `credential` (the document without the key). `iat` and `exp` are added. |
+| `issuedAtSkewSeconds`, `lifetimeSeconds` | `iat` is now minus the skew (default 60), `exp` is now plus the lifetime (default 540). |
+| `tokenEndpoint` | The https address the JWT is sent to, a template over `credential`. |
+| `tokenMethod`, `tokenHeaders` | Default `POST`, no extra headers. |
+| `assertion` | `{"in": "header"}` sends `Authorization: Bearer <jwt>` (default). `{"in": "form", "field": "assertion", "form": {...}}` posts it in a form. |
+| `tokenPath`, `expiresPath` | Where the answer holds the token (default `access_token`) and its expiry (default `expires_in`). The expiry may be a date, a Unix time or a number of seconds. |
+| `expectStatus` | The status the endpoint answers on success. Any 2xx when absent. |
+| `marginSeconds` | A token is renewed this many seconds before it expires. Default 60. |
+| `rejectKeyPrefixes` | Values the key must not start with, so a personal token pasted in its place is refused. |
+
+The token is held in memory until it nearly expires. It is never stored or logged. The token endpoint passes the same address checks as an OAuth token URL.
+
 ### ZGW JWT
 
 Dutch government ZGW authentication using the VNG JWT standard. Uses `client_id` and `secret` from

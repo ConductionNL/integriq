@@ -103,4 +103,59 @@ final class MappingRuntimeUuidForTest extends TestCase {
 
 		$this->assertSame($this->runtime()->uuidFor(name: 'course-marketplace:go1:course:1830612'), $mapped['id']);
 	}//end testAMappingCallsItByName()
+	/**
+	 * RFC 4122 version-5 vectors under a named or given namespace, computed with Python's `uuid.uuid5`.
+	 *
+	 * @return array<string, array{0: string, 1: string|null, 2: string}>
+	 */
+	public static function namespaceVectors(): array {
+		return [
+			'dns, the Python documentation vector' => ['python.org', 'dns', '886313e1-3b8a-5372-9b90-0c9aee199e5d'],
+			'url'                                  => ['https://example.org/a', 'url', '77980eae-c343-5b01-9823-eb6ac1da021f'],
+			'url, upper case'                      => ['jira:case:10042', 'URL', 'e0648e62-14a9-5af4-9406-935d702d4cdf'],
+			'a namespace uuid'                     => ['naam', '12345678-1234-5678-1234-567812345678', 'cdf7c3fd-273b-54dd-83aa-68778ebfb8ce'],
+			'empty is integriq\'s own'             => ['course-marketplace:go1:course:1830612', '', 'ae04735e-3ed2-5319-9e1b-6fdf977c3271'],
+			'null is integriq\'s own'              => ['course-marketplace:go1:course:1830612', null, 'ae04735e-3ed2-5319-9e1b-6fdf977c3271'],
+		];
+	}//end namespaceVectors()
+
+	/**
+	 * A name under a chosen namespace gives the RFC 4122 uuid.
+	 *
+	 * @param string      $name      The name.
+	 * @param string|null $namespace The namespace.
+	 * @param string      $expected  The uuid Python gives.
+	 *
+	 * @return void
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider('namespaceVectors')]
+	public function testANamespaceGivesTheRfcUuid(string $name, ?string $namespace, string $expected): void {
+		$this->assertSame($expected, $this->runtime()->uuidFor(name: $name, namespace: $namespace));
+	}//end testANamespaceGivesTheRfcUuid()
+
+	/**
+	 * A namespace that is neither a uuid nor a named one is refused rather than hashed.
+	 *
+	 * @return void
+	 */
+	public function testAnUnknownNamespaceIsRefused(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('"oid"');
+		$this->runtime()->uuidFor(name: 'x', namespace: 'oid');
+	}//end testAnUnknownNamespaceIsRefused()
+
+	/**
+	 * A mapping passes the namespace as the second argument.
+	 *
+	 * @return void
+	 */
+	public function testAMappingPassesTheNamespace(): void {
+		$service = OpenRegisterMappingEngine::mappingService($this);
+		$mapped  = $service->executeMapping(
+			mapping: ['mapping' => ['id' => "{{ uuidFor('jira:case:' ~ id, 'url') }}"]],
+			input: ['id' => 10042]
+		);
+
+		$this->assertSame('e0648e62-14a9-5af4-9406-935d702d4cdf', $mapped['id']);
+	}//end testAMappingPassesTheNamespace()
 }//end class

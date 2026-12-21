@@ -26,7 +26,11 @@ use OCA\Integriq\Flow\ApplyMappingNode;
 use OCA\Integriq\Flow\ApprovalRequestNode;
 use OCA\Integriq\Flow\AvgBsnPolicyNode;
 use OCA\Integriq\Flow\CompositeFanoutNode;
+use OCA\Integriq\Flow\ContentScrubNode;
 use OCA\Integriq\Flow\ContractCommitNode;
+use OCA\Integriq\Flow\ContractMergeNode;
+use OCA\Integriq\Service\OutboundContentGuard\OutboundContentGuard;
+use OCA\OpenRegister\Kernel\Contracts\ObjectActivityAuditInterface;
 use OCA\Integriq\Flow\ContractMatchNode;
 use OCA\Integriq\Flow\ContractSweepNode;
 use OCA\Integriq\Flow\DownloadNode;
@@ -290,6 +294,16 @@ class FlowNodeListenerTest extends TestCase {
 				l10n: $l10n,
 				urlGenerator: $urlGenerator
 			),
+			contentScrubNode: new ContentScrubNode(
+				guard: $this->createMock(OutboundContentGuard::class),
+				l10n: $l10n
+			),
+			contractMergeNode: new ContractMergeNode(
+				contracts: $this->createMock(SynchronizationContractService::class),
+				audit: $this->createMock(ObjectActivityAuditInterface::class),
+				l10n: $l10n,
+				logger: $this->createMock(LoggerInterface::class)
+			),
 			sourceWebhookEnsureNode: new SourceWebhookEnsureNode(
 				registration: new WebhookRegistration(
 					requests: $this->createMock(SourceRequests::class),
@@ -340,8 +354,10 @@ class FlowNodeListenerTest extends TestCase {
 		$this->assertArrayHasKey('openconnector.dso-adviesverzoek', $nodes);
 		$this->assertArrayHasKey('openconnector.resolve-references', $nodes);
 		$this->assertArrayHasKey('openconnector.source-probe', $nodes);
+		$this->assertArrayHasKey('integriq.content-scrub', $nodes);
+		$this->assertArrayHasKey('integriq.contract-merge', $nodes);
 		$this->assertArrayHasKey('integriq.source-webhook-ensure', $nodes);
-		$this->assertCount(23, $nodes);
+		$this->assertCount(25, $nodes);
 
 		foreach ($nodes as $node) {
 			$this->assertNotSame('', $node->getDisplayName());

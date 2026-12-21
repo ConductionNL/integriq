@@ -69,7 +69,7 @@ class SourceTest extends IntegrationCommand {
 				name: 'endpoint',
 				shortcut: null,
 				mode: InputOption::VALUE_REQUIRED,
-				description: 'The endpoint path, empty for the source root',
+				description: 'The endpoint path, empty to probe the source (its probeEndpoint and probeExpect)',
 				default: ''
 			)
 			->addOption(name: 'method', shortcut: null, mode: InputOption::VALUE_REQUIRED, description: 'The HTTP method', default: 'GET');
@@ -102,8 +102,11 @@ class SourceTest extends IntegrationCommand {
 		$duration = (int) round((hrtime(true) - $started) / 1000000);
 
 		$status = $test['statusCode'] ?? null;
-		$passed = ($test['outcome'] !== SourceTestServiceInterface::OUTCOME_FAILED
-			&& $test['outcome'] !== SourceTestServiceInterface::OUTCOME_NO_RESPONSE
+		$passed = (in_array(
+			$test['outcome'],
+			[SourceTestServiceInterface::OUTCOME_FAILED, SourceTestServiceInterface::OUTCOME_NO_RESPONSE, SourceTestServiceInterface::OUTCOME_REFUSED],
+			true
+		) === false
 			&& is_int($status) === true
 			&& $status < 400);
 

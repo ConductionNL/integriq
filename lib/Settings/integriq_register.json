@@ -2072,7 +2072,7 @@
           },
           "sourceConfig": {
             "type": "object",
-            "description": "Source-specific configuration overrides. Notable recognised keys: `resultsPosition` (dot-path to the objects array in the response, or `_root`/`_object`); `format: \"jsonl\"`. The fetched (and, if gzip, decompressed) body is parsed as line-delimited JSON, one record per line, instead of whole-document JSON/XML. Pair with `resultsPosition: \"_root\"` since the parsed line array IS the records list; `paginationQuery` (field name/dot-path to bump per page, default `page`); `paginationIn: \"body\"` (default `\"query\"`). Substitutes the next page value into the source's static `configuration.body` JSON template at the `paginationQuery` dot-path instead of the query string, for POST-body sources (e.g. TED's v3 search) whose pagination cursor lives in the request body. `deletionRatioThreshold` (float 0.0-1.0, default 0.10). The maximum share of this synchronization's existing contracts that one cleanup pass may garbage-collect before the deletion-ratio guard aborts the pass (warning logged + SynchronizationDeletionGuardedEvent dispatched); override per synchronization for legitimately volatile sources, or supply the explicit `forceDeletion` run parameter for a one-off override. `cursorField` (dot-path to the comparable cursor value on a fetched record, e.g. `updatedAt`. Same dotted-path-lookup-with-throw convention as `idPosition`/`getOriginId`) and `cursorComparator` (`gt`|`gte`, informational. The engine always takes the maximum observed value). Read only when the synchronization's top-level `syncMode` is `incremental`, to compute the persisted `cursorWatermark` after each complete fetch.",
+            "description": "Source-specific configuration overrides. Notable recognised keys: `resultsPosition` (dot-path to the objects array in the response, or `_root`/`_object`); `format: \"jsonl\"`. The fetched (and, if gzip, decompressed) body is parsed as line-delimited JSON, one record per line, instead of whole-document JSON/XML. Pair with `resultsPosition: \"_root\"` since the parsed line array IS the records list; `paginationQuery` (field name/dot-path to bump per page, default `page`); `paginationIn: \"body\"` (default `\"query\"`). Substitutes the next page value into the source's static `configuration.body` JSON template at the `paginationQuery` dot-path instead of the query string, for POST-body sources (e.g. TED's v3 search) whose pagination cursor lives in the request body. `deletionRatioThreshold` (float 0.0-1.0, default 0.10). The maximum share of this synchronization's existing contracts that one cleanup pass may garbage-collect before the deletion-ratio guard aborts the pass (warning logged + SynchronizationDeletionGuardedEvent dispatched); override per synchronization for legitimately volatile sources, or supply the explicit `forceDeletion` run parameter for a one-off override. `cursorField` (dot-path to the comparable cursor value on a fetched record, e.g. `updatedAt`. Same dotted-path-lookup-with-throw convention as `idPosition`/`getOriginId`) and `cursorComparator` (`gt`|`gte`, informational. The engine always takes the maximum observed value). Read only when the synchronization's top-level `syncMode` is `incremental`, to compute the persisted `cursorWatermark` after each complete fetch. `paginationMode: \"bodyToken\"` reads a page token from the answer at `pageTokenPath` (default `nextPageToken`) and sends it as `pageTokenParam` (in the query, or in the body with `paginationIn: \"body\"`) until `lastPagePath` (default `isLast`) is true or no token comes back; `paginationMode: \"linkHeader\"` follows the `Link` header's `rel=\"next\"` while it stays on the source location; `nextPath` names where an answer carries its next-page URL (e.g. `metadata.next`). A `maxPages` cap marks the read incomplete. Incremental runs: `cursorOverlap` (ISO 8601 duration) is subtracted from a date cursor, `backfillFrom` is the cursor of the first run, templates get `{{ cursor }}` and `{{ cursorDate }}` (a date), and `{{ retryOriginIds }}` lists the origin ids whose contract carries a `lastError` (at most `retryOriginIdsLimit`, default 200).",
             "title": "Source Configuration"
           },
           "sourceLastChanged": {
@@ -2255,7 +2255,7 @@
         "slug": "synchronization_contract",
         "title": "SynchronizationContract",
         "icon": "FileDocumentOutline",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "summary": "Per-object sync state between an origin and target",
         "description": "A SynchronizationContract is one row per (Synchronization × origin object), recording the per-object identity mapping and last-sync state. The third leg of the Source/Sync/Contract triad: see local ADR-005.",
         "required": [],
@@ -2364,6 +2364,34 @@
             "format": "date-time",
             "description": "When the record was ended because the source no longer carries it",
             "title": "Ended At"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the last write of this record failed; empty after the next successful write. A synchronization lists the origin ids carrying one as {{ retryOriginIds }}",
+            "title": "Last Error"
+          },
+          "lastErrorAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the last write of this record failed",
+            "title": "Last Error At"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "A remark about how this record was written, for example that the target kept its own identifier",
+            "title": "Note"
+          },
+          "fieldHashes": {
+            "type": "object",
+            "nullable": true,
+            "description": "Per field, the sha256 of the value both sides agreed on at the last sync: the base of a three-way field merge",
+            "title": "Field Hashes",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "targetLastAction": {
             "type": "string",

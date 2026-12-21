@@ -2967,6 +2967,7 @@
           "originId",
           "targetId",
           "sourceLastSynced",
+          "lastError",
           "updated"
         ],
         "sidebar": {
