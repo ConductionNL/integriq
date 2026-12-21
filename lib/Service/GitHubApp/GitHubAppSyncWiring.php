@@ -63,7 +63,9 @@ final class GitHubAppSyncWiring {
 		private readonly ContainerInterface $container,
 		?bool $brokerVerifies = null,
 	) {
-		$this->brokerVerifies = ($brokerVerifies ?? (class_exists(SessionlessCredentials::CREDENTIALS_CLASS) === true && interface_exists(SessionlessCredentials::CONTEXT_CLASS) === true));
+		$this->brokerVerifies = ($brokerVerifies ??
+			(class_exists(SessionlessCredentials::CREDENTIALS_CLASS) === true
+			&& interface_exists(SessionlessCredentials::CONTEXT_CLASS) === true));
 	}//end __construct()
 
 	/**
