@@ -26,6 +26,9 @@ parameters:
         # type contract and its registration event (openregister main 3d8046ac).
         - tests/stubs/OCA/OpenRegister/Service/Config/IShareableConfigType.php
         - tests/stubs/OCA/OpenRegister/Service/Config/RegisterShareableConfigTypesEvent.php
+        # source-entity-reader: OpenRegister's entity-read contract (openregister#16592).
+        - tests/stubs/OCA/OpenRegister/Service/Flow/FlowEntityReadRequest.php
+        - tests/stubs/OCA/OpenRegister/Service/Flow/RegisterFlowEntityReadersEvent.php
     # App-specific only. The base already sets level, paths, bootstrapFiles,
     # excludePaths, scanDirectories and every fleet-wide ignore.
     excludePaths:
