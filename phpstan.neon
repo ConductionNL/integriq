@@ -102,6 +102,8 @@ parameters:
         - lib/Flow/SelfUrlHalNode.php
         # The source probe node implements the same peer-app node interfaces.
         - lib/Flow/SourceProbeNode.php
+        # The source webhook ensure node implements the same peer-app node interfaces.
+        - lib/Flow/SourceWebhookEnsureNode.php
         # The DSO advice-request, iBabs agenda-item and resolve-references
         # nodes implement the same runtime-only ICallFlowNode /
         # IFlowNodeConfigKeys / IFlowNodeConfigForm interfaces and share the
