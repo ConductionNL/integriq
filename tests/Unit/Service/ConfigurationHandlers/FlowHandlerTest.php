@@ -1,7 +1,7 @@
 <?php
 
 /**
- * FlowHandler: a configuration export carries the flows that drive its synchronizations, and an import restores them.
+ * FlowHandler: a configuration export carries its member flows through OpenRegister's flow portability, and an import restores them.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Service\ConfigurationHandlers
@@ -13,7 +13,7 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  * SPDX-License-Identifier: EUPL-1.2
  *
- * @spec openspec/changes/source-sync-generics/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-flows-req-cei-flows
+ * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md
  */
 
 declare(strict_types=1);
@@ -34,165 +34,146 @@ use RuntimeException;
 class FlowHandlerTest extends TestCase {
 
 	/**
-	 * A stand-in for OpenRegister's flow service: a store of flows with findAll and save.
+	 * A stand-in for OpenRegister's FlowPortability: export by configuration, preview and import with a recorded call.
 	 *
-	 * @param list<array<string, mixed>> $flows The stored flows.
+	 * @param list<array<string, mixed>> $members The portable flows the configuration has.
 	 *
 	 * @return object
 	 */
-	private function flowStore(array $flows): object {
-		return new class($flows) {
-			/** @var list<array<string, mixed>> */
-			public array $saved = [];
+	private function portability(array $members): object {
+		return new class($members) {
+			/** @var list<array{0: string, 1: mixed}> */
+			public array $calls = [];
 
 			/**
-			 * @param list<array<string, mixed>> $flows The stored flows.
+			 * @param list<array<string, mixed>> $members The member flows.
 			 */
-			public function __construct(public array $flows) {
+			public function __construct(public array $members) {
 			}
 
 			/**
-			 * @param string|null $app             Unused.
-			 * @param string|null $applicationSlug Unused.
-			 * @param bool|null   $enabled         Unused.
-			 * @param int         $limit           The page size.
-			 * @param int         $offset          The offset.
-			 *
-			 * @return list<object>
-			 */
-			public function findAll(?string $app = null, ?string $applicationSlug = null, ?bool $enabled = null, int $limit = 100, int $offset = 0): array {
-				return array_map(
-					static fn (array $flow): object => new class($flow) {
-						/**
-						 * @param array<string, mixed> $flow The flow.
-						 */
-						public function __construct(private array $flow) {
-						}
-
-						/**
-						 * @return array<string, mixed>
-						 */
-						public function jsonSerialize(): array {
-							return $this->flow;
-						}
-					},
-					array_slice($this->flows, $offset, $limit)
-				);
-			}
-
-			/**
-			 * @param array<string, mixed> $data The fields.
-			 * @param string|null          $uuid The flow to update.
+			 * @param list<string> $uuids         The named flows.
+			 * @param string|null  $configuration The configuration.
 			 *
 			 * @return array<string, mixed>
 			 */
-			public function save(array $data, ?string $uuid = null): array {
-				if (($data['name'] ?? '') === 'refused') {
-					throw new RuntimeException('published version is immutable');
+			public function export(array $uuids, ?string $configuration=null): array {
+				$this->calls[] = ['export', $configuration];
+				return ['type' => 'openregister.flows', 'flows' => array_values(array_filter(
+					$this->members,
+					static fn (array $flow): bool => ($flow['configuration'] ?? null) === $configuration
+				))];
+			}
+
+			/**
+			 * @param mixed $document The document.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function preview(mixed $document): array {
+				$this->calls[] = ['preview', $document];
+				return $this->report(document: $document, action: 'create');
+			}
+
+			/**
+			 * @param mixed $document The document.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function import(mixed $document): array {
+				$this->calls[] = ['import', $document];
+				return $this->report(document: $document, action: 'update');
+			}
+
+			/**
+			 * @param array<string, mixed> $document The document.
+			 * @param string               $action   The action every flow gets.
+			 *
+			 * @return array<string, mixed>
+			 */
+			private function report(array $document, string $action): array {
+				$flows = [];
+				foreach ($document['flows'] as $index => $flow) {
+					$flows[] = ['index' => $index, 'name' => $flow['name'], 'slug' => $flow['slug'], 'action' => $action, 'draft' => 'new', 'draftVersion' => 2];
 				}
 
-				$uuid = ($uuid ?? 'new-' . count($this->saved));
-				$this->saved[] = ['uuid' => $uuid, 'data' => $data];
-				return ['uuid' => $uuid] + $data;
+				return ['flows' => $flows, 'summary' => []];
 			}
 		};
-	}//end flowStore()
+	}//end portability()
 
 	/**
-	 * A handler on a container that answers the given flow service, or nothing.
+	 * A handler on a container that answers the given portability, or nothing.
 	 *
-	 * @param object|null $flows The flow service.
+	 * @param object|null $portability The portability double.
 	 *
 	 * @return FlowHandler
 	 */
-	private function handler(?object $flows): FlowHandler {
+	private function handler(?object $portability): FlowHandler {
 		$container = $this->createMock(ContainerInterface::class);
-		if ($flows === null) {
+		if ($portability === null) {
 			$container->method('get')->willThrowException(new RuntimeException('no openregister'));
 		} else {
-			$container->method('get')->with(FlowHandler::FLOW_SERVICE_CLASS)->willReturn($flows);
+			$container->method('get')->with(FlowHandler::PORTABILITY_CLASS)->willReturn($portability);
 		}
 
 		return new FlowHandler(container: $container);
 	}//end handler()
 
 	/**
-	 * The flows of the demo instance.
+	 * The member flows of configuration `jira`, plus one of another configuration.
 	 *
 	 * @return list<array<string, mixed>>
 	 */
-	private function storedFlows(): array {
+	private static function members(): array {
 		return [
 			[
 				'uuid' => 'f-1',
+				'slug' => 'issues-poll',
+				'app' => 'integriq',
+				'configuration' => 'jira',
 				'name' => 'Issues poll',
-				'app' => 'integriq',
-				'enabled' => true,
-				'owner' => 'admin',
-				'organisation' => 'org-1',
-				'lastRunStatus' => 'completed',
-				'trigger' => 'timer',
-				'cron' => '*/10 * * * *',
 				'nodes' => [
-					['id' => 'trigger', 'type' => 'openregister.trigger-timer', 'config' => []],
-					['id' => 'fetch', 'type' => 'integriq.source-paginate', 'config' => ['synchronization' => 'sync-uuid-1']],
-					['id' => 'map', 'type' => 'integriq.apply-mapping', 'config' => ['mapping' => 'map-uuid-1', 'source' => 'unknown-uuid']],
+					['id' => 't', 'type' => 'openregister.trigger-schedule', 'config' => []],
+					['id' => 's', 'type' => 'integriq.synchronization-run', 'config' => ['synchronization' => 'sync-uuid-1']],
+					['id' => 'm', 'type' => 'integriq.mapping', 'config' => ['mapping' => 'map-uuid-1', 'source' => 'unknown']],
 				],
-				'edges' => [['from' => 'trigger', 'to' => 'fetch'], ['from' => 'fetch', 'to' => 'map']],
+				'edges' => [],
 			],
-			[
-				'uuid' => 'f-2',
-				'name' => 'Unrelated',
-				'app' => 'integriq',
-				'nodes' => [['id' => 'fetch', 'type' => 'integriq.source-paginate', 'config' => ['synchronization' => 'other-sync']]],
-			],
+			['uuid' => 'f-2', 'slug' => 'other', 'app' => 'integriq', 'configuration' => 'github', 'name' => 'Other', 'nodes' => []],
 		];
-	}//end storedFlows()
+	}//end members()
 
 	/**
-	 * Only the flows that reference the configuration are exported, by slug, with references as slugs and no instance state.
+	 * The export asks OpenRegister for the configuration's member flows and writes node references as slugs.
 	 *
 	 * @return void
 	 */
-	public function testExportCarriesTheConfigurationsFlowsOnly(): void {
-		$exported = $this->handler(flows: $this->flowStore(flows: $this->storedFlows()))->export(
+	public function testExportCarriesTheMemberFlowsWithSlugReferences(): void {
+		$portability = $this->portability(members: self::members());
+
+		$exported = $this->handler(portability: $portability)->export(
+			configurationId: 'jira',
 			idToSlug: ['synchronization' => ['sync-uuid-1' => 'jira-issues'], 'mapping' => ['map-uuid-1' => 'jira-issue-to-case']]
 		);
 
+		$this->assertSame([['export', 'jira']], $portability->calls);
 		$this->assertSame(['issues-poll'], array_keys($exported));
-		$flow = $exported['issues-poll'];
-		$this->assertSame('jira-issues', $flow['nodes'][1]['config']['synchronization']);
-		$this->assertSame('jira-issue-to-case', $flow['nodes'][2]['config']['mapping']);
-		$this->assertSame('unknown-uuid', $flow['nodes'][2]['config']['source']);
-		foreach (['uuid', 'owner', 'organisation', 'lastRunStatus'] as $field) {
-			$this->assertArrayNotHasKey($field, $flow);
-		}
-
-		$this->assertSame('*/10 * * * *', $flow['cron']);
-	}//end testExportCarriesTheConfigurationsFlowsOnly()
+		$this->assertSame('f-1', $exported['issues-poll']['uuid']);
+		$this->assertSame('jira', $exported['issues-poll']['configuration']);
+		$this->assertSame('jira-issues', $exported['issues-poll']['nodes'][1]['config']['synchronization']);
+		$this->assertSame('jira-issue-to-case', $exported['issues-poll']['nodes'][2]['config']['mapping']);
+		$this->assertSame('unknown', $exported['issues-poll']['nodes'][2]['config']['source'], 'an unknown reference is kept');
+	}//end testExportCarriesTheMemberFlowsWithSlugReferences()
 
 	/**
-	 * A configuration referenced by slug in the flow belongs too.
-	 *
-	 * @return void
-	 */
-	public function testAFlowNamingASlugBelongs(): void {
-		$handler = $this->handler(flows: null);
-		$flow = ['nodes' => [['config' => ['synchronization' => 'jira-issues']]]];
-
-		$this->assertTrue($handler->belongsTo(flow: $flow, idToSlug: ['synchronization' => ['sync-uuid-1' => 'jira-issues']]));
-		$this->assertFalse($handler->belongsTo(flow: $flow, idToSlug: ['mapping' => ['jira-issues' => 'x']]));
-		$this->assertFalse($handler->belongsTo(flow: ['nodes' => [['config' => ['synchronization' => ['nested']]]]], idToSlug: ['synchronization' => ['a' => 'b']]));
-	}//end testAFlowNamingASlugBelongs()
-
-	/**
-	 * Export through the directory codec and import into another instance: a new flow is created disabled with ids resolved;
-	 * an existing one (same app and name) is updated in place and keeps its enabled state.
+	 * A round trip through the directory format resolves the references to the importing instance's ids and keeps slug and configuration.
 	 *
 	 * @return void
 	 */
 	public function testARoundTripThroughTheDirectoryFormat(): void {
-		$exported = $this->handler(flows: $this->flowStore(flows: $this->storedFlows()))->export(
+		$exported = $this->handler(portability: $this->portability(members: self::members()))->export(
+			configurationId: 'jira',
 			idToSlug: ['synchronization' => ['sync-uuid-1' => 'jira-issues'], 'mapping' => ['map-uuid-1' => 'jira-issue-to-case']]
 		);
 
@@ -201,40 +182,56 @@ class FlowHandlerTest extends TestCase {
 		$this->assertArrayHasKey('flows/issues-poll.json', $split['files']);
 		$joined = $codec->join(files: $split['files']);
 
-		$slugToId = ['synchronization' => ['jira-issues' => 'sync-uuid-9'], 'mapping' => ['jira-issue-to-case' => 'map-uuid-9']];
+		$target = $this->portability(members: []);
+		$report = $this->handler(portability: $target)->import(
+			definitions: $joined['components']['flows'],
+			slugToId: ['synchronization' => ['jira-issues' => 'sync-uuid-9'], 'mapping' => ['jira-issue-to-case' => 'map-uuid-9']]
+		);
 
-		$fresh = $this->flowStore(flows: []);
-		$this->assertSame(['issues-poll' => 'new-0'], $this->handler(flows: $fresh)->import(definitions: $joined['components']['flows'], slugToId: $slugToId));
-		$created = $fresh->saved[0];
-		$this->assertFalse($created['data']['enabled']);
-		$this->assertSame('sync-uuid-9', $created['data']['nodes'][1]['config']['synchronization']);
-		$this->assertSame('map-uuid-9', $created['data']['nodes'][2]['config']['mapping']);
-		$this->assertArrayNotHasKey('slug', $created['data']);
-
-		$existing = $this->flowStore(flows: [['uuid' => 'f-7', 'name' => 'ISSUES POLL', 'app' => 'integriq', 'enabled' => true]]);
-		$this->handler(flows: $existing)->import(definitions: $joined['components']['flows'], slugToId: $slugToId);
-		$this->assertSame('f-7', $existing->saved[0]['uuid']);
-		$this->assertArrayNotHasKey('enabled', $existing->saved[0]['data']);
+		[$call, $document] = $target->calls[0];
+		$this->assertSame('import', $call);
+		$sent = $document['flows'][0];
+		$this->assertArrayNotHasKey('uuid', $sent, 'the directory format leaves the uuid out, so the slug identifies the flow');
+		$this->assertSame('issues-poll', $sent['slug']);
+		$this->assertSame('jira', $sent['configuration']);
+		$this->assertSame('sync-uuid-9', $sent['nodes'][1]['config']['synchronization']);
+		$this->assertSame('map-uuid-9', $sent['nodes'][2]['config']['mapping']);
+		$this->assertSame('update', $report['issues-poll']['action']);
+		$this->assertSame(2, $report['issues-poll']['draftVersion']);
 	}//end testARoundTripThroughTheDirectoryFormat()
 
 	/**
-	 * Without OpenRegister nothing is exported, and an import that carries flows fails loudly; a refused flow names itself.
+	 * A flow from an export made before flows had a slug or a configuration takes its key and the document's configuration.
 	 *
 	 * @return void
 	 */
-	public function testWithoutTheEngineAndOnARefusal(): void {
-		$this->assertSame([], $this->handler(flows: null)->export(idToSlug: ['synchronization' => ['a' => 'b']]));
-		$this->assertSame([], $this->handler(flows: null)->import(definitions: [], slugToId: []));
+	public function testAnOlderExportTakesItsKeyAsSlugAndTheDocumentsConfiguration(): void {
+		$target = $this->portability(members: []);
 
-		try {
-			$this->handler(flows: null)->import(definitions: ['x' => ['name' => 'x']], slugToId: []);
-			$this->fail('An import with flows needs the engine.');
-		} catch (InvalidArgumentException $exception) {
-			$this->assertStringContainsString('flow engine is not available', $exception->getMessage());
-		}
+		$preview = $this->handler(portability: $target)->preview(
+			definitions: ['issues-poll' => ['name' => 'Issues poll', 'nodes' => []]],
+			slugToId: [],
+			configuration: 'jira'
+		);
+
+		$sent = $target->calls[0][1]['flows'][0];
+		$this->assertSame('issues-poll', $sent['slug']);
+		$this->assertSame('jira', $sent['configuration']);
+		$this->assertSame('create', $preview['issues-poll']['action']);
+	}//end testAnOlderExportTakesItsKeyAsSlugAndTheDocumentsConfiguration()
+
+	/**
+	 * Without OpenRegister nothing is exported or previewed, and an import that carries flows fails loudly.
+	 *
+	 * @return void
+	 */
+	public function testWithoutTheEngine(): void {
+		$this->assertSame([], $this->handler(portability: null)->export(configurationId: 'jira', idToSlug: []));
+		$this->assertSame([], $this->handler(portability: null)->preview(definitions: ['x' => ['name' => 'x']], slugToId: []));
+		$this->assertSame([], $this->handler(portability: null)->import(definitions: [], slugToId: []));
 
 		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('Flow "refused" could not be imported: published version is immutable');
-		$this->handler(flows: $this->flowStore(flows: []))->import(definitions: ['refused' => ['name' => 'refused']], slugToId: []);
-	}//end testWithoutTheEngineAndOnARefusal()
+		$this->expectExceptionMessage('flow engine is not available');
+		$this->handler(portability: null)->import(definitions: ['x' => ['name' => 'x']], slugToId: []);
+	}//end testWithoutTheEngine()
 }//end class

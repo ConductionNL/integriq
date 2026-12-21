@@ -293,4 +293,32 @@ class ConfigurationImportPreviewServiceTest extends TestCase {
 		$this->assertContains('username', $entry['fields']);
 		$this->assertContains('password', $entry['fields']);
 	}//end testCredentialsNeedingReentryFlagsStrippedSources()
+
+	/**
+	 * The document's flows are previewed through the flow handler with the target's slug maps and the document's configuration.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-the-import-preview-shows-what-happens-to-each-flow
+	 */
+	public function testFlowsArePreviewedThroughTheFlowHandler(): void {
+		$this->seedTargetEnvironment(['synchronization' => ['jira-issues' => 'sync-uuid-9']]);
+		$flows = $this->createMock(\OCA\Integriq\Service\ConfigurationHandlers\FlowHandler::class);
+		$flows->expects($this->once())->method('preview')
+			->with(
+				['issues-poll' => ['name' => 'Issues poll']],
+				$this->callback(static fn (array $maps): bool => ($maps['synchronization']['jira-issues'] ?? null) === 'sync-uuid-9'),
+				'jira'
+			)
+			->willReturn(['issues-poll' => ['action' => 'update', 'draft' => 'new', 'draftVersion' => 2]]);
+
+		$result = (new ConfigurationImportPreviewService($this->orObjectService, $flows))->preview([
+			'components' => [
+				'synchronizations' => ['jira-issues' => ['slug' => 'jira-issues', 'configurations' => ['jira']]],
+				'flows' => ['issues-poll' => ['name' => 'Issues poll']],
+			],
+		]);
+
+		$this->assertSame('new', $result['flows']['issues-poll']['draft']);
+	}//end testFlowsArePreviewedThroughTheFlowHandler()
 }//end class
