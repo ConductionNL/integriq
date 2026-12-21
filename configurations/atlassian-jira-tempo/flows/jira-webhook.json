@@ -203,7 +203,8 @@
                 "wait": true
             },
             "id": "relations",
-            "type": "openregister.sub-flow"
+            "type": "openregister.sub-flow",
+            "exit": true
         },
         {
             "config": {
@@ -276,7 +277,8 @@
                 "schema": "case"
             },
             "id": "deleted-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "jira-webhook",

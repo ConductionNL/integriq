@@ -267,7 +267,8 @@
                 "schema": "lead"
             },
             "id": "lead-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         },
         {
             "config": {
@@ -313,7 +314,8 @@
                 "schema": "ticket"
             },
             "id": "ticket-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "crm-issue-upsert",

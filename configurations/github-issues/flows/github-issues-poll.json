@@ -120,7 +120,8 @@
                 "wait": true
             },
             "id": "inbound",
-            "type": "openregister.sub-flow"
+            "type": "openregister.sub-flow",
+            "exit": true
         }
     ],
     "slug": "github-issues-poll",

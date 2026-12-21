@@ -123,7 +123,8 @@
                 "wait": true
             },
             "id": "leave",
-            "type": "openregister.sub-flow"
+            "type": "openregister.sub-flow",
+            "exit": true
         }
     ],
     "slug": "tempo-webhook",

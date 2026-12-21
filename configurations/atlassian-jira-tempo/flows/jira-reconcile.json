@@ -220,7 +220,8 @@
                 "schema": "case"
             },
             "id": "mark",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "jira-reconcile",

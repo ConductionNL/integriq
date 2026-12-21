@@ -142,7 +142,8 @@
                 "visibility": "internal"
             },
             "id": "note-embedded",
-            "type": "openregister.object-note"
+            "type": "openregister.object-note",
+            "exit": true
         },
         {
             "config": {
@@ -201,7 +202,8 @@
                 "visibility": "internal"
             },
             "id": "note-fetched",
-            "type": "openregister.object-note"
+            "type": "openregister.object-note",
+            "exit": true
         },
         {
             "config": {
@@ -263,7 +265,8 @@
                 "uuid": "{{facts.caseUuid}}"
             },
             "id": "follow",
-            "type": "openregister.object-follow"
+            "type": "openregister.object-follow",
+            "exit": true
         }
     ],
     "slug": "jira-issue-children",

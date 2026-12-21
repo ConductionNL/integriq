@@ -164,7 +164,8 @@
                 "wait": true
             },
             "id": "inbound",
-            "type": "openregister.sub-flow"
+            "type": "openregister.sub-flow",
+            "exit": true
         },
         {
             "config": {
@@ -268,7 +269,8 @@
                 "visibility": "internal"
             },
             "id": "note",
-            "type": "openregister.object-note"
+            "type": "openregister.object-note",
+            "exit": true
         }
     ],
     "slug": "github-webhook",

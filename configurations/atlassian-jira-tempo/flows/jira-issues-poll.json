@@ -237,7 +237,8 @@
                 "operation": "set"
             },
             "id": "polled",
-            "type": "openregister.flow-state"
+            "type": "openregister.flow-state",
+            "exit": true
         }
     ],
     "slug": "jira-issues-poll",

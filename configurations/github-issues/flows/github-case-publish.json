@@ -308,7 +308,8 @@
                 "schema": "case"
             },
             "id": "review-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         },
         {
             "config": {
@@ -394,7 +395,8 @@
                 "targetIdPosition": "outcome.reference"
             },
             "id": "commit",
-            "type": "openconnector.contract-commit"
+            "type": "openconnector.contract-commit",
+            "exit": true
         },
         {
             "config": {
@@ -480,7 +482,8 @@
                 "targetIdPosition": "outcome.reference"
             },
             "id": "approved-commit",
-            "type": "openconnector.contract-commit"
+            "type": "openconnector.contract-commit",
+            "exit": true
         }
     ],
     "slug": "github-case-publish",

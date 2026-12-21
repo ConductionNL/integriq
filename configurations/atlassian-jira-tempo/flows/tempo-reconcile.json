@@ -223,7 +223,8 @@
                 "schema": "timeEntry"
             },
             "id": "status-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "tempo-reconcile",

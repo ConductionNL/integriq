@@ -238,7 +238,8 @@
                 "schema": "leaveRequest"
             },
             "id": "request-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "tempo-leave",

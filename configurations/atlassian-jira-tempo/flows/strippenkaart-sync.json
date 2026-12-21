@@ -252,7 +252,8 @@
                 "schema": "retainerPool"
             },
             "id": "pool-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         },
         {
             "config": {
@@ -280,7 +281,8 @@
                 "schema": "retainerDrawdown"
             },
             "id": "drawdown-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "strippenkaart-sync",

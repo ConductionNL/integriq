@@ -190,7 +190,8 @@
                 "targetIdPosition": "written.uuid"
             },
             "id": "commit",
-            "type": "openconnector.contract-commit"
+            "type": "openconnector.contract-commit",
+            "exit": true
         }
     ],
     "slug": "tempo-worklog-upsert",
