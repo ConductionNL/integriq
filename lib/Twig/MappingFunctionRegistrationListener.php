@@ -14,6 +14,11 @@
  *   and its file reads
  * - `lookup` / `lookupAll`: the administered lookup allowlist
  *
+ * The pure functions `convertFormat`, `textChunks`, `splitQuantity`, `sortBy`
+ * and `dedupeConsecutive` (MappingTransformRuntime) are contributed here too:
+ * they are integriq's sync helpers and need no service, so they are registered
+ * even when the service-backed runtime cannot be built.
+ *
  * Importing those into OpenRegister would invert the dependency: OpenRegister is
  * the foundation app and must load on an instance where Integriq is absent.
  * So the engine stays there and these are contributed, exactly as
@@ -96,6 +101,10 @@ class MappingFunctionRegistrationListener implements IEventListener {
 			return;
 		}
 
+		foreach (self::transformFunctions() as $function) {
+			$event->registerFunction($function);
+		}
+
 		try {
 			$factory = new MappingRuntimeFactory(container: $this->container);
 			$lookup  = $factory->lookup();
@@ -118,4 +127,21 @@ class MappingFunctionRegistrationListener implements IEventListener {
 		);
 
 	}//end handle()
+
+	/**
+	 * The pure transformation functions, bound to one MappingTransformRuntime.
+	 *
+	 * @return list<TwigFunction> The functions.
+	 *
+	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-split-text-and-quantities-req-fss-003
+	 */
+	public static function transformFunctions(): array {
+		$runtime   = new MappingTransformRuntime();
+		$functions = [];
+		foreach (MappingTransformRuntime::FUNCTIONS as $name) {
+			$functions[] = new TwigFunction(name: $name, callable: [$runtime, $name]);
+		}
+
+		return $functions;
+	}//end transformFunctions()
 }//end class

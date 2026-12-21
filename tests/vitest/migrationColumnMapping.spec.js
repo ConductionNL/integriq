@@ -277,6 +277,154 @@ describe('the column mapping editor on the Migrations index', () => {
 	})
 })
 
+describe('the column mapping editor, typed in by hand', () => {
+	beforeEach(() => {
+		get.mockReset()
+		post.mockReset()
+		put.mockReset()
+		get.mockImplementation(answerGet)
+	})
+
+	/**
+	 * Emit a value from the stub with this label.
+	 *
+	 * @param {object} wrapper The editor.
+	 * @param {string} name NcTextField or NcSelect.
+	 * @param {string} label The label or input label.
+	 * @param {unknown} value The value.
+	 * @param {number} nth Which of several with that label.
+	 */
+	async function enter(wrapper, name, label, value, nth = 0) {
+		wrapper
+			.findAllComponents({ name })
+			.filter((c) => (c.props('label') || c.props('inputLabel')) === label)
+			[nth].vm.$emit('update:modelValue', value)
+		await flushPromises()
+	}
+
+	it('keeps every value typed in the form', async () => {
+		const wrapper = await mountEditor(vi.fn())
+
+		await enter(wrapper, 'NcTextField', 'Name', 'Tweede levering')
+		await enter(wrapper, 'NcTextField', 'Record kind', 'zaak')
+		await enter(wrapper, 'NcTextField', 'Identifier column', 'nummer')
+		await enter(wrapper, 'NcTextField', 'Column in the file', 'woonplaats', 2)
+		await enter(wrapper, 'NcTextField', 'Field it fills', 'town', 2)
+
+		expect(wrapper.vm.draft).toMatchObject({
+			name: 'Tweede levering',
+			kind: 'zaak',
+			identifierColumn: 'nummer',
+		})
+		expect(wrapper.vm.draft.rows[2]).toEqual({
+			column: 'woonplaats',
+			target: 'town',
+		})
+	})
+
+	it('starts a new mapping from a preset, keeping the picked target schema', async () => {
+		const preset = {
+			id: 'redmine-issues',
+			sourceSystem: 'Redmine',
+			mapping: { name: 'Redmine issues', columns: { subject: 'title' } },
+		}
+		get.mockImplementation((url) =>
+			url.endsWith('/column-mapping/presets')
+				? Promise.resolve({ data: { results: [preset, { id: 'bare' }] } })
+				: answerGet(url),
+		)
+		const wrapper = mount(ColumnMappingEditorModal, {
+			props: { show: true, confirm: vi.fn(), close: vi.fn() },
+		})
+		await flushPromises()
+		expect(wrapper.vm.presetOptions.map((option) => option.label)).toEqual([
+			'Redmine',
+			'bare',
+		])
+		wrapper.vm.draft.targetSchema = 'case'
+
+		await enter(wrapper, 'NcSelect', 'Start from a preset', null)
+		expect(wrapper.vm.draft.name).toBe('')
+
+		await enter(
+			wrapper,
+			'NcSelect',
+			'Start from a preset',
+			wrapper.vm.presetOptions[0],
+		)
+		expect(wrapper.vm.draft).toMatchObject({
+			name: 'Redmine issues',
+			id: null,
+			version: 0,
+			targetSchema: 'case',
+		})
+		expect(wrapper.vm.draft.rows[0]).toEqual({
+			column: 'subject',
+			target: 'title',
+		})
+	})
+
+	it('offers no preset when editing a saved mapping', async () => {
+		get.mockImplementation((url) =>
+			url.endsWith('/column-mapping/presets')
+				? Promise.resolve({ data: { results: [{ id: 'bare' }] } })
+				: answerGet(url),
+		)
+		const wrapper = await mountEditor(vi.fn())
+		expect(wrapper.find('[data-testid="migration-preset"]').exists()).toBe(false)
+	})
+
+	it('adds and removes rows, and never leaves the table without one', async () => {
+		const wrapper = await mountEditor(vi.fn())
+		const rows = () => wrapper.findAll('[data-testid="migration-column-row"]')
+		const removeButtons = () =>
+			rows().map((row) => row.findComponent({ name: 'NcButton' }))
+
+		await wrapper
+			.findAllComponents({ name: 'NcButton' })
+			.find((b) => b.props('variant') === 'secondary')
+			.trigger('click')
+		expect(rows()).toHaveLength(4)
+
+		for (let i = 0; i < 4; i++) {
+			await removeButtons()[0].trigger('click')
+		}
+		expect(rows()).toHaveLength(1)
+		expect(wrapper.vm.draft.rows).toEqual([{ column: '', target: '' }])
+	})
+
+	it('closes on Cancel, but not while saving', async () => {
+		const close = vi.fn()
+		const wrapper = mount(ColumnMappingEditorModal, {
+			props: { show: true, item: STORED, confirm: vi.fn(), close },
+		})
+		await flushPromises()
+		const cancel = wrapper
+			.findAllComponents({ name: 'NcButton' })
+			.find((b) => b.text() === 'Cancel')
+
+		wrapper.vm.saving = true
+		await cancel.trigger('click')
+		expect(close).not.toHaveBeenCalled()
+		wrapper.vm.saving = false
+		await cancel.trigger('click')
+		expect(close).toHaveBeenCalledTimes(1)
+	})
+
+	it('opens a new mapping empty, and with no presets or schemas when they cannot be read', async () => {
+		get.mockRejectedValue(new Error('down'))
+		const wrapper = mount(ColumnMappingEditorModal, {
+			props: { show: true, confirm: vi.fn(), close: vi.fn() },
+		})
+		await flushPromises()
+
+		expect(wrapper.vm.dialogTitle).toBe('New column mapping')
+		expect(wrapper.vm.presets).toEqual([])
+		expect(wrapper.vm.schemas).toEqual([])
+		expect(wrapper.vm.loadingSchemas).toBe(false)
+	})
+})
+
 describe('the migration test run panel', () => {
 	beforeEach(() => {
 		get.mockReset()
@@ -319,5 +467,71 @@ describe('the migration test run panel', () => {
 			.text()
 		expect(result).toContain('2')
 		expect(result).toContain('incomplete')
+	})
+
+	it('runs a non-file source through the source typed in the form, and says why a run failed', async () => {
+		post.mockRejectedValueOnce({
+			response: { data: { error: 'No Redmine key.' } },
+		})
+		const wrapper = mount(MigrationTestRunPanel)
+		await flushPromises()
+		const pick = (name, label, value) =>
+			wrapper
+				.findAllComponents({ name })
+				.find((c) => (c.props('label') || c.props('inputLabel')) === label)
+				.vm.$emit('update:modelValue', value)
+
+		pick('NcSelect', 'Migrate from', wrapper.vm.sourceOptions[1])
+		await flushPromises()
+		expect(wrapper.find('[data-testid="migration-file-path"]').exists()).toBe(
+			false,
+		)
+		pick(
+			'NcTextField',
+			'Source to read (leave empty for the default)',
+			'redmine-prod',
+		)
+		await flushPromises()
+		await wrapper.find('[data-testid="migration-preview"]').trigger('click')
+		await flushPromises()
+
+		expect(post.mock.calls[0][1]).toMatchObject({
+			source: 'redmine',
+			config: { source: 'redmine-prod' },
+		})
+		expect(wrapper.text()).toContain('No Redmine key.')
+		expect(wrapper.vm.previewing).toBe(false)
+
+		post.mockRejectedValueOnce(new Error('down'))
+		await wrapper.vm.runPreview()
+		expect(wrapper.vm.previewError).toBe('The test run failed.')
+	})
+
+	it('picks the file and the saved mapping through the form', async () => {
+		const wrapper = mount(MigrationTestRunPanel)
+		await flushPromises()
+		const pick = (name, label, value) =>
+			wrapper
+				.findAllComponents({ name })
+				.find((c) => (c.props('label') || c.props('inputLabel')) === label)
+				.vm.$emit('update:modelValue', value)
+
+		pick('NcSelect', 'Migrate from', wrapper.vm.sourceOptions[0])
+		await flushPromises()
+		pick('NcSelect', 'Saved mapping', wrapper.vm.storedOptions[0])
+		pick('NcTextField', 'Path of the delivered file in your Files', 'a.csv')
+		await flushPromises()
+
+		expect(wrapper.vm.selectedStored).toEqual(wrapper.vm.storedOptions[0])
+		expect(wrapper.vm.filePath).toBe('a.csv')
+	})
+
+	it('offers no sources or saved mappings when they cannot be read', async () => {
+		get.mockRejectedValue(new Error('down'))
+		const wrapper = mount(MigrationTestRunPanel)
+		await flushPromises()
+
+		expect(wrapper.vm.sourceOptions).toEqual([])
+		expect(wrapper.vm.storedOptions).toEqual([])
 	})
 })

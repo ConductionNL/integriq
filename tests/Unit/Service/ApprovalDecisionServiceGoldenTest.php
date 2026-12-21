@@ -220,6 +220,21 @@ class ApprovalDecisionServiceGoldenTest extends TestCase {
 				],
 				[422, ['data' => 'not-an-array', '_approval' => ['id' => 'done-1', 'status' => 'approved', 'resumedAt' => 'at-1']]],
 			],
+			// A rule of the resumed chain throws: EndpointService answers the
+			// rule pipeline's 500 (REQ-RULE-001), the approver gets that same
+			// answer and the request records resumeResult 'error'.
+			'endpoint-resumed-chain-threw' => [
+				['endpointId' => 'ep-6', 'snapshot' => $snapshot, 'resumeOrder' => '20'],
+				['resumedStatus' => 500, 'resumedBody' => ['error' => 'Rule processing failed']],
+				[
+					['endpoints.getEndpointById', 'ep-6'],
+					['approvals.rehydrateFlowToken', $snapshot],
+					['approvals.rehydrateTraceContext', $snapshot],
+					['endpoints.resumeFromApproval', 'ep-6', true, 20, 'zaken/1', null],
+					['approvals.completeApproval', 'req-1', 'alice', 'error', 'ok'],
+				],
+				[500, ['error' => 'Rule processing failed', '_approval' => ['id' => 'done-1', 'status' => 'approved', 'resumedAt' => 'at-1']]],
+			],
 			'endpoint-resumed-299' => [
 				['endpointId' => 'ep-3'],
 				['resumedStatus' => 299],

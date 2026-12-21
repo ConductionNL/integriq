@@ -306,6 +306,24 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 			}
 		}
 
+		// OpenRegister's note writer and its value objects (copied from openregister
+		// 441133f13); the issue-tracker sync files a GitHub comment as a case note.
+		if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Notes\\NoteWriterInterface') === false) {
+			foreach (['NoteDraft', 'NoteAuthor', 'NoteEdit'] as $noteValue) {
+				if (class_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Value\\' . $noteValue) === false) {
+					require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Value/' . $noteValue . '.php';
+				}
+			}
+
+			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Notes/NoteWriterInterface.php';
+		}
+
+		// OpenRegister's actor-forwarded run (copied from openregister cbcab7cd4); the
+		// issue-tracker write-back job runs its deferred entries through it.
+		if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\Core\\ActorForwardedRunInterface') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/Core/ActorForwardedRunInterface.php';
+		}
+
 		// OpenRegister main's PermissionHandler::hasPermission() takes one
 		// PermissionAsk; DsoAccountRights builds it when the handler asks for it.
 		if (class_exists('OCA\\OpenRegister\\Service\\Object\\PermissionAsk') === false) {
@@ -329,11 +347,18 @@ if ($autoloader instanceof \Composer\Autoload\ClassLoader) {
 
 		// A stub file that nothing requires is a stub that does not exist.
 		// `SynchronizationContractService::persist()` calls
-		// `SystemOperationContext::run()` unguarded, so without this line three
+		// `(new SystemOperationContext())->run()` unguarded, so without this line three
 		// tests error with `Class not found` — pointing at production code and
 		// naming nothing about a missing stub.
 		if (class_exists('OCA\\OpenRegister\\Service\\SystemOperationContext') === false) {
 			require_once $stubsDir . '/OCA/OpenRegister/Service/SystemOperationContext.php';
+		}
+
+		// The scope contract OpenRegister publishes since it dropped the static
+		// API. The class stub above stays the pre-contract shape, so both of
+		// SystemWrite's paths are exercised.
+		if (interface_exists('OCA\\OpenRegister\\Kernel\\Contracts\\SystemOperationContextInterface') === false) {
+			require_once $stubsDir . '/OCA/OpenRegister/Kernel/Contracts/SystemOperationContextInterface.php';
 		}
 
 		// gate 23: integriq's inbound credential checks run in OpenRegister's

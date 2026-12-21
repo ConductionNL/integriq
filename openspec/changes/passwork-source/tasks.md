@@ -13,8 +13,9 @@
 - [x] 2.1 `withholdBodies` and `passHeaders` in `connections.schema.json`, `ConnectionDeclarationValidator` and the connection row. Verify: validator PHPUnit, including the refused `Authorization`.
   - The connection row needs no change: the sync stores the whole entry as `declaration` (`ConnectionRegistryService`), so both fields reach the row as declared. Header names are RFC 9110 tokens; `Authorization`, `Proxy-Authorization`, `Cookie` and `Host` are refused in any letter case.
 - [x] 2.1b The matching hydra D2 contract PR (split out of 2.1: the hydra connection-registry design names the declaration fields). ConductionNL/hydra#837.
-- [ ] 2.1c After this change's PR merges: copy `lib/Settings/connections.schema.json` into ConductionNL/.github `hydra-gates/scripts/schemas/connections.schema.json` with the merge commit in its `$comment` and in `SOURCE_COMMIT` of `check_connections_declaration.js`; until then the connections-declaration gate refuses a file that uses `withholdBodies` or `passHeaders`.
+- [x] 2.1c After this change's PR merges: copy `lib/Settings/connections.schema.json` into ConductionNL/.github `hydra-gates/scripts/schemas/connections.schema.json` with the merge commit in its `$comment` and in `SOURCE_COMMIT` of `check_connections_declaration.js`; until then the connections-declaration gate refuses a file that uses `withholdBodies` or `passHeaders`.
   - Open as ConductionNL/.github#1058 (15 Dec 2026: its vendored schema equals main's `lib/Settings/connections.schema.json` apart from `$comment`, checks green, waiting on the merge).
+  - ConductionNL/.github#1058 merged (merge commit e57bb86d); checked 19 Dec 2026 that the vendored schema equals main's `lib/Settings/connections.schema.json` apart from `$comment`, so this is ticked.
 - [x] 2.2 `headers` on `ConnectionCallRequestedEvent`, filtering in the listener, and a forced `withholdBodies` in both the listener and the health probe. Verify: listener PHPUnit for both REQ-CONN-010 scenarios.
   - Filtering and the forced option sit in `ConnectionCallService::call()` (the listener's service), with `PassHeaderRules::passed()`; `tests/Unit/Service/ConnectionCallDeclarationTest.php`. The health probe needed no change: it runs through `SourceTestService` with `persistLog: false`, so it writes no call log for any connection.
 
@@ -32,4 +33,4 @@
 - [x] 4.1 Strings in every shipped locale. Verify: the l10n check.
   - Checked 15 Dec 2026: the change adds no user-visible string. No `t()`/`n()` call in `src/` and no `$l->t()` in `lib/` names Passwork; the seeded `passwork` source's name and description are object data, not schema strings. `npm run test:l10n`, `check:schema-l10n` (0 uncovered), `check:backend-l10n` and `check:l10n-js` are green on main.
 - [ ] 4.2 Archive the change. Verify: `openspec validate passwork-source --strict`.
-  - Waits on 1.2 (external) and 2.1c (.github#1058); never archived with open tasks.
+  - Waits on 1.2 (external; 2.1c is done); never archived with open tasks.

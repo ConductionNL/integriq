@@ -338,6 +338,7 @@ the same grant as the hit.
 - GIVEN a chat whose neighbouring messages include a member-added event and a deleted message
 - WHEN the hit is fetched
 - THEN neither appears in `messages`: system messages and deleted messages are never part of a thread
+- @e2e exclude covered by `tests/Unit/Service/Adapter/Microsoft365AdapterThreadTest.php::testSystemAndDeletedMessagesAreDropped` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an oversized context is refused
 - GIVEN a fetch with context 100
@@ -364,8 +365,10 @@ through Talk that the person is still a participant, and SHALL answer
 - GIVEN a Talk hit in a conversation the officer has since left
 - WHEN she fetches it
 - THEN the answer is `not-a-participant` and carries no messages
+- @e2e exclude covered by `tests/Unit/Service/Chat/TalkMessageSourceInstalledTest.php::testAPersonWhoLeftIsRefusedBeforeAnyMessageIsRead` (phpunit); answer not-a-participant, no comment is read
 
 #### Scenario: Talk is not installed
 - GIVEN Talk not installed
 - WHEN dossiq searches both platforms
 - THEN the Talk part answers the notice `talk-not-installed` and no hits, and the Teams hits come back unaffected
+- @e2e exclude covered by `tests/Unit/Service/Chat/TalkMessageSourceTest.php::testTalkAbsentGivesANotice` (phpunit); notice talk-not-installed, no Talk hits, the Teams hits come back unchanged

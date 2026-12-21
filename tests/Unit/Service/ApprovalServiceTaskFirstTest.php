@@ -233,6 +233,8 @@ class ApprovalServiceTaskFirstTest extends TestCase {
 	/**
 	 * The mirror's title and description go through the translator.
 	 *
+	 * @spec openspec/specs/hitl-on-shared-tasks/spec.md#scenario-a-dutch-instance-sees-a-dutch-mirror
+	 *
 	 * @return void
 	 */
 	public function testTheMirrorTextIsTranslated(): void {

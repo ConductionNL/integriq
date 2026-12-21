@@ -1,0 +1,91 @@
+<?php
+
+/**
+ * Writes one deferred case change back to its issue with the configured GitHub App.
+ *
+ * @category Service
+ * @package  OCA\Integriq\Service\IssueTrackerSync
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-License-Identifier: EUPL-1.2
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ *
+ * @link https://www.integriq.nl
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Service\IssueTrackerSync;
+
+use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
+
+/**
+ * Reads the configuration when the deferred job runs, so a repository taken out of scope or a
+ * dry run switched on in the meantime is honoured, then hands the change to OutboundIssueSync.
+ *
+ * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+ */
+final class IssueWriteBackRunner {
+	/**
+	 * Constructor.
+	 *
+	 * @param IssueSyncSettings    $settings The stored configuration.
+	 * @param GitHubAdapterFactory $adapters Builds the adapter for the App credential.
+	 * @param OutboundIssueSync    $outbound The writer.
+	 * @param IssueNoteComment     $comments Turns a deferred note into its comment.
+	 */
+	public function __construct(
+		private readonly IssueSyncSettings $settings,
+		private readonly GitHubAdapterFactory $adapters,
+		private readonly OutboundIssueSync $outbound,
+		private readonly IssueNoteComment $comments,
+	) {
+	}//end __construct()
+
+	/**
+	 * Write one deferred entry: a field change (CaseChangeDetector) or a note (caseId, noteId).
+	 *
+	 * @param array<string, mixed> $change The entry.
+	 * @param ClientInterface|null $http   The HTTP client; null for a new Guzzle client.
+	 *
+	 * @return array<string, mixed> The fields sent or planned, or `comment` for a posted note; empty when nothing was written.
+	 *
+	 * @throws RequestBudgetPaused When the request budget is under its floor.
+	 *
+	 * @spec openspec/changes/archive/2026-12-20-issue-tracker-sync/specs/issue-tracker-sync/spec.md#requirement-case-changes-write-back-to-the-issue-req-its-005
+	 */
+	public function run(array $change, ?ClientInterface $http=null): array {
+		$target = $this->adapters->targetFor(config: $this->settings->current(), http: ($http ?? new Client(['timeout' => 30])));
+		if ($target === null) {
+			return [];
+		}
+
+		if (isset($change['noteId']) === true) {
+			return $this->postNote(target: $target, entry: $change);
+		}
+
+		return $this->outbound->writeBack(target: $target, change: $change);
+	}//end run()
+
+	/**
+	 * Post a deferred note as a comment.
+	 *
+	 * @param OutboundTarget       $target The tracker adapter and the sync configuration.
+	 * @param array<string, mixed> $entry  The case and the note.
+	 *
+	 * @return array<string, mixed> `comment` with the body when posted or planned, else empty.
+	 */
+	private function postNote(OutboundTarget $target, array $entry): array {
+		$note    = ['caseId' => (string) ($entry['caseId'] ?? ''), 'noteId' => (string) $entry['noteId']];
+		$comment = $this->comments->commentFor(config: $target->config, entry: $note);
+		if ($comment === null || $this->outbound->postComment(target: $target, comment: $comment) === false) {
+			return [];
+		}
+
+		return ['comment' => $comment['body']];
+	}//end postNote()
+}//end class

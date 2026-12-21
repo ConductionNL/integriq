@@ -29,11 +29,13 @@ persisted decrypted.
 - GIVEN a KISS source with `configuration.provider: log` (or absent)
 - WHEN `listKlantcontacten()` is called
 - THEN an empty page (`items: [], nextCursor: null`) SHALL be returned with no outbound HTTP call and no credential read
+- @e2e exclude covered by `tests/Unit/Service/Kiss/LogKlantinteractiesProviderTest.php::testListReturnsEmptyPage` (phpunit); the log provider answers items [] and nextCursor null and is built with no collaborators, so it holds no HTTP client or credential store
 
 #### Scenario: the REST provider sends the expected auth header and expansion params
 - GIVEN a KISS source with `configuration.provider: rest` and a valid `encryptedToken`
 - WHEN a klantcontacten list call is dispatched
 - THEN the request SHALL carry `Authorization: Token <decrypted-token>` and query params `expand=betrokkenen,onderwerpobjecten`, `sorteer=registratiedatum`
+- @e2e exclude covered by `tests/Unit/Service/Kiss/KlantinteractiesClientTest.php::testListRequestsExpandSortAndPageSize` (phpunit); the list GET carries Authorization Token <token>, expand=betrokkenen,onderwerpobjecten and sorteer=registratiedatum
 
 ### Requirement: Pull sync of klantcontacten with a persisted cursor (REQ-002)
 
@@ -62,11 +64,13 @@ log an error.
 - THEN the failing record SHALL be logged and skipped
 - AND every other record in the page SHALL still be processed
 - AND the cursor SHALL still advance to the page's maximum `registratiedatum`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testPullSourceIsolatesOneFailingRecord` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unconfigured KISS bridge no-ops cleanly
 - GIVEN no active KISS source is configured
 - WHEN `KissPullJob` runs
 - THEN it SHALL complete with 0 records processed, no thrown exception, and no error-level log entry
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testPullAllWithNoSourceIsCleanNoOp` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Mapping onderwerpobjecten to a case reference (REQ-003)
 
@@ -86,22 +90,26 @@ never be persisted.
 - GIVEN a klantcontact whose onderwerpobjecten include one with `codeObjecttype: "zaak"` and `objectId: "<uuid>"`
 - WHEN the record is persisted
 - THEN `caseReference` SHALL equal that `objectId` and `caseObjectType` SHALL equal `"zaak"`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testMapsValidZaakOnderwerpobjectToCaseReference` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a missing onderwerpobject leaves the case reference null
 - GIVEN a klantcontact with no onderwerpobjecten
 - WHEN the record is persisted
 - THEN `caseReference` and `caseObjectType` SHALL both be `null`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testMissingOnderwerpobjectenMapsToNullCaseReference` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a foreign onderwerpobject is not misattributed as a case
 - GIVEN a klantcontact whose only onderwerpobject has `codeObjecttype: "partij"`
 - WHEN the record is persisted
 - THEN `caseReference` and `caseObjectType` SHALL both be `null`
 - AND the raw onderwerpobjecten array SHALL still be preserved on the record
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testForeignOnderwerpobjectIsNotMappedAsCase` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a raw BSN is never stored
 - GIVEN a klantcontact whose betrokkenen include a `partijIdentificator` with `codeSoortObjectId: "bsn"` and a raw BSN value
 - WHEN the record is persisted
 - THEN the stored `objectId` SHALL be the SHA-256 hash of the raw value, never the raw value itself
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testRawBsnInBetrokkenenIsHashedBeforeStorage` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Push endpoint registering a klantcontact and linking a case (REQ-004)
 
@@ -121,23 +129,27 @@ other provider failure MUST return HTTP 502 with a secret-free message.
 - WHEN `POST /api/kiss/klantcontacten` is called with `{onderwerp, kanaal, caseReference: "<case-uuid>"}`
 - THEN the provider's `createKlantcontact` SHALL be called, followed by `linkOnderwerpobject` with that case reference
 - AND the response SHALL be `{id: "<kiss-id>", localUuid: "<local-uuid>"}`
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testPushWithCaseReferenceCreatesAndLinks` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a push without a case reference never calls the linking method
 - GIVEN an authenticated caller and an active KISS source
 - WHEN `POST /api/kiss/klantcontacten` is called without `caseReference`
 - THEN the klantcontact SHALL still be created
 - AND `linkOnderwerpobject` SHALL NOT be called
+- @e2e exclude covered by `tests/Unit/Service/KissSyncServiceTest.php::testPushWithoutCaseReferenceSkipsLinking` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unconfigured KISS bridge reports 503 cleanly
 - GIVEN no active KISS source is configured
 - WHEN `POST /api/kiss/klantcontacten` is called with valid required fields
 - THEN the response SHALL be HTTP 503 with `error: "not_configured"` — never a 500 crash
+- @e2e exclude covered by `tests/Unit/Controller/KissControllerTest.php::testCreateKlantcontactReportsNotConfiguredCleanly` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: missing required fields are rejected before any provider call
 - GIVEN an authenticated caller
 - WHEN `POST /api/kiss/klantcontacten` is called without `onderwerp` or `kanaal`
 - THEN the response SHALL be HTTP 400 with `error: "missing_fields"`
 - AND no provider call SHALL be made
+- @e2e exclude covered by `tests/Unit/Controller/KissControllerTest.php::testCreateKlantcontactRequiresOnderwerpAndKanaal` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A telephony provider seam with a verified webhook (REQ-005)
 
@@ -152,11 +164,13 @@ apiKey mechanism, answer 401 without processing on failure, and treat
 - GIVEN a CTI source with a consumer apiKey
 - WHEN a request arrives without a valid key
 - THEN the endpoint answers 401 and no event is dispatched
+- @e2e exclude covered by `tests/Unit/Controller/CtiControllerTest.php::testFailedVerificationIsUnauthorised` (phpunit); a request that fails key verification answers 401 and handle() (the only dispatch path) is never called; CtiPlaceholderSecretTest::testARealSecretAdmitsOnlyItsKey pins that a missing or wrong x-api-key fails verification for every provider
 
 #### Scenario: A repeated event is processed once
 - GIVEN a `ringing` event for `callId = 42` already processed
 - WHEN the same event arrives again
 - THEN no second `CallEvent` is dispatched
+- @e2e exclude covered by `tests/Unit/Service/Kiss/CtiEventIntakeTest.php::testARetryDoesNotPopThePanelTwice` and `tests/Unit/Service/Kiss/CallEventDeduplicatorTest.php::testARepeatedEventIsNotClaimedTwice` (phpunit); the retry dispatches nothing; one CallEvent in total
 
 ### Requirement: A call carries its caller context as a typed event (REQ-006)
 
@@ -176,6 +190,7 @@ number MUST still dispatch with `caller = null`.
 - GIVEN no `partij` matches the number
 - WHEN a `ringing` event arrives
 - THEN a `CallEvent` with `caller = null` is dispatched
+- @e2e exclude covered by `tests/Unit/Event/CallEventTest.php::testAnUnknownNumberStillRings` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A contact moment is written only when the agent asks (REQ-007)
 
@@ -189,6 +204,7 @@ MUST be kept 30 days through a declared retention and then dropped.
 - GIVEN an `ended` event for `callId = 42` and an agent panel that posts it with a case reference
 - WHEN integriq handles the push
 - THEN one klantcontact with `kanaal = telefoon` and the duration exists, linked to the case
+- @e2e exclude covered by `tests/Unit/Service/Kiss/ContactMomentForCallTest.php::testTheAgentRecordsTheCall` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Nobody asks
 - GIVEN an `ended` event and no push

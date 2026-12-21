@@ -677,7 +677,7 @@ trait DsoConnectionWorld {
 			$action = 'update';
 		}
 
-		$system = \OCA\OpenRegister\Service\SystemOperationContext::isActive();
+		$system = (new \OCA\OpenRegister\Service\SystemOperationContext())->isActive();
 		if (in_array($schema, $this->worldRefuseWritesTo, true) === true) {
 			throw new RuntimeException('OpenRegister refused the ' . $action . ' on ' . $schema);
 		}

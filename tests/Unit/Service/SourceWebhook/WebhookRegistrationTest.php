@@ -1,0 +1,486 @@
+<?php
+
+/**
+ * The generic webhook registration lifecycle of a source, against a fake call
+ * engine. The two provider shapes the Jira and Tempo sync registered in code
+ * (one filtered webhook signed with a broker secret; one subscription per event
+ * whose secrets the provider answers) are configuration here.
+ *
+ * @category Test
+ * @package  OCA\Integriq\Tests\Unit\Service\SourceWebhook
+ *
+ * @author    Conduction Development Team <info@conduction.nl>
+ * @copyright 2026 Conduction B.V.
+ * @license   EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
+ */
+
+declare(strict_types=1);
+
+namespace OCA\Integriq\Tests\Unit\Service\SourceWebhook;
+
+use OCA\Integriq\Service\ConnectionStoreInterface;
+use OCA\Integriq\Service\SourceWebhook\SourceRequests;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookRegistration;
+use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\WebhookTemplates;
+use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Create, keep, recreate, refresh, delete, per-event secrets and the failure paths.
+ */
+class WebhookRegistrationTest extends TestCase {
+	/**
+	 * The hook address of the enabled flow.
+	 */
+	private const HOOK = 'https://cloud.example/index.php/apps/openregister/api/v1/flows/hooks/0123456789abcdef0123456789abcdef';
+
+	/**
+	 * The answers the fake provider gives, in order.
+	 *
+	 * @var list<array{status: int, body: array<mixed>, error: string}>
+	 */
+	private array $answers = [];
+
+	/**
+	 * The requests the fake provider received.
+	 *
+	 * @var list<array<string, mixed>>
+	 */
+	private array $calls = [];
+
+	/**
+	 * The secrets the broker holds, by credential id.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $vault = ['webhook-secret' => 's3cret-value'];
+
+	/**
+	 * The secrets written to the broker: credential id and value.
+	 *
+	 * @var list<array{0: string, 1: string}>
+	 */
+	private array $written = [];
+
+	/**
+	 * Whether the broker refuses a write.
+	 *
+	 * @var bool
+	 */
+	private bool $refuseWrite = false;
+
+	/**
+	 * The flow, null when it does not exist.
+	 *
+	 * @var array{enabled: bool, hookUrl: string}|null
+	 */
+	private ?array $flow = ['enabled' => true, 'hookUrl' => self::HOOK];
+
+	/**
+	 * The source as stored: its data, updated by every state write.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $stored = [];
+
+	/**
+	 * One filtered webhook signed with a secret from the broker; the id is the tail of `self`.
+	 *
+	 * @param list<string> $projects The project keys.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function filteredWebhook(array $projects): array {
+		return [
+			'flow'         => 'flow-uuid',
+			'variables'    => ['projects' => $projects],
+			'secret'       => ['credentialRef' => ['credentialId' => 'webhook-secret']],
+			'registration' => [
+				'create'    => [
+					'method' => 'POST',
+					'path'   => '/rest/webhooks/1.0/webhook',
+					'body'   => [
+						'name'        => 'Integriq sync',
+						'url'         => '{{ hookUrl }}',
+						'events'      => ['jira:issue_created', 'jira:issue_updated', 'comment_created'],
+						'filters'     => ['issue-related-events-section' => 'project in ({{ variables.projects|sort|join(\', \') }})'],
+						'excludeBody' => false,
+						'secret'      => '{{ secret }}',
+					],
+				],
+				'idPath'    => 'self',
+				'idPattern' => '#/webhook/([0-9]+)$#',
+				'delete'    => ['method' => 'DELETE', 'path' => '/rest/webhooks/1.0/webhook/{{ id }}'],
+			],
+		];
+	}//end filteredWebhook()
+
+	/**
+	 * One subscription per event; each answer carries its shared secret, written to the broker.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function perEventSubscriptions(): array {
+		return [
+			'flow'         => 'flow-uuid',
+			'registration' => [
+				'perEvent'   => ['worklog.created', 'worklog.updated', 'worklog.deleted'],
+				'create'     => ['method' => 'POST', 'path' => '/4/webhooks/subscriptions', 'body' => ['url' => '{{ hookUrl }}', 'name' => 'Integriq sync', 'event' => '{{ event }}']],
+				'idPath'     => 'id',
+				'read'       => ['method' => 'GET', 'path' => '/4/webhooks/subscriptions/{{ id }}'],
+				'refresh'    => ['method' => 'PATCH', 'path' => '/4/webhooks/subscriptions/{{ id }}/refresh', 'when' => ['path' => 'active', 'equals' => false]],
+				'delete'     => ['method' => 'DELETE', 'path' => '/4/webhooks/subscriptions/{{ id }}'],
+				'secretFrom' => ['path' => 'sharedSecret', 'credentialRef' => ['credentialId' => 'tempo-secrets']],
+			],
+		];
+	}//end perEventSubscriptions()
+
+	/**
+	 * A provider answer.
+	 *
+	 * @param array<mixed> $body   The body.
+	 * @param int          $status The status.
+	 *
+	 * @return array{status: int, body: array<mixed>, error: string}
+	 */
+	private static function answer(array $body=[], int $status=200): array {
+		$error = '';
+		if ($status < 200 || $status > 299) {
+			$error = 'The source answered HTTP '.$status.'.';
+		}
+
+		return ['status' => $status, 'body' => $body, 'error' => $error];
+	}//end answer()
+
+	/**
+	 * Store a source with a webhook configuration.
+	 *
+	 * @param array<string, mixed> $webhook The webhook configuration.
+	 * @param bool                 $enabled Whether the source is enabled.
+	 *
+	 * @return void
+	 */
+	private function store(array $webhook, bool $enabled=true): void {
+		$this->stored = ['isEnabled' => $enabled, 'configuration' => ['headers' => ['Accept' => 'application/json'], 'webhook' => $webhook]];
+	}//end store()
+
+	/**
+	 * Run one ensure pass on the stored source.
+	 *
+	 * @param array<string, mixed> $options The ensure options.
+	 *
+	 * @return array{outcome: string, error?: string}
+	 */
+	private function ensure(array $options=[]): array {
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid');
+		$source->setObject($this->stored);
+
+		return $this->registration()->ensure(source: $source, options: $options);
+	}//end ensure()
+
+	/**
+	 * The registration over the fakes.
+	 *
+	 * @return WebhookRegistration
+	 */
+	private function registration(): WebhookRegistration {
+		$requests = $this->createMock(SourceRequests::class);
+		$requests->method('send')->willReturnCallback(
+			function (ObjectEntity $source, array $request): array {
+				$this->calls[] = $request;
+				return (array_shift($this->answers) ?? self::answer(status: 500));
+			}
+		);
+
+		$secrets = $this->createMock(WebhookSecrets::class);
+		$secrets->method('read')->willReturnCallback(fn (array $ref): string => ($this->vault[$ref['credentialId'] ?? ''] ?? ''));
+		$secrets->method('write')->willReturnCallback(
+			function (array $ref, string $secret): bool {
+				if ($this->refuseWrite === true) {
+					return false;
+				}
+
+				$this->written[] = [(string) $ref['credentialId'], $secret];
+				return true;
+			}
+		);
+
+		$flows = $this->createMock(WebhookFlows::class);
+		$flows->method('find')->willReturnCallback(fn (string $flowId): ?array => $this->flow);
+
+		$store = $this->createMock(ConnectionStoreInterface::class);
+		$store->method('updateSource')->willReturnCallback(
+			function (string $uuid, array $changes): void {
+				$this->stored['configuration'] = array_replace($this->stored['configuration'], $changes['configuration']);
+			}
+		);
+
+		return new WebhookRegistration(requests: $requests, secrets: $secrets, flows: $flows, templates: new WebhookTemplates(), store: $store);
+	}//end registration()
+
+	/**
+	 * The kept state.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function state(): array {
+		return (array) ($this->stored['configuration']['webhook']['state'] ?? []);
+	}//end state()
+
+	/**
+	 * Enabling registers one webhook with the hook address, the filter and the broker secret, and keeps only its id.
+	 *
+	 * @return void
+	 */
+	public function testEnablingRegistersTheWebhook(): void {
+		$this->store(webhook: self::filteredWebhook(projects: ['BETA', 'ALPHA']));
+		$this->answers = [self::answer(body: ['self' => 'https://provider.example/rest/webhooks/1.0/webhook/42'], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+
+		self::assertSame('POST', $this->calls[0]['method']);
+		self::assertSame('/rest/webhooks/1.0/webhook', $this->calls[0]['path']);
+		self::assertSame(self::HOOK, $this->calls[0]['body']['url']);
+		self::assertSame('project in (ALPHA, BETA)', $this->calls[0]['body']['filters']['issue-related-events-section']);
+		self::assertSame('s3cret-value', $this->calls[0]['body']['secret']);
+		self::assertSame(['jira:issue_created', 'jira:issue_updated', 'comment_created'], $this->calls[0]['body']['events']);
+		self::assertSame(['default' => '42'], $this->state()['ids']);
+		self::assertNotSame('', $this->state()['fingerprint']);
+		self::assertStringNotContainsString('s3cret-value', (string) json_encode($this->stored));
+		self::assertSame(['Accept' => 'application/json'], $this->stored['configuration']['headers']);
+	}//end testEnablingRegistersTheWebhook()
+
+	/**
+	 * The same configuration on the next pass keeps the webhook without a call.
+	 *
+	 * @return void
+	 */
+	public function testAnUnchangedWebhookIsKept(): void {
+		$this->store(webhook: self::filteredWebhook(projects: ['ALPHA']));
+		$this->answers = [self::answer(body: ['self' => '/rest/webhooks/1.0/webhook/42'], status: 201)];
+		$this->ensure();
+		$this->calls = [];
+
+		self::assertSame(['outcome' => 'kept'], $this->ensure());
+		self::assertSame([], $this->calls);
+	}//end testAnUnchangedWebhookIsKept()
+
+	/**
+	 * A changed project list deletes the old webhook and registers a new one.
+	 *
+	 * @return void
+	 */
+	public function testAChangedProjectListReRegisters(): void {
+		$this->store(webhook: self::filteredWebhook(projects: ['ALPHA']));
+		$this->answers = [self::answer(body: ['self' => '/rest/webhooks/1.0/webhook/42'], status: 201)];
+		$this->ensure();
+		$before = $this->state()['fingerprint'];
+
+		$this->stored['configuration']['webhook']['variables']['projects'] = ['ALPHA', 'GAMMA'];
+		$this->calls   = [];
+		$this->answers = [self::answer(status: 204), self::answer(body: ['self' => '/rest/webhooks/1.0/webhook/43'], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+		self::assertSame(['DELETE', '/rest/webhooks/1.0/webhook/42'], [$this->calls[0]['method'], $this->calls[0]['path']]);
+		self::assertSame('project in (ALPHA, GAMMA)', $this->calls[1]['body']['filters']['issue-related-events-section']);
+		self::assertSame(['default' => '43'], $this->state()['ids']);
+		self::assertNotSame($before, $this->state()['fingerprint']);
+	}//end testAChangedProjectListReRegisters()
+
+	/**
+	 * A rotated secret re-registers too, though the secret itself is never kept.
+	 *
+	 * @return void
+	 */
+	public function testARotatedSecretReRegisters(): void {
+		$this->store(webhook: self::filteredWebhook(projects: ['ALPHA']));
+		$this->answers = [self::answer(body: ['self' => '/rest/webhooks/1.0/webhook/42'], status: 201)];
+		$this->ensure();
+
+		$this->vault['webhook-secret'] = 'rotated-value';
+		$this->answers = [self::answer(status: 204), self::answer(body: ['self' => '/rest/webhooks/1.0/webhook/44'], status: 201)];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+		self::assertSame(['default' => '44'], $this->state()['ids']);
+	}//end testARotatedSecretReRegisters()
+
+	/**
+	 * Switching the source off deletes the webhook; one the provider already lost counts as removed.
+	 *
+	 * @return void
+	 */
+	public function testDisablingTheSourceRemovesTheWebhook(): void {
+		$webhook = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['state'] = ['ids' => ['default' => '42'], 'fingerprint' => 'x'];
+		$this->store(webhook: $webhook, enabled: false);
+		$this->answers = [self::answer(status: 404)];
+
+		self::assertSame(['outcome' => 'removed'], $this->ensure());
+		self::assertSame('DELETE', $this->calls[0]['method']);
+		self::assertSame([], $this->state()['ids']);
+	}//end testDisablingTheSourceRemovesTheWebhook()
+
+	/**
+	 * A disabled or missing flow, a dry run and the caller's switch keep nothing registered or send nothing.
+	 *
+	 * @return void
+	 */
+	public function testTheFlowAndTheCallerDecideActivity(): void {
+		$webhook = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['state'] = ['ids' => ['default' => '42'], 'fingerprint' => 'x'];
+		$this->store(webhook: $webhook);
+
+		self::assertSame(['outcome' => 'dry-run'], $this->ensure(options: ['dryRun' => true]));
+		self::assertSame([], $this->calls);
+
+		$this->flow    = ['enabled' => false, 'hookUrl' => self::HOOK];
+		$this->answers = [self::answer(status: 500)];
+		self::assertSame(['outcome' => 'remove-failed', 'error' => 'The provider refused a removal.'], $this->ensure());
+		self::assertSame(['default' => '42'], $this->state()['ids']);
+
+		$this->flow    = null;
+		$this->answers = [self::answer(status: 204)];
+		self::assertSame(['outcome' => 'removed'], $this->ensure());
+
+		$this->flow = ['enabled' => true, 'hookUrl' => self::HOOK];
+		self::assertSame(['outcome' => 'absent'], $this->ensure(options: ['active' => false]));
+	}//end testTheFlowAndTheCallerDecideActivity()
+
+	/**
+	 * Nothing is registered without the secret, without a hook address, or without configuration.
+	 *
+	 * @return void
+	 */
+	public function testNothingIsRegisteredWithoutItsParts(): void {
+		$this->store(webhook: self::filteredWebhook(projects: ['ALPHA']));
+		unset($this->vault['webhook-secret']);
+		self::assertSame(['outcome' => 'no-secret'], $this->ensure());
+
+		$this->flow = ['enabled' => true, 'hookUrl' => ''];
+		self::assertSame(['outcome' => 'no-hook-url'], $this->ensure());
+
+		$this->stored = ['configuration' => []];
+		self::assertSame(['outcome' => 'not-configured'], $this->ensure());
+		self::assertSame([], $this->calls);
+	}//end testNothingIsRegisteredWithoutItsParts()
+
+	/**
+	 * An answer without an id is a failure, and the next pass tries again.
+	 *
+	 * @return void
+	 */
+	public function testAnAnswerWithoutAnIdFails(): void {
+		$this->store(webhook: self::filteredWebhook(projects: ['ALPHA']));
+		$this->answers = [self::answer(body: ['self' => 'https://provider.example/elsewhere'], status: 201)];
+
+		self::assertSame(['outcome' => 'register-failed', 'error' => 'The provider answered without an id or secret.'], $this->ensure());
+		self::assertSame('', $this->state()['fingerprint']);
+	}//end testAnAnswerWithoutAnIdFails()
+
+	/**
+	 * One subscription per event; the secrets go to the broker as one JSON object, the state holds only the ids.
+	 *
+	 * @return void
+	 */
+	public function testPerEventSecretsGoToTheBroker(): void {
+		$this->store(webhook: self::perEventSubscriptions());
+		$this->answers = [
+			self::answer(body: ['id' => 1, 'sharedSecret' => 'secret-1']),
+			self::answer(body: ['id' => 2, 'sharedSecret' => 'secret-2']),
+			self::answer(body: ['id' => 3, 'sharedSecret' => 'secret-3']),
+		];
+
+		self::assertSame(['outcome' => 'registered'], $this->ensure());
+		self::assertSame(['worklog.created', 'worklog.updated', 'worklog.deleted'], array_column(array_column($this->calls, 'body'), 'event'));
+		self::assertSame(
+			[['tempo-secrets', '{"worklog.created":"secret-1","worklog.updated":"secret-2","worklog.deleted":"secret-3"}']],
+			$this->written
+		);
+		self::assertSame(['worklog.created' => '1', 'worklog.updated' => '2', 'worklog.deleted' => '3'], $this->state()['ids']);
+		self::assertStringNotContainsString('secret-', (string) json_encode($this->stored));
+	}//end testPerEventSecretsGoToTheBroker()
+
+	/**
+	 * A kept subscription the provider inactivated is refreshed; active ones are only read.
+	 *
+	 * @return void
+	 */
+	public function testAnInactiveSubscriptionIsRefreshed(): void {
+		$this->store(webhook: self::perEventSubscriptions());
+		$this->answers = [
+			self::answer(body: ['id' => 1, 'sharedSecret' => 'a']),
+			self::answer(body: ['id' => 2, 'sharedSecret' => 'b']),
+			self::answer(body: ['id' => 3, 'sharedSecret' => 'c']),
+		];
+		$this->ensure();
+		$this->calls   = [];
+		$this->answers = [self::answer(body: ['active' => true]), self::answer(body: ['active' => false]), self::answer(), self::answer(body: ['active' => true])];
+
+		self::assertSame(['outcome' => 'refreshed'], $this->ensure());
+		self::assertSame(['GET', 'GET', 'PATCH', 'GET'], array_column($this->calls, 'method'));
+		self::assertSame('/4/webhooks/subscriptions/2/refresh', $this->calls[2]['path']);
+
+		$this->calls   = [];
+		$this->answers = [self::answer(body: ['active' => true]), self::answer(body: ['active' => true]), self::answer(body: ['active' => true])];
+		self::assertSame(['outcome' => 'kept'], $this->ensure());
+	}//end testAnInactiveSubscriptionIsRefreshed()
+
+	/**
+	 * A refused secret write keeps the ids for removal and forces a new registration next time.
+	 *
+	 * @return void
+	 */
+	public function testARefusedSecretWriteIsReported(): void {
+		$this->store(webhook: self::perEventSubscriptions());
+		$this->refuseWrite = true;
+		$this->answers     = [
+			self::answer(body: ['id' => 1, 'sharedSecret' => 'a']),
+			self::answer(body: ['id' => 2, 'sharedSecret' => 'b']),
+			self::answer(body: ['id' => 3, 'sharedSecret' => 'c']),
+		];
+
+		self::assertSame(['outcome' => 'secret-store-failed'], $this->ensure());
+		self::assertSame(['worklog.created' => '1', 'worklog.updated' => '2', 'worklog.deleted' => '3'], $this->state()['ids']);
+		self::assertSame('', $this->state()['fingerprint']);
+	}//end testARefusedSecretWriteIsReported()
+
+	/**
+	 * A create that answers without its secret stops the pass and keeps what was made for removal.
+	 *
+	 * @return void
+	 */
+	public function testACreateWithoutItsSecretStops(): void {
+		$this->store(webhook: self::perEventSubscriptions());
+		$this->answers = [self::answer(body: ['id' => 1, 'sharedSecret' => 'a']), self::answer(body: ['id' => 2])];
+
+		self::assertSame('register-failed', $this->ensure()['outcome']);
+		self::assertSame(['worklog.created' => '1'], $this->state()['ids']);
+		self::assertSame([], $this->written);
+	}//end testACreateWithoutItsSecretStops()
+
+	/**
+	 * A fingerprint over named paths ignores other changes.
+	 *
+	 * @return void
+	 */
+	public function testANamedFingerprintIgnoresOtherChanges(): void {
+		$webhook = self::filteredWebhook(projects: ['ALPHA']);
+		$webhook['registration']['fingerprint'] = ['hookUrl', 'variables.projects'];
+		$this->store(webhook: $webhook);
+		$this->answers = [self::answer(body: ['self' => '/rest/webhooks/1.0/webhook/42'], status: 201)];
+		$this->ensure();
+
+		$this->vault['webhook-secret'] = 'rotated-value';
+		$this->calls = [];
+		self::assertSame(['outcome' => 'kept'], $this->ensure());
+		self::assertSame([], $this->calls);
+	}//end testANamedFingerprintIgnoresOtherChanges()
+}//end class

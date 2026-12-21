@@ -74,17 +74,28 @@ class RosterImportSourceAdapterTest extends TestCase {
 
 	/**
 	 * Each of the four sources maps onto planninq's session shape; the former
-	 * learniq payload names never appear.
+	 * learniq payload names never appear, nor do the client's raw names.
+	 *
+	 * @spec openspec/specs/rostering-planninq-target/spec.md#scenario-each-mock-source-maps-to-the-same-session-shape
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/rostering-import/spec.md#scenario-source-adapter-produces-a-rostering-import-shaped-payload
 	 */
 	public function testEverySourceMapsOntoPlanninqSessions(): void {
 		$adapter = $this->adapter();
 
-		foreach (['roster-zermelo', 'roster-untis-oneroster', 'roster-xedule', 'roster-timeedit'] as $systemId) {
+		$rawNames = [
+			'roster-zermelo' => 'appointmentInstance',
+			'roster-untis-oneroster' => 'klasseId',
+			'roster-xedule' => 'groupCode',
+			'roster-timeedit' => 'resourceGroup',
+		];
+		foreach ($rawNames as $systemId => $rawName) {
 			$sessions = $adapter->importLessons($systemId);
 			$this->assertCount(2, $sessions, $systemId);
 			foreach ($sessions as $session) {
+				$this->assertArrayNotHasKey($rawName, $session, "{$systemId} must not pass on its raw {$rawName}");
 				foreach (['externalRef', 'subject', 'startsAt', 'endsAt', 'groupReference', 'teacherReference', 'roomReference', 'status'] as $field) {
 					$this->assertArrayHasKey($field, $session, "{$systemId} must yield {$field}");
 				}

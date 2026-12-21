@@ -234,4 +234,76 @@ describe('the dialog', () => {
 			wrapper.find('[data-testid="bank-connect-accounts"]').text(),
 		).toContain('NL00BANK0000000001')
 	})
+
+	it('connects with the source and bank picked and typed in the form', async () => {
+		get.mockResolvedValue({ data: SOURCES })
+		post.mockResolvedValue({
+			data: { redirectUrl: 'https://bank.example/sca/R', connectionId: 'c' },
+		})
+		const wrapper = mount(BankConnectDialog, { props: { open: false } })
+		await wrapper.setProps({ open: true })
+		await flushPromises()
+		const pick = (testid, value) =>
+			['NcSelect', 'NcTextField']
+				.flatMap((name) => wrapper.findAllComponents({ name }))
+				.find((c) => c.attributes('data-testid') === testid)
+				.vm.$emit('update:modelValue', value)
+
+		pick('bank-connect-source', { id: 'other-uuid', label: 'Other' })
+		pick('bank-connect-institution', 'ING_NL')
+		await flushPromises()
+		expect(wrapper.vm.canConnect).toBe(true)
+		await wrapper.vm.connect()
+
+		expect(post).toHaveBeenCalledWith(
+			'/apps/integriq/api/psd2/connect',
+			expect.objectContaining({
+				sourceSlug: 'other-uuid',
+				institutionId: 'ING_NL',
+			}),
+		)
+	})
+
+	it('loads nothing while closed, and treats an unreadable source list as none', async () => {
+		get.mockRejectedValue(new Error('down'))
+		const wrapper = mount(BankConnectDialog, { props: { open: false } })
+		await flushPromises()
+		expect(get).not.toHaveBeenCalled()
+
+		await wrapper.setProps({ open: true })
+		await flushPromises()
+		expect(wrapper.vm.sources).toEqual([])
+		expect(wrapper.find('[data-testid="bank-connect-no-source"]').exists()).toBe(
+			true,
+		)
+	})
+
+	it('does not leave for the bank when the server gives no redirect', async () => {
+		get.mockResolvedValue({ data: SOURCES })
+		post.mockResolvedValue({ data: { reference: 'R' } })
+		const wrapper = mount(BankConnectDialog, { props: { open: true } })
+		await flushPromises()
+		wrapper.vm.institutionId = 'X'
+		await wrapper.vm.connect()
+		await flushPromises()
+
+		expect(assign).not.toHaveBeenCalled()
+		expect(wrapper.find('[data-testid="bank-connect-error"]').exists()).toBe(
+			true,
+		)
+	})
+
+	it('says the accounts could not be read when the bank refuses', async () => {
+		post.mockRejectedValue(new Error('down'))
+		const wrapper = mount(BankConnectDialog, {
+			props: { open: true, connectionId: 'c-1' },
+		})
+		await flushPromises()
+
+		expect(wrapper.vm.accounts).toEqual([])
+		expect(wrapper.find('[data-testid="bank-connect-error"]').text()).toContain(
+			'The accounts could not be read from the bank.',
+		)
+		expect(wrapper.vm.busy).toBe(false)
+	})
 })

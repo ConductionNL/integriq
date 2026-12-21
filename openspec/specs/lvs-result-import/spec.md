@@ -13,6 +13,7 @@ The system MUST provide an abstract `UwlrResultImportClient` with exactly one co
 - WHEN `fetchResults()` is called with any supplier id
 - THEN it returns an array of result records with `leerlingReference`, `toetscode`, `referentieniveau`, `vaardigheidsscore`, `afnamedatum` and `groep` keys
 - AND `flavour()` returns `mock`
+- @e2e exclude covered by `tests/Unit/Adapters/Lvs/UwlrResultImportClientMockTest.php::testFetchResultsCarriesUwlrFieldNames` (phpunit); every record carries the six UWLR keys and the mock reports flavour mock
 
 ### Requirement: Source adapter maps a UWLR-shaped batch onto the lvs-import-contract payload (REQ-002)
 The system MUST provide a `UwlrResultImportSourceAdapter` that calls the configured `UwlrResultImportClient`, maps each returned record onto the field names learniq's `lvs-import-contract` payload declares, and logs a non-PII-bearing summary (supplier id, record count, `isActive()` flag, client `flavour()`) — pupil-identifying values (`leerlingReference`, any BSN-shaped value) MUST NEVER be passed to the logger.
@@ -22,11 +23,13 @@ The system MUST provide a `UwlrResultImportSourceAdapter` that calls the configu
 - WHEN `importResults('lvs-boom')` is called
 - THEN the returned payload array uses the `lvs-import-contract` field names, not the raw UWLR field names
 - AND the debug log entry contains a `recordCount` integer and no `leerlingReference` value
+- @e2e exclude covered by `tests/Unit/Sources/Lvs/UwlrResultImportSourceAdapterTest.php::testImportResultsLogsNoPupilIdentifyingValue` (phpunit); the payload uses pupilReference, not leerlingReference, and the debug line carries an integer recordCount and no pupil reference
 
 #### Scenario: Debug log never leaks a pupil reference
 - GIVEN a result batch containing a `leerlingReference` value
 - WHEN `importResults()` logs its summary
 - THEN the log payload does not contain the literal `leerlingReference` value anywhere in its structure
+- @e2e exclude covered by `tests/Unit/Sources/Lvs/UwlrResultImportSourceAdapterTest.php::testImportResultsLogsNoPupilIdentifyingValue` (phpunit); the JSON-encoded debug context does not contain the fixture's leerlingReference value
 
 ### Requirement: Four dormant Source rows, one per supplier, sharing one adapter class (REQ-003)
 The system MUST seed four Source rows in `lib/sources.seed.json` — `lvs-cito-dult`, `lvs-iep`, `lvs-boom`, `lvs-dia` — each `isEnabled: false`, each referencing `UwlrResultImportSourceAdapter` as `adapterClass`, each gated behind the `lvs.import.feature_flag` app-config key, and each carrying its own `subCategory` and `documentation` URL.
@@ -36,6 +39,7 @@ The system MUST seed four Source rows in `lib/sources.seed.json` — `lvs-cito-d
 - WHEN the sources list is parsed
 - THEN it contains exactly four new rows with ids `lvs-cito-dult`, `lvs-iep`, `lvs-boom`, `lvs-dia`
 - AND each has `isEnabled: false` and `adapterClass` equal to `OCA\Integriq\Sources\Lvs\UwlrResultImportSourceAdapter`
+- @e2e exclude covered by `tests/Unit/Sources/Lvs/LvsSourceSeedTest.php::testAllFourSupplierRowsAreSeededAndDormant` (phpunit); the seed holds exactly the four lvs- rows, each isEnabled false on UwlrResultImportSourceAdapter
 
 ### Requirement: A live UWLR client reads results from the pupil tracking system (REQ-004)
 
@@ -50,3 +54,4 @@ Integriq MUST ship a live `UwlrResultImportClient` and bind it when the supplier
 - GIVEN a live source whose credential the supplier refuses
 - WHEN the import runs
 - THEN no results are written and the source shows the refusal
+- @e2e exclude covered by `tests/Unit/Adapters/Lvs/UwlrResultImportClientHttpTest.php::testARefusedCredentialStopsTheBatch` (phpunit); backend behaviour with no browser surface

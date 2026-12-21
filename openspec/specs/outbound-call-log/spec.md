@@ -34,16 +34,19 @@ only to a principal holding a named permission.
 - GIVEN a source without an open window
 - WHEN a call to it returns 500 with a body
 - THEN the record carries the status, the timing and the redacted headers, `bodyCaptured` is false, and neither the request body nor the response body is stored
+- @e2e exclude covered by `tests/Unit/Service/CallServiceBodyCaptureTest.php::testAFailureOutsideAWindowStoresNoBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a credential never reaches the record
 - GIVEN a call whose headers carry an authorization token
 - WHEN the record is written
 - THEN the token is redacted before the write
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testACredentialIsRedactedBeforeTheWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the log is permissioned
 - GIVEN a principal without the call-log permission
 - WHEN they request the log
 - THEN the request is refused and no call is disclosed
+- @e2e exclude covered by `tests/Unit/Controller/CallLogControllerReplayTest.php::testWithoutTheReadPermissionNoCallIsDisclosed` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A failed call is replayed from the screen, singly and in bulk (REQ-OCD-002)
 
@@ -62,11 +65,13 @@ the same way. The replay's answer MUST name the new row.
 - WHEN an administrator replays it
 - THEN a new row linked by `replayOf` records the replay's request, response and outcome, and the original row with its failed attempt is unchanged
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testAReplayIsANewRowAndNeverTouchesTheCall` (phpunit); the replay is a new row with replayOf, its own attempt, outcome and status code, and the failed call is byte-for-byte unchanged
 
 #### Scenario: a replayed delivery is signed like a first one
 - GIVEN a subscription holding a signing secret
 - WHEN a failed delivery is replayed
 - THEN the replayed request carries a valid signature under the subscription's current secret
+- @e2e exclude covered by `tests/Unit/Service/EventServiceTest.php::testAReplayedDeliveryIsSignedLikeAFirstOne` (phpunit); replayMessage() of a failed push message re-delivers once, and the POST's X-OpenConnector-Signature (t=..,v1=..) verifies as HMAC-SHA256 of t.body under the subscription's current signingSecret
 
 #### Scenario: a dry run changes nothing
 - GIVEN a failed call
@@ -87,11 +92,13 @@ triggered one.
 - WHEN an administrator fires the delivery by hand
 - THEN the receiver gets the same shape it would have got, and the record names the principal who fired it
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testFiringByHandRecordsThePrincipal` (phpunit); a hand-fired call sends the receiver the exact request a triggered call would have sent and the record names firedBy beheerder
 
 #### Scenario: firing by hand needs the permission
 - GIVEN a principal without the replay permission
 - WHEN they attempt to fire a call
 - THEN the attempt is refused and nothing is sent
+- @e2e exclude covered by `tests/Unit/Controller/CallLogControllerReplayTest.php::testWithoutTheReplayPermissionNothingIsFired` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The retry schedule is configuration, per connection (REQ-OCD-004)
 
@@ -128,6 +135,7 @@ new version rather than mutating the one past calls ran under.
 - WHEN an administrator replays it
 - THEN both versions are offered, the chosen one is recorded on the replay's row, and neither is applied silently
 - e2e: `tests/e2e/outbound-call-log.spec.ts`
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testAReplayNamesTheMappingVersionItRanUnder` (phpunit); the preview offers recorded 3 and current 4, a replay naming no version keeps 3, a chosen 4 is recorded on the replay row and its attempt
 
 #### Scenario: an edit versions rather than mutates
 - GIVEN a mapping past calls ran under
@@ -145,11 +153,13 @@ and MUST NOT change the object it judges.
 - GIVEN an external checker posting a `fail` with a reason for a case
 - WHEN the verdict arrives
 - THEN it is stored against that case, readable by dossiq with its source and reason
+- @e2e exclude covered by `tests/Unit/Outbound/CallReplayServiceTest.php::testAVerdictIsStoredAgainstItsObject` (phpunit); a fail verdict from ketenpartner is stored against zaak/1 and read back by forObject with its state, source and reason
 
 #### Scenario: a verdict changes nothing by itself
 - GIVEN a stored `fail` verdict
 - WHEN the object is read
 - THEN the object is unchanged and the verdict sits beside it
+- @e2e exclude covered by `tests/Unit/Outbound/VerdictServiceTest.php::testAVerdictIsNormalisedAndStoredInTheRegister` (phpunit); recording a verdict makes exactly one save, into the verdict schema of the integriq register, naming the object by objectRef; the judged object itself is never written
 
 ### Requirement: A blocking pre-check asks an outside system and reports the answer (REQ-OCD-007)
 
@@ -205,6 +215,7 @@ NOT be able to open a window.
 - GIVEN a principal with only the call-log read permission
 - WHEN they try to open a window
 - THEN the request is refused with 403 and the source is unchanged
+- @e2e exclude covered by `tests/Unit/Controller/BodyCaptureControllerTest.php::testAReaderCannotOpenAWindow` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Captured bodies age out and the record stays (REQ-OCD-009)
 
@@ -252,6 +263,7 @@ the field rule of REQ-OCD-009 holds only when the generic API cannot read the ro
 - GIVEN a non-admin whose action makes integriq call a source, or an inbound consumer call
 - WHEN integriq records the call
 - THEN the record is written, because integriq writes call records past the admin-only rule
+- @e2e exclude covered by `tests/Unit/Outbound/CallRecorderRbacTest.php::testEveryCallLogAccessBypassesRbac` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: the call log pages keep working
 - GIVEN a principal with the call-log read permission
@@ -267,6 +279,7 @@ Integriq MUST mask the values of declared personal data fields in every request 
 - WHEN the call log record is written
 - THEN both values read `[afgeschermd]` in the stored request
 - AND the partner received the real values
+- @e2e exclude covered by `tests/Unit/Service/CallServicePersonalDataMaskingTest.php::testAStufCallIsLoggedWithoutItsBsnAndSurname` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator adds a field
 - GIVEN an administrator who adds `kenteken` to the personal data list
@@ -293,21 +306,25 @@ receive the full response.
 - **WHEN** a call is made with `withholdBodies`
 - **THEN** one call log record SHALL be written with the source, the status and the asking user
 - **AND** the stored record, read as one string, SHALL hold no part of the request body or the response body
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testAnAnsweredCallIsARecordWithoutBodiesEvenInsideAWindow` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A failed call keeps no replay request
 
 - **WHEN** a call made with `withholdBodies` is answered with an error status
 - **THEN** the record SHALL hold no replay request and no body expiry
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testAFailedCallKeepsNoReplayRequest` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Another option cannot put the bodies back
 
 - **WHEN** a call is made with `withholdBodies` and with `logBody`
 - **THEN** the record SHALL hold no body
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testTheSwitchWinsOverLogBody` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A call without a user
 
 - **WHEN** a call is made with `withholdBodies` outside a user session
 - **THEN** the record SHALL be written without a user
+- @e2e exclude covered by `tests/Unit/Service/CallServiceWithheldBodiesTest.php::testACallWithoutAUserRecordsNoUser` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Code may keep bodies only for listed public-data callers (REQ-OCD-010)
 
@@ -321,6 +338,7 @@ class outside the allowlist passes `logBody`.
 - GIVEN a class outside the allowlist that passes `logBody: true`
 - WHEN the test suite runs
 - THEN `CallServiceBodyCaptureTest::testOnlyListedCallersPassLogBody` fails, naming the class
+- @e2e exclude covered by `tests/Unit/Service/CallServiceBodyCaptureTest.php::testOnlyListedCallersPassLogBody` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The source page shows the window and says when no body was stored (REQ-OCD-011)
 

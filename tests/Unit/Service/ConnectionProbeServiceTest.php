@@ -215,34 +215,45 @@ class ConnectionProbeServiceTest extends TestCase {
 	}//end testPassingSourceIsConfigured()
 
 	/**
-	 * A probe calls the source's `configuration.probeEndpoint`; without one, or with
-	 * a value that is not a path on the source, it calls the source root (REQ-PWK-002).
+	 * A probe leaves the endpoint to the source test, which reads the source's own
+	 * probe settings, so a probe and the Test connection button call the same path.
 	 *
 	 * @return void
 	 */
-	public function testProbeCallsTheSourcesProbeEndpoint(): void {
+	public function testProbeLetsTheSourceTestPickTheEndpoint(): void {
 		$this->addSource(uuid: 's-1', data: ['configuration' => ['probeEndpoint' => '/api/v1/vaults']]);
-		$this->addSource(uuid: 's-2');
-		$this->addSource(uuid: 's-3', data: ['configuration' => ['probeEndpoint' => 'https://elsewhere.example/api']]);
-		$this->addSource(uuid: 's-4', data: ['configuration' => ['probeEndpoint' => '//elsewhere.example/api']]);
-		$this->addSource(uuid: 's-5', data: ['configuration' => ['probeEndpoint' => ['/api']]]);
 		$called = [];
-		$this->sourceTest->expects($this->exactly(count: 5))->method('run')
+		$this->sourceTest->expects($this->once())->method('run')
 			->willReturnCallback(function (ObjectEntity $source, string $endpoint = '') use (&$called): array {
-				$called[$source->getUuid()] = $endpoint;
+				$called = [$source->getUuid(), $endpoint];
 				return $this->testOutcome(outcome: SourceTestService::OUTCOME_RESPONSE, code: 200);
 			});
 
-		$service = $this->makeService();
-		foreach (['s-1', 's-2', 's-3', 's-4', 's-5'] as $sourceId) {
-			$service->probe(['uuid' => 'c-' . $sourceId, 'data' => ['app' => 'keepiq', 'key' => 'passwork', 'source' => $sourceId]]);
-		}
+		$this->makeService()->probe(['uuid' => 'c-1', 'data' => ['app' => 'keepiq', 'key' => 'passwork', 'source' => 's-1']]);
+
+		$this->assertSame(expected: ['s-1', ''], actual: $called);
+	}//end testProbeLetsTheSourceTestPickTheEndpoint()
+
+	/**
+	 * A refused probe turns the row red with the source test's reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	public function testRefusedProbeIsAnError(): void {
+		$this->addSource(uuid: 's-1');
+		$refused = $this->testOutcome(outcome: SourceTestService::OUTCOME_REFUSED, code: 200);
+		$refused['error'] = 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.';
+		$this->sourceTest->method('run')->willReturn($refused);
+
+		$probe = $this->makeService()->probe(['uuid' => 'c-1', 'data' => ['app' => 'integriq', 'key' => 'jira', 'source' => 's-1']])['data']['lastProbe'];
 
 		$this->assertSame(
-			expected: ['s-1' => '/api/v1/vaults', 's-2' => '', 's-3' => '', 's-4' => '', 's-5' => ''],
-			actual: $called
+			expected: ['error', 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.'],
+			actual: [$probe['status'], $probe['message']]
 		);
-	}//end testProbeCallsTheSourcesProbeEndpoint()
+	}//end testRefusedProbeIsAnError()
 
 	/**
 	 * A failed call and a missing source are both errors.
@@ -303,6 +314,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * called by the hourly job; the switched-on one beside it is.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-an-example-sets-made-up-source
 	 */
 	public function testSwitchedOffSourceIsNotProbed(): void {
 		$this->addSource(uuid: 's-off', data: ['isEnabled' => false]);
@@ -463,6 +476,8 @@ class ConnectionProbeServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/connection-registry/spec.md#requirement-an-administrator-probes-one-apps-connections-at-once-req-conn-008
+	 *
+	 * @spec openspec/specs/connection-registry/spec.md#scenario-check-all-probes-the-apps-linked-connections
 	 */
 	public function testProbeAppProbesOnlyThatAppsLinkedRows(): void {
 		$this->addSource(uuid: 's-a');

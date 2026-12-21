@@ -147,7 +147,7 @@ class IntegrationCommandsTest extends TestCase {
 	}//end testASourceAnswering200PassesAsJson()
 
 	/**
-	 * Each failed source test exits 1: an error status, no response, a failed call.
+	 * Each failed source test exits 1: an error status, no response, a failed call, a refused probe.
 	 *
 	 * @return array<string, array{0: array}>
 	 */
@@ -156,6 +156,9 @@ class IntegrationCommandsTest extends TestCase {
 			'error status' => [['outcome' => 'ok', 'result' => [], 'statusCode' => 503, 'statusMessage' => 'Unavailable', 'error' => '']],
 			'no response'  => [['outcome' => SourceTestServiceInterface::OUTCOME_NO_RESPONSE, 'result' => null, 'statusCode' => null, 'statusMessage' => '', 'error' => '']],
 			'failed'       => [['outcome' => SourceTestServiceInterface::OUTCOME_FAILED, 'result' => null, 'statusCode' => null, 'statusMessage' => '', 'error' => 'refused']],
+			'refused probe' => [
+				['outcome' => SourceTestServiceInterface::OUTCOME_REFUSED, 'result' => [], 'statusCode' => 200, 'statusMessage' => 'OK', 'error' => 'refused'],
+			],
 		];
 
 	}//end failedTests()
@@ -263,7 +266,7 @@ class IntegrationCommandsTest extends TestCase {
 		$sync        = $this->createMock(originalClassName: SynchronizationServiceInterface::class);
 		$sync->expects($this->once())->method(constraint: 'synchronize')->willReturnCallback(
 			static function () use (&$ranAsSystem): array {
-				$ranAsSystem = SystemOperationContext::isActive();
+				$ranAsSystem = (new SystemOperationContext())->isActive();
 				return ['result' => []];
 			}
 		);
@@ -272,7 +275,7 @@ class IntegrationCommandsTest extends TestCase {
 
 		$this->assertSame(expected: IntegrationCommand::EXIT_OK, actual: $tester->execute(input: ['synchronization' => 'y-1']));
 		$this->assertTrue(condition: $ranAsSystem);
-		$this->assertFalse(condition: SystemOperationContext::isActive());
+		$this->assertFalse(condition: (new SystemOperationContext())->isActive());
 
 	}//end testARunActsAsTheSystem()
 

@@ -14,11 +14,13 @@ A push synchronization MUST be able to declare fields to set on its source objec
 - GIVEN a push with write-back `written_back` and the created object's URL
 - WHEN the case system answers 201
 - THEN the source object has status `written_back` and the URL as its external id, and no second push starts
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationOutcomeWriteBackTest.php::testAnAcceptedDeliveryIsMarkedWrittenBackWithTheDocumentUrl` (phpunit); written_back with resultExternalId = the document URL, saved silent so no second push
 
 #### Scenario: the case system keeps refusing
 - GIVEN a push whose target answers 400 on every attempt
 - WHEN the retry budget is spent
 - THEN the source object has status `writeback_failed` and the case system's message, written once
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationOutcomeWriteBackTest.php::testARefusedDeliveryIsMarkedFailedOnceWithTheCaseSystemsMessage` (phpunit); writeback_failed with the case system's message, one save
 
 ### Requirement: A filinq delivery becomes a document in the case system (REQ-CSD-002)
 
@@ -28,6 +30,7 @@ For a filinq `caseSystemDelivery` or a redacted `externalDocument` in `ready_for
 - GIVEN humaniq generated a letter that filinq stored and queued for the Open Zaak source with a `zaakUrl`
 - WHEN the push runs
 - THEN an EnkelvoudigInformatieObject with the letter exists, related to that case, and the delivery reads `written_back` with the informatieobject URL
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationZgwDocumentPushTest.php::testALetterLandsInTheCaseFileAndTheDeliveryIsWrittenBack` (phpunit); the push creates the EnkelvoudigInformatieObject with the letter's name, format and both bestandsdelen, relates it to the zaak through zaakinformatieobjecten, and saves the delivery written_back with the informatieobject URL as resultExternalId
 
 #### Scenario: a redacted copy finds its case by identificatie
 - GIVEN a redacted `externalDocument` in `ready_for_writeback` whose `zaakIdentificatie` names one case in Open Zaak, and one whose identificatie names no case

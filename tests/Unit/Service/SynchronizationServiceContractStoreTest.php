@@ -538,7 +538,7 @@ class SynchronizationServiceContractStoreTest extends TestCase {
 		$order = [];
 		$this->orObjectService->expects($this->exactly(2))->method('saveObjects')->willReturnCallback(
 			function (array $objects, BulkSaveOptions $options) use (&$order) {
-				$order[] = ['targets', $options->defaults->schema, count($objects), SystemOperationContext::isActive()];
+				$order[] = ['targets', $options->defaults->schema, count($objects), (new SystemOperationContext())->isActive()];
 				if ($options->defaults->schema === 'zaak') {
 					return ['statistics' => ['saved' => 1, 'invalid' => 1], 'invalid' => [['error' => 'title missing']]];
 				}

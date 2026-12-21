@@ -51,6 +51,7 @@
           "notificaties_abonnement",
           "outbound_message",
           "openformulieren_form_mapping",
+          "outbound_denylist_entry",
           "payment_intent",
           "payment_settlement",
           "peppol_transmission",
@@ -80,6 +81,70 @@
       }
     },
     "schemas": {
+      "outbound_denylist_entry": {
+        "slug": "outbound_denylist_entry",
+        "title": "Outbound Denylist Entry",
+        "icon": "ShieldCheckOutline",
+        "version": "1.0.0",
+        "summary": "A client or person name that must never leave the instance in a published text",
+        "authorization": {
+          "create": [
+            "admin"
+          ],
+          "read": [
+            "admin"
+          ],
+          "update": [
+            "admin"
+          ],
+          "delete": [
+            "admin"
+          ]
+        },
+        "description": "An administrator keeps client and person names here. The outbound content guard (openspec/changes/archive/2026-12-20-case-publish-to-github/specs/outbound-content-guard/spec.md, REQ-OCG-003) reads every active entry before a case is published to an issue tracker, and a whole-word, case-insensitive match blocks the publish and is redacted as [REDACTED:client_name] or [REDACTED:person_name]. The names live in this register so no client or person name is ever written in code.",
+        "required": [
+          "name",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "readOnly": true,
+            "type": "string",
+            "description": "Canonical UUID assigned by OpenRegister",
+            "title": "UUID"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255,
+            "title": "Name",
+            "description": "The client or person name as it may appear in a text; matched whole-word and case-insensitive, with any run of whitespace between its words."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "client_name",
+              "person_name"
+            ],
+            "default": "client_name",
+            "title": "Kind of name",
+            "description": "Whether the name is a client (organisation) or a person; it becomes the type in [REDACTED:<type>]."
+          },
+          "active": {
+            "type": "boolean",
+            "default": true,
+            "title": "Active",
+            "description": "Whether the guard checks this name; an inactive entry is kept for the record but no longer blocks a publish."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Note",
+            "description": "Why the name is on the list, for the administrators who maintain it; never shown outside the instance."
+          }
+        }
+      },
       "source": {
         "_comment": "ocon#151 PHASE D — DO NOT REMOVE apikey/secret/password/jwt/authenticationConfig from this schema descriptor. These five inline-secret fields MUST stay declared here even though the RemoveMigratedSourceSecretFields repair step deletes the first four from the LIVE schema per-instance. WHY: OpenRegister's Schema::hydrate() applies `properties` via setProperties() — a WHOLESALE REPLACE — so a version-bumping register import (ImportHandler::handleSchema -> updateFromArray, verified at OR origin/development) PRUNES any property ABSENT from this JSON, UNGATED by an instance's migration state. Removing a field here would therefore drop it fleet-wide on the next upgrade that bumps the source schema version, orphaning every un-migrated inline secret. Removal happens ONLY in the repair step, per-instance, gated on a verified-clean raw scan. Permanently deleting these four from this JSON is a FUTURE change, valid only once the whole fleet has converged (tracked in ocon#232, the ocon#151 follow-up). ocon#232 UPDATE — authenticationConfig: it is now established that authenticationConfig is VESTIGIAL (no code authenticates from it; AuthenticationRuntime moved to configuration.authentication.* in b6470597, 2024-11-19). It is therefore NOT migrated to a credentialRef — a minted ref would never be resolved by anything — but REMOVED. That removal is per-instance and human-gated behind `occ openconnector:authentication-config --remove-authentication-config`, and deliberately NOT part of any repair step: the four fields above were migrated (their values survive in the broker) so an unattended on-upgrade drop loses nothing, whereas clearing authenticationConfig DELETES the only copy and must require human intent every time. authenticationConfig MUST STAY DECLARED HERE for exactly the same setProperties() prune reason as the four — an instance that never opted in must not have the property pruned from under it by a version-bumping import.",
         "slug": "source",
@@ -2007,7 +2072,7 @@
           },
           "sourceConfig": {
             "type": "object",
-            "description": "Source-specific configuration overrides. Notable recognised keys: `resultsPosition` (dot-path to the objects array in the response, or `_root`/`_object`); `format: \"jsonl\"`. The fetched (and, if gzip, decompressed) body is parsed as line-delimited JSON, one record per line, instead of whole-document JSON/XML. Pair with `resultsPosition: \"_root\"` since the parsed line array IS the records list; `paginationQuery` (field name/dot-path to bump per page, default `page`); `paginationIn: \"body\"` (default `\"query\"`). Substitutes the next page value into the source's static `configuration.body` JSON template at the `paginationQuery` dot-path instead of the query string, for POST-body sources (e.g. TED's v3 search) whose pagination cursor lives in the request body. `deletionRatioThreshold` (float 0.0-1.0, default 0.10). The maximum share of this synchronization's existing contracts that one cleanup pass may garbage-collect before the deletion-ratio guard aborts the pass (warning logged + SynchronizationDeletionGuardedEvent dispatched); override per synchronization for legitimately volatile sources, or supply the explicit `forceDeletion` run parameter for a one-off override. `cursorField` (dot-path to the comparable cursor value on a fetched record, e.g. `updatedAt`. Same dotted-path-lookup-with-throw convention as `idPosition`/`getOriginId`) and `cursorComparator` (`gt`|`gte`, informational. The engine always takes the maximum observed value). Read only when the synchronization's top-level `syncMode` is `incremental`, to compute the persisted `cursorWatermark` after each complete fetch.",
+            "description": "Source-specific configuration overrides. Notable recognised keys: `resultsPosition` (dot-path to the objects array in the response, or `_root`/`_object`); `format: \"jsonl\"`. The fetched (and, if gzip, decompressed) body is parsed as line-delimited JSON, one record per line, instead of whole-document JSON/XML. Pair with `resultsPosition: \"_root\"` since the parsed line array IS the records list; `paginationQuery` (field name/dot-path to bump per page, default `page`); `paginationIn: \"body\"` (default `\"query\"`). Substitutes the next page value into the source's static `configuration.body` JSON template at the `paginationQuery` dot-path instead of the query string, for POST-body sources (e.g. TED's v3 search) whose pagination cursor lives in the request body. `deletionRatioThreshold` (float 0.0-1.0, default 0.10). The maximum share of this synchronization's existing contracts that one cleanup pass may garbage-collect before the deletion-ratio guard aborts the pass (warning logged + SynchronizationDeletionGuardedEvent dispatched); override per synchronization for legitimately volatile sources, or supply the explicit `forceDeletion` run parameter for a one-off override. `cursorField` (dot-path to the comparable cursor value on a fetched record, e.g. `updatedAt`. Same dotted-path-lookup-with-throw convention as `idPosition`/`getOriginId`) and `cursorComparator` (`gt`|`gte`, informational. The engine always takes the maximum observed value). Read only when the synchronization's top-level `syncMode` is `incremental`, to compute the persisted `cursorWatermark` after each complete fetch. `paginationMode: \"bodyToken\"` reads a page token from the answer at `pageTokenPath` (default `nextPageToken`) and sends it as `pageTokenParam` (in the query, or in the body with `paginationIn: \"body\"`) until `lastPagePath` (default `isLast`) is true or no token comes back; `paginationMode: \"linkHeader\"` follows the `Link` header's `rel=\"next\"` while it stays on the source location; `nextPath` names where an answer carries its next-page URL (e.g. `metadata.next`). A `maxPages` cap marks the read incomplete. Incremental runs: `cursorOverlap` (ISO 8601 duration) is subtracted from a date cursor, `backfillFrom` is the cursor of the first run, templates get `{{ cursor }}` and `{{ cursorDate }}` (a date), and `{{ retryOriginIds }}` lists the origin ids whose contract carries a `lastError` (at most `retryOriginIdsLimit`, default 200).",
             "title": "Source Configuration"
           },
           "sourceLastChanged": {
@@ -2190,7 +2255,7 @@
         "slug": "synchronization_contract",
         "title": "SynchronizationContract",
         "icon": "FileDocumentOutline",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "summary": "Per-object sync state between an origin and target",
         "description": "A SynchronizationContract is one row per (Synchronization × origin object), recording the per-object identity mapping and last-sync state. The third leg of the Source/Sync/Contract triad: see local ADR-005.",
         "required": [],
@@ -2299,6 +2364,34 @@
             "format": "date-time",
             "description": "When the record was ended because the source no longer carries it",
             "title": "Ended At"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the last write of this record failed; empty after the next successful write. A synchronization lists the origin ids carrying one as {{ retryOriginIds }}",
+            "title": "Last Error"
+          },
+          "lastErrorAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the last write of this record failed",
+            "title": "Last Error At"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "A remark about how this record was written, for example that the target kept its own identifier",
+            "title": "Note"
+          },
+          "fieldHashes": {
+            "type": "object",
+            "nullable": true,
+            "description": "Per field, the sha256 of the value both sides agreed on at the last sync: the base of a three-way field merge",
+            "title": "Field Hashes",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "targetLastAction": {
             "type": "string",

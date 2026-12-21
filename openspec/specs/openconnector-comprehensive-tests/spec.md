@@ -215,10 +215,12 @@ passthrough, unrecognised format) using a mocked `IDBConnection`.
 - GIVEN `LegacyToRegisterMigrator` is constructed with a mocked `IDBConnection` and a source row with `id=42` and `uuid='00000000-0000-0000-0000-000000000042'`
 - WHEN `migrateAll(dryRun=false, entitySlug='synchronization', batchSize=1000)` is called with a synchronization row having `source_id='42'`
 - THEN the resulting OR object's `sourceId` field equals `'00000000-0000-0000-0000-000000000042'`
+- @e2e exclude covered by `tests/Unit/Service/LegacyToRegisterMigratorTest.php::testIntegerPkSourceIdResolvesToSourceUuid` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: migrator passes UUID sourceId through unchanged
 
 - GIVEN a synchronization row has `source_id='a1b2c3d4-e5f6-7890-abcd-ef1234567890'`
 - WHEN `migrateAll` processes the row
 - THEN the OR object's `sourceId` equals `'a1b2c3d4-e5f6-7890-abcd-ef1234567890'` unchanged
+- @e2e exclude covered by `tests/Unit/Service/LegacyToRegisterMigratorTest.php::testUuidSourceIdPassesThroughUnchanged` (phpunit); backend behaviour with no browser surface
 

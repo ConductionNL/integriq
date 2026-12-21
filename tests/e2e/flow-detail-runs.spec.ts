@@ -81,6 +81,18 @@ test.describe('Flow detail: run by hand and run history', () => {
 		return list.filter((row) => row.flowId === id).length
 	}
 
+	async function runStatus(id: string): Promise<string> {
+		const resp = await api.request.get(
+			`${RUNS_API}?flowIds=${encodeURIComponent(id)}`,
+			{ failOnStatusCode: false },
+		)
+		const body = resp.ok() ? await resp.json() : {}
+		const list: Array<{ flowId?: string; status?: string }> = Array.isArray(body)
+			? body
+			: (body.results ?? [])
+		return list.find((row) => row.flowId === id)?.status ?? 'none'
+	}
+
 	test.beforeAll(async ({ browser, baseURL }) => {
 		api = await makeApiClient(browser, baseURL!)
 	})
@@ -131,5 +143,46 @@ test.describe('Flow detail: run by hand and run history', () => {
 
 		// And a run row exists for this flow on the server.
 		await expect.poll(() => runCount(id), { timeout: 20_000 }).toBeGreaterThan(0)
+	})
+	// @e2e flow-orchestration::an-operator-expands-a-run-to-see-its-steps
+	test('opening a run lists its recorded steps with their status', async ({
+		page,
+	}) => {
+		const id = await createFlow(`${runId} expand run`)
+		const root = await resolveAppRoot(page)
+		await page.goto(`${root}/flows/${id}`, { waitUntil: 'domcontentloaded' })
+
+		const run = page.getByTestId('flow-run-button')
+		await expect(run).toBeEnabled({ timeout: 20_000 })
+		await run.click()
+
+		const link = page.getByTestId('flow-run-link').first()
+		await expect(link).toBeVisible({ timeout: 30_000 })
+		// Open it once the engine has finished, so its log is stored: wait for the
+		// stored run to leave the queue, then reload so the list shows its status.
+		await expect
+			.poll(() => runStatus(id), { timeout: 90_000 })
+			.not.toMatch(/^(queued|running|none)$/)
+		await page.reload({ waitUntil: 'domcontentloaded' })
+		await page.getByTestId('flow-run-link').first().click()
+
+		// The run's own panel opens and its log tab lists the stored steps.
+		await expect(page.getByTestId('run-detail-sidebar')).toBeVisible({
+			timeout: 20_000,
+		})
+		await page.getByRole('tab', { name: 'Logs' }).click()
+		const steps = page
+			.getByTestId('flow-run-panel-logs')
+			.locator('.cn-run-sidebar__steps li')
+		await expect(steps.first()).toBeVisible({ timeout: 20_000 })
+		// The seeded flow has a trigger step and an end step; the run log names the
+		// trigger step's transition and its completed status.
+		await expect(steps.first()).toContainText('start')
+		await expect(steps.first()).toContainText('completed')
+		await expect(
+			page
+				.getByTestId('flow-run-panel-logs')
+				.getByText('This run recorded no steps.'),
+		).toHaveCount(0)
 	})
 })

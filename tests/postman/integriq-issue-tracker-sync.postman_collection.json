@@ -1,0 +1,1509 @@
+{
+	"info": {
+		"name": "Integriq — issue-tracker sync webhook (issue-tracker-sync)",
+		"description": "Newman test of task 3.1 of openspec/changes/issue-tracker-sync (REQ-ITS-001, REQ-ITS-003). `POST /api/issue-tracker/github/webhook` refuses an unsigned delivery and one signed with another secret (401) before it reads the body. A signed delivery for a repository outside the configured scope is answered `out-of-scope` and creates no case; a `label` event about a label definition is skipped, and a repeated `X-GitHub-Delivery` id is answered `duplicate` (REQ-ITS-007). The bodies are the recorded GitHub payloads in tests/fixtures/github-issues/ (example repositories and logins only).\n\nSetup creates the `github-issues-webhook` consumer with the shared secret (scheme `github`), acting as the admin account; teardown deletes it. The sync configuration is left unset, which is an empty scope. The signed checks need dossiq's `case` schema for the account's rights check and are skipped on a stack without it. Run it with tests/postman/integriq.postman_environment.json. Section 3 (REQ-ITS-007, task 4.3) puts the example repository in scope under the first dossiq case type, lets an opened and then an edited issue create and update the case, and sends GitHub's echo of that edit (same values, a new delivery id): it answers `skipped` / `nothing changed`, and the case's version, last change and audit trail stay as they were. Teardown deletes the case (dossiq's archival rule may keep it: a 403 `SCHEMA_ARCHIVAL_IMMUTABLE` passes) and puts the stored configuration back. IT.6 needs a memory cache: `ProcessedDeliveries` keeps the delivery ids in the distributed cache (`memcache.distributed`), or in the local one (`memcache.local`) when no distributed cache is set; with neither the repeat is applied again.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "basic",
+		"basic": [
+			{
+				"key": "username",
+				"value": "{{admin_user}}",
+				"type": "string"
+			},
+			{
+				"key": "password",
+				"value": "{{admin_password}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "ocBase",
+			"value": "{{base_url}}/index.php/apps/integriq/api"
+		},
+		{
+			"key": "orBase",
+			"value": "{{base_url}}/index.php/apps/openregister/api/objects/integriq"
+		},
+		{
+			"key": "itsSecret",
+			"value": ""
+		},
+		{
+			"key": "otherSecret",
+			"value": ""
+		},
+		{
+			"key": "itsConsumerUuid",
+			"value": ""
+		},
+		{
+			"key": "openedBody",
+			"value": "{\"action\":\"opened\",\"issue\":{\"url\":\"https://api.github.com/repos/example-org/example-repo/issues/42\",\"html_url\":\"https://github.com/example-org/example-repo/issues/42\",\"id\":1001,\"number\":42,\"title\":\"Example issue title\",\"user\":{\"login\":\"octocat\",\"id\":1},\"labels\":[{\"id\":10,\"name\":\"bug\",\"color\":\"d73a4a\"}],\"state\":\"open\",\"state_reason\":null,\"assignees\":[{\"login\":\"hubot\",\"id\":2}],\"milestone\":{\"id\":7,\"number\":1,\"title\":\"Example milestone\"},\"comments\":0,\"created_at\":\"2026-12-19T09:00:00Z\",\"updated_at\":\"2026-12-19T09:00:00Z\",\"closed_at\":null,\"body\":\"Example issue body.\"},\"repository\":{\"id\":1,\"name\":\"example-repo\",\"full_name\":\"example-org/example-repo\",\"html_url\":\"https://github.com/example-org/example-repo\",\"private\":false},\"sender\":{\"login\":\"octocat\",\"id\":1,\"type\":\"User\"}}"
+		},
+		{
+			"key": "labelBody",
+			"value": "{\"action\":\"created\",\"label\":{\"id\":12,\"name\":\"question\",\"color\":\"d876e3\"},\"repository\":{\"id\":1,\"name\":\"example-repo\",\"full_name\":\"example-org/example-repo\",\"html_url\":\"https://github.com/example-org/example-repo\",\"private\":false},\"sender\":{\"login\":\"octocat\",\"id\":1,\"type\":\"User\"}}"
+		},
+		{
+			"key": "scopeDelivery",
+			"value": ""
+		},
+		{
+			"key": "itsPrevConfig",
+			"value": ""
+		},
+		{
+			"key": "itsCaseType",
+			"value": ""
+		},
+		{
+			"key": "echoReference",
+			"value": ""
+		},
+		{
+			"key": "echoOpenedBody",
+			"value": ""
+		},
+		{
+			"key": "echoEditedBody",
+			"value": ""
+		},
+		{
+			"key": "echoDelivery",
+			"value": ""
+		},
+		{
+			"key": "echoCaseId",
+			"value": ""
+		},
+		{
+			"key": "echoCaseVersion",
+			"value": ""
+		},
+		{
+			"key": "echoCaseUpdated",
+			"value": ""
+		},
+		{
+			"key": "echoAuditCount",
+			"value": ""
+		},
+		{
+			"key": "pubMock",
+			"value": ""
+		},
+		{
+			"key": "pubReady",
+			"value": "no"
+		},
+		{
+			"key": "pubKey",
+			"value": ""
+		},
+		{
+			"key": "pubTitle",
+			"value": ""
+		},
+		{
+			"key": "pubAppSecret",
+			"value": ""
+		},
+		{
+			"key": "pubCredentialId",
+			"value": ""
+		},
+		{
+			"key": "pubCaseId",
+			"value": ""
+		},
+		{
+			"key": "pubNumber",
+			"value": ""
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Nextcloud's CSRF check refuses a basic-auth call that also carries the session cookie Newman keeps.",
+					"pm.request.headers.upsert({ key: 'OCS-APIRequest', value: 'true' })"
+				]
+			}
+		}
+	],
+	"item": [
+		{
+			"name": "0. Setup (via OpenRegister)",
+			"item": [
+				{
+					"name": "IT.1 the GitHub issues connection: a consumer holding the webhook secret, acting as admin",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{orBase}}/consumer",
+							"host": [
+								"{{orBase}}"
+							],
+							"path": [
+								"consumer"
+							]
+						},
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"newman-github-issues-webhook\", \"description\": \"Newman: the GitHub App's webhook trust\", \"authorizationType\": \"github-issues-webhook\", \"userId\": \"{{admin_user}}\", \"authorizationConfiguration\": {\"scheme\": \"github\", \"header\": \"X-Hub-Signature-256\", \"secret\": \"{{itsSecret}}\"}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const run = Date.now() + '-' + Math.random().toString(36).slice(2, 10);",
+									"pm.collectionVariables.set('itsSecret', 'its-' + run);",
+									"pm.collectionVariables.set('otherSecret', 'other-' + run);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+									"const b = pm.response.json(); const id = b.uuid || b.id || (b['@self'] && b['@self'].id);",
+									"pm.collectionVariables.set('itsConsumerUuid', id);",
+									"pm.test('the secret is not answered back', () => pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('itsSecret')));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "1. The signature",
+			"item": [
+				{
+					"name": "IT.2 an unsigned delivery is refused",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "newman-{{$guid}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{openedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('401', () => pm.response.to.have.status(401));",
+									"pm.test('invalid signature', () => pm.expect(pm.response.json().error).to.eql('invalid signature'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.3 a delivery signed with another secret is refused",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "newman-{{$guid}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{openedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('otherSecret');",
+									"const body = pm.collectionVariables.get('openedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('401', () => pm.response.to.have.status(401));",
+									"pm.test('invalid signature', () => pm.expect(pm.response.json().error).to.eql('invalid signature'));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "2. Scope",
+			"item": [
+				{
+					"name": "IT.4 an issue outside the scope is left alone",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "{{scopeDelivery}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{openedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set('scopeDelivery', 'newman-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));",
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('openedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The account's rights are checked on dossiq's `case` schema; a stack without dossiq answers 503 rights_unverifiable.",
+									"const noCaseSchema = pm.response.code === 503;",
+									"(noCaseSchema ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCaseSchema ? pm.test.skip : pm.test)('out of scope', () => pm.expect(pm.response.json().result).to.eql('out-of-scope'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.5 a label definition event changes no case",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "label"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "newman-{{$guid}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{labelBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('labelBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The account's rights are checked on dossiq's `case` schema; a stack without dossiq answers 503 rights_unverifiable.",
+									"const noCaseSchema = pm.response.code === 503;",
+									"(noCaseSchema ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCaseSchema ? pm.test.skip : pm.test)('skipped', () => pm.expect(pm.response.json().result).to.eql('skipped'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.6 a repeated delivery changes nothing",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "{{scopeDelivery}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{openedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('openedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The account's rights are checked on dossiq's `case` schema; a stack without dossiq answers 503 rights_unverifiable.",
+									"const noCaseSchema = pm.response.code === 503;",
+									"(noCaseSchema ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCaseSchema ? pm.test.skip : pm.test)('duplicate', () => pm.expect(pm.response.json().result).to.eql('duplicate'));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "3. The echo of a write (REQ-ITS-007)",
+			"item": [
+				{
+					"name": "IT.8 the scope: the example repository, filed under a dossiq case type",
+					"request": {
+						"method": "PUT",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/settings",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"settings"
+							]
+						},
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"configuration\": {\"repositories\": [\"example-org/example-repo\"], \"defaultCaseType\": \"{{itsCaseType}}\", \"dryRun\": false}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Remember the stored configuration (teardown puts it back) and take a case type of dossiq to file the issues under.",
+									"const base = pm.environment.get('base_url');",
+									"const auth = { 'OCS-APIRequest': 'true', Authorization: 'Basic ' + btoa(pm.environment.get('admin_user') + ':' + pm.environment.get('admin_password')) };",
+									"pm.sendRequest({ url: base + '/index.php/apps/integriq/api/issue-tracker/settings', method: 'GET', header: auth }, (err, res) => {",
+									"\tpm.collectionVariables.set('itsPrevConfig', JSON.stringify((!err && res.code === 200 && res.json().configuration) || {}));",
+									"});",
+									"pm.sendRequest({ url: base + '/index.php/apps/openregister/api/objects/dossiq/caseType?_limit=1', method: 'GET', header: auth }, (err, res) => {",
+									"\tconst rows = (!err && res.code === 200 && res.json().results) || [];",
+									"\tpm.collectionVariables.set('itsCaseType', rows.length > 0 ? rows[0].id : '');",
+									"});",
+									"// A fresh issue number per run, so a rerun on the same stack starts from no case.",
+									"const number = 100000 + Math.floor(Math.random() * 800000);",
+									"const opened = JSON.parse(pm.collectionVariables.get('openedBody'));",
+									"opened.issue.number = number;",
+									"opened.issue.url = 'https://api.github.com/repos/example-org/example-repo/issues/' + number;",
+									"opened.issue.html_url = 'https://github.com/example-org/example-repo/issues/' + number;",
+									"const edited = JSON.parse(JSON.stringify(opened));",
+									"edited.action = 'edited';",
+									"edited.issue.title = 'Example issue title, edited';",
+									"edited.issue.updated_at = '2026-12-19T09:05:00Z';",
+									"edited.changes = { title: { from: opened.issue.title } };",
+									"pm.collectionVariables.set('echoOpenedBody', JSON.stringify(opened));",
+									"pm.collectionVariables.set('echoEditedBody', JSON.stringify(edited));",
+									"pm.collectionVariables.set('echoReference', encodeURIComponent('github:example-org/example-repo#' + number));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('saved', () => pm.response.to.have.status(200));",
+									"pm.test('the repository is in scope', () => pm.expect(pm.response.json().configuration.repositories).to.eql(['example-org/example-repo']));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.9 an opened issue in scope creates its case",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "newman-{{$guid}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{echoOpenedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('echoOpenedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Without dossiq there is no case type to file under and the webhook answers 503 rights_unverifiable: skipped.",
+									"const noCases = pm.collectionVariables.get('itsCaseType') === '' || pm.response.code === 503;",
+									"(noCases ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCases ? pm.test.skip : pm.test)('created', () => pm.expect(pm.response.json().result).to.eql('created'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.10 a title edited on GitHub updates the case",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "newman-{{$guid}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{echoEditedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('echoEditedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Without dossiq there is no case type to file under and the webhook answers 503 rights_unverifiable: skipped.",
+									"const noCases = pm.collectionVariables.get('itsCaseType') === '' || pm.response.code === 503;",
+									"(noCases ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCases ? pm.test.skip : pm.test)('updated', () => pm.expect(pm.response.json().result).to.eql('updated'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.11 the case carries the edited title",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case?externalReference={{echoReference}}&_limit=2",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"dossiq",
+								"case"
+							],
+							"query": [
+								{
+									"key": "externalReference",
+									"value": "{{echoReference}}"
+								},
+								{
+									"key": "_limit",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Without dossiq there is no case type to file under and the webhook answers 503 rights_unverifiable: skipped.",
+									"const noCases = pm.collectionVariables.get('itsCaseType') === '';",
+									"const rows = noCases ? [] : (pm.response.json().results || []);",
+									"(noCases ? pm.test.skip : pm.test)('one case carries the issue reference', () => pm.expect(rows.length).to.eql(1));",
+									"const found = rows[0] || { '@self': {} };",
+									"(noCases ? pm.test.skip : pm.test)('the edited title', () => pm.expect(found.title).to.eql('Example issue title, edited'));",
+									"pm.collectionVariables.set('echoCaseId', found.id || '');",
+									"pm.collectionVariables.set('echoCaseVersion', String(found['@self'].version));",
+									"pm.collectionVariables.set('echoCaseUpdated', String(found['@self'].updated));",
+									"if (!noCases && found.id) {",
+									"\tpm.sendRequest({ url: pm.environment.get('base_url') + '/index.php/apps/openregister/api/objects/dossiq/case/' + found.id + '/audit-trails?_limit=500', method: 'GET', header: { 'OCS-APIRequest': 'true', Authorization: 'Basic ' + btoa(pm.environment.get('admin_user') + ':' + pm.environment.get('admin_password')) } }, (err, res) => {",
+									"\t\tconst writes = err ? -1 : (res.json().results || []).filter((entry) => entry.action !== 'read').length;",
+									"\t\tpm.collectionVariables.set('echoAuditCount', String(writes));",
+									"\t});",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.12 the echo of that edit (same values, a new delivery) changes nothing",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/github/webhook",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"github",
+								"webhook"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "X-GitHub-Event",
+								"value": "issues"
+							},
+							{
+								"key": "X-GitHub-Delivery",
+								"value": "{{echoDelivery}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{echoEditedBody}}"
+						},
+						"auth": {
+							"type": "noauth"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// REQ-ITS-007 'The echo of an outbound write is ignored': the hashes of the values just written are recorded before the",
+									"// write, so the issues.edited event GitHub sends back for it carries nothing new. A new delivery id, so the delivery-id guard",
+									"// (IT.6) does not answer it first.",
+									"pm.collectionVariables.set('echoDelivery', 'newman-echo-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));",
+									"pm.cookies.jar().clear(pm.environment.get('base_url'), () => {});",
+									"// GitHub signs the raw body alone: X-Hub-Signature-256: sha256=<hex HMAC-SHA256 with the webhook secret>.",
+									"const secret = pm.collectionVariables.get('itsSecret');",
+									"const body = pm.collectionVariables.get('echoEditedBody');",
+									"pm.request.headers.upsert({ key: 'X-Hub-Signature-256', value: 'sha256=' + CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex) });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Without dossiq there is no case type to file under and the webhook answers 503 rights_unverifiable: skipped.",
+									"const noCases = pm.collectionVariables.get('itsCaseType') === '' || pm.response.code === 503;",
+									"(noCases ? pm.test.skip : pm.test)('200', () => pm.response.to.have.status(200));",
+									"(noCases ? pm.test.skip : pm.test)('skipped, not a duplicate', () => pm.expect(pm.response.json().result).to.eql('skipped'));",
+									"(noCases ? pm.test.skip : pm.test)('nothing changed', () => pm.expect(pm.response.json().reason).to.eql('nothing changed'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.13 the case and its audit trail are unchanged by the echo",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case?externalReference={{echoReference}}&_limit=2",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"dossiq",
+								"case"
+							],
+							"query": [
+								{
+									"key": "externalReference",
+									"value": "{{echoReference}}"
+								},
+								{
+									"key": "_limit",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Without dossiq there is no case type to file under and the webhook answers 503 rights_unverifiable: skipped.",
+									"const noCases = pm.collectionVariables.get('itsCaseType') === '';",
+									"const rows = noCases ? [] : (pm.response.json().results || []);",
+									"(noCases ? pm.test.skip : pm.test)('one case carries the issue reference', () => pm.expect(rows.length).to.eql(1));",
+									"const found = rows[0] || { '@self': {} };",
+									"(noCases ? pm.test.skip : pm.test)('same case', () => pm.expect(found.id).to.eql(pm.collectionVariables.get('echoCaseId')));",
+									"(noCases ? pm.test.skip : pm.test)('same version', () => pm.expect(String(found['@self'].version)).to.eql(pm.collectionVariables.get('echoCaseVersion')));",
+									"(noCases ? pm.test.skip : pm.test)('same last change', () => pm.expect(String(found['@self'].updated)).to.eql(pm.collectionVariables.get('echoCaseUpdated')));",
+									"if (!noCases && found.id) {",
+									"\tpm.sendRequest({ url: pm.environment.get('base_url') + '/index.php/apps/openregister/api/objects/dossiq/case/' + found.id + '/audit-trails?_limit=500', method: 'GET', header: { 'OCS-APIRequest': 'true', Authorization: 'Basic ' + btoa(pm.environment.get('admin_user') + ':' + pm.environment.get('admin_password')) } }, (err, res) => {",
+									"\t\tconst writes = err ? -1 : (res.json().results || []).filter((entry) => entry.action !== 'read').length;",
+									"\t\tpm.test('no new audit trail entry', () => pm.expect(String(writes)).to.eql(pm.collectionVariables.get('echoAuditCount')));",
+									"\t});",
+									"}"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "4. Publish a case (REQ-ITS-010)",
+			"item": [
+				{
+					"name": "IT.16 a publish without a list of case ids is refused",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/publish",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"publish"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"caseIds\": \"not-a-list\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('400', () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.17 a publish of no cases answers an empty list of outcomes, and calls nothing",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/publish",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"publish"
+							]
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"caseIds\": []}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', () => pm.response.to.have.status(200));",
+									"pm.test('no outcomes', () => pm.expect(pm.response.json().outcomes).to.eql([]));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "5. Publish to a mock of GitHub (REQ-ITS-010)",
+			"item": [
+				{
+					"name": "IT.18 the mock of GitHub answers on this machine and lends a throwaway App key",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/status.php",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Opt-in: tests/mocks/github/server.py on the Nextcloud host, config.php pointing integriq at it, and",
+									"// newman run ... --env-var github_mock_url=http://127.0.0.1:18089   (see tests/mocks/github/README.md):",
+									"//   occ config:system:set integriq.github_api_base_override --value=http://127.0.0.1:18089",
+									"// Without github_mock_url (CI today) or without dossiq (no case type) the whole section is skipped and",
+									"// nothing is sent to the mock: Newman counts a refused connection as a failed run.",
+									"const mock = pm.environment.get('github_mock_url') || pm.variables.get('github_mock_url') || '';",
+									"const run = Date.now() + '-' + Math.random().toString(36).slice(2, 8);",
+									"pm.collectionVariables.set('pubMock', mock);",
+									"pm.collectionVariables.set('pubKey', 'NEWMAN-PUB-' + run);",
+									"pm.collectionVariables.set('pubTitle', 'Newman publish ' + run);",
+									"pm.collectionVariables.set('pubReady', 'no');",
+									"pm.collectionVariables.set('pubAppSecret', '');",
+									"pm.collectionVariables.set('pubCredentialId', '');",
+									"pm.collectionVariables.set('pubCaseId', '');",
+									"if (mock === '' || pm.collectionVariables.get('itsCaseType') === '') { return; }",
+									"pm.sendRequest({ url: mock + '/__reset', method: 'POST' }, (err, res) => {",
+									"\tif (err || res.code !== 200) { return; }",
+									"\tpm.sendRequest({ url: mock + '/__app-key', method: 'GET' }, (err2, res2) => {",
+									"\t\tif (err2 || res2.code !== 200) { return; }",
+									"\t\tpm.collectionVariables.set('pubAppSecret', JSON.stringify(JSON.stringify(res2.json())).slice(1, -1));",
+									"\t\tpm.collectionVariables.set('pubReady', 'yes');",
+									"\t});",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const off = pm.collectionVariables.get('pubReady') !== 'yes';",
+									"(off ? pm.test.skip : pm.test)('the mock and dossiq are there', () => pm.expect(pm.collectionVariables.get('pubReady')).to.eql('yes'));",
+									"if (off) { const jump = 'IT.14 cleanup — DELETE the case, or dossiq keeps it under its archival rule'; (pm.execution && pm.execution.setNextRequest) ? pm.execution.setNextRequest(jump) : postman.setNextRequest(jump); }"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.19 the throwaway App key as an inject-only credential",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/index.php/apps/openregister/api/credentials",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\": \"newman-github-app-{{pubKey}}\", \"provider\": \"generic-private-key\", \"allowedApps\": [\"integriq\"], \"secret\": \"{{pubAppSecret}}\"}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('created', () => pm.expect(pm.response.code).to.be.below(300));",
+									"const b = pm.response.json(); const id = b.id || b.uuid || (b['@self'] && b['@self'].id) || '';",
+									"pm.collectionVariables.set('pubCredentialId', String(id));",
+									"pm.test('the key is not answered back', () => pm.expect(pm.response.text()).to.not.include('PRIVATE KEY'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.20 the scope: the sandbox repository, with the App credential",
+					"request": {
+						"method": "PUT",
+						"url": "{{ocBase}}/issue-tracker/settings",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"configuration\": {\"adapter\": \"github\", \"repositories\": [\"example-org/example-repo\", \"example-org/sandbox\"], \"defaultCaseType\": \"{{itsCaseType}}\", \"dryRun\": false, \"credentialId\": \"{{pubCredentialId}}\"}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('saved', () => pm.response.to.have.status(200));",
+									"pm.test('the sandbox is in scope', () => pm.expect(pm.response.json().configuration.repositories).to.include('example-org/sandbox'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.21 a synthetic case marked ready to publish to the sandbox",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"title\": \"{{pubTitle}}\", \"description\": \"A synthetic case for the publish flow; nothing in it is real.\", \"caseType\": \"{{itsCaseType}}\", \"tags\": [\"publicatie:klaar\"], \"properties\": [{\"name\": \"externeSleutel\", \"value\": \"{{pubKey}}\"}, {\"name\": \"publishTarget\", \"value\": \"example-org/sandbox\"}, {\"name\": \"publicatieStatus\", \"value\": \"klaar\"}, {\"name\": \"labels\", \"value\": \"[\\\"newman\\\"]\"}]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('created', () => pm.expect([200, 201]).to.include(pm.response.code));",
+									"const b = pm.response.json(); const id = b.id || b.uuid || (b['@self'] && b['@self'].id) || '';",
+									"pm.collectionVariables.set('pubCaseId', String(id));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.22 publishing it creates one issue on the mock and links the case",
+					"request": {
+						"method": "POST",
+						"url": "{{ocBase}}/issue-tracker/publish",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"caseIds\": [\"{{pubCaseId}}\"]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', () => pm.response.to.have.status(200));",
+									"const out = (pm.response.json().outcomes || [])[0] || {};",
+									"pm.test('published', () => pm.expect(out.outcome).to.eql('published'));",
+									"pm.test('the issue is on the sandbox repository', () => pm.expect(String(out.url || '')).to.include('example-org/sandbox/issues/'));",
+									"pm.collectionVariables.set('pubNumber', String(out.number || ''));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.23 the mock received the title, the body with the external key, and the token",
+					"request": {
+						"method": "GET",
+						"url": "{{pubMock}}/__issues",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const issues = pm.response.json();",
+									"pm.test('exactly one issue', () => pm.expect(issues.length).to.eql(1));",
+									"const issue = issues[0] || {};",
+									"pm.test('on the sandbox', () => pm.expect(issue.repository).to.eql('example-org/sandbox'));",
+									"pm.test('the case title', () => pm.expect(issue.title).to.eql(pm.collectionVariables.get('pubTitle')));",
+									"pm.test('the external key in the footer', () => pm.expect(String(issue.body)).to.include(pm.collectionVariables.get('pubKey')));",
+									"pm.test('the number the case got', () => pm.expect(String(issue.number)).to.eql(pm.collectionVariables.get('pubNumber')));",
+									"pm.sendRequest({ url: pm.collectionVariables.get('pubMock') + '/__requests', method: 'GET' }, (err, res) => {",
+									"\tconst posts = (!err && res.code === 200 ? res.json() : []).filter((r) => r.method === 'POST' && /\\/issues$/.test(r.path));",
+									"\tpm.test('the create carried an Authorization header', () => pm.expect(posts.length > 0 && posts.every((r) => r.authorization === 'present')).to.eql(true));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.24 the case is marked published with the issue's number and URL",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case/{{pubCaseId}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', () => pm.response.to.have.status(200));",
+									"const c = pm.response.json();",
+									"const v = {}; (c.properties || []).forEach((e) => { v[e.name] = e.value; });",
+									"pm.test('gepubliceerd', () => pm.expect(v.publicatieStatus).to.eql('gepubliceerd'));",
+									"pm.test('the issue number', () => pm.expect(String(v.issueNummer)).to.eql(pm.collectionVariables.get('pubNumber')));",
+									"pm.test('the publication tag', () => pm.expect(c.tags || []).to.include('publicatie:gepubliceerd'));",
+									"pm.test('linked by reference', () => pm.expect(String(c.externalReference || '')).to.include('example-org/sandbox'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.25 publishing it again is skipped and creates no second issue",
+					"request": {
+						"method": "POST",
+						"url": "{{ocBase}}/issue-tracker/publish",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"caseIds\": [\"{{pubCaseId}}\"]}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('200', () => pm.response.to.have.status(200));",
+									"const out = (pm.response.json().outcomes || [])[0] || {};",
+									"pm.test('skipped', () => pm.expect(out.outcome).to.eql('skipped'));",
+									"pm.sendRequest({ url: pm.collectionVariables.get('pubMock') + '/__issues', method: 'GET' }, (err, res) => {",
+									"\tpm.test('still one issue on the mock', () => pm.expect(!err && res.code === 200 ? res.json().length : -1).to.eql(1));",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "9. Teardown (via OpenRegister)",
+			"item": [
+				{
+					"name": "IT.14 cleanup — DELETE the case, or dossiq keeps it under its archival rule",
+					"request": {
+						"method": "DELETE",
+						"url": {
+							"raw": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case/{{echoCaseId}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"index.php",
+								"apps",
+								"openregister",
+								"api",
+								"objects",
+								"dossiq",
+								"case",
+								"{{echoCaseId}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const noCases = pm.collectionVariables.get('echoCaseId') === '';",
+									"// dossiq's `case` schema declares x-openregister-archival: a case is never deleted by hand and expires through the",
+									"// retention cron, so a 403 SCHEMA_ARCHIVAL_IMMUTABLE is the expected answer there. The issue number is fresh per run.",
+									"const archival = pm.response.code === 403 && pm.response.json().error === 'SCHEMA_ARCHIVAL_IMMUTABLE';",
+									"(noCases ? pm.test.skip : pm.test)('deleted or kept by the archival rule', () => pm.expect(archival || [200, 204].includes(pm.response.code)).to.eql(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.26 cleanup — DELETE the published case, or dossiq keeps it under its archival rule",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/index.php/apps/openregister/api/objects/dossiq/case/{{pubCaseId}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const none = pm.collectionVariables.get('pubCaseId') === '';",
+									"const archival = pm.response.code === 403 && pm.response.json().error === 'SCHEMA_ARCHIVAL_IMMUTABLE';",
+									"(none ? pm.test.skip : pm.test)('deleted or kept by the archival rule', () => pm.expect(archival || [200, 204].includes(pm.response.code)).to.eql(true));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.15 cleanup — put the stored sync configuration back",
+					"request": {
+						"method": "PUT",
+						"url": {
+							"raw": "{{ocBase}}/issue-tracker/settings",
+							"host": [
+								"{{ocBase}}"
+							],
+							"path": [
+								"issue-tracker",
+								"settings"
+							]
+						},
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"configuration\": {{itsPrevConfig}}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('restored', () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.27 cleanup — DELETE the throwaway App credential",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/index.php/apps/openregister/api/credentials/{{pubCredentialId}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const none = pm.collectionVariables.get('pubCredentialId') === '';",
+									"(none ? pm.test.skip : pm.test)('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "IT.7 cleanup — DELETE the consumer",
+					"request": {
+						"method": "DELETE",
+						"url": {
+							"raw": "{{orBase}}/consumer/{{itsConsumerUuid}}",
+							"host": [
+								"{{orBase}}"
+							],
+							"path": [
+								"consumer",
+								"{{itsConsumerUuid}}"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('deleted', () => pm.expect([200, 204]).to.include(pm.response.code));"
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}

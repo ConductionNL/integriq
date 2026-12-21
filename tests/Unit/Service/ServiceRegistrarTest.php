@@ -170,6 +170,31 @@ use OCA\Integriq\Service\Intake\WebhookConnection;
 use OCA\Integriq\Service\Intake\WebhookConnectionInterface;
 use OCA\Integriq\Service\Intake\WebhookGate;
 use OCA\Integriq\Service\Intake\WebhookGateInterface;
+use OCA\Integriq\Service\IssueTrackerSync\IssueCaseStore;
+use OCA\Integriq\Service\IssueTrackerSync\OpenRegisterIssueCaseStore;
+use OCA\Integriq\Service\JiraTempoSync\CallServiceSourceReader;
+use OCA\Integriq\Service\JiraTempoSync\CaseIndex;
+use OCA\Integriq\Service\JiraTempoSync\BrokerTempoSecretWriter;
+use OCA\Integriq\Service\SourceWebhook\BrokerWebhookSecrets;
+use OCA\Integriq\Service\SourceWebhook\CallServiceSourceRequests;
+use OCA\Integriq\Service\SourceWebhook\OpenRegisterWebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\SourceRequests;
+use OCA\Integriq\Service\SourceWebhook\WebhookFlows;
+use OCA\Integriq\Service\SourceWebhook\WebhookSecrets;
+use OCA\Integriq\Service\JiraTempoSync\FollowSink;
+use OCA\Integriq\Service\JiraTempoSync\NoteSink;
+use OCA\Integriq\Service\JiraTempoSync\ObjectUpserter;
+use OCA\Integriq\Service\JiraTempoSync\OpenRegisterCaseIndex;
+use OCA\Integriq\Service\JiraTempoSync\OpenRegisterFollowSink;
+use OCA\Integriq\Service\JiraTempoSync\OpenRegisterNoteSink;
+use OCA\Integriq\Service\JiraTempoSync\HumaniqTimeEntryUpserter;
+use OCA\Integriq\Service\JiraTempoSync\PipelineIndex;
+use OCA\Integriq\Service\JiraTempoSync\TimeEntryIndex;
+use OCA\Integriq\Service\JiraTempoSync\JiraWebhookSecret;
+use OCA\Integriq\Service\JiraTempoSync\BrokerJiraWebhookSecret;
+use OCA\Integriq\Service\JiraTempoSync\SourceWriter;
+use OCA\Integriq\Service\JiraTempoSync\TempoSecretWriter;
+use OCA\Integriq\Service\JiraTempoSync\SourceReader;
 use OCA\Integriq\Service\Intake\WebhookProfiles;
 use OCA\Integriq\Service\Intake\WebhookProfilesInterface;
 use OCA\Integriq\Service\Intake\WebhookTrustMigrator;
@@ -510,6 +535,20 @@ class ServiceRegistrarTest extends TestCase {
 		AgentBatchGateInterface::class => AgentBatchGate::class,
 		ActivityOverviewInterface::class => ActivityOverview::class,
 		WebhookGateInterface::class => WebhookGate::class,
+		IssueCaseStore::class => OpenRegisterIssueCaseStore::class,
+		SourceReader::class => CallServiceSourceReader::class,
+		ObjectUpserter::class => HumaniqTimeEntryUpserter::class,
+		NoteSink::class => OpenRegisterNoteSink::class,
+		CaseIndex::class => OpenRegisterCaseIndex::class,
+		PipelineIndex::class => OpenRegisterCaseIndex::class,
+		TimeEntryIndex::class => OpenRegisterCaseIndex::class,
+		JiraWebhookSecret::class => BrokerJiraWebhookSecret::class,
+		SourceWriter::class => CallServiceSourceReader::class,
+		FollowSink::class => OpenRegisterFollowSink::class,
+		TempoSecretWriter::class => BrokerTempoSecretWriter::class,
+		SourceRequests::class => CallServiceSourceRequests::class,
+		WebhookSecrets::class => BrokerWebhookSecrets::class,
+		WebhookFlows::class => OpenRegisterWebhookFlows::class,
 		EnvironmentServiceInterface::class => EnvironmentService::class,
 		FormsSyncAdapterInterface::class => FormsSyncAdapter::class,
 		PortalConnectionAlertsInterface::class => DsoConnectionAlerts::class,

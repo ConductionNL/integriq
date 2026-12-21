@@ -172,6 +172,32 @@ class ActionMatrixControllerTest extends TestCase {
 	}//end testGetMatrixGivesEachSeededActionALabelAndAnArea()
 
 	/**
+	 * The four Nextcloud-event subscribe actions are seeded admin-only and the
+	 * matrix read lists each with its label and the Events area, so the
+	 * existing editor shows them without a frontend change.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-the-seeded-actions-appear-in-the-admin-matrix-ui-without-ui-changes
+	 */
+	public function testTheFourNextcloudEventActionsAreListedDefaultingToAdmin(): void {
+		$this->actionAuth->method('getMatrix')->willReturn([]);
+		$this->groupManager->method('search')->willReturn([]);
+		$seed = json_decode((string)file_get_contents(dirname(__DIR__, 3) . '/lib/actions.seed.json'), true);
+
+		$data = $this->controller()->getMatrix()->getData();
+
+		foreach (['files', 'calendar', 'tables', 'forms'] as $domain) {
+			$action = 'event.subscribe-nextcloud-' . $domain;
+			$this->assertSame(['admin'], $seed['actions'][$action], $action . ' defaults to admin');
+			$this->assertContains($action, $data['actions']);
+			$this->assertNotEmpty($data['labels'][$action]);
+			$this->assertSame('Events', $data['areas'][$action]);
+		}
+
+	}//end testTheFourNextcloudEventActionsAreListedDefaultingToAdmin()
+
+	/**
 	 * The write stores the posted matrix and answers with the stored one.
 	 *
 	 * @return void
@@ -292,4 +318,35 @@ class ActionMatrixControllerTest extends TestCase {
 		$this->assertSame([], $data['labels']);
 		$this->assertSame([], $data['areas']);
 	}//end testGetMatrixWithoutASeedFileListsOnlyTheStoredActions()
+	/**
+	 * Both action-matrix routes are guarded by the framework attribute (admin
+	 * setting) and are not opened to non-admins, so a non-admin is refused
+	 * before the controller body runs.
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#scenario-a-non-admin-cannot-read-or-write-the-matrix
+	 *
+	 * @return void
+	 */
+	public function testANonAdminCannotReachEitherMatrixRoute(): void {
+		$routes = require __DIR__.'/../../../appinfo/routes.php';
+		$matrixRoutes = array_filter(
+			$routes['routes'],
+			static fn (array $route): bool => str_starts_with($route['name'], 'actionMatrix#')
+		);
+		$names = array_values(array_unique(array_column($matrixRoutes, 'name')));
+		sort($names);
+		$this->assertSame(['actionMatrix#getMatrix', 'actionMatrix#setMatrix'], $names);
+
+		foreach ($names as $name) {
+			$route  = ['name' => $name];
+			$method = new \ReflectionMethod(ActionMatrixController::class, explode('#', $name)[1]);
+			$guard  = $method->getAttributes(\OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting::class);
+			$open   = $method->getAttributes(\OCP\AppFramework\Http\Attribute\NoAdminRequired::class);
+
+			$this->assertCount(1, $guard, $route['name'].' must carry AuthorizedAdminSetting');
+			$this->assertCount(0, $open, $route['name'].' must not be opened to non-admins');
+		}
+
+	}//end testANonAdminCannotReachEitherMatrixRoute()
+
 }//end class

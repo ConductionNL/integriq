@@ -44,6 +44,7 @@ attempting any HTTP call to a Forms endpoint.
 - **AND** `retryCount` remains `0` (a config error, not a transient
   failure — mirrors `events-cloudevents` REQ-008's unrecognised-`kind`
   posture)
+- @e2e exclude covered by `tests/Unit/Service/EventServiceMappingActionTest.php::testEveryCaseMatchesTheGoldenFile` (phpunit, case `forms-disabled`: the message is saved `status: failed` with the adapter's error and no `retryCount` increment, no call is made) and `tests/Unit/Service/Forms/FormsSyncAdapterTest.php::testAssertEnabledThrowsWhenDisabled` (phpunit; the error reads 'The Forms app is not enabled'); backend dispatch with no browser surface
 
 ### Requirement: Nextcloud Form as a synchronization source (REQ-002)
 
@@ -72,6 +73,7 @@ submissions into Forms is out of scope for this capability).
   including its `answers` array
 - **AND** each submission is passed through `MappingService`, exactly as
   an `api`-sourced object would be
+- @e2e exclude covered by `tests/Unit/Service/NextcloudSourceMappedRunTest.php::testEverySubmissionIsMappedAndWritten` and `tests/Unit/Service/Forms/FormsSyncAdapterTest.php::testFetchAllSubmissionsStopsOnShortPage` + `testFetchAllSubmissionsIncludesAnswers` (phpunit); a synchronize() over a form source of formId 4 with 30 submissions hands every submission, answers included, to MappingService and writes every mapped one, and the adapter pages until a short page and keeps each submission's answers
 
 #### Scenario: unchanged submission content produces no downstream write
 
@@ -81,6 +83,7 @@ submissions into Forms is out of scope for this capability).
 - **THEN** `hashObject()` on the submission's fetched shape matches the
   contract's `sourceHash`, and no downstream target write occurs for that
   submission
+- @e2e exclude covered by `tests/Unit/Service/Tables/TablesBridgeContractRunTest.php::testAnUnchangedSourceSubmissionIsNotWrittenAgain` (phpunit); submissions of a nextcloud-form source in fetchAllSubmissions() shape (id beside answers) run twice: the second run hashes each to the origin hash its contract holds, skips it, and makes no target write and no contract save
 
 #### Scenario: nextcloud-form is never selectable as a target type
 
@@ -115,6 +118,7 @@ questions):
 - **GIVEN** a submission with an answer `{questionId: 7, text: "Acme BV"}`
 - **WHEN** the resolver is asked to resolve question reference `7`
 - **THEN** it returns `"Acme BV"`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testResolveByNumericQuestionId` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: resolution by unambiguous question text
 
@@ -122,6 +126,7 @@ questions):
   `id: 7`, and a submission with an answer `{questionId: 7, text: "Acme BV"}`
 - **WHEN** the resolver is asked to resolve question reference `"Company name"`
 - **THEN** it returns `"Acme BV"`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testResolveByUnambiguousQuestionText` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: ambiguous question text is a hard config error, never a guess
 
@@ -131,6 +136,7 @@ questions):
 - **THEN** the system SHALL fail with a config-error naming the ambiguous
   text and both matching question ids (`12`, `19`)
 - **AND** SHALL NOT guess by picking either question's answer
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testAmbiguousQuestionTextThrowsNamingBothIds` (phpunit); FormsConfigException naming the text and ids 12 and 19
 
 #### Scenario: a multiple-choice question resolves to an array
 
@@ -138,6 +144,7 @@ questions):
   answer rows: `{questionId: 4, text: "Red"}` and `{questionId: 4, text: "Blue"}`
 - **WHEN** the resolver resolves question reference `4`
 - **THEN** it returns `["Red", "Blue"]`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testMultipleTypeQuestionResolvesToArray` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unanswered optional question resolves to null
 
@@ -145,6 +152,7 @@ questions):
   submission
 - **WHEN** the resolver resolves question reference `9`
 - **THEN** it returns `null`
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsAnswerResolverTest.php::testUnansweredQuestionResolvesToNull` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Outbound submission-to-call mapping dispatch (REQ-004)
 
@@ -193,6 +201,7 @@ made) and MUST NOT apply `webhook-signing`.
   data-shape problem in a specific submission does not permanently
   misconfigure the subscription, so it remains retryable exactly like a
   webhook delivery failure
+- @e2e exclude covered by `tests/Integration/Forms/FormsOutboundMappingIntegrationTest.php::testAmbiguousQuestionTextFollowsStandardRetryBackoff` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an unresolvable mappingId or sourceId fails without a Forms call
 
@@ -202,6 +211,7 @@ made) and MUST NOT apply `webhook-signing`.
 - **THEN** the message is persisted `status='failed'` with an error naming
   the unresolved mapping
 - **AND** no Forms client call and no `CallService::call()` is attempted
+- @e2e exclude covered by `tests/Integration/Forms/FormsOutboundMappingIntegrationTest.php::testUnresolvableMappingIdFailsWithoutFormsCall` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Form and question discovery for the synchronization/rule editor (REQ-005)
 
@@ -226,4 +236,5 @@ Forms directly.
 - **WHEN** the editor calls the question-list endpoint for that form
 - **THEN** each question's `id`/`text`/`name`/`type` is returned, sufficient
   for the mapping helper to indicate array-vs-scalar resolution (REQ-003)
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsSyncAdapterTest.php::testListQuestionsForEditorExtractsQuestions` (phpunit); a short and a multiple question come back with exactly id, text, name and type (the controller answers them as results: FormsBridgeControllerDiscoveryTest::testQuestionsListsTheQuestionsOfTheForm)
 

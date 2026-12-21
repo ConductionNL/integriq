@@ -292,6 +292,30 @@ final class FlowNodeSupport {
 		}
 
 	}//end assertOptionalPaths()
+
+	/**
+	 * Whether a config value is a non-empty list of non-empty strings, such as field paths.
+	 *
+	 * @param mixed $value The config value.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-a-content-scrub-step-redacts-or-blocks-secrets-and-personal-data-req-fss-004
+	 */
+	public static function isPathList(mixed $value): bool {
+		if (is_array($value) === false || $value === [] || array_is_list($value) === false) {
+			return false;
+		}
+
+		foreach ($value as $path) {
+			if (is_string($path) === false || trim($path) === '') {
+				return false;
+			}
+		}
+
+		return true;
+	}//end isPathList()
+
 	/**
 	 * Write a node's own summary for this hop onto the run log.
 	 *

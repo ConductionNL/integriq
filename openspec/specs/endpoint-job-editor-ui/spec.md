@@ -55,6 +55,7 @@ descriptor can address.
 - THEN the rendered sequence and the grid layout follow, with no change to the component
 - AND fields sharing a `group` are coalesced only while they remain consecutive, so `order`
   stays the single source of truth for sequence
+- @e2e exclude covered by `tests/vitest/jobDraft.spec.js::splits a non-contiguous group into separate runs rather than reordering` (vitest); groupFieldRuns, which the form renders from (JobFormFields.fieldRuns), emits fields in the given declared order, coalesces a group only while its fields are consecutive and splits a non-contiguous group instead of reordering; 'coalesces four consecutive same-group fields into a single run' pins the shared grid run
 
 #### Scenario: Selecting a job class
 
@@ -76,6 +77,7 @@ descriptor can address.
   the backend rejects a bare `YYYY-MM-DDTHH:mm`
 - AND reopening the job shows the same local time
 - AND clearing the field persists null rather than an empty string
+- @e2e exclude covered by `tests/vitest/jobScheduleAfterClear.spec.js::persists RFC 3339 with an offset, reopens at the same local time, and clears to null` (vitest); the job form's date handler stores a picked moment as YYYY-MM-DDTHH:mm:ss±hh:mm, dateValueFromStored reads it back at the same local minute, and a cleared or invalid picker value is stored as null, not ''
 
 #### Scenario: Create prefills the interval and retention windows
 
@@ -88,6 +90,7 @@ descriptor can address.
 - WHEN the user edits a JSON argument field
 - THEN the value is serialised and parsed, malformed JSON is rejected without clobbering the
   stored value, and a half-typed string is preserved while editing
+- @e2e exclude covered by `tests/vitest/jsonFieldDrafts.spec.js::serialises, parses, refuses malformed JSON without clobbering, and keeps a half-typed draft` (vitest); the stored arguments object is shown serialised, a valid edit is parsed and stored, a half-typed malformed edit stores nothing (stored value kept, Invalid JSON error set) while the textarea keeps the draft, and empty text stores null
 
 #### Scenario: The synchronization picker still writes arguments.synchronizationId
 

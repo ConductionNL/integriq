@@ -25,6 +25,7 @@ The Berichtenbox binding MUST NOT sign letters or SOAP requests, because the Log
 - GIVEN a live Berichtenbox source
 - WHEN a letter and a subscription check are sent to the fake provider
 - THEN neither payload carries an XML signature or a WS-Security header
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxLetterBuilderTest.php::testNothingIsSigned` (phpunit); the built letter batch has no ds: or wsse: element, and BerichtenboxTransportClientsTest::testTheSubscriptionCheckReadsEveryAnswer asserts the WUS request carries neither Security nor Signature
 
 ### Requirement: One Berichtenbox code path, built on the client that ships (REQ-DPA-006)
 
@@ -60,6 +61,7 @@ With `logius.berichtenbox.feature_flag` set and a complete source, the Berichten
 - THEN the send is refused with a message naming the ebMS adapter
 - AND no letter reaches `sent`
 - e2e: `tests/e2e/digital-post-source.spec.ts`
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testAFlaggedSourceWithoutAnAdapterRefusesAndSaysWhy` (phpunit); the live client without adapterUrl/cpaId refuses (not simulated) with CODE_NOT_CONFIGURED, naming the ebMS adapter (adapterUrl) and saying nothing was sent
 
 #### Scenario: A letter goes out as one batch with one letter
 - GIVEN a live source pointed at the fake provider
@@ -77,12 +79,14 @@ Before a letter is offered, the binding MUST ask `ValidateAbonnementen` for the 
 - WHEN dossiq sends a besluit to that BSN
 - THEN the event carries refusal code `not_subscribed`
 - AND the fake records no `POST messages`
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testANotSubscribedCitizenIsRefusedBeforeSending` (phpunit); with the subscription check answering false for the BSN the send is refused with CODE_NOT_SUBSCRIBED and deliver is never called
 
 #### Scenario: A WUS fault is a refusal, not a send
 - GIVEN the fake answers `ValidateAbonnementen` with an `ApplicationFault`
 - WHEN a letter is sent
 - THEN the send is refused with the fault text
 - AND nothing is posted to the adapter
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testAWusFaultIsARefusalNotASend` (phpunit); an ApplicationFault from the subscription check refuses with CODE_SUBSCRIPTION_FAULT and the fault text, and deliver is never called
 
 ### Requirement: The letter is built to the official schema and its limits (REQ-DPA-010)
 
@@ -93,16 +97,19 @@ The binding MUST build every letter to the vendored Logius XSD and MUST validate
 - WHEN it is sent through a live source
 - THEN the send is refused with a message naming `Onderwerp` and the limit of 50
 - AND the fake records no `POST messages`
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxLetterBuilderTest.php::testASubjectThatIsTooLongIsRefusedNotCut` (phpunit); building a letter with a 51-character subject throws 'Onderwerp has 51 characters; the Berichtenbox takes at most 50' before anything is posted
 
 #### Scenario: Attachments over 500 kB are refused
 - GIVEN a letter with two PDFs of 300 kB each
 - WHEN it is sent through a live source
 - THEN the send is refused with a message naming the 500 kB limit
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/BerichtenboxLetterBuilderTest.php::testAttachmentsOver500KbAreRefused` (phpunit); two 300 kB PDFs make the builder refuse with 'at most 500 kB before base64'
 
 #### Scenario: A category with no BerichtType is refused
 - GIVEN a live source whose `berichtTypes` has no entry for `case-update`
 - WHEN a case update is sent
 - THEN the send is refused with a message naming the category
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/BerichtenboxProviderTest.php::testACategoryWithNoBerichtTypeIsRefused` (phpunit); a statutory letter on a live source without its BerichtType is refused naming the category, and the recorded client saw no call
 
 ### Requirement: Logius results decide the status, and a Berichtenbox letter is never read (REQ-DPA-011)
 
@@ -132,6 +139,7 @@ The status job MUST collect results and transport events once per live Berichten
 - WHEN the status job runs
 - THEN the result is not marked processed at the adapter
 - AND the next run applies it
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testAStatusIsAcknowledgedOnlyOnceStored` (phpunit); with the letter save failing, pollStatuses stores nothing, acknowledges nothing to the provider and dispatches nothing; the next run stores the status and acknowledges ref-1
 
 ### Requirement: A live Berichtenbox source has no inbound post (REQ-DPA-012)
 
@@ -156,6 +164,7 @@ The repo MUST vendor the Logius XSD package and example messages with their sour
 - GIVEN a vendored XSD whose sha256 differs from its `SOURCE.md` entry
 - WHEN the unit suite runs
 - THEN a test fails naming the file
+- @e2e exclude covered by `tests/Unit/Adapters/Berichtenbox/VendoredContractTest.php::testEveryVendoredSchemaMatchesItsRecordedHash` (phpunit); each vendored schema's sha256 is compared with its SOURCE.md entry and a mismatch fails with a message naming the file
 
 #### Scenario: No client certificate, no answer
 - GIVEN a WUS call to the fake without a client certificate
@@ -171,6 +180,7 @@ The opt-out list and its category rules MUST run before the subscription check, 
 - WHEN a case update is sent through a live Berichtenbox source
 - THEN the send is refused with `opted-out`
 - AND the fake records no `ValidateAbonnementen` call
+- @e2e exclude covered by `tests/Unit/Service/DigitalPost/DigitalPostServiceTest.php::testAnInstanceWideOptOutRefusesACaseUpdateBeforeTheProvider` (phpunit); an instance-scope opt-out refuses a case update with opted-out before the Berichtenbox provider's send (which runs ValidateAbonnementen) is called, and nothing is stored
 
 #### Scenario: A besluit overrides the opt-out and still needs a subscription
 - GIVEN a recipient opted out at instance scope and not subscribed in the fake

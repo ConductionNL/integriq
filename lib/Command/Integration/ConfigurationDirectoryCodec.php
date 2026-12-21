@@ -59,7 +59,7 @@ class ConfigurationDirectoryCodec {
 	 *
 	 * @var list<string>
 	 */
-	public const COMPONENTS = ['sources', 'mappings', 'rules', 'endpoints', 'synchronizations', 'jobs'];
+	public const COMPONENTS = ['sources', 'mappings', 'rules', 'endpoints', 'synchronizations', 'jobs', 'flows'];
 
 	/**
 	 * Fields that differ per instance or per run, left out of the files.
@@ -121,6 +121,11 @@ class ConfigurationDirectoryCodec {
 			sort($index[$component], SORT_STRING);
 		}
 
+		// Flows joined the format later; a configuration without them keeps the index it always had.
+		if ($index['flows'] === []) {
+			unset($index['flows']);
+		}
+
 		$files[self::INDEX_FILE] = $this->encode(
 			data: ['configuration' => $configuration, 'files' => $index, 'format' => self::FORMAT]
 		);
@@ -151,6 +156,10 @@ class ConfigurationDirectoryCodec {
 		$index      = $this->decode(json: $files[self::INDEX_FILE], path: self::INDEX_FILE);
 		$components = [];
 		foreach (self::COMPONENTS as $component) {
+			if ($component === 'flows' && isset($index['files']['flows']) === false) {
+				continue;
+			}
+
 			$components[$component] = [];
 			foreach ((array) ($index['files'][$component] ?? []) as $path) {
 				$path = $this->listedPath(component: $component, path: $path);

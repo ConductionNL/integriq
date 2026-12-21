@@ -85,6 +85,7 @@ enforced on save and would make existing rows unsaveable.
   `"example.com, example.org"` — a value that matched nothing at run time
 - WHEN the operator opens that consumer and saves it
 - THEN `domains` persists as `["example.com", "example.org"]`
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::splits a legacy comma-joined string` (vitest); normaliseList splits the pre-cutover string into trimmed entries; consumerDraftFromItem and buildConsumerPayload both pass domains through it, so the next save persists the array
 
 #### Scenario: the type select preserves an off-list value
 
@@ -136,6 +137,7 @@ requirement; it is specified by `REQ-CON-SCOPE-001`, which runs after this one.
 - **GIVEN** a consumer with `authorizationType: apiKey`
 - **WHEN** a request arrives without a matching API key header
 - **THEN** the response is HTTP 401 (or 403 when the credential is absent)
+- @e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testMissingApiKeyIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a valid Consumer apiKey authenticates and resolves the consumer
 
@@ -144,18 +146,21 @@ requirement; it is specified by `REQ-CON-SCOPE-001`, which runs after this one.
 - **WHEN** a request presents that exact key on the configured header
 - **THEN** authentication passes AND that consumer is the resolved consumer for
   the request
+- @e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testValidConsumerApiKeyAuthenticatesAndResolvesConsumer` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a wrong API key is rejected
 
 - **GIVEN** a consumer with `authorizationType: apiKey` and a configured apiKey
 - **WHEN** a request presents a different key
 - **THEN** the response is HTTP 401 AND no consumer is resolved AND no data is served
+- @e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testWrongApiKeyIsRejected` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: a non-apiKey consumer is never matched via the apiKey path
 
 - **GIVEN** a consumer whose `authorizationType` is not `apiKey`
 - **WHEN** a request presents a key equal to a value in that consumer's config
 - **THEN** the apiKey path does not authenticate it
+- @e2e exclude covered by `tests/Unit/Service/Consumer/OpenRegisterCredentialBridgeApiKeyTest.php::testNonApiKeyConsumerIsIgnored` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: authorizationType none passes regardless of headers
 
@@ -520,6 +525,7 @@ retired rather than left unreachable at rest.
 - GIVEN a consumer with a stored credential
 - WHEN the operator uses the clear control and saves
 - THEN the payload carries `authorizationConfiguration: null` and the stored credential is removed
+- @e2e exclude covered by `tests/vitest/consumerDraft.spec.js::sends an explicit null to clear the credential` (vitest); buildConsumerPayload with the clear control's null sends authorizationConfiguration: null, which OpenRegister stores as the removed credential; an untouched credential is omitted instead (OMITS the credential when it was not touched)
 
 #### Scenario: switching to a credential-less type retires the credential
 
@@ -546,6 +552,7 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - WHEN a correctly signed delivery arrives without a Nextcloud session
 - THEN it is stored
 - AND every write runs as that account
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testASignedDeliveryIsStoredAsTheConnectionsAccount` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A connection without a usable account refuses with 503
 
@@ -554,18 +561,21 @@ Every signed public webhook in `WebhookProfiles` MUST authenticate a delivery ag
 - THEN the answer is 503 `<channel>_account_unavailable`
 - AND nothing is written
 - AND the administrators get one notification that names the webhook
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAConnectionWithoutAnAccountAnswers503` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A wrong signature is refused with 401
 
 - GIVEN a webhook consumer
 - WHEN a delivery arrives signed with another secret
 - THEN the answer is 401 and nothing is written
+- @e2e exclude covered by `tests/Unit/Controller/XmlWebhooksConsumerTest.php::testAWrongSignatureAnswers401` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: A refused write is answered 503
 
 - GIVEN a webhook consumer whose account OpenRegister refuses to let write
 - WHEN a correctly signed delivery arrives
 - THEN the answer is 503 `<channel>_delivery_not_stored`, never 200
+- @e2e exclude covered by `tests/Unit/Controller/PeppolWebhookConsumerTest.php::testARefusedWriteAnswers503` (phpunit); a correctly signed Peppol delivery whose write OpenRegister refuses answers 503 peppol_delivery_not_stored (not 200) and raises the peppol/delivery_not_stored alert
 
 #### Scenario: An upgrade moves the source trust into the consumer
 
@@ -613,12 +623,14 @@ A `consumer` with `authorizationType` `open-formulieren` MUST authenticate a cal
 - GIVEN an `open-formulieren` consumer with secret S and `userId` `of-intake`
 - WHEN a call arrives with a valid timestamped HMAC signature over its raw body under S
 - THEN authentication succeeds and resolves to the user `of-intake`
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenConnectionIntakeTest.php::testASignedSubmissionCreatesItsCaseAsTheConnectionAccount` (phpunit); an inbound call with a valid timestamped HMAC X-OpenFormulieren-Signature and no login is authenticated and its case is created as the consumer's account of-intake (201, uid of-intake); ::testABadSignatureAnswers401AndWritesNothing is the refused control
 
 #### Scenario: A second open-formulieren consumer is refused
 
 - GIVEN an `open-formulieren` consumer exists
 - WHEN an administrator saves another consumer with `authorizationType` `open-formulieren`
 - THEN the save is refused with an error saying only one Open Formulieren connection is allowed
+- @e2e exclude covered by `tests/Unit/EventListener/DsoStamConsumerListenerTest.php::testASecondOpenFormulierenConsumerIsRefused` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A consumer can authenticate by DSO STAM signature (REQ-CON-DSO-001)
 
@@ -679,6 +691,7 @@ Integriq MUST store a list of scopes on a consumer and MUST let an endpoint rule
 - GIVEN an endpoint that requires `zaken:write` on POST and a consumer with only `zaken:read`
 - WHEN the consumer posts to it
 - THEN the answer is 403 and names `zaken:write`, and a GET from the same consumer passes
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceRequiredScopesTest.php::testAReadOnlyConsumerCannotWrite` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: an administrator sees who a new requirement locks out
 - GIVEN an administrator adding `zaken:write` to an endpoint's POST rule

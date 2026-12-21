@@ -76,8 +76,11 @@ class VendoredContractTest extends TestCase {
 
 	/**
 	 * Every vendored schema matches its recorded hash, and none is unrecorded.
+	 * A changed file fails with a message naming it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/berichtenbox-client/specs/digital-post-adapter/spec.md#scenario-a-changed-vendored-file-is-caught
 	 */
 	public function testEveryVendoredSchemaMatchesItsRecordedHash(): void {
 		$recorded = $this->recorded();

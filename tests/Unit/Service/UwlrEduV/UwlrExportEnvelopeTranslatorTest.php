@@ -58,6 +58,7 @@ class UwlrExportEnvelopeTranslatorTest extends TestCase {
 		foreach (UwlrExportEnvelopeTranslator::SUBTYPES as $subtype) {
 			$xml = $this->translator->translate('k1', $subtype, ['eckId' => 'eck-001', 'schoolBrin' => '12AB']);
 			$this->assertStringContainsString('<eckId>eck-001</eckId>', $xml);
+			$this->assertStringContainsString('<schoolBrin>12AB</schoolBrin>', $xml);
 			$this->assertStringContainsString('<subtype>' . $subtype . '</subtype>', $xml);
 		}
 

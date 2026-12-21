@@ -63,6 +63,7 @@ use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectCreatingEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectDeletingEvent;
+use OCA\OpenRegister\Event\ObjectNoteAddedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatingEvent;
 use OCA\OpenRegister\Event\RegistrySubscriptionEndedEvent;
@@ -111,6 +112,8 @@ final class EventListenerBindings {
 		$this->registerRosterAndLaunchListeners(context: $context);
 		// Speed: the SPA page carries the walkthrough preferences the shell reads (filinq#2644).
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, WalkthroughStateListener::class);
+		// Speed: an administrator's SPA page carries the setup status the shell reads.
+		$context->registerEventListener(BeforeTemplateRenderedEvent::class, SetupStatusInitialStateListener::class);
 		// REQ-GTP-006 (sandboxed-tenant-scripts): the rule editor offers `script` only when the runner is there.
 		$context->registerEventListener(BeforeTemplateRenderedEvent::class, ScriptRuntimeStateListener::class);
 	}//end register()
@@ -441,6 +444,11 @@ final class EventListenerBindings {
 		$dispatcher->addServiceListener(eventName: ObjectCreatedEvent::class, className: CloudEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: CloudEventListener::class);
 		$dispatcher->addServiceListener(eventName: ObjectDeletedEvent::class, className: CloudEventListener::class);
+		// Issue-tracker sync: a synced case's title, description, status or labels write back to
+		// its issue, and a public note becomes an issue comment, both deferred to IssueWriteBackJob
+		// (issue-tracker-sync REQ-ITS-005).
+		$dispatcher->addServiceListener(eventName: ObjectUpdatedEvent::class, className: IssueCaseWriteBackListener::class);
+		$dispatcher->addServiceListener(eventName: ObjectNoteAddedEvent::class, className: IssueNoteWriteBackListener::class);
 	}//end registerOutboundEventListeners()
 
 	/**

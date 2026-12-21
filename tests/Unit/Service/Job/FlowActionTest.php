@@ -123,18 +123,27 @@ class FlowActionTest extends TestCase {
 	}//end testARefusedRunIsAnErrorWithTheReason()
 
 	/**
-	 * A dead-lettered run → WARNING; a stopped one → ERROR.
+	 * A dead-lettered run → WARNING; a stopped or failed one → ERROR, the
+	 * failure named in the message and the stack trace.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/job-management/spec.md#scenario-a-failing-flow-run-is-reflected-as-an-error-level-job-log
 	 */
 	public function testEndStatusesMapToLevels(): void {
 		$this->runner->method('run')->willReturnOnConsecutiveCalls(
 			['status' => 500, 'data' => ['status' => 'dead_letter']],
-			['status' => 500, 'data' => ['status' => 'stopped']]
+			['status' => 500, 'data' => ['status' => 'stopped']],
+			['status' => 500, 'data' => ['status' => 'failed']]
 		);
 
 		$this->assertSame(expected: 'WARNING', actual: $this->action->run(argument: ['flowId' => 'flow-1'])['level']);
 		$this->assertSame(expected: 'ERROR', actual: $this->action->run(argument: ['flowId' => 'flow-1'])['level']);
+
+		$failed = $this->action->run(argument: ['flowId' => 'flow-1']);
+		$this->assertSame(expected: 'ERROR', actual: $failed['level']);
+		$this->assertSame(expected: 'Flow run ended with status: failed', actual: $failed['message']);
+		$this->assertContains(needle: 'Flow run ended with status: failed', haystack: $failed['stackTrace']);
 
 	}//end testEndStatusesMapToLevels()
 }//end class

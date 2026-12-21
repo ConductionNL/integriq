@@ -280,7 +280,8 @@ export class Pane {
 			return
 		}
 		if (this.credential() === null) {
-			this.say('')
+			// Leave the status alone: a failed sign-in has just said so, and
+			// sign-out clears it itself before it renders.
 			this.offer([
 				{ label: this.strings.signIn, onClick: () => this.signIn() },
 			])

@@ -33,6 +33,7 @@ A claim MUST NOT be rendered as a certification.
 - GIVEN a gateway entry with no `standard`
 - WHEN the adapter metadata registry loads
 - THEN registration fails naming the entry and the missing field
+- @e2e exclude covered by `tests/Unit/Gateway/GatewayRegistryTest.php::testAGatewayWithoutAStandardIsRefusedAtRegistration` (phpunit); a GatewayRegistry built from an entry without `standard` throws, and the message names the entry (corv) and the field (standard)
 
 #### Scenario: a claim is not a certificate
 - GIVEN a `conformant` claim on the Archiefregeling
@@ -52,11 +53,13 @@ before any call is attempted, naming the missing configuration.
 - GIVEN a WUS profile configured against broker A
 - WHEN an administrator selects broker B and saves
 - THEN subsequent calls run over broker B and the previous configuration is kept in the audit trail
+- @e2e exclude covered by `tests/Unit/Gateway/DigikoppelingBrokerResolverTest.php::testAnInstanceMovesFromOneBrokerToAnother` (phpunit); after selecting gemma the resolver answers broker B's endpoint, and the audit list keeps the move from logius with who made it
 
 #### Scenario: no broker fails before the call
 - GIVEN a Digikoppeling gateway with no broker configured
 - WHEN a message is sent
 - THEN the send fails naming the missing broker configuration and no HTTP call is made
+- @e2e exclude covered by `tests/Unit/Gateway/DigikoppelingBrokerResolverTest.php::testNoBrokerFailsBeforeTheCall` (phpunit); an unconfigured resolver throws BrokerConfigurationException naming the selected-broker key and saying nothing was sent, before any transport exists
 
 ### Requirement: CORV and GGK ship as sector gateways (REQ-SG-003)
 
@@ -69,11 +72,13 @@ routing through the existing delivery machinery rather than its own client.
 - GIVEN a configured CORV gateway and a message that validates against its schema
 - WHEN the message is sent
 - THEN it leaves over the configured route and the attempt is recorded with its outcome
+- @e2e exclude covered by `tests/Unit/EventListener/GatewayDeliveryRequestedListenerTest.php::testACorvMessageIsSentAndTheDeliveryReturned` and `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAValidCorvMessageLeavesAndIsRecorded` (phpunit); a valid zorgmelding is sent once over transport route corv with the configured source corv-test, and the delivered outcome with identifier corv-2026-0001 comes back on the event
 
 #### Scenario: an invalid message never leaves
 - GIVEN a GGK message missing a required element
 - WHEN it is sent
 - THEN validation refuses it, the failure names the element, and nothing is transmitted
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAnInvalidGgkMessageNeverLeaves` (phpunit); a GGK toewijzing without productCode is not delivered, not transmitted (transport send never called), and the reason names productCode
 
 ### Requirement: An electronic route declares the Wmebv obligations it meets (REQ-SG-004)
 
@@ -93,6 +98,7 @@ the consumer MUST be named, so a consumer can be asked for it.
 - GIVEN a message received on a declared route
 - WHEN the receipt is recorded
 - THEN the record carries the route id and the obligations that route met
+- @e2e exclude covered by `tests/Unit/Gateway/GatewayRegistryTest.php::testAReceivedMessageCarriesItsRouteAndItsObligations` (phpunit); the receipt of a berichtenbox message carries the route id, routeKnown, the message id and the WMEBV obligations met and handed to the consumer
 
 ### Requirement: Official publication is a gateway and the document is published by reference (REQ-SG-005)
 
@@ -106,11 +112,13 @@ returns and MUST make a failed publication visible as a failed delivery.
 - GIVEN a document held by its owning app and a publication instruction
 - WHEN the gateway publishes
 - THEN the platform's publication identifier is recorded against the instruction and no copy of the document is stored in integriq
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAPublicationTravelsAsAReferenceAndRecordsTheIdentifier` (phpunit); only the reference and the instruction travel (no document key), and the outcome carries the platform's identifier gmb-2026-12345
 
 #### Scenario: a refused publication is a failed delivery
 - GIVEN the platform refuses a publication
 - WHEN the attempt finishes
 - THEN it is recorded as a failed delivery with the platform's reason and is replayable
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testARefusedPublicationIsReplayable` (phpunit); a refusal from the platform comes back as a replayable delivery carrying the platform's reason
 
 ### Requirement: The ZGW registry is a deployment binding (REQ-SG-006)
 
@@ -168,6 +176,7 @@ MUST NOT render as a default.
 - GIVEN a gateway entry with no jurisdiction declared
 - WHEN the overview renders
 - THEN the row reads `unknown` and is not silently shown as local
+- @e2e exclude covered by `tests/Unit/Gateway/GatewayRegistryTest.php::testAnUndeclaredJurisdictionReadsUnknown` (phpunit); an entry without jurisdiction renders in the overview as unknown with jurisdictionDeclared false
 
 ### Requirement: A WKPB restriction is registered through a gateway (REQ-SG-009)
 
@@ -180,11 +189,13 @@ and MUST make a refused registration visible as a failed delivery.
 - GIVEN a case declaring a WKPB restriction and a resolvable property reference
 - WHEN the registration is sent
 - THEN the returned identifier is recorded against the case's instruction
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAWkpbRestrictionRecordsTheReturnedIdentifier` and `tests/Unit/EventListener/GatewayDeliveryRequestedListenerTest.php::testAWkpbRestrictionIsRegistered` (phpunit); a restriction on a resolvable property is delivered and carries the returned identifier wkpb-2026-77, also on the event's delivery
 
 #### Scenario: an unresolvable property is refused before sending
 - GIVEN a property reference that does not resolve
 - WHEN the registration is attempted
 - THEN it is refused naming the reference, and nothing is transmitted
+- @e2e exclude covered by `tests/Unit/Gateway/StatutoryGatewayAdapterTest.php::testAnUnresolvablePropertyIsRefusedBeforeSending` (phpunit); an unreachable BAG reference makes the WKPB registration not transmitted with a reason naming adres-nope, and the transport's send is never called
 
 ### Requirement: A sibling app sends through a gateway with a typed event (REQ-SG-010)
 

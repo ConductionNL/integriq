@@ -427,6 +427,37 @@ class VerzuimloketServiceTest extends TestCase {
 	}//end stubProvider()
 
 	/**
+	 * The envelope handed to the provider carries the raw BSN; the persisted record holds only its hash.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-the-sent-envelope-carries-the-raw-bsn-but-the-audit-record-does-not
+	 */
+	public function testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash(): void {
+		$this->sources[] = $this->sourceEntity();
+		$envelopes = [];
+		$provider = $this->stubProvider();
+		$provider->expects($this->once())->method('send')->willReturnCallback(
+			static function (array $sourceConfiguration, string $meldingType, string $kenmerk, string $envelopeXml) use (&$envelopes): string {
+				$envelopes[] = $envelopeXml;
+				return 'VERZUIM-OK';
+			}
+		);
+
+		$this->serviceWith($provider, $this->createMock(LoggerInterface::class))->sendMelding(
+			'eerste-melding',
+			'k-bsn',
+			['bsn' => '999999990', 'windowStart' => '2026-09-01', 'windowEnd' => '2026-09-28', 'metricValue' => 16]
+		);
+
+		$this->assertStringContainsString('999999990', $envelopes[0], 'the receiver needs the BSN itself');
+		$saved = $this->saved[VerzuimloketService::SCHEMA_MESSAGE][0]['object'];
+		$this->assertSame(hash('sha256', '999999990'), $saved['bsnHash']);
+		$this->assertStringNotContainsString('999999990', (string)json_encode($saved), 'the audit record never holds the raw BSN');
+
+	}//end testTheProviderGetsTheRawBsnAndTheRecordOnlyItsHash()
+
+	/**
 	 * A transport failure is persisted as a failed record keyed on the
 	 * kenmerk, then rethrown with the provider's message.
 	 *
@@ -476,6 +507,31 @@ class VerzuimloketServiceTest extends TestCase {
 		$this->assertSame([], $this->dispatched);
 
 	}//end testAnUntranslatableRetourIsDropped()
+
+	/**
+	 * A retour whose kenmerk resolves to no known outbound message is still
+	 * received without an exception, and the unresolved kenmerk is logged.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/verzuimloket-adapter/spec.md#scenario-a-verified-retour-always-acknowledges-receipt
+	 */
+	public function testAnUnresolvedKenmerkIsLoggedAndTheRetourIsStillReceived(): void {
+		$logger = $this->createMock(LoggerInterface::class);
+		$logger->expects($this->once())->method('warning')
+			->with(
+				'Verzuimloket retour kenmerk did not resolve to a known outbound message',
+				['kenmerk' => 'seed-verzuim-kenmerk-002']
+			);
+		$service = $this->serviceWith($this->stubProvider(), $logger);
+
+		$service->receiveReturn((string)file_get_contents(__DIR__ . '/../../fixtures/verzuimloket/retour-rejected.xml'));
+
+		$this->assertCount(1, $this->dispatched);
+		$this->assertSame('seed-verzuim-kenmerk-002', $this->dispatched[0]->getKenmerk());
+		$this->assertSame('', $this->dispatched[0]->getMeldingType());
+
+	}//end testAnUnresolvedKenmerkIsLoggedAndTheRetourIsStillReceived()
 
 	/**
 	 * One failing retry is logged and skipped; the sweep continues and counts

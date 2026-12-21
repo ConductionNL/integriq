@@ -1069,6 +1069,12 @@
             "handler": "setSourceResidencyHandler"
           },
           {
+            "id": "register-webhook",
+            "label": "Register webhook",
+            "icon": "Webhook",
+            "handler": "registerSourceWebhookHandler"
+          },
+          {
             "id": "preview-directory-run",
             "label": "Preview directory run",
             "icon": "EyeOutline",
@@ -2961,6 +2967,7 @@
           "originId",
           "targetId",
           "sourceLastSynced",
+          "lastError",
           "updated"
         ],
         "sidebar": {

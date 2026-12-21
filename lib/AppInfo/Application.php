@@ -472,6 +472,12 @@ class Application extends App implements IBootstrap {
 			RegisterSlugResolverInterface::class,
 			'OCA\OpenRegister\Service\RegisterSlugResolver'
 		);
+		// The outbound content guard reads its denylist from the integriq register
+		// (case-publish-to-github, REQ-OCG-003).
+		$context->registerServiceAlias(
+			\OCA\Integriq\Service\OutboundContentGuard\DenylistSource::class,
+			\OCA\Integriq\Service\OutboundContentGuard\RegisterDenylistSource::class
+		);
 	}//end registerRegisterSlugResolver()
 
 	/**

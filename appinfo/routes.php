@@ -244,6 +244,30 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		['name' => 'notifyNl#send', 'url' => '/api/notifynl/messages', 'verb' => 'POST'],
 		['name' => 'notifyNl#status', 'url' => '/api/notifynl/messages/{id}', 'verb' => 'GET'],
 		['name' => 'notifyNl#inbound', 'url' => '/api/notifynl/inbound', 'verb' => 'POST'],
+		// Issue-tracker sync (openspec/changes/issue-tracker-sync): GitHub issue events, gated by the
+		// github-issues-webhook consumer's signature (X-Hub-Signature-256), not an NC session.
+		['name' => 'issueTrackerWebhook#github', 'url' => '/api/issue-tracker/github/webhook', 'verb' => 'POST'],
+		// Jira Cloud webhook deliveries for the Jira and Tempo sync (openspec/changes/jira-tempo-sync, REQ-JTS-008):
+		// public, gated by the HMAC signature under the broker-held secret, not an NC session.
+		['name' => 'jiraWebhook#receive', 'url' => '/api/jira-tempo-sync/webhook', 'verb' => 'POST'],
+		// Tempo Cloud webhook subscriptions (REQ-JTS-016): GET is Tempo's one-time challenge, POST a delivery
+		// gated by the HMAC over body + Tempo-Timestamp under the broker-held shared secret.
+		['name' => 'tempoWebhook#verify', 'url' => '/api/jira-tempo-sync/tempo-webhook', 'verb' => 'GET'],
+		['name' => 'tempoWebhook#receive', 'url' => '/api/jira-tempo-sync/tempo-webhook', 'verb' => 'POST'],
+		// Its admin screen (REQ-ITS-009): the configuration and the journal of the last run.
+		['name' => 'issueTrackerSettings#show', 'url' => '/api/issue-tracker/settings', 'verb' => 'GET'],
+		['name' => 'issueTrackerSettings#update', 'url' => '/api/issue-tracker/settings', 'verb' => 'PUT'],
+		// Publish a reviewed case as a new issue (case-publish-to-github, REQ-ITS-010), admin only.
+		['name' => 'issueTrackerPublish#publish', 'url' => '/api/issue-tracker/publish', 'verb' => 'POST'],
+		// The connection test of a GitHub App connection (openspec/changes/archive/2026-12-20-github-app-connection, REQ-GHA-002). Admin only.
+		['name' => 'gitHubAppConnection#test', 'url' => '/api/github-app/connections/test', 'verb' => 'POST'],
+		// One-click GitHub App creation (openspec/changes/github-app-manifest-flow, REQ-GHA-005..007). Admin only;
+		// the two callbacks are where GitHub sends the browser, so they are integriq routes, never the instance root.
+		['name' => 'gitHubAppManifest#show', 'url' => '/api/github-app/connection', 'verb' => 'GET'],
+		['name' => 'gitHubAppManifest#start', 'url' => '/api/github-app/manifest', 'verb' => 'POST'],
+		['name' => 'gitHubAppManifest#callback', 'url' => '/api/github-app/manifest/callback', 'verb' => 'GET'],
+		['name' => 'gitHubAppManifest#installed', 'url' => '/api/github-app/manifest/installed', 'verb' => 'GET'],
+		['name' => 'gitHubAppManifest#manual', 'url' => '/api/github-app/connections/manual', 'verb' => 'POST'],
 		// A NotifyNL e-mail (REQ-SMSP-005), behind the notifynl.email action.
 		['name' => 'notifyNl#sendEmail', 'url' => '/api/notifynl/emails', 'verb' => 'POST'],
 
@@ -510,6 +534,11 @@ return \OCA\Integriq\Middleware\Support\ApiPathAliases::withVersionedAliases([
 		// Circuit breaker manual trip/reset (admin-only, CSRF intact — REQ-009).
 		['name' => 'sources#tripCircuitBreaker', 'url' => '/api/sources/{id}/circuit-breaker/trip', 'verb' => 'POST'],
 		['name' => 'sources#resetCircuitBreaker', 'url' => '/api/sources/{id}/circuit-breaker/reset', 'verb' => 'POST'],
+		// Register, keep or remove the webhook a source declares (source-webhook-registration, REQ-SWH-001).
+		['name' => 'sourceWebhook#ensure', 'url' => '/api/sources/{id}/webhook', 'verb' => 'POST'],
+		// Create and connect a provider app from a source's registration (provider-app-registration, REQ-PAR-001).
+		['name' => 'appRegistration#start', 'url' => '/api/sources/{id}/app-registration/start', 'verb' => 'POST'],
+		['name' => 'appRegistration#callback', 'url' => '/api/sources/{id}/app-registration/callback', 'verb' => 'GET'],
 		// sources-sftp-adapter: show the host key an SFTP source's server presents, and pin it once confirmed.
 		['name' => 'sourceHostKey#show', 'url' => '/api/sources/{id}/host-key', 'verb' => 'GET'],
 		['name' => 'sourceHostKey#pin', 'url' => '/api/sources/{id}/host-key', 'verb' => 'POST'],
