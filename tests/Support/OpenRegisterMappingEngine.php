@@ -74,6 +74,8 @@ final class OpenRegisterMappingEngine {
 		'Service\\MappingServiceInterface',
 		'Service\\MappingRun',
 		'Service\\MappingKeyRewrite',
+		'Service\\MappingNativeValue',
+		'Service\\MappingRuleShape',
 		'Service\\MappingTwigSandbox',
 		'Twig\\MappingExtension',
 		'Twig\\MappingRuntime',

@@ -204,20 +204,24 @@ final class MappingTransformRuntimeTest extends TestCase {
 	}//end testAMappingCallsThemByName()
 
 	/**
-	 * A list result reaches the mapped object through json_encode and the jsonToArray cast.
+	 * A list result lands in the mapped object as a list, with no encode and cast.
 	 *
 	 * @return void
 	 */
-	public function testAListResultReachesTheObjectThroughACast(): void {
+	public function testAListResultLandsAsAList(): void {
 		$mapped = OpenRegisterMappingEngine::mappingService($this)->executeMapping(
 			mapping: [
-				'mapping' => ['parts' => "{{ textChunks(body, 9)|json_encode }}", 'hours' => "{{ splitQuantity(hours, 24)|json_encode }}"],
-				'cast' => ['parts' => 'jsonToArray', 'hours' => 'jsonToArray'],
+				'mapping' => [
+					'parts' => '{{ textChunks(body, 9) }}',
+					'hours' => '{{ splitQuantity(hours, 24) }}',
+					'order' => '{{ structured(sortBy(items, "n", "number")|column("n")) }}',
+				],
 			],
-			input: ['body' => 'aaaa bbb "cc"', 'hours' => 50]
+			input: ['body' => 'aaaa bbb "cc"', 'hours' => 50, 'items' => [['n' => 3], ['n' => 1]]]
 		);
 
-		$this->assertSame(['(1/2) aaaa bbb', '(2/2) "cc"'], $mapped['parts']);
-		$this->assertSame([16.67, 16.67, 16.66], $mapped['hours']);
-	}//end testAListResultReachesTheObjectThroughACast()
+		$this->assertSame(expected: ['(1/2) aaaa bbb', '(2/2) "cc"'], actual: $mapped['parts']);
+		$this->assertSame(expected: [16.67, 16.67, 16.66], actual: $mapped['hours']);
+		$this->assertSame(expected: [1, 3], actual: $mapped['order']);
+	}//end testAListResultLandsAsAList()
 }//end class
