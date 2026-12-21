@@ -622,6 +622,7 @@ tool then posts through the existing token and score routes MUST reach the
 - GIVEN a learner who completed a quiz in a tool launched from a placement
 - WHEN the tool gets a token and posts a score to the line item from the id_token
 - THEN a `nl.conduction.lti.ags.score.received` CloudEvent is emitted naming the placement as line item and the learner as user
+- @e2e exclude covered by `tests/Unit/Service/Lti/LtiAgsServiceTest.php::testReceivedScorePublishedAsCloudEvent` (phpunit); a tool that got a score-scoped token posts a score for learner-1 on lineitem-1 and one nl.conduction.lti.ags.score.received CloudEvent is emitted with lineitem-1 as subject and lineItemId and learner-1 as the score's userId; tool-to-platform call with no browser surface
 
 ### Requirement: An administrator can give a tool the platform details it needs (REQ-LTIL-004)
 
