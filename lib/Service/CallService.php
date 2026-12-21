@@ -2137,16 +2137,12 @@ class CallService implements CallServiceInterface {
 	 * Applies rate-limit header updates, builds the CallLog payload, persists it, and
 	 * stitches the full response body back onto the returned ObjectEntity.
 	 *
-	 * @param ObjectEntity $source The source ObjectEntity.
-	 * @param array $sourceData The mutable source data array.
-	 * @param array $data The structured request/response data from buildResponseData().
-	 * @param boolean $logBody Whether to include the body in the log for non-error responses.
-	 * @param \DateTime|null $successExpires Expiry for successful log entries.
-	 * @param \DateTime|null $errorExpires Expiry for error log entries.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, when present.
-	 * @param boolean $persistLog When false, return a transient (unsaved) CallLog and mutate nothing.
-	 * @param boolean $withholdBodies When true, the record is written without any body and names the user.
-	 * @param array<string, scalar> $logFields Extra fields the record is written with, such as `pacedMs`; a field the engine sets wins.
+	 * @param FinishedCall $call The dispatched call, its data built by buildResponseData(). Its prepared
+	 *                           call supplies the source, `sourceData`, `logBody`, the success and error
+	 *                           expiries and `logFields` (extra fields the record is written with, such as
+	 *                           `pacedMs`; a field the engine sets wins); its request supplies the trace,
+	 *                           `persistLog` (false returns a transient CallLog and mutates nothing) and
+	 *                           `withholdBodies` (the record is written without any body and names the user).
 	 *
 	 * The record is filed under the source's organisation, so that organisation's scoped log views list it.
 	 *
@@ -2158,18 +2154,18 @@ class CallService implements CallServiceInterface {
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-trace-scoped-call-correlation-via-call-log-sessionid-req-011
 	 * @spec openspec/changes/archive/2026-11-17-integriq-tenant-scoping/specs/tenant-scoping/spec.md#requirement-a-user-only-reaches-their-own-organisations-integriq-objects-req-ten-001
 	 */
-	private function buildAndPersistCallLog(
-		ObjectEntity $source,
-		array $sourceData,
-		array $data,
-		bool $logBody,
-		?\DateTime $successExpires,
-		?\DateTime $errorExpires,
-		?ExecutionTraceContext $trace = null,
-		bool $persistLog = true,
-		bool $withholdBodies = false,
-		array $logFields = [],
-	): ObjectEntity {
+	private function buildAndPersistCallLog(FinishedCall $call): ObjectEntity {
+		$prepared       = $call->prepared;
+		$source         = $prepared['source'];
+		$sourceData     = $prepared['sourceData'];
+		$data           = $call->data;
+		$trace          = $prepared['request']->trace;
+		$successExpires = $prepared['successExpires'];
+		$errorExpires   = $prepared['errorExpires'];
+		// The time the call waited for its paced turn (REQ-RLPC-001), left out
+		// for a call that did not wait, then the fields its caller names it by.
+		$logFields = (array_filter(['pacedMs' => (int)($prepared['pacedMs'] ?? 0)]) + (array)($prepared['logFields'] ?? []));
+
 		// Interactive "Test connection" path (persistLog=false): return the response
 		// WITHOUT the expensive CallLog write. Persisting a CallLog runs a full
 		// OpenRegister object save (thousands of queries on an install with many magic
@@ -2177,7 +2173,7 @@ class CallService implements CallServiceInterface {
 		// one-off UI verification, and doing them is what made the test endpoint slow
 		// enough to time out. The engine's real call paths (sync/endpoint/job) keep
 		// persistLog=true and are unchanged.
-		if ($persistLog === false) {
+		if ($prepared['request']->persistLog === false) {
 			return $this->buildTransientCallLog(source: $source, data: $data, trace: $trace);
 		}
 
@@ -2189,10 +2185,10 @@ class CallService implements CallServiceInterface {
 			sourceData: $sourceData,
 			data: $data,
 			options: [
-				'logBody' => $logBody,
+				'logBody' => $prepared['logBody'],
 				'expires' => [$successExpires, $errorExpires],
 				'trace' => $trace,
-				'withholdBodies' => $withholdBodies,
+				'withholdBodies' => $prepared['request']->withholdBodies,
 				'logFields' => $logFields,
 			]
 		);
@@ -3689,7 +3685,7 @@ class CallService implements CallServiceInterface {
 
 		$call->data = $this->buildResponseData(call: $call);
 
-		$callLog = $this->persistCallLog(call: $call);
+		$callLog = $this->buildAndPersistCallLog(call: $call);
 
 		$this->traceCall(call: $call);
 
@@ -3697,32 +3693,6 @@ class CallService implements CallServiceInterface {
 
 		return $callLog;
 	}//end finalizeCall()
-
-	/**
-	 * Persist the call's CallLog.
-	 *
-	 * @param FinishedCall $call The dispatched call, its data built.
-	 *
-	 * @return ObjectEntity The CallLog entity.
-	 */
-	private function persistCallLog(FinishedCall $call): ObjectEntity {
-		$prepared = $call->prepared;
-
-		return $this->buildAndPersistCallLog(
-			source: $prepared['source'],
-			sourceData: $prepared['sourceData'],
-			data: $call->data,
-			logBody: $prepared['logBody'],
-			successExpires: $prepared['successExpires'],
-			errorExpires: $prepared['errorExpires'],
-			trace: $prepared['request']->trace,
-			persistLog: $prepared['request']->persistLog,
-			withholdBodies: $prepared['request']->withholdBodies,
-			// The time the call waited for its paced turn (REQ-RLPC-001), left out
-			// for a call that did not wait, then the fields its caller names it by.
-			logFields: array_filter(['pacedMs' => (int)($prepared['pacedMs'] ?? 0)]) + (array)($prepared['logFields'] ?? []),
-		);
-	}//end persistCallLog()
 
 	/**
 	 * Append a `call` step to the execution trace the call was made from, if any.
