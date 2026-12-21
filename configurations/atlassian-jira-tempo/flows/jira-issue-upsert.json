@@ -69,7 +69,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "facts.restricted"
+                            "var": "json.facts.restricted"
                         },
                         false
                     ]

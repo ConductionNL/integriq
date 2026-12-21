@@ -153,7 +153,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "row.inScope"
+                            "var": "json.row.inScope"
                         },
                         true
                     ]
@@ -190,7 +190,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "removal.alreadyMarked"
+                            "var": "json.removal.alreadyMarked"
                         },
                         false
                     ]

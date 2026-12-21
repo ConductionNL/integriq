@@ -160,7 +160,7 @@
             "config": {
                 "compute": {
                     "case": {
-                        "var": "object"
+                        "var": "json.object"
                     }
                 }
             },
@@ -194,7 +194,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "candidate.skipReason"
+                            "var": "json.candidate.skipReason"
                         },
                         ""
                     ]
@@ -211,7 +211,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "candidate.approved"
+                                    "var": "json.candidate.approved"
                                 },
                                 true
                             ]
@@ -227,10 +227,10 @@
             "config": {
                 "compute": {
                     "candidate.body": {
-                        "var": "candidate.proposal.body"
+                        "var": "json.candidate.proposal.body"
                     },
                     "candidate.title": {
-                        "var": "candidate.proposal.title"
+                        "var": "json.candidate.proposal.title"
                     }
                 }
             },
@@ -261,7 +261,7 @@
                         "condition": {
                             "!!": [
                                 {
-                                    "var": "_scrub.blocked"
+                                    "var": "json._scrub.blocked"
                                 }
                             ]
                         },
@@ -322,7 +322,7 @@
                 "condition": {
                     "!": [
                         {
-                            "var": "contract.targetId"
+                            "var": "json.contract.targetId"
                         }
                     ]
                 }
@@ -343,7 +343,10 @@
                 "endpoint": "/repos/{{candidate.repository}}/issues",
                 "method": "POST",
                 "output": "created",
-                "source": "github-api"
+                "source": "github-api",
+                "responseMapping": {
+                    "created": "$"
+                }
             },
             "id": "create",
             "type": "openconnector.source-call"
@@ -407,7 +410,7 @@
                 "condition": {
                     "!": [
                         {
-                            "var": "contract.targetId"
+                            "var": "json.contract.targetId"
                         }
                     ]
                 }
@@ -428,7 +431,10 @@
                 "endpoint": "/repos/{{candidate.repository}}/issues",
                 "method": "POST",
                 "output": "created",
-                "source": "github-api"
+                "source": "github-api",
+                "responseMapping": {
+                    "created": "$"
+                }
             },
             "id": "approved-create",
             "type": "openconnector.source-call"

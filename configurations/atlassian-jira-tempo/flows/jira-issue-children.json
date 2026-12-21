@@ -94,7 +94,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "facts.commentsEmbedded"
+                                    "var": "json.facts.commentsEmbedded"
                                 },
                                 true
                             ]
@@ -160,7 +160,10 @@
                     "orderBy": "created",
                     "startAt": 0
                 },
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "commentPage": "$"
+                }
             },
             "id": "comments-call",
             "type": "openconnector.source-call"
@@ -210,7 +213,7 @@
                         {
                             "==": [
                                 {
-                                    "var": "facts.watched"
+                                    "var": "json.facts.watched"
                                 },
                                 true
                             ]
@@ -218,7 +221,7 @@
                         {
                             "!=": [
                                 {
-                                    "var": "settings.watchers"
+                                    "var": "json.settings.watchers"
                                 },
                                 false
                             ]
@@ -234,7 +237,10 @@
                 "endpoint": "/rest/api/3/issue/{{issue.id}}/watchers",
                 "method": "GET",
                 "output": "watchers",
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "watchers": "$"
+                }
             },
             "id": "watchers-call",
             "type": "openconnector.source-call"

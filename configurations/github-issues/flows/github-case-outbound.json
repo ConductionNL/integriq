@@ -86,7 +86,7 @@
             "config": {
                 "compute": {
                     "case": {
-                        "var": "object"
+                        "var": "json.object"
                     }
                 }
             },
@@ -105,7 +105,7 @@
             "config": {
                 "compute": {
                     "changed": {
-                        "var": "changes.changed"
+                        "var": "json.changes.changed"
                     }
                 }
             },
@@ -127,14 +127,14 @@
                         {
                             "!!": [
                                 {
-                                    "var": "out.target"
+                                    "var": "json.out.target"
                                 }
                             ]
                         },
                         {
                             "!!": [
                                 {
-                                    "var": "out.patch"
+                                    "var": "json.out.patch"
                                 }
                             ]
                         }
@@ -177,7 +177,10 @@
                 "endpoint": "/repos/{{out.target.repository}}/issues/{{out.target.number}}",
                 "method": "PATCH",
                 "output": "sent",
-                "source": "github-api"
+                "source": "github-api",
+                "responseMapping": {
+                    "sent": "$"
+                }
             },
             "id": "send",
             "type": "openconnector.source-call"

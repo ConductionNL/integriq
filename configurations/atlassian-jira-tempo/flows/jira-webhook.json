@@ -119,7 +119,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "body.webhookEvent"
+                                    "var": "json.body.webhookEvent"
                                 },
                                 "jira:issue_deleted"
                             ]
@@ -142,7 +142,10 @@
                     "jql": "id = {{body.issue.id}}",
                     "maxResults": 1
                 },
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "found": "$"
+                }
             },
             "id": "issue-read",
             "type": "openconnector.source-call"
@@ -152,7 +155,10 @@
                 "endpoint": "/rest/api/3/status",
                 "method": "GET",
                 "output": "statuses",
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "statuses": "$"
+                }
             },
             "id": "statuses",
             "type": "openconnector.source-call"
@@ -248,7 +254,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "removal.alreadyMarked"
+                            "var": "json.removal.alreadyMarked"
                         },
                         false
                     ]

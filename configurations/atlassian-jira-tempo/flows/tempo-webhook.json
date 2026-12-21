@@ -75,7 +75,7 @@
                 "condition": {
                     "in": [
                         {
-                            "var": "body.eventType"
+                            "var": "json.body.eventType"
                         },
                         [
                             "worklog.created",
@@ -92,7 +92,10 @@
                 "endpoint": "/worklogs/{{body.payload.tempoWorklogId}}",
                 "method": "GET",
                 "output": "worklog",
-                "source": "tempo-cloud"
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "worklog": "$"
+                }
             },
             "id": "worklog-read",
             "type": "openconnector.source-call"

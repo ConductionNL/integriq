@@ -90,14 +90,14 @@
                         {
                             "!": [
                                 {
-                                    "var": "settings.webhooksActive"
+                                    "var": "json.settings.webhooksActive"
                                 }
                             ]
                         },
                         {
                             "<": [
                                 {
-                                    "var": "polledAt"
+                                    "var": "json.polledAt"
                                 },
                                 {
                                     "dateFormat": [

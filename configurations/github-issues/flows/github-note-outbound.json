@@ -68,7 +68,7 @@
             "config": {
                 "compute": {
                     "case": {
-                        "var": "object"
+                        "var": "json.object"
                     }
                 }
             },
@@ -90,14 +90,14 @@
                         {
                             "!!": [
                                 {
-                                    "var": "comment.target"
+                                    "var": "json.comment.target"
                                 }
                             ]
                         },
                         {
                             "!=": [
                                 {
-                                    "var": "comment.body"
+                                    "var": "json.comment.body"
                                 },
                                 ""
                             ]
@@ -126,7 +126,10 @@
                 "endpoint": "/repos/{{comment.target.repository}}/issues/{{comment.target.number}}/comments",
                 "method": "POST",
                 "output": "sent",
-                "source": "github-api"
+                "source": "github-api",
+                "responseMapping": {
+                    "sent": "$"
+                }
             },
             "id": "send",
             "type": "openconnector.source-call"

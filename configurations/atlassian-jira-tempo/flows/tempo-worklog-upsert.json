@@ -72,7 +72,10 @@
                 "query": {
                     "fields": "key"
                 },
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "issueRef": "$"
+                }
             },
             "id": "issue-read",
             "type": "openconnector.source-call"
@@ -90,7 +93,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "wfacts.isLeave"
+                            "var": "json.wfacts.isLeave"
                         },
                         false
                     ]
@@ -128,12 +131,12 @@
                     "caseExists": {
                         "!!": [
                             {
-                                "var": "caseFound.0"
+                                "var": "json.caseFound.0"
                             }
                         ]
                     },
                     "caseUuid": {
-                        "var": "wfacts.caseUuid"
+                        "var": "json.wfacts.caseUuid"
                     }
                 }
             },

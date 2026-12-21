@@ -54,7 +54,7 @@
                 "condition": {
                     "!!": [
                         {
-                            "var": "rel.candidates.0"
+                            "var": "json.rel.candidates.0"
                         }
                     ]
                 }
@@ -81,10 +81,10 @@
                     "existing": {
                         "map": [
                             {
-                                "var": "found"
+                                "var": "json.found"
                             },
                             {
-                                "var": "uuid"
+                                "var": "json.uuid"
                             }
                         ]
                     }

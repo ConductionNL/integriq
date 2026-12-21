@@ -103,7 +103,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "headers.x-github-event"
+                                    "var": "json.headers.x-github-event"
                                 },
                                 "issue_comment"
                             ]
@@ -114,7 +114,7 @@
                         "condition": {
                             "in": [
                                 {
-                                    "var": "headers.x-github-event"
+                                    "var": "json.headers.x-github-event"
                                 },
                                 [
                                     "issues",
@@ -133,10 +133,10 @@
             "config": {
                 "compute": {
                     "issue": {
-                        "var": "body.issue"
+                        "var": "json.body.issue"
                     },
                     "repositoryName": {
-                        "var": "body.repository.full_name"
+                        "var": "json.body.repository.full_name"
                     }
                 }
             },
@@ -148,7 +148,7 @@
                 "condition": {
                     "!!": [
                         {
-                            "var": "issue"
+                            "var": "json.issue"
                         }
                     ]
                 }
@@ -181,7 +181,7 @@
                         {
                             "==": [
                                 {
-                                    "var": "note.own"
+                                    "var": "json.note.own"
                                 },
                                 false
                             ]
@@ -189,7 +189,7 @@
                         {
                             "==": [
                                 {
-                                    "var": "note.hasText"
+                                    "var": "json.note.hasText"
                                 },
                                 true
                             ]
@@ -204,10 +204,10 @@
             "config": {
                 "compute": {
                     "issue": {
-                        "var": "body.issue"
+                        "var": "json.body.issue"
                     },
                     "repositoryName": {
-                        "var": "body.repository.full_name"
+                        "var": "json.body.repository.full_name"
                     }
                 }
             },
@@ -229,13 +229,13 @@
                     "caseUuid": {
                         "if": [
                             {
-                                "var": "written.uuid"
+                                "var": "json.written.uuid"
                             },
                             {
-                                "var": "written.uuid"
+                                "var": "json.written.uuid"
                             },
                             {
-                                "var": "stored.uuid"
+                                "var": "json.stored.uuid"
                             }
                         ]
                     }
@@ -249,7 +249,7 @@
                 "condition": {
                     "!!": [
                         {
-                            "var": "caseUuid"
+                            "var": "json.caseUuid"
                         }
                     ]
                 }

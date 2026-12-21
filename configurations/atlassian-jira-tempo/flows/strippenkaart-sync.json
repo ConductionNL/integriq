@@ -103,7 +103,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "settings.strippenkaart.enabled"
+                            "var": "json.settings.strippenkaart.enabled"
                         },
                         true
                     ]
@@ -121,7 +121,10 @@
                     "limit": 5000,
                     "offset": 0
                 },
-                "source": "tempo-cloud"
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "accounts": "$"
+                }
             },
             "id": "accounts",
             "type": "openconnector.source-call"

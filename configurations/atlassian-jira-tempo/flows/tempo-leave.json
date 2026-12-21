@@ -89,7 +89,7 @@
                 "condition": {
                     "!=": [
                         {
-                            "var": "leaveRow.leaveType"
+                            "var": "json.leaveRow.leaveType"
                         },
                         ""
                     ]
@@ -123,7 +123,10 @@
                     "limit": 5000,
                     "to": "{{leaveRow.year}}-12-31"
                 },
-                "source": "tempo-cloud"
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "year": "$"
+                }
             },
             "id": "year-read",
             "type": "openconnector.source-call"
@@ -160,7 +163,7 @@
                 "condition": {
                     "!=": [
                         {
-                            "var": "leaveRow.leaveType"
+                            "var": "json.leaveRow.leaveType"
                         },
                         ""
                     ]
@@ -191,10 +194,10 @@
             "config": {
                 "compute": {
                     "accountId": {
-                        "var": "leaveRow.accountId"
+                        "var": "json.leaveRow.accountId"
                     },
                     "leaveType": {
-                        "var": "leaveRow.leaveType"
+                        "var": "json.leaveRow.leaveType"
                     }
                 }
             },

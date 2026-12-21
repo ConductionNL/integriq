@@ -108,7 +108,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "settings.crm.enabled"
+                            "var": "json.settings.crm.enabled"
                         },
                         true
                     ]
@@ -137,7 +137,10 @@
                     "limit": 5000,
                     "offset": 0
                 },
-                "source": "tempo-cloud"
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "accounts": "$"
+                }
             },
             "id": "accounts",
             "type": "openconnector.source-call"
@@ -183,7 +186,7 @@
                         {
                             "!=": [
                                 {
-                                    "var": "crmContext.salesPipeline"
+                                    "var": "json.crmContext.salesPipeline"
                                 },
                                 ""
                             ]
@@ -191,7 +194,7 @@
                         {
                             "!=": [
                                 {
-                                    "var": "crmContext.servicePipeline"
+                                    "var": "json.crmContext.servicePipeline"
                                 },
                                 ""
                             ]
@@ -229,7 +232,7 @@
                     "slaExists": {
                         "!!": [
                             {
-                                "var": "slaFound.0"
+                                "var": "json.slaFound.0"
                             }
                         ]
                     }

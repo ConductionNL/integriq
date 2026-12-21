@@ -155,7 +155,7 @@
             "config": {
                 "compute": {
                     "uuid": {
-                        "var": "entry.uuid"
+                        "var": "json.entry.uuid"
                     }
                 },
                 "set": {
@@ -194,7 +194,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "status.changed"
+                            "var": "json.status.changed"
                         },
                         true
                     ]

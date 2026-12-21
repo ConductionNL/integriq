@@ -105,14 +105,14 @@
                         {
                             "!": [
                                 {
-                                    "var": "settings.webhooksActive"
+                                    "var": "json.settings.webhooksActive"
                                 }
                             ]
                         },
                         {
                             "<": [
                                 {
-                                    "var": "polledAt"
+                                    "var": "json.polledAt"
                                 },
                                 {
                                     "dateFormat": [
@@ -149,7 +149,10 @@
                 "endpoint": "/rest/api/3/status",
                 "method": "GET",
                 "output": "statuses",
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "statuses": "$"
+                }
             },
             "id": "statuses",
             "type": "openconnector.source-call"
