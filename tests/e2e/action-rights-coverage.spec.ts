@@ -203,6 +203,7 @@ test.describe('action rights coverage', () => {
 		await outsider.dispose()
 	})
 
+	// @e2e action-authorization::a-team-edits-mappings-but-not-sources
 	test('a team edits mappings but not sources', async ({ page, baseURL }) => {
 		const mapping = await createObject(admin, 'mapping', {
 			name: `arc-mapping-${RUN}`,
@@ -245,6 +246,11 @@ test.describe('action rights coverage', () => {
 		})
 		expect([403, 404], 'the member may not edit the source').toContain(
 			sourceEdit.status(),
+		)
+
+		const outsiderRead = await outsider.get(`${OR_BASE}/mapping/${mapping}`)
+		expect(outsiderRead.status(), 'a non-member still reads the mapping').toBe(
+			200,
 		)
 
 		const outsiderEdit = await outsider.patch(`${OR_BASE}/mapping/${mapping}`, {
