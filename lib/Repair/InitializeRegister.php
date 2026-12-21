@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
+use OCA\Integriq\Service\OpenRegisterAppImport;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -332,10 +333,14 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 	 * @return void
 	 */
 	private function callImportFromApp(object $configurationService, RegisterImportRun $run): void {
-		$configurationService->importFromApp(
-			appId: AppIdentity::APP_ID,
-			data: $run->descriptor,
-			version: $run->version
+		(new OpenRegisterAppImport())->run(
+			importer: $configurationService,
+			import: [
+				'appId'   => AppIdentity::APP_ID,
+				'data'    => $run->descriptor,
+				'version' => $run->version,
+				'force'   => false,
+			]
 		);
 		$run->output->info('Integriq: register descriptor imported (existing schemas reused).');
 

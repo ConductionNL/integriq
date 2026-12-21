@@ -44,6 +44,7 @@ namespace OCA\Integriq\Migration;
 use Closure;
 use InvalidArgumentException;
 use OCA\Integriq\Service\Migration\LegacyToRegisterMigrator;
+use OCA\Integriq\Service\OpenRegisterAppImport;
 use OCP\DB\ISchemaWrapper;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -205,10 +206,14 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 
 		$descriptorPath = __DIR__.'/../Settings/integriq_register.json';
 		$descriptor = json_decode((string) file_get_contents($descriptorPath), true, flags: JSON_THROW_ON_ERROR);
-		$configurationService->importFromApp(
-			appId: 'integriq',
-			data: $descriptor,
-			version: $this->appConfig->getValueString('integriq', 'installed_version', '1.0.0')
+		(new OpenRegisterAppImport())->run(
+			importer: $configurationService,
+			import: [
+				'appId'   => 'integriq',
+				'data'    => $descriptor,
+				'version' => $this->appConfig->getValueString('integriq', 'installed_version', '1.0.0'),
+				'force'   => false,
+			]
 		);
 		$output->info('chain-B: register descriptor imported (idempotent — existing schemas reused).');
 
