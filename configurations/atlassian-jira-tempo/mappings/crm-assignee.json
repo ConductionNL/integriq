@@ -1,15 +1,15 @@
 {
-    "cast": {
-        "assignee": "setNullIfValue=="
-    },
-    "description": "The Nextcloud account a Jira assignee maps to. With `crm.verifyAssignees` the account is resolved through OpenRegister's `resolveUser` (the e-mail address, then the display name); a person without an account stays unassigned. Without it the user map applies, then the slugged display name. Reads `issue` and `settings`.",
-    "mapping": {
-        "assignee": "{% set _a = issue.fields.assignee ?? null %}{% if settings.crm.verifyAssignees %}{% if _a is iterable and _a|length > 0 %}{{ resolveUser(_a.emailAddress ?? '', null)|default(resolveUser(_a.displayName ?? '', null)) }}{% endif %}{% else %}{% set _a = _a %}{% set _u = null %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% if _id != '' and (settings.userMap[_id] ?? null) is not null %}{% set _u = settings.userMap[_id] %}{% else %}{% set _s = '' %}{% for _c in ((_a.displayName ?? '') ~ '')|lower|split('') %}{% if _c matches '/^[a-z0-9]$/' %}{% set _s = _s ~ _c %}{% elseif _s != '' and _s|last != '-' %}{% set _s = _s ~ '-' %}{% endif %}{% endfor %}{% set _s = _s|trim('-') %}{% if _s != '' %}{% set _u = _s %}{% elseif _id != '' %}{% set _u = 'ex-' ~ (_id|replace({':': ''})|slice(0, 8)) %}{% endif %}{% endif %}{% endif %}{{ _u }}{% endif %}"
-    },
-    "name": "CRM assignee",
-    "passThrough": false,
-    "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/crm-assignee",
-    "slug": "crm-assignee",
-    "unset": [],
-    "version": "1.0.0"
+ "cast": {
+  "assignee": "setNullIfValue=="
+ },
+ "description": "The Nextcloud account a Jira assignee maps to, through OpenRegister's `resolveUser`: the user map entry, then a unique e-mail address, then a unique display name. A person without an account stays unassigned; no account is ever invented. Reads `issue` and `settings`.",
+ "mapping": {
+  "assignee": "{% set _a = issue.fields.assignee ?? null %}{% set _u = null %}{% if _a is iterable and _a|length > 0 %}{% set _id = (_a.accountId ?? '') ~ '' %}{% set _u = resolveUser((settings.userMap[_id] ?? '') ~ '') %}{% if _u is null %}{% set _u = resolveUser((_a.emailAddress ?? '') ~ '') %}{% endif %}{% if _u is null %}{% set _u = resolveUser((_a.displayName ?? '') ~ '') %}{% endif %}{% endif %}{{ _u ?? '' }}"
+ },
+ "name": "CRM assignee",
+ "passThrough": false,
+ "reference": "https://integriq.app/configurations/atlassian-jira-tempo/mappings/crm-assignee",
+ "slug": "crm-assignee",
+ "unset": [],
+ "version": "1.1.0"
 }
