@@ -73,6 +73,7 @@ use OCA\Integriq\Service\Adapter\DataInfra\RemoteFiles\RemoteFileClient;
 use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\Synchronization\IncrementalCursor;
 use OCA\Integriq\Service\Synchronization\PageNavigation;
+use OCA\Integriq\Service\Synchronization\SourcePageCursor;
 use OCA\Integriq\Service\Call\SourceRelativeUrl;
 use OCA\Integriq\Service\Synchronization\ItemRun;
 use OCA\Integriq\Service\MessageValidation\SynchronizationMessageGate;
@@ -8849,24 +8850,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	): array {
 		$fetchInfo = ['complete' => true, 'pagesFetched' => 0, 'failureReason' => null];
 
-		$fetch = new ApiFetch(synchronization: $synchronization, data: $data);
-		$fetch->isTest       = $isTest;
-		$fetch->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
-
-		// A non-null $resolvedSource (possibly a transient, ad-hoc source that
-		// findOrCreateSourceByLocation() never persisted) is used directly —
-		// avoiding a findSource(id: ...) lookup that would throw
-		// DoesNotExistException for a source that was never saved (REQ-012).
-		if ($resolvedSource === null) {
-			$resolvedSource = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->jsonSerialize();
-		}
-
-		$fetch->source = $resolvedSource;
-
-		$this->checkRateLimit(source: $fetch->source);
-
-		$this->renderApiFetchRequest(fetch: $fetch);
-		$this->configureApiFetch(fetch: $fetch);
+		$fetch = $this->preparedApiFetch(synchronization: $synchronization, data: $data, isTest: $isTest, resolvedSource: $resolvedSource);
 
 		$pageResult = $this->fetchApiPages(fetch: $fetch);
 		$fetchInfo  = [
@@ -8889,6 +8873,275 @@ class SynchronizationService implements SynchronizationServiceInterface {
 
 		return $objects;
 	}//end getAllObjectsFromApi()
+
+	/**
+	 * An API fetch with its source resolved, its request rendered and its pagination settled.
+	 *
+	 * @param array      $synchronization The synchronization.
+	 * @param array|null $data            The data to synchronize, or null.
+	 * @param bool|null  $isTest          Whether only one object is read.
+	 * @param array|null $resolvedSource  The source to use as it is, or null to look it up by `sourceId`.
+	 *
+	 * @return ApiFetch The fetch, ready to read.
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-ad-hoc-source-resolution-does-not-persist-a-new-source-req-012
+	 */
+	private function preparedApiFetch(array $synchronization, ?array $data, ?bool $isTest, ?array $resolvedSource): ApiFetch {
+		$fetch = new ApiFetch(synchronization: $synchronization, data: $data);
+		$fetch->isTest       = $isTest;
+		$fetch->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
+
+		// A non-null $resolvedSource (possibly a transient, ad-hoc source that
+		// findOrCreateSourceByLocation() never persisted) is used directly —
+		// avoiding a findSource(id: ...) lookup that would throw
+		// DoesNotExistException for a source that was never saved (REQ-012).
+		if ($resolvedSource === null) {
+			$resolvedSource = $this->findSynchronizationSource(synchronization: $synchronization, id: ($synchronization['sourceId'] ?? null))->jsonSerialize();
+		}
+
+		$fetch->source = $resolvedSource;
+
+		$this->checkRateLimit(source: $fetch->source);
+
+		$this->renderApiFetchRequest(fetch: $fetch);
+		$this->configureApiFetch(fetch: $fetch);
+
+		return $fetch;
+	}//end preparedApiFetch()
+
+	/**
+	 * Fetch ONE page of a synchronization's API source, from a cursor.
+	 *
+	 * The page-at-a-time counterpart of {@see self::getAllObjectsFromApi()}: it
+	 * reads the page the cursor points at (the first page for a null cursor)
+	 * and answers that page's objects with the cursor of the next page, so a
+	 * caller (a flow loop) reads, handles and records one page before it asks
+	 * for the next. Every paging style the full read speaks is spoken here:
+	 * page number and offset, `next` link, body token and `Link` header.
+	 *
+	 * A failed page answers `failed: true` with its status and no next page; an
+	 * empty page and the last page answer no next page. A JSONL batch, a source
+	 * without pagination and a mocked source are read as they are by the full
+	 * read, as one page.
+	 *
+	 * @param array      $synchronization The synchronization.
+	 * @param array|null $cursor          The `next` of the previous page, or null for the first page.
+	 *
+	 * @return array{objects: array, page: int, endpoint: string, failed: bool, status: int|null,
+	 *               complete: bool, failureReason: string|null, next: array<string, mixed>|null}
+	 *
+	 * @throws GuzzleException
+	 * @throws LoaderError
+	 * @throws SyntaxError
+	 * @throws \OCP\DB\Exception
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
+	 */
+	public function fetchSourcePage(array $synchronization, ?array $cursor=null): array {
+		$at = SourcePageCursor::fromArray(cursor: $cursor);
+		if ($at?->watermark !== null) {
+			// Every page of one read asks for the window the first page asked for.
+			$synchronization['cursorWatermark'] = $at->watermark;
+		}
+
+		$fetch = $this->preparedApiFetch(synchronization: $synchronization, data: null, isTest: false, resolvedSource: null);
+		if ($this->readsSourceAsOnePage(fetch: $fetch) === true) {
+			return $this->wholeSourceAsOnePage(fetch: $fetch);
+		}
+
+		// Per-fetch state on a shared instance, see startPagedFetch(): this read
+		// starts from what the cursor carries, never from another read's state.
+		$this->lastPageFromLink = $at?->lastPage;
+		$this->pagePrefetch = [];
+		$this->predictedLastPage = null;
+		$this->positionApiFetch(fetch: $fetch, at: $at);
+
+		$this->callService->bufferCallLogs(enabled: true);
+		try {
+			$pageData = $this->fetchSinglePageData(
+				source: $fetch->source,
+				endpoint: $fetch->endpoint,
+				config: $fetch->config,
+				synchronization: $fetch->synchronization
+			);
+		} finally {
+			$this->callService->bufferCallLogs(enabled: false);
+			$this->callService->flushCallLogs();
+		}
+
+		return $this->sourcePageAnswer(fetch: $fetch, at: $at, pageData: $pageData);
+	}//end fetchSourcePage()
+
+	/**
+	 * Whether a source is read whole by the full read: a JSONL batch, no pagination, or a mocked answer.
+	 *
+	 * @param ApiFetch $fetch The prepared fetch.
+	 *
+	 * @return bool
+	 */
+	private function readsSourceAsOnePage(ApiFetch $fetch): bool {
+		return ($fetch->sourceConfig['format'] ?? null) === 'jsonl'
+			|| $fetch->usesPagination === false
+			|| $this->mockedSourceAnswer(source: $fetch->source) !== null;
+	}//end readsSourceAsOnePage()
+
+	/**
+	 * Read a source the full read reads whole, and answer it as one page with no next page.
+	 *
+	 * @param ApiFetch $fetch The prepared fetch.
+	 *
+	 * @return array The page answer, see {@see self::fetchSourcePage()}.
+	 */
+	private function wholeSourceAsOnePage(ApiFetch $fetch): array {
+		$pageResult = $this->fetchApiPages(fetch: $fetch);
+		$this->persistApiFetchPosition(fetch: $fetch, fetchInfo: $pageResult);
+
+		return [
+			'objects' => $this->shapeApiFetchObjects(fetch: $fetch, objects: (array)$pageResult['objects']),
+			'page' => $fetch->currentPage,
+			'endpoint' => (string)$fetch->endpoint,
+			'failed' => (($pageResult['failureReason'] ?? null) === 'page_fetch_failed'),
+			'status' => ($pageResult['failureStatus'] ?? null),
+			'complete' => (bool)$pageResult['complete'],
+			'failureReason' => ($pageResult['failureReason'] ?? null),
+			'next' => null,
+		];
+	}//end wholeSourceAsOnePage()
+
+	/**
+	 * Point a prepared fetch at the page a cursor names; a null cursor is the first page.
+	 *
+	 * @param ApiFetch              $fetch The prepared fetch.
+	 * @param SourcePageCursor|null $at    The cursor.
+	 *
+	 * @return void
+	 */
+	private function positionApiFetch(ApiFetch $fetch, ?SourcePageCursor $at): void {
+		if ($at === null) {
+			// The flow carries the position, so a page cursor stored by an interrupted full read is not resumed.
+			$fetch->currentPage = 1;
+			return;
+		}
+
+		$fetch->currentPage = $at->page;
+		if ($at->token !== null) {
+			$fetch->config = (PageNavigation::withToken(config: $fetch->config, sourceConfig: $fetch->sourceConfig, token: $at->token) ?? $fetch->config);
+			return;
+		}
+
+		if ($at->endpoint !== null) {
+			$fetch->endpoint = $at->endpoint;
+			if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_LINK_HEADER) {
+				unset($fetch->config['query'], $fetch->config['pagination']);
+			}
+
+			return;
+		}
+
+		$fetch->config = $this->getNextPage(
+			config: $fetch->config,
+			sourceConfig: (array)($fetch->synchronization['sourceConfig'] ?? []),
+			currentPage: $at->page
+		);
+	}//end positionApiFetch()
+
+	/**
+	 * The answer for one page read: its objects and, unless it was the last, the cursor of the next page.
+	 *
+	 * A failed page is checked before an empty one: a failure is never the end of the source (REQ-009).
+	 *
+	 * @param ApiFetch              $fetch    The fetch that read the page.
+	 * @param SourcePageCursor|null $at       The cursor the page was read from.
+	 * @param array                 $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return array The page answer, see {@see self::fetchSourcePage()}.
+	 */
+	private function sourcePageAnswer(ApiFetch $fetch, ?SourcePageCursor $at, array $pageData): array {
+		$answer = [
+			'objects' => $this->shapeApiFetchObjects(fetch: $fetch, objects: (array)($pageData['objects'] ?? [])),
+			'page' => $fetch->currentPage,
+			'endpoint' => (string)$fetch->endpoint,
+			'failed' => false,
+			'status' => null,
+			'complete' => true,
+			'failureReason' => null,
+			'next' => null,
+		];
+
+		if (($pageData['failed'] ?? false) === true) {
+			return array_merge(
+				$answer,
+				['failed' => true, 'status' => ($pageData['statusCode'] ?? null), 'complete' => false, 'failureReason' => 'page_fetch_failed']
+			);
+		}
+
+		if (empty($pageData['objects']) === true) {
+			return $answer;
+		}
+
+		$next = $this->nextSourcePageCursor(fetch: $fetch, at: $at, pageData: $pageData);
+		if (is_string($next) === true) {
+			return array_merge($answer, ['complete' => false, 'failureReason' => $next]);
+		}
+
+		$answer['next'] = $next?->toArray();
+
+		return $answer;
+	}//end sourcePageAnswer()
+
+	/**
+	 * The cursor of the page after this one, null after the last page, or why a next page must not be followed.
+	 *
+	 * @param ApiFetch              $fetch    The fetch that read the page.
+	 * @param SourcePageCursor|null $at       The cursor the page was read from.
+	 * @param array                 $pageData The page as fetchSinglePageData() answered it.
+	 *
+	 * @return SourcePageCursor|string|null
+	 */
+	private function nextSourcePageCursor(ApiFetch $fetch, ?SourcePageCursor $at, array $pageData): SourcePageCursor|string|null {
+		$sequential = PageNavigation::isSequential(sourceConfig: $fetch->sourceConfig);
+		if ($sequential === false && $this->lastPageFromLink !== null && $fetch->currentPage >= $this->lastPageFromLink) {
+			return null;
+		}
+
+		$result = (array)($pageData['result'] ?? []);
+		$nextInfo = $this->getNextPageInfo(
+			source: $fetch->source,
+			currentEndpoint: (string)$fetch->endpoint,
+			config: $fetch->config,
+			synchronization: $fetch->synchronization,
+			currentPage: $fetch->currentPage,
+			result: $result,
+			usesNextEndpoint: $at?->usesNextEndpoint,
+			headers: (array)($pageData['headers'] ?? [])
+		);
+		if ($nextInfo === null) {
+			return null;
+		}
+
+		if (isset($nextInfo['incomplete']) === true) {
+			return (string)$nextInfo['incomplete'];
+		}
+
+		$token = null;
+		if (PageNavigation::mode(sourceConfig: $fetch->sourceConfig) === PageNavigation::MODE_BODY_TOKEN) {
+			$token = PageNavigation::nextBodyToken(result: $result, sourceConfig: $fetch->sourceConfig);
+		}
+
+		$endpoint = null;
+		if ($nextInfo['usesNextEndpoint'] === true) {
+			$endpoint = (string)$nextInfo['endpoint'];
+		}
+
+		return new SourcePageCursor(
+			page: (int)$nextInfo['page'],
+			endpoint: $endpoint,
+			usesNextEndpoint: $nextInfo['usesNextEndpoint'],
+			token: $token,
+			lastPage: $this->lastPageFromLink,
+			watermark: ($fetch->synchronization['cursorWatermark'] ?? null)
+		);
+	}//end nextSourcePageCursor()
 
 	/**
 	 * Render the endpoint and, on an incremental run, the query values that are Twig templates.

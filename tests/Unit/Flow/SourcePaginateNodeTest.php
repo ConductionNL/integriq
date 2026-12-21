@@ -8,12 +8,9 @@
  * ceiling that refuses rather than truncates, and a rate limit that leaves the
  * node as a SUSPENSION rather than as an empty success.
  *
- * The service double is a real subclass rather than a PHPUnit mock, for the
- * same reason `ContractSweepNodeTest` uses one: the node reads the
- * by-reference `fetchInfo` output parameter of `getAllObjectsFromApi()`, and a
- * mock's invocation layer cannot write one back to the caller. A mock would
- * therefore report an empty verdict on every call — a green test for a node
- * that never carried the verdict at all.
+ * The service double is a real subclass rather than a PHPUnit mock: it serves
+ * a scripted list of source pages through `fetchSourcePage()` and records the
+ * cursor of every page read, so a test can follow the read page by page.
  *
  * @category Test
  * @package  OCA\Integriq\Tests\Unit\Flow
@@ -37,6 +34,7 @@ use OCA\Integriq\Flow\SourcePaginateNode;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
+use OCA\OpenRegister\Service\Flow\FlowPageCursor;
 use OCA\OpenRegister\Service\Flow\FlowStepReport;
 use OCA\OpenRegister\Service\Flow\FlowSuspension;
 use OCP\IL10N;
@@ -152,12 +150,12 @@ class SourcePaginateNodeTest extends TestCase {
 	}//end testConfigVocabularyIsPinned()
 
 	/**
-	 * v1 declares no `concurrency` key, because it bounds no fetch.
+	 * The node declares no `concurrency` key, because it bounds no fetch.
 	 *
-	 * The delegate — `getAllObjectsFromApi()` — dispatches its own page
-	 * prefetch internally and returns one flat list, so there is nothing here
-	 * for `FlowConcurrency` to bound. A key the node accepted and never read
-	 * would read as a working control and change nothing.
+	 * Pages are read one at a time, each from the cursor the page before it
+	 * answered, so there is nothing here for `FlowConcurrency` to bound. A key
+	 * the node accepted and never read would read as a working control and
+	 * change nothing.
 	 *
 	 * @return void
 	 */
@@ -296,11 +294,6 @@ class SourcePaginateNodeTest extends TestCase {
 	public function testEmitsOneItemPerPageWithTruthfulCounts(): void {
 		$this->givenOwner();
 		$this->synchronizationService->objects = $this->objects(5);
-		$this->synchronizationService->fetchInfoToWrite = [
-			'complete' => true,
-			'pagesFetched' => 2,
-			'failureReason' => null,
-		];
 
 		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => ['trigger' => 'manual'], 'binary' => ['file' => 'x']]],
@@ -325,10 +318,8 @@ class SourcePaginateNodeTest extends TestCase {
 
 		// The seam is addressed exactly as its signature declares it.
 		$this->assertSame('demo-sync', $this->synchronizationService->received['getSynchronization']);
-		$received = $this->synchronizationService->received['getAllObjectsFromApi'];
-		$this->assertFalse($received['isTest']);
-		$this->assertNull($received['data']);
-		$this->assertNull($received['resolvedSource']);
+		$received = $this->synchronizationService->received['fetchSourcePage'];
+		$this->assertNull($received['cursor'], 'the first page is read without a cursor');
 		$this->assertSame('Demo synchronization', $received['synchronization']['name']);
 
 	}//end testEmitsOneItemPerPageWithTruthfulCounts()
@@ -350,11 +341,9 @@ class SourcePaginateNodeTest extends TestCase {
 	 */
 	public function testItReportsTheTotalObjectsAndPagesFetched(): void {
 		$this->givenOwner();
-		$this->synchronizationService->objects = $this->objects(5);
-		$this->synchronizationService->fetchInfoToWrite = [
-			'complete' => true,
-			'pagesFetched' => 2,
-			'failureReason' => null,
+		$this->synchronizationService->pages = [
+			['objects' => $this->objects(3), 'next' => ['page' => 2]],
+			['objects' => $this->objects(2), 'page' => 2],
 		];
 
 		$report = new FlowStepReport();
@@ -367,33 +356,29 @@ class SourcePaginateNodeTest extends TestCase {
 
 		$this->assertSame(
 			[
-				'fetch' => [
-					'objects' => ['count' => 5],
-					'pages' => ['count' => 3],
-					'sourcePages' => ['count' => 2],
-					'errors' => ['count' => 0],
-				],
+				'objects' => ['count' => 5],
+				'pages' => ['count' => 3],
+				'sourcePages' => ['count' => 2],
+				'errors' => ['count' => 0],
 			],
-			$report->take()
+			$report->take()['fetch']
 		);
 
 	}//end testItReportsTheTotalObjectsAndPagesFetched()
 
 	/**
-	 * Each source page the engine read is listed in the step's trace, the items carry no page list, and a long list is bounded.
+	 * Every source page is a sub-step of the step: its number, endpoint, object count and duration.
 	 *
 	 * @return void
 	 *
-	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-every-source-page-is-a-sub-step-of-its-step-req-spp-003
 	 */
-	public function testItTracesEverySourcePage(): void {
+	public function testEverySourcePageIsASubStep(): void {
 		$this->givenOwner();
-		$this->synchronizationService->objects = $this->objects(3);
-		$pageLog = [
-			['page' => 1, 'endpoint' => '/search', 'objects' => 2],
-			['page' => 2, 'endpoint' => '/search', 'objects' => 1],
+		$this->synchronizationService->pages = [
+			['objects' => $this->objects(2), 'endpoint' => '/search', 'next' => ['page' => 2]],
+			['objects' => $this->objects(1), 'endpoint' => '/search', 'page' => 2],
 		];
-		$this->synchronizationService->fetchInfoToWrite = ['complete' => true, 'pagesFetched' => 2, 'failureReason' => null, 'pageLog' => $pageLog];
 
 		$report = new FlowStepReport();
 		$items = $this->node->execute(new FlowNodeCall(
@@ -401,75 +386,172 @@ class SourcePaginateNodeTest extends TestCase {
 			['synchronization' => 'demo-sync', 'output' => 'page'],
 			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
 		));
+		$substeps = $report->take()['substeps'];
 
-		$this->assertSame(['pages' => $pageLog, 'omitted' => 0], $report->take()['sourcePageLog']);
-		$this->assertArrayNotHasKey('pageLog', $items[0]['json']['page']['fetchInfo']);
-
-		$long = array_map(static fn (int $page): array => ['page' => $page, 'endpoint' => '/search', 'objects' => 0], range(1, (SourcePaginateNode::MAX_PAGE_LOG + 5)));
-		$this->synchronizationService->fetchInfoToWrite['pageLog'] = $long;
-		$report = new FlowStepReport();
-		$this->node->execute(new FlowNodeCall(
-			[['json' => ['trigger' => 'manual']]],
-			['synchronization' => 'demo-sync'],
-			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
-		));
-		$trace = $report->take()['sourcePageLog'];
-		$this->assertCount(SourcePaginateNode::MAX_PAGE_LOG, $trace['pages']);
-		$this->assertSame(5, $trace['omitted']);
-	}//end testItTracesEverySourcePage()
+		$this->assertSame(['Source page 1', 'Source page 2'], array_column($substeps, 'name'));
+		$this->assertSame(['page' => 1, 'endpoint' => '/search'], $substeps[0]['input']);
+		$this->assertSame(['objects' => 2], $substeps[0]['counts']);
+		$this->assertSame(['more' => true], $substeps[0]['output']);
+		$this->assertSame(['more' => false], $substeps[1]['output']);
+		$this->assertSame(['completed', 'completed'], array_column($substeps, 'status'));
+		$this->assertSame([null, ['page' => 2]], $this->synchronizationService->cursors, 'page two is read from the cursor page one answered');
+		$this->assertSame([1, 2], array_map(static fn (array $item): int => $item['json']['page']['sourcePage'], $items));
+		$this->assertArrayNotHasKey('sourcePageLog', $report->take(), 'the ad-hoc page log is gone');
+	}//end testEverySourcePageIsASubStep()
 
 	/**
-	 * The engine's own completeness verdict rides on every page.
+	 * A failing middle page ends the read: it is a failed sub-step, the pages
+	 * before it are kept, and every item says the read is incomplete.
 	 *
 	 * This is what the stale sweep downstream refuses to delete without: a
 	 * partial pass that looked complete would let it delete every object it
 	 * simply did not reach.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-at-a-time-req-spp-004
 	 */
-	public function testEveryPageCarriesTheFetchCompletenessVerdict(): void {
+	public function testAFailingMiddlePageEndsTheReadIncomplete(): void {
 		$this->givenOwner();
-		$this->synchronizationService->objects = $this->objects(3);
-		$this->synchronizationService->fetchInfoToWrite = [
-			'complete' => false,
-			'pagesFetched' => 7,
-			'failureReason' => 'page_fetch_failed',
+		$this->synchronizationService->pages = [
+			['objects' => $this->objects(3), 'next' => ['page' => 2]],
+			['failed' => true, 'status' => 502, 'page' => 2, 'complete' => false, 'failureReason' => 'page_fetch_failed'],
+			['objects' => $this->objects(1), 'page' => 3],
 		];
 
+		$report = new FlowStepReport();
 		$out = $this->node->execute(new FlowNodeCall(
 			[['json' => []]],
 			['synchronization' => 'demo-sync', 'pageSize' => 2],
-			$this->context()
+			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
 		));
+		$substeps = $report->take()['substeps'];
 
+		$this->assertCount(2, $this->synchronizationService->cursors, 'no page is read after the failed one');
 		$this->assertCount(2, $out);
 		foreach ($out as $item) {
 			$this->assertFalse($item['json']['fetchInfo']['complete']);
-			$this->assertSame(7, $item['json']['fetchInfo']['pagesFetched']);
+			$this->assertSame(2, $item['json']['fetchInfo']['pagesFetched']);
 			$this->assertSame('page_fetch_failed', $item['json']['fetchInfo']['failureReason']);
+			$this->assertSame(502, $item['json']['fetchInfo']['failureStatus']);
 		}
 
-	}//end testEveryPageCarriesTheFetchCompletenessVerdict()
+		$this->assertSame(['completed', 'failed'], array_column($substeps, 'status'));
+		$this->assertStringContainsString('502', $substeps[1]['error']);
+
+	}//end testAFailingMiddlePageEndsTheReadIncomplete()
 
 	/**
-	 * A seam that writes back no verdict at all is read as a complete pass of
-	 * zero pages — the pre-`fetchInfo` behaviour, not a silent `false` that
-	 * would block every sweep.
+	 * A source with a next page past its page limit is read up to the limit and marked incomplete.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-at-a-time-req-spp-004
+	 */
+	public function testTheSourcePageLimitMakesTheReadIncomplete(): void {
+		$this->givenOwner();
+		$this->synchronizationService->synchronizationExtra = ['sourceConfig' => ['maxPages' => 2]];
+		$this->synchronizationService->pages = [
+			['objects' => $this->objects(1), 'next' => ['page' => 2]],
+			['objects' => $this->objects(1), 'page' => 2, 'next' => ['page' => 3]],
+			['objects' => $this->objects(1), 'page' => 3],
+		];
+
+		$out = $this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->context()));
+
+		$this->assertCount(2, $this->synchronizationService->cursors);
+		$this->assertFalse($out[0]['json']['fetchInfo']['complete']);
+		$this->assertSame('max_pages_reached', $out[0]['json']['fetchInfo']['failureReason']);
+
+	}//end testTheSourcePageLimitMakesTheReadIncomplete()
+
+	/**
+	 * A read whose every page answered is complete.
 	 *
 	 * @return void
 	 */
-	public function testAnAbsentVerdictDefaultsToComplete(): void {
+	public function testAWholeReadIsComplete(): void {
 		$this->givenOwner();
 		$this->synchronizationService->objects = $this->objects(1);
-		$this->synchronizationService->fetchInfoToWrite = null;
 
 		$out = $this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->context()));
 
 		$this->assertTrue($out[0]['json']['fetchInfo']['complete']);
-		$this->assertSame(0, $out[0]['json']['fetchInfo']['pagesFetched']);
+		$this->assertSame(1, $out[0]['json']['fetchInfo']['pagesFetched']);
 		$this->assertNull($out[0]['json']['fetchInfo']['failureReason']);
 
-	}//end testAnAbsentVerdictDefaultsToComplete()
+	}//end testAWholeReadIsComplete()
+
+	/**
+	 * Inside a cursor loop the step reads ONE page per pass, tells the loop
+	 * where the next page starts, and says the read is complete only on the
+	 * last page.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
+	 */
+	public function testInACursorLoopItReadsOnePagePerPass(): void {
+		$this->givenOwner();
+		$this->synchronizationService->pages = [
+			['objects' => $this->objects(2), 'next' => ['page' => 2, 'token' => 't-2']],
+			['objects' => $this->objects(1), 'page' => 2],
+		];
+
+		$passes = [];
+		$current = null;
+		do {
+			$cursor = new FlowPageCursor(current: $current);
+			$report = new FlowStepReport();
+			$out = $this->node->execute(new FlowNodeCall(
+				[['json' => ['iteration' => ['index' => count($passes)]]], ['json' => ['second item' => true]]],
+				['synchronization' => 'demo-sync', 'output' => 'page'],
+				$this->context() + [FlowPageCursor::CONTEXT_KEY => $cursor, FlowStepReport::CONTEXT_KEY => $report]
+			));
+			$passes[] = ['items' => $out, 'substeps' => $report->take()['substeps']];
+			$current = $cursor->nextCursor();
+		} while ($cursor->hasNext() === true && count($passes) < 5);
+
+		$this->assertCount(2, $passes, 'two pages, two passes');
+		$this->assertSame([null, ['page' => 2, 'token' => 't-2']], $this->synchronizationService->cursors, 'one page read per pass, never for the second item');
+		$this->assertCount(1, $passes[0]['items']);
+		$this->assertSame(2, $passes[0]['items'][0]['json']['page']['count']);
+		$this->assertFalse($passes[0]['items'][0]['json']['page']['fetchInfo']['complete'], 'an unfinished read is never complete');
+		$this->assertSame('read_continues', $passes[0]['items'][0]['json']['page']['fetchInfo']['failureReason']);
+		$this->assertTrue($passes[1]['items'][0]['json']['page']['fetchInfo']['complete'], 'the last page completes the read');
+		$this->assertSame(['Source page 1'], array_column($passes[0]['substeps'], 'name'));
+		$this->assertSame(['Source page 2'], array_column($passes[1]['substeps'], 'name'));
+
+	}//end testInACursorLoopItReadsOnePagePerPass()
+
+	/**
+	 * In a cursor loop a failed page ends the loop and fails the step under `stop`.
+	 *
+	 * @return void
+	 */
+	public function testInACursorLoopAFailedPageEndsTheLoopAndFails(): void {
+		$this->givenOwner();
+		$this->synchronizationService->pages = [
+			['failed' => true, 'status' => 500, 'complete' => false, 'failureReason' => 'page_fetch_failed'],
+		];
+		$cursor = new FlowPageCursor(current: null);
+
+		try {
+			$this->node->execute(new FlowNodeCall(
+				[['json' => []]],
+				['synchronization' => 'demo-sync'],
+				$this->context() + [FlowPageCursor::CONTEXT_KEY => $cursor]
+			));
+			$this->fail('A failed page must fail the step under stop.');
+		} catch (FlowNodeException $exception) {
+			$this->assertSame('page', $exception->getDetails()['kind']);
+			$this->assertSame(500, $exception->getDetails()['status']);
+		}
+
+		$this->assertTrue($cursor->answered());
+		$this->assertFalse($cursor->hasNext(), 'the loop ends at the failed page');
+
+	}//end testInACursorLoopAFailedPageEndsTheLoopAndFails()
 
 	/**
 	 * With no output key the page REPLACES the record — the shape the
@@ -635,17 +717,17 @@ class SourcePaginateNodeTest extends TestCase {
 		));
 
 		$this->assertCount(expectedCount: 2, haystack: $out);
+		$detail = $report->take();
 		$this->assertSame(
 			expected: [
-				'fetch' => [
-					'objects' => ['count' => 0],
-					'pages' => ['count' => 0],
-					'sourcePages' => ['count' => 0],
-					'errors' => ['count' => 2],
-				],
+				'objects' => ['count' => 0],
+				'pages' => ['count' => 0],
+				'sourcePages' => ['count' => 0],
+				'errors' => ['count' => 2],
 			],
-			actual: $report->take()
+			actual: $detail['fetch']
 		);
+		$this->assertSame(expected: ['failed', 'failed'], actual: array_column($detail['substeps'], 'status'));
 
 	}//end testItReportsEachFailedFetchUnderContinue()
 
@@ -742,7 +824,7 @@ class SourcePaginateNodeTest extends TestCase {
 	 */
 	public function testAnEmptyBranchFetchesNothing(): void {
 		$this->assertSame([], $this->node->execute(new FlowNodeCall([], ['synchronization' => 'demo-sync'], $this->context())));
-		$this->assertArrayNotHasKey('getAllObjectsFromApi', $this->synchronizationService->received);
+		$this->assertArrayNotHasKey('fetchSourcePage', $this->synchronizationService->received);
 
 	}//end testAnEmptyBranchFetchesNothing()
 
@@ -759,7 +841,7 @@ class SourcePaginateNodeTest extends TestCase {
 		try {
 			$this->node->execute(new FlowNodeCall([['json' => []]], ['synchronization' => 'demo-sync'], $this->context()));
 		} finally {
-			$this->assertArrayNotHasKey('getAllObjectsFromApi', $this->synchronizationService->received);
+			$this->assertArrayNotHasKey('fetchSourcePage', $this->synchronizationService->received);
 		}
 
 	}//end testAnUnattributedRunNeverFetches()
@@ -859,22 +941,28 @@ class SourcePaginateNodeTest extends TestCase {
 			public array $received = [];
 
 			/**
-			 * The objects `getAllObjectsFromApi()` returns.
+			 * The objects of the one page `fetchSourcePage()` answers when no pages are scripted.
 			 *
 			 * @var array<int, mixed>
 			 */
 			public array $objects = [];
 
 			/**
-			 * The verdict `getAllObjectsFromApi()` writes back, or null to
-			 * write nothing at all.
+			 * The pages `fetchSourcePage()` answers, in order; null for one page of `$objects`.
 			 *
-			 * @var array|null
+			 * @var list<array<string, mixed>>|null
 			 */
-			public ?array $fetchInfoToWrite = null;
+			public ?array $pages = null;
 
 			/**
-			 * When set, `getAllObjectsFromApi()` throws this instead.
+			 * The cursor of every page read, in order.
+			 *
+			 * @var list<array|null>
+			 */
+			public array $cursors = [];
+
+			/**
+			 * When set, `fetchSourcePage()` throws this instead.
 			 *
 			 * @var Throwable|null
 			 */
@@ -927,43 +1015,33 @@ class SourcePaginateNodeTest extends TestCase {
 			}//end getSynchronization()
 
 			/**
-			 * Record the arguments, write the verdict back, and return the
-			 * configured objects.
+			 * Record the cursor and answer the next scripted page.
 			 *
-			 * @param array $synchronization The synchronization payload.
-			 * @param bool|null $isTest Whether this is a test run.
-			 * @param array|null $data Data merged into every object.
-			 * @param array|null $fetchInfo By-reference completeness verdict.
-			 * @param array|null $resolvedSource A pre-resolved source.
+			 * @param array      $synchronization The synchronization payload.
+			 * @param array|null $cursor          The page's cursor.
 			 *
-			 * @return array The configured objects.
+			 * @return array The page answer.
 			 *
 			 * @throws Throwable When the test configured a failure.
 			 */
-			public function getAllObjectsFromApi(
-				array $synchronization,
-				?bool $isTest = false,
-				?array $data = null,
-				?array &$fetchInfo = null,
-				?array $resolvedSource = null,
-			): array {
-				$this->received['getAllObjectsFromApi'] = [
-					'synchronization' => $synchronization,
-					'isTest' => $isTest,
-					'data' => $data,
-					'resolvedSource' => $resolvedSource,
-				];
+			public function fetchSourcePage(array $synchronization, ?array $cursor=null): array {
+				$this->received['fetchSourcePage'] = ['synchronization' => $synchronization, 'cursor' => $cursor];
+				$this->cursors[] = $cursor;
 
 				if ($this->throwOnFetch !== null) {
 					throw $this->throwOnFetch;
 				}
 
-				if ($this->fetchInfoToWrite !== null) {
-					$fetchInfo = $this->fetchInfoToWrite;
+				$page = ['objects' => $this->objects];
+				if ($this->pages !== null) {
+					$page = (array)array_shift($this->pages);
 				}
 
-				return $this->objects;
-			}//end getAllObjectsFromApi()
+				return array_merge(
+					['objects' => [], 'page' => 1, 'endpoint' => '/items', 'failed' => false, 'status' => null, 'complete' => true, 'failureReason' => null, 'next' => null],
+					$page
+				);
+			}//end fetchSourcePage()
 		};
 	}//end serviceDouble()
 }//end class
