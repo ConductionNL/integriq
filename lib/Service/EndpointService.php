@@ -55,6 +55,7 @@ use OCA\Integriq\Service\Consumer\ConsumerScopeCheck;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Observability\Otel\TraceParent;
 use OCA\Integriq\Service\Endpoint\EndpointResponseCache;
+use OCA\Integriq\Service\Endpoint\ForwardedRequest;
 use OCA\Integriq\Service\Endpoint\GraphqlHttpRequest;
 use OCA\Integriq\Service\Endpoint\GraphqlOperation;
 use OCA\Integriq\Service\Endpoint\GraphqlOperationLimiter;
@@ -3374,9 +3375,7 @@ class EndpointService implements EndpointServiceInterface {
 				endpoint: $endpoint,
 				source: $source,
 				request: $request,
-				upstreamPath: $upstreamPath,
-				headers: $headers,
-				rawBody: $rawBody,
+				forwarded: new ForwardedRequest(upstreamPath: $upstreamPath, headers: $headers, rawBody: $rawBody),
 				trace: $trace
 			);
 		} catch (PerUserAccountNotConnectedException $exception) {
@@ -3864,9 +3863,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param ObjectEntity               $endpoint     The endpoint.
 	 * @param mixed                      $source       The source, when not routed.
 	 * @param IRequest                   $request      The incoming request.
-	 * @param string                     $upstreamPath The path at the upstream.
-	 * @param array                      $headers      The forwarded headers.
-	 * @param mixed                      $rawBody      The raw body.
+	 * @param ForwardedRequest           $forwarded    The upstream path, forwarded headers and raw body.
 	 * @param ExecutionTraceContext|null $trace        The active execution trace.
 	 *
 	 * @return mixed The call log, or the router's own answer.
@@ -3880,9 +3877,7 @@ class EndpointService implements EndpointServiceInterface {
 		ObjectEntity $endpoint,
 		mixed $source,
 		IRequest $request,
-		string $upstreamPath,
-		array $headers,
-		mixed $rawBody,
+		ForwardedRequest $forwarded,
 		?ExecutionTraceContext $trace,
 	): mixed {
 		if ($routed === true) {
@@ -3890,10 +3885,10 @@ class EndpointService implements EndpointServiceInterface {
 				request: new UpstreamRequest(
 					endpoint: $endpoint,
 					method: $request->getMethod(),
-					upstreamPath: $upstreamPath,
+					upstreamPath: $forwarded->upstreamPath,
 					parameters: $request->getParams(),
-					headers: $headers,
-					rawBody: $rawBody,
+					headers: $forwarded->headers,
+					rawBody: $forwarded->rawBody,
 					consumer: $this->authorizationService->getResolvedConsumer()?->getUuid()
 				),
 				trace: $trace
@@ -3902,15 +3897,15 @@ class EndpointService implements EndpointServiceInterface {
 
 		return $this->callService->call(
 			source: $source,
-			endpoint: $upstreamPath,
+			endpoint: $forwarded->upstreamPath,
 			method: $request->getMethod(),
 			config: [
 				// Caller input travels unrendered (iq-a-f2): the call config is
 				// a Twig template rendered with the source's secrets in context.
 				CallServiceInterface::CALLER_INPUT => [
 					'query' => $request->getParams(),
-					'headers' => $headers,
-					'body' => $rawBody,
+					'headers' => $forwarded->headers,
+					'body' => $forwarded->rawBody,
 				],
 				// A gateway call is live: it waits only briefly for a paced turn (REQ-RLPC-002).
 				'pacing' => 'live',
