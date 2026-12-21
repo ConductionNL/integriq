@@ -32,6 +32,7 @@ attempting any HTTP call to a Forms endpoint.
 - **THEN** it fails with a config-error log entry stating the Forms app is
   not enabled
 - **AND** no HTTP call is attempted against any Forms endpoint
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunLockTest.php::testANextcloudFormRunFailsCleanlyWhenFormsIsDisabled` (phpunit); with the Forms app disabled the run throws FormsFeatureDisabledException, its run log and progress record carry 'The Forms app is not enabled', no Forms client method or HTTP call is made, and nothing is written
 
 #### Scenario: an outbound mapping subscription fails cleanly when Forms is disabled
 
