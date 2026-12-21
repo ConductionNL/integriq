@@ -22,6 +22,7 @@ resolution — unchanged and unforked.
 - WHEN they create an `environment` object with `slug: "acceptance"`, `role: "target"`, and `sourceRef` pointing at an existing `type: "api"` Source
 - THEN the `environment` object is created in the `openconnector` register
 - AND no new credential or connection material is stored on the `environment` object itself
+- @e2e exclude covered by `tests/Unit/Service/EnvironmentServiceTest.php::testCreateSucceedsWithResolvableSourceRef` (phpunit); with a sourceRef that resolves to a Source, create() saves exactly the given name/slug/role/sourceRef as an `environment` object in the app's own register (named `integriq` since the openconnector rename) and the stored object carries no apikey or credentialRef
 
 #### Scenario: An environment created from the source page is checked like one created through the API
 - GIVEN an operator on a Source's page, in its Environments list

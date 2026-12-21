@@ -186,6 +186,7 @@ trace.
   updated
 - **AND** a new `execution_trace` is persisted with `isReplay: true,
   dryRun: true, replayOf: '<original id>'`
+- @e2e exclude covered by `tests/Unit/Service/ExecutionTraceServiceTest.php::testDryRunReplayOfSyncTraceForwardsIsTestTrue` (phpunit); replaySynchronizationItem() is called with isTest true, the only object saved is the new trace (no contract, no target), and that trace carries isReplay true, dryRun true and replayOf the original id
 
 #### Scenario: a dry-run replay of a webhook event-entryPoint trace never dispatches
 

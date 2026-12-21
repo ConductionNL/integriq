@@ -164,6 +164,7 @@ than what it would have done.
 - **WHEN** the Jobs row action and the modal it opens are labelled
 - **THEN** neither describes the operation as a test or a dry run
 - **AND** the modal states that the job executes for real
+- @e2e exclude covered by `tests/vitest/jobForceRunNotDryRun.spec.js::never calls the forced job run a test or a dry run, and says it executes for real` (vitest); the job/test run descriptor's title, run label, intro and option texts never say test or dry run (only the explicit denial), and the intro says the job executes for real; no Jobs row action in this app's manifest names the handler
 
 Notes: `src/modals/v2/RunActionModal.vue` (the generic shell),
 `src/modals/v2/runTargets.js` (the four descriptors),
