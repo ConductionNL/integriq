@@ -95,6 +95,7 @@ The alerts page MUST list alerts with their state.
 - GIVEN a fresh install where no group is named for connection alerts
 - WHEN an alert opens
 - THEN the members of the `admin` group are notified and the alerts page lists the alert as open
+- @e2e exclude covered by `tests/Unit/Notification/ConnectionAlertRecipientResolverTest.php::testWithNoSettingTheAdminGroupIsTold` (phpunit); with connection_alert_group unset the threshold-passed rule's resolver hands OpenRegister the admin group's members (the alert itself opens as ConnectionAlertServiceTest::testElevenFailedCallsOpenOneAlert shows, the alerts page is the named-group Playwright test's surface)
 
 ### Requirement: A source shows how it performed in the last 24 hours (REQ-CRUN-006)
 

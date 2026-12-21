@@ -262,6 +262,7 @@ metadata address.
 - GIVEN a consumer whose tier quota for the day is spent
 - WHEN a matching event is dispatched to its push subscription
 - THEN the delivery is recorded as failed with `retryAfter` at the end of the quota window and is delivered after it
+- @e2e exclude covered by `tests/Unit/Service/EventServiceProductHoldTest.php::testOverQuotaWaitsWithoutSpendingARetry` (phpunit); a spent tier quota records the delivery as failed with retryAfter at the window's end and nextAttempt set there, so the retry delivers it after the window; backend behaviour with no browser surface
 
 #### Scenario: an internal sink is refused
 - GIVEN a consumer registering a push subscription with sink `http://169.254.169.254/latest`

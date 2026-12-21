@@ -56,6 +56,7 @@ The system MUST provide a detail modal for each catalog item, opened from its ca
 - GIVEN an operator's groups ARE mapped to `catalog.instantiate` in the action matrix, but that operator is not a Nextcloud admin
 - WHEN the operator calls the instantiate endpoint for a source-template catalog item
 - THEN the underlying Source create call is rejected by OpenRegister's admin-only authorization on the `source` schema, independent of the action-matrix result
+- @e2e exclude covered by `tests/Unit/Controller/CatalogControllerTest.php::testAMappedNonAdminIsStillRefusedByTheSourceSchemasAdminLock` (phpunit); a non-admin in a group the matrix maps to catalog.instantiate passes integriq's check, the Source is saved with RBAC on, so OpenRegister's admin-only source schema decides, and its refusal is answered instead of a created Source
 
 ### Requirement: A single PHP-side adapter metadata registry is the source of truth for catalog entries (REQ-003)
 
