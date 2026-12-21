@@ -31,6 +31,7 @@ use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Exception;
+use UnexpectedValueException;
 use InvalidArgumentException;
 use RuntimeException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -74,6 +75,8 @@ use OCA\Integriq\Service\Synchronization\PagedFetch;
 use OCA\Integriq\Service\Synchronization\IncrementalCursor;
 use OCA\Integriq\Service\Synchronization\PageNavigation;
 use OCA\Integriq\Service\Synchronization\SourcePageCursor;
+use OCA\Integriq\Service\Synchronization\SourceReadScope;
+use OCA\Integriq\Service\Synchronization\IncrementalCursorLedger;
 use OCA\Integriq\Service\Call\SourceRelativeUrl;
 use OCA\Integriq\Service\Synchronization\ItemRun;
 use OCA\Integriq\Service\MessageValidation\SynchronizationMessageGate;
@@ -5370,36 +5373,11 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-cursor-watermark-advances-only-after-a-complete-successful-fetch-req-017
 	 */
 	private function computeCursorWatermark(array $synchronization, array $objectList): ?string {
-		$sourceConfig = ($synchronization['sourceConfig'] ?? []);
-		$cursorField = ($sourceConfig['cursorField'] ?? null);
-
-		if (empty($cursorField) === true || empty($objectList) === true) {
-			return null;
+		try {
+			return IncrementalCursor::highWatermark(sourceConfig: (array)($synchronization['sourceConfig'] ?? []), records: $objectList);
+		} catch (UnexpectedValueException $missing) {
+			throw new Exception($missing->getMessage(), 0, $missing);
 		}
-
-		$maxCursor = null;
-		foreach ($objectList as $object) {
-			if (is_array($object) === false) {
-				continue;
-			}
-
-			$objectDot = new Dot($object);
-			$cursorValue = $objectDot->get($cursorField);
-
-			if ($cursorValue === null) {
-				throw new Exception('Could not find cursor field in object for key: ' . $cursorField);
-			}
-
-			if (is_scalar($cursorValue) === true) {
-				$cursorValue = (string)$cursorValue;
-			}
-
-			if ($maxCursor === null || $cursorValue > $maxCursor) {
-				$maxCursor = $cursorValue;
-			}
-		}
-
-		return $maxCursor;
 	}//end computeCursorWatermark()
 
 	/**
@@ -8881,14 +8859,30 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param array|null $data            The data to synchronize, or null.
 	 * @param bool|null  $isTest          Whether only one object is read.
 	 * @param array|null $resolvedSource  The source to use as it is, or null to look it up by `sourceId`.
+	 * @param SourceReadScope|null $scope A flow read's variables and cursor key, or null to read as the synchronization says.
+	 * @param string|null $watermark      The watermark a scoped read renders, in place of the stored `cursorWatermark`.
 	 *
 	 * @return ApiFetch The fetch, ready to read.
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-ad-hoc-source-resolution-does-not-persist-a-new-source-req-012
 	 */
-	private function preparedApiFetch(array $synchronization, ?array $data, ?bool $isTest, ?array $resolvedSource): ApiFetch {
+	private function preparedApiFetch(
+		array $synchronization,
+		?array $data,
+		?bool $isTest,
+		?array $resolvedSource,
+		?SourceReadScope $scope=null,
+		?string $watermark=null
+	): ApiFetch {
 		$fetch = new ApiFetch(synchronization: $synchronization, data: $data);
 		$fetch->isTest       = $isTest;
+		if ($scope !== null) {
+			$fetch->readCursor = ['watermark' => $watermark];
+			if ($scope->variables !== []) {
+				$fetch->twigContext['variables'] = $scope->variables;
+			}
+		}
+
 		$fetch->sourceConfig = $this->callService->applyConfigDot(($synchronization['sourceConfig'] ?? []));
 
 		// A non-null $resolvedSource (possibly a transient, ad-hoc source that
@@ -8926,6 +8920,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array      $synchronization The synchronization.
 	 * @param array|null $cursor          The `next` of the previous page, or null for the first page.
+	 * @param SourceReadScope|null $scope The template variables and the cursor key of a flow read, or null.
 	 *
 	 * @return array{objects: array, page: int, endpoint: string, failed: bool, status: int|null,
 	 *               complete: bool, failureReason: string|null, next: array<string, mixed>|null}
@@ -8937,14 +8932,23 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-a-synchronization-reads-one-page-from-a-cursor-req-spp-001
 	 */
-	public function fetchSourcePage(array $synchronization, ?array $cursor=null): array {
+	public function fetchSourcePage(array $synchronization, ?array $cursor=null, ?SourceReadScope $scope=null): array {
 		$at = SourcePageCursor::fromArray(cursor: $cursor);
+		$scope = ($scope ?? new SourceReadScope());
+		$watermark = IncrementalCursorLedger::watermarkOf(synchronization: $synchronization, key: $scope->cursorKey);
 		if ($at?->watermark !== null) {
 			// Every page of one read asks for the window the first page asked for.
-			$synchronization['cursorWatermark'] = $at->watermark;
+			$watermark = (string)$at->watermark;
 		}
 
-		$fetch = $this->preparedApiFetch(synchronization: $synchronization, data: null, isTest: false, resolvedSource: null);
+		$fetch = $this->preparedApiFetch(
+			synchronization: $synchronization,
+			data: null,
+			isTest: false,
+			resolvedSource: null,
+			scope: $scope,
+			watermark: $watermark
+		);
 		if ($this->readsSourceAsOnePage(fetch: $fetch) === true) {
 			return $this->wholeSourceAsOnePage(fetch: $fetch);
 		}
@@ -9139,9 +9143,26 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			usesNextEndpoint: $nextInfo['usesNextEndpoint'],
 			token: $token,
 			lastPage: $this->lastPageFromLink,
-			watermark: ($fetch->synchronization['cursorWatermark'] ?? null)
+			watermark: $this->readWatermark(fetch: $fetch)
 		);
 	}//end nextSourcePageCursor()
+
+	/**
+	 * The watermark a fetch renders: its read cursor's, else the synchronization's stored one.
+	 *
+	 * @param ApiFetch $fetch The fetch.
+	 *
+	 * @return mixed The watermark, or null.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	private function readWatermark(ApiFetch $fetch): mixed {
+		if ($fetch->readCursor !== null) {
+			return $fetch->readCursor['watermark'];
+		}
+
+		return ($fetch->synchronization['cursorWatermark'] ?? null);
+	}//end readWatermark()
 
 	/**
 	 * Render the endpoint and, on an incremental run, the query values that are Twig templates.
@@ -9163,7 +9184,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$incremental = ((string)($fetch->synchronization['syncMode'] ?? 'full') === 'incremental');
 		if ($incremental === true) {
 			$cursor = new IncrementalCursor(
-				watermark: ($fetch->synchronization['cursorWatermark'] ?? null),
+				watermark: $this->readWatermark(fetch: $fetch),
 				sourceConfig: $fetch->sourceConfig
 			);
 			$fetch->twigContext = array_merge($fetch->twigContext, $cursor->templateValues());
@@ -9184,7 +9205,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$fetch->endpoint = $this->renderApiFetchTemplate(fetch: $fetch, template: $fetch->endpoint);
 		}
 
-		if ($incremental === false || is_array($fetch->query) === false || empty($fetch->query) === true) {
+		if ($incremental === true || isset($fetch->twigContext['variables']) === true) {
+			$this->renderApiFetchQuery(fetch: $fetch);
+		}
+	}//end renderApiFetchRequest()
+
+	/**
+	 * Render every query value that is a Twig template: on an incremental run, or a flow read with variables.
+	 *
+	 * @param ApiFetch $fetch The fetch being built.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	private function renderApiFetchQuery(ApiFetch $fetch): void {
+		if (is_array($fetch->query) === false || empty($fetch->query) === true) {
 			return;
 		}
 
@@ -9193,7 +9229,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				$fetch->query[$queryKey] = $this->renderApiFetchTemplate(fetch: $fetch, template: $queryValue);
 			}
 		}
-	}//end renderApiFetchRequest()
+	}//end renderApiFetchQuery()
 
 	/**
 	 * Whether a value is a string holding a Twig expression.

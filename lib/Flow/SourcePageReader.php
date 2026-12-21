@@ -184,7 +184,7 @@ final class SourcePageReader {
 	private function fetchPage(array $synchronization, SourcePaginateRead $read, int $number, ?array $cursor): array {
 		$trace = new SourcePageTrace(context: $read->context, number: $number);
 		try {
-			$answer = $this->service->fetchSourcePage(synchronization: $synchronization, cursor: $cursor);
+			$answer = $this->service->fetchSourcePage(synchronization: $synchronization, cursor: $cursor, scope: $read->scope);
 		} catch (TooManyRequestsHttpException $rateLimited) {
 			// Not a failure and not something to retry immediately. Caught
 			// ahead of the generic handler so it can never become a node
