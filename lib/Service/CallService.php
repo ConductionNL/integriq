@@ -986,8 +986,9 @@ class CallService implements CallServiceInterface {
 	 * `username`, `password`) are NOT read; the MigrateSourceLoginToConfiguration
 	 * repair step moved their values into `configuration`.
 	 *
-	 * `configuration.webhook` describes the source's webhook registration, not a
-	 * request, so it is never merged, rendered or logged with a call.
+	 * `configuration.webhook` and `configuration.registration` describe the source's
+	 * webhook and app registration, not a request, so they are never merged,
+	 * rendered or logged with a call.
 	 *
 	 * @param array $config The call-level configuration.
 	 * @param array $sourceData The raw source data array.
@@ -1000,7 +1001,7 @@ class CallService implements CallServiceInterface {
 	private function mergeSourceConfiguration(array $config, array $sourceData): array {
 		$configuration = ($sourceData['configuration'] ?? []);
 		if (is_array($configuration) === true) {
-			unset($configuration['webhook']);
+			unset($configuration['webhook'], $configuration['registration']);
 		}
 
 		if (empty($configuration) === false) {
