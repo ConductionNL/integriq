@@ -418,4 +418,5 @@ plain words and leaves the shown key unchanged. Source: integriq#2174.
 - **WHEN** they press Rotate key and then Rotate now
 - **THEN** the key is rotated and the section shows the new fingerprint
 - **AND** pressing Rotate key alone sends nothing
+- @e2e exclude covered by `tests/vitest/eudiIssuerKeySettings.spec.js::shows the active key and rotates it only after the confirmation` (vitest); the section shows kid-old, Rotate key alone posts nothing and opens the confirmation, Rotate now posts to /api/admin/eudi/keys/rotate and the section then shows the new key id kid-new with 'The issuer key was rotated.'
 
