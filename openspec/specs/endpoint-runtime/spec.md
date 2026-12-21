@@ -192,6 +192,7 @@ with neither a schema nor a source target MUST raise an error.
 - **WHEN** `handleRequest` runs
 - **THEN** the request is proxied to the referenced Source via `CallService`
   and the source's response body and status code are returned.
+- @e2e exclude covered by `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testAProxiedAnswerCarriesNoUpstreamSecrets` and `tests/Unit/Service/EndpointServiceMessageValidationTest.php::testAProxiedSourceErrorIsPassedThrough` (phpunit); an endpoint with targetType api and targetId source-1 dispatches through CallService::call() and answers the source's status (200, or its 404) with the source's body; backend behaviour with no browser surface
 
 #### Scenario: failed conditions return 400 with no dispatch
 
