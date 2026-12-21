@@ -78,7 +78,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-issue-facts",
                 "output": "crmFacts"
             },
@@ -92,7 +91,7 @@
                         {
                             "!=": [
                                 {
-                                    "var": "crmFacts.kind"
+                                    "var": "json.crmFacts.kind"
                                 },
                                 ""
                             ]
@@ -100,7 +99,7 @@
                         {
                             "==": [
                                 {
-                                    "var": "crmFacts.restricted"
+                                    "var": "json.crmFacts.restricted"
                                 },
                                 false
                             ]
@@ -121,14 +120,16 @@
                     "orderBy": "created",
                     "startAt": 0
                 },
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "commentPage": "$"
+                }
             },
             "id": "comments-call",
             "type": "openconnector.source-call"
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-issue-text",
                 "output": "crmText"
             },
@@ -284,7 +285,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-assignee",
                 "output": "people"
             },
@@ -298,7 +298,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "crmFacts.kind"
+                                    "var": "json.crmFacts.kind"
                                 },
                                 "lead"
                             ]
@@ -309,7 +309,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "crmFacts.kind"
+                                    "var": "json.crmFacts.kind"
                                 },
                                 "ticket"
                             ]
@@ -323,7 +323,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-issue-to-lead",
                 "output": "lead"
             },
@@ -335,7 +334,7 @@
                 "condition": {
                     "!": [
                         {
-                            "var": "lead._refused"
+                            "var": "json.lead._refused"
                         }
                     ]
                 }
@@ -360,11 +359,11 @@
                 "schema": "lead"
             },
             "id": "lead-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-issue-to-ticket",
                 "output": "ticket"
             },
@@ -376,7 +375,7 @@
                 "condition": {
                     "!": [
                         {
-                            "var": "ticket._refused"
+                            "var": "json.ticket._refused"
                         }
                     ]
                 }
@@ -406,7 +405,8 @@
                 "schema": "ticket"
             },
             "id": "ticket-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "crm-issue-upsert",

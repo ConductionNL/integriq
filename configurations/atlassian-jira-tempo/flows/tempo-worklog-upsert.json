@@ -72,14 +72,16 @@
                 "query": {
                     "fields": "key"
                 },
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "issueRef": "$"
+                }
             },
             "id": "issue-read",
             "type": "openconnector.source-call"
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-worklog-facts",
                 "output": "wfacts"
             },
@@ -91,7 +93,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "wfacts.isLeave"
+                            "var": "json.wfacts.isLeave"
                         },
                         false
                     ]
@@ -129,12 +131,12 @@
                     "caseExists": {
                         "!!": [
                             {
-                                "var": "caseFound.0"
+                                "var": "json.caseFound.0"
                             }
                         ]
                     },
                     "caseUuid": {
-                        "var": "wfacts.caseUuid"
+                        "var": "json.wfacts.caseUuid"
                     }
                 }
             },
@@ -152,7 +154,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-worklog-to-time-entry",
                 "output": "entry"
             },
@@ -190,7 +191,8 @@
                 "targetIdPosition": "written.uuid"
             },
             "id": "commit",
-            "type": "openconnector.contract-commit"
+            "type": "openconnector.contract-commit",
+            "exit": true
         }
     ],
     "slug": "tempo-worklog-upsert",

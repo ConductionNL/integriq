@@ -76,7 +76,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issues-settings",
                 "output": "settings"
             },
@@ -87,7 +86,7 @@
             "config": {
                 "compute": {
                     "case": {
-                        "var": "object"
+                        "var": "json.object"
                     }
                 }
             },
@@ -96,7 +95,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-case-changes",
                 "output": "changes"
             },
@@ -107,7 +105,7 @@
             "config": {
                 "compute": {
                     "changed": {
-                        "var": "changes.changed"
+                        "var": "json.changes.changed"
                     }
                 }
             },
@@ -116,7 +114,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "case-to-github-issue-patch",
                 "output": "out"
             },
@@ -130,14 +127,14 @@
                         {
                             "!!": [
                                 {
-                                    "var": "out.target"
+                                    "var": "json.out.target"
                                 }
                             ]
                         },
                         {
                             "!!": [
                                 {
-                                    "var": "out.patch"
+                                    "var": "json.out.patch"
                                 }
                             ]
                         }
@@ -180,7 +177,10 @@
                 "endpoint": "/repos/{{out.target.repository}}/issues/{{out.target.number}}",
                 "method": "PATCH",
                 "output": "sent",
-                "source": "github-api"
+                "source": "github-api",
+                "responseMapping": {
+                    "sent": "$"
+                }
             },
             "id": "send",
             "type": "openconnector.source-call"
@@ -193,7 +193,8 @@
                 "targetIdPosition": "case.uuid"
             },
             "id": "commit",
-            "type": "openconnector.contract-commit"
+            "type": "openconnector.contract-commit",
+            "exit": true
         }
     ],
     "slug": "github-case-outbound",

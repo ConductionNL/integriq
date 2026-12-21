@@ -97,7 +97,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },
@@ -109,7 +108,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "settings.crm.enabled"
+                            "var": "json.settings.crm.enabled"
                         },
                         true
                     ]
@@ -138,7 +137,10 @@
                     "limit": 5000,
                     "offset": 0
                 },
-                "source": "tempo-cloud"
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "accounts": "$"
+                }
             },
             "id": "accounts",
             "type": "openconnector.source-call"
@@ -171,7 +173,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-context",
                 "output": "crmContext"
             },
@@ -185,7 +186,7 @@
                         {
                             "!=": [
                                 {
-                                    "var": "crmContext.salesPipeline"
+                                    "var": "json.crmContext.salesPipeline"
                                 },
                                 ""
                             ]
@@ -193,7 +194,7 @@
                         {
                             "!=": [
                                 {
-                                    "var": "crmContext.servicePipeline"
+                                    "var": "json.crmContext.servicePipeline"
                                 },
                                 ""
                             ]
@@ -206,7 +207,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "crm-sla-policy",
                 "output": "sla"
             },
@@ -232,7 +232,7 @@
                     "slaExists": {
                         "!!": [
                             {
-                                "var": "slaFound.0"
+                                "var": "json.slaFound.0"
                             }
                         ]
                     }
@@ -300,7 +300,8 @@
                 "wait": true
             },
             "id": "upsert",
-            "type": "openregister.sub-flow"
+            "type": "openregister.sub-flow",
+            "exit": true
         }
     ],
     "slug": "crm-poll",

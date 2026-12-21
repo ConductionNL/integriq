@@ -94,7 +94,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "facts.commentsEmbedded"
+                                    "var": "json.facts.commentsEmbedded"
                                 },
                                 true
                             ]
@@ -117,7 +117,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-comment-to-note",
                 "output": "note"
             },
@@ -142,7 +141,8 @@
                 "visibility": "internal"
             },
             "id": "note-embedded",
-            "type": "openregister.object-note"
+            "type": "openregister.object-note",
+            "exit": true
         },
         {
             "config": {
@@ -154,7 +154,10 @@
                     "orderBy": "created",
                     "startAt": 0
                 },
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "commentPage": "$"
+                }
             },
             "id": "comments-call",
             "type": "openconnector.source-call"
@@ -170,7 +173,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-comment-to-note",
                 "output": "note"
             },
@@ -195,7 +197,8 @@
                 "visibility": "internal"
             },
             "id": "note-fetched",
-            "type": "openregister.object-note"
+            "type": "openregister.object-note",
+            "exit": true
         },
         {
             "config": {
@@ -204,7 +207,7 @@
                         {
                             "==": [
                                 {
-                                    "var": "facts.watched"
+                                    "var": "json.facts.watched"
                                 },
                                 true
                             ]
@@ -212,7 +215,7 @@
                         {
                             "!=": [
                                 {
-                                    "var": "settings.watchers"
+                                    "var": "json.settings.watchers"
                                 },
                                 false
                             ]
@@ -228,14 +231,16 @@
                 "endpoint": "/rest/api/3/issue/{{issue.id}}/watchers",
                 "method": "GET",
                 "output": "watchers",
-                "source": "jira-cloud"
+                "source": "jira-cloud",
+                "responseMapping": {
+                    "watchers": "$"
+                }
             },
             "id": "watchers-call",
             "type": "openconnector.source-call"
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-watchers-to-followers",
                 "output": "fw"
             },
@@ -257,7 +262,8 @@
                 "uuid": "{{facts.caseUuid}}"
             },
             "id": "follow",
-            "type": "openregister.object-follow"
+            "type": "openregister.object-follow",
+            "exit": true
         }
     ],
     "slug": "jira-issue-children",

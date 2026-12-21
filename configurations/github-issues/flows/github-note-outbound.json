@@ -58,7 +58,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issues-settings",
                 "output": "settings"
             },
@@ -69,7 +68,7 @@
             "config": {
                 "compute": {
                     "case": {
-                        "var": "object"
+                        "var": "json.object"
                     }
                 }
             },
@@ -78,7 +77,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "note-to-github-comment",
                 "output": "comment"
             },
@@ -92,14 +90,14 @@
                         {
                             "!!": [
                                 {
-                                    "var": "comment.target"
+                                    "var": "json.comment.target"
                                 }
                             ]
                         },
                         {
                             "!=": [
                                 {
-                                    "var": "comment.body"
+                                    "var": "json.comment.body"
                                 },
                                 ""
                             ]
@@ -128,7 +126,10 @@
                 "endpoint": "/repos/{{comment.target.repository}}/issues/{{comment.target.number}}/comments",
                 "method": "POST",
                 "output": "sent",
-                "source": "github-api"
+                "source": "github-api",
+                "responseMapping": {
+                    "sent": "$"
+                }
             },
             "id": "send",
             "type": "openconnector.source-call"
@@ -140,7 +141,8 @@
                 "targetIdPosition": "case.uuid"
             },
             "id": "commit",
-            "type": "openconnector.contract-commit"
+            "type": "openconnector.contract-commit",
+            "exit": true
         }
     ],
     "slug": "github-note-outbound",

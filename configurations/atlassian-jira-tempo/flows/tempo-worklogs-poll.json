@@ -67,7 +67,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },
@@ -91,14 +90,14 @@
                         {
                             "!": [
                                 {
-                                    "var": "settings.webhooksActive"
+                                    "var": "json.settings.webhooksActive"
                                 }
                             ]
                         },
                         {
                             "<": [
                                 {
-                                    "var": "polledAt"
+                                    "var": "json.polledAt"
                                 },
                                 {
                                     "dateFormat": [
@@ -188,7 +187,8 @@
                 "operation": "set"
             },
             "id": "polled",
-            "type": "openregister.flow-state"
+            "type": "openregister.flow-state",
+            "exit": true
         }
     ],
     "slug": "tempo-worklogs-poll",
