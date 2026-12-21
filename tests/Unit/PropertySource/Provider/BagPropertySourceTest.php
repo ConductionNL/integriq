@@ -47,6 +47,8 @@ class BagPropertySourceTest extends TestCase {
 	/**
 	 * The binding resolves through the PDOK connector, in its canonical shape.
 	 *
+	 * @spec openspec/specs/registry-field-source/spec.md#scenario-the-bag-binding-reuses-the-pdok-connector
+	 *
 	 * @return void
 	 */
 	public function testResolveGoesThroughThePdokConnector(): void {
