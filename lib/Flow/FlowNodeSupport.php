@@ -93,6 +93,13 @@ final class FlowNodeSupport {
 	public const ERROR_KEY = '__error';
 
 	/**
+	 * The context key OpenRegister carries the executing run's uuid under (`FlowRunContext::CONTEXT_RUN`).
+	 *
+	 * @var string
+	 */
+	public const RUN_CONTEXT_KEY = 'x-openregister-attribution-run';
+
+	/**
 	 * The step's id, for error messages and item-borne error state.
 	 *
 	 * @param array $config The step's authored configuration.
@@ -119,6 +126,32 @@ final class FlowNodeSupport {
 
 		return $nodeId;
 	}//end stepId()
+
+	/**
+	 * Whether the run is a dry run, by the context the engine passes.
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public static function isDryRun(array $context): bool {
+		return ($context['dryRun'] ?? false) === true || ($context['mode'] ?? '') === 'dry-run';
+	}//end isDryRun()
+
+	/**
+	 * The uuid of the executing flow run, or '' when the step runs outside a run (the flow tester, a unit test).
+	 *
+	 * @param array $context The run context.
+	 *
+	 * @return string The run uuid, or ''.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
+	 */
+	public static function runUuid(array $context): string {
+		return trim((string)($context[self::RUN_CONTEXT_KEY] ?? ($context['runUuid'] ?? '')));
+	}//end runUuid()
 
 	/**
 	 * The step's `onError` policy as the node can see it.

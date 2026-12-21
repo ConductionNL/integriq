@@ -161,7 +161,8 @@ class FlowNodeListenerTest extends TestCase {
 				flowOwner: $flowOwner,
 				l10n: $l10n,
 				urlGenerator: $urlGenerator,
-				logger: $this->createMock(LoggerInterface::class)
+				logger: $this->createMock(LoggerInterface::class),
+				cursorLedger: $this->createMock(\OCA\Integriq\Service\Synchronization\IncrementalCursorLedger::class)
 			),
 			applyMappingNode: new ApplyMappingNode(
 				mappingService: $this->createMock(MappingService::class),
