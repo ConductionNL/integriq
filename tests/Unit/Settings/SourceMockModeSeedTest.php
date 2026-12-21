@@ -38,11 +38,11 @@ class SourceMockModeSeedTest extends TestCase {
 	 */
 	private function configuration(string $slug): array {
 		$path = __DIR__ . '/../../../lib/Settings/register.d/' . $slug . '-source.json';
-		$fragment = json_decode((string)file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+		$fragment = json_decode(json: (string)file_get_contents(filename: $path), associative: true, flags: JSON_THROW_ON_ERROR);
 		$objects = $fragment['components']['objects'];
 
-		$this->assertCount(1, $objects, $slug . ' ships exactly one source.');
-		$this->assertSame($slug, $objects[0]['@self']['slug']);
+		$this->assertCount(expectedCount: 1, haystack: $objects, message: $slug . ' ships exactly one source.');
+		$this->assertSame(expected: $slug, actual: $objects[0]['@self']['slug']);
 
 		return $objects[0]['configuration'];
 
@@ -56,13 +56,13 @@ class SourceMockModeSeedTest extends TestCase {
 	 * @spec openspec/specs/source-management/spec.md#scenario-kvk-source-returns-canned-companies-in-mock-mode
 	 */
 	public function testKvkShipsCannedCompaniesInMockMode(): void {
-		$configuration = $this->configuration('kvk');
+		$configuration = $this->configuration(slug: 'kvk');
 
-		$this->assertTrue($configuration['mock']);
-		$this->assertNotEmpty($configuration['mockResponse']['resultaten']);
+		$this->assertTrue(condition: $configuration['mock']);
+		$this->assertNotEmpty(actual: $configuration['mockResponse']['resultaten']);
 		foreach ($configuration['mockResponse']['resultaten'] as $company) {
-			$this->assertMatchesRegularExpression('/^\d{8}$/', (string)$company['kvkNummer']);
-			$this->assertNotSame('', $company['naam']);
+			$this->assertMatchesRegularExpression(pattern: '/^\d{8}$/', string: (string)$company['kvkNummer']);
+			$this->assertNotSame(expected: '', actual: $company['naam']);
 		}
 
 	}//end testKvkShipsCannedCompaniesInMockMode()
@@ -75,14 +75,14 @@ class SourceMockModeSeedTest extends TestCase {
 	 * @spec openspec/specs/source-management/spec.md#scenario-brp-source-returns-a-fake-test-person-plus-audit-meta
 	 */
 	public function testBrpShipsAFakeTestPersonAndAuditMeta(): void {
-		$configuration = $this->configuration('brp-haalcentraal');
+		$configuration = $this->configuration(slug: 'brp-haalcentraal');
 
-		$this->assertTrue($configuration['mock']);
-		$bsns = array_column($configuration['mockResponse']['personen'], 'burgerservicenummer');
-		$this->assertSame('999990019', $bsns[0]);
-		$this->assertSame(200, $configuration['mockMeta']['status']);
-		$this->assertIsInt($configuration['mockMeta']['durationMs']);
-		$this->assertNotSame('', $configuration['mockMeta']['correlationId']);
+		$this->assertTrue(condition: $configuration['mock']);
+		$bsns = array_column(array: $configuration['mockResponse']['personen'], column_key: 'burgerservicenummer');
+		$this->assertSame(expected: '999990019', actual: $bsns[0]);
+		$this->assertSame(expected: 200, actual: $configuration['mockMeta']['status']);
+		$this->assertIsInt(actual: $configuration['mockMeta']['durationMs']);
+		$this->assertNotSame(expected: '', actual: $configuration['mockMeta']['correlationId']);
 
 	}//end testBrpShipsAFakeTestPersonAndAuditMeta()
 
@@ -97,13 +97,13 @@ class SourceMockModeSeedTest extends TestCase {
 		$slugs = ['cmcom-sms', 'messagebird-sms', 'twilio-sms', 'whatsapp-cloud-api', 'whatsapp-bsp'];
 
 		foreach ($slugs as $slug) {
-			$configuration = $this->configuration($slug);
+			$configuration = $this->configuration(slug: $slug);
 
-			$this->assertTrue($configuration['mock'], $slug . ' is mock flagged.');
+			$this->assertTrue(condition: $configuration['mock'], message: $slug . ' is mock flagged.');
 			$this->assertMatchesRegularExpression(
-				'/MOCK/',
-				json_encode($configuration['mockResponse'], JSON_THROW_ON_ERROR),
-				$slug . ' carries a mock message id.'
+				pattern: '/MOCK/',
+				string: json_encode(value: $configuration['mockResponse'], flags: JSON_THROW_ON_ERROR),
+				message: $slug . ' carries a mock message id.'
 			);
 		}
 
