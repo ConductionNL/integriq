@@ -9103,15 +9103,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		$this->callService->bufferCallLogs(enabled: true);
 
 		try {
-			return $this->fetchAllPages(
-				source: $fetch->source,
-				endpoint: $fetch->endpoint,
-				config: $fetch->config,
-				synchronization: $fetch->synchronization,
-				currentPage: $fetch->currentPage,
-				isTest: $fetch->isTest,
-				usesPagination: $fetch->usesPagination
-			);
+			return $this->fetchAllPages(fetch: $fetch);
 		} finally {
 			$this->callService->bufferCallLogs(enabled: false);
 			$this->callService->flushCallLogs();
@@ -9191,14 +9183,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * This method uses an optimized approach to fetch paginated data more efficiently
 	 * than the original recursive implementation, reducing overhead and improving performance.
 	 *
-	 * @param array $source The data source configuration
-	 * @param string $endpoint The API endpoint to fetch from
-	 * @param array $config The request configuration
-	 * @param array $synchronization The synchronization context
-	 * @param int $currentPage The starting page number
-	 * @param bool $isTest Whether this is a test run (returns only first object)
+	 * @param ApiFetch $fetch The fetch to run: source, endpoint, request config, synchronization,
+	 *                        starting page, test-run flag (first object only) and whether pagination is enabled.
 	 * @param bool|null $usesNextEndpoint Whether the API uses next endpoint URLs
-	 * @param bool $usesPagination Whether pagination is enabled
 	 *
 	 * Returns the combined objects from all pages plus fetch-completeness
 	 * metadata. Private helper — only this class calls it, so its return shape
@@ -9210,16 +9197,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-fetch-completeness-tracking-during-source-pagination-req-009
 	 * @spec openspec/changes/archive/2026-11-24-mapping-formats-and-lookups/specs/mapping-and-search/spec.md#requirement-a-synchronization-reads-a-csv-source-response-req-mfl-001
 	 */
-	private function fetchAllPages(
-		array $source,
-		string $endpoint,
-		array $config,
-		array $synchronization,
-		int $currentPage,
-		bool $isTest = false,
-		?bool $usesNextEndpoint = null,
-		?bool $usesPagination = true,
-	): array {
+	private function fetchAllPages(ApiFetch $fetch, ?bool $usesNextEndpoint = null): array {
+		$source = $fetch->source;
+		$endpoint = $fetch->endpoint;
+		$config = $fetch->config;
+		$synchronization = $fetch->synchronization;
+		$currentPage = $fetch->currentPage;
+		$isTest = ($fetch->isTest ?? false);
+		$usesPagination = $fetch->usesPagination;
 		if (($synchronization['sourceConfig']['format'] ?? null) === 'jsonl') {
 			return $this->fetchJsonLinesBatch(
 				source: $source,
@@ -11515,7 +11500,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param string $endpoint The endpoint to call.
 	 * @param string $method The HTTP method.
 	 * @param array $config The call configuration.
-	 * @param bool $read Whether this is a single-object read call.
 	 * @param mixed $sink Optional stream resource passed through to CallService::call() as its Guzzle
 	 *                    `sink` option so the response body streams into it (stream-file-content #110);
 	 *                    null = unchanged buffered behaviour.
@@ -11574,8 +11558,6 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param bool $read Whether this is a single-object read call.
 	 * @param mixed $sink Optional temp-file PATH the response body streams into; null =
 	 *                    buffered. Never a stream resource.
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, forwarded so the call is
-	 *                                          stamped with `traceId` and captured as a `call` step.
 	 * @param callable|null $onHeaders Optional callback invoked with the PSR-7 response once its headers
 	 *                                 have arrived and before the body downloads, used to read
 	 *                                 `Content-Length` for the in-flight byte budget.
@@ -11590,9 +11572,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 		string $endpoint = '',
 		string $method = 'GET',
 		array $config = [],
-		bool $read = false,
 		mixed $sink = null,
-		?ExecutionTraceContext $trace = null,
 		?callable $onHeaders = null,
 	): PromiseInterface {
 		return $this->callService->callAsync(
@@ -11600,9 +11580,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			endpoint: $endpoint,
 			method: $method,
 			config: $config,
-			read: $read,
 			sink: $sink,
-			trace: $trace,
 			onHeaders: $onHeaders
 		);
 	}//end callSourceObjectAsync()
@@ -13475,11 +13453,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->saveFetchedFile(
 				prepared: $prepared,
 				callLog: $callLog,
-				objectId: $item->objectId,
-				tags: $item->tags,
-				filename: $filename,
-				published: $item->published,
-				registerId: $item->registerId
+				target: [
+					'objectId'   => $item->objectId,
+					'tags'       => $item->tags,
+					'published'  => $item->published,
+					'registerId' => $item->registerId,
+				],
+				filename: $filename
 			);
 		} finally {
 			$this->releaseFileFetch(prepared: $prepared);
@@ -13609,11 +13589,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $prepared The prepareFileFetch() descriptor for this file.
 	 * @param ObjectEntity $callLog The call log returned by the (synchronous or asynchronous) dispatch.
-	 * @param string $objectId The id of the object the file belongs to.
-	 * @param array|null $tags Tags to assign to the file.
+	 * @param array $target The object the file belongs to: `objectId` (string), `tags` (array|null, assigned to
+	 *                      the file), `published` (string|null, the status that decides whether the file is
+	 *                      published) and `registerId` (int|string|null, the register the object belongs to).
 	 * @param string|null $filename Filename to assign to the file; resolved here when null.
-	 * @param string|null $published The published status to determine if the file should be published.
-	 * @param int|string|null $registerId The id of the register the object belongs to.
 	 *
 	 * @return string If write is enabled: the url of the file, if write is disabled: the base64 encoded file.
 	 *
@@ -13628,19 +13607,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function saveFetchedFile(
 		array $prepared,
 		ObjectEntity $callLog,
-		string $objectId,
-		?array $tags = [],
+		array $target,
 		?string &$filename = null,
-		?string $published = null,
-		int|string|null $registerId = null,
 	): string {
 		$file = new FetchedFile(prepared: $prepared, callLog: $callLog);
 		$file->response   = $this->callLogResponse(callLog: $callLog);
-		$file->objectId   = $objectId;
-		$file->tags       = $tags;
+		$file->objectId   = $target['objectId'];
+		$file->tags       = ($target['tags'] ?? null);
 		$file->filename   = $filename;
-		$file->published  = $published;
-		$file->registerId = $registerId;
+		$file->published  = ($target['published'] ?? null);
+		$file->registerId = ($target['registerId'] ?? null);
 
 		try {
 			$this->readFetchedFile(file: $file);
@@ -16643,11 +16619,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->saveFetchedFile(
 				prepared: $fetched['prepared'],
 				callLog: $fetched['callLog'],
-				objectId: $item['objectId'],
-				tags: $item['tags'],
-				filename: $filename,
-				published: $item['published'],
-				registerId: $item['registerId']
+				target: [
+					'objectId'   => $item['objectId'],
+					'tags'       => $item['tags'],
+					'published'  => $item['published'],
+					'registerId' => $item['registerId'],
+				],
+				filename: $filename
 			);
 
 			// COUNTED HERE TOO. The concurrent path splits fetch from

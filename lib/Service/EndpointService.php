@@ -55,12 +55,14 @@ use OCA\Integriq\Service\Consumer\ConsumerScopeCheck;
 use OCA\Integriq\Service\Consumer\OpenRegisterCredentialBridge;
 use OCA\Integriq\Observability\Otel\TraceParent;
 use OCA\Integriq\Service\Endpoint\EndpointResponseCache;
+use OCA\Integriq\Service\Endpoint\ForwardedRequest;
 use OCA\Integriq\Service\Endpoint\GraphqlHttpRequest;
 use OCA\Integriq\Service\Endpoint\GraphqlOperation;
 use OCA\Integriq\Service\Endpoint\GraphqlOperationLimiter;
 use OCA\Integriq\Service\Endpoint\GraphqlProxyHandler;
 use OCA\Integriq\Service\Endpoint\McpProxyCall;
 use OCA\Integriq\Service\Endpoint\McpProxyHandler;
+use OCA\Integriq\Service\Endpoint\RuleOutcome;
 use OCA\Integriq\Service\Endpoint\UpstreamPathTemplate;
 use OCA\Integriq\Service\Endpoint\UpstreamRequest;
 use OCA\Integriq\Service\Endpoint\UpstreamRouter;
@@ -855,10 +857,7 @@ class EndpointService implements EndpointServiceInterface {
 				request: $request,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: true,
-				trace: $trace,
-				validationFindings: $validationFindings
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: true, trace: $trace, validationFindings: $validationFindings)
 			);
 
 			$this->finalizeTrace(trace: $trace, response: $response);
@@ -1180,18 +1179,10 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param IRequest $request The current request (approver's own request on resume).
 	 * @param string $path The endpoint sub-path.
 	 * @param FlowToken $flowToken The (possibly rehydrated) FlowToken.
-	 * @param array|Response $ruleResult The before-phase `processRules()` result.
-	 * @param boolean $enforceRateLimit Whether to (re-)apply the inbound rate limit —
-	 *                                  false on resume, since the original request already
-	 *                                  passed it before suspending (design.md
-	 *                                  `resumeFromApproval` notes).
-	 * @param ExecutionTraceContext|null $trace The active execution trace context, threaded into the
-	 *                                          `after`-phase `processRules()` call and the
-	 *                                          source-proxy dispatch (execution-trace REQ-001).
-	 * @param boolean $dryRun Whether write-shaped rule dispatch is suppressed
-	 *                        (rule-pipeline REQ-RULE-011) — threaded into the
-	 *                        `after`-phase `processRules()` call.
-	 * @param array $validationFindings Record mode's request finding (REQ-MSV-002), carried to the call log.
+	 * @param RuleOutcome $outcome The before-phase rule result, rate-limit flag, trace, dry-run flag and
+	 *                            record-mode findings (execution-trace REQ-001, rule-pipeline REQ-RULE-011,
+	 *                            REQ-MSV-002); enforceRateLimit is false on resume, since the original
+	 *                            request already passed it before suspending.
 	 *
 	 * @return Response
 	 *
@@ -1205,13 +1196,14 @@ class EndpointService implements EndpointServiceInterface {
 		IRequest $request,
 		string $path,
 		FlowToken $flowToken,
-		array|Response $ruleResult,
-		bool $enforceRateLimit,
-		?ExecutionTraceContext $trace = null,
-		bool $dryRun = false,
-		array $validationFindings = [],
+		RuleOutcome $outcome,
 	): Response {
 		$endpointData = $endpoint->getObject();
+		$ruleResult = $outcome->ruleResult;
+		$enforceRateLimit = $outcome->enforceRateLimit;
+		$trace = $outcome->trace;
+		$dryRun = $outcome->dryRun;
+		$validationFindings = $outcome->validationFindings;
 
 		$early = $this->answerBeforeTarget(endpoint: $endpoint, request: $request, ruleResult: $ruleResult, enforceRateLimit: $enforceRateLimit);
 		if ($early !== null) {
@@ -1535,9 +1527,7 @@ class EndpointService implements EndpointServiceInterface {
 				request: $request,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: false,
-				trace: $trace
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false, trace: $trace)
 			);
 
 			$this->finalizeTrace(trace: $trace, response: $response, resume: true);
@@ -1629,10 +1619,7 @@ class EndpointService implements EndpointServiceInterface {
 				request: $syntheticRequest,
 				path: $path,
 				flowToken: $flowToken,
-				ruleResult: $ruleResult,
-				enforceRateLimit: false,
-				trace: $trace,
-				dryRun: $dryRun
+				outcome: new RuleOutcome(ruleResult: $ruleResult, enforceRateLimit: false, trace: $trace, dryRun: $dryRun)
 			);
 
 			return $this->asProblem(response: $response, request: $syntheticRequest);
@@ -3374,9 +3361,7 @@ class EndpointService implements EndpointServiceInterface {
 				endpoint: $endpoint,
 				source: $source,
 				request: $request,
-				upstreamPath: $upstreamPath,
-				headers: $headers,
-				rawBody: $rawBody,
+				forwarded: new ForwardedRequest(upstreamPath: $upstreamPath, headers: $headers, rawBody: $rawBody),
 				trace: $trace
 			);
 		} catch (PerUserAccountNotConnectedException $exception) {
@@ -3864,9 +3849,7 @@ class EndpointService implements EndpointServiceInterface {
 	 * @param ObjectEntity               $endpoint     The endpoint.
 	 * @param mixed                      $source       The source, when not routed.
 	 * @param IRequest                   $request      The incoming request.
-	 * @param string                     $upstreamPath The path at the upstream.
-	 * @param array                      $headers      The forwarded headers.
-	 * @param mixed                      $rawBody      The raw body.
+	 * @param ForwardedRequest           $forwarded    The upstream path, forwarded headers and raw body.
 	 * @param ExecutionTraceContext|null $trace        The active execution trace.
 	 *
 	 * @return mixed The call log, or the router's own answer.
@@ -3880,9 +3863,7 @@ class EndpointService implements EndpointServiceInterface {
 		ObjectEntity $endpoint,
 		mixed $source,
 		IRequest $request,
-		string $upstreamPath,
-		array $headers,
-		mixed $rawBody,
+		ForwardedRequest $forwarded,
 		?ExecutionTraceContext $trace,
 	): mixed {
 		if ($routed === true) {
@@ -3890,10 +3871,10 @@ class EndpointService implements EndpointServiceInterface {
 				request: new UpstreamRequest(
 					endpoint: $endpoint,
 					method: $request->getMethod(),
-					upstreamPath: $upstreamPath,
+					upstreamPath: $forwarded->upstreamPath,
 					parameters: $request->getParams(),
-					headers: $headers,
-					rawBody: $rawBody,
+					headers: $forwarded->headers,
+					rawBody: $forwarded->rawBody,
 					consumer: $this->authorizationService->getResolvedConsumer()?->getUuid()
 				),
 				trace: $trace
@@ -3902,15 +3883,15 @@ class EndpointService implements EndpointServiceInterface {
 
 		return $this->callService->call(
 			source: $source,
-			endpoint: $upstreamPath,
+			endpoint: $forwarded->upstreamPath,
 			method: $request->getMethod(),
 			config: [
 				// Caller input travels unrendered (iq-a-f2): the call config is
 				// a Twig template rendered with the source's secrets in context.
 				CallServiceInterface::CALLER_INPUT => [
 					'query' => $request->getParams(),
-					'headers' => $headers,
-					'body' => $rawBody,
+					'headers' => $forwarded->headers,
+					'body' => $forwarded->rawBody,
 				],
 				// A gateway call is live: it waits only briefly for a paced turn (REQ-RLPC-002).
 				'pacing' => 'live',
