@@ -71,8 +71,13 @@ class SourceTestService implements SourceTestServiceInterface {
 	 * mutates the source's rate-limit state. Any engine failure is caught, so a
 	 * caller always gets a readable outcome instead of an exception.
 	 *
+	 * Without an endpoint the call probes the source: it reads
+	 * `configuration.probeEndpoint` (the root when there is none), and a 2xx/3xx
+	 * answer without the field in `configuration.probeExpect.bodyHas` is
+	 * OUTCOME_REFUSED. An explicit endpoint is called as given.
+	 *
 	 * @param ObjectEntity $source The source object.
-	 * @param string $endpoint The endpoint path, empty for the source root.
+	 * @param string $endpoint The endpoint path, empty to probe the source.
 	 * @param string $method The HTTP method.
 	 * @param array<string,mixed> $config Guzzle options: headers, query, body.
 	 *
@@ -87,6 +92,50 @@ class SourceTestService implements SourceTestServiceInterface {
 			return $this->folderOutcome(test: $this->folderFiles->test(source: $object));
 		}
 
+		if ($endpoint === '') {
+			return $this->probe(source: $source, method: $method, config: $config);
+		}
+
+		return $this->call(source: $source, endpoint: $endpoint, method: $method, config: $config);
+	}//end run()
+
+	/**
+	 * Call the source's probe endpoint and refuse an answer without the body field it expects.
+	 *
+	 * @param ObjectEntity $source The source object.
+	 * @param string $method The HTTP method.
+	 * @param array<string,mixed> $config Guzzle options: headers, query, body.
+	 *
+	 * @return array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string}
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	private function probe(ObjectEntity $source, string $method, array $config): array {
+		$object = $source->getObject();
+		$expectation = new ProbeExpectation();
+		$test = $this->call(source: $source, endpoint: $expectation->endpoint(source: $object), method: $method, config: $config);
+
+		$missing = $expectation->missingField(source: $object, test: $test);
+		if ($missing === null) {
+			return $test;
+		}
+
+		$test['outcome'] = self::OUTCOME_REFUSED;
+		$test['error'] = 'The source answered with HTTP ' . $test['statusCode'] . ' without `' . $missing . '`: the credential was not accepted.';
+		return $test;
+	}//end probe()
+
+	/**
+	 * Fire one test call and read its outcome.
+	 *
+	 * @param ObjectEntity $source The source object.
+	 * @param string $endpoint The endpoint path, empty for the source root.
+	 * @param string $method The HTTP method.
+	 * @param array<string,mixed> $config Guzzle options: headers, query, body.
+	 *
+	 * @return array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string}
+	 */
+	private function call(ObjectEntity $source, string $endpoint, string $method, array $config): array {
 		try {
 			$callLog = $this->callService->call(
 				source: $source,
@@ -115,7 +164,7 @@ class SourceTestService implements SourceTestServiceInterface {
 		}
 
 		return $this->outcome(outcome: self::OUTCOME_RESPONSE, result: $result, error: '');
-	}//end run()
+	}//end call()
 
 	/**
 	 * The outcome of testing a folder in Nextcloud Files.

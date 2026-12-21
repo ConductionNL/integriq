@@ -147,4 +147,86 @@ class SourceTestServiceTest extends TestCase {
 			actual: [$passed['outcome'], $passed['statusCode'], $passed['statusMessage']]
 		);
 	}//end testAFolderSourceIsTestedThroughItsFiles()
+
+	/**
+	 * A test without an endpoint calls the source's `configuration.probeEndpoint`;
+	 * without one, or with a value that is not a path on the source, the root.
+	 * An explicit endpoint is called as given.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-integriq-ships-a-passwork-source-template-req-pwk-002
+	 */
+	public function testNoEndpointCallsTheProbeEndpointAndAnExplicitOneWins(): void {
+		$called = [];
+		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$callService->method('call')->willReturnCallback(
+			function (ObjectEntity $source, string $endpoint) use (&$called): ObjectEntity {
+				$called[] = $endpoint;
+				return $this->callLog(data: ['response' => ['statusCode' => 200, 'statusMessage' => 'OK']]);
+			}
+		);
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+
+		foreach (['/work-attributes', null, 'https://elsewhere.example/api', '//elsewhere.example/api', ['/api']] as $probeEndpoint) {
+			$service->run(source: $this->probedSource(configuration: ['probeEndpoint' => $probeEndpoint]));
+		}
+
+		$service->run(source: $this->probedSource(configuration: ['probeEndpoint' => '/work-attributes']), endpoint: '/worklogs');
+
+		$this->assertSame(expected: ['/work-attributes', '', '', '', '', '/worklogs'], actual: $called);
+	}//end testNoEndpointCallsTheProbeEndpointAndAnExplicitOneWins()
+
+	/**
+	 * A probe that expects a body field reads a 2xx answer without it as refused.
+	 *
+	 * An expired Jira token answers `/rest/api/3/myself` with 404 and a proxy or login
+	 * page can answer 200 with no account; only a body with `accountId` passes. The
+	 * expectation belongs to the probe endpoint, so an explicit endpoint skips it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	public function testProbeExpectsTheNamedBodyField(): void {
+		$answers = [];
+		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$callService->method('call')->willReturnCallback(
+			function () use (&$answers): ObjectEntity {
+				[$code, $body] = array_shift($answers);
+				return $this->callLog(data: ['response' => ['statusCode' => $code, 'statusMessage' => '', 'body' => $body]]);
+			}
+		);
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$jira = $this->probedSource(configuration: ['probeEndpoint' => '/rest/api/3/myself', 'probeExpect' => ['bodyHas' => 'accountId']]);
+
+		$answers = [[200, '{"accountId":"a-1"}'], [200, '{}'], [404, ''], [200, '{}']];
+		$account = $service->run(source: $jira);
+		$empty = $service->run(source: $jira);
+		$expired = $service->run(source: $jira);
+		$explicit = $service->run(source: $jira, endpoint: '/rest/api/3/search/jql');
+
+		$this->assertSame(expected: [SourceTestService::OUTCOME_RESPONSE, 200], actual: [$account['outcome'], $account['statusCode']]);
+		$this->assertSame(
+			expected: [SourceTestService::OUTCOME_REFUSED, 200, 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.'],
+			actual: [$empty['outcome'], $empty['statusCode'], $empty['error']]
+		);
+		$this->assertSame(expected: [SourceTestService::OUTCOME_RESPONSE, 404], actual: [$expired['outcome'], $expired['statusCode']]);
+		$this->assertSame(expected: SourceTestService::OUTCOME_RESPONSE, actual: $explicit['outcome']);
+	}//end testProbeExpectsTheNamedBodyField()
+
+	/**
+	 * A source with probe settings.
+	 *
+	 * @param array<string,mixed> $configuration The source configuration.
+	 *
+	 * @return ObjectEntity
+	 */
+	private function probedSource(array $configuration): ObjectEntity {
+		$source = new ObjectEntity();
+		$source->setUuid('s-probe');
+		$source->setObject(['location' => 'https://example.nl', 'configuration' => $configuration]);
+
+		return $source;
+	}//end probedSource()
 }//end class
