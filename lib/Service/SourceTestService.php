@@ -74,7 +74,8 @@ class SourceTestService implements SourceTestServiceInterface {
 	 * Without an endpoint the call probes the source: it reads
 	 * `configuration.probeEndpoint` (the root when there is none), and a 2xx/3xx
 	 * answer without the field in `configuration.probeExpect.bodyHas` is
-	 * OUTCOME_REFUSED. An explicit endpoint is called as given.
+	 * OUTCOME_REFUSED. A source with `configuration.probeSteps` runs each step
+	 * instead and passes only when all pass. An explicit endpoint is called as given.
 	 *
 	 * @param ObjectEntity $source The source object.
 	 * @param string $endpoint The endpoint path, empty to probe the source.
@@ -109,13 +110,91 @@ class SourceTestService implements SourceTestServiceInterface {
 	 * @return array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string}
 	 *
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
 	 */
 	private function probe(ObjectEntity $source, string $method, array $config): array {
 		$object = $source->getObject();
+		if (is_array($object) === false) {
+			$object = null;
+		}
+
 		$expectation = new ProbeExpectation();
+		if (empty($object['configuration']['probeSteps'] ?? null) === false) {
+			return $this->probeSteps(source: $source, steps: $expectation->steps(source: $object), config: $config);
+		}
+
 		$test = $this->call(source: $source, endpoint: $expectation->endpoint(source: $object), method: $method, config: $config);
 
-		$missing = $expectation->missingField(source: $object, test: $test);
+		return $this->refusedWithout(test: $test, missing: $expectation->missingField(source: $object, test: $test));
+	}//end probe()
+
+	/**
+	 * Run the source's probe steps in order; the test passes only when every step passes.
+	 *
+	 * A step passes on a 2xx/3xx answer that carries its `bodyHas` field. The
+	 * first step that does not pass ends the test, and its error names the step.
+	 * A passing test answers with the last step's outcome.
+	 *
+	 * @param ObjectEntity                                                       $source The source object.
+	 * @param list<array{endpoint: string, method: string, bodyHas: string|null}> $steps  The probe steps.
+	 * @param array<string,mixed>                                                $config Guzzle options: headers, query, body.
+	 *
+	 * @return array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string}
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	private function probeSteps(ObjectEntity $source, array $steps, array $config): array {
+		if ($steps === []) {
+			return $this->outcome(
+				outcome: self::OUTCOME_FAILED,
+				result: null,
+				error: 'The source lists probe steps, but none has an endpoint relative to the source.'
+			);
+		}
+
+		$expectation = new ProbeExpectation();
+		$test = [];
+		foreach (array_values($steps) as $position => $step) {
+			$test = $this->call(source: $source, endpoint: $step['endpoint'], method: $step['method'], config: $config);
+			$test = $this->refusedWithout(test: $test, missing: $expectation->missingFieldOf(field: $step['bodyHas'], test: $test));
+			if ($this->stepPassed(test: $test) === false) {
+				$reason = $test['error'];
+				if ($reason === '') {
+					$reason = 'the source answered with HTTP ' . (string)$test['statusCode'] . '.';
+				}
+
+				$test['error'] = sprintf('Probe step %d (%s %s) did not pass: ', ($position + 1), $step['method'], $step['endpoint']) . $reason;
+				return $test;
+			}
+		}
+
+		return $test;
+	}//end probeSteps()
+
+	/**
+	 * Whether one probe step passed: an answer below 400 that was not refused.
+	 *
+	 * @param array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string} $test The step's outcome.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	private function stepPassed(array $test): bool {
+		return $test['outcome'] === self::OUTCOME_RESPONSE && $test['statusCode'] !== null && $test['statusCode'] < 400;
+	}//end stepPassed()
+
+	/**
+	 * The test refused when the answer lacks the field it had to carry; unchanged otherwise.
+	 *
+	 * @param array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string} $test    The outcome.
+	 * @param string|null                                                                       $missing The missing field, or null.
+	 *
+	 * @return array{outcome:string,result:?array,statusCode:?int,statusMessage:string,error:string}
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	private function refusedWithout(array $test, ?string $missing): array {
 		if ($missing === null) {
 			return $test;
 		}
@@ -123,7 +202,7 @@ class SourceTestService implements SourceTestServiceInterface {
 		$test['outcome'] = self::OUTCOME_REFUSED;
 		$test['error'] = 'The source answered with HTTP ' . $test['statusCode'] . ' without `' . $missing . '`: the credential was not accepted.';
 		return $test;
-	}//end probe()
+	}//end refusedWithout()
 
 	/**
 	 * Fire one test call and read its outcome.

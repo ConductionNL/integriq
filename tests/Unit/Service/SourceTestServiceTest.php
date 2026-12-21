@@ -216,6 +216,57 @@ class SourceTestServiceTest extends TestCase {
 	}//end testProbeExpectsTheNamedBodyField()
 
 	/**
+	 * Probe steps run in order; the test passes only when every step passes, and a failing step is named.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	public function testProbeStepsMustAllPass(): void {
+		$answers = [];
+		$called = [];
+		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$callService->method('call')->willReturnCallback(
+			function (ObjectEntity $source, string $endpoint, string $method) use (&$answers, &$called): ObjectEntity {
+				$called[] = $method . ' ' . $endpoint;
+				[$code, $body] = array_shift($answers);
+				return $this->callLog(data: ['response' => ['statusCode' => $code, 'statusMessage' => '', 'body' => $body]]);
+			}
+		);
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$source = $this->probedSource(
+			configuration: [
+				'probeEndpoint' => '/ignored',
+				'probeSteps' => [
+					['endpoint' => '/app', 'bodyHas' => 'id'],
+					['endpoint' => 'https://elsewhere.example/x'],
+					['endpoint' => '/installation/repositories', 'method' => 'get', 'expect' => ['bodyHas' => 'total_count']],
+				],
+			]
+		);
+
+		$answers = [[200, '{"id":1}'], [200, '{"total_count":3}']];
+		$passed = $service->run(source: $source);
+		$this->assertSame(expected: ['GET /app', 'GET /installation/repositories'], actual: $called);
+		$this->assertSame(expected: [SourceTestService::OUTCOME_RESPONSE, 200], actual: [$passed['outcome'], $passed['statusCode']]);
+
+		$called = [];
+		$answers = [[200, '{"id":1}'], [200, '{"total_count":0}']];
+		$refused = $service->run(source: $source);
+		$this->assertSame(expected: SourceTestService::OUTCOME_REFUSED, actual: $refused['outcome']);
+		$this->assertStringStartsWith(prefix: 'Probe step 2 (GET /installation/repositories) did not pass: ', string: $refused['error']);
+
+		$called = [];
+		$answers = [[401, '']];
+		$denied = $service->run(source: $source);
+		$this->assertSame(expected: ['GET /app'], actual: $called);
+		$this->assertSame(expected: 'Probe step 1 (GET /app) did not pass: the source answered with HTTP 401.', actual: $denied['error']);
+
+		$none = $service->run(source: $this->probedSource(configuration: ['probeSteps' => [['endpoint' => 'https://x.example']]]));
+		$this->assertSame(expected: SourceTestService::OUTCOME_FAILED, actual: $none['outcome']);
+	}//end testProbeStepsMustAllPass()
+
+	/**
 	 * A source with probe settings.
 	 *
 	 * @param array<string,mixed> $configuration The source configuration.

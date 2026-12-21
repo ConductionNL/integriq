@@ -48,7 +48,62 @@ final class ProbeExpectation {
 	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
 	 */
 	public function missingField(array|null $source, array $test): string|null {
-		$field = ($source['configuration']['probeExpect']['bodyHas'] ?? null);
+		return $this->missingFieldOf(field: ($source['configuration']['probeExpect']['bodyHas'] ?? null), test: $test);
+	}//end missingField()
+
+	/**
+	 * The probes a connection test runs, in order.
+	 *
+	 * `configuration.probeSteps` lists them, each with an `endpoint`, an
+	 * optional `method` (GET) and an optional `bodyHas` (or `expect.bodyHas`).
+	 * Without steps the one probe is `probeEndpoint` with `probeExpect`. A step
+	 * whose endpoint is not a path relative to the source is left out.
+	 *
+	 * @param array<string,mixed>|null $source The source object.
+	 *
+	 * @return list<array{endpoint: string, method: string, bodyHas: string|null}>
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	public function steps(array|null $source): array {
+		$configured = ($source['configuration']['probeSteps'] ?? null);
+		if (is_array($configured) === false || $configured === []) {
+			$field = ($source['configuration']['probeExpect']['bodyHas'] ?? null);
+			return [['endpoint' => $this->endpoint(source: $source), 'method' => 'GET', 'bodyHas' => self::fieldOrNull(field: $field)]];
+		}
+
+		$steps = [];
+		foreach ($configured as $step) {
+			if (is_array($step) === false) {
+				continue;
+			}
+
+			$endpoint = self::relativePath(endpoint: ($step['endpoint'] ?? ''));
+			if ($endpoint === '') {
+				continue;
+			}
+
+			$steps[] = [
+				'endpoint' => $endpoint,
+				'method' => strtoupper(trim((string)($step['method'] ?? 'GET'))),
+				'bodyHas' => self::fieldOrNull(field: ($step['bodyHas'] ?? ($step['expect']['bodyHas'] ?? null))),
+			];
+		}
+
+		return $steps;
+	}//end steps()
+
+	/**
+	 * The field a successful answer must carry and does not, or null.
+	 *
+	 * @param mixed               $field The expected field, or null for none.
+	 * @param array<string,mixed> $test  The source test outcome.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	public function missingFieldOf(mixed $field, array $test): string|null {
 		if (is_string($field) === false || $field === '' || self::succeeded(test: $test) === false) {
 			return null;
 		}
@@ -58,7 +113,7 @@ final class ProbeExpectation {
 		}
 
 		return $field;
-	}//end missingField()
+	}//end missingFieldOf()
 
 	/**
 	 * The path a probe calls on a source: `configuration.probeEndpoint`, or the source root.
@@ -80,7 +135,19 @@ final class ProbeExpectation {
 			return '';
 		}
 
-		$endpoint = ($configuration['probeEndpoint'] ?? '');
+		return self::relativePath(endpoint: ($configuration['probeEndpoint'] ?? ''));
+	}//end endpoint()
+
+	/**
+	 * A path relative to the source, or '' for anything else (absolute URL, `//host`, not a string).
+	 *
+	 * @param mixed $endpoint The configured endpoint.
+	 *
+	 * @return string
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	private static function relativePath(mixed $endpoint): string {
 		if (is_string($endpoint) === false) {
 			return '';
 		}
@@ -91,7 +158,24 @@ final class ProbeExpectation {
 		}
 
 		return $endpoint;
-	}//end endpoint()
+	}//end relativePath()
+
+	/**
+	 * A non-empty field name, or null.
+	 *
+	 * @param mixed $field The configured field.
+	 *
+	 * @return string|null
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	private static function fieldOrNull(mixed $field): ?string {
+		if (is_string($field) === false || trim($field) === '') {
+			return null;
+		}
+
+		return trim($field);
+	}//end fieldOrNull()
 
 	/**
 	 * Whether a decoded JSON body carries a non-empty top-level field.
