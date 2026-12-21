@@ -443,11 +443,10 @@ interface ObjectServiceInterface {
 	 * @param LockRequest $request  The object, the process label, the duration in seconds and the flow
 	 *                              run step taking the lock. A run-scoped lock refuses every other caller,
 	 *                              the run's own runAs user included.
-	 * @param bool        $advisory Take an advisory (non-blocking) lock.
 	 *
 	 * @return array The resulting lock state.
 	 */
-	public function lockObject(LockRequest $request, bool $advisory=false): array;
+	public function lockObject(LockRequest $request): array;
 
 	/**
 	 * Delete many objects by UUID.
