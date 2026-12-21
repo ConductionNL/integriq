@@ -911,7 +911,9 @@
             "pageSize",
             "maxPages",
             "output",
-            "onError"
+            "onError",
+            "variables",
+            "cursorKey"
         ],
         "configForm": [
             {
@@ -945,6 +947,12 @@
                 "label": "t(On error)",
                 "type": "text",
                 "help": "t(What a failed fetch does to the run: stop, continue or dead_letter.)"
+            },
+            {
+                "key": "cursorKey",
+                "label": "t(Cursor key)",
+                "type": "text",
+                "help": "t(Keeps a cursor of its own per value, like \"{{ repository }}\", so one synchronization reads many repositories or projects. Leave empty to use the synchronization's own cursor.)"
             }
         ],
         "scope0": true,
