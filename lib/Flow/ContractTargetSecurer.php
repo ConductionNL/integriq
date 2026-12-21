@@ -76,6 +76,13 @@ class ContractTargetSecurer {
 	private string $stepId = '';
 
 	/**
+	 * Whether the page being secured is matched in a dry run.
+	 *
+	 * @var boolean
+	 */
+	private bool $dryRun = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationContractServiceInterface $contracts The contract store.
@@ -95,14 +102,16 @@ class ContractTargetSecurer {
 	 *
 	 * @param string $reference The authored synchronization reference.
 	 * @param string $stepId    The step id, for the log.
+	 * @param bool   $dryRun    Whether the page is matched in a dry run, which claims and saves nothing.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
-	public function startPage(string $reference, string $stepId): void {
+	public function startPage(string $reference, string $stepId, bool $dryRun=false): void {
 		$this->reference = $reference;
 		$this->stepId = $stepId;
+		$this->dryRun = $dryRun;
 	}//end startPage()
 
 	/**
@@ -117,6 +126,10 @@ class ContractTargetSecurer {
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-the-contract-is-persisted-before-the-after-rules-run-req-021
 	 */
 	public function secureOrRecord(array $decision, ?array $contract, int $index): ?array {
+		if ($this->dryRun === true) {
+			return ((string)($decision['outcome'] ?? 'invalid')) === 'invalid' ? null : $decision;
+		}
+
 		try {
 			return $this->secure(decision: $decision, contract: $contract, reference: $this->reference);
 		} catch (FlowNodeException $exception) {
