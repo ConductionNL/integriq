@@ -50,3 +50,13 @@ An import that changes the steps of a published flow MUST NOT be refused: OpenRe
 @e2e exclude covered by ConfigCommandsTest
 - **WHEN** `occ integriq:config:import` reads a directory that holds a flow
 - **THEN** the flow is not previewed or imported, and the command says how many flows it skipped and where they go
+
+### Requirement: A configuration names flows by slug
+
+A configuration package MAY name a flow by slug wherever it names one: a sub-flow step's `flowId` or `flow`, a trigger-object step's `ignoreWritesFrom`, and a source's `webhook.flow`. OpenRegister resolves the step references when the step runs; integriq resolves a source's `webhook.flow` through `FlowReferenceResolver`, in the source's organisation and preferring integriq's flows. A uuid keeps working. Because a flow keeps its slug across a re-import and new versions, the reference keeps naming it.
+
+#### Scenario: A source names its webhook flow by slug
+@e2e exclude covered by FlowReferenceResolverTest
+- **GIVEN** a source with `webhook.flow: jira-webhook` in organisation A
+- **WHEN** the webhook flow is resolved
+- **THEN** it is the flow of organisation A whose slug is `jira-webhook`
