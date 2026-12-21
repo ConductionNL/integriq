@@ -206,17 +206,33 @@ class IncrementalCursorLedger {
 				continue;
 			}
 
-			if ($cursorKey === '') {
-				$data['cursorWatermark'] = (string)$watermark;
-			} else {
-				$data['cursorWatermarks'] = array_merge((array)($data['cursorWatermarks'] ?? []), [$cursorKey => (string)$watermark]);
-			}
+			$data = self::withWatermark(data: $data, key: $cursorKey, watermark: (string)$watermark);
 
 			$applied[(string)$key] = (string)$watermark;
 		}//end foreach
 
 		return [$data, $applied];
 	}//end apply()
+
+	/**
+	 * The data with a cursor key's watermark stored: `cursorWatermark` for the empty key, else `cursorWatermarks[key]`.
+	 *
+	 * @param array<string, mixed> $data      The synchronization's data.
+	 * @param string               $key       The cursor key.
+	 * @param string               $watermark The watermark.
+	 *
+	 * @return array<string, mixed> The data.
+	 */
+	private static function withWatermark(array $data, string $key, string $watermark): array {
+		if ($key === '') {
+			$data['cursorWatermark'] = $watermark;
+			return $data;
+		}
+
+		$data['cursorWatermarks'] = array_merge((array)($data['cursorWatermarks'] ?? []), [$key => $watermark]);
+
+		return $data;
+	}//end withWatermark()
 
 	/**
 	 * The pending-map key of a cursor key.
@@ -240,6 +256,8 @@ class IncrementalCursorLedger {
 	 * @param array<string, mixed> $data            Its data, changed.
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) RegisterSave builds the save options every register write uses.
 	 */
 	private function save(ObjectEntity $synchronization, array $data): void {
 		unset($data['id'], $data['@self']);

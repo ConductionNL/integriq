@@ -8866,7 +8866,14 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @spec openspec/specs/synchronization-engine/spec.md#requirement-ad-hoc-source-resolution-does-not-persist-a-new-source-req-012
 	 */
-	private function preparedApiFetch(array $synchronization, ?array $data, ?bool $isTest, ?array $resolvedSource, ?SourceReadScope $scope=null, ?string $watermark=null): ApiFetch {
+	private function preparedApiFetch(
+		array $synchronization,
+		?array $data,
+		?bool $isTest,
+		?array $resolvedSource,
+		?SourceReadScope $scope=null,
+		?string $watermark=null
+	): ApiFetch {
 		$fetch = new ApiFetch(synchronization: $synchronization, data: $data);
 		$fetch->isTest       = $isTest;
 		if ($scope !== null) {
@@ -9198,8 +9205,22 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$fetch->endpoint = $this->renderApiFetchTemplate(fetch: $fetch, template: $fetch->endpoint);
 		}
 
-		$templated = ($incremental === true || isset($fetch->twigContext['variables']) === true);
-		if ($templated === false || is_array($fetch->query) === false || empty($fetch->query) === true) {
+		if ($incremental === true || isset($fetch->twigContext['variables']) === true) {
+			$this->renderApiFetchQuery(fetch: $fetch);
+		}
+	}//end renderApiFetchRequest()
+
+	/**
+	 * Render every query value that is a Twig template: on an incremental run, or a flow read with variables.
+	 *
+	 * @param ApiFetch $fetch The fetch being built.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	private function renderApiFetchQuery(ApiFetch $fetch): void {
+		if (is_array($fetch->query) === false || empty($fetch->query) === true) {
 			return;
 		}
 
@@ -9208,7 +9229,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 				$fetch->query[$queryKey] = $this->renderApiFetchTemplate(fetch: $fetch, template: $queryValue);
 			}
 		}
-	}//end renderApiFetchRequest()
+	}//end renderApiFetchQuery()
 
 	/**
 	 * Whether a value is a string holding a Twig expression.

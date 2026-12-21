@@ -400,16 +400,16 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$totals = ['objects' => 0, 'pages' => 0, 'sourcePages' => 0, 'errors' => 0];
 		$cursor = $this->cursor();
 		foreach ($items as $index => $item) {
-			$scope = $this->scopeFor(config: $config, item: $item);
+			$itemRead = $read->forScope(scope: $this->scopeFor(config: $config, item: $item));
 			try {
-				$result = $this->pagesFor(item: $item, index: $index, read: $read, scope: $scope);
+				$result = $this->pagesFor(item: $item, index: $index, read: $itemRead);
 				$totals['objects'] += $result['objects'];
 				$totals['pages'] += $result['pages'];
 				$totals['sourcePages'] += $result['sourcePages'];
 				$emitted = array_merge($emitted, $result['items']);
 			} catch (FlowNodeException $exception) {
 				$this->logFetchFailure(exception: $exception, stepId: $read->stepId, reference: $read->reference);
-				$cursor->hold(read: $read, scope: $scope);
+				$cursor->hold(read: $itemRead);
 
 				// `dead_letter` is treated like `continue`: the item carries
 				// explicit error state and the dead-letter capture itself is
@@ -470,23 +470,22 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @param array              $item  The input item.
 	 * @param int                $index The item's index.
-	 * @param SourcePaginateRead $read  The step's read settings.
-	 * @param SourceReadScope    $scope The item's template variables and cursor key.
+	 * @param SourcePaginateRead $read  The step's read settings for this item.
 	 *
 	 * @return array{items: array, objects: int, pages: int, sourcePages: int}
 	 *         The emitted items and this read's totals.
 	 *
 	 * @throws FlowNodeException When the read fails or the ceiling is exceeded.
 	 */
-	private function pagesFor(array $item, int $index, SourcePaginateRead $read, SourceReadScope $scope): array {
+	private function pagesFor(array $item, int $index, SourcePaginateRead $read): array {
 		$synchronization = $this->synchronizationFor(reference: $read->reference);
 		$reader = $this->pageReader();
-		$sourced = $reader->readOnePage(synchronization: $synchronization, read: $read, scope: $scope);
+		$sourced = $reader->readOnePage(synchronization: $synchronization, read: $read);
 		if ($read->cursor === null) {
-			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read, scope: $scope);
+			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read);
 		}
 
-		$this->cursor()->proposeRead(read: $read, scope: $scope, synchronization: $synchronization, sourced: $sourced);
+		$this->cursor()->proposeRead(read: $read, synchronization: $synchronization, sourced: $sourced);
 
 		$chunks = $this->chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
 

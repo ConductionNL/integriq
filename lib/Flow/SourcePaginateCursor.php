@@ -25,7 +25,6 @@ namespace OCA\Integriq\Flow;
 use OCA\Integriq\Service\Synchronization\CursorRead;
 use OCA\Integriq\Service\Synchronization\IncrementalCursor;
 use OCA\Integriq\Service\Synchronization\IncrementalCursorLedger;
-use OCA\Integriq\Service\Synchronization\SourceReadScope;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCP\IL10N;
 use Throwable;
@@ -36,6 +35,9 @@ use UnexpectedValueException;
  *
  * Nothing is proposed for a synchronization that is not incremental, in a
  * dry run, or outside a flow run (the flow tester): those never move a cursor.
+ *
+ * @SuppressWarnings(PHPMD.StaticAccess) FlowNodeSupport and IncrementalCursor are the stateless
+ *   helpers every flow node reads its context and its watermark through.
  */
 final class SourcePaginateCursor {
 
@@ -63,8 +65,7 @@ final class SourcePaginateCursor {
 	/**
 	 * Propose what a read reached.
 	 *
-	 * @param SourcePaginateRead                     $read            The step's read settings.
-	 * @param SourceReadScope                        $scope           The item's variables and cursor key.
+	 * @param SourcePaginateRead                     $read            The item's read: settings, variables and cursor key.
 	 * @param array                                  $synchronization The synchronization the read used.
 	 * @param array{pages: array, fetchInfo: array} $sourced         The read.
 	 *
@@ -74,7 +75,7 @@ final class SourcePaginateCursor {
 	 *
 	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
-	public function proposeRead(SourcePaginateRead $read, SourceReadScope $scope, array $synchronization, array $sourced): ?array {
+	public function proposeRead(SourcePaginateRead $read, array $synchronization, array $sourced): ?array {
 		if ($this->proposes(read: $read, synchronization: $synchronization) === false) {
 			return null;
 		}
@@ -87,7 +88,7 @@ final class SourcePaginateCursor {
 		try {
 			$watermark = IncrementalCursor::highWatermark(sourceConfig: (array)($synchronization['sourceConfig'] ?? []), records: $records);
 		} catch (UnexpectedValueException $missing) {
-			$this->hold(read: $read, scope: $scope);
+			$this->hold(read: $read);
 			throw new FlowNodeException(
 				message: $this->l10n->t(
 					'Synchronization "%1$s" names a cursor field that a record it read does not have: %2$s',
@@ -105,7 +106,7 @@ final class SourcePaginateCursor {
 			synchronization: $this->service->getSynchronization(id: $read->reference),
 			runUuid: FlowNodeSupport::runUuid(context: $read->context),
 			read: new CursorRead(
-				key: $scope->cursorKey,
+				key: $this->keyOf(read: $read),
 				watermark: $watermark,
 				complete: (($fetchInfo['complete'] ?? false) === true),
 				failed: ($reason !== null && $reason !== self::READ_CONTINUES)
@@ -116,14 +117,13 @@ final class SourcePaginateCursor {
 	/**
 	 * Hold a cursor key for the rest of the run: a read of it failed.
 	 *
-	 * @param SourcePaginateRead $read  The step's read settings.
-	 * @param SourceReadScope    $scope The item's variables and cursor key.
+	 * @param SourcePaginateRead $read The item's read: settings, variables and cursor key.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-a-flow-advances-the-incremental-cursor-only-after-a-successful-run-req-fng-001
 	 */
-	public function hold(SourcePaginateRead $read, SourceReadScope $scope): void {
+	public function hold(SourcePaginateRead $read): void {
 		try {
 			$synchronization = $this->service->getSynchronization(id: $read->reference);
 		} catch (Throwable) {
@@ -138,9 +138,20 @@ final class SourcePaginateCursor {
 		$this->ledger->propose(
 			synchronization: $synchronization,
 			runUuid: FlowNodeSupport::runUuid(context: $read->context),
-			read: new CursorRead(key: $scope->cursorKey, watermark: null, complete: false, failed: true)
+			read: new CursorRead(key: $this->keyOf(read: $read), watermark: null, complete: false, failed: true)
 		);
 	}//end hold()
+
+	/**
+	 * The cursor key of a read, '' for the synchronization's own cursor.
+	 *
+	 * @param SourcePaginateRead $read The read.
+	 *
+	 * @return string The key.
+	 */
+	private function keyOf(SourcePaginateRead $read): string {
+		return (string)$read->scope?->cursorKey;
+	}//end keyOf()
 
 	/**
 	 * Whether this read proposes at all: an incremental synchronization, read in a real run.
