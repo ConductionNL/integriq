@@ -309,7 +309,10 @@ describe('creating a rule from the dialog (REQ-RULEUI-006)', () => {
 
 		post.mockResolvedValueOnce({ data: { '@self': { id: 's-1' } } })
 		await form.createRule({ name: 'From payload' })
-		expect(form.availableRules.at(-1)).toEqual({ id: 's-1', label: 'From payload' })
+		expect(form.availableRules.at(-1)).toEqual({
+			id: 's-1',
+			label: 'From payload',
+		})
 
 		post.mockResolvedValueOnce({ data: { id: 'bare' } })
 		await form.createRule({})
@@ -333,7 +336,9 @@ describe('creating a rule from the dialog (REQ-RULEUI-006)', () => {
 		await expect(form.createRule({})).rejects.toThrow('Network down')
 
 		post.mockRejectedValueOnce({})
-		await expect(form.createRule({})).rejects.toThrow('Failed to create the rule')
+		await expect(form.createRule({})).rejects.toThrow(
+			'Failed to create the rule',
+		)
 	})
 
 	it('resetting on reopen closes a pending rule editor', () => {
