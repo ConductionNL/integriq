@@ -299,6 +299,7 @@ SharePoint item id, so a renamed folder updates the same publication.
 - GIVEN a SharePoint dossier with a filled "publicatiedatum" column
 - WHEN it is imported
 - THEN the publication has no `publicationDate`, and it is not visible on the public catalogue
+- @e2e exclude covered by `tests/Unit/Service/Adapter/SharePointPublicationSetTest.php::testTwoDossiersBecomeTwoDraftPublications` (phpunit); the fixture dossier's publicatiedatum column is filled and the mapped publication carries neither publicationDate nor published, so it stays a draft off the public catalogue
 
 #### Scenario: a cron run keeps the files
 - GIVEN a synchronization run with no signed-in user
@@ -333,6 +334,7 @@ the same grant as the hit.
 - GIVEN a Teams channel hit "Stationsplein: planning aanbesteding" with 8 messages before it and 3 after it
 - WHEN dossiq fetches it with context 5
 - THEN the answer carries the channel name, its members, the 5 messages before, the 3 after and the hit marked, and the content is a transcript in that order
+- @e2e exclude covered by `tests/Unit/Service/Adapter/Microsoft365AdapterThreadTest.php::testAChannelHitComesWithItsThread` (phpunit); the recorded Stationsplein channel thread with context 5 answers the channel, its three members, nine messages (5 before, the hit marked, 3 after) in time order, and a text/plain transcript; backend behaviour with no browser surface
 
 #### Scenario: system and deleted messages stay out
 - GIVEN a chat whose neighbouring messages include a member-added event and a deleted message

@@ -381,6 +381,7 @@ class OpenFormulierenSettingsControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/open-formulieren-intake/spec.md#requirement-the-open-formulieren-account-must-hold-create-on-each-active-mappings-destination-schema-req-011
+	 * @spec openspec/specs/open-formulieren-intake/spec.md#scenario-the-settings-name-each-missing-right
 	 */
 	public function testRightsAreCheckedOnEachEnabledMappingsDestination(): void {
 		$this->addAccount(uid: 'reader', grants: ['read']);

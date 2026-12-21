@@ -113,6 +113,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
   `{ resultaten: [...] }` `mockResponse`
 - **THEN** the OpenRegister KvK leaf returns the canned Dutch companies without a
   real KvK API call
+- @e2e exclude covered by `tests/Unit/Settings/SourceMockModeSeedTest.php::testKvkShipsCannedCompaniesInMockMode` (phpunit); the shipped kvk seed is mock flagged and carries a resultaten list of numbered companies
 
 #### Scenario: BRP source returns a fake test person plus audit meta
 
@@ -121,6 +122,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
 - **THEN** the BRP leaf returns the canned person plus a synthesized Wet-BRP
   audit `meta` (`status`, `durationMs`, `correlationId`) without a real
   HaalCentraal call, and no real person's BSN is used
+- @e2e exclude covered by `tests/Unit/Settings/SourceMockModeSeedTest.php::testBrpShipsAFakeTestPersonAndAuditMeta` (phpunit); the shipped brp-haalcentraal seed is mock flagged, leads with the fake BSN 999990019 and carries a mockMeta with status, durationMs and correlationId
 
 #### Scenario: SMS/WhatsApp sources return a canned send-success in mock mode
 
@@ -130,6 +132,7 @@ company lookup, person lookup, and SMS/WhatsApp dispatch out of the box.
 - **THEN** the message-dispatch leaf returns `{ status: 'sent', source, response }`
   carrying the mock message id (`MOCK-SMS-…` / `wamid.MOCK…`) without sending a
   real message
+- @e2e exclude covered by `tests/Unit/Settings/SourceMockModeSeedTest.php::testMessagingSourcesShipACannedSendSuccessInMockMode` (phpunit); the five shipped messaging seeds are mock flagged and each canned body carries a MOCK message id
 
 #### Scenario: removing the mock flag restores the real upstream call
 

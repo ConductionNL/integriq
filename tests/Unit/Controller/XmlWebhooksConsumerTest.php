@@ -182,6 +182,38 @@ class XmlWebhooksConsumerTest extends TestCase {
 	}//end testASignedDeliveryIsStoredAsTheConnectionsAccount()
 
 	/**
+	 * A StUF-ZKN delivery whose account may not write the zaak: OpenRegister's refusal
+	 * comes back as a Fo03, and a `failed` stuf_message row records it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/stuf-zkn-bridge/spec.md#scenario-a-write-the-account-may-not-make-is-answered-with-a-fo03
+	 */
+	public function testAStufZknWriteTheAccountMayNotMakeIsAnsweredWithAFo03(): void {
+		$body = self::webhooks()['stuf-zkn kennisgeving'][2];
+		$this->resetWorld();
+		$this->addAccount(uid: self::ACCOUNT, grants: ['read']);
+		$this->addWebhookConsumer(profile: WebhookProfiles::stufZkn(), userId: self::ACCOUNT);
+		$objectService = $this->buildWorldObjectService();
+
+		$response = $this->controller(profile: 'stufZkn', objectService: $objectService, body: $body, signature: $this->signWebhook($body))->inbound();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus(), 'a StUF failure is answered in StUF, not with an HTTP error');
+		$answer = (string)$response->render();
+		$this->assertStringContainsString('<StUF:berichtcode>Fo03</StUF:berichtcode>', $answer);
+		$this->assertStringContainsString('<StUF:crossRefnummer>REF-1</StUF:crossRefnummer>', $answer);
+		$this->assertStringNotContainsString('Bv03Bericht', $answer);
+
+		$this->assertSame([], $this->writesTo('zaak'), 'no zaak is written');
+		$rows = array_values(array_filter($this->worldWrites, static fn (array $write): bool => $write['schema'] === 'stuf_message'));
+		$this->assertCount(1, $rows);
+		$this->assertSame('failed', $rows[0]['object']['status']);
+		$this->assertSame('REF-1', $rows[0]['object']['referentienummer']);
+		$this->assertStringContainsString("does not have permission to 'create' objects in schema 'zaak'", $rows[0]['object']['error']);
+		$this->assertFalse($rows[0]['rbac'], 'the audit row is written by the engine, not as the account');
+	}//end testAStufZknWriteTheAccountMayNotMakeIsAnsweredWithAFo03()
+
+	/**
 	 * Without an account: 503 with the webhook's error code, an alert, and nothing written.
 	 *
 	 * @param string                    $profile  The WebhookProfiles factory.

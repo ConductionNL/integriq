@@ -154,6 +154,9 @@ class SynchronizationZgwDocumentPushTest extends TestCase {
 						],
 					],
 					$address === '/zaakinformatieobjecten' => ['url' => 'https://open-zaak.example.nl/zaken/api/v1/zaakinformatieobjecten/7'],
+					$method === 'GET' && $address === '/zaken' => [
+						'results' => (($options['query']['identificatie'] ?? '') === 'ZAAK-2026-0001') ? [['url' => self::ZAAK, 'identificatie' => 'ZAAK-2026-0001']] : [],
+					],
 					default => null,
 				};
 				$status = 200;
@@ -380,4 +383,48 @@ class SynchronizationZgwDocumentPushTest extends TestCase {
 		$this->assertCount(1, $this->saves);
 		$this->assertSame('writeback_failed', $this->saves[0]['object']['status']);
 	}//end testAnEmptyFileIdFieldFailsWithoutSending()
+
+	/**
+	 * A redacted copy names its case only by identificatie: a known one becomes a
+	 * document related to that case and reads written_back; an unknown one creates
+	 * no document and reads writeback_failed with the case system's reason.
+	 *
+	 * @spec openspec/specs/case-system-document-delivery/spec.md#scenario-a-redacted-copy-finds-its-case-by-identificatie
+	 *
+	 * @return void
+	 */
+	public function testARedactedCopyFindsItsCaseByIdentificatie(): void {
+		// As the shipped case-system-delivery redacted-copy synchronization configures it.
+		$this->zgwExtra    = ['fileIdField' => 'resultFileRef', 'zaakIdentificatieField' => 'zaakIdentificatie'];
+		$this->mappedExtra = ['zaakUrl' => '', 'zaakIdentificatie' => 'ZAAK-2026-0001', 'resultFileRef' => '4711'];
+
+		$contract = $this->pushOnce();
+
+		$this->assertSame(self::DOCUMENT, $contract['targetId']);
+		$this->assertSame('GET /zaken', $this->sent[0]['method'].' '.$this->sent[0]['address']);
+		$this->assertSame('zrc-uuid', $this->sent[0]['source']);
+		$this->assertSame('besluit-geanonimiseerd.pdf', $this->sent[1]['options']['json']['bestandsnaam']);
+		$relation = end($this->sent);
+		$this->assertSame('POST /zaakinformatieobjecten', $relation['method'].' '.$relation['address']);
+		$this->assertSame(self::ZAAK, $relation['options']['json']['zaak']);
+		$this->assertSame(self::DOCUMENT, $relation['options']['json']['informatieobject']);
+		$this->assertCount(1, $this->saves);
+		$this->assertSame('written_back', $this->saves[0]['object']['status']);
+
+		$this->sent        = [];
+		$this->saves       = [];
+		$this->mappedExtra = ['zaakUrl' => '', 'zaakIdentificatie' => 'ZAAK-2026-9999', 'resultFileRef' => '4711'];
+
+		try {
+			$this->pushOnce();
+			$this->fail('A copy whose identificatie names no case must fail the push.');
+		} catch (CaseSystemRefusal $refusal) {
+			$this->assertSame(404, $refusal->getStatus());
+		}
+
+		$this->assertSame(['GET /zaken'], array_map(static fn (array $request): string => $request['method'].' '.$request['address'], $this->sent));
+		$this->assertCount(1, $this->saves);
+		$this->assertSame('writeback_failed', $this->saves[0]['object']['status']);
+		$this->assertStringContainsString('knows no case with identificatie ZAAK-2026-9999', $this->saves[0]['object']['writeBackError']);
+	}//end testARedactedCopyFindsItsCaseByIdentificatie()
 }//end class

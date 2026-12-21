@@ -32,6 +32,7 @@ attempting any HTTP call to a Forms endpoint.
 - **THEN** it fails with a config-error log entry stating the Forms app is
   not enabled
 - **AND** no HTTP call is attempted against any Forms endpoint
+- @e2e exclude covered by `tests/Unit/Service/SynchronizationRunLockTest.php::testANextcloudFormRunFailsCleanlyWhenFormsIsDisabled` (phpunit); with the Forms app disabled the run throws FormsFeatureDisabledException, its run log and progress record carry 'The Forms app is not enabled', no Forms client method or HTTP call is made, and nothing is written
 
 #### Scenario: an outbound mapping subscription fails cleanly when Forms is disabled
 
@@ -228,6 +229,7 @@ Forms directly.
   otherwise exist on the target instance
 - **WHEN** the editor calls the form-list endpoint with that Source's id
 - **THEN** exactly the 3 accessible forms are returned
+- @e2e exclude covered by `tests/Unit/Service/Forms/FormsOcsClientTest.php::testTheFormListIsWhatTheSourcesCredentialSees` and `tests/Unit/Controller/FormsBridgeControllerDiscoveryTest.php` (phpunit); the list is fetched with that Source only and returns exactly the 3 of 8 forms its credential gets back; the controller hands the Source to the adapter
 
 #### Scenario: question list includes type metadata for the mapping helper
 

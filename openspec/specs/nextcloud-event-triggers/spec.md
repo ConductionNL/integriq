@@ -32,6 +32,7 @@ supported Nextcloud version this app targets (NC 28–34; `NodeCreatedEvent` has
   `source = '/nextcloud/files'`, and `data.fileid`/`data.path` populated
 - **AND** `EventService::processEvent` SHALL be invoked with that event, producing a matching
   `event_message`
+- @e2e exclude covered by `tests/Unit/EventListener/NextcloudFileEventListenerTest.php::testNodeCreatedEventProducesMatchingCloudEvent` and `tests/Unit/Service/EventServiceNextcloudEventTest.php::testAFileUploadPersistsTheEventAndWritesAMatchingMessage` (phpunit); NodeCreatedEvent becomes a node.created CloudEvent from /nextcloud/files with fileid and path; it is saved as an event and processed into one event_message for the subscription on that type, none for another type
 
 #### Scenario: a file tag change produces a distinctly-typed event
 

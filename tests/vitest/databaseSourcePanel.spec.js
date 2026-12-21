@@ -246,6 +246,45 @@ describe('the database panel on the source page', () => {
 		expect(items[1].text()).toContain('Database view')
 	})
 
+	it('says when no host and name are set, and shows why the tables could not be read', async () => {
+		const wrapper = mountFor({ ...ZAKEN, database: { host: 'db.example.nl' } })
+		expect(
+			wrapper.find('[data-testid="database-source-connection"]').text(),
+		).toBe('No database host and name are set yet.')
+
+		get.mockRejectedValueOnce({
+			response: { data: { error: 'No route to host' } },
+		})
+		await wrapper.vm.discover()
+		expect(wrapper.vm.tables).toBeNull()
+		expect(wrapper.vm.schemaError).toBe('No route to host')
+		expect(wrapper.vm.discovering).toBe(false)
+
+		get.mockRejectedValueOnce(new Error('boom'))
+		await wrapper.vm.discover()
+		expect(wrapper.vm.schemaError).toBe(
+			'The tables and columns could not be read.',
+		)
+
+		get.mockResolvedValueOnce({ data: {} })
+		await wrapper.vm.discover()
+		expect(wrapper.vm.tables).toEqual([])
+		expect(wrapper.vm.schemaError).toBe('')
+	})
+
+	it('writes a cell as text, an object as JSON and nothing as empty, and renders nothing outside a source page', () => {
+		const wrapper = mountFor(ZAKEN)
+		expect(wrapper.vm.cell(null)).toBe('')
+		expect(wrapper.vm.cell(undefined)).toBe('')
+		expect(wrapper.vm.cell({ a: 1 })).toBe('{"a":1}')
+		expect(wrapper.vm.cell(7)).toBe('7')
+
+		const bare = mount(DatabaseSourcePanel)
+		expect(bare.find('[data-testid="database-source-panel"]').exists()).toBe(
+			false,
+		)
+	})
+
 	it('renders nothing for another kind of source', () => {
 		const wrapper = mountFor({ type: 'api', name: 'REST' })
 

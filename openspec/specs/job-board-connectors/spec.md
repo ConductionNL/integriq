@@ -36,3 +36,4 @@ Integriq MUST ship dormant templates for LinkedIn and Indeed with credentials by
 - GIVEN a vacancy whose channels list `werk-nl` and `linkedin`
 - WHEN the posting step runs with `onError: continue`
 - THEN the werk.nl item is an error item naming the missing source and the LinkedIn item is posted
+- @e2e exclude covered by `tests/Unit/Flow/SourceCallNodeTest.php::testWerkNlHasNoTemplateSoOnlyItsItemFails` (phpunit); no shipped jobboard source fragment declares jobboard-werk-nl; under onError continue the werk.nl item comes back as an error item naming that source and the LinkedIn item is posted (201); backend behaviour with no browser surface

@@ -141,6 +141,60 @@ class EventServiceNextcloudEventTest extends TestCase {
 	}//end testHandleNextcloudEventPersistsAndProcesses()
 
 	/**
+	 * A file upload, with a subscription on its type, persists the event and
+	 * writes one event_message for it; a subscription on another type gets none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-event-triggers/spec.md#scenario-a-file-upload-produces-a-matching-event
+	 */
+	public function testAFileUploadPersistsTheEventAndWritesAMatchingMessage(): void {
+		$wanted = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['status' => 'active', 'style' => 'pull', 'types' => ['com.nextcloud.files.node.created']],
+			'sub-created'
+		);
+		$other  = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['status' => 'active', 'style' => 'pull', 'types' => ['com.nextcloud.files.node.deleted']],
+			'sub-deleted'
+		);
+		$this->objectService->method('findAll')->willReturn(['results' => [$wanted, $other], 'total' => 2]);
+
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved) {
+				$saved[] = $object;
+				$uuid    = 'event-uuid-1';
+				if (count($saved) > 1) {
+					$uuid = 'msg-uuid-' . count($saved);
+				}
+
+				return ObjectServiceMockBuilder::objectEntity($this, $object, $uuid);
+			}
+		);
+
+		$this->service->handleNextcloudEvent(
+			'com.nextcloud.files.node.created',
+			[
+				'source' => '/nextcloud/files',
+				'subject' => '42',
+				'data' => ['fileid' => 42, 'path' => '/alice/files/upload.pdf'],
+				'userId' => 'alice',
+			]
+		);
+
+		$this->assertCount(2, $saved, 'one event and one event_message');
+		$this->assertSame('com.nextcloud.files.node.created', $saved[0]['type']);
+		$this->assertSame('/nextcloud/files', $saved[0]['source']);
+		$this->assertSame(42, $saved[0]['data']['fileid']);
+		$this->assertSame('/alice/files/upload.pdf', $saved[0]['data']['path']);
+		$this->assertSame('event-uuid-1', $saved[1]['event']);
+		$this->assertSame('sub-created', $saved[1]['subscription']);
+		$this->assertSame('pending', $saved[1]['status']);
+	}//end testAFileUploadPersistsTheEventAndWritesAMatchingMessage()
+
+	/**
 	 * TC-15 / REQ-008: a subscription with no `action` field dispatches via
 	 * `deliverMessage` unchanged (default kind='webhook').
 	 *
