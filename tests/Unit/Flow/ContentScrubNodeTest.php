@@ -90,6 +90,49 @@ final class ContentScrubNodeTest extends TestCase {
 	}//end testAPasswordIsRedacted()
 
 	/**
+	 * A list path reaches every element: the 150th comment is scrubbed like the first, with no cap.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-content-scrub-reaches-every-element-of-a-list-req-fng-005
+	 */
+	public function testAListPathScrubsEveryElementPastAHundred(): void {
+		$comments = [];
+		for ($n = 1; $n <= 150; $n++) {
+			$comments[] = ['id' => $n, 'body' => 'wachtwoord: Zomer2026!'];
+		}
+
+		$run = $this->scrub(config: ['fields' => ['text.summary', 'text.comments.*.body'], 'mode' => 'redact'], jsons: [['text' => ['summary' => 'ok', 'comments' => $comments]]]);
+
+		$out = $run['items'][0]['text']['comments'];
+		$this->assertCount(150, $out);
+		foreach ($out as $comment) {
+			$this->assertSame('wachtwoord: [REDACTED:password]', $comment['body']);
+		}
+
+		$this->assertSame(['password' => 150], $run['items'][0]['_scrub']['findings']);
+		$this->assertArrayHasKey('text.comments.149.body', $run['items'][0]['_scrub']['fields']);
+		$this->assertSame(150, $out[149]['id'], 'the other fields of an element are kept');
+	}//end testAListPathScrubsEveryElementPastAHundred()
+
+	/**
+	 * A wildcard over a missing or scalar value names nothing; nested wildcards reach every level.
+	 *
+	 * @return void
+	 */
+	public function testWildcardsOverMissingValuesAndNestedLists(): void {
+		$run = $this->scrub(
+			config: ['fields' => ['missing.*.body', 'scalar.*', 'threads.*.replies.*.body'], 'mode' => 'block'],
+			jsons: [['scalar' => 'x', 'threads' => [['replies' => [['body' => 'BSN 111222333'], ['body' => 'niets']]], ['replies' => [['body' => 'BSN 111222333']]]]]]
+		);
+
+		$this->assertSame(
+			['threads.0.replies.0.body' => 'BSN [REDACTED:bsn]', 'threads.1.replies.0.body' => 'BSN [REDACTED:bsn]'],
+			$run['items'][0]['_scrub']['proposal']
+		);
+	}//end testWildcardsOverMissingValuesAndNestedLists()
+
+	/**
 	 * Block mode leaves the field and carries the proposal; a clean item is not blocked.
 	 *
 	 * @return void

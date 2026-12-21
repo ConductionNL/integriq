@@ -259,6 +259,7 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		'onError',
 		'acceptStatuses',
 		'responseMapping',
+		'paginate',
 	];
 
 	/**
@@ -432,6 +433,9 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 		SourceCallConfigGuard::assertBodyFrom(config: $config, l10n: $this->l10n);
 		SourceCallConfigGuard::assertOnError(config: $config, l10n: $this->l10n);
 		SourceCallConfigGuard::assertDecode(config: $config, l10n: $this->l10n);
+		if (array_key_exists('paginate', $config) === true) {
+			SourceCallPager::assertConfig(paginate: $config['paginate'], l10n: $this->l10n);
+		}
 
 		// Output keys stay here rather than moving to SourceCallConfigGuard
 		// with their four siblings: this one is not the node's own vocabulary
@@ -595,6 +599,9 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		try {
 			$result = $this->outcomeOf(settled: $run->settled[$run->index], target: $this->targetOf(run: $run));
+			if (is_array($run->config['paginate'] ?? null) === true) {
+				$result = $this->followPages(run: $run, first: $result);
+			}
 		} catch (FlowNodeException $exception) {
 			return $this->absorbFailure(run: $run, exception: $exception);
 		}
@@ -604,6 +611,68 @@ class SourceCallNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNodeCon
 
 		return $this->outputItem(run: $run, json: $json);
 	}//end outputFor()
+
+	/**
+	 * Read the pages after the first, through the same source, one after another.
+	 *
+	 * @param SourceCallRun        $run   The step run, `index` naming the item.
+	 * @param array<string, mixed> $first The first call's result.
+	 *
+	 * @return array<string, mixed> The result, its body holding every page's entries.
+	 *
+	 * @throws FlowNodeException When a next page fails.
+	 *
+	 * @spec openspec/changes/flow-call-paging-and-refusals/specs/flow-sync-steps/spec.md#requirement-a-source-call-reads-every-page-of-its-answer-req-fng-003
+	 */
+	private function followPages(SourceCallRun $run, array $first): array {
+		$source = $run->sources[$run->index];
+		$fetch = function (string $endpoint, array $config) use ($run, $source): array {
+			$target = new SourceCallTarget(
+				reference: $run->references[$run->index],
+				source: $source,
+				endpoint: $endpoint,
+				method: $run->method,
+				accepted: $run->accepted,
+				decode: $run->decode
+			);
+
+			return $this->outcomeOf(settled: $this->settle(target: $target, config: $config), target: $target);
+		};
+
+		return (new SourceCallPager(l10n: $this->l10n))->follow(
+			paginate: (array)$run->config['paginate'],
+			first: $first,
+			request: [
+				'endpoint' => $run->endpoints[$run->index],
+				'config' => SourceCallRequest::build(config: $run->config, json: $run->records[$run->index]),
+				'location' => (string)(((array)$source->getObject())['location'] ?? ''),
+			],
+			fetch: $fetch
+		);
+	}//end followPages()
+
+	/**
+	 * Make one call and wait for it, settled the way the concurrent pass settles a call.
+	 *
+	 * @param SourceCallTarget     $target What the call is made to.
+	 * @param array<string, mixed> $config The request config.
+	 *
+	 * @return array{ok: bool, value?: mixed, error?: \Throwable} The settled call.
+	 */
+	private function settle(SourceCallTarget $target, array $config): array {
+		try {
+			$value = $this->callService->callAsync(
+				source: $target->source,
+				endpoint: $target->endpoint,
+				method: $target->method,
+				config: $config
+			)->wait();
+		} catch (\Throwable $error) {
+			return ['ok' => false, 'error' => $error];
+		}
+
+		return ['ok' => true, 'value' => $value];
+	}//end settle()
 
 	/**
 	 * The call target of the current item.
