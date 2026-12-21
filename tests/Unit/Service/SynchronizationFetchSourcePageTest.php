@@ -459,7 +459,8 @@ class SynchronizationFetchSourcePageTest extends TestCase {
 			flowOwner: new FlowOwner(userManager: $users, userSession: $this->createMock(IUserSession::class), l10n: $l10n),
 			l10n: $l10n,
 			urlGenerator: $this->createMock(IURLGenerator::class),
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class),
+			cursorLedger: $this->createMock(\OCA\Integriq\Service\Synchronization\IncrementalCursorLedger::class)
 		);
 	}//end node()
 

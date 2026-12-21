@@ -194,7 +194,7 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 
 		$options = [
 			'active'    => (($call->config['active'] ?? true) !== false),
-			'dryRun'    => self::isDryRun(context: $call->context),
+			'dryRun'    => FlowNodeSupport::isDryRun(context: $call->context),
 			'variables' => (array) ($call->config['variables'] ?? []),
 		];
 
@@ -255,15 +255,4 @@ class SourceWebhookEnsureNode implements ICallFlowNode, IFlowNodeConfigKeys, IFl
 
 		return $this->store->readSourceRaw(source: $bySlug);
 	}//end source()
-
-	/**
-	 * Whether the run is a dry run, by the context the engine passes.
-	 *
-	 * @param array $context The run context.
-	 *
-	 * @return bool
-	 */
-	private static function isDryRun(array $context): bool {
-		return ($context['dryRun'] ?? false) === true || ($context['mode'] ?? '') === 'dry-run';
-	}//end isDryRun()
 }//end class

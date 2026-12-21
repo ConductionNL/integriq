@@ -31,6 +31,7 @@ use OCA\Integriq\Flow\FlowNodeException;
 use OCA\Integriq\Flow\FlowNodeSupport;
 use OCA\Integriq\Flow\FlowOwner;
 use OCA\Integriq\Flow\SourcePaginateNode;
+use OCA\Integriq\Service\Synchronization\SourceReadScope;
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
@@ -78,6 +79,13 @@ class SourcePaginateNodeTest extends TestCase {
 	private SourcePaginateNode $node;
 
 	/**
+	 * The cursor ledger double, recording every proposal.
+	 *
+	 * @var RecordingCursorLedger
+	 */
+	private RecordingCursorLedger $ledger;
+
+	/**
 	 * Build the node over the subclass double.
 	 *
 	 * @return void
@@ -111,7 +119,8 @@ class SourcePaginateNodeTest extends TestCase {
 			),
 			l10n: $l10n,
 			urlGenerator: $urlGenerator,
-			logger: $this->createMock(LoggerInterface::class)
+			logger: $this->createMock(LoggerInterface::class),
+			cursorLedger: $this->ledger = new RecordingCursorLedger()
 		);
 
 	}//end setUp()
@@ -143,7 +152,7 @@ class SourcePaginateNodeTest extends TestCase {
 	 */
 	public function testConfigVocabularyIsPinned(): void {
 		$this->assertSame(
-			['synchronization', 'pageSize', 'maxPages', 'output', 'onError'],
+			['synchronization', 'pageSize', 'maxPages', 'output', 'onError', 'variables', 'cursorKey'],
 			$this->node->configKeys()
 		);
 
@@ -962,6 +971,13 @@ class SourcePaginateNodeTest extends TestCase {
 			public array $cursors = [];
 
 			/**
+			 * The scope of every page read, in order.
+			 *
+			 * @var list<SourceReadScope|null>
+			 */
+			public array $scopes = [];
+
+			/**
 			 * When set, `fetchSourcePage()` throws this instead.
 			 *
 			 * @var Throwable|null
@@ -1019,13 +1035,15 @@ class SourcePaginateNodeTest extends TestCase {
 			 *
 			 * @param array      $synchronization The synchronization payload.
 			 * @param array|null $cursor          The page's cursor.
+			 * @param SourceReadScope|null $scope The read's variables and cursor key.
 			 *
 			 * @return array The page answer.
 			 *
 			 * @throws Throwable When the test configured a failure.
 			 */
-			public function fetchSourcePage(array $synchronization, ?array $cursor=null): array {
-				$this->received['fetchSourcePage'] = ['synchronization' => $synchronization, 'cursor' => $cursor];
+			public function fetchSourcePage(array $synchronization, ?array $cursor=null, ?SourceReadScope $scope=null): array {
+				$this->received['fetchSourcePage'] = ['synchronization' => $synchronization, 'cursor' => $cursor, 'scope' => $scope];
+				$this->scopes[] = $scope;
 				$this->cursors[] = $cursor;
 
 				if ($this->throwOnFetch !== null) {

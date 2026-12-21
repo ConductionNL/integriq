@@ -95,6 +95,8 @@ declare(strict_types=1);
 
 namespace OCA\Integriq\Flow;
 
+use OCA\Integriq\Service\Synchronization\IncrementalCursorLedger;
+use OCA\Integriq\Service\Synchronization\SourceReadScope;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
 use OCA\OpenRegister\Service\Flow\FlowItems;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
@@ -154,6 +156,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @param IL10N $l10n Translations.
 	 * @param IURLGenerator $urlGenerator For the palette icon.
 	 * @param LoggerInterface $logger Run diagnostics.
+	 * @param IncrementalCursorLedger $cursorLedger The cursors the run's reads propose.
 	 */
 	public function __construct(
 		private readonly SynchronizationServiceInterface $synchronizationService,
@@ -161,6 +164,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		private readonly IL10N $l10n,
 		private readonly IURLGenerator $urlGenerator,
 		private readonly LoggerInterface $logger,
+		private readonly IncrementalCursorLedger $cursorLedger,
 	) {
 
 	}//end __construct()
@@ -210,6 +214,8 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			'maxPages',
 			'output',
 			'onError',
+			'variables',
+			'cursorKey',
 		];
 	}//end configKeys()
 
@@ -266,6 +272,15 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 					'What a failed fetch does to the run: stop, continue or dead_letter.'
 				),
 			],
+			[
+				'key' => 'cursorKey',
+				'label' => $this->l10n->t('Cursor key'),
+				'type' => 'text',
+				'help' => $this->l10n->t(
+					'Keeps a cursor of its own per value, like "{{ repository }}", so one synchronization reads many '
+					. 'repositories or projects. Leave empty to use the synchronization\'s own cursor.'
+				),
+			],
 		];
 	}//end configForm()
 
@@ -292,6 +307,18 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		}
 
 		FlowNodeSupport::assertOnError(config: $config, l10n: $this->l10n);
+
+		if (array_key_exists('variables', $config) === true
+			&& (is_array($config['variables']) === false || ($config['variables'] !== [] && array_is_list($config['variables']) === true))
+		) {
+			throw new UnexpectedValueException(
+				$this->l10n->t('The "variables" field must be an object of names and values, like {"repository": "{{ repository }}"}.')
+			);
+		}
+
+		if (array_key_exists('cursorKey', $config) === true && is_string($config['cursorKey']) === false) {
+			throw new UnexpectedValueException($this->l10n->t('The "cursorKey" field must be text.'));
+		}
 
 	}//end validateConfig()
 
@@ -371,15 +398,18 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 
 		$emitted = [];
 		$totals = ['objects' => 0, 'pages' => 0, 'sourcePages' => 0, 'errors' => 0];
+		$cursor = $this->cursor();
 		foreach ($items as $index => $item) {
+			$scope = $this->scopeFor(config: $config, item: $item);
 			try {
-				$result = $this->pagesFor(item: $item, index: $index, read: $read);
+				$result = $this->pagesFor(item: $item, index: $index, read: $read, scope: $scope);
 				$totals['objects'] += $result['objects'];
 				$totals['pages'] += $result['pages'];
 				$totals['sourcePages'] += $result['sourcePages'];
 				$emitted = array_merge($emitted, $result['items']);
 			} catch (FlowNodeException $exception) {
 				$this->logFetchFailure(exception: $exception, stepId: $read->stepId, reference: $read->reference);
+				$cursor->hold(read: $read, scope: $scope);
 
 				// `dead_letter` is treated like `continue`: the item carries
 				// explicit error state and the dead-letter capture itself is
@@ -441,19 +471,22 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @param array              $item  The input item.
 	 * @param int                $index The item's index.
 	 * @param SourcePaginateRead $read  The step's read settings.
+	 * @param SourceReadScope    $scope The item's template variables and cursor key.
 	 *
 	 * @return array{items: array, objects: int, pages: int, sourcePages: int}
 	 *         The emitted items and this read's totals.
 	 *
 	 * @throws FlowNodeException When the read fails or the ceiling is exceeded.
 	 */
-	private function pagesFor(array $item, int $index, SourcePaginateRead $read): array {
+	private function pagesFor(array $item, int $index, SourcePaginateRead $read, SourceReadScope $scope): array {
 		$synchronization = $this->synchronizationFor(reference: $read->reference);
 		$reader = $this->pageReader();
-		$sourced = $reader->readOnePage(synchronization: $synchronization, read: $read);
+		$sourced = $reader->readOnePage(synchronization: $synchronization, read: $read, scope: $scope);
 		if ($read->cursor === null) {
-			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read);
+			$sourced = $reader->readEveryPage(synchronization: $synchronization, read: $read, scope: $scope);
 		}
+
+		$this->cursor()->proposeRead(read: $read, scope: $scope, synchronization: $synchronization, sourced: $sourced);
 
 		$chunks = $this->chunks(pages: $sourced['pages'], pageSize: $read->pageSize);
 
@@ -497,6 +530,34 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			throw $this->pageReader()->fetchFailure(exception: $exception, reference: $reference);
 		}
 	}//end synchronizationFor()
+
+	/**
+	 * The template variables and the cursor key of one input item's read.
+	 *
+	 * @param array $config The step's configuration.
+	 * @param array $item   The input item.
+	 *
+	 * @return SourceReadScope The scope.
+	 *
+	 * @spec openspec/changes/flow-node-gaps/specs/flow-sync-steps/spec.md#requirement-one-synchronization-reads-many-scopes-each-with-its-own-cursor-req-fng-002
+	 */
+	private function scopeFor(array $config, array $item): SourceReadScope {
+		$json = (array)($item['json'] ?? []);
+
+		return new SourceReadScope(
+			variables: (array)FlowTemplate::renderValue(value: (array)($config['variables'] ?? []), json: $json),
+			cursorKey: FlowTemplate::renderReference(template: (string)($config['cursorKey'] ?? ''), json: $json)
+		);
+	}//end scopeFor()
+
+	/**
+	 * The proposer of the cursor this step's reads reach.
+	 *
+	 * @return SourcePaginateCursor The proposer.
+	 */
+	private function cursor(): SourcePaginateCursor {
+		return new SourcePaginateCursor(service: $this->synchronizationService, ledger: $this->cursorLedger, l10n: $this->l10n);
+	}//end cursor()
 
 	/**
 	 * The reader of the source's pages.

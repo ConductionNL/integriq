@@ -24,6 +24,7 @@ namespace OCA\Integriq\Flow;
 
 use OCA\Integriq\Service\SynchronizationService;
 use OCA\Integriq\Service\SynchronizationServiceInterface;
+use OCA\Integriq\Service\Synchronization\SourceReadScope;
 use OCA\OpenRegister\Service\Flow\FlowSuspension;
 use OCP\IL10N;
 use Psr\Log\LoggerInterface;
@@ -58,6 +59,7 @@ final class SourcePageReader {
 	 *
 	 * @param array              $synchronization The synchronization.
 	 * @param SourcePaginateRead $read            The step's read settings.
+	 * @param SourceReadScope|null $scope         The item's template variables and cursor key.
 	 *
 	 * @return array{pages: list<array{objects: array, page: int}>, fetchInfo: array<string, mixed>}
 	 *
@@ -65,13 +67,13 @@ final class SourcePageReader {
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-at-a-time-req-spp-004
 	 */
-	public function readEveryPage(array $synchronization, SourcePaginateRead $read): array {
+	public function readEveryPage(array $synchronization, SourcePaginateRead $read, ?SourceReadScope $scope=null): array {
 		$limit = max(1, (int)(((array)($synchronization['sourceConfig'] ?? []))['maxPages'] ?? SynchronizationService::DEFAULT_MAX_PAGES));
 		$fetchInfo = ['complete' => true, 'pagesFetched' => 0, 'failureReason' => null];
 		$pages = [];
 		$cursor = null;
 		do {
-			$answer = $this->fetchPage(synchronization: $synchronization, read: $read, number: ($fetchInfo['pagesFetched'] + 1), cursor: $cursor);
+			$answer = $this->fetchPage(synchronization: $synchronization, read: $read, number: ($fetchInfo['pagesFetched'] + 1), cursor: $cursor, scope: $scope);
 			$fetchInfo['pagesFetched']++;
 			$cursor = $answer['next'];
 			if ($answer['failed'] === true) {
@@ -102,6 +104,7 @@ final class SourcePageReader {
 	 *
 	 * @param array              $synchronization The synchronization.
 	 * @param SourcePaginateRead $read            The step's read settings.
+	 * @param SourceReadScope|null $scope         The item's template variables and cursor key.
 	 *
 	 * @return array{pages: list<array{objects: array, page: int}>, fetchInfo: array<string, mixed>}
 	 *
@@ -109,7 +112,7 @@ final class SourcePageReader {
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-source-paginate-reads-one-page-per-pass-of-a-cursor-loop-req-spp-002
 	 */
-	public function readOnePage(array $synchronization, SourcePaginateRead $read): array {
+	public function readOnePage(array $synchronization, SourcePaginateRead $read, ?SourceReadScope $scope=null): array {
 		if ($read->cursor === null) {
 			return ['pages' => [], 'fetchInfo' => ['pagesFetched' => 0]];
 		}
@@ -120,7 +123,7 @@ final class SourcePageReader {
 		}
 
 		try {
-			$answer = $this->fetchPage(synchronization: $synchronization, read: $read, number: (int)($current['page'] ?? 1), cursor: $current);
+			$answer = $this->fetchPage(synchronization: $synchronization, read: $read, number: (int)($current['page'] ?? 1), cursor: $current, scope: $scope);
 		} catch (FlowNodeException $exception) {
 			$read->cursor->last();
 			throw $exception;
@@ -173,6 +176,7 @@ final class SourcePageReader {
 	 * @param SourcePaginateRead $read            The step's read settings.
 	 * @param int                $number          The page number in this read, from 1.
 	 * @param array|null         $cursor          The page's cursor, or null for the first page.
+	 * @param SourceReadScope|null $scope         The item's template variables and cursor key.
 	 *
 	 * @return array{objects: array, page: int, endpoint: string, failed: bool, status: int|null,
 	 *               complete: bool, failureReason: string|null, next: array|null}
@@ -181,10 +185,10 @@ final class SourcePageReader {
 	 *
 	 * @spec openspec/changes/source-paginate-page-at-a-time/specs/flow-sync-steps/spec.md#requirement-every-source-page-is-a-sub-step-of-its-step-req-spp-003
 	 */
-	private function fetchPage(array $synchronization, SourcePaginateRead $read, int $number, ?array $cursor): array {
+	private function fetchPage(array $synchronization, SourcePaginateRead $read, int $number, ?array $cursor, ?SourceReadScope $scope=null): array {
 		$trace = new SourcePageTrace(context: $read->context, number: $number);
 		try {
-			$answer = $this->service->fetchSourcePage(synchronization: $synchronization, cursor: $cursor);
+			$answer = $this->service->fetchSourcePage(synchronization: $synchronization, cursor: $cursor, scope: $scope);
 		} catch (TooManyRequestsHttpException $rateLimited) {
 			// Not a failure and not something to retry immediately. Caught
 			// ahead of the generic handler so it can never become a node
