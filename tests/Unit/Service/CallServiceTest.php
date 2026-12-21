@@ -3376,4 +3376,108 @@ class CallServiceTest extends TestCase {
 		);
 		$this->assertSame([], $this->invokePrivate($this->service, 'snapshotCertPaths', ['verify' => true]));
 	}//end testSnapshotCertPathsKeepsOnlyTheCertificateFiles()
+	/**
+	 * A concurrent file fetch goes through callAsync() and keeps what the synchronous
+	 * engine does for the source: the configured auth header and client certificate
+	 * reach Guzzle's asynchronous request, the certificate files are removed once the
+	 * promise settles, and the call is logged. The blocking request() is never used.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-concurrent-fetch-reuses-callservice-behaviour
+	 */
+	public function testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging(): void {
+		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+		$options = null;
+		$certFiles = [];
+		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient->expects($this->never())->method('request');
+		$mockClient->expects($this->once())->method('requestAsync')->willReturnCallback(
+			function (string $method, string $url, array $requestOptions) use (&$options, &$certFiles) {
+				$options = $requestOptions;
+				$certFiles = [($requestOptions['cert'] ?? null), ($requestOptions['ssl_key'] ?? null)];
+				foreach ($certFiles as $path) {
+					$this->assertFileExists(filename: (string)$path, message: 'the certificate is written for the request');
+				}
+
+				return \GuzzleHttp\Promise\Create::promiseFor(new Response(200, [], 'file-bytes'));
+			}
+		);
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setAccessible(true);
+		$clientProperty->setValue($service, $mockClient);
+
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid-async-auth-cert');
+		$source->setObject(
+			[
+				'name' => 'mtls-file-source',
+				'isEnabled' => true,
+				'location' => 'https://api.example.invalid',
+				'configuration' => [
+					'headers' => ['Authorization' => 'Bearer file-token'],
+					'cert' => "-----BEGIN CERTIFICATE-----\nfixture\n-----END CERTIFICATE-----",
+					'ssl_key' => "-----BEGIN PRIVATE KEY-----\nfixture\n-----END PRIVATE KEY-----",
+				],
+			]
+		);
+
+		$callLog = $service->callAsync(source: $source, endpoint: '/attachment/1')->wait();
+
+		$this->assertIsArray($options, 'the file is fetched through the asynchronous Guzzle transport');
+		$this->assertSame('Bearer file-token', ($options['headers']['Authorization'] ?? null), 'the source auth reaches the async request');
+		$this->assertCount(2, $certFiles);
+		foreach ($certFiles as $path) {
+			$this->assertFileDoesNotExist(filename: (string)$path, message: 'the certificate files are removed once the fetch settles');
+		}
+
+		$this->assertSame(200, ($callLog->getObject()['response']['statusCode'] ?? null));
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs, 'the asynchronous fetch is logged like a synchronous call');
+		$this->assertSame(200, $logs[0]['object']['statusCode']);
+	}//end testAnAsynchronousFetchKeepsAuthCertificateCleanupAndCallLogging()
+
+	/**
+	 * A rate-limited source is refused by callAsync() exactly as by call(): nothing is
+	 * dispatched, and the promise fulfils with the logged 429.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-files/spec.md#scenario-concurrent-fetch-reuses-callservice-behaviour
+	 */
+	public function testAnAsynchronousFetchFromARateLimitedSourceIsRefusedWithoutDispatch(): void {
+		$brokered = $this->createMock(originalClassName: BrokeredCallService::class);
+		$brokered->method('hasCredentialRef')->willReturn(false);
+		$service = $this->buildBrokeredCallService(brokered: $brokered);
+
+		$mockClient = $this->createMock(originalClassName: \GuzzleHttp\Client::class);
+		$mockClient->expects($this->never())->method('request');
+		$mockClient->expects($this->never())->method('requestAsync');
+		$clientProperty = new \ReflectionProperty(CallService::class, 'client');
+		$clientProperty->setAccessible(true);
+		$clientProperty->setValue($service, $mockClient);
+
+		$source = new ObjectEntity();
+		$source->setUuid('source-uuid-async-rate-limited');
+		$source->setObject(
+			[
+				'name' => 'rate-limited-file-source',
+				'isEnabled' => true,
+				'location' => 'https://api.example.invalid',
+				'rateLimitRemaining' => 0,
+				'rateLimitReset' => (time() + 3600),
+				'configuration' => [],
+			]
+		);
+
+		$callLog = $service->callAsync(source: $source, endpoint: '/attachment/1')->wait();
+
+		$this->assertSame(429, ($callLog->getObject()['statusCode'] ?? ($callLog->getObject()['response']['statusCode'] ?? null)));
+		$logs = $this->savedCallLogs();
+		$this->assertCount(1, $logs, 'the refusal is logged');
+		$this->assertSame(429, $logs[0]['object']['statusCode']);
+	}//end testAnAsynchronousFetchFromARateLimitedSourceIsRefusedWithoutDispatch()
 }//end class

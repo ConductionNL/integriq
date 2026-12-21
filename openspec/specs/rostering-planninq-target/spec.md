@@ -98,3 +98,4 @@ Integriq MUST ship a live `RosterImportClient` for Zermelo and bind it when the 
 - GIVEN the same source with the live flag off
 - WHEN the import runs
 - THEN the mock answers and Zermelo is not called
+- @e2e exclude covered by `tests/Unit/Adapters/AdaptersBindingsLiveOrMockTest.php::testTheFlagPicksLiveOrMock` and `tests/Unit/Adapters/Roster/RosterImportClientMockTest.php::testEachSourceMatchesTheFixture` (phpunit); with roster.import.feature_flag off (unset, empty or not 1/true) the container binds RosterImportClientMock, never the Zermelo client, and the mock answers roster-zermelo from its fixture without a call

@@ -864,6 +864,47 @@ class ContractMatchNodeTest extends TestCase {
 	}//end testAFailedClaimLeavesOnlyThatItemOut()
 
 	/**
+	 * On one page, an item without an origin id and an item whose contract cannot be
+	 * claimed are both left out of the write, each with its reason in the log, and the
+	 * remaining item goes on to the write.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-an-item-the-flow-cannot-secure-is-not-written
+	 */
+	public function testItemsTheFlowCannotSecureAreLeftOutWithTheirReasonAndTheRestIsWritten(): void {
+		$this->givenOwner();
+		$this->contractService->method('findAllObjects')->willReturn([]);
+		$claimed = [];
+		$this->contractService->method('claim')->willReturnCallback(
+			static function (array $contract) use (&$claimed): array {
+				if ($contract['originId'] === 'o-unsaveable') {
+					throw new RuntimeException('Deadlock found when trying to get lock');
+				}
+
+				$claimed[] = $contract['originId'];
+
+				return $contract;
+			}
+		);
+
+		$out = $this->node->execute(new FlowNodeCall(
+			[['json' => ['name' => 'no id here']], ['json' => ['id' => 'o-unsaveable']], ['json' => ['id' => 'o-good']]],
+			['synchronization' => 'demo-sync'],
+			$this->context()
+		));
+
+		$this->assertCount(1, $out, 'only the item that could be secured reaches the write');
+		$this->assertSame('o-good', $out[0]['json']['contract']['originId']);
+		$this->assertSame(['o-good'], $claimed, 'no contract is claimed for the id-less item');
+		$this->assertCount(2, $this->warnings, 'each left-out item is logged');
+		$this->assertStringContainsString('Item left out of the write', $this->warnings[0]);
+		$this->assertStringContainsString('no id at the configured id position', $this->warnings[0]);
+		$this->assertStringContainsString('"o-unsaveable"', $this->warnings[1]);
+		$this->assertStringContainsString('Deadlock found when trying to get lock', $this->warnings[1]);
+	}//end testItemsTheFlowCannotSecureAreLeftOutWithTheirReasonAndTheRestIsWritten()
+
+	/**
 	 * A contract without a target uuid gets one saved into it before the write.
 	 */
 	public function testAContractWithoutTargetGetsOneBeforeTheWrite(): void {
