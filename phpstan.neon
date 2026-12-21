@@ -111,6 +111,10 @@ parameters:
         - lib/Flow/DsoAdviesverzoekNode.php
         - lib/Flow/IBabsAgendaItemNode.php
         - lib/Flow/ResolveReferencesNode.php
+        # The content-scrub and contract-merge nodes implement the same
+        # runtime-only node interfaces and build their output through FlowItems.
+        - lib/Flow/ContentScrubNode.php
+        - lib/Flow/ContractMergeNode.php
         # SynchronizationLogActions is the run-log helper the flow nodes above
         # share. Every one of its users is excluded, so PHPStan sees a trait
         # that is "used zero times and is not analysed" — which it refuses to

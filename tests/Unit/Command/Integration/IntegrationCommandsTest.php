@@ -147,7 +147,7 @@ class IntegrationCommandsTest extends TestCase {
 	}//end testASourceAnswering200PassesAsJson()
 
 	/**
-	 * Each failed source test exits 1: an error status, no response, a failed call.
+	 * Each failed source test exits 1: an error status, no response, a failed call, a refused probe.
 	 *
 	 * @return array<string, array{0: array}>
 	 */
@@ -156,6 +156,9 @@ class IntegrationCommandsTest extends TestCase {
 			'error status' => [['outcome' => 'ok', 'result' => [], 'statusCode' => 503, 'statusMessage' => 'Unavailable', 'error' => '']],
 			'no response'  => [['outcome' => SourceTestServiceInterface::OUTCOME_NO_RESPONSE, 'result' => null, 'statusCode' => null, 'statusMessage' => '', 'error' => '']],
 			'failed'       => [['outcome' => SourceTestServiceInterface::OUTCOME_FAILED, 'result' => null, 'statusCode' => null, 'statusMessage' => '', 'error' => 'refused']],
+			'refused probe' => [
+				['outcome' => SourceTestServiceInterface::OUTCOME_REFUSED, 'result' => [], 'statusCode' => 200, 'statusMessage' => 'OK', 'error' => 'refused'],
+			],
 		];
 
 	}//end failedTests()

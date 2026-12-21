@@ -380,6 +380,45 @@ class SourcePaginateNodeTest extends TestCase {
 	}//end testItReportsTheTotalObjectsAndPagesFetched()
 
 	/**
+	 * Each source page the engine read is listed in the step's trace, the items carry no page list, and a long list is bounded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	public function testItTracesEverySourcePage(): void {
+		$this->givenOwner();
+		$this->synchronizationService->objects = $this->objects(3);
+		$pageLog = [
+			['page' => 1, 'endpoint' => '/search', 'objects' => 2],
+			['page' => 2, 'endpoint' => '/search', 'objects' => 1],
+		];
+		$this->synchronizationService->fetchInfoToWrite = ['complete' => true, 'pagesFetched' => 2, 'failureReason' => null, 'pageLog' => $pageLog];
+
+		$report = new FlowStepReport();
+		$items = $this->node->execute(new FlowNodeCall(
+			[['json' => ['trigger' => 'manual']]],
+			['synchronization' => 'demo-sync', 'output' => 'page'],
+			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
+		));
+
+		$this->assertSame(['pages' => $pageLog, 'omitted' => 0], $report->take()['sourcePageLog']);
+		$this->assertArrayNotHasKey('pageLog', $items[0]['json']['page']['fetchInfo']);
+
+		$long = array_map(static fn (int $page): array => ['page' => $page, 'endpoint' => '/search', 'objects' => 0], range(1, (SourcePaginateNode::MAX_PAGE_LOG + 5)));
+		$this->synchronizationService->fetchInfoToWrite['pageLog'] = $long;
+		$report = new FlowStepReport();
+		$this->node->execute(new FlowNodeCall(
+			[['json' => ['trigger' => 'manual']]],
+			['synchronization' => 'demo-sync'],
+			$this->context() + [FlowStepReport::CONTEXT_KEY => $report]
+		));
+		$trace = $report->take()['sourcePageLog'];
+		$this->assertCount(SourcePaginateNode::MAX_PAGE_LOG, $trace['pages']);
+		$this->assertSame(5, $trace['omitted']);
+	}//end testItTracesEverySourcePage()
+
+	/**
 	 * The engine's own completeness verdict rides on every page.
 	 *
 	 * This is what the stale sweep downstream refuses to delete without: a

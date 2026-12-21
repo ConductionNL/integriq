@@ -147,4 +147,137 @@ class SourceTestServiceTest extends TestCase {
 			actual: [$passed['outcome'], $passed['statusCode'], $passed['statusMessage']]
 		);
 	}//end testAFolderSourceIsTestedThroughItsFiles()
+
+	/**
+	 * A test without an endpoint calls the source's `configuration.probeEndpoint`;
+	 * without one, or with a value that is not a path on the source, the root.
+	 * An explicit endpoint is called as given.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/passwork-source/specs/passwork-source/spec.md#requirement-integriq-ships-a-passwork-source-template-req-pwk-002
+	 */
+	public function testNoEndpointCallsTheProbeEndpointAndAnExplicitOneWins(): void {
+		$called = [];
+		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$callService->method('call')->willReturnCallback(
+			function (ObjectEntity $source, string $endpoint) use (&$called): ObjectEntity {
+				$called[] = $endpoint;
+				return $this->callLog(data: ['response' => ['statusCode' => 200, 'statusMessage' => 'OK']]);
+			}
+		);
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+
+		foreach (['/work-attributes', null, 'https://elsewhere.example/api', '//elsewhere.example/api', ['/api']] as $probeEndpoint) {
+			$service->run(source: $this->probedSource(configuration: ['probeEndpoint' => $probeEndpoint]));
+		}
+
+		$service->run(source: $this->probedSource(configuration: ['probeEndpoint' => '/work-attributes']), endpoint: '/worklogs');
+
+		$this->assertSame(expected: ['/work-attributes', '', '', '', '', '/worklogs'], actual: $called);
+	}//end testNoEndpointCallsTheProbeEndpointAndAnExplicitOneWins()
+
+	/**
+	 * A probe that expects a body field reads a 2xx answer without it as refused.
+	 *
+	 * An expired Jira token answers `/rest/api/3/myself` with 404 and a proxy or login
+	 * page can answer 200 with no account; only a body with `accountId` passes. The
+	 * expectation belongs to the probe endpoint, so an explicit endpoint skips it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/jira-tempo-sync/specs/jira-tempo-sync/spec.md#requirement-the-jira-probe-passes-only-on-a-real-account-req-jts-002
+	 */
+	public function testProbeExpectsTheNamedBodyField(): void {
+		$answers = [];
+		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$callService->method('call')->willReturnCallback(
+			function () use (&$answers): ObjectEntity {
+				[$code, $body] = array_shift($answers);
+				return $this->callLog(data: ['response' => ['statusCode' => $code, 'statusMessage' => '', 'body' => $body]]);
+			}
+		);
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$jira = $this->probedSource(configuration: ['probeEndpoint' => '/rest/api/3/myself', 'probeExpect' => ['bodyHas' => 'accountId']]);
+
+		$answers = [[200, '{"accountId":"a-1"}'], [200, '{}'], [404, ''], [200, '{}']];
+		$account = $service->run(source: $jira);
+		$empty = $service->run(source: $jira);
+		$expired = $service->run(source: $jira);
+		$explicit = $service->run(source: $jira, endpoint: '/rest/api/3/search/jql');
+
+		$this->assertSame(expected: [SourceTestService::OUTCOME_RESPONSE, 200], actual: [$account['outcome'], $account['statusCode']]);
+		$this->assertSame(
+			expected: [SourceTestService::OUTCOME_REFUSED, 200, 'The source answered with HTTP 200 without `accountId`: the credential was not accepted.'],
+			actual: [$empty['outcome'], $empty['statusCode'], $empty['error']]
+		);
+		$this->assertSame(expected: [SourceTestService::OUTCOME_RESPONSE, 404], actual: [$expired['outcome'], $expired['statusCode']]);
+		$this->assertSame(expected: SourceTestService::OUTCOME_RESPONSE, actual: $explicit['outcome']);
+	}//end testProbeExpectsTheNamedBodyField()
+
+	/**
+	 * Probe steps run in order; the test passes only when every step passes, and a failing step is named.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-the-connection-test-uses-the-sources-probe-req-src-probe
+	 */
+	public function testProbeStepsMustAllPass(): void {
+		$answers = [];
+		$called = [];
+		$callService = $this->getMockBuilder(className: CallService::class)->disableOriginalConstructor()->onlyMethods(['call'])->getMock();
+		$callService->method('call')->willReturnCallback(
+			function (ObjectEntity $source, string $endpoint, string $method) use (&$answers, &$called): ObjectEntity {
+				$called[] = $method . ' ' . $endpoint;
+				[$code, $body] = array_shift($answers);
+				return $this->callLog(data: ['response' => ['statusCode' => $code, 'statusMessage' => '', 'body' => $body]]);
+			}
+		);
+		$service = new SourceTestService(callService: $callService, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$source = $this->probedSource(
+			configuration: [
+				'probeEndpoint' => '/ignored',
+				'probeSteps' => [
+					['endpoint' => '/app', 'bodyHas' => 'id'],
+					['endpoint' => 'https://elsewhere.example/x'],
+					['endpoint' => '/installation/repositories', 'method' => 'get', 'expect' => ['bodyHas' => 'total_count']],
+				],
+			]
+		);
+
+		$answers = [[200, '{"id":1}'], [200, '{"total_count":3}']];
+		$passed = $service->run(source: $source);
+		$this->assertSame(expected: ['GET /app', 'GET /installation/repositories'], actual: $called);
+		$this->assertSame(expected: [SourceTestService::OUTCOME_RESPONSE, 200], actual: [$passed['outcome'], $passed['statusCode']]);
+
+		$called = [];
+		$answers = [[200, '{"id":1}'], [200, '{"total_count":0}']];
+		$refused = $service->run(source: $source);
+		$this->assertSame(expected: SourceTestService::OUTCOME_REFUSED, actual: $refused['outcome']);
+		$this->assertStringStartsWith(prefix: 'Probe step 2 (GET /installation/repositories) did not pass: ', string: $refused['error']);
+
+		$called = [];
+		$answers = [[401, '']];
+		$denied = $service->run(source: $source);
+		$this->assertSame(expected: ['GET /app'], actual: $called);
+		$this->assertSame(expected: 'Probe step 1 (GET /app) did not pass: the source answered with HTTP 401.', actual: $denied['error']);
+
+		$none = $service->run(source: $this->probedSource(configuration: ['probeSteps' => [['endpoint' => 'https://x.example']]]));
+		$this->assertSame(expected: SourceTestService::OUTCOME_FAILED, actual: $none['outcome']);
+	}//end testProbeStepsMustAllPass()
+
+	/**
+	 * A source with probe settings.
+	 *
+	 * @param array<string,mixed> $configuration The source configuration.
+	 *
+	 * @return ObjectEntity
+	 */
+	private function probedSource(array $configuration): ObjectEntity {
+		$source = new ObjectEntity();
+		$source->setUuid('s-probe');
+		$source->setObject(['location' => 'https://example.nl', 'configuration' => $configuration]);
+
+		return $source;
+	}//end probedSource()
 }//end class
