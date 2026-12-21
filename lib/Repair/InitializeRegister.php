@@ -30,7 +30,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
-use OCA\Integriq\Service\OpenRegisterAppImport;
+use OCA\OpenRegister\Kernel\Contracts\Value\AppImport;
 use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -325,7 +325,8 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 	}//end importDescriptor()
 
 	/**
-	 * Call importFromApp with the run's descriptor and version, then report success.
+	 * Import the run's descriptor through importApp(AppImport) when OpenRegister has it,
+	 * else importFromApp, then report success.
 	 *
 	 * @param object            $configurationService OpenRegister's ConfigurationService.
 	 * @param RegisterImportRun $run                  The import run.
@@ -333,10 +334,11 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 	 * @return void
 	 */
 	private function callImportFromApp(object $configurationService, RegisterImportRun $run): void {
-		(new OpenRegisterAppImport())->run(
-			importer: $configurationService,
-			import: ['appId' => AppIdentity::APP_ID, 'data' => $run->descriptor, 'version' => $run->version, 'force' => false]
-		);
+		$import = ['appId' => AppIdentity::APP_ID, 'data' => $run->descriptor, 'version' => $run->version, 'force' => false];
+		match (class_exists(AppImport::class) === true && method_exists($configurationService, 'importApp') === true) {
+			true => $configurationService->importApp(import: new AppImport(...$import)),
+			false => $configurationService->importFromApp(...$import),
+		};
 		$run->output->info('Integriq: register descriptor imported (existing schemas reused).');
 
 	}//end callImportFromApp()

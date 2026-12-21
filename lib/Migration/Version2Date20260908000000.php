@@ -44,7 +44,7 @@ namespace OCA\Integriq\Migration;
 use Closure;
 use InvalidArgumentException;
 use OCA\Integriq\Service\Migration\LegacyToRegisterMigrator;
-use OCA\Integriq\Service\OpenRegisterAppImport;
+use OCA\OpenRegister\Kernel\Contracts\Value\AppImport;
 use OCP\DB\ISchemaWrapper;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
@@ -207,8 +207,8 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 		$descriptorPath = __DIR__.'/../Settings/integriq_register.json';
 		$descriptor = json_decode((string) file_get_contents($descriptorPath), true, flags: JSON_THROW_ON_ERROR);
 		$importVersion = $this->appConfig->getValueString('integriq', 'installed_version', '1.0.0');
-		(new OpenRegisterAppImport())->run(
-			importer: $configurationService,
+		$this->importDescriptor(
+			configurationService: $configurationService,
 			import: ['appId' => 'integriq', 'data' => $descriptor, 'version' => $importVersion, 'force' => false]
 		);
 		$output->info('chain-B: register descriptor imported (idempotent — existing schemas reused).');
@@ -242,6 +242,26 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 		$output->info('chain-B: storage_migrated=true — all 15 entities copied successfully.');
 		return true;
 	}//end drain()
+
+	/**
+	 * Import the register descriptor through importApp(AppImport) when the installed
+	 * OpenRegister has it, and through the older importFromApp otherwise.
+	 *
+	 * @param object               $configurationService OpenRegister's ConfigurationService.
+	 * @param array<string, mixed> $import               appId, data, version and force, as AppImport names them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-register-descriptor-import-via-or-configurationservice-on-install-upgrade-req-001
+	 */
+	private function importDescriptor(object $configurationService, array $import): void {
+		if (class_exists(AppImport::class) === true && method_exists($configurationService, 'importApp') === true) {
+			$configurationService->importApp(import: new AppImport(...$import));
+			return;
+		}
+
+		$configurationService->importFromApp(...$import);
+	}//end importDescriptor()
 
 	/**
 	 * Drop the legacy tables whose rows are now in OpenRegister.

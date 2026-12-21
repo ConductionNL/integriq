@@ -31,7 +31,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\AppImport;
 /**
  * Calls OpenRegister's app import with the API the installed version offers.
  *
- * @spec openspec/specs/repair-and-app-boot/spec.md
+ * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-register-descriptor-import-via-or-configurationservice-on-install-upgrade-req-001
  */
 final class OpenRegisterAppImport {
 
@@ -43,7 +43,7 @@ final class OpenRegisterAppImport {
 	 *
 	 * @return array The importer's result, or an empty array when it answered nothing.
 	 *
-	 * @spec openspec/specs/repair-and-app-boot/spec.md
+	 * @spec openspec/specs/repair-and-app-boot/spec.md#requirement-register-descriptor-import-via-or-configurationservice-on-install-upgrade-req-001
 	 */
 	public function run(object $importer, array $import): array {
 		$hasValueObject = class_exists(AppImport::class) === true && method_exists($importer, 'importApp') === true;
