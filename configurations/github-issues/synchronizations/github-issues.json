@@ -16,7 +16,7 @@
         "query": {
             "direction": "asc",
             "per_page": 100,
-            "since": "{{ cursor }}",
+            "since": "{{ cursor ? cursor : '1970-01-01T00:00:00Z' }}",
             "sort": "updated",
             "state": "{{ cursor ? 'all' : 'open' }}"
         },
