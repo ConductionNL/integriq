@@ -13489,11 +13489,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			return $this->saveFetchedFile(
 				prepared: $prepared,
 				callLog: $callLog,
-				objectId: $item->objectId,
-				tags: $item->tags,
-				filename: $filename,
-				published: $item->published,
-				registerId: $item->registerId
+				target: [
+					'objectId'   => $item->objectId,
+					'tags'       => $item->tags,
+					'published'  => $item->published,
+					'registerId' => $item->registerId,
+				],
+				filename: $filename
 			);
 		} finally {
 			$this->releaseFileFetch(prepared: $prepared);
@@ -13623,11 +13625,10 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @param array $prepared The prepareFileFetch() descriptor for this file.
 	 * @param ObjectEntity $callLog The call log returned by the (synchronous or asynchronous) dispatch.
-	 * @param string $objectId The id of the object the file belongs to.
-	 * @param array|null $tags Tags to assign to the file.
+	 * @param array $target The object the file belongs to: `objectId` (string), `tags` (array|null, assigned to
+	 *                      the file), `published` (string|null, the status that decides whether the file is
+	 *                      published) and `registerId` (int|string|null, the register the object belongs to).
 	 * @param string|null $filename Filename to assign to the file; resolved here when null.
-	 * @param string|null $published The published status to determine if the file should be published.
-	 * @param int|string|null $registerId The id of the register the object belongs to.
 	 *
 	 * @return string If write is enabled: the url of the file, if write is disabled: the base64 encoded file.
 	 *
@@ -13642,19 +13643,16 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	private function saveFetchedFile(
 		array $prepared,
 		ObjectEntity $callLog,
-		string $objectId,
-		?array $tags = [],
+		array $target,
 		?string &$filename = null,
-		?string $published = null,
-		int|string|null $registerId = null,
 	): string {
 		$file = new FetchedFile(prepared: $prepared, callLog: $callLog);
 		$file->response   = $this->callLogResponse(callLog: $callLog);
-		$file->objectId   = $objectId;
-		$file->tags       = $tags;
+		$file->objectId   = $target['objectId'];
+		$file->tags       = ($target['tags'] ?? null);
 		$file->filename   = $filename;
-		$file->published  = $published;
-		$file->registerId = $registerId;
+		$file->published  = ($target['published'] ?? null);
+		$file->registerId = ($target['registerId'] ?? null);
 
 		try {
 			$this->readFetchedFile(file: $file);
@@ -16657,11 +16655,13 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			$this->saveFetchedFile(
 				prepared: $fetched['prepared'],
 				callLog: $fetched['callLog'],
-				objectId: $item['objectId'],
-				tags: $item['tags'],
-				filename: $filename,
-				published: $item['published'],
-				registerId: $item['registerId']
+				target: [
+					'objectId'   => $item['objectId'],
+					'tags'       => $item['tags'],
+					'published'  => $item['published'],
+					'registerId' => $item['registerId'],
+				],
+				filename: $filename
 			);
 
 			// COUNTED HERE TOO. The concurrent path splits fetch from
