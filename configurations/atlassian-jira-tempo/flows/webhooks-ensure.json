@@ -32,7 +32,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },
@@ -53,7 +52,8 @@
                 "source": "tempo-cloud"
             },
             "id": "tempo",
-            "type": "integriq.source-webhook-ensure"
+            "type": "integriq.source-webhook-ensure",
+            "exit": true
         }
     ],
     "slug": "webhooks-ensure",

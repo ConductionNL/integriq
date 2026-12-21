@@ -43,7 +43,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-case-relation-candidates",
                 "output": "rel"
             },
@@ -55,7 +54,7 @@
                 "condition": {
                     "!!": [
                         {
-                            "var": "rel.candidates.0"
+                            "var": "json.rel.candidates.0"
                         }
                     ]
                 }
@@ -82,10 +81,10 @@
                     "existing": {
                         "map": [
                             {
-                                "var": "found"
+                                "var": "json.found"
                             },
                             {
-                                "var": "uuid"
+                                "var": "json.uuid"
                             }
                         ]
                     }
@@ -96,7 +95,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-case-relations",
                 "output": "relations"
             },
@@ -120,7 +118,8 @@
                 "schema": "case"
             },
             "id": "relations-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "jira-issue-relations",
