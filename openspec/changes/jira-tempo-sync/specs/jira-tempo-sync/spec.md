@@ -294,3 +294,21 @@ A webhook receiver, which has no user session, MUST NOT read its webhook secret:
 - **WHEN** the sync job calls Jira or Tempo
 - **THEN** the source token is resolved inside OpenRegister's system operation for integriq
 - **AND** when OpenRegister refuses it, the owner-pinned resolve runs as before
+
+### Requirement: Strippenkaarten become shillinq prepaid pools (REQ-JTS-021)
+
+A Tempo account in the category `Strippenkaart` MUST become one shillinq `RetainerPool` with `poolKind` `prepaid`, and every Tempo worklog that draws on it MUST become one `RetainerDrawdown`, with the ids and fields jira-migration's `importer/pipelines/strippenkaart.py` gives them (`10c-strippenkaart-mapping.md`). A worklog MUST draw on the card its `_Acount_` attribute names; without the attribute it MUST draw on the card of its issue's `Account`. The bought hours MUST be the sum of the card's Budget issues (a negative one is a correction), the opening balance bought minus drawn, and a drawdown's `timeEntryId` MUST be the id the worklog sync gives the humaniq time entry. Because a balance depends on every worklog of a card, this MUST be a full pass with the weekly reconcile, off until `strippenkaart.enabled` is set, and it MUST write nothing unless every read was complete.
+
+#### Scenario: A card and its worklogs land on the importer's objects
+@e2e exclude a background pass with no screen of its own; covered by PHPUnit (StrippenkaartMapperTest, pinned on the importer's output for the same synthetic fixture)
+- **GIVEN** a Strippenkaart account with two bundles and a correction, and worklogs booked on it by attribute and by issue
+- **WHEN** the pass maps them
+- **THEN** the pool, its bundles, balance and drawdowns equal what the Python importer builds, id for id
+- **AND** a worklog on a card issue but booked to another account draws nothing
+
+#### Scenario: A second pass changes nothing
+@e2e exclude a background pass with no screen of its own; covered by PHPUnit (StrippenkaartSyncTest)
+- **GIVEN** the pass ran for real
+- **WHEN** it runs again on the same Jira and Tempo data
+- **THEN** every pool and drawdown is unchanged
+- **AND** an unreadable Tempo or an incomplete Jira read writes nothing
