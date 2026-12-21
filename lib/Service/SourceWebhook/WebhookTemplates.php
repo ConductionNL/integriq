@@ -45,6 +45,9 @@ final class WebhookTemplates {
 
 	/**
 	 * Constructor.
+	 *
+	 * @psalm-suppress InternalClass  Twig marks its sandbox extension internal; the call engine and the
+	 * @psalm-suppress InternalMethod authentication service build their sandboxes the same way.
 	 */
 	public function __construct() {
 		$this->twig = new Environment(loader: new ArrayLoader(), options: ['autoescape' => false, 'strict_variables' => false]);
