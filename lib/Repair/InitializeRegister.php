@@ -335,12 +335,7 @@ class InitializeRegister implements IRepairStep, InitializeRegisterInterface {
 	private function callImportFromApp(object $configurationService, RegisterImportRun $run): void {
 		(new OpenRegisterAppImport())->run(
 			importer: $configurationService,
-			import: [
-				'appId'   => AppIdentity::APP_ID,
-				'data'    => $run->descriptor,
-				'version' => $run->version,
-				'force'   => false,
-			]
+			import: ['appId' => AppIdentity::APP_ID, 'data' => $run->descriptor, 'version' => $run->version, 'force' => false]
 		);
 		$run->output->info('Integriq: register descriptor imported (existing schemas reused).');
 

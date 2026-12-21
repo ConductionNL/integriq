@@ -206,14 +206,10 @@ class Version2Date20260908000000 extends SimpleMigrationStep {
 
 		$descriptorPath = __DIR__.'/../Settings/integriq_register.json';
 		$descriptor = json_decode((string) file_get_contents($descriptorPath), true, flags: JSON_THROW_ON_ERROR);
+		$importVersion = $this->appConfig->getValueString('integriq', 'installed_version', '1.0.0');
 		(new OpenRegisterAppImport())->run(
 			importer: $configurationService,
-			import: [
-				'appId'   => 'integriq',
-				'data'    => $descriptor,
-				'version' => $this->appConfig->getValueString('integriq', 'installed_version', '1.0.0'),
-				'force'   => false,
-			]
+			import: ['appId' => 'integriq', 'data' => $descriptor, 'version' => $importVersion, 'force' => false]
 		);
 		$output->info('chain-B: register descriptor imported (idempotent — existing schemas reused).');
 
