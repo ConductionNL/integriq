@@ -208,6 +208,7 @@ Before the first write, the intake SHALL check that the account of the `open-for
 - **GIVEN** enabled mappings into `case` and `permit`, and a disabled mapping into `archive`
 - **WHEN** an administrator chooses an account that creates in none of them
 - **THEN** the save is refused with "lacks create on case, create on permit"
+- @e2e exclude covered by `tests/Unit/Controller/OpenFormulierenSettingsControllerTest.php::testRightsAreCheckedOnEachEnabledMappingsDestination` (phpunit); with enabled mappings into case (default) and permit and a disabled one into archive, saving an account that only reads is refused with 400 'Account reader lacks create on case, create on permit, which the enabled form mappings write.'; archive is not named
 
 ### Requirement: Attachments are stored on the case the submission created (REQ-005)
 
