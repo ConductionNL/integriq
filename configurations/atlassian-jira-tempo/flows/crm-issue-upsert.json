@@ -263,7 +263,8 @@
                 "payloadFrom": "lead",
                 "register": "pipelinq",
                 "replace": true,
-                "schema": "lead"
+                "schema": "lead",
+                "lifecycle": "import"
             },
             "id": "lead-write",
             "type": "openregister.object-write",
@@ -309,7 +310,8 @@
                 "payloadFrom": "ticket",
                 "register": "pipelinq",
                 "replace": true,
-                "schema": "ticket"
+                "schema": "ticket",
+                "lifecycle": "import"
             },
             "id": "ticket-write",
             "type": "openregister.object-write",
