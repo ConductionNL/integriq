@@ -58,6 +58,7 @@ async function seedMailbox(request: APIRequestContext): Promise<string> {
 }
 
 test.describe('mail intake', () => {
+	// @e2e mail-intake::an-operator-imports-a-saved-outlook-message
 	test('an operator imports a saved Outlook message', async ({
 		page,
 		request,

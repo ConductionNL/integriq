@@ -150,7 +150,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-issues-settings",
                 "output": "settings"
             },
@@ -161,7 +160,7 @@
             "config": {
                 "compute": {
                     "case": {
-                        "var": "object"
+                        "var": "json.object"
                     }
                 }
             },
@@ -184,7 +183,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "case-to-github-issue",
                 "output": "candidate"
             },
@@ -196,7 +194,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "candidate.skipReason"
+                            "var": "json.candidate.skipReason"
                         },
                         ""
                     ]
@@ -213,7 +211,7 @@
                         "condition": {
                             "==": [
                                 {
-                                    "var": "candidate.approved"
+                                    "var": "json.candidate.approved"
                                 },
                                 true
                             ]
@@ -229,10 +227,10 @@
             "config": {
                 "compute": {
                     "candidate.body": {
-                        "var": "candidate.proposal.body"
+                        "var": "json.candidate.proposal.body"
                     },
                     "candidate.title": {
-                        "var": "candidate.proposal.title"
+                        "var": "json.candidate.proposal.title"
                     }
                 }
             },
@@ -263,7 +261,7 @@
                         "condition": {
                             "!!": [
                                 {
-                                    "var": "_scrub.blocked"
+                                    "var": "json._scrub.blocked"
                                 }
                             ]
                         },
@@ -276,7 +274,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-review-outcome",
                 "output": "outcome"
             },
@@ -285,7 +282,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-publish-outcome",
                 "output": "fields"
             },
@@ -308,7 +304,8 @@
                 "schema": "case"
             },
             "id": "review-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         },
         {
             "config": {
@@ -325,7 +322,7 @@
                 "condition": {
                     "!": [
                         {
-                            "var": "contract.targetId"
+                            "var": "json.contract.targetId"
                         }
                     ]
                 }
@@ -346,14 +343,16 @@
                 "endpoint": "/repos/{{candidate.repository}}/issues",
                 "method": "POST",
                 "output": "created",
-                "source": "github-api"
+                "source": "github-api",
+                "responseMapping": {
+                    "created": "$"
+                }
             },
             "id": "create",
             "type": "openconnector.source-call"
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-created-issue",
                 "output": "outcome"
             },
@@ -362,7 +361,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-publish-outcome",
                 "output": "fields"
             },
@@ -394,7 +392,8 @@
                 "targetIdPosition": "outcome.reference"
             },
             "id": "commit",
-            "type": "openconnector.contract-commit"
+            "type": "openconnector.contract-commit",
+            "exit": true
         },
         {
             "config": {
@@ -411,7 +410,7 @@
                 "condition": {
                     "!": [
                         {
-                            "var": "contract.targetId"
+                            "var": "json.contract.targetId"
                         }
                     ]
                 }
@@ -432,14 +431,16 @@
                 "endpoint": "/repos/{{candidate.repository}}/issues",
                 "method": "POST",
                 "output": "created",
-                "source": "github-api"
+                "source": "github-api",
+                "responseMapping": {
+                    "created": "$"
+                }
             },
             "id": "approved-create",
             "type": "openconnector.source-call"
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-created-issue",
                 "output": "outcome"
             },
@@ -448,7 +449,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "github-publish-outcome",
                 "output": "fields"
             },
@@ -480,7 +480,8 @@
                 "targetIdPosition": "outcome.reference"
             },
             "id": "approved-commit",
-            "type": "openconnector.contract-commit"
+            "type": "openconnector.contract-commit",
+            "exit": true
         }
     ],
     "slug": "github-case-publish",

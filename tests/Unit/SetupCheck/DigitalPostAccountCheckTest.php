@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OCA\Integriq\Tests\Unit\SetupCheck;
 
 use OCA\Integriq\Service\DigitalPost\DigitalPostAccountInterface;
+use OCA\Integriq\Tests\Helpers\ObjectServiceMockBuilder;
 use OCA\Integriq\SetupCheck\DigitalPostAccountCheck;
 use OCP\IL10N;
 use OCP\SetupCheck\SetupResult;
@@ -92,4 +93,68 @@ final class DigitalPostAccountCheckTest extends TestCase {
 		$this->assertSame(SetupResult::SUCCESS, $result->getSeverity());
 		$this->assertSame('No digital post source is configured.', $result->getDescription());
 	}//end testUnreachableObjectServiceMeansNoSource()
+
+	/**
+	 * A digital-post source without a usable account: the overview warns that
+	 * digital post is refused and not stored, names why and where to fix it.
+	 *
+	 * @spec openspec/specs/digital-post-adapter/spec.md#scenario-the-setup-check-names-an-unusable-account
+	 *
+	 * @return void
+	 */
+	public function testADigitalPostSourceWithoutAUsableAccountWarns(): void {
+		$account = $this->createMock(DigitalPostAccountInterface::class);
+		$account->method('describe')->willReturn(
+			['configured' => false, 'userId' => '', 'state' => 'unset', 'displayName' => '', 'message' => 'No account is chosen.']
+		);
+		$objects = new class ([ObjectServiceMockBuilder::objectEntity($this, ['type' => 'rest'], 'src-1'), ObjectServiceMockBuilder::objectEntity($this, ['type' => 'digital-post'], 'src-2')]) {
+			/**
+			 * @param array<int, object> $sources The stored sources.
+			 */
+			public function __construct(private readonly array $sources) {
+			}
+
+			/**
+			 * The stored sources.
+			 *
+			 * @param mixed ...$args Ignored.
+			 *
+			 * @return array<string, array<int, object>>
+			 */
+			public function findAll(mixed ...$args): array {
+				return ['results' => $this->sources];
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturnCallback(
+			static fn (string $id): object => $id === DigitalPostAccountInterface::class ? $account : $objects
+		);
+
+		$result = (new DigitalPostAccountCheck($container, $this->l10n()))->run();
+
+		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
+		$this->assertSame(
+			'Digital post is refused and not stored: No account is chosen. Choose the digital post account under Administration settings, Integriq.',
+			$result->getDescription()
+		);
+	}//end testADigitalPostSourceWithoutAUsableAccountWarns()
+
+	/**
+	 * A configured account that is disabled warns even without a digital-post source.
+	 *
+	 * @return void
+	 */
+	public function testAConfiguredButUnusableAccountWarns(): void {
+		$account = $this->createMock(DigitalPostAccountInterface::class);
+		$account->method('describe')->willReturn(
+			['configured' => true, 'userId' => 'post', 'state' => 'disabled', 'displayName' => 'Post', 'message' => 'The account is disabled.']
+		);
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn($account);
+
+		$result = (new DigitalPostAccountCheck($container, $this->l10n()))->run();
+
+		$this->assertSame(SetupResult::WARNING, $result->getSeverity());
+		$this->assertStringContainsString('The account is disabled.', (string)$result->getDescription());
+	}//end testAConfiguredButUnusableAccountWarns()
 }//end class

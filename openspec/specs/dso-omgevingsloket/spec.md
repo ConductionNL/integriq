@@ -30,6 +30,7 @@ The adapter MUST register a STAM-compliant inbound REST endpoint in Integriq tha
 #### Scenario: Pre-production request tagged
 - **WHEN** the `dso-stam` consumer is in HMAC mode and a request arrives from the DSO-LV test environment with a valid HMAC signature
 - **THEN** it is accepted and processed identically to production requests but tagged with `environment: pre-productie` in the verzoek record
+- @e2e exclude covered by `tests/Unit/Controller/DSOControllerTest.php::testEnvironmentHeaderTaggedOnVerzoek` (phpunit); backend behaviour with no browser surface
 
 #### Scenario: Malformed payload rejected
 - **WHEN** DSO-LV sends a payload with a valid signature that does not conform to the STAM schema and schema validation fails
@@ -77,6 +78,7 @@ The adapter MUST support receiving meldingen (notifications of activities not re
 #### Scenario: Melding bijlagen stored in Files
 - **WHEN** a melding contains bijlagen (asbestinventarisatierapport) and the background job runs
 - **THEN** the bijlagen are downloaded from DSO-LV and attached as files to the melding's `dso_verzoek` object, as REQ-DSO-005 describes
+- @e2e exclude covered by `tests/Unit/Service/Dso/DsoAttachmentFetcherTest.php::testStoresEachBijlageAsATaggedFileOnTheRequest` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: Informatieverzoek and Vooroverleg Support (REQ-DSO-003)
 
@@ -407,6 +409,7 @@ browser test, or a reason-bearing `@e2e exclude <reason>` line — except the RE
 - GIVEN an account that is in neither group and is not an administrator
 - WHEN it reads, creates or updates a `dso_verzoek` through the OpenRegister API
 - THEN every request is refused
+- @e2e exclude covered by `tests/Unit/Settings/IntakeRecordAuthorizationTest.php::testTheRegisterCarriesTheBlock` (phpunit; the dso_verzoek block grants create to dso-intake, read to dso-behandelaars, update to both, delete to nobody, which OpenRegister enforces); backend behaviour with no browser surface
 
 #### Scenario: A DSO handler reads and updates
 
@@ -414,6 +417,7 @@ browser test, or a reason-bearing `@e2e exclude <reason>` line — except the RE
 - WHEN it reads and updates a verzoek
 - THEN both succeed
 - AND it cannot create one
+- @e2e exclude covered by `tests/Unit/Settings/IntakeRecordAuthorizationTest.php::testTheRegisterCarriesTheBlock` (phpunit; the dso_verzoek block grants create to dso-intake, read to dso-behandelaars, update to both, delete to nobody, which OpenRegister enforces); backend behaviour with no browser surface
 
 #### Scenario: The chosen intake account joins the intake group
 

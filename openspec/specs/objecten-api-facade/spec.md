@@ -26,6 +26,7 @@ An objecttype uuid MUST survive a reseed of the register it points at.
 - GIVEN a configured objecttype and a register that is reseeded
 - WHEN a counterparty reads the objecttype by its uuid
 - THEN the same uuid still resolves
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenPublishedIdentityTest.php::testAReseedDoesNotChangeThePublishedUuid` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: The Objecttypen API serves the schema it stands for (REQ-OAF-002)
 
@@ -146,6 +147,7 @@ and field-level rules MUST still apply.
 - GIVEN a configured token, whose key is resolved through the credential broker
 - WHEN an operator exports the endpoint configuration, reads the objecttype configuration and reads the logs of a request
 - THEN no key material appears in any of them
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenPublishedIdentityTest.php::testTheKeyNeverAppearsAnywhereReadable` (phpunit); backend behaviour with no browser surface
 
 ### Requirement: A leaf app declares the objecttypes it publishes (REQ-OAF-006)
 
@@ -170,3 +172,4 @@ be throttled under ADR-082.
 - GIVEN a token making more requests than the configured rate allows
 - WHEN the limit is passed
 - THEN further requests are refused with the throttle response and the register is not read
+- @e2e exclude covered by `tests/Unit/Service/Objecten/ObjectenWiringTest.php::testEveryRouteIsThrottled` (phpunit); every routed facade method carries the anonymous rate limit that Nextcloud enforces before the controller body runs

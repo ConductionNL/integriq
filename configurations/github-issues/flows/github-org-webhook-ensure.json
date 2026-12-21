@@ -26,7 +26,8 @@
                 "source": "github-api"
             },
             "id": "ensure",
-            "type": "integriq.source-webhook-ensure"
+            "type": "integriq.source-webhook-ensure",
+            "exit": true
         }
     ],
     "slug": "github-org-webhook-ensure",

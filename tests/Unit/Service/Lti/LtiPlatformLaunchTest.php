@@ -251,6 +251,8 @@ class LtiPlatformLaunchTest extends TestCase {
 	 * id_token that carries the tool's nonce, and the tool's state, to the
 	 * registered redirect URI.
 	 *
+	 * @spec openspec/specs/lti-platform/spec.md#scenario-the-tool-receives-an-id_token-it-accepts
+	 *
 	 * @return void
 	 */
 	public function testAuthorizePostsIdTokenWithToolNonceAndState(): void {

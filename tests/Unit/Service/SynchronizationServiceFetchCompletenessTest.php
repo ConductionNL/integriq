@@ -612,4 +612,88 @@ class SynchronizationServiceFetchCompletenessTest extends TestCase {
 		$this->assertSame(1, $deleted);
 		$this->assertFalse($guardInfo['guarded']);
 	}//end testCompleteFetchWithinThresholdStillDeletes()
+
+	/**
+	 * A run whose fetch is incomplete against 100 existing contracts deletes none of
+	 * them: the deletion pass is refused before any target is touched, and the run
+	 * logs that it skipped the deletion because the fetch did not complete.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-incomplete-fetch-blocks-deletion-entirely
+	 */
+	public function testAnIncompleteFetchAgainstAHundredContractsDeletesNothingAndLogsWhy(): void {
+		$this->stubSourceFind();
+
+		$page = 0;
+		$this->callService->method('call')->willReturnCallback(
+			function (...$args) use (&$page) {
+				$page++;
+				if ($page === 1) {
+					return $this->callLogEntity(
+						[
+							'statusCode' => 200,
+							'body' => json_encode(['items' => [['id' => 'origin-1'], ['id' => 'origin-2']]]),
+							'encoding' => 'UTF-8',
+							'headers' => [],
+						]
+					);
+				}
+
+				return $this->callLogEntity(['statusCode' => 504, 'body' => 'Gateway Timeout', 'encoding' => 'UTF-8', 'headers' => []]);
+			}
+		);
+
+		$contracts = [];
+		for ($i = 1; $i <= 100; $i++) {
+			$contracts[] = ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['synchronizationId' => self::SYNC_ID, 'originId' => 'origin-' . $i, 'targetId' => 'target-' . $i],
+				'contract-uuid-' . $i
+			);
+		}
+
+		$this->orObjectService->method('findAll')
+			->willReturn(['results' => $contracts, 'total' => count($contracts)]);
+
+		$warnings = [];
+		$this->logger->method('warning')->willReturnCallback(
+			function (string $message) use (&$warnings): void {
+				$warnings[] = $message;
+			}
+		);
+
+		$fetchInfo = null;
+		$objects = $this->service->getAllObjectsFromApi(
+			synchronization: $this->makeSyncPayload(),
+			isTest: false,
+			data: null,
+			fetchInfo: $fetchInfo
+		);
+		$this->assertCount(2, $objects);
+		$this->assertFalse($fetchInfo['complete'], 'the failed second page marks the fetch incomplete');
+
+		$this->service->expects($this->never())->method('updateTarget');
+
+		$guardInfo = null;
+		$deleted = $this->service->deleteInvalidObjects(
+			$this->makeSyncPayload(),
+			['target-1', 'target-2'],
+			false,
+			[],
+			$fetchInfo['complete'],
+			false,
+			$guardInfo
+		);
+
+		$this->assertSame(0, $deleted, 'none of the 100 contracts is deleted');
+		$this->assertTrue($guardInfo['guarded']);
+		$this->assertSame('fetch_incomplete', $guardInfo['reason']);
+		$this->assertNull($guardInfo['candidateCount'], 'the deletion pass stops before it even counts candidates');
+		$this->assertCount(
+			1,
+			array_filter($warnings, static fn (string $w): bool => str_contains($w, 'skipped') && str_contains($w, 'preceding fetch did not complete')),
+			'the run log records the deletion was skipped because the fetch was incomplete'
+		);
+	}//end testAnIncompleteFetchAgainstAHundredContractsDeletesNothingAndLogsWhy()
 }//end class

@@ -253,6 +253,7 @@ class IntegriqAgentToolsTest extends TestCase {
 	 * circuit breakers, contracts, event subscriptions, promotion, config import).
 	 *
 	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-refused-and-deferred-actions-stay-absent
+	 * @spec openspec/specs/openconnector-mcp-tool-surface/spec.md#scenario-the-curated-surface-is-exactly-six-tools-with-the-declared-metadata
 	 *
 	 * @return void
 	 */
@@ -292,6 +293,17 @@ class IntegriqAgentToolsTest extends TestCase {
 		$this->assertSame('external', IntegriqAgentTools::REACH['testSource']);
 		$this->assertSame('external', IntegriqAgentTools::REACH['replayDeadLetters']);
 		$this->assertSame('instance', IntegriqAgentTools::REACH['discardDeadLetters']);
+		$this->assertSame('instance', IntegriqAgentTools::REACH['listDeadLetters']);
+		$reachNames = array_keys(IntegriqAgentTools::REACH);
+		sort($reachNames);
+		$this->assertSame(array_map(static fn (string $id): string => substr($id, strlen('integriq.')), array_keys($byId)), $reachNames, 'every curated tool declares a reach.');
+		foreach (['testSynchronization', 'testSource', 'listDeadLetters'] as $ungated) {
+			$this->assertStringNotContainsString('Needs approval', $byId['integriq.' . $ungated]['description'], $ungated . ' is confirm-classified, not approval-gated.');
+		}
+
+		foreach (array_keys($byId) as $id) {
+			$this->assertSame(2, count(explode('.', $id)), $id . ' is not a 2-segment tool id.');
+		}
 	}
 
 	public function testNoDeadLetterSchemaDeclaresTheMcpDialect(): void {

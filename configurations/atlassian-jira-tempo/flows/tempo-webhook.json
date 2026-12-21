@@ -64,7 +64,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },
@@ -76,7 +75,7 @@
                 "condition": {
                     "in": [
                         {
-                            "var": "body.eventType"
+                            "var": "json.body.eventType"
                         },
                         [
                             "worklog.created",
@@ -93,7 +92,10 @@
                 "endpoint": "/worklogs/{{body.payload.tempoWorklogId}}",
                 "method": "GET",
                 "output": "worklog",
-                "source": "tempo-cloud"
+                "source": "tempo-cloud",
+                "responseMapping": {
+                    "worklog": "$"
+                }
             },
             "id": "worklog-read",
             "type": "openconnector.source-call"
@@ -123,7 +125,8 @@
                 "wait": true
             },
             "id": "leave",
-            "type": "openregister.sub-flow"
+            "type": "openregister.sub-flow",
+            "exit": true
         }
     ],
     "slug": "tempo-webhook",

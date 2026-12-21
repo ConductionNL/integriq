@@ -206,6 +206,7 @@ and English strings.
 - WHEN an operator opens the subscription page
 - THEN the verification recipe is shown with the header name, the signed string and the algorithm
 - AND the secret itself is redacted
+- @e2e exclude covered by `tests/vitest/subscriptionSigningRecipe.spec.js::states the recipe: header, value shape, algorithm, raw body, tolerance, rotation` and `tests/vitest/subscriptionSigningRecipe.spec.js::shows the recipe while the secret itself stays hidden` (vitest); the signing modal of a signed subscription names X-OpenConnector-Signature, the signed string <t>.<rawBody> and HMAC-SHA256, with no reveal control and no whsec_ secret in the page
 
 ### Requirement: An unsigned subscription and an unsigned attempt are marked (REQ-SOW-003)
 

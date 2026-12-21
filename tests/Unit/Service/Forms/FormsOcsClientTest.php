@@ -222,6 +222,42 @@ class FormsOcsClientTest extends TestCase {
 	}//end testListFormsReturnsNormalisedEntries()
 
 	/**
+	 * The form list is the one the Source's own credential gets back: of the
+	 * eight forms on the instance, the three that identity can see.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/nextcloud-forms-connector/spec.md#scenario-form-list-reflects-the-configured-identitys-access
+	 */
+	public function testTheFormListIsWhatTheSourcesCredentialSees(): void {
+		$all     = [];
+		foreach (range(1, 8) as $id) {
+			$all[] = ['id' => $id, 'title' => 'Form ' . $id];
+		}
+
+		$visible = [$all[0], $all[3], $all[6]];
+		$limited = ObjectServiceMockBuilder::objectEntity($this, ['location' => 'https://nc.example.test', 'auth' => 'basic', 'username' => 'intake'], 'source-limited');
+
+		$asked = [];
+		$this->callService->method('call')->willReturnCallback(
+			function (ObjectEntity $source) use (&$asked, $all, $visible) {
+				$asked[] = $source->getUuid();
+				if ($source->getUuid() === 'source-limited') {
+					return $this->mockCallLog(200, $visible);
+				}
+
+				return $this->mockCallLog(200, $all);
+			}
+		);
+
+		$result = $this->client->listForms(source: $limited);
+
+		$this->assertSame(['source-limited'], $asked, 'the list is fetched with that Source, and only it');
+		$this->assertSame([1, 4, 7], array_column($result, 'id'));
+		$this->assertSame(['Form 1', 'Form 4', 'Form 7'], array_column($result, 'title'));
+	}//end testTheFormListIsWhatTheSourcesCredentialSees()
+
+	/**
 	 * A 403 response is mapped to FormsPermissionDeniedException.
 	 *
 	 * @return void

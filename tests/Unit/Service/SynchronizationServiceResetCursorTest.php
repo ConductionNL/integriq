@@ -160,4 +160,69 @@ class SynchronizationServiceResetCursorTest extends TestCase {
 		// testIncrementalRunWithNoWatermarkPassesEmptyCursor — an absent
 		// cursorWatermark renders `{{ cursor }}` to an empty string.)
 	}//end testNextRunAfterResetRequestsUnfilteredFetch()
+
+	/**
+	 * Resetting the cursor of an incremental synchronization with 100 contracts deletes
+	 * nothing, and the run after it, though its fetch is complete, does not delete either:
+	 * the deletion pass is still refused for incremental mode until syncMode is changed
+	 * to full on purpose.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-reset-cursor-does-not-perform-or-re-enable-deletion
+	 */
+	public function testResetCursorDeletesNothingAndTheNextRunStillDoesNotDelete(): void {
+		$synchronization = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			[
+				'id' => self::SYNC_ID,
+				'uuid' => self::SYNC_ID,
+				'syncMode' => 'incremental',
+				'cursorWatermark' => '2026-07-10T00:00:00Z',
+			],
+			self::SYNC_ID
+		);
+
+		$contracts = [];
+		for ($i = 1; $i <= 100; $i++) {
+			$contracts[] = ObjectServiceMockBuilder::objectEntity(
+				$this,
+				['synchronizationId' => self::SYNC_ID, 'originId' => 'origin-' . $i, 'targetId' => 'target-' . $i],
+				'contract-uuid-' . $i
+			);
+		}
+
+		$this->orObjectService->method('findAll')->willReturn(['results' => $contracts, 'total' => count($contracts)]);
+		$this->orObjectService->expects($this->never())->method('deleteObject');
+		$this->orObjectService->expects($this->never())->method('deleteObjects');
+
+		$saves = [];
+		$this->orObjectService->method('saveObject')->willReturnCallback(
+			function (array $object, ...$rest) use (&$saves) {
+				$saves[] = $object;
+
+				return ObjectServiceMockBuilder::objectEntity($this, $object, self::SYNC_ID);
+			}
+		);
+
+		$cleared = $this->service->resetCursor(synchronization: $synchronization);
+
+		$this->assertCount(1, $saves, 'reset-cursor writes only the synchronization itself');
+		$this->assertSame('incremental', $saves[0]['syncMode'], 'the saved row is the synchronization, its mode untouched');
+		$this->assertNull($saves[0]['cursorWatermark']);
+
+		// The next run refetched every source record: only 50 of the 100 still exist upstream.
+		$seen = array_map(static fn (int $i): string => 'target-' . $i, range(1, 50));
+		$guardInfo = null;
+		$deleted = $this->service->deleteInvalidObjects($cleared, $seen, false, [], true, false, $guardInfo);
+
+		$this->assertSame(0, $deleted, 'the run after the reset deletes nothing');
+		$this->assertTrue($guardInfo['guarded']);
+		$this->assertSame('incremental_mode', $guardInfo['reason'], 'deletion stays blocked while syncMode is incremental');
+		$this->assertCount(1, $saves, 'the refused deletion pass writes nothing either');
+
+		$guardInfo = null;
+		$this->service->deleteInvalidObjects(array_merge($cleared, ['syncMode' => 'full']), $seen, false, [], true, false, $guardInfo);
+		$this->assertNotSame('incremental_mode', ($guardInfo['reason'] ?? null), 'only an explicit change of syncMode to full lifts the incremental block');
+	}//end testResetCursorDeletesNothingAndTheNextRunStillDoesNotDelete()
 }//end class

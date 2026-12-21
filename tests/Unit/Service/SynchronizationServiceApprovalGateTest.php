@@ -454,6 +454,7 @@ class SynchronizationServiceApprovalGateTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/connectors-inavigator-case-types/specs/synchronization-engine/spec.md#requirement-accepting-writes-the-previewed-change-set-or-asks-again-req-inav-004
+	 * @spec openspec/specs/synchronization-engine/spec.md#scenario-approval-resumes-the-batch-write-via-a-bypass-token-not-a-re-serialized-payload
 	 */
 	public function testAnAcceptOfAnUnchangedSourceWrites(): void {
 		$this->stubACaseTypeResync();

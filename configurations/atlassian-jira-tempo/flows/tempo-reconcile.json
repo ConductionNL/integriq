@@ -87,7 +87,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "jira-tempo-settings",
                 "output": "settings"
             },
@@ -114,7 +113,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-worklog-entry-ids",
                 "output": "entryIds"
             },
@@ -157,7 +155,7 @@
             "config": {
                 "compute": {
                     "uuid": {
-                        "var": "entry.uuid"
+                        "var": "json.entry.uuid"
                     }
                 },
                 "set": {
@@ -185,7 +183,6 @@
         },
         {
             "config": {
-                "input": "",
                 "mapping": "tempo-time-entry-source-status",
                 "output": "status"
             },
@@ -197,7 +194,7 @@
                 "condition": {
                     "==": [
                         {
-                            "var": "status.changed"
+                            "var": "json.status.changed"
                         },
                         true
                     ]
@@ -223,7 +220,8 @@
                 "schema": "timeEntry"
             },
             "id": "status-write",
-            "type": "openregister.object-write"
+            "type": "openregister.object-write",
+            "exit": true
         }
     ],
     "slug": "tempo-reconcile",

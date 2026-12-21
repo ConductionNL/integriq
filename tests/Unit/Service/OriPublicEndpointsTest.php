@@ -140,7 +140,11 @@ class OriPublicEndpointsTest extends TestCase {
 	 *
 	 * @return EndpointService The service.
 	 */
-	private function service(?EndpointTargetResolver $resolver = null, ?InboundRateLimitService $rateLimit = null): EndpointService {
+	private function service(
+		?EndpointTargetResolver $resolver = null,
+		?InboundRateLimitService $rateLimit = null,
+		?OpenRegisterCredentialBridge $bridge = null
+	): EndpointService {
 		$logger = $this->createMock(LoggerInterface::class);
 		$this->objectService = $this->createMock(ObjectService::class);
 
@@ -196,7 +200,7 @@ class OriPublicEndpointsTest extends TestCase {
 			$orObjectService,
 			$this->createMock(IConfig::class),
 			$this->createMock(StorageService::class),
-			$this->createMock(OpenRegisterCredentialBridge::class),
+			($bridge ?? $this->createMock(OpenRegisterCredentialBridge::class)),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(SynchronizationService::class),
 			$this->createMock(RuleService::class),
@@ -654,9 +658,12 @@ class OriPublicEndpointsTest extends TestCase {
 	/**
 	 * REQ-EP-013 (TC-12's shape): the 121st anonymous request in a minute from
 	 * one address answers 429, as decidiq's AnonRateLimit(120, 60) does;
-	 * another address, and another ORI endpoint, keep their own count.
+	 * another address, and another ORI endpoint, keep their own count; an
+	 * identified consumer from the spent address is held to its own limit.
 	 *
 	 * Red before: a caller no consumer identifies was never throttled.
+	 *
+	 * @spec openspec/specs/endpoint-runtime/spec.md#scenario-the-121st-anonymous-request-in-a-minute-is-refused
 	 *
 	 * @return void
 	 */
@@ -697,6 +704,24 @@ class OriPublicEndpointsTest extends TestCase {
 		$this->assertSame(429, $refused->getStatus());
 		$this->assertNull($call('ori-parity-events', '192.0.2.11'), 'Another address has its own count.');
 		$this->assertNull($call('ori-parity-motions', '192.0.2.10'), 'Another endpoint has its own count.');
+
+		// An identified consumer on the same endpoint and spent address is held
+		// to its own limit (one request a minute here), not the endpoint's.
+		$consumer = ObjectServiceMockBuilder::objectEntity(
+			$this,
+			['authorizationType' => 'apiKey', 'rateLimit' => ['requestsPerWindow' => 1, 'windowSeconds' => 60]],
+			'consumer-1'
+		);
+		$bridge = $this->createMock(OpenRegisterCredentialBridge::class);
+		$bridge->method('getResolvedConsumer')->willReturn($consumer);
+		$identified = $this->service(null, new InboundRateLimitService($cacheFactory, $this->createMock(LoggerInterface::class)), $bridge);
+		$endpoint = self::seed(schema: 'endpoint', slug: 'ori-parity-events');
+		unset($endpoint['@self']);
+		$request = $this->createMock(IRequest::class);
+		$request->method('getRemoteAddress')->willReturn('192.0.2.10');
+		$entity = ObjectServiceMockBuilder::objectEntity($this, $endpoint, 'ori-parity-events');
+		$this->assertNull($enforce->invoke($identified, $request, $entity), 'The consumer is not refused by the spent anonymous count.');
+		$this->assertSame(429, $enforce->invoke($identified, $request, $entity)->getStatus(), 'Its own limit of one counts.');
 	}//end testThe121stAnonymousRequestInAMinuteIsRefused()
 
 	/**
