@@ -9448,16 +9448,7 @@ class SynchronizationService implements SynchronizationServiceInterface {
 			);
 		}
 
-		$nextInfo = $this->getNextPageInfo(
-			source: $run->source,
-			currentEndpoint: $run->endpoint,
-			config: $run->config,
-			synchronization: $run->synchronization,
-			currentPage: $run->currentPage,
-			result: $result,
-			usesNextEndpoint: $run->usesNextEndpoint,
-			headers: $headers
-		);
+		$nextInfo = $this->getNextPageInfo(run: $run, result: $result, headers: $headers);
 		if ($nextInfo === null) {
 			return false;
 		}
@@ -9542,13 +9533,9 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * This method determines the next page URL and configuration based on the current
 	 * page response and pagination pattern.
 	 *
-	 * @param array $source The data source configuration.
-	 * @param string $currentEndpoint The current page endpoint.
-	 * @param array $config The current request configuration.
-	 * @param array $synchronization The synchronization context.
-	 * @param int $currentPage The current page number.
+	 * @param PagedFetch $run The paged fetch: its source, current endpoint, request configuration,
+	 *                        synchronization, current page and whether the API uses next endpoint URLs.
 	 * @param array $result The decoded result of the current page.
-	 * @param bool|null $usesNextEndpoint Whether the API uses next endpoint URLs.
 	 * @param array $headers The response headers of the current page.
 	 *
 	 * @return array|null Next page information, null when there are no more pages, or
@@ -9556,19 +9543,17 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 *
 	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
 	 */
-	private function getNextPageInfo(
-		array $source,
-		string $currentEndpoint,
-		array $config,
-		array $synchronization,
-		int $currentPage,
-		array $result,
-		?bool $usesNextEndpoint = null,
-		array $headers = [],
-	): ?array {
+	private function getNextPageInfo(PagedFetch $run, array $result, array $headers = []): ?array {
 		if (empty($result) === true) {
 			return null;
 		}
+
+		$source           = $run->source;
+		$currentEndpoint  = $run->endpoint;
+		$config           = $run->config;
+		$synchronization  = $run->synchronization;
+		$currentPage      = $run->currentPage;
+		$usesNextEndpoint = $run->usesNextEndpoint;
 
 		$sourceConfig = (array)($synchronization['sourceConfig'] ?? []);
 		$mode = PageNavigation::mode(sourceConfig: $sourceConfig);
