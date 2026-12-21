@@ -34,7 +34,7 @@ namespace OCA\Integriq\Repair;
 
 use OCA\Integriq\Kernel\AppIdentity;
 use OCA\Integriq\Service\ConfigurationHandlers\AppConfigMigrationPlan;
-use OCA\Integriq\Service\ConfigurationHandlers\FlowHandler;
+use OCA\Integriq\Service\EngineFlowRunner;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -222,7 +222,7 @@ class MigrateSyncSettingsToConfiguration implements IRepairStep {
 		}
 
 		try {
-			$flows = $this->container->get(FlowHandler::FLOW_SERVICE_CLASS);
+			$flows = $this->container->get(EngineFlowRunner::FLOW_SERVICE_CLASS);
 			$all   = (array)$flows->findAll(null, null, null, 1000, 0);
 		} catch (Throwable) {
 			return false;
