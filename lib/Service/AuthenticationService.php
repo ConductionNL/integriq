@@ -25,6 +25,8 @@ namespace OCA\Integriq\Service;
 
 use DateTime;
 use GuzzleHttp\Client;
+use OCA\Integriq\Service\Authentication\SignedJwtExchange;
+use SensitiveParameter;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Core\JWK;
 use Jose\Component\Signature\Algorithm\HS256;
@@ -120,6 +122,13 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	private Environment $twig;
 
 	/**
+	 * Mints and holds the tokens of signed JWT exchanges.
+	 *
+	 * @var SignedJwtExchange
+	 */
+	private readonly SignedJwtExchange $signedJwtExchange;
+
+	/**
 	 * Setting up the class with required service.
 	 *
 	 * Sandbox the authentication Twig environment — templates here expand OAuth/JWT
@@ -128,12 +137,15 @@ class AuthenticationService implements AuthenticationServiceInterface {
 	 * stamps its `iat` with `{{ 'now'|date('U') }}` (every shipped ZGW set source does), and the
 	 * filter only formats a time, it reaches nothing.
 	 *
-	 * @param ArrayLoader $loader The ArrayLoader for Twig.
+	 * @param ArrayLoader            $loader            The ArrayLoader for Twig.
+	 * @param SignedJwtExchange|null $signedJwtExchange The signed JWT exchange; a default one when null.
 	 */
 	public function __construct(
 		ArrayLoader $loader,
+		?SignedJwtExchange $signedJwtExchange=null,
 	) {
 		$this->twig = new Environment(loader: $loader);
+		$this->signedJwtExchange = ($signedJwtExchange ?? new SignedJwtExchange());
 
 		$authSandboxPolicy = new SecurityPolicy(
 			allowedTags: ['if', 'for', 'set'],
@@ -568,6 +580,30 @@ class AuthenticationService implements AuthenticationServiceInterface {
 
 		return $this->generateJWT(payload: $payload, jwk: $jwk, algorithm: $configuration['algorithm']);
 	}//end fetchJWTToken()
+
+	/**
+	 * The access token of a `signedJwtExchange` authentication, minted or held until it expires.
+	 *
+	 * The token endpoint passes the same SSRF guard as every other token URL, and the
+	 * claims and endpoint render in the same sandbox as an OAuth or JWT configuration.
+	 *
+	 * @param array $configuration The source's `configuration.authentication`, its placeholders hydrated.
+	 *
+	 * @return string The access token.
+	 *
+	 * @throws BadRequestException When the configuration is unusable, the endpoint unsafe, or the exchange refused.
+	 *
+	 * @spec openspec/changes/signed-jwt-exchange-authentication/specs/source-authentication/spec.md#requirement-a-source-authenticates-by-a-signed-jwt-token-exchange-req-sja-001
+	 */
+	public function fetchSignedJwtExchangeToken(#[SensitiveParameter] array $configuration): string {
+		return $this->signedJwtExchange->token(
+			configuration: $configuration,
+			assertUrl: function (string $url): void {
+				$this->assertSafeTokenUrl(url: $url);
+			},
+			render: fn (string $template, array $context): string => $this->twig->createTemplate($template)->render($context)
+		);
+	}//end fetchSignedJwtExchangeToken()
 
 	/**
 	 * Build a WS-Security UsernameToken SOAP header XML string.

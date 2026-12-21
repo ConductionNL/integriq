@@ -141,6 +141,13 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	public const DEFAULT_MAX_PAGES = 1000;
 
 	/**
+	 * The most source pages the step's trace lists one by one; the rest are counted.
+	 *
+	 * @var int
+	 */
+	public const MAX_PAGE_LOG = 200;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SynchronizationServiceInterface $synchronizationService The existing fetch engine.
@@ -350,6 +357,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 		$totalPages = 0;
 		$totalSourcePages = 0;
 		$totalErrors = 0;
+		$sourcePageLog = [];
 		foreach (array_values($items) as $index => $item) {
 			try {
 				$result = $this->pagesFor(
@@ -364,6 +372,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 				$totalObjects += $result['objects'];
 				$totalPages += $result['pages'];
 				$totalSourcePages += $result['sourcePages'];
+				$sourcePageLog = array_merge($sourcePageLog, $result['pageLog']);
 				$emitted = array_merge($emitted, $result['items']);
 			} catch (FlowNodeException $exception) {
 				$this->logFetchFailure(exception: $exception, stepId: $stepId, reference: $reference);
@@ -399,6 +408,9 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 				errors: $totalErrors
 			)
 		);
+		if ($sourcePageLog !== []) {
+			FlowNodeSupport::report(context: $context, key: 'sourcePageLog', report: $this->boundedPageLog(pageLog: $sourcePageLog));
+		}
 
 		return $emitted;
 	}//end paginateForEachItem()
@@ -414,12 +426,13 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 * @param string $outputKey The output key, or '' for the default.
 	 * @param string $stepId The step id.
 	 *
-	 * @return array{items: array, objects: int, pages: int, sourcePages: int} The emitted items and this fetch's totals.
+	 * @return array{items: array, objects: int, pages: int, sourcePages: int, pageLog: list<array<string, mixed>>}
+	 *         The emitted items, this fetch's totals and its source pages.
 	 *
 	 * @throws FlowNodeException When the fetch fails or the ceiling is exceeded.
 	 */
 	private function pagesFor(array $item, int $index, string $reference, int $pageSize, int $maxPages, string $outputKey, string $stepId): array {
-		[$objects, $fetchInfo] = $this->fetch(reference: $reference);
+		[$objects, $fetchInfo, $pageLog] = $this->fetch(reference: $reference);
 		$pages = array_chunk($objects, $pageSize);
 
 		$this->assertWithinCeiling(
@@ -442,6 +455,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 			'objects' => count($objects),
 			'pages' => count($pages),
 			'sourcePages' => (int)($fetchInfo['pagesFetched'] ?? 0),
+			'pageLog' => $pageLog,
 		];
 	}//end pagesFor()
 
@@ -488,6 +502,22 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	}//end reportBuckets()
 
 	/**
+	 * The source pages this step read, one entry each, for the run trace; at most MAX_PAGE_LOG entries.
+	 *
+	 * @param list<array<string, mixed>> $pageLog The pages, in reading order.
+	 *
+	 * @return array{pages: list<array<string, mixed>>, omitted: int}
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-synchronizations-page-by-body-token-and-by-link-header-req-src-page
+	 */
+	private function boundedPageLog(array $pageLog): array {
+		return [
+			'pages' => array_slice($pageLog, 0, self::MAX_PAGE_LOG),
+			'omitted' => max(0, (count($pageLog) - self::MAX_PAGE_LOG)),
+		];
+	}//end boundedPageLog()
+
+	/**
 	 * Fetch every object the source holds, through the existing engine.
 	 *
 	 * The whole point of the node: `getAllObjectsFromApi()` already speaks every
@@ -501,9 +531,10 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 	 *
 	 * @param string $reference The authored synchronization reference.
 	 *
-	 * @return array{0: array<int, mixed>, 1: array<string, mixed>} Every object
-	 *                                                              the source returned, and the engine's own
-	 *                                                              completeness verdict for that pass.
+	 * @return array{0: array<int, mixed>, 1: array<string, mixed>, 2: list<array<string, mixed>>} Every object
+	 *                                                              the source returned, the engine's own
+	 *                                                              completeness verdict for that pass, and
+	 *                                                              one entry per source page read.
 	 *
 	 * @throws FlowNodeException When the synchronization or the fetch fails.
 	 *
@@ -547,6 +578,7 @@ class SourcePaginateNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNod
 				'pagesFetched' => (int)($verdict['pagesFetched'] ?? 0),
 				'failureReason' => ($verdict['failureReason'] ?? null),
 			],
+			array_values((array)($verdict['pageLog'] ?? [])),
 		];
 	}//end fetch()
 

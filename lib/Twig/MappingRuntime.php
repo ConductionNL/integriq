@@ -244,7 +244,17 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	public const UUID_FOR_NAMESPACE = 'f3b6c1d2-8a4e-4f7b-9c2d-1e5a6b7c8d90';
 
 	/**
-	 * A UUID v5 for a name: the same name gives the same uuid on every run and every install.
+	 * The RFC 4122 namespaces a mapping may name instead of a uuid.
+	 *
+	 * @var array<string, string>
+	 */
+	public const UUID_FOR_NAMED_NAMESPACES = [
+		'dns' => '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
+		'url' => '6ba7b811-9dad-11d1-80b4-00c04fd430c8',
+	];
+
+	/**
+	 * A UUID v5 for a name: the same name and namespace give the same uuid on every run and every install.
 	 *
 	 * A synchronization writes one target object per source item, so two
 	 * objects written by two synchronizations cannot name each other through a
@@ -253,22 +263,27 @@ class MappingRuntime implements RuntimeExtensionInterface {
 	 * its lesson and its placement ids derived from the provider course id, and
 	 * OpenRegister takes a supplied id on create.
 	 *
-	 * @param string $name The name, e.g. `course-marketplace:go1:course:1830612`.
+	 * The namespace defaults to integriq's own. A mapping that must reproduce
+	 * ids another tool derived names that tool's namespace: a uuid, or `url` or
+	 * `dns` for the RFC 4122 namespaces (`uuidFor('jira:case:' ~ id, 'url')`).
+	 *
+	 * @param string      $name      The name, e.g. `course-marketplace:go1:course:1830612`.
+	 * @param string|null $namespace A namespace uuid, `url` or `dns`; null or empty for integriq's own.
 	 *
 	 * @return string The uuid.
 	 *
-	 * @throws InvalidArgumentException When the name is empty, which would give every caller the same uuid.
+	 * @throws InvalidArgumentException When the name is empty, which would give every caller the same uuid, or the namespace is no uuid.
 	 *
-	 * @spec openspec/changes/archive/2026-12-12-connectors-course-marketplace/specs/course-marketplace-connectors/spec.md
+	 * @spec openspec/changes/flow-mapping-functions-and-sync-nodes/specs/flow-sync-steps/spec.md#requirement-mappings-derive-deterministic-ids-under-a-chosen-namespace-req-fss-001
 	 */
-	public function uuidFor(string $name): string {
+	public function uuidFor(string $name, ?string $namespace = null): string {
 		if (trim($name) === '') {
 			throw new InvalidArgumentException('uuidFor() needs a name: an empty one would give every caller the same uuid.');
 		}
 
 		// RFC 4122 section 4.3: SHA-1 over the namespace bytes and the name,
 		// then the version (5) and variant (10xx) bits.
-		$hash = sha1(hex2bin(str_replace('-', '', self::UUID_FOR_NAMESPACE)) . $name);
+		$hash = sha1(hex2bin(str_replace('-', '', $this->uuidNamespace(namespace: $namespace))) . $name);
 
 		return $this->uuidOfHash(hash: $hash);
 	}//end uuidFor()
@@ -293,6 +308,32 @@ class MappingRuntime implements RuntimeExtensionInterface {
 			substr($hash, 20, 12)
 		);
 	}//end uuidOfHash()
+
+	/**
+	 * The namespace uuid `uuidFor()` hashes under, lower-cased.
+	 *
+	 * @param string|null $namespace A namespace uuid, `url` or `dns`; null or empty for integriq's own.
+	 *
+	 * @return string The namespace uuid.
+	 *
+	 * @throws InvalidArgumentException When the namespace is neither a named one nor a uuid.
+	 */
+	private function uuidNamespace(?string $namespace): string {
+		$namespace = strtolower(trim((string)$namespace));
+		if ($namespace === '') {
+			return self::UUID_FOR_NAMESPACE;
+		}
+
+		if (isset(self::UUID_FOR_NAMED_NAMESPACES[$namespace]) === true) {
+			return self::UUID_FOR_NAMED_NAMESPACES[$namespace];
+		}
+
+		if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $namespace) !== 1) {
+			throw new InvalidArgumentException(sprintf('uuidFor() namespace "%s" is not a uuid, "url" or "dns".', $namespace));
+		}
+
+		return $namespace;
+	}//end uuidNamespace()
 
 	/**
 	 * Fetch the content of a specific file for an object.

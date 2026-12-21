@@ -40,6 +40,7 @@ class AuthenticationExtension extends AbstractExtension {
 			new TwigFunction(name: 'oauthToken', callable: [AuthenticationRuntime::class, 'oauthToken']),
 			new TwigFunction(name: 'decosToken', callable: [AuthenticationRuntime::class, 'decosToken']),
 			new TwigFunction(name: 'jwtToken', callable: [AuthenticationRuntime::class, 'jwtToken']),
+			new TwigFunction(name: 'signedJwtExchangeToken', callable: [AuthenticationRuntime::class, 'signedJwtExchangeToken']),
 		];
 
 	}//end getFunctions()

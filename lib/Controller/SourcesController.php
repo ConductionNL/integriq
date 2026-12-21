@@ -334,7 +334,7 @@ class SourcesController extends Controller {
 		// Set method, default to GET if not provided.
 		$method = ($requestData['method'] ?? 'GET');
 
-		// Set endpoint.
+		// An empty endpoint probes the source: its probeEndpoint and probeExpect.
 		$endpoint = ($requestData['endpoint'] ?? '');
 
 		// The call itself lives in SourceTestService, shared with the
@@ -355,6 +355,13 @@ class SourcesController extends Controller {
 			// Give the UI an explicit error rather than an empty/opaque body.
 			return new JSONResponse(
 				data: ['error' => $this->l->t('The source test returned no response data.')],
+				statusCode: \OCP\AppFramework\Http::STATUS_BAD_GATEWAY
+			);
+		}
+
+		if ($test['outcome'] === SourceTestServiceInterface::OUTCOME_REFUSED) {
+			return new JSONResponse(
+				data: ['error' => $this->l->t('The source test was refused: %s', [$test['error']])],
 				statusCode: \OCP\AppFramework\Http::STATUS_BAD_GATEWAY
 			);
 		}

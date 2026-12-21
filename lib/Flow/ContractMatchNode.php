@@ -519,6 +519,7 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @return array<string, mixed> The decision block.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
 	 */
 	private function decisionFor(
 		array $json,
@@ -562,6 +563,13 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 			$decision['targetId'] = $contract['targetId'];
 		}
 
+		// The merge base of a three-way field merge, handed to the steps after
+		// this one; contract-commit stores what they leave here.
+		$fieldHashes = (array)($contract['fieldHashes'] ?? []);
+		if ($fieldHashes !== []) {
+			$decision['fieldHashes'] = $fieldHashes;
+		}
+
 		return $decision;
 	}//end decisionFor()
 
@@ -570,7 +578,8 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 *
 	 * An equal hash alone is not enough: a contract missing its targetId or
 	 * targetHash never completed on the target side, and skipping it would
-	 * silently perpetuate a half-synced object (class docblock).
+	 * silently perpetuate a half-synced object (class docblock). A contract
+	 * carrying a `lastError` failed its last write and is never skipped.
 	 *
 	 * @param array $contract The contract payload.
 	 * @param string $originHash The item's freshly computed origin hash.
@@ -578,12 +587,16 @@ class ContractMatchNode implements ICallFlowNode, IFlowNodeConfigKeys, IFlowNode
 	 * @return boolean Whether the item may be skipped.
 	 *
 	 * @spec openspec/changes/archive/2026-12-07-flow-native-synchronization/design.md
+	 * @spec openspec/changes/source-sync-generics/specs/flow-sync-steps/spec.md#requirement-a-contract-records-the-last-error-and-a-field-merge-base-req-fss-005
 	 */
 	private function isUnchanged(array $contract, string $originHash): bool {
 		$targetId = (string)($contract['targetId'] ?? '');
 		$targetHash = (string)($contract['targetHash'] ?? '');
 
-		return (($contract['originHash'] ?? null) === $originHash && $targetId !== '' && $targetHash !== '');
+		// A record whose last write failed is retried even when the source did not change.
+		$lastError = trim((string)($contract['lastError'] ?? ''));
+
+		return (($contract['originHash'] ?? null) === $originHash && $targetId !== '' && $targetHash !== '' && $lastError === '');
 	}//end isUnchanged()
 
 	/**

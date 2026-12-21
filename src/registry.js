@@ -49,6 +49,7 @@ import {
 	openRegistryLookupHandler,
 	previewDirectorySyncHandler,
 	refreshPaymentHandler,
+	registerSourceWebhookHandler,
 	releaseHeldMessageHandler,
 	rerunFailedRunHandler,
 	runDirectorySyncHandler,
@@ -286,6 +287,9 @@ export default {
 	// Refresh a payment's status from its provider (messaging-payments-review
 	// D2): one POST, no dialog, the webhook's own re-derive on the server.
 	refreshPaymentHandler,
+	// Register the webhook a source declares (source-webhook-registration
+	// REQ-SWH-001): one POST, no dialog, the ensure step's own lifecycle.
+	registerSourceWebhookHandler,
 	// Release or withdraw a message a send check held for review: one POST each,
 	// gated on the send right server-side (REQ-OSI-010).
 	releaseHeldMessageHandler,

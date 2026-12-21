@@ -140,6 +140,9 @@ final class OpenRegisterMappingEngine {
 				$event->registerFunction(
 					new TwigFunction(name: 'lookupAll', callable: [new MappingListRuntime(lookup: $lookup), 'lookupAll'])
 				);
+				foreach (MappingFunctionRegistrationListener::transformFunctions() as $function) {
+					$event->registerFunction($function);
+				}
 			}
 		);
 

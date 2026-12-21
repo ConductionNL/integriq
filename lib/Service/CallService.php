@@ -66,6 +66,7 @@ use OCA\Integriq\Service\Call\FinishedCall;
 use OCA\Integriq\Service\Call\SecretRedactor;
 use OCA\Integriq\Service\Call\SecretValueScrubber;
 use OCA\Integriq\Service\Call\SourcePacer;
+use OCA\Integriq\Service\Call\PaceHeaders;
 use OCA\Integriq\Service\Helper\ExecutionTraceContext;
 use OCA\Integriq\Service\Helper\OrganisationBoundary;
 use OCA\Integriq\Service\Helper\RegisterSave;
@@ -986,16 +987,26 @@ class CallService implements CallServiceInterface {
 	 * `username`, `password`) are NOT read; the MigrateSourceLoginToConfiguration
 	 * repair step moved their values into `configuration`.
 	 *
+	 * `configuration.webhook` and `configuration.registration` describe the source's
+	 * webhook and app registration, not a request, so they are never merged,
+	 * rendered or logged with a call.
+	 *
 	 * @param array $config The call-level configuration.
 	 * @param array $sourceData The raw source data array.
 	 *
 	 * @return array The merged configuration.
 	 *
 	 * @spec openspec/specs/http-call-engine/spec.md#requirement-a-source-logs-in-with-the-login-it-declares-req-sdl-001
+	 * @spec openspec/changes/source-webhook-registration/specs/source-webhooks/spec.md#requirement-a-source-registers-its-webhook-at-the-provider-from-configuration-req-swh-001
 	 */
 	private function mergeSourceConfiguration(array $config, array $sourceData): array {
-		if (empty($sourceData['configuration'] ?? []) === false) {
-			$config = array_merge_recursive($config, $this->applyConfigDot(config: $sourceData['configuration']));
+		$configuration = ($sourceData['configuration'] ?? []);
+		if (is_array($configuration) === true) {
+			unset($configuration['webhook'], $configuration['registration']);
+		}
+
+		if (empty($configuration) === false) {
+			$config = array_merge_recursive($config, $this->applyConfigDot(config: $configuration));
 		}
 
 		return $config;
@@ -4385,6 +4396,7 @@ class CallService implements CallServiceInterface {
 		$run = ['data' => $sourceData, 'changed' => false];
 		$this->applyRateLimitReset(run: $run, headers: $headers);
 		$this->applyRateLimitCounters(run: $run, headers: $headers);
+		$this->applyPaceHeaders(run: $run, headers: $headers);
 
 		$sourceData = $run['data'];
 		$changed = $run['changed'];
@@ -4432,6 +4444,40 @@ class CallService implements CallServiceInterface {
 
 		return $headers;
 	}//end sourceRateLimit()
+
+	/**
+	 * Set a source's remaining budget and reset from the headers its `pace` names.
+	 *
+	 * Opt-in through `pace.remainingHeader`, `pace.resetHeader` or
+	 * `pace.minRemaining` ({@see PaceHeaders}); the values are clamped like the
+	 * standard headers, and {@see SourcePacer} pauses on them.
+	 *
+	 * @param array{data: array, changed: bool} $run     The source data and whether it changed; updated in place.
+	 * @param array                             $headers The response headers.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/source-sync-generics/specs/source-management/spec.md#requirement-a-source-pauses-on-a-rate-limit-header-req-src-budget
+	 */
+	private function applyPaceHeaders(array &$run, array $headers): void {
+		$pace = $run['data']['pace'] ?? null;
+		if (is_array($pace) === false || PaceHeaders::configured(pace: $pace) === false) {
+			return;
+		}
+
+		$budget = PaceHeaders::budget(pace: $pace, headers: $headers, now: time());
+		foreach (['remaining' => 'rateLimitRemaining', 'reset' => 'rateLimitReset'] as $kind => $field) {
+			if ($budget[$kind] === null) {
+				continue;
+			}
+
+			$clamped = $this->clampRateLimitHeader(rawValue: $budget[$kind], kind: $kind);
+			if ($clamped !== null) {
+				$run['data'][$field] = $clamped;
+				$run['changed'] = true;
+			}
+		}
+	}//end applyPaceHeaders()
 
 	/**
 	 * Set a source's rate-limit reset: from a valid `X-RateLimit-Reset` header,
