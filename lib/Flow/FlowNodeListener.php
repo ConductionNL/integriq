@@ -86,6 +86,8 @@ class FlowNodeListener implements IEventListener {
 	 * @param DsoAdviesverzoekNode $dsoAdviesverzoekNode Sends a DSO-SWF adviesverzoek (#1536).
 	 * @param ResolveReferencesNode $resolveReferencesNode Rewrites embedded origin ids into target ids (#1968).
 	 * @param SourceProbeNode $sourceProbeNode Checks whether a source answers, and its certificate end.
+	 * @param ContentScrubNode $contentScrubNode Scrubs secrets and personal data from item fields.
+	 * @param ContractMergeNode $contractMergeNode Merges source and target per field against the contract's hashes.
 	 */
 	public function __construct(
 		private readonly SourceCallNode $sourceCallNode,
@@ -110,6 +112,8 @@ class FlowNodeListener implements IEventListener {
 		private readonly DsoAdviesverzoekNode $dsoAdviesverzoekNode,
 		private readonly ResolveReferencesNode $resolveReferencesNode,
 		private readonly SourceProbeNode $sourceProbeNode,
+		private readonly ContentScrubNode $contentScrubNode,
+		private readonly ContractMergeNode $contractMergeNode,
 	) {
 
 	}//end __construct()
@@ -154,6 +158,8 @@ class FlowNodeListener implements IEventListener {
 		$event->registerNode(node: $this->dsoAdviesverzoekNode);
 		$event->registerNode(node: $this->resolveReferencesNode);
 		$event->registerNode(node: $this->sourceProbeNode);
+		$event->registerNode(node: $this->contentScrubNode);
+		$event->registerNode(node: $this->contractMergeNode);
 
 	}//end handle()
 }//end class
