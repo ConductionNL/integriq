@@ -6821,8 +6821,8 @@ class SynchronizationService implements SynchronizationServiceInterface {
 	 * @param list<string>       $originIds       Candidate origin ids of the destroyed record.
 	 * @param string|null        $reference       The notice's reference, written to the contract log.
 	 *
-	 * @return array The outcome for the object of the preferred contract: `outcome`,
-	 *               `synchronizationId`, `originId`, `targetId` and maybe `reason`;
+	 * @return array{outcome: string, synchronizationId: string, originId: string|null, targetId: string|null, reason?: string, otherTargets?: array}
+	 *               The outcome for the object of the preferred contract;
 	 *               `otherTargets` holds the outcome of every other object the
 	 *               record's contracts name, keyed by target id.
 	 *
