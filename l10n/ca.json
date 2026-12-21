@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "{count} compte és en aquest grup.",
             "{count} comptes són en aquest grup."
-        ]
+        ],
+        "New": "Nou",
+        "Unchanged": "Sense canvis",
+        "Created as a disabled draft. Publish it to use it.": "Creat com a esborrany desactivat. Publiqueu-lo per utilitzar-lo.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nova versió d'esborrany {version}. La versió publicada continua funcionant fins que publiqueu l'esborrany.",
+        "Updates draft version {version}.": "Actualitza la versió d'esborrany {version}.",
+        "Details updated. The version stays the same.": "Detalls actualitzats. La versió es manté."
     },
     "plurals": {}
 }

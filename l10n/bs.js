@@ -516,7 +516,13 @@ OC.L10N.register(
         "_Replay %n call_::_Replay %n calls_": ["Ponovo pošalji %n poziv","Ponovo pošalji %n poziva","Ponovo pošalji %n poziva"],
         "_{count} activity arrived without an imow-id or activity id and cannot be mapped._::_{count} activities arrived without an imow-id or activity id and cannot be mapped._": ["{count} aktivnost stigla je bez imow-id ili id aktivnosti i ne može se mapirati.","{count} aktivnosti stigle su bez imow-id ili id aktivnosti i ne mogu se mapirati.","{count} aktivnosti stiglo je bez imow-id ili id aktivnosti i ne mogu se mapirati."],
         "_%n Berichtenbox letter has waited more than 24 hours for a result from Logius. Its status stays sent; check the ebMS adapter and the Leveranciersportaal._::_%n Berichtenbox letters have waited more than 24 hours for a result from Logius. Their status stays sent; check the ebMS adapter and the Leveranciersportaal._": ["%n Berichtenbox pismo čeka rezultat od Logiusa više od 24 sata. Njegov status ostaje poslano; provjerite ebMS adapter i Leveranciersportaal.","%n Berichtenbox pisma čekaju rezultat od Logiusa više od 24 sata. Njihov status ostaje poslano; provjerite ebMS adapter i Leveranciersportaal.","%n Berichtenbox pisama čeka rezultat od Logiusa više od 24 sata. Njihov status ostaje poslano; provjerite ebMS adapter i Leveranciersportaal."],
-        "_{count} account is in this group._::_{count} accounts are in this group._": ["U ovoj grupi je {count} račun.","U ovoj grupi su {count} računa.","U ovoj grupi je {count} računa."]
+        "_{count} account is in this group._::_{count} accounts are in this group._": ["U ovoj grupi je {count} račun.","U ovoj grupi su {count} računa.","U ovoj grupi je {count} računa."],
+        "New": "Novo",
+        "Unchanged": "Nepromijenjeno",
+        "Created as a disabled draft. Publish it to use it.": "Kreiran kao onemogućen nacrt. Objavite ga da biste ga koristili.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Nova verzija nacrta {version}. Objavljena verzija radi dok ne objavite nacrt.",
+        "Updates draft version {version}.": "Ažurira verziju nacrta {version}.",
+        "Details updated. The version stays the same.": "Detalji ažurirani. Verzija ostaje ista."
     },
     "nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;"
 )

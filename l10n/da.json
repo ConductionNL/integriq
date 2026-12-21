@@ -600,7 +600,13 @@
             "{count} konti er i denne gruppe."
         ],
         "New rule": "Ny regel",
-        "Failed to create the rule": "Reglen kunne ikke oprettes"
+        "Failed to create the rule": "Reglen kunne ikke oprettes",
+        "New": "Ny",
+        "Unchanged": "Uændret",
+        "Created as a disabled draft. Publish it to use it.": "Oprettet som en deaktiveret kladde. Udgiv den for at bruge den.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Ny kladdeversion {version}. Den udgivne version kører videre, indtil du udgiver kladden.",
+        "Updates draft version {version}.": "Opdaterer kladdeversion {version}.",
+        "Details updated. The version stays the same.": "Oplysninger opdateret. Versionen forbliver den samme."
     },
     "plurals": {}
 }

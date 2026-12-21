@@ -599,7 +599,13 @@
         "_{count} account is in this group._::_{count} accounts are in this group._": [
             "Tässä ryhmässä on {count} tili.",
             "Tässä ryhmässä on {count} tiliä."
-        ]
+        ],
+        "New": "Uusi",
+        "Unchanged": "Muuttumaton",
+        "Created as a disabled draft. Publish it to use it.": "Luotu käytöstä poistettuna luonnoksena. Julkaise se, jotta voit käyttää sitä.",
+        "New draft version {version}. The published version keeps running until you publish the draft.": "Uusi luonnosversio {version}. Julkaistu versio on käytössä, kunnes julkaiset luonnoksen.",
+        "Updates draft version {version}.": "Päivittää luonnosversion {version}.",
+        "Details updated. The version stays the same.": "Tiedot päivitetty. Versio pysyy samana."
     },
     "plurals": {}
 }

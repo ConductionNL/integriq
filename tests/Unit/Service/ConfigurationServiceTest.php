@@ -134,17 +134,42 @@ class ConfigurationServiceTest extends TestCase {
 		$flows = $this->createMock(FlowHandler::class);
 		$flows->expects($this->exactly(2))->method('export')->willReturnOnConsecutiveCalls([], ['issues-poll' => ['name' => 'Issues poll']]);
 		$flows->expects($this->once())->method('import')
-			->with(['issues-poll' => ['name' => 'Issues poll']], $this->callback(static fn (array $maps): bool => isset($maps['synchronization'], $maps['mapping'], $maps['source'])))
-			->willReturn(['issues-poll' => 'f-1']);
+			->with(
+				['issues-poll' => ['name' => 'Issues poll']],
+				$this->callback(static fn (array $maps): bool => isset($maps['synchronization'], $maps['mapping'], $maps['source'])),
+				null
+			)
+			->willReturn(['issues-poll' => ['action' => 'create', 'uuid' => 'f-1']]);
 		$service = $this->buildService(flowHandler: $flows);
 
 		$this->assertArrayNotHasKey('flows', $service->exportConfiguration('jira')['components']);
 		$this->assertSame(['issues-poll' => ['name' => 'Issues poll']], $service->exportConfiguration('jira')['components']['flows']);
-		$this->assertSame(['issues-poll' => 'f-1'], $service->importConfiguration(['components' => ['flows' => ['issues-poll' => ['name' => 'Issues poll']]]])['flows']);
+		$this->assertSame(
+			['issues-poll' => ['action' => 'create', 'uuid' => 'f-1']],
+			$service->importConfiguration(['components' => ['flows' => ['issues-poll' => ['name' => 'Issues poll']]]])['flows']
+		);
 
 		$this->expectException(\InvalidArgumentException::class);
 		$this->buildService()->importConfiguration(['components' => ['flows' => ['issues-poll' => ['name' => 'Issues poll']]]]);
 	}//end testFlowsTravelWithTheConfiguration()
+
+	/**
+	 * The document's configuration is the one every entity names, or none when they name several or none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-member-flows
+	 */
+	public function testDocumentConfiguration(): void {
+		$this->assertSame('jira', ConfigurationService::documentConfiguration(components: [
+			'sources' => ['jira-api' => ['configurations' => ['jira']]],
+			'synchronizations' => ['jira-issues' => ['configurations' => ['jira']]],
+		]));
+		$this->assertNull(ConfigurationService::documentConfiguration(components: [
+			'sources' => ['a' => ['configurations' => ['jira']], 'b' => ['configurations' => ['github']]],
+		]));
+		$this->assertNull(ConfigurationService::documentConfiguration(components: ['flows' => ['x' => ['configurations' => ['jira']]]]));
+	}//end testDocumentConfiguration()
 
 	public function testConstructorWiresDependencies(): void {
 		$this->assertInstanceOf(ConfigurationService::class, $this->service);

@@ -9,7 +9,9 @@
   Flow:
     1. pick a JSON file (an earlier export, REQ-001-shaped OAS document)
     2. POST /api/configurations/import/preview → render creates / updates /
-       collisions / unresolvedReferences / credentialsNeedingReentry
+       collisions / unresolvedReferences / credentialsNeedingReentry, and
+       per flow whether it is new, changed or unchanged and which draft
+       version the import leaves it on
     3. unresolved references BLOCK confirmation until the operator ticks
        the explicit acknowledgement (REQ-007 blocking-warning decision)
     4. POST /api/configurations/import with confirmed:true (REQ-008)
@@ -72,6 +74,8 @@
 						keyPrefix="u"
 						data-testid="preview-updates" />
 				</div>
+
+				<FlowImportPreview block="oc-import-dialog" :flows="preview.flows" />
 
 				<NcNoteCard
 					v-if="preview.collisions.length > 0"
@@ -147,6 +151,7 @@
 				<NcNoteCard type="success" data-testid="import-success">
 					{{ t('integriq', 'Import completed') }}
 				</NcNoteCard>
+				<FlowImportPreview block="oc-import-dialog" :flows="preview.flows" />
 				<NcNoteCard
 					v-if="preview.credentialsNeedingReentry.length > 0"
 					type="warning"
@@ -201,6 +206,7 @@ import { CnDialog } from '@conduction/nextcloud-vue'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
+import FlowImportPreview from '../components/FlowImportPreview.vue'
 import PreviewBucket from '../components/PreviewBucket.vue'
 import { withDetail } from '../errorDetail.js'
 import { getRouter } from '../handlers/routerRef.js'
@@ -221,6 +227,7 @@ export default {
 	name: 'ImportPreviewDialog',
 
 	components: {
+		FlowImportPreview,
 		PreviewBucket,
 		NcButton,
 		NcCheckboxRadioSwitch,

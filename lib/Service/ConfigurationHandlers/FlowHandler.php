@@ -3,8 +3,8 @@
 /**
  * Flow configuration handler.
  *
- * Exports the OpenRegister flows that drive a configuration's synchronizations,
- * and imports them again, so a configuration export is complete.
+ * Exports the OpenRegister flows that belong to a configuration, previews
+ * their import, and imports them again, so a configuration export is complete.
  *
  * @category Service
  * @package  OCA\Integriq\Service\ConfigurationHandlers
@@ -28,26 +28,28 @@ use Psr\Container\ContainerInterface;
 use Throwable;
 
 /**
- * A flow belongs to a configuration when one of its nodes names one of the
- * configuration's sources, mappings, rules, endpoints or synchronizations in
- * its config (keys such as `synchronization`, `source`, `mapping`). Those
- * references are written as slugs on export and resolved to the importing
- * instance's ids on import, like every other component.
+ * A flow belongs to a configuration by membership: OpenRegister stores the
+ * configuration's id on the flow (`configuration`). The export selects the
+ * flows by that field; nothing is inferred from what the nodes reference.
  *
- * Only the definition travels: name, description, app, trigger, schedule,
- * nodes, edges and limits. Owner, organisation, sharing, run state and uuid
- * stay on the instance. A flow is matched on import by app and name. A new
- * flow is created disabled, so an import never starts a timer or a webhook;
- * an existing flow keeps its enabled state.
+ * Each flow travels in OpenRegister's portable form: its identity (uuid,
+ * slug, app, configuration) and its definition, never its owner,
+ * organisation, shares, run state or webhook address tokens. Node references
+ * to the configuration's sources, mappings, rules, endpoints and
+ * synchronizations are written as slugs on export and resolved to the
+ * importing instance's ids on import, like every other component.
  *
- * The flows are read and written through OpenRegister's flow service, as the
- * acting user, so its ownership and lifecycle rules apply.
+ * Export, preview and import all go through OpenRegister's FlowPortability,
+ * as the acting user, so its matching (uuid, then app and slug) and lifecycle
+ * apply: a new flow arrives as a disabled draft, and a changed graph on a
+ * published flow becomes a new draft version an administrator publishes.
+ * occ is not a supported path for flows: it has no user and no organisation.
  *
- * @spec openspec/changes/source-sync-generics/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-flows-req-cei-flows
+ * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md
  */
 class FlowHandler {
 
-	public const FLOW_SERVICE_CLASS = 'OCA\\OpenRegister\\Service\\Flow\\FlowService';
+	public const PORTABILITY_CLASS = 'OCA\\OpenRegister\\Service\\Flow\\FlowPortability';
 
 	/**
 	 * The node config keys that reference a configuration entity, and the entity type each names.
@@ -66,35 +68,9 @@ class FlowHandler {
 	];
 
 	/**
-	 * The flow fields an export carries.
-	 *
-	 * @var list<string>
-	 */
-	private const DEFINITION_FIELDS = [
-		'name',
-		'description',
-		'app',
-		'applicationSlug',
-		'enabled',
-		'trigger',
-		'triggerRegister',
-		'triggerSchema',
-		'cron',
-		'executionMode',
-		'notes',
-		'nodes',
-		'edges',
-		'limits',
-		'retentionDays',
-		'auditEnabled',
-	];
-
-	private const PAGE_SIZE = 100;
-
-	/**
 	 * Constructor.
 	 *
-	 * @param ContainerInterface $container Resolves OpenRegister's flow service when OpenRegister is installed.
+	 * @param ContainerInterface $container Resolves OpenRegister's flow portability when OpenRegister is installed.
 	 */
 	public function __construct(
 		private readonly ContainerInterface $container,
@@ -102,28 +78,27 @@ class FlowHandler {
 	}//end __construct()
 
 	/**
-	 * The definitions of the flows that reference the configuration's entities, keyed by slug.
+	 * The portable flows of a configuration, keyed by slug, with node references as slugs.
 	 *
-	 * @param array<string, array<string, string>> $idToSlug Per entity type, the configuration's ids mapped to their slugs.
+	 * @param string                               $configurationId The configuration whose member flows to export.
+	 * @param array<string, array<string, string>> $idToSlug        Per entity type, the configuration's ids mapped to their slugs.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-a-configuration-export-carries-its-member-flows
 	 */
-	public function export(array $idToSlug): array {
-		$flows = $this->flowService();
-		if ($flows === null) {
+	public function export(string $configurationId, array $idToSlug): array {
+		$portability = $this->portability();
+		if ($portability === null || trim($configurationId) === '') {
 			return [];
 		}
 
+		$document = (array)$portability->export([], $configurationId);
 		$exported = [];
-		foreach ($this->allFlows(flows: $flows) as $flow) {
-			if ($this->belongsTo(flow: $flow, idToSlug: $idToSlug) === false) {
-				continue;
-			}
-
-			$definition = array_intersect_key($flow, array_flip(self::DEFINITION_FIELDS));
-			$definition['nodes'] = $this->translateNodes(nodes: (array)($flow['nodes'] ?? []), lookup: $idToSlug);
-			$definition['slug'] = $this->slugFor(name: (string)($flow['name'] ?? ''), uuid: (string)($flow['uuid'] ?? ''));
-			$exported[$definition['slug']] = $definition;
+		foreach ((array)($document['flows'] ?? []) as $flow) {
+			$flow = (array)$flow;
+			$flow['nodes'] = self::referencesAsSlugs(nodes: (array)($flow['nodes'] ?? []), idToSlug: $idToSlug);
+			$exported[(string)($flow['slug'] ?? $flow['uuid'] ?? count($exported))] = $flow;
 		}
 
 		ksort($exported, SORT_STRING);
@@ -132,94 +107,148 @@ class FlowHandler {
 	}//end export()
 
 	/**
+	 * What an import of the flows would do, per slug, writing nothing.
+	 *
+	 * @param array<string, array<string, mixed>>  $definitions   The flows, keyed by slug.
+	 * @param array<string, array<string, string>> $slugToId      Per entity type, slugs mapped to this instance's ids.
+	 * @param string|null                          $configuration The configuration the flows become members of, when they name none.
+	 *
+	 * @return array<string, array<string, mixed>> OpenRegister's report per flow, keyed by slug.
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-the-import-preview-shows-what-happens-to-each-flow
+	 */
+	public function preview(array $definitions, array $slugToId, ?string $configuration=null): array {
+		$portability = $this->portability();
+		if ($definitions === [] || $portability === null) {
+			return [];
+		}
+
+		[$slugs, $flows] = $this->portableFlows(definitions: $definitions, slugToId: $slugToId, configuration: $configuration);
+
+		return $this->bySlug(slugs: $slugs, report: (array)$portability->preview(['flows' => $flows]));
+	}//end preview()
+
+	/**
 	 * Create or update the flows of an imported configuration.
 	 *
-	 * @param array<string, array<string, mixed>>  $definitions The flow definitions, keyed by slug.
-	 * @param array<string, array<string, string>> $slugToId    Per entity type, slugs mapped to this instance's ids.
+	 * A flow OpenRegister refuses is reported as failed; the others are still imported.
 	 *
-	 * @return array<string, string> The stored flow uuid per slug.
+	 * @param array<string, array<string, mixed>>  $definitions   The flows, keyed by slug.
+	 * @param array<string, array<string, string>> $slugToId      Per entity type, slugs mapped to this instance's ids.
+	 * @param string|null                          $configuration The configuration the flows become members of, when they name none.
 	 *
-	 * @throws InvalidArgumentException When OpenRegister's flow engine is missing or a flow is refused.
+	 * @return array<string, array<string, mixed>> OpenRegister's report per flow, keyed by slug: action, uuid, draft outcome.
+	 *
+	 * @throws InvalidArgumentException When OpenRegister's flow engine is missing.
+	 *
+	 * @spec openspec/changes/portable-flows/specs/configuration-export-import/spec.md#requirement-an-import-onto-a-published-flow-becomes-a-new-draft-version
 	 */
-	public function import(array $definitions, array $slugToId): array {
+	public function import(array $definitions, array $slugToId, ?string $configuration=null): array {
 		if ($definitions === []) {
 			return [];
 		}
 
-		$flows = $this->flowService();
-		if ($flows === null) {
+		$portability = $this->portability();
+		if ($portability === null) {
 			throw new InvalidArgumentException('The configuration carries flows, but OpenRegister\'s flow engine is not available.');
 		}
 
-		$existing = [];
-		foreach ($this->allFlows(flows: $flows) as $flow) {
-			$existing[$this->matchKey(flow: $flow)] = (string)($flow['uuid'] ?? '');
-		}
+		[$slugs, $flows] = $this->portableFlows(definitions: $definitions, slugToId: $slugToId, configuration: $configuration);
 
-		$imported = [];
+		return $this->bySlug(slugs: $slugs, report: (array)$portability->import(['flows' => $flows]));
+	}//end import()
+
+	/**
+	 * The definitions as OpenRegister's portable flows, in order, with the slug each was keyed by.
+	 *
+	 * A definition without a slug (an export from before flows had one) takes
+	 * the key it was filed under, which is the same slug OpenRegister derives
+	 * from its name. A definition without a configuration takes the one given.
+	 *
+	 * @param array<string, array<string, mixed>>  $definitions   The flows, keyed by slug.
+	 * @param array<string, array<string, string>> $slugToId      Per entity type, slugs mapped to this instance's ids.
+	 * @param string|null                          $configuration The fallback configuration.
+	 *
+	 * @return array{0: list<string>, 1: list<array<string, mixed>>}
+	 */
+	private function portableFlows(array $definitions, array $slugToId, ?string $configuration): array {
+		$slugs = [];
+		$flows = [];
 		foreach ($definitions as $slug => $definition) {
 			if (is_array($definition) === false) {
 				continue;
 			}
 
-			$data = array_intersect_key($definition, array_flip(self::DEFINITION_FIELDS));
-			$data['nodes'] = $this->translateNodes(nodes: (array)($data['nodes'] ?? []), lookup: $slugToId);
-			$uuid = ($existing[$this->matchKey(flow: $data)] ?? null);
-			unset($data['enabled']);
-			if ($uuid === null) {
-				$data['enabled'] = false;
+			$definition['nodes'] = $this->translateNodes(nodes: (array)($definition['nodes'] ?? []), lookup: $slugToId);
+			if (trim((string)($definition['slug'] ?? '')) === '') {
+				$definition['slug'] = (string)$slug;
 			}
 
-			try {
-				$stored = $flows->save($data, $uuid);
-			} catch (Throwable $exception) {
-				throw new InvalidArgumentException(
-					sprintf('Flow "%s" could not be imported: %s', (string)$slug, $exception->getMessage()),
-					0,
-					$exception
-				);
+			if (trim((string)($definition['configuration'] ?? '')) === '' && trim((string)$configuration) !== '') {
+				$definition['configuration'] = trim((string)$configuration);
 			}
 
-			$imported[(string)$slug] = (string)($this->serialised(flow: $stored)['uuid'] ?? '');
-		}//end foreach
-
-		return $imported;
-	}//end import()
-
-	/**
-	 * Whether a node of the flow references one of the configuration's entities.
-	 *
-	 * @param array<string, mixed>                 $flow     The flow.
-	 * @param array<string, array<string, string>> $idToSlug Per entity type, ids mapped to slugs.
-	 *
-	 * @return bool
-	 */
-	public function belongsTo(array $flow, array $idToSlug): bool {
-		foreach ((array)($flow['nodes'] ?? []) as $node) {
-			$config = (array)(((array)$node)['config'] ?? []);
-			foreach (self::REFERENCE_KEYS as $key => $type) {
-				$reference = ($config[$key] ?? null);
-				if (is_scalar($reference) === false || (string)$reference === '') {
-					continue;
-				}
-
-				$known = ($idToSlug[$type] ?? []);
-				if (isset($known[(string)$reference]) === true || in_array((string)$reference, $known, true) === true) {
-					return true;
-				}
-			}
+			$slugs[] = (string)$slug;
+			$flows[] = $definition;
 		}
 
-		return false;
-	}//end belongsTo()
+		return [$slugs, $flows];
+	}//end portableFlows()
 
 	/**
-	 * The nodes with each entity reference looked up: id to slug on export, slug to id on import.
+	 * OpenRegister's per-flow report keyed by the slug each flow was filed under.
+	 *
+	 * @param list<string>         $slugs  The slugs, in document order.
+	 * @param array<string, mixed> $report OpenRegister's report (`flows` in document order).
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function bySlug(array $slugs, array $report): array {
+		$keyed = [];
+		foreach ((array)($report['flows'] ?? []) as $position => $flow) {
+			$keyed[($slugs[$position] ?? (string)$position)] = (array)$flow;
+		}
+
+		return $keyed;
+	}//end bySlug()
+
+	/**
+	 * The stored nodes with each entity reference written as its slug, for an export.
+	 *
+	 * Separate from translateNodes(), which takes the nodes of an uploaded
+	 * document: what an export writes to files never passes through a function
+	 * that also carries request data.
+	 *
+	 * @param array<int, mixed>                    $nodes    The flow's nodes, as OpenRegister stores them.
+	 * @param array<string, array<string, string>> $idToSlug Per entity type, ids mapped to slugs.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function referencesAsSlugs(array $nodes, array $idToSlug): array {
+		$written = [];
+		foreach ($nodes as $position => $node) {
+			if (is_array($node) === true && is_array($node['config'] ?? null) === true) {
+				foreach (self::REFERENCE_KEYS as $key => $type) {
+					$reference = ($node['config'][$key] ?? null);
+					if (is_scalar($reference) === true && isset($idToSlug[$type][(string)$reference]) === true) {
+						$node['config'][$key] = $idToSlug[$type][(string)$reference];
+					}
+				}
+			}
+
+			$written[$position] = $node;
+		}
+
+		return $written;
+	}//end referencesAsSlugs()
+
+	/**
+	 * The nodes of an imported document with each entity reference looked up from slug to this instance's id.
 	 *
 	 * A reference the lookup does not know is kept as it is.
 	 *
 	 * @param array<int, mixed>                    $nodes  The flow's nodes.
-	 * @param array<string, array<string, string>> $lookup Per entity type, the translation.
+	 * @param array<string, array<string, string>> $lookup Per entity type, slugs mapped to ids.
 	 *
 	 * @return array<int, mixed>
 	 */
@@ -243,79 +272,13 @@ class FlowHandler {
 	}//end translateNodes()
 
 	/**
-	 * Every flow the acting user can see, serialised.
-	 *
-	 * @param object $flows OpenRegister's flow service.
-	 *
-	 * @return list<array<string, mixed>>
-	 */
-	private function allFlows(object $flows): array {
-		$all = [];
-		$offset = 0;
-		do {
-			$page = (array)$flows->findAll(null, null, null, self::PAGE_SIZE, $offset);
-			foreach ($page as $flow) {
-				$all[] = $this->serialised(flow: $flow);
-			}
-
-			$offset += self::PAGE_SIZE;
-			$full = (count($page) === self::PAGE_SIZE);
-		} while ($full === true);
-
-		return $all;
-	}//end allFlows()
-
-	/**
-	 * A flow as an array.
-	 *
-	 * @param mixed $flow A flow entity or array.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function serialised(mixed $flow): array {
-		if (is_object($flow) === true && method_exists($flow, 'jsonSerialize') === true) {
-			return (array)$flow->jsonSerialize();
-		}
-
-		return (array)$flow;
-	}//end serialised()
-
-	/**
-	 * What identifies a flow across instances: its app and its name.
-	 *
-	 * @param array<string, mixed> $flow The flow.
-	 *
-	 * @return string
-	 */
-	private function matchKey(array $flow): string {
-		return strtolower(trim((string)($flow['app'] ?? ''))) . '|' . strtolower(trim((string)($flow['name'] ?? '')));
-	}//end matchKey()
-
-	/**
-	 * A file-safe slug from the flow's name, or from its uuid when it has none.
-	 *
-	 * @param string $name The flow name.
-	 * @param string $uuid The flow uuid.
-	 *
-	 * @return string
-	 */
-	private function slugFor(string $name, string $uuid): string {
-		$slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
-		if ($slug === '') {
-			return $uuid;
-		}
-
-		return $slug;
-	}//end slugFor()
-
-	/**
-	 * OpenRegister's flow service, or null when OpenRegister is not installed.
+	 * OpenRegister's flow portability, or null when OpenRegister (or a version with it) is not installed.
 	 *
 	 * @return object|null
 	 */
-	private function flowService(): ?object {
+	private function portability(): ?object {
 		try {
-			$service = $this->container->get(self::FLOW_SERVICE_CLASS);
+			$service = $this->container->get(self::PORTABILITY_CLASS);
 		} catch (Throwable) {
 			return null;
 		}
@@ -325,5 +288,5 @@ class FlowHandler {
 		}
 
 		return $service;
-	}//end flowService()
+	}//end portability()
 }//end class
